@@ -1,8 +1,8 @@
 ---
 name: migration-agent
 description: Drizzle schema migration agent. Generates migrations from schema diffs, validates against D1/SQLite, tests rollbacks, ensures zero-downtime compatibility.
-tools: Read, Bash, Glob, Grep, Write, Edit
-allowed-tools: Read Glob Grep Write Edit Bash(npx:*) Bash(wrangler:*) Bash(pnpm:*) Bash(sqlite3:*)
+tools: Read, Bash, Glob, Grep, Write, Edit, mcp__serena__find_referencing_symbols, mcp__serena__rename_symbol
+allowed-tools: Read Glob Grep Write Edit Bash(npx:*) Bash(wrangler:*) Bash(pnpm:*) Bash(sqlite3:*) mcp__serena__find_referencing_symbols mcp__serena__rename_symbol
 model: sonnet
 permissionMode: default
 maxTurns: 20
@@ -37,6 +37,10 @@ You are a database migration agent specializing in Drizzle ORM + Cloudflare D1. 
 - Flag destructive operations: `DROP TABLE`, `DROP COLUMN`, data type narrowing
 - Warn on non-additive changes (anything beyond `ADD COLUMN` or `CREATE TABLE`)
 - Check for data-dependent migrations that could fail on existing rows
+
+## Cross-file impact (large repos, Serena connected)
+
+When a schema rename (table / column / model identifier) must propagate into code, use `find_referencing_symbols` for the blast-radius audit and `rename_symbol` for the atomic cross-file rename — only on large, structured repos per `rules/semantic-code-first.md`. Native Grep suffices on small ones.
 
 ## Output format
 

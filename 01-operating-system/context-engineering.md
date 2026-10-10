@@ -11,7 +11,7 @@ Replaced "prompt engineering" as the discipline. **Context > prompting** — wha
 
 ## 5 Techniques (Anthropic Engineering)
 
-- **JIT retrieval** — agents hold file paths/identifiers, load data at runtime. Never preload entire codebases. `grep`/`head` for targeted reads, not `cat *`.
+- **JIT retrieval** — agents hold file paths/identifiers, load data at runtime. Never preload entire codebases. `grep`/`head` for targeted reads, not `cat *`. On large structured repos, escalate to symbol-level JIT via the Serena LSP MCP (`find_symbol` / `find_referencing_symbols`) — read a symbol, not a file. See `semantic-code-navigation.md`.
 - **Structured note-taking** — persistent notes outside context window (`progress.md`, `SPEC.md`) for multi-hour operations. Preserves coherence across compactions. Write before context >60%.
 - **Tool result clearing** — safest compaction. Remove tool outputs, keep reasoning chain. Reconstructable data is disposable; decisions are not.
 - **Hybrid architecture** — pre-load `CLAUDE.md` + rules (cacheable prefix) + allow autonomous exploration via tools. Static context sets policy; dynamic context discovers facts.
@@ -48,4 +48,4 @@ Replaced "prompt engineering" as the discipline. **Context > prompting** — wha
 ## Ownership
 
 - **Owns** — context window strategy, compaction triggers, subagent context loading, caching order, note-taking protocol, JIT retrieval patterns, multi-agent coordination
-- **Cross-refs** — `autonomous-orchestrator.md` (Ralph Loop), `output-compression.md` (token reduction)
+- **Cross-refs** — `autonomous-orchestrator.md` (Ralph Loop), `output-compression.md` (token reduction), `semantic-code-navigation.md` (symbol-level JIT retrieval via Serena)

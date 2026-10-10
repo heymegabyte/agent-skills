@@ -310,6 +310,7 @@ Full list via Coolify API.
 - **Context7** (stdio)
 - **Sequential Thinking** (stdio)
 - **Computer Use** (native)
+- **Serena** (stdio, uvx) — dev-time semantic code navigation (LSP); pin ≥v1.7.0, `--context claude-code`. Conditional (large structured repos only). See `01-operating-system/semantic-code-navigation.md`
 
 ## MCP Rate Limits
 

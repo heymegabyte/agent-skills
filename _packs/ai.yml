@@ -22,4 +22,5 @@ members:
   - rules/mcp-error-semantics
   - rules/skill-forge-from-api
   - rules/portable-audit-discipline
+  - rules/semantic-code-first
   - 19-mcp-authoring

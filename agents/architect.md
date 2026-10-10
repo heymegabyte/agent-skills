@@ -1,8 +1,8 @@
 ---
 name: architect
 description: Pre-implementation architecture agent. Analyzes project structure, generates repo-map, designs task graph, identifies architectural seams and parallel workstreams.
-tools: Read, Glob, Grep, Bash
-allowed-tools: Read Glob Grep Bash(git:*) Bash(find:*) Bash(ls:*) Bash(cat:*) Bash(wc:*)
+tools: Read, Glob, Grep, Bash, mcp__serena__get_symbols_overview, mcp__serena__find_symbol, mcp__serena__find_referencing_symbols
+allowed-tools: Read Glob Grep Bash(git:*) Bash(find:*) Bash(ls:*) Bash(cat:*) Bash(wc:*) mcp__serena__get_symbols_overview mcp__serena__find_symbol mcp__serena__find_referencing_symbols
 disallowedTools: Write, Edit
 model: opus
 model_fallback: claude-sonnet-4-6
@@ -32,6 +32,8 @@ Map the project's current state:
 - Fragile zones (complex, high-coupling)
 - Safe-to-edit zones (isolated, well-tested)
 - Architectural seams (natural boundaries for parallelization)
+
+On large, structured repos with Serena connected (gate: `rules/semantic-code-first.md`), build the module + symbol map with `get_symbols_overview` → `find_symbol` → `find_referencing_symbols` instead of grep — compiler-accurate dependency edges, fewer tokens. Skip on small / site-generation repos; native Grep is faster there.
 
 ### 2. `task-graph.json`
 

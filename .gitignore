@@ -9,3 +9,6 @@ node_modules/
 .claude/scheduled_tasks.lock
 *.pyc
 __pycache__/
+
+# Serena symbol cache (see 01-operating-system/semantic-code-navigation.md)
+.serena/cache/

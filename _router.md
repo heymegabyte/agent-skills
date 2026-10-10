@@ -4,7 +4,7 @@ Route prompts to smallest useful subset. Load `01-operating-system` FIRST always
 
 ## Category Map
 
-- **01 — Operating System** — `ai-native-coding`, `architecture-thought-loop`, `autonomous-orchestrator`, `one-line-saas`, `output-compression`, `context-engineering`
+- **01 — Operating System** — `ai-native-coding`, `architecture-thought-loop`, `autonomous-orchestrator`, `one-line-saas`, `output-compression`, `context-engineering`, `semantic-code-navigation`
 - **02 — Goal and Brief** — —
 - **03 — Planning and Research** — `build-breaking-rules`, `competitive-analysis`
 - **04 — Preference and Memory** — `brian-decision-model`, `brian-voc-data`, `wisdom-and-human-psychology`
@@ -26,7 +26,7 @@ Route prompts to smallest useful subset. Load `01-operating-system` FIRST always
 
 ## Task Routing
 
-- **Doctrinal principles** → `rules/agent-resilience-discipline`, `rules/backwards-compatibility-removal-cadence`, `rules/blast-radius-minimization`, `rules/conditional-ci-gates`, `rules/cost-per-request-accountability`, `rules/customer-facing-changelog`, `rules/data-residency-by-default`, `rules/error-budget`, `rules/fail-fast-build-fail-soft-prod`, `rules/mcp-auth-options`, `rules/mcp-error-semantics`, `rules/one-way-two-way-doors`, `rules/pii-handling-discipline`, `rules/portable-audit-discipline`, `rules/production-observability-default-on`, `rules/root-cause-validator-findings`, `rules/state-is-the-enemy`, `rules/structured-logging`, `rules/supply-chain-integrity`, `rules/sync-ui-async-backing`, `rules/ttfr-north-star`, `rules/uuid-version-discipline`, `rules/validator-precision-discipline`, `rules/vendor-risk-tiering`, `rules/webhook-as-skill-pattern`, `rules/working-backwards`
+- **Doctrinal principles** → `rules/agent-resilience-discipline`, `rules/backwards-compatibility-removal-cadence`, `rules/blast-radius-minimization`, `rules/conditional-ci-gates`, `rules/cost-per-request-accountability`, `rules/customer-facing-changelog`, `rules/data-residency-by-default`, `rules/error-budget`, `rules/fail-fast-build-fail-soft-prod`, `rules/mcp-auth-options`, `rules/mcp-error-semantics`, `rules/one-way-two-way-doors`, `rules/pii-handling-discipline`, `rules/portable-audit-discipline`, `rules/production-observability-default-on`, `rules/root-cause-validator-findings`, `rules/semantic-code-first`, `rules/state-is-the-enemy`, `rules/structured-logging`, `rules/supply-chain-integrity`, `rules/sync-ui-async-backing`, `rules/ttfr-north-star`, `rules/uuid-version-discipline`, `rules/validator-precision-discipline`, `rules/vendor-risk-tiering`, `rules/webhook-as-skill-pattern`, `rules/working-backwards`
 - **New project** → `02`, `03`, `05`, `06`, `09`
 - **Build feature** → `05`, `06`, `07`
 - **Debug / CI failure** → `07`, `08` — especially `gh-fix-ci`, `spec-driven-development`
@@ -54,6 +54,7 @@ Route prompts to smallest useful subset. Load `01-operating-system` FIRST always
 - **PWA / service worker / manifest** → `06/pwa-kit`, `06/web-manifest-system`, `08/service-worker`
 - **OG images / media pipeline** → `12/og-card-pipeline`, `12/og-image-generation`, `12/image-optimization`
 - **MCP server authoring** → `19/forge-mcp-from-openapi`, `19/http-server-on-workers`, `19/stdio-server-template`
+- **Large-repo refactor / cross-file rename / find-all-references / semantic code navigation** → `01/semantic-code-navigation`, `rules/semantic-code-first`, `commands/serena-setup` (Serena LSP MCP — gate by repo size; skip on small / greenfield / site builds and inside Cursor)
 - **Document generation (PDF/DOCX/PPTX)** → `18`
 - **Non-engineering domains (finance, PM, compliance)** → `17`
 - **Payments (Square / Stripe)** → `13/square-payments`, `13/stripe-billing`, `06/stripe-first-donations`

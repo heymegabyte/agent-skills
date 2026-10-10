@@ -58,6 +58,11 @@ Build one when:
 Do NOT build one when a simple `[[hono-api]]` route + direct `curl` / `fetch` suffices —
 MCP adds SDK overhead that isn't justified for one-off integrations.
 
+And do NOT reinvent **semantic code navigation** — Serena (external LSP MCP) already does
+symbol search/reference/rename across 40+ languages. Consume it as a tool
+(`01-operating-system/semantic-code-navigation.md`); never vendor it — it is GPL-3.0, so
+bundling it (or its SolidLSP layer) into a forged server contaminates your license.
+
 ---
 
 ## Architecture overview
@@ -166,3 +171,4 @@ project-scoped registration. Claude Code picks up both.
 - `[[hono-api]]` — HTTP transport built on Hono
 - `05-architecture-and-stack/cf-agents-do-pattern.md` — stateful MCP sessions via Durable Objects
 - `rules/ai-agent-security.md` — tool scope minimization, input sanitization, rate limiting
+- `01-operating-system/semantic-code-navigation.md` — Serena, the reference external semantic-code MCP; consume as a process, never bundle (GPL-3.0)

@@ -32,6 +32,7 @@ updated: "2026-04-23"
 | 10 | n8n | Workflows, expose as tools | When automation needed | Free (self-hosted) |
 | 11 | Google (Gmail, Cal, Drive) | Email, scheduling, files | Ask first | Free |
 | 12 | Composio | 300+ connectors | Ask first | Free tier |
+| 13 | Serena | Semantic code nav (LSP) — find/rename symbols, references | Dev-time, opt-in | Free (local, GPL) |
 
 **Key insight** — Cloudflare MCP uses 2 tools + <1K tokens for 2,500+ endpoints (Code Mode).
 
@@ -43,6 +44,8 @@ claude mcp add posthog --transport http --url https://mcp.posthog.com
 claude mcp add sentry --transport http --url https://mcp.sentry.dev/mcp
 claude mcp add github --transport http --url https://api.githubcopilot.com/mcp
 claude mcp add google-workspace -- npx -y @taylorwilsdon/google_workspace_mcp
+# Serena (dev-time semantic code — LARGE STRUCTURED REPOS ONLY, pin the tag, see 01/semantic-code-navigation.md):
+claude mcp add serena -- uvx --from "git+https://github.com/oraios/serena@v1.7.0" serena start-mcp-server --context claude-code --project "$(pwd)"
 ```
 
 ### Connected in This Environment
@@ -76,6 +79,7 @@ claude mcp add google-workspace -- npx -y @taylorwilsdon/google_workspace_mcp
 - PostHog → `13-observability`
 - Computer Use → `07-quality`
 - Plane → `03-planning`
+- Serena → `01/semantic-code-navigation` + `rules/semantic-code-first` (dev-time semantic code; gate by repo size)
 
 ## Secret Hygiene
 

@@ -192,10 +192,33 @@ Canonical registry lives at `~/.claude/mcp-registry.json`. One object per server
       "last_healthy": "2026-06-18T00:00:00Z",
       "last_checked": "2026-06-18T00:00:00Z",
       "status": "healthy"
+    },
+    {
+      "id": "serena",
+      "name": "Serena (semantic code navigation)",
+      "package": "serena-agent",
+      "registry": "pypi",
+      "transport": "stdio",
+      "launch": "uvx --from git+https://github.com/oraios/serena@v1.7.0 serena start-mcp-server --context claude-code",
+      "secret_keys": [],
+      "secret_rotation_days": null,
+      "pin": "1.7.0",
+      "tier": "experimental",
+      "healthcheck_url": null,
+      "known_tools": [
+        "find_symbol", "find_referencing_symbols", "get_symbols_overview",
+        "replace_symbol_body", "insert_after_symbol", "rename_symbol", "search_for_pattern"
+      ],
+      "last_healthy": "2026-10-09T00:00:00Z",
+      "last_checked": "2026-10-09T00:00:00Z",
+      "status": "healthy",
+      "notes": "Dev-time, conditional (large structured repos only; skip small/site builds + Cursor). PyPI-hosted — healthcheck must query pypi.org, not npm. Pin >=1.7.0 (patched SSTI RCE). GPL-3.0 app: external process only, NEVER bundle. Dashboard localhost:24282 only. See 01-operating-system/semantic-code-navigation.md"
     }
   ]
 }
 ```
+
+> **PyPI/uvx servers** (e.g. Serena, `serena-agent`) aren't on npm — point their healthcheck at `https://pypi.org/pypi/<package>/json` instead of the npm registry, and pin the git tag/version in `launch` so an unpinned `@HEAD` never ships an unpatched RCE surface.
 
 ## Vendor Tiers
 

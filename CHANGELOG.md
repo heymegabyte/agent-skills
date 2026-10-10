@@ -1,5 +1,34 @@
 # Skills System Changelog
 
+## [Unreleased] — 2026-10-09 — Serena semantic-code navigation (conditional, hardened)
+
+### What this unlocks for you
+
+Claude Code (and Codex / Gemini CLI) now get an IDE-grade code index on demand: [Serena](https://github.com/oraios/serena), an LSP-backed MCP server for symbol-level search, reference-finding, and atomic cross-file renames. On large, structured codebases it replaces brittle grep-and-Edit cycles with compiler-accurate operations — fewer tokens, fewer misfires.
+
+It is **conditional and opt-in**, not a default: net-negative on small / greenfield / site-generation repos and redundant inside Cursor. `/serena-setup` gates by repo size + language before installing.
+
+---
+
+### New
+
+- `01-operating-system/semantic-code-navigation.md` — the full guide: escalate grep → ast-grep → Serena, the tool surface, per-client setup for 15+ tools, the hardened `.serena/project.yml`, and the security + GPL gates.
+- `rules/semantic-code-first.md` — escalation-ladder doctrine + hard gates (pin ≥ v1.7.0, `--context claude-code`, never point at untrusted repos, GPL external-process-only, no fabricated metrics).
+- `commands/serena-setup.md` — `/serena-setup`: gate → pin → register → pre-index → hardened config → Opus-adherence hooks, in one step.
+
+### Wired across the OS
+
+- `_router.md` + `CONVENTIONS.md` (§MCP Servers) — routed + listed, so all 32 tool variants inherit it via the central source.
+- `05/mcp-and-cloud-integrations` + `13/mcp-server-registry` — Serena in the dev-time MCP fleet + healthcheck registry (PyPI-aware).
+- `19-mcp-authoring/SKILL.md` — consume Serena, never bundle it (GPL-3.0).
+- `agents/architect`, `code-simplifier`, `migration-agent` — granted `mcp__serena__*` tools for large-repo mapping, safe dead-code removal, and schema-rename blast-radius.
+
+### Honest limits
+
+Serena publishes no benchmark; token-savings figures elsewhere are marketing or belong to other projects — cited as anecdote, never fact. GPL-3.0 (PyPI metadata wrongly says MIT): external process only, never bundled.
+
+---
+
 ## [Unreleased] — 2026-06-18 — Integration arc: skills 17–19, 20+ commands, 15 doctrines, eval harness, MCP forge
 
 ### What this unlocks for you

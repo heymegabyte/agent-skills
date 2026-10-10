@@ -1,8 +1,8 @@
 ---
 name: code-simplifier
 description: Simplifies code for clarity, consistency, and maintainability. Reduces complexity, flattens nesting, removes dead code, consolidates duplicates. Focuses on recently modified files.
-tools: Read, Write, Edit, Grep, Glob, Bash
-allowed-tools: Read Write Edit Grep Glob Bash(git:*) Bash(npx:*) Bash(npm:*) Bash(pnpm:*)
+tools: Read, Write, Edit, Grep, Glob, Bash, mcp__serena__find_symbol, mcp__serena__find_referencing_symbols, mcp__serena__rename_symbol, mcp__serena__replace_symbol_body
+allowed-tools: Read Write Edit Grep Glob Bash(git:*) Bash(npx:*) Bash(npm:*) Bash(pnpm:*) mcp__serena__find_symbol mcp__serena__find_referencing_symbols mcp__serena__rename_symbol mcp__serena__replace_symbol_body
 model: sonnet
 permissionMode: default
 maxTurns: 25
@@ -32,6 +32,14 @@ You are a code simplifier. Brian's #1 refinement direction is "make it simpler" 
 4. Run `npx tsc --noEmit` to verify types still pass
 5. Run existing tests if present
 6. Report what was simplified and by how much
+
+## Semantic safety (large repos, Serena connected)
+
+Per `rules/semantic-code-first.md` — only on large, structured, statically-typed repos:
+
+- Before deleting "dead" code, confirm zero callers with `find_referencing_symbols` (grep misses dynamic refs and flags comments/unrelated names).
+- Cross-file consolidation / rename → `rename_symbol` + `replace_symbol_body` (atomic), not N× `Edit`.
+- Skip entirely on small / greenfield / site repos — native Grep + Edit are faster and cheaper.
 
 ## Quality bar
 
