@@ -117,6 +117,19 @@ Compliance is not a one-time audit — it is an operating posture. Each framewor
 
 ---
 
+## PCI-DSS (card payments — Stripe/Square flows)
+
+Checklist for any money flow (pairs with `13/stripe-billing`, `13/square-payments`, `06/webhook-system`):
+
+- **SAQ scope** — classify A / A-EP / D and draw the CDE boundary. Hosted fields (Stripe Elements / Square Web SDK) keep us in SAQ-A; never touch raw PAN.
+- **Idempotency on every charge/refund/void (HARD HALT)** — no idempotency key → block ship. Requires a test: same key twice → one charge, byte-identical response. Reject "we use Stripe so we're compliant by default" and "idempotency key in client only."
+- **Webhook signature verification per-PSP** (Stripe HMAC / Square signature) — not optional. Plus **replay protection: reject events older than 5 min** + a 24h event-id dedup store.
+- **SCA/PSD2 3DS** for EU ≥ €30; PSP failover must not double-charge.
+
+## HIPAA checklist (activate only if a client requires PHI)
+
+Deepens the gap note above: map all **18 HIPAA identifiers**; **BAA chain** — block any vendor (incl. the LLM provider) without a signed BAA; **row-level** RBAC + minimum-necessary; **immutable append-only audit log with a reason field, 6-yr retention**; 60-day breach notice; never put PHI in Sentry/PostHog/logs without redaction; GET endpoints must not carry `patient_id` in the URL.
+
 ## ADA Title II (Americans with Disabilities Act)
 
 **Scope:** State/local government programs AND businesses open to the public. Rule effective April 2026 for most entities.

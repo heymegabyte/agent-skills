@@ -24,3 +24,4 @@ members:
   - rules/inverted-abstraction-pyramid
   - rules/webhook-as-skill-pattern
   - rules/webhook-receiver-architecture
+  - rules/safe-readonly-sql

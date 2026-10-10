@@ -244,6 +244,12 @@ cross-links: [i18n-by-demographics, page-set-expansion, dynamic-sitemap-from-d1]
 - Pages with <3 unique sentences = thin-content risk; ≥5 genuinely unique facts not shared with siblings
 - `content_hash` in D1 prevents regeneration when nothing changed — idempotent by default, critical at 10k+ page scale
 
+### QC Gate + Pruning Lifecycle (pSEO safety — rampstackco)
+
+- **QC sampling halt-gate** — each generation cycle, random-sample 50–200 pages for manual review. **If >5% fail, HALT new generation** and fix the template/data before scaling further.
+- **Pruning lifecycle** — pages with zero organic traffic after 12–24 months get `noindex`'d or removed. Pruning is hygiene, not failure.
+- **Sober default** — most teams asking "should we do pSEO?" should hear *"probably not, unless the underlying data is genuinely unique."* Thin programmatic pages at scale are a liability.
+
 ---
 
 ## D1 Schema for pSEO Pages

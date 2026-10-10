@@ -86,6 +86,34 @@ test('webhook idempotency — duplicate event creates no duplicate record', asyn
 });
 ```
 
+## PICT Pairwise Generation (combinatorial test reduction)
+
+When a feature has many parameters, don't hand-pick cases — generate the mathematically-minimized **pairwise** set with Microsoft PICT (a single static binary, trivial to vendor into CI). Absorbed from omkamal/pypict-claude-skill.
+
+**Model** (`model.txt`) — colon-separated value lists + `IF…THEN…;` constraints:
+
+```
+TransactionType: Withdrawal, Deposit, BalanceInquiry, Transfer
+CardType:        EMVChip, MagStripe, Invalid
+PINStatus:       Valid, Invalid_1st, Invalid_2nd, Invalid_3rd
+Amount:          ~-1, 0, 100, ~999999        # ~ marks a negative/error value → appears once
+
+IF [CardType] = "Invalid" THEN [TransactionType] = "Withdrawal";
+IF [Amount] = "~999999" THEN [TransactionType] IN {Withdrawal, Deposit};
+```
+
+Operators: `=`, `<>`, `>`, `<`, `>=`, `<=`, `IN {set}`, `AND`, `OR`, `NOT`. Model values via equivalence partitions + boundaries (`Age: 0, 17, 18, 65, 66`).
+
+**Generate + map to cases:**
+
+```bash
+pict model.txt > cases.tsv     # tab-delimited: header row + one minimized case per row
+```
+
+Parse TSV → `cases.json` (line 0 = header, zip each row into a param→value dict + sequential `test_id`), then our Vitest/Playwright suites iterate it data-driven. Author annotates an **Expected Output** column per row.
+
+Headline: an 8-parameter space of 25,920 exhaustive combos collapses to **31 pairwise cases (99.9% reduction)** while covering every 2-way interaction. Typical 80–90% reduction. Use for forms, payment matrices, feature-flag combinations, config permutations.
+
 ## Content Integrity Checks
 
 - No text containing: "Lorem", "ipsum", "TBD", "TODO", "placeholder", "coming soon"

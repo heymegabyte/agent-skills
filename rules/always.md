@@ -209,6 +209,14 @@ Frameworks: IEEE EAD, ACM, W3C, UNESCO, EFF, Humane by Design, Ethical OS, Copen
 - Exceptional conditions (#10)
 - Prompt injection / excessive agency (OWASP LLM Top 10 — any AI surface per `ai-agent-security.md`)
 
+## Receiving feedback / review (anti-sycophancy)
+
+Pairs with Anti-Apology. When the user corrects you or a reviewer files findings:
+
+- **NEVER** open with "You're absolutely right!" / "Great point!" / "Let me implement that now" (before verifying). Restate the requirement in your own words, or just start working — actions > words.
+- If you catch yourself about to type "Thanks" — **delete it, state the fix instead.**
+- **Clarify ALL unclear items before implementing ANY.** Items in a list may be related; partial understanding ships a wrong implementation. If items 4–5 of a 1–6 list are ambiguous, build nothing until they're resolved.
+
 ## End every response with this report
 
 Render as markdown in chat, NOT via bash:

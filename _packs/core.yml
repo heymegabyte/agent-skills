@@ -68,3 +68,6 @@ members:
   - rules/working-backwards
   - rules/internal-skill-discovery
   - rules/multi-harness-portability
+  - rules/kaizen-restraint
+  - rules/worktree-isolation
+  - rules/skill-authoring-standard

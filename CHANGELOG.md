@@ -1,5 +1,27 @@
 # Skills System Changelog
 
+## [Unreleased] — 2026-10-10 — Absorbed the best of awesome-claude-skills (stack-relevant only)
+
+### What this unlocks for you
+
+Swept the ComposioHQ/awesome-claude-skills list, deep-researched the high-value repos, and absorbed the best **net-new, on-stack** techniques — skipping everything off-stack (AWS/Next.js/Move/SwiftUI/legal) and all 78 Composio Rube-MCP app automations (we integrate those targets via native MCP already).
+
+### New capability docs (gaps we couldn't fill before)
+
+- **`07/ios-simulator-e2e`** — iOS E2E for our Capacitor builds (`xcrun simctl` + accessibility-tree navigation + token-preset screenshots). *(conorluddy)*
+- **`07/dast-fuzzing`** — active DAST/IDOR against our own deployed Workers with ffuf (we only had SAST). *(jthack)*
+- **`09/seo-forensic-audits`** — backlink audit + keyword-gap weighted scoring + traffic-drop root-cause tree (diagnostic SEO, tool-agnostic). *(rampstackco)*
+- **`10/design-extraction`** — reverse any screenshot/URL/Figma into our token format (`design.md`), powering competitor teardowns. *(uxKero/anydesign)*
+- **Rules:** `safe-readonly-sql` (5-layer Neon/D1 query guard, sanjay3290) · `kaizen-restraint` (YAGNI/Rule-of-3/Poka-Yoke counterweight, NeoLabHQ) · `worktree-isolation` (submodule guard + never-`--force` cleanup, superpowers) · `incident-postmortem` (≤350w blameless 5-Whys, solo-skills) · `skill-authoring-standard` ("When NOT to use" mandate + validator limits + pushy-description, solo-skills + anthropics).
+
+### Sharpened existing skills
+
+- `testing-matrices` ← **PICT pairwise** generation · `output-compression` ← lean-ctx transparent tool-output compression (never-inflate + recoverable elision) · `evidence-collection` ← CDP tall-page tiling · `always` ← anti-sycophancy discipline · `compliance-os` ← PCI-DSS + HIPAA checklist bank · `architect` agent ← 9-question self-critique gate + specificity bar · `prompt-as-training-signal` ← degrees-of-freedom calibration + empirical persuasion matrix + lessons-ladder · `parallel-subagent-economy` ← clean-room SHA review packet + context-pollution recovery · `pseo-templates` ← QC halt-gate + pruning lifecycle · `social-automation` ← X-algorithm + brand-voice · `adversarial-testing` ← structured review-verdict (P0/P1/P2 + Evidence block + cross-model red-team).
+
+### Skipped (deliberately)
+
+All Composio Rube-MCP automations (native MCP already covers Stripe/PostHog/Sentry/GitHub/Slack/Cal.com/Google) · off-stack skills (AWS CDK, Next.js+Sanity, Move, native SwiftUI, legal/genealogy/forensics) · superpowers TDD/debug (absorbed in a prior arc) · aeo-geo/cro/funnel (we already cover).
+
 ## [Unreleased] — 2026-10-09 — Serena semantic-code navigation (conditional, hardened)
 
 ### What this unlocks for you

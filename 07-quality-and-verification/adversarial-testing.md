@@ -68,6 +68,17 @@ test.describe('Adversarial Tests', () => {
 });
 ```
 
+## Review verdict discipline
+
+For adversarial code review (and the `/code-review` gate), structure every verdict so findings are actionable and honest. Absorbed from avelikiy/great_cto.
+
+- **Severity:** `P0` (blocks) · `P1` (blocks unless waived) · `P2` (non-blocking).
+- **Finding vs Observation** — a Finding is a concrete defect with evidence (`file:line` or a metric). A speculative risk with no repro/exploit path in the diff is an Observation, not a Finding.
+- **Mandatory Evidence block** per finding: the command run + raw output, tagged `passed | failed | not_run | inconclusive`. Unrun checks go under `## Hypotheses`, never as findings.
+- **Reviewability gate** — >~400 hand-written changed lines (lockfiles/dist excluded) → say "too large to review carefully" and ask to split.
+- **Cross-model red-team** for P0 surfaces (auth, payments, migrations, prod config): run a second model from another family; stricter verdict wins; human sees both.
+- Decision-level findings present 2–3 real options with costs + your pick — "it depends" alone is not a finding.
+
 ## Chaos Testing Checklist
 
 - What happens with JavaScript disabled? (content still readable?)

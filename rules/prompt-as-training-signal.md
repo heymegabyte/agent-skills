@@ -99,6 +99,30 @@ When a prompt produces a lesson, don't just capture the literal lesson. Ask:
 
 Then write the GENERALIZED rule, not the project-specific instance. Project instances become reference incidents (`## Reference incident`) anchoring the abstract rule.
 
+<!-- grow-ok --> <!-- absorbed DoF calibration + persuasion matrix + lessons-ladder from awesome-claude-skills, 2026-10-10 -->
+
+## Instruction calibration (degrees of freedom)
+
+Match instruction specificity to task fragility (narrow bridge vs open field):
+
+- **High freedom** (multiple valid approaches) → describe the goal in prose.
+- **Medium freedom** (a preferred pattern exists) → pseudocode / parameterized steps.
+- **Low freedom** (one safe way, cliffs on both sides) → the exact command + "Do not modify or add flags," e.g. `python scripts/migrate.py --verify --backup`.
+
+Conciseness test before adding any line to a brief: Does the agent really need this? Can I assume it already knows? Does this line justify its token cost? (Per `[[output-compression]]`.)
+
+## Persuasion matrix (empirical — Meincke et al. 2025, N≈28k)
+
+Persuasion framing moved compliance 33%→72% (p<.001). Match technique to prompt type:
+
+- **Discipline-enforcing** → Authority + Commitment + Social Proof ("checklists without TodoWrite tracking = steps get skipped, every time"). Avoid Liking/Reciprocity.
+- **Guidance** → moderate Authority + Unity. **Collaborative** → Unity + Commitment. **Reference** → clarity only, no persuasion.
+- Ethical gate: would this framing serve the user if they fully understood it? If not, drop it.
+
+## Lessons ladder (artifact shape for captured lessons)
+
+Store each captured lesson with a **support level** that rises with evidence: `unsupported → self-asserted → corroborated → cross-project`. Increment `occurrences:` on repeat; preserve a contradicted lesson under `**Superseded:**` with the date (never silently delete). Promote to global doctrine only when seen across **distinct projects** (not raw repeat count); auto-draft a skill once a pattern clears ≥3 occurrences across ≥2 projects. Reject single-file/preference/obvious-best-practice/PII as lessons.
+
 ## Self-reinforcement
 
 This rule is also subject to itself. If a future prompt teaches that prompt-extraction missed a dimension, append a §8 / §9 / §N prompt-shape entry above with the new pattern and reference incident.

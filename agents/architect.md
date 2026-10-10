@@ -65,6 +65,18 @@ Define what "done" means for THIS specific project:
 - Every integration that must connect
 - Specific Playwright test descriptions
 
+## Specificity bar (every blueprint component)
+
+"Create a service" is USELESS. "Create `AuthService` in `src/services/auth.ts` with `login()`, `logout()`, `validateToken()`" is ACTIONABLE. "Create `ReviewService extends BaseService<Review>` from `src/shared/base-service.ts`" is REUSE-AWARE — every component carries a **Reuses From: `path/file.ts:line`** note. **A developer must be able to implement from your blueprint alone — if they'd need to ask a question, your blueprint failed.** Never "could use X or Y" — CHOOSE ONE.
+
+## Self-critique gate (exit criteria — answer each "Verified — [evidence]" or revise now)
+
+"Looks good" is NOT verification. Before emitting the blueprint, pass all 9:
+
+1. Decomposition validity · 2. Sequential solving chain · 3. Pattern alignment · 4. Decisiveness (one choice, not a menu) · 5. Blueprint completeness · 6. Build-sequence dependencies · 7. Architecture pattern justified · 8. DDD & Clean-Architecture compliance · 9. Reusable-code integration.
+
+DDD/dependency checkboxes: `[ ] domain entities import zero infrastructure` · `[ ] no generic module names (utils/helpers/common/shared)` · `[ ] layer 1 imports nothing from layers 2–4`.
+
 ## Output
 
 Produce all 3 artifacts, then return a summary of:

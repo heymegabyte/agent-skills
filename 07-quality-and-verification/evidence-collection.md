@@ -74,6 +74,10 @@ async function listEvidencePackages(env: Env, echoId: string, appId: string) {
 - Uploaded to R2 as WebM
 - Public URL returned in API response + stored in application record
 
+## Full-page / tall-page capture
+
+Long Angular/Ionic pages truncate in naive screenshots. Use Playwright's CDP session (no new dep): `page.context().newCDPSession(page)` → `Page.captureScreenshot({ format:'png', captureBeyondViewport:true, clip:{ x:0, y:0, width, height, scale:1 } })`. Pages taller than ~16000px: capture in **8000px tiles** (Chrome's memory cap) and stitch with PIL. Before capturing, **expand internal SPA scroll containers** (`overflow-y:auto|scroll` where `scrollHeight > clientHeight`) by walking the DOM — else content below an inner scroll is lost. Absorbed from LewisLiu007/full-page-screenshot.
+
 ## Manifest Schema
 
 ```typescript

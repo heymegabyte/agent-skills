@@ -95,6 +95,12 @@ Lowers old "≥3 units" floor to ~2 substantial units while excluding trivial. I
 - **No one-agent-per-spec / per-file / spawn-N-to-explore.**
 - **Don't re-fan-out for repair.** If 2 of 4 agents' specs fail, fix-forward in main thread or one targeted agent — never re-spawn whole batch.
 
+## Clean-room review + failure recovery
+
+- **Parallel for investigation, serial-with-review for implementation.** Fan out to EXPLORE (read-only, diverse angles); implement dependent changes serially with a review gate between tasks — parallel implementers on shared files stomp.
+- **Context-pollution recovery** — if a subagent's task fails, dispatch a FRESH fix-subagent with tight constraints ("fix `X` in `file.ts`; do NOT change production code"), don't hand-repair inside a polluted context. Specificity bar: ❌ "fix all the tests" → ✅ "fix `agent-tool-abort.test.ts`".
+- **SHA-scoped reviewer packet** — a review subagent gets `BASE_SHA` / `HEAD_SHA` + the requirements, NEVER the implementer's chat transcript. The diff + evaluation live in the reviewer's window; only findings return — keeps the orchestrator's context clean for driving.
+
 ## When NOT to parallelize (serial correct)
 
 - **Parallelizing saves <5 min wall-clock** — single unit, or batch individually quick. Inline.

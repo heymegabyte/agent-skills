@@ -133,7 +133,19 @@ first | second | third
 - **Chat responses** — 2 sentences, 100-160 chars for descriptions
 - **Code comments** — intent not mechanics, JSDoc for public API only
 
+## Transparent Tool-Output Compression
+
+Caveman-style compresses *our* output. This compresses the torrent of *tool* output (build logs, test runs, installs, migrations) before it reaches the model — the biggest token sink in a long session. Pattern from lean-ctx (build our own TS version as an MCP tool per `19-mcp-authoring`; don't adopt their Rust binary).
+
+- **Never-inflate invariant** — emit the compressed form ONLY if `tokens(compressed) < tokens(original)`. If compression would grow it (rare), pass through verbatim.
+- **Recoverable elision, never silent loss** — replace dropped lines with a marker: `[compressed: N lines elided — re-run with raw=true for full output]`. The agent can always re-fetch the original.
+- **VCS-owner guard** — keep `git`/`gh` output verbatim (never summarize a diff/status), but still never inflate it.
+- **Per-command compressors** for our noisy commands: `wrangler deploy` → URL + version + errors only; `vitest`/`playwright` → pass/fail counts + failing tracebacks only; `tsc` → error list; `npm/pnpm install` → final count + warnings; `drizzle` → statements + outcome. Generic fallback: dedupe timestamped log lines (`N identical → one line + count`).
+- **Content-digest read cache** — key file reads by SHA-256; an unchanged re-read returns a reference/delta, not the content again.
+- **Token-budget introspection** — periodically ask "where are my tokens going?" (prompt / messages / tool schemas / reads / shell) and compress the top sink.
+- **Honest caveat (measure, gate, A/B):** lean-ctx's own benchmark showed ~33% compression but **−5.6pp task pass-rate** (worse on parsing-heavy tasks). Aggressive compression costs accuracy — gate per-command, keep elision recoverable, and verify the compressed form didn't drop the signal the task needs.
+
 ## Ownership
 
-- **Owns** — token efficiency, output formatting, compression patterns, abbreviation standards, density targets
+- **Owns** — token efficiency, output formatting, compression patterns, abbreviation standards, density targets, transparent tool-output compression
 - **Never owns** — content quality (→09), code style (→code-style rule), copy writing (→copy-writing rule)

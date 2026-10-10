@@ -7,3 +7,4 @@ members:
   - rules/computer-use-safety
   - rules/email-deliverability
   - rules/email-deliverability-implementation
+  - rules/incident-postmortem

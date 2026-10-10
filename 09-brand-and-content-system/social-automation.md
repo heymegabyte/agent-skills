@@ -151,3 +151,16 @@ Workflow: Post → Wait 60s → Screenshot platform → AI visual check → Flag
 6. Launch sequence timing correct — posts staggered per the launch day sequence (not all simultaneous)
 7. No duplicate posts — check Postiz post history, no identical content within 24 hours
 8. PostHog event tracked — `social_post_published` event fires with platform + URL properties
+
+## X/Twitter algorithm checklist
+
+Optimize posts for the open-sourced ranking signals (qualitative lens; for real weights see Twitter's `the-algorithm` repo):
+
+- **Strongest signals:** retweets > quote tweets > replies > likes — engineer for reshares + replies, not just likes.
+- **First hour is critical** — reply to early replies fast; early engagement compounds distribution.
+- **One clear topic per post** (SimClusters/TwHIN reward niche coherence); threads > single tweets.
+- **No engagement bait** ("RT if…") — penalized, damages reputation (Tweepcred).
+
+## Brand voice (attribute + its NOT)
+
+Define 3–5 voice attributes, each paired with what it is NOT — the "not" half stops writers overshooting: *Confident not arrogant · Direct not blunt · Warm not saccharine.* Keep a tone-by-context table (onboarding / error / 404 / support / crisis) + a paired off-voice→on-voice example library. Absorbed from rampstackco.
