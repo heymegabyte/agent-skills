@@ -107,6 +107,13 @@ Build anti-AI-slop premium interfaces: dark-first OKLCH color, fluid `clamp()` t
 - Atomic docs: context-rich units per component with states, variants, props, constraints, a11y, rationale
 - MCP servers (Figma Dev Mode MCP) for programmatic access
 
+### Shared components and live build presentation
+
+- Reuse the canonical **Storybook** components and approved tokens/themes across OnePrompt and draftl.ink. Define stable section slots and typed content/asset contracts so agents can work independently without duplicating component systems.
+- Show the cached/precompiled theme shell immediately, then update the isolated preview iframe with accepted granular patches. Keep research/build state visible and truthful; preserve the host editor's framework-owned DOM and use the generated site's renderer/HMR. Existing React/Tailwind/shadcn site templates and the Angular administration surface remain distinct.
+- Prefer native CSS/Web Animations/View Transitions for the reveal. Respect reduced motion and keyboard focus; never delay real build work to stage an animation. WASM/SWC belongs in a browser worker only if measured transform savings justify it.
+- The assembly, ordering and reconnect contract lives in `rules/event-sourced-build-progress.md`; completion lives in `06-build-and-slice-loop/SKILL.md`.
+
 ## Layout
 
 - Container 1140px (wide 1400, narrow 720), padding `clamp(1rem,3vw,3rem)`
@@ -126,6 +133,14 @@ Build anti-AI-slop premium interfaces: dark-first OKLCH color, fluid `clamp()` t
 - **Glass** — `backdrop-filter: blur(16px) saturate(140%)` + `rgba(10,10,26,0.6)` bg + 1px top `--border-subtle`; `@supports` solid fallback; ≤3 blurred surfaces per view (GPU)
 - **Grain** — tiled SVG `feTurbulence` data-URI at 3-5% opacity, `mix-blend-mode: overlay`, `pointer-events:none` — kills gradient banding; never a runtime filter over scrolling areas
 - **Spartan UI** — copied-in components (not a black-box dep), OnPush everywhere, lazy-load heavy views (tables, editors, charts), Tailwind + design-token theming. Per `rules/angular.md`.
+
+## Route-shell continuity (BUILD-BREAKING)
+
+- Before adding a blog, docs area, dashboard, marketing route, microsite, or sub-application, inventory the production site shell: logo asset and variant, wordmark, primary navigation labels/order/destinations, header behavior, footer, tokens, and responsive/mobile treatment.
+- Every first-party route on the same domain MUST reuse that established shell by default. The same logo file, wordmark, primary nav information architecture, header height/behavior, and core tokens are required; a framework boundary (React island, Vite sub-app, static page, docs renderer) is not a reason to invent a second brand shell.
+- Use the repository’s shared shell/component when one exists. If framework boundaries prevent direct reuse, expose a canonical cross-framework component or a thin adapter from `@theme.tools/*`; do not substitute a text-only brand, omit the logo, rename primary destinations, or create a visually unrelated navbar.
+- A deliberately different shell requires explicit user approval and documented rationale. Silence is not approval.
+- Verification gate: on every changed route, assert the canonical logo source resolves, nav labels/order and destinations match the established shell, current-page state is present, mobile and keyboard behavior work, and screenshots at desktop/mobile show recognizable shell parity.
 
 ## Interaction (every interactive element)
 
