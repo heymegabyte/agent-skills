@@ -133,9 +133,9 @@ Do not route local CLI compute through Cloudflare AI Gateway, OpenCode Zen/Go or
 
 - **Always reach for the FP8 variants** — full-precision aliases are deprecated on most accounts and return 400 at runtime.
 - **Llama 3.3 70B (legacy)** → `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (free; superseded by Llama 4 Scout as production default)
-- **Llama 3.1 8B** → `@cf/meta/llama-3.1-8b-instruct-fp8`
+- **Llama 3.1 8B (fast)** → `@cf/meta/llama-3.1-8b-instruct-fast` (note: `@cf/meta/llama-3.1-8b-instruct-fp8`, `@cf/meta/llama-3.2-1b-instruct`, and `@cf/meta/llama-3.2-3b-instruct` were decommissioned on 2026-11-20; use `@cf/meta/llama-3.1-8b-instruct-fast`, `@cf/google/gemma-4-26b-a4b-it`, or `@cf/qwen/qwen3.8-27b`)
 - **Llama 4 Scout 17B (production default)** → `@cf/meta/llama-4-scout-17b-16e-instruct` ($0.27/$0.85 per MTok, multimodal, on free tier)
-- **Never use** — `@cf/meta/llama-3.3-70b-instruct`, `@cf/meta/llama-3.1-8b-instruct`, `@cf/meta/llama-3.1-70b-instruct` (retired)
+- **Never use** — `@cf/meta/llama-3.3-70b-instruct`, `@cf/meta/llama-3.1-8b-instruct`, `@cf/meta/llama-3.1-70b-instruct`, `@cf/meta/llama-3.1-8b-instruct-fp8`, `@cf/deepseek-ai/deepseek-v4-pro-0813`, `@cf/deepseek-ai/deepseek-v4-flash-0731` (retired)
 - Verify availability via REST: `GET /accounts/{id}/ai/models/search?search=<term>` before shipping a model name in code.
 - Reference incident (2026-05-24, projectsites.dev): AI chat returned "service is unavailable" 100% — 18 files referenced retired aliases; patched to `…-fp8-fast` + `…-fp8` in one sed pass.
 
