@@ -19,15 +19,13 @@ const themeToolsRemote = 'https://github.com/heymegabyte/theme.tools.git';
 const evidenceByTask: Record<string, string> = {
   '1.1': 'baseline-inventory.json', '1.2': 'task-1.2-red.json', '1.3': 'task-1.3-red.json',
   '1.4': 'task-1.4-red.json', '1.5': 'task-1.5-red.json', '2.1': 'task-2.1-review.json',
-  '8.3': 'task-8.3-blocked-release.json', '9.2': 'task-9.2-installation.json',
+  '8.3': 'task-8.3-current-release-blocker.json', '9.2': 'task-9.2-installation.json',
   '9.3': 'task-9.3-runtime-loading.json', '9.4': 'task-9.4-capability-matrix.json',
   '10.1': 'task-10.1-evaluation.json', '10.2': 'task-10.2-evaluation.json',
   '10.3': 'task-10.3-evaluation.json', '10.5': 'task-10.5-validation.json',
   '10.6': 'task-10.6-remote-integration.json'
 };
 const blocked: Record<string, { edge: 'verification' | 'release' | 'consumer' | 'integration'; reason: string; next: string }> = {
-  '8.3': { edge: 'release', reason: 'GitHub Actions billing prevents qualification; changeset is unapplied and @theme.tools/sdk@1.0.1 is absent.', next: 'Restore Actions billing, apply approved versioning, pass qualification, publish through OIDC workflow, and observe immutable 1.0.1.' },
-  '8.4': { edge: 'consumer', reason: 'The required @theme.tools/sdk@1.0.1 package is unpublished.', next: 'Resume only after task 8.3 observes the approved published artifact.' },
   '8.5': { edge: 'consumer', reason: 'Consumer integration cannot close before publication and adoption.', next: 'Verify consumer resolution, lockfile, behavior, commit, remote main, and CI after 8.4.' },
   '10.7': { edge: 'integration', reason: 'Remote integration and final evidence reconciliation remain incomplete.', next: 'Reconcile traces, sync specs, and validate archive readiness after 10.6.' }
 };
@@ -215,6 +213,14 @@ function requirementForTask(id: string, titles: string[]): number {
 }
 
 export function compileOperationalChangeTrace(root: string, sourceRevision: string, schema: Record<string, unknown>) {
+  const releaseEvidenceFile = evidenceByTask['8.3'];
+  const releaseEvidence = JSON.parse(readFileSync(join(root, changeRelative, 'evidence', releaseEvidenceFile), 'utf8'));
+  const releaseEvidenceId = `EVIDENCE:${releaseEvidenceFile}`;
+  const currentBlockers: typeof blocked = {
+    ...blocked,
+    '8.3': { edge: 'release', reason: releaseEvidence.reason, next: releaseEvidence.nextAction },
+    '8.4': { edge: 'consumer', reason: 'Authenticated publication of the current SDK is unverified.', next: 'Resume only after task 8.3 observes the approved published artifact.' },
+  };
   if (sourceRevision !== integratedAgentSkillsRevision) throw new Error(`Operational trace source revision must be integrated main ${integratedAgentSkillsRevision}`);
   const reqs = requirements(root); const lines = taskLines(root); const titles = reqs.map((item) => item.title);
   const grouped = new Map<number, string[]>(); for (const line of lines) { const index = requirementForTask(taskId(line), titles); grouped.set(index, [...(grouped.get(index) ?? []), line]); }
@@ -222,7 +228,7 @@ export function compileOperationalChangeTrace(root: string, sourceRevision: stri
     const requirementId = `REQ-OPH-${String(index + 1).padStart(2, '0')}`;
     const scenarios = requirement.scenarios.map((scenario, scenarioIndex) => ({ id: `SCN-OPH-${String(index + 1).padStart(2, '0')}-${scenarioIndex + 1}`, title: scenario.title, when: scenario.when, then: scenario.then }));
     return { id: requirementId, title: requirement.title, observableBehavior: requirement.behavior, decisions: [`Preserve the OpenSpec behavior for ${requirement.title}.`], scenarios, tasks: (grouped.get(index) ?? []).map((line) => {
-      const id = taskId(line); const checked = line.startsWith('- [x]'); const blocker = blocked[id]; const evidence = evidenceByTask[id];
+      const id = taskId(line); const checked = line.startsWith('- [x]'); const blocker = currentBlockers[id]; const evidence = evidenceByTask[id];
       return { id: `TASK-${id}`, title: line.match(/^.*?\d+\.\d+\s+(.*?);\s*affected paths:/)?.[1] ?? `Deliver task ${id}`, owner: line.match(/Owner:\s*([^;]+)/)?.[1] ?? 'assigned owner', dependencies: [], affectedPaths: checked ? pathsForTask(id, true) : parsePaths(line, id), packages: [id === '8.2' ? '@theme.tools/sdk' : 'repository-local'], acceptanceCriteria: [line.match(/acceptance:\s*(.*?);\s*verify/i)?.[1] ?? 'Satisfy the tracked OpenSpec acceptance contract'], expectedEvidence: [{ kind: blocker ? 'blocker' as const : 'verification' as const, strength: evidence ? 'controlled' as const : 'local' as const, description: evidence ? `Evidence artifact ${evidence}` : 'Focused verification receipt bound to exact source' }], scenarioIds: scenarios.map((scenario) => scenario.id), releaseRequired: id === '8.3', productionRequired: false, behavioralChange: checked };
     }) };
   });
@@ -231,14 +237,14 @@ export function compileOperationalChangeTrace(root: string, sourceRevision: stri
   const compiled = compileHydratedDeliveryScope(scope, schema); const lineById = new Map(lines.map((line) => [taskId(line), line]));
   const phaseDigests = new Map<string, string>();
   const evidence: TaskDeliveryEvidence[] = lines.map((line) => {
-    const id = taskId(line); const task = `TASK-${id}`; const isChecked = line.startsWith('- [x]'); const blocker = blocked[id]; const evidenceFile = evidenceByTask[id]; const item: TaskDeliveryEvidence = { taskId: task, checkboxComplete: isChecked };
+    const id = taskId(line); const task = `TASK-${id}`; const isChecked = line.startsWith('- [x]'); const blocker = currentBlockers[id]; const evidenceFile = evidenceByTask[id]; const item: TaskDeliveryEvidence = { taskId: task, checkboxComplete: isChecked };
     if (isChecked) {
       item.codePaths = pathsForTask(id, true);
       item.verification = verificationForTask(root, id, phaseDigests, evidenceFile);
       item.integration = integratedEvidence(id);
     }
     if (blocker) item.blockers = [{ id: `BLOCKER:${task}`, edge: blocker.edge, reason: blocker.reason, owner: line.match(/Owner:\s*([^;]+)/)?.[1] ?? 'assigned owner', nextAction: blocker.next, status: 'active', evidenceIds: [evidenceFile ? `EVIDENCE:${evidenceFile.replace(/[^A-Za-z0-9._:-]/g, '-')}` : `EVIDENCE:${task}:BLOCKER`] }];
-    if (id === '8.3') item.delivery = { release: { applicability: 'required', status: 'blocked', package: '@theme.tools/sdk', version: '1.0.1', artifactDigest: 'pending', evidenceIds: ['EVIDENCE:task-8.3-blocked-release.json'] }, consumers: [{ id: `CONSUMER:${task}`, status: 'pending', resolvedVersion: 'pending', lockfilePath: `pending/${task}.lock`, verificationReceiptIds: [`VERIFY:${task}:pending`], integratedCommit: 'pending' }], production: { applicability: 'not-applicable', status: 'not-applicable', environment: 'not-applicable', deploymentId: 'pending', observedAt: '1970-01-01T00:00:00.000Z', evidenceIds: ['EVIDENCE:task-8.3-blocked-release.json'] } };
+    if (id === '8.3') item.delivery = { release: { applicability: 'required', status: 'blocked', package: releaseEvidence.package, version: releaseEvidence.sourceVersion, artifactDigest: 'pending', evidenceIds: [releaseEvidenceId] }, consumers: [{ id: `CONSUMER:${task}`, status: 'pending', resolvedVersion: 'pending', lockfilePath: `pending/${task}.lock`, verificationReceiptIds: [`VERIFY:${task}:pending`], integratedCommit: 'pending' }], production: { applicability: 'not-applicable', status: 'not-applicable', environment: 'not-applicable', deploymentId: 'pending', observedAt: '1970-01-01T00:00:00.000Z', evidenceIds: [releaseEvidenceId] } };
     return item;
   });
   const reconciled = (awaitReconcile(compiled.ledger, evidence, schema));

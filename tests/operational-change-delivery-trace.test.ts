@@ -47,7 +47,8 @@ test('change trace is queryable and preserves only exact blocked and pending tas
   assert.equal(queryDeliveryTrace(ledger, { taskId: 'TASK-8.3' }).length, 1);
   assert.equal(queryDeliveryTrace(ledger, { requirementId: 'REQ-OPH-12' }).length > 0, true);
   const release = queryDeliveryTrace(ledger, { taskId: 'TASK-8.3' })[0];
-  assert.equal(release.delivery.release.status, 'blocked'); assert.equal(release.delivery.release.version, '1.0.1');
+  assert.equal(release.delivery.release.status, 'blocked'); assert.equal(release.delivery.release.version, '1.0.4');
+  assert.deepEqual(release.delivery.release.evidenceIds, ['EVIDENCE:task-8.3-current-release-blocker.json']);
   for (const id of ['TASK-8.3', 'TASK-8.4', 'TASK-8.5', 'TASK-10.7']) {
     const record = queryDeliveryTrace(ledger, { taskId: id })[0];
     assert.equal(record.integration.status, 'pending', id);

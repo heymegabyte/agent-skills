@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "taskId": "8.3",
+  "status": "blocked",
+  "package": "@theme.tools/sdk",
+  "sourceVersion": "1.0.4",
+  "sourceRevision": "9c95c1b4474c31b9b466d10e6da8861cdfeba2be",
+  "publicationStatus": "unverified",
+  "rehearsal": {
+    "workflow": "release-publish-oidc.yml",
+    "dryRun": true,
+    "runId": 46166095627,
+    "jobId": 141043834774,
+    "conclusion": "failure",
+    "stepsStarted": 0
+  },
+  "reason": "GitHub Actions reported a billing or spending-limit startup failure for the approved release rehearsal. Authenticated Nexus publication evidence is unavailable.",
+  "nextAction": "Restore hosted Actions execution, pass the release dry run, then verify the published version and integrity through authenticated Nexus before consumer adoption."
+}
