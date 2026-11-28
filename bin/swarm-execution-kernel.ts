@@ -94,6 +94,7 @@ export interface NodeExecutionReceipt {
   launcher?: ProcessReceipt;
   preflight?: ProviderPreflight;
   acceptance: ProcessReceipt[];
+  acceptanceSourceDigest?: string;
   review?: IndependentReviewReceipt;
   integration?: { baseRevision: string; sourceDigest: string; integratedRevision?: string };
   failure?: string;
@@ -709,6 +710,7 @@ async function executeNodes(
         }
         receipt.sourceDigestAfter = await adapter.sourceDigest(node);
         if (preparedSource && preparedSource !== receipt.sourceDigestAfter) throw new Error('Source changed during acceptance');
+        if (preparedSource && receipt.acceptance.length) receipt.acceptanceSourceDigest = preparedSource;
         receipt.status = 'accepted';
         if (options.reviewBeforeIntegration) {
           if (!receipt.changedFiles.length || !receipt.acceptance.length) {

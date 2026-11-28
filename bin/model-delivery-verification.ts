@@ -31,10 +31,10 @@ export function createModelDeliveryVerification(options: {
         researchedSourceRevision: contract.researchedSourceRevision,
         frozenBaseRevision: contract.frozenBaseRevision,
         artifacts: contract.artifacts,
-        executions: executions.map(({ nodeId, status, changedFiles, sourceDigestAfter, integration, acceptance }) => ({
+        executions: executions.map(({ nodeId, status, changedFiles, sourceDigestAfter, integration, acceptance, acceptanceSourceDigest }) => ({
           nodeId, status, changedFiles, sourceDigestAfter, integration,
           acceptance: acceptance.map(({ exitCode }, index) => ({
-            exitCode, checkNumber: index + 1,
+            exitCode, checkNumber: index + 1, sourceDigest: acceptanceSourceDigest,
             checkDigest: createHash('sha256').update(JSON.stringify(contract.nodes.find(({ id }) => id === nodeId)?.acceptance[index] ?? null)).digest('hex'),
           })),
         })),

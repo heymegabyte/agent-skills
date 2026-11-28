@@ -787,6 +787,7 @@ test('model delivery verification records both reviewer sessions and blocks a ne
   const { checkout, paths, specialists } = fixture();
   try {
     const adapters = configured(checkout, paths, []);
+    adapters.scheduler.prepareAcceptance = (node) => adapters.scheduler.sourceDigest(node);
     let block = false;
     adapters.verify = createModelDeliveryVerification({
       families: ['codex', 'claude'],
@@ -794,6 +795,8 @@ test('model delivery verification records both reviewer sessions and blocks a ne
         const { executions, evidence } = JSON.parse(request.split('\n').at(-1)!);
         assert.equal(executions[0].status, 'integrated');
         assert.equal(executions[0].launcher, undefined);
+        assert.ok(executions[0].acceptance[0].sourceDigest);
+        assert.equal(executions[0].acceptance[0].sourceDigest, executions[0].sourceDigestAfter);
         assert.equal(evidence['src/app.ts'], 'export {};');
         const blockers = block && family === 'claude' ? ['Missing behavior'] : [];
         return {
@@ -804,6 +807,7 @@ test('model delivery verification records both reviewer sessions and blocks a ne
       async evidence() { return { 'src/app.ts': 'export {};' }; },
     });
     const result = await runEvidenceGatedPipeline(input(checkout, specialists), adapters);
+    assert.equal(result.executions[0].acceptanceSourceDigest, result.executions[0].sourceDigestAfter);
     assert.deepEqual(result.verificationReceipts.map(({ sessionId }) => sessionId), ['session-codex', 'session-claude']);
     block = true;
     await assert.rejects(runEvidenceGatedPipeline(input(checkout, specialists), adapters), /Missing behavior/);
