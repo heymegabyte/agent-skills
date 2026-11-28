@@ -32,3 +32,22 @@ Reusable capability evidence SHALL link source validation and commit to release 
 
 - **WHEN** intended consumer dependency evidence does not match the released version
 - **THEN** adoption remains incomplete and the stale dependency edge is reported
+
+### Requirement: Verification records the checked source
+
+For a scheduler that prepares an acceptance snapshot, final review SHALL receive the prepared source digest only after the scheduler confirms it matches the post-check source. The digest of the frozen check definition SHALL remain distinct from the checked source digest.
+
+#### Scenario: A frozen check succeeds on a prepared snapshot
+
+- **WHEN** the check succeeds and the scheduler confirms that the source did not change
+- **THEN** each final reviewer can identify the checked source and correlate it with the integrated source
+
+### Requirement: Completed supplemental reviews retain provenance
+
+The coordinator SHALL retain the launcher and session identity, evidence identifiers, and request and response digests for a model-backed supplemental review with the corresponding wave record.
+
+#### Scenario: Model review informs supplemental admission
+
+- **WHEN** a model reviews evidence and the host assesses the returned candidate
+- **THEN** the completed run associates the model review receipt with the host's disposition
+- **AND** a wave that delivered supplemental work records the resulting state digest

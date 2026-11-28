@@ -80,3 +80,33 @@ Generated dispatch instructions SHALL direct coordinators to route all suitable 
 
 - **WHEN** a generated brief renders an OpenCode allocation estimate
 - **THEN** it labels the share as planned and requires scheduler receipts for actual dispatch
+
+### Requirement: Research-backed split synthesis informs architecture
+
+For material requests, the coordinator SHALL identify independent prompt topics, map relevant skills and research to them, and provide evidence-backed briefs to the assigned architect before OpenSpec compilation.
+
+#### Scenario: A request contains independent engineering outcomes
+
+- **WHEN** the coordinator prepares a material request with multiple independent topics
+- **THEN** it supplies the architect with each topic's research evidence, skill routes, applicable constraints, and synthesized brief
+- **AND** a missing or invalid required brief prevents architect assignment and execution
+
+### Requirement: Authorized whole changes are the unit of dispatch
+
+The coordinator SHALL bind every accepted OpenSpec change to one owner, a bounded write scope, executable acceptance, and a frozen source baseline. Independent ready changes SHALL be eligible to execute concurrently within approved provider limits.
+
+#### Scenario: The architect proposes two independent changes
+
+- **WHEN** the assigned architect proposes two disjoint changes and the host approves their identity and scope
+- **THEN** the coordinator freezes both contracts and dispatches one implementation node per change
+- **AND** each owner retains the whole change through acceptance and integration
+
+### Requirement: Reuse findings can drive a same-run supplemental change
+
+The coordinator SHALL support reuse review alongside implementation and capture evidence-backed proposals for the applicable agent-skills, theme.tools, or install.doctor destination. A host-authorized supplemental change SHALL start from the integrated Git revision and use a distinct OpenSpec contract.
+
+#### Scenario: Accepted source supports a reusable improvement
+
+- **WHEN** a reuse reviewer cites approved source from an accepted worker snapshot
+- **THEN** the coordinator persists the proposal after the worker integrates
+- **AND** a qualifying proposal can lead to a supplemental change in the same run after the initial verification gate
