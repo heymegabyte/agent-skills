@@ -9,10 +9,10 @@
  * NOT chezmoi-managed — so they drift silently. On 2026-11-28, ~/.config/opencode/
  * AGENTS.md sat stale at policy v1.2.0 (sha256:c30476a5) while every other surface
  * had advanced to v1.3.0 (sha256:ab50d27f). Nothing caught it. This gate closes that
- * hole: it compares each present home's installed policy digest to the canonical
- * digest in config/instruction-targets.json.
+ * hole: it compares each present home's policy block with the canonical mirror and
+ * verifies the canonical marker against config/instruction-targets.json.
  *
- * Deterministic digest comparison, zero false-positive, skips gracefully when a home
+ * Deterministic managed block comparison, skips gracefully when a home
  * is absent (CI/headless) — same class as the route-health / generated-artifact gates
  * (no soak period; runs as a hard runGate in local pre-commit where the homes exist).
  *
@@ -24,19 +24,24 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const JSON_OUT = process.argv.includes('--json');
 const FIX = process.argv.includes('--fix');
+const rootArg = process.argv.indexOf('--installed-root');
+if (rootArg !== -1 && (!process.argv[rootArg + 1] || process.argv[rootArg + 1].startsWith('--'))) {
+  throw new Error('--installed-root requires a directory');
+}
+const installedRoot = rootArg === -1 ? homedir() : resolve(process.argv[rootArg + 1]);
 
 // The deployed global homes agents load. Extend as new agent harnesses are added.
 const HOMES = [
-  join(homedir(), '.claude/CLAUDE.md'),
-  join(homedir(), '.codex/AGENTS.md'),
-  join(homedir(), '.gemini/GEMINI.md'),
-  join(homedir(), '.config/opencode/AGENTS.md'),
+  join(installedRoot, '.claude/CLAUDE.md'),
+  join(installedRoot, '.codex/AGENTS.md'),
+  join(installedRoot, '.gemini/GEMINI.md'),
+  join(installedRoot, '.config/opencode/AGENTS.md'),
 ];
 
 const BLOCK_RE = /<!--\s*EMDASH:POLICY:BEGIN[\s\S]*?EMDASH:POLICY:END[^>]*-->/;
@@ -62,8 +67,8 @@ function canonicalBlock() {
 
 const canonical = canonicalDigest();
 const block = canonicalBlock();
-if (!canonical) {
-  process.stderr.write('✗ global-homes-policy: cannot read canonical digest from config/instruction-targets.json\n');
+if (!canonical || !block || digestOf(block) !== canonical) {
+  process.stderr.write('✗ global-homes-policy: canonical block or configured digest is missing or inconsistent\n');
   process.exit(2);
 }
 
@@ -74,18 +79,21 @@ for (const path of HOMES) {
     continue;
   }
   const content = readFileSync(path, 'utf8');
-  if (!BLOCK_RE.test(content)) {
-    results.push({ path, status: 'no-block' });
+  const beginMarkers = content.match(/<!--\s*EMDASH:POLICY:BEGIN/g) ?? [];
+  const endMarkers = content.match(/<!--\s*EMDASH:POLICY:END/g) ?? [];
+  const installedBlock = content.match(BLOCK_RE)?.[0];
+  if (beginMarkers.length !== 1 || endMarkers.length !== 1 || !installedBlock) {
+    results.push({ path, status: 'drift', installed: null, canonical, reason: 'missing, duplicate, or malformed policy block' });
     continue;
   }
-  const installed = digestOf(content);
-  if (installed === canonical) {
+  const installed = digestOf(installedBlock);
+  if (installedBlock === block) {
     results.push({ path, status: 'ok', digest: installed });
-  } else if (FIX && block && digestOf(block) === canonical) {
-    writeFileSync(path, content.replace(BLOCK_RE, block));
+  } else if (FIX) {
+    writeFileSync(path, content.replace(BLOCK_RE, () => block));
     results.push({ path, status: 'fixed', from: installed, to: canonical });
   } else {
-    results.push({ path, status: 'drift', installed, canonical });
+    results.push({ path, status: 'drift', installed, canonical, reason: 'policy content or metadata differs' });
   }
 }
 
@@ -108,9 +116,8 @@ if (JSON_OUT) {
 for (const r of results) {
   if (r.status === 'ok') process.stderr.write(`  ok     ${r.path}\n`);
   else if (r.status === 'absent') process.stderr.write(`  skip   ${r.path} (absent)\n`);
-  else if (r.status === 'no-block') process.stderr.write(`  skip   ${r.path} (no policy block)\n`);
   else if (r.status === 'fixed') process.stderr.write(`  FIXED  ${r.path}  ${r.from} -> ${r.to}\n`);
-  else process.stderr.write(`  DRIFT  ${r.path}  installed=${r.installed}  canonical=${r.canonical}\n`);
+  else process.stderr.write(`  DRIFT  ${r.path}  ${r.reason}  installed=${r.installed}  canonical=${r.canonical}\n`);
 }
 
 if (drift.length) {
