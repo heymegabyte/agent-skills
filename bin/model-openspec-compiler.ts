@@ -27,9 +27,12 @@ export function createModelOpenSpecCompiler(options: {
       }
       const { requirements, scenarios, traceabilityIds } = draft;
       const root = `openspec/changes/${draft.changeId}`;
+      // Current model drafts describe a new capability scoped to the change ID.
+      const spec = /^## (?:ADDED|MODIFIED|REMOVED|RENAMED) Requirements[ \t]*$/m.test(draft.spec)
+        ? draft.spec : `## ADDED Requirements\n\n${draft.spec}`;
       const artifacts = (['proposal', 'design', 'spec', 'tasks'] as const).map((kind) => ({
         kind, path: kind === 'spec' ? `${root}/specs/${draft.changeId}/spec.md` : `${root}/${kind}.md`,
-        content: draft[kind], requirements, scenarios, traceabilityIds,
+        content: kind === 'spec' ? spec : draft[kind], requirements, scenarios, traceabilityIds,
       }));
       const node: ExecutionNode = {
         ...approved.execution, id: draft.changeId, title: draft.title, ownedPaths: draft.ownedPaths, dependsOn: [],

@@ -1,6 +1,8 @@
+## ADDED Requirements
+
 ### Requirement: Document coordinator input options and the wrapper handoff
 
-`control-plane/RUNTIME.md` SHALL preserve the current file-based command verbatim, place one short runnable example beside it showing the coordinator reading valid pipeline input JSON from standard input with `--input -`, and state in one sentence that the hydration wrapper passes its validated JSON snapshot to the coordinator on stdin. The added text SHALL use only facts grounded in the repository's CLI and wrapper sources. Derive the entrypoint, arguments, and valid input from the pinned source.
+`control-plane/RUNTIME.md` SHALL preserve the current file-based command verbatim, place one short runnable example beside it showing the coordinator reading valid pipeline input JSON from standard input with `--input -`, and state in one sentence that the hydration wrapper passes its validated JSON snapshot to the coordinator on stdin.
 
 #### Scenario: Existing file command is preserved
 
@@ -11,6 +13,7 @@
 
 - **WHEN** the host independently reviews the new example against the pinned coordinator source
 - **THEN** the runbook shows one short runnable command beside the existing file-based command that feeds valid pipeline input JSON to the same coordinator entrypoint via `--input -` and explains that the coordinator reads it from standard input
+- **AND** The added text SHALL use only facts grounded in the repository's CLI and wrapper sources. Derive the entrypoint, arguments, and valid input from the pinned source.
 
 #### Scenario: Wrapper stdin handoff is documented
 

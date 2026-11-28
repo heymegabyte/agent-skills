@@ -58,7 +58,8 @@ test('assigned architect proposes independent changes before host materializatio
       assert.equal(checkout, input.checkout);
       assert.equal(sessionId, 'fixture');
       assert.equal(artifacts.length, 8);
-      assert.ok(artifacts.some(({ path }) => path === 'openspec/changes/second/specs/second/spec.md'));
+      const emittedSpec = artifacts.find(({ path }) => path === 'openspec/changes/second/specs/second/spec.md');
+      assert.match(emittedSpec?.content ?? '', /^## ADDED Requirements\n\n### Requirement:/);
       writes += 1;
     },
   });

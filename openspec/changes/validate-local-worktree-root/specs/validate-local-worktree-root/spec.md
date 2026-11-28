@@ -1,3 +1,5 @@
+## ADDED Requirements
+
 ### Requirement: Validate the configured worktree root before side effects
 
 The local adapter SHALL require the configured worktree root to resolve to an existing directory before constructing providers or mutating the checkout. It SHALL report distinct diagnostics that identify the configured path and distinguish a missing root from a regular-file target.

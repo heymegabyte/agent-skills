@@ -302,3 +302,5 @@
 - [x] Recover one unobserved native search citation without weakening evidence validation. A live supplemental rerun stopped before planning after an unobserved citation. Accept exact URL observations that have no reference ID and issue one fresh search on a citation mismatch. Cache only an independently validated result and fail closed if the retry still cites unobserved evidence. Verify recovery and terminal mismatch against native event fixtures.
 
 - [x] Reconcile the canonical workflow and evidence specifications with verified split synthesis, whole-change dispatch, accepted-source reuse, and supplemental receipts. The overall change remains open for package publication and consumer adoption.
+
+- [x] Keep generated change specs compatible with strict OpenSpec validation. The live compiler produced traceable requirement and scenario headings, but standalone OpenSpec skipped them because the spec had no delta heading. Emit the heading in model guidance and ensure the materialized spec has it. Repair the four previously published generated specs without changing their requirements or acceptance clauses.
