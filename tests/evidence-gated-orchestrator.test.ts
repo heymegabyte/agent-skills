@@ -1,3 +1,4 @@
+import { createLocalPipelineAdapters } from '../bin/local-pipeline-adapters.ts';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -906,6 +907,35 @@ test('reuse from the second independent change can seed a same-run supplemental 
     });
     assert.match(captured, /:src\/second\.ts$/);
     assert.ok(!calls.includes('verify:adversarial'));
+  } finally {
+    rmSync(checkout, { recursive: true, force: true });
+  }
+});
+
+
+test('local host composition preserves the approved launcher and additional provider boundaries', async () => {
+  const { checkout, paths, specialists } = fixture();
+  try {
+    const fixtureAdapters = configured(checkout, paths, []);
+    const adapters = createLocalPipelineAdapters(input(checkout, specialists), {
+      skillsRoot: checkout, worktreeRoot: checkout, codexExecutable: '/unused',
+      claudeSubscriptionLauncher: '/unused', reviewers: ['claude', 'codex'],
+      assignArchitect: fixtureAdapters.assignArchitect,
+      async approveChanges() { throw new Error('Unexpected approval'); },
+      disclosure: { approvePath: () => false },
+      process: {
+        launchers: {}, allowedAcceptanceExecutables: [],
+        resolveSecretReference() { throw new Error('Unexpected secret lookup'); },
+        async sourceDigest() { throw new Error('Unexpected source inspection'); },
+        async integrate() { throw new Error('Unexpected integration'); },
+        async preserveForRecovery() {},
+      },
+    });
+    const draft = await fixtureAdapters.compileOpenSpec({} as never);
+    assert.deepEqual(await adapters.scheduler.preflight('opencode-deepseek', draft.nodes[0]), {
+      ok: false, reason: 'No approved launcher for opencode-deepseek',
+    });
+    assert.throws(() => adapters.provider('gemini', 'fixture'), /No approved local deliberation rail/);
   } finally {
     rmSync(checkout, { recursive: true, force: true });
   }

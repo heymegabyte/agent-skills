@@ -182,3 +182,12 @@ Set `reuseEvidenceMs` on `createLocalCodexResearch` to reuse fresh observations
 for exact repeat queries within the same host adapter. Reused receipts retain
 the original observation and session and report a cache hit. Changed queries
 still run live research.
+
+A local host can return `createLocalPipelineAdapters(input, hostPolicy)` from
+its `createPipelineAdapters` export. The composition in
+`bin/local-pipeline-adapters.ts` includes native Codex research, Codex and
+Claude deliberation, OpenSpec drafting and Git materialization, detached
+worker checkouts, and independent final review from approved Git evidence.
+Supply the trusted assignment and approval callbacks, launcher budgets,
+integration and recovery policies, and disclosure rules. Reuse roots,
+improvement admission, and extra review context remain host configuration.
