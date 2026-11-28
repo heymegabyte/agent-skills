@@ -1,3 +1,4 @@
+import { createLocalChangeApproval } from '../bin/local-change-approval.ts';
 import { createLocalDevelopmentIntegration } from '../bin/local-development-integration.ts';
 import { createDetachedDevelopmentWorktree } from '../bin/local-development-worktree.ts';
 import { createLocalDeliveryEvidence } from '../bin/local-delivery-evidence.ts';
@@ -47,13 +48,11 @@ test('assigned architect proposes independent changes before host materializatio
   let writes = 0;
   const compile = createModelOpenSpecCompiler({
     plan,
-    async approve() {
-      return new Map(changes.slice(0, approved ? 2 : 1).map(({ changeId }, index) => [changeId, {
-        assignment: changeId === input.changeId ? input.assignment : assign(changeId),
-        execution: { provider: 'opencode-deepseek', classification: 'bounded', worktree: changeId,
-          branch: `swarm/${changeId}`, port: 4120 + index, acceptance: [{ command: 'bun', args: ['test'] }] },
-      }]));
-    },
+    approve: createLocalChangeApproval(() => new Map(changes.slice(0, approved ? 2 : 1).map(({ changeId, ownedPaths }, index) => [changeId, {
+      ownedPaths,
+      execution: { provider: 'opencode-deepseek', classification: 'bounded', worktree: changeId,
+        branch: `swarm/${changeId}`, port: 4120 + index, acceptance: [{ command: 'bun', args: ['test'] }] },
+    }]))),
     async materialize(checkout, artifacts, sessionId) {
       assert.equal(checkout, input.checkout);
       assert.equal(sessionId, 'fixture');
@@ -62,13 +61,17 @@ test('assigned architect proposes independent changes before host materializatio
       writes += 1;
     },
   });
-  await assert.rejects(compile(input), /approval for every change/);
+  await assert.rejects(compile(input), /authorized change set/);
   assert.equal(writes, 0);
   approved = true;
   const compiled = await compile(input);
   assert.equal(writes, 1);
   assert.equal(compiled.nodes[0].provider, 'opencode-deepseek');
   assert.equal(compiled.additionalChanges?.[0].nodes[0].id, 'second');
+  output = JSON.stringify({ changes: [change, { ...changes[1], ownedPaths: ['elsewhere.ts'] }] });
+  await assert.rejects(compile(input), /exceeds host file ownership/);
+  assert.equal(writes, 1);
+  output = JSON.stringify({ changes });
   const improvement = { id: 'follow-up', title: 'Verify cleanup', tasks: [{ id: 'check-cleanup' }] };
   await assert.rejects(plan({
     ...input, admittedImprovements: [improvement] as OpenSpecCompilerInput['admittedImprovements'],

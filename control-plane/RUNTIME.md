@@ -200,3 +200,9 @@ to `bin/prompt-hydration-entry.mjs --harness <harness>`. The wrapper checks
 that the trusted pipeline file matches the stdin prompt and checkout before
 invoking the installed coordinator. Coordinator output and exit status pass
 through to the caller. Supply both paths from the trusted harness command.
+
+Hosts with a bounded change set can use `createLocalChangeApproval` from
+`bin/local-change-approval.ts` for `approveChanges`. Supply the authorized
+change IDs, owned paths, and execution settings for each wave. The helper
+validates every draft and issues additional assignments under the supplied
+architect's authority before materialization.
