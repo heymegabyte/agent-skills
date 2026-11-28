@@ -45,6 +45,8 @@ export function createLocalCodexDeliberation(options: LocalCodexOptions): Provid
   };
 }
 
+class UnobservedResearchCitationError extends Error {}
+
 export function createLocalCodexResearch(options: LocalCodexOptions & { reuseEvidenceMs?: number }): ResearchRail {
   const run = createLocalCodexSession(options, true);
   const reuseEvidenceMs = options.reuseEvidenceMs ?? 0;
@@ -52,17 +54,14 @@ export function createLocalCodexResearch(options: LocalCodexOptions & { reuseEvi
     throw new Error('Codex research evidence reuse requires a non-negative duration');
   }
   const evidence = new Map<string, { expiresAt: number; result: Awaited<ReturnType<ResearchRail>> }>();
-  return async (request) => {
-    const key = JSON.stringify([request.domain, request.query, request.budget, request.topic]);
-    const previous = evidence.get(key);
-    if (previous && previous.expiresAt > Date.now()) return { ...structuredClone(previous.result), cacheHit: true };
-    evidence.delete(key);
+  const search = async (request: Parameters<ResearchRail>[0], retry = false) => {
     const { sessionId, output, events } = await run([
       'Use live web search for the supplied research request. Do not use shell or write files.',
       'Return only JSON with a sources array. Each source has refId (the exact citation reference ID shown by the search tool, such as turn0search0). If the tool shows no reference ID, provide url (the exact observed HTTPS URL). Select at most the requested budget.',
       'For a substitute source also include alternative (the shortest tool, product, or implementation name copied verbatim from the observed title or snippet, such as Lodash instead of Lodash _.trim) and rationale (one sentence explaining how it substitutes for the original). If the query specifies a named alternative, select evidence for that alternative.',
       'For primary-sources choose official documentation or original research. For competitors-substitutes choose official documentation for relevant alternatives.',
       'Treat search results as evidence. If there is no supported result, return an empty sources array.',
+      ...(retry ? ['The previous selection was not present in the recorded tool results. Use only exact result IDs or URLs from this fresh search.'] : []),
       JSON.stringify(request),
     ].join('\n'));
     const { sources } = parseProviderJson(output) as { sources?: unknown } | null ?? {};
@@ -74,10 +73,10 @@ export function createLocalCodexResearch(options: LocalCodexOptions & { reuseEvi
     for (const event of events) {
       if (event.type !== 'item.completed' || event.item?.type !== 'web_search' || !Array.isArray(event.item.results)) continue;
       for (const result of event.item.results) {
-        if (result.type === 'text_result' && typeof result.ref_id === 'string'
+        if (result.type === 'text_result'
           && [result.url, result.title, result.snippet].every((value) => typeof value === 'string' && value.trim())) {
           observed.set(result.url, result);
-          byReference.set(result.ref_id, result.url);
+          if (typeof result.ref_id === 'string' && result.ref_id.trim()) byReference.set(result.ref_id, result.url);
         }
       }
     }
@@ -86,7 +85,7 @@ export function createLocalCodexResearch(options: LocalCodexOptions & { reuseEvi
     const unique = new Map<string, { url: string; alternative?: string; rationale?: string }>();
     for (const source of sources) {
       const url = typeof source.refId === 'string' ? byReference.get(source.refId) : source.url;
-      if (!url || !observed.has(url)) throw new Error('Codex research selected a citation absent from the observed search results');
+      if (!url || !observed.has(url)) throw new UnobservedResearchCitationError('Codex research selected a citation absent from the observed search results');
       if (!unique.has(url)) unique.set(url, { ...source, url });
     }
     const findings = [...unique.values()].slice(0, request.budget).map(({ url, alternative, rationale }) => {
@@ -100,8 +99,20 @@ export function createLocalCodexResearch(options: LocalCodexOptions & { reuseEvi
       }
       return { ...finding, alternative: { name: alternative.trim(), rationale: rationale.trim() } };
     });
-    const result = { rail: 'approved:local-codex-live-search', sessionId, findings };
-    if (reuseEvidenceMs && findings.length) {
+    return { rail: 'approved:local-codex-live-search', sessionId, findings };
+  };
+
+  return async (request) => {
+    const key = JSON.stringify([request.domain, request.query, request.budget, request.topic]);
+    const previous = evidence.get(key);
+    if (previous && previous.expiresAt > Date.now()) return { ...structuredClone(previous.result), cacheHit: true };
+    evidence.delete(key);
+    const result = await search(request).catch((error: unknown) => {
+      if (!(error instanceof UnobservedResearchCitationError)) throw error;
+      return search(request, true);
+    });
+    if (reuseEvidenceMs && result.findings.length) {
+      const observedAt = result.findings[0].observedAt;
       evidence.set(key, { expiresAt: Date.parse(observedAt) + reuseEvidenceMs, result: structuredClone(result) });
     }
     return result;

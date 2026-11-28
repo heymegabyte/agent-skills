@@ -295,3 +295,34 @@ test('alternative research requires distinct evidence while permitting shared co
   distinct = true;
   assert.equal((await research())[1].findings.length, 2);
 });
+
+test('native research retries an unobserved citation and accepts only the exact fresh observation', async () => {
+  const { createLocalCodexResearch } = await import('../bin/local-codex-deliberation.ts');
+  const { rmSync } = await import('node:fs');
+  const root = mkdtempSync(join(tmpdir(), 'codex-native-research-'));
+  try {
+    const executable = join(root, 'codex-fixture');
+    writeFileSync(executable, `#!/usr/bin/env bun
+const prompt = await Bun.stdin.text();
+const retry = prompt.includes('previous selection was not present');
+const url = 'https://example.com/observed';
+const events = [
+  {type:'thread.started',thread_id:retry?'retry-session':'first-session'},
+  {type:'item.completed',item:{type:'web_search',results:[{type:'text_result',url,title:'Observed',snippet:'Observed evidence'}]}},
+  {type:'item.completed',item:{type:'agent_message',text:JSON.stringify({sources:[
+    retry && !prompt.includes('permanent mismatch') ? {url} : {refId:'unobserved-id'}
+  ]})}},
+  {type:'turn.completed'},
+];
+for (const event of events) console.log(JSON.stringify(event));
+`, { mode: 0o755 });
+    const research = createLocalCodexResearch({ checkout: root, executable });
+    const request = { domain: 'primary-sources' as const, query: 'test retry', budget: 1 };
+    const result = await research(request);
+    assert.equal(result.sessionId, 'retry-session');
+    assert.deepEqual(result.findings.map(({ url }) => url), ['https://example.com/observed']);
+    await assert.rejects(research({ ...request, query: 'permanent mismatch' }), /absent from the observed search results/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
