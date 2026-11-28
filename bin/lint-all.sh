@@ -253,6 +253,17 @@ logHeader "26. harness-manifests"
 runGate "harness-manifests" "check-harness-manifests" \
   bash "$SKILLS_ROOT/bin/check-harness-manifests.sh"
 
+# Hard gate 27 (2026-11-28) — global-homes-policy. The repo-mirror gates above only
+# cover IN-REPO files; the deployed global homes agents actually load (~/.claude,
+# ~/.codex, ~/.gemini, ~/.config/opencode) are NOT repo-tracked and NOT chezmoi-managed,
+# so their EMDASH:POLICY block drifts silently — found ~/.config/opencode/AGENTS.md stale
+# at policy v1.2.0 while every other surface had advanced to v1.3.0. Deterministic digest
+# compare; skips gracefully when a home is absent (CI/headless) — same runtime-gate class
+# as route-health (23) / generated-artifact (25,26), so no soak period.
+logHeader "27. global-homes-policy"
+runGate "global-homes-policy" "check-global-homes-policy --ci" \
+  node "$SKILLS_ROOT/bin/check-global-homes-policy.mjs" --ci
+
 # Soft INFO gates (pass-63→67) — 4 audit reports.
 # Human mode: with --quiet, buffer output; only emit if any drift. Without --quiet, emit always.
 # JSON mode (pass-69): capture each script's --json envelope into an `info` block alongside `gates`.

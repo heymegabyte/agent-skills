@@ -1,5 +1,9 @@
 # Emdash Skills for Codex
 
+## Role (this harness = Codex)
+
+Codex's lane in the fleet: independent heavy researcher, architecture challenger & OpenSpec critic, adversarial reviewer, QA/verification, and system/ops + Paperclip coordination. Delegate throughput-safe implementation to OpenCode/DeepSeek; spend Codex on frontier judgment and independent review. Full role contract + provider boundaries: `rules/agent-provider-policy.md`.
+
 Load CONVENTIONS.md for stack defaults. Load _router.md for skill routing.
 23 categories, 151 reference docs, 55 agents.
 

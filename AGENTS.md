@@ -1,5 +1,9 @@
 # Emdash Skills — Agent Instructions
 
+## Role (this harness = Codex)
+
+Codex's lane in the fleet: independent heavy researcher, architecture challenger & OpenSpec critic, adversarial reviewer, QA/verification, and system/ops + Paperclip coordination. Delegate throughput-safe implementation to OpenCode/DeepSeek; spend Codex on frontier judgment and independent review. Full role contract + provider boundaries: `rules/agent-provider-policy.md`.
+
 This repository contains 23 skill categories, 55 agents, and 151 reference docs for autonomous product building.
 
 ## Scoped shared platform

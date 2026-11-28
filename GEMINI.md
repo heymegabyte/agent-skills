@@ -1,5 +1,9 @@
 # Emdash Skills for Gemini
 
+## Role (this harness = Gemini)
+
+Gemini's lane in the fleet: long-context market/competitor research, cross-repository review, and multimodal/visual QA. Findings are evidence, not architecture authority; delegate throughput-safe implementation to OpenCode/DeepSeek. Full role contract + provider boundaries: `rules/agent-provider-policy.md`.
+
 Load CONVENTIONS.md for stack defaults. Load _router.md for skill routing.
 23 categories, 151 reference docs, 55 agents.
 
