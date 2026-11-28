@@ -1,3 +1,4 @@
+import { realpathSync, statSync } from 'node:fs';
 import type { PipelineAdapters, PipelineInput } from './evidence-gated-orchestrator.ts';
 import type { ProviderLauncher } from './evidence-gated-deliberation.ts';
 import { createLocalClaudeDeliberation } from './local-claude-deliberation.ts';
@@ -19,6 +20,28 @@ type VerificationOptions = Parameters<typeof createModelDeliveryVerification>[0]
 type ImprovementOptions = Parameters<typeof createModelImprovementReview>[0];
 type LocalEvidenceOptions = Parameters<typeof createLocalDeliveryEvidence>[0];
 
+function resolveWorktreeRoot(configuredRoot: string): string {
+  let canonicalRoot: string;
+  let isDirectory: boolean;
+  try {
+    canonicalRoot = realpathSync(configuredRoot);
+    isDirectory = statSync(canonicalRoot).isDirectory();
+  } catch (cause) {
+    const code = (cause as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') {
+      throw new Error(`Worktree root does not exist: ${configuredRoot}`, { cause });
+    }
+    if (code === 'ENOTDIR') {
+      throw new Error(`Worktree root is not a directory: ${configuredRoot}`, { cause });
+    }
+    throw new Error(`Cannot validate worktree root: ${configuredRoot}`, { cause });
+  }
+  if (!isDirectory) {
+    throw new Error(`Worktree root is not a directory: ${configuredRoot}`);
+  }
+  return canonicalRoot;
+}
+
 export function createLocalPipelineAdapters(input: PipelineInput, host: {
   skillsRoot: string;
   worktreeRoot: string;
@@ -38,6 +61,7 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
   additionalProvider?: ProviderLauncher;
   schedulerOptions?: PipelineAdapters['schedulerOptions'];
 }): PipelineAdapters {
+  const worktreeRoot = resolveWorktreeRoot(host.worktreeRoot);
   const { checkout } = input;
   const codexOptions = { checkout, executable: host.codexExecutable };
   const claudeOptions = { checkout, subscriptionLauncher: host.claudeSubscriptionLauncher };
@@ -67,12 +91,12 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
       materialize: materializeLocalOpenSpec,
     }),
     scheduler: createApprovedProcessAdapter({
-      ...host.process, checkout, safeWorktreeRoots: [host.worktreeRoot],
+      ...host.process, checkout, safeWorktreeRoots: [worktreeRoot],
       integrate: host.process.integrate ?? createLocalDevelopmentIntegration(checkout),
       preserveForRecovery: host.process.preserveForRecovery ?? createLocalDevelopmentRecovery(checkout),
       async createWorktree(_node, base, prerequisites) {
         if (!base) throw new Error('Local OpenSpec worker requires a frozen base revision');
-        return createDetachedDevelopmentWorktree(checkout, host.worktreeRoot, base, prerequisites);
+        return createDetachedDevelopmentWorktree(checkout, worktreeRoot, base, prerequisites);
       },
     }),
     verify: createModelDeliveryVerification({
