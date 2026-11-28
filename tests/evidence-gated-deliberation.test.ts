@@ -130,8 +130,15 @@ test('Codex-led conference assigns complementary responsibilities and emits type
   assert.ok(assignments.some((item) => item.responsibility === 'product-completeness'));
   assert.ok(assignments.some((item) => item.responsibility === 'architecture-verification'));
   const briefs = (['claude', 'codex', 'gemini'] as ModelFamily[]).map((family) => ({ family, summary: family, recommendations: [], risks: [], decisions: [] }));
-  const invoked = await invokeProviderCritiqueRound(1, briefs, [], participants, async (family, input) => {
+  const previousDissent = { topic: 'scope', position: 'previous position', evidence: ['source'],
+    resolutionOwner: 'codex-architect', providerReceipt: 'previous-host-receipt' };
+  const prior = [{ family: 'codex' as const, materialDeltas: [], dissent: [previousDissent] }];
+  const invoked = await invokeProviderCritiqueRound(2, briefs, prior, participants, async (family, input) => {
     const parsed = JSON.parse(input);
+    assert.equal(parsed.prior[0].dissent[0].resolutionOwner, previousDissent.resolutionOwner);
+    assert.equal(parsed.prior[0].dissent[0].providerReceipt, undefined);
+    assert.equal(parsed.unresolvedDissent[0].topic, previousDissent.topic);
+    assert.equal(parsed.unresolvedDissent[0].providerReceipt, undefined);
     return { launcher: `approved:fixture-${family}`, output: JSON.stringify({
       family,
       materialDeltas: [],
@@ -142,7 +149,8 @@ test('Codex-led conference assigns complementary responsibilities and emits type
       unresolvedAssumptions: [`assumption:${family}`],
       revision: `revision:${family}`,
     }) };
-  }, '2026-11-25T00:00:00.000Z', assignments);
+  }, '2026-11-25T00:00:00.000Z', assignments, [previousDissent]);
+  assert.equal(previousDissent.providerReceipt, 'previous-host-receipt');
   assert.equal(invoked.exchanges.length, 3);
   assert.ok(invoked.exchanges.every((exchange) => exchange.receiptId.length === 64 && exchange.providerReceipt.length === 64));
   const resolution = resolveCodexLedConference(assignments, invoked.exchanges, true);

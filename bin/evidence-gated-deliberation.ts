@@ -263,6 +263,10 @@ export async function invokeProviderCritiqueRound(
   unresolvedDissent: Critique['dissent'] = [],
 ): Promise<{ critiques: Critique[]; receipts: Array<ProviderReceipt & { participantId: string; receiptDigest: string }>; exchanges: ConferenceExchangeReceipt[] }> {
   if (!roleAssignments.length) throw new Error('Conference requires at least one capability-backed responsibility assignment');
+  const peerDissent = (items: Critique['dissent']) => items.map(
+    ({ topic, position, evidence, resolutionOwner }) => ({ topic, position, evidence, resolutionOwner }),
+  );
+  const peerCritiques = prior.map((critique) => ({ ...critique, dissent: peerDissent(critique.dissent) }));
   const results = await Promise.all(roleAssignments.map(async (assignment) => {
     const participant = participants.find((item) => item.id === assignment.participantId);
     if (!participant || participant.family !== assignment.family) throw new Error(`Missing capability-backed participant for ${assignment.participantId}`);
@@ -272,8 +276,8 @@ export async function invokeProviderCritiqueRound(
       participant,
       responsibility: assignment.responsibility,
       briefs,
-      prior,
-      ...(unresolvedDissent.length ? { unresolvedDissent } : {}),
+      prior: peerCritiques,
+      ...(unresolvedDissent.length ? { unresolvedDissent: peerDissent(unresolvedDissent) } : {}),
     });
     const result = await launcher(participant.family, input);
     if (!result.launcher.startsWith('approved:')) throw new Error(`Unapproved critique launcher for ${participant.id}`);
