@@ -82,6 +82,27 @@ If remote main advances, discard no work: create a new clean reconciliation work
 | Remote main advanced | Tested commit and observed remote SHA | Reconcile again; never force-push |
 | CI pending/failing | Remote SHA and CI observation | Wait or repair before delivery claims |
 
+### Recover a rejected worker snapshot
+
+Read the failed attempt in `SwarmIntegrationError.executions`. A throttle
+receipt gives the provider's cooldown and may have no worker checkout.
+A snapshot rejection identifies a Git commit. Preserve that exact commit in
+the host repository under a run-, node-, and attempt-specific recovery ref
+before removing the detached worker. Record the frozen base from the attempt
+and the owner from the contract.
+
+```sh
+git update-ref "refs/recovery/$run_id/$node_id/$attempt" "$snapshot"
+git diff --name-only --no-renames "$frozen_base" "$snapshot" --
+git diff --check "$frozen_base" "$snapshot" --
+```
+
+Compare the listed paths against the original ownership boundary. Give the
+owner the rejection and the preserved commit. For a corrected attempt, run
+the frozen acceptance checks against its new clean Git snapshot and integrate
+through the ordinary verified path. If another node already integrated,
+retain its integration receipt and any saved reuse proposal.
+
 ## Executable simulations
 
 The simulations use temporary state files, worktrees and local bare Git remotes. They do not contact or push to production repositories.

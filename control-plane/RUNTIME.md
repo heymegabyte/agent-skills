@@ -153,7 +153,8 @@ previous response. Compilation remains blocked until the conference converges.
 When a wave fails integration, the library throws `SwarmIntegrationError`
 with all attempt receipts and any captured reuse findings from integrated
 changes. Keep raw process output in the trusted host. Publish only the
-redacted fields needed to diagnose the failure.
+redacted fields needed to diagnose the failure. Follow the [durable execution
+runbook](DURABLE-EXECUTION.md#recover-a-rejected-worker-snapshot) for recovery.
 
 A trusted host can supply `checkProviderReadiness` to the approved process
 adapter. Return a failed preflight with `throttled: true` and, if reported by
