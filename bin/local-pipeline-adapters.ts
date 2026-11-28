@@ -24,6 +24,7 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
   worktreeRoot: string;
   codexExecutable: string;
   claudeSubscriptionLauncher: string;
+  claudeReviewTimeoutMs?: number;
   researchReuseMs?: number;
   approveChanges: CompilerOptions['approve'];
   assignArchitect: PipelineAdapters['assignArchitect'];
@@ -42,7 +43,9 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
   const claudeOptions = { checkout, subscriptionLauncher: host.claudeSubscriptionLauncher };
   const codex = createLocalCodexDeliberation(codexOptions);
   const claude = createLocalClaudeDeliberation(claudeOptions);
-  const claudeReview = createLocalClaudeDeliberation({ ...claudeOptions, jsonSchema: deliveryVerdictSchema });
+  const claudeReview = createLocalClaudeDeliberation({
+    ...claudeOptions, timeoutMs: host.claudeReviewTimeoutMs, jsonSchema: deliveryVerdictSchema,
+  });
   const provider: ProviderLauncher = (family, prompt) => {
     if (family === 'codex') return codex(family, prompt);
     if (family === 'claude') return claude(family, prompt);
