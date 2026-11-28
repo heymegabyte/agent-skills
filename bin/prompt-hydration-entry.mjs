@@ -73,18 +73,23 @@ try {
   });
   const hydrated = JSON.parse(output);
   if (pipelineAdapters && pipelineInput) {
-    const request = JSON.parse(readFileSync(pipelineInput, 'utf8'));
+    const serialized = readFileSync(pipelineInput, 'utf8');
+    const request = JSON.parse(serialized);
     if (request.prompt !== prompt || typeof request.checkout !== 'string'
       || realpathSync(request.checkout) !== realpathSync(cwd)) {
       throw new Error('Governed pipeline input must match the hydrated prompt and checkout');
     }
     const child = spawn('bun', [
       join(root, 'bin', 'evidence-gated-orchestrator.ts'),
-      '--adapters', realpathSync(pipelineAdapters), '--input', realpathSync(pipelineInput),
-    ], { stdio: ['ignore', 'inherit', 'inherit'] });
+      '--adapters', realpathSync(pipelineAdapters), '--input', '-',
+    ], { stdio: ['pipe', 'inherit', 'inherit'] });
     const status = await new Promise((resolveStatus, reject) => {
       child.once('error', reject);
       child.once('close', (code) => resolveStatus(code ?? 2));
+      child.stdin.once('error', (error) => {
+        if (error.code !== 'EPIPE') reject(error);
+      });
+      child.stdin.end(serialized);
     });
     process.exitCode = status;
   } else {

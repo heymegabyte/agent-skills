@@ -85,7 +85,7 @@ test('governed wrapper hands the matching prompt to the trusted host and rejects
     const prompt = 'Fix the mega menu title changing on hover';
     const adapter = join(directory, 'host.mjs');
     const input = join(directory, 'input.json');
-    writeFileSync(adapter, 'export function createPipelineAdapters() { throw Error("Trusted host received the request"); }');
+    writeFileSync(adapter, 'export function createPipelineAdapters(input) { throw Error("Trusted host received the request: " + input.prompt); }');
     const run = (expectedPrompt: string) => {
       writeFileSync(input, JSON.stringify({ checkout: root, prompt: expectedPrompt }));
       return spawnSync(process.execPath, [join(root, 'bin', 'prompt-hydration-entry.mjs'), '--harness', 'coordinator',
@@ -99,7 +99,7 @@ test('governed wrapper hands the matching prompt to the trusted host and rejects
     assert.doesNotMatch(mismatch.stderr, /Trusted host received the request/);
     const matched = run(prompt);
     assert.equal(matched.status, 2, matched.stderr);
-    assert.match(matched.stderr, /Trusted host received the request/);
+    assert.match(matched.stderr, /Trusted host received the request: Fix the mega menu title changing on hover/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

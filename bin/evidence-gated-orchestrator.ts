@@ -720,9 +720,16 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
 async function runHostCommand(args: string[]): Promise<void> {
   const [adapterFlag, adapterPath, inputFlag, inputPath] = args;
   if (args.length !== 4 || adapterFlag !== '--adapters' || !adapterPath || inputFlag !== '--input' || !inputPath) {
-    throw new Error('Usage: evidence-gated-orchestrator.ts --adapters <trusted-local-module> --input <pipeline-input.json>');
+    throw new Error('Usage: evidence-gated-orchestrator.ts --adapters <trusted-local-module> --input <pipeline-input.json|->');
   }
-  const input = JSON.parse(await readFile(resolve(inputPath), 'utf8')) as PipelineInput;
+  let serialized = '';
+  if (inputPath === '-') {
+    process.stdin.setEncoding('utf8');
+    for await (const chunk of process.stdin) serialized += chunk;
+  } else {
+    serialized = await readFile(resolve(inputPath), 'utf8');
+  }
+  const input = JSON.parse(serialized) as PipelineInput;
   const host = await import(pathToFileURL(resolve(adapterPath)).href);
   if (typeof host.createPipelineAdapters !== 'function') {
     throw new Error('The trusted host module must export createPipelineAdapters(input)');
