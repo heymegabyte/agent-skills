@@ -31,3 +31,9 @@ The clean `theme.tools` source at `d1229ba51ac75c3b57e872bd7c5f9ec05de946b3` (tr
 The bundle, provenance receipt, and logs are retained in the local qualification evidence directory. The standalone fixture verifies installation from exact packaged bytes. Hosted registry publication and adoption by the intended repository remain unverified.
 
 An isolated consumer with one direct dependency on the verified SDK archive used the bundle's local dependency overrides and generated a lockfile. From that installation, Node loaded `@theme.tools/sdk/release-lineage` and rejected an evidence-free adoption claim for `agent-skills`, returning `source-validation` as the next required stage. Lockfile SHA-256 `f00033150a9cd47476d5650dcfb554d1fa40bf8c5dd3ff675bc4a852e2a9d990`. Runtime result SHA-256 `82c8320b206ae5bec9f82acc0645bfffac0d1df7a331c3b42b8707dbb6b69a7d`. The actual `agent-skills` manifest currently has no SDK dependency. The release prerequisite for changing it remains open.
+
+## Current main observation
+
+Remote main is `9c95c1b4474c31b9b466d10e6da8861cdfeba2be`, two commits ahead of the locally qualified revision. The comparison reports no changes to the SDK paths, package manifests, lockfiles, or publication paths. The prior packaged evidence still identifies the older exact source tree. At current main, the GitHub qualification job stopped before any step with the same billing/spending annotation. [Current package qualification](https://github.com/heymegabyte/theme.tools/actions/runs/46133714257/job/140944274956)
+
+Read-only package metadata probes returned HTTP 200 with HTML from the Nexus group URL, HTTP 400 with HTML from the hosted alias, and HTTP 404 with JSON from public npm. These responses provided no private package version or integrity metadata. The approved hosted release and authenticated adoption remain unverified.
