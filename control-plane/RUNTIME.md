@@ -217,3 +217,22 @@ Hosts with a bounded change set can use `createLocalChangeApproval` from
 change IDs, owned paths, and execution settings for each wave. The helper
 validates every draft and issues additional assignments under the supplied
 architect's authority before materialization.
+
+### Supply trusted-host review context for external checks
+
+Configure `reviewContext` on the trusted host policy passed to
+`createLocalPipelineAdapters` in `bin/local-pipeline-adapters.ts`. For an
+external check, return the exact check source and
+commit-qualified dependency excerpts as named text entries. The host reads the
+excerpts from Git and cites each by commit and repository-relative path.
+The adapter adds these entries to the local delivery evidence under the
+`host:` prefix for independent review.
+
+The prior stdin verification observed the same parsed payload at
+`createPipelineAdapters(input)` through three paths:
+
+- Direct file input to `bin/evidence-gated-orchestrator.ts` via `--input <file>`.
+- Direct stdin to the same coordinator via `--input -`.
+- The wrapper in `bin/prompt-hydration-entry.mjs`, which validates the prompt
+  and checkout against the input file and forwards its JSON to the coordinator
+  on stdin via `--input -`.
