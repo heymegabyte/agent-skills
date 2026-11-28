@@ -1,7 +1,9 @@
+import { createLocalDevelopmentIntegration } from '../bin/local-development-integration.ts';
+import { createDetachedDevelopmentWorktree } from '../bin/local-development-worktree.ts';
 import { createLocalDeliveryEvidence } from '../bin/local-delivery-evidence.ts';
 import type { FrozenContract, NodeExecutionReceipt } from '../bin/swarm-execution-kernel.ts';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { materializeLocalOpenSpec } from '../bin/local-openspec-materializer.ts';
@@ -134,5 +136,46 @@ test('local materializer commits exactly the approved batch and preserves a dirt
     await assert.rejects(materializeLocalOpenSpec(checkout, [artifact], 'fixture'), /artifact already exists/);
   } finally {
     rmSync(checkout, { recursive: true, force: true });
+  }
+});
+
+
+test('local integration preserves accepted source across divergent independent workers', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'local-integration-'));
+  const checkout = join(directory, 'host');
+  mkdirSync(checkout);
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const commit = (cwd: string, label: string) => git(cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', label);
+  const workers: string[] = [];
+  try {
+    git(checkout, 'init', '-q');
+    writeFileSync(join(checkout, 'fixture.ts'), 'export {};\n');
+    git(checkout, 'add', '.');
+    commit(checkout, 'Base');
+    const base = git(checkout, 'rev-parse', 'HEAD');
+    const integrate = createLocalDevelopmentIntegration(checkout);
+    const workerCommit = (file: string, content: string) => {
+      const worker = createDetachedDevelopmentWorktree(checkout, directory, base).directory;
+      workers.push(worker);
+      writeFileSync(join(worker, file), content);
+      git(worker, 'add', '.');
+      commit(worker, file);
+      return { worker, revision: git(worker, 'rev-parse', 'HEAD') };
+    };
+    const first = workerCommit('fixture.ts', 'export const first = true;\n');
+    const second = workerCommit('second.ts', 'export const second = true;\n');
+    const conflict = workerCommit('fixture.ts', 'export const different = true;\n');
+    assert.equal((await integrate({} as never, first.worker, first.revision, base)).integratedRevision, first.revision);
+    const merged = await integrate({} as never, second.worker, second.revision, base);
+    assert.equal(git(checkout, 'rev-parse', 'HEAD^1'), first.revision);
+    assert.equal(git(checkout, 'rev-parse', 'HEAD^2'), second.revision);
+    assert.equal(merged.sourceDigest, second.revision);
+    assert.equal((await integrate({} as never, second.worker, second.revision, base)).integratedRevision, merged.integratedRevision);
+    await assert.rejects(integrate({} as never, conflict.worker, conflict.revision, base));
+    assert.equal(git(checkout, 'rev-parse', 'HEAD'), merged.integratedRevision);
+    assert.equal(git(checkout, 'status', '--porcelain'), '');
+  } finally {
+    for (const worker of workers) git(checkout, 'worktree', 'remove', worker);
+    rmSync(directory, { recursive: true, force: true });
   }
 });

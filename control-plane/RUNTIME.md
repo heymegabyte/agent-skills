@@ -189,7 +189,9 @@ its `createPipelineAdapters` export. The composition in
 Claude deliberation, OpenSpec drafting and Git materialization, detached
 worker checkouts, and independent final review from approved Git evidence.
 Supply the trusted assignment and approval callbacks, launcher budgets,
-integration and recovery policies, and disclosure rules. Reuse roots,
+recovery policy, and disclosure rules. The default serial Git integration
+checks the accepted source and prepares the merge tree before advancing the
+checkout. A trusted host can supply its own integration callback. Reuse roots,
 improvement admission, and extra review context remain host configuration.
 
 Explicit harness wrappers can hand off the hydrated request by passing

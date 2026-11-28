@@ -268,3 +268,5 @@
 - [x] Connect explicit prompt hydration wrappers to the installed coordinator. The trusted harness can supply its adapter module and authorized pipeline input as launch flags. The wrapper checks prompt and checkout identity before handing off, preserves hydration-only behavior without the flags, and propagates the coordinator's status. Verify matching and mismatched inputs through the actual entrypoint.
 
 - [x] Bind the wrapper handoff to its validated input snapshot. The wrapper previously checked prompt and checkout, then asked the coordinator to reread the file. Pass the validated bytes through the coordinator's stdin input mode and preserve direct file input. Verify the installed wrapper's mismatch rejection and exact prompt delivery.
+
+- [x] Provide the local host with a shared serial Git integration callback. The live parallel probes each carried an ad hoc merge callback. Fast-forward accepted descendants, prepare divergent merge trees before touching the checkout, verify accepted blobs, and preserve the checkout on conflict. Verify both accepted parent commits, retry idempotence, and conflict isolation with real Git.
