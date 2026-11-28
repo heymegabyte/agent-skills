@@ -98,7 +98,7 @@ try {
   process.stdout.write(`${JSON.stringify({
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',
-      additionalContext: `${hydratedContext}${routerSection}\n## Hydration entry support\nClaude UserPromptSubmit is the native prompt hook. Codex, Gemini, OpenCode, Paperclip, OpenClaw, coordinator, and worker entrypoints use bin/prompt-hydration-entry.mjs as an explicit wrapper and must not claim native interception.\n\n## Mandatory execution contract\nLoad rules/evidence-gated-autonomous-orchestration.md and invoke the governed composition root in bin/evidence-gated-orchestrator.ts through host-configured approved adapters. This hook hydrated and routed context only; it did not perform research, conference, OpenSpec compilation, swarm execution, integration, or verification. A planning manifest or compiled command is not execution evidence.\n`,
+      additionalContext: `${hydratedContext}${routerSection}\n## Hydration entry support\nClaude UserPromptSubmit is the native prompt hook. Codex, Gemini, OpenCode, Paperclip, OpenClaw, coordinator, and worker entrypoints use bin/prompt-hydration-entry.mjs as an explicit wrapper and must not claim native interception.\n\n## Mandatory execution contract\nLoad rules/evidence-gated-autonomous-orchestration.md. For governed execution, use the trusted host handoff in config/prompt-hydration-entrypoints.json or the coordinator CLI in control-plane/RUNTIME.md. This hook hydrated and routed context only; it did not perform research, conference, OpenSpec compilation, swarm execution, integration, or verification. A planning manifest or compiled command is not execution evidence.\n`,
     },
   })}\n`);
 } catch (error) {

@@ -50,5 +50,23 @@
       "nativePromptHook": false,
       "command": "node bin/prompt-hydration-entry.mjs --harness worker"
     }
-  ]
+  ],
+  "governedHandoff": {
+    "entrypoint": "bin/prompt-hydration-entry.mjs",
+    "flags": {
+      "adapters": "--pipeline-adapters",
+      "input": "--pipeline-input"
+    },
+    "supportedHarnesses": [
+      "claude",
+      "codex",
+      "gemini",
+      "opencode",
+      "paperclip",
+      "openclaw",
+      "coordinator",
+      "worker"
+    ],
+    "activation": "explicit-trusted-host"
+  }
 }

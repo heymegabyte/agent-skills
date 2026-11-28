@@ -8,11 +8,19 @@ import test from 'node:test';
 const root = join(import.meta.dirname, '..');
 const manifest = JSON.parse(readFileSync(join(root, 'config', 'prompt-hydration-entrypoints.json'), 'utf8')) as {
   stage: string;
+  governedHandoff: {
+    entrypoint: string;
+    flags: { adapters: string; input: string };
+    supportedHarnesses: string[];
+    activation: string;
+  };
   entrypoints: Array<{ harness: string; support: string; nativePromptHook: boolean; command: string }>;
 };
 
 test('entrypoint manifest reports one native hook and honest explicit wrappers', () => {
   assert.equal(manifest.stage, 'Prompt Hydration');
+  assert.equal(manifest.governedHandoff.activation, 'explicit-trusted-host');
+  assert.deepEqual(manifest.governedHandoff.supportedHarnesses, manifest.entrypoints.map(({ harness }) => harness));
   assert.deepEqual(manifest.entrypoints.filter((entry) => entry.nativePromptHook).map((entry) => entry.harness), ['claude']);
   for (const entry of manifest.entrypoints.filter((candidate) => candidate.harness !== 'claude')) {
     assert.equal(entry.support, 'explicit-wrapper');
@@ -86,10 +94,10 @@ test('governed wrapper hands the matching prompt to the trusted host and rejects
     const adapter = join(directory, 'host.mjs');
     const input = join(directory, 'input.json');
     writeFileSync(adapter, 'export function createPipelineAdapters(input) { throw Error("Trusted host received the request: " + input.prompt); }');
+    const { entrypoint, flags } = manifest.governedHandoff;
     const run = (expectedPrompt: string) => {
       writeFileSync(input, JSON.stringify({ checkout: root, prompt: expectedPrompt }));
-      return spawnSync(process.execPath, [join(root, 'bin', 'prompt-hydration-entry.mjs'), '--harness', 'coordinator',
-        '--pipeline-adapters', adapter, '--pipeline-input', input], {
+      return spawnSync(process.execPath, [join(root, entrypoint), '--harness', 'coordinator', flags.adapters, adapter, flags.input, input], {
         cwd: root, input: JSON.stringify({ cwd: root, prompt }), encoding: 'utf8', timeout: 15000,
       });
     };
