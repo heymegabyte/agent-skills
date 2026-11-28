@@ -17,4 +17,12 @@ Feature branches are exceptional: conflicting simultaneous work, particularly ex
 
 Use isolated worktrees when concurrent processes would conflict. Persistent fleet runs use detached worktrees from origin/main and publish with an ordinary fast-forward push. Serialize conflicting work for one repository, while allowing different repositories to run concurrently. Retain failed or dirty worktrees for recovery; remove only verified completed work.
 
+## End every prompt 100% committed + pushed (verify, don't assume)
+
+- Before declaring any turn DONE, every repository the turn touched has a CLEAN working tree AND zero unpushed commits — nothing stranded local-only or on an unpushed worktree branch. Committed-but-not-pushed is NOT done.
+- VERIFY, never assume: run `git status -sb` on each touched repo at end of turn — it MUST show a clean tree and the branch not ahead of its upstream (`↑0`). A dirty tree or `↑N` at end of turn is an incomplete turn, not a cosmetic detail (the silent-`↑N`-accumulation symptom).
+- Isolated worktree: commit all changes, then fast-forward-push the branch so its work lands on `origin/main` (directly, or via the worktree's merge). A worktree branch left `↑N` ahead of its own remote is stranded work — push it — even when the commits already reached `main` by another path.
+- Covers the app/site/worker repo AND any `~/.agentskills` / `install.doctor` / config repo edited for meta-work in the same turn — leave none dirty or unpushed.
+- Sole exception: a deliberately-retained dirty/failed worktree for recovery, with the reason stated. Never silent stranded work. Never force-push to resolve an `↑N`.
+
 Canonical fleet details: [control-plane/FLEET.md](../control-plane/FLEET.md).
