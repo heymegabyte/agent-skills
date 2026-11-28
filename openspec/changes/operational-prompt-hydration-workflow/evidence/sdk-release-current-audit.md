@@ -41,3 +41,7 @@ Read-only package metadata probes returned HTTP 200 with HTML from the Nexus gro
 ## Approved release rehearsal
 
 Dispatched `release-publish-oidc.yml` on `main` with `dry_run=true` at `9c95c1b4474c31b9b466d10e6da8861cdfeba2be`. The release workflow itself completed with failure. Its only job reported zero steps and the GitHub check annotation attributed the startup failure to recent payments or the spending limit. The run produced no qualification artifacts and did not attempt publication. This confirms that the release path, in addition to ordinary package CI, is affected. The local secret provider also did not supply `NEXUS_NPM_TOKEN`. Resume at the same dry-run gate once hosted Actions can start, then observe the published SDK from authenticated Nexus before changing the consumer. [Release rehearsal](https://github.com/heymegabyte/theme.tools/actions/runs/46166095627/job/141043834774)
+
+## Release credential visibility
+
+A successful GitHub release listing returned no releases for `heymegabyte/theme.tools`. The repository Actions secret metadata visible to this login did not include `NEXUS_NPM_TOKEN` or `PROJECTSITES_READ_TOKEN`; the repository also lists no environments. GitHub denied access to organization secret metadata with HTTP 403. The workflow references both names, so effective secret availability remains unverified. An Actions administrator can confirm whether each credential is configured and available to this repository without exposing its value. The current rehearsal still reports the billing startup failure and zero executed steps.
