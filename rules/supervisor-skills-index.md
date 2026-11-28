@@ -11,9 +11,9 @@ triggers: []
 
 Brian's permanent supervisor knowledge system (2026-05-29). Entry point for every large-app build. Status: ✅ authored full · ◐ captured here (expand to full doc in a later wave) · ↪ substantially covered by an existing rule.
 
-1. ✅ **`stack-selector`** — React=small sites; Angular=large apps (ProjectSites admin=Angular); React-in-Angular only as isolated justified integration.
-2. ✅ **`angular-large-app-supervisor`** — Angular Router + lazy feature modules + strict TS + Spartan + CDK/Floating UI + Angular i18n + Zod + Formly + contract-first + 4-state + a11y + no-reload + observability + SSR/PWA + DoD.
-3. ✅ **`spartan-ui-design-system`** — Spartan-only black/cyan/white compact cockpit + the reusable pattern library (shell/palette/tables/states/editors/charts).
+1. ✅ **`stack-selector`** — React, Vite, and ui.theme.tools across sites and apps. Product scale guides architecture within that stack.
+2. ✅ **`angular-large-app-supervisor`** (existing Angular maintenance) — Angular Router + lazy feature modules + strict TS + Spartan + CDK/Floating UI + Angular i18n + Zod + Formly + contract-first + 4-state + a11y + no-reload + observability + SSR/PWA + DoD.
+3. ✅ **`spartan-ui-design-system`** (existing Angular maintenance) — Spartan-only black/cyan/white compact cockpit + the reusable pattern library (shell/palette/tables/states/editors/charts).
 4. ◐ **validation-error-handling-supervisor** — Zod everywhere (client + server + critical-flow re-validate); `@t3-oss/env-core` env; `zod-validation-error` readable msgs; `zod-to-json-schema` forms/docs/AI-tools; `libphonenumber-js`; structured server errors + safe user errors + correlation IDs; never leak secrets/stack-traces. ↪ extends `zod-everywhere` + `contract-first-ai` + `error-recovery`.
 5. ◐ **forms-editors-content-supervisor** — Reactive Forms + NGX Formly + Zod; Monaco+Shiki (code/config/prompt), Lexical (rich text), GrapesJS (3rd visual editor view alongside code+preview), pdf-lib; versioned JSON editor state, Zod-validated, draft/publish, undo/redo, import/export, responsive preview. ↪ extends `bolt-diy-as-editor-foundation`.
 6. ◐ **media-file-document-supervisor** — Uppy + cropper.js + compressor.js + Tesseract.js(OCR=untrusted) + PhotoSwipe + pdf-lib + postal-mime + web-push + dayjs; validate uploads/size/type, compress, previews, tenant-safe. ↪ extends `image-quality`.

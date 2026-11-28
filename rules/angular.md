@@ -18,7 +18,7 @@ superseded_by: null
 
 # Angular — Nx Monorepo · RxJS-First · Spartan UI · Large-App Architecture
 
-The complete Angular doctrine (fires when `stack-selector`/`frontend-stack` picks Angular). Standalone + signals + zoneless Angular 22 in an Nx monorepo, RxJS at every backend edge, Spartan UI as the sole component kit, built for apps that may exceed 200k LOC. (Consolidated 2026-09-26 from angular-nx-monorepo + rxjs-first-angular + spartan-ui-only + spartan-ui-design-system + angular-large-app-supervisor.)
+Use this reference for explicitly authorized maintenance of an existing Angular codebase. The [canonical frontend stack](frontend-stack.md) governs new Emdash surfaces.
 
 ## Stack + Nx Monorepo
 

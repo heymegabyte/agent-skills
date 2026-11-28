@@ -61,7 +61,7 @@ Use strict TypeScript, Google TypeScript style, and module settings that match t
 - kebab-case files. One component/file. Prefix `app-`/`lib-`. Inline template if <3 lines. `providedIn:'root'`.
 - **Spartan UI** (shadcn-for-Angular) only; + Angular CDK + Floating UI primitives. NO PrimeNG/Material.
 - **Angular built-in i18n** (`@angular/localize`) — not ngx-translate/Transloco.
-- Angular for large apps (dashboards/admin/PWA/multi-tenant/builders/AI consoles); React for small sites. See `stack-selector.md`.
+- Apply these Angular conventions only when maintaining an existing Angular codebase. See [stack selection](stack-selector.md) for Emdash builds.
 
 ## Hono
 
