@@ -3,6 +3,7 @@ import type { ProviderLauncher } from './evidence-gated-deliberation.ts';
 import { createLocalClaudeDeliberation } from './local-claude-deliberation.ts';
 import { createLocalCodexDeliberation, createLocalCodexResearch } from './local-codex-deliberation.ts';
 import { createLocalDeliveryEvidence } from './local-delivery-evidence.ts';
+import { createLocalDevelopmentRecovery } from './local-development-recovery.ts';
 import { createLocalDevelopmentIntegration } from './local-development-integration.ts';
 import { createDetachedDevelopmentWorktree } from './local-development-worktree.ts';
 import { materializeLocalOpenSpec } from './local-openspec-materializer.ts';
@@ -26,8 +27,8 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
   researchReuseMs?: number;
   approveChanges: CompilerOptions['approve'];
   assignArchitect: PipelineAdapters['assignArchitect'];
-  process: Omit<ProcessAdapterOptions, 'checkout' | 'safeWorktreeRoots' | 'createWorktree' | 'integrate'>
-    & Pick<Partial<ProcessAdapterOptions>, 'integrate'>;
+  process: Omit<ProcessAdapterOptions, 'checkout' | 'safeWorktreeRoots' | 'createWorktree' | 'integrate' | 'preserveForRecovery'>
+    & Pick<Partial<ProcessAdapterOptions>, 'integrate' | 'preserveForRecovery'>;
   disclosure: Omit<LocalEvidenceOptions, 'checkout'>;
   reviewers: VerificationOptions['families'];
   reviewContext?: VerificationOptions['evidence'];
@@ -65,6 +66,7 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
     scheduler: createApprovedProcessAdapter({
       ...host.process, checkout, safeWorktreeRoots: [host.worktreeRoot],
       integrate: host.process.integrate ?? createLocalDevelopmentIntegration(checkout),
+      preserveForRecovery: host.process.preserveForRecovery ?? createLocalDevelopmentRecovery(checkout),
       async createWorktree(_node, base, prerequisites) {
         if (!base) throw new Error('Local OpenSpec worker requires a frozen base revision');
         return createDetachedDevelopmentWorktree(checkout, host.worktreeRoot, base, prerequisites);

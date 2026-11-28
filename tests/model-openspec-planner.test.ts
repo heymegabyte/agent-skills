@@ -1,3 +1,4 @@
+import { createLocalDevelopmentRecovery } from '../bin/local-development-recovery.ts';
 import { createLocalChangeApproval } from '../bin/local-change-approval.ts';
 import { createLocalDevelopmentIntegration } from '../bin/local-development-integration.ts';
 import { createDetachedDevelopmentWorktree } from '../bin/local-development-worktree.ts';
@@ -175,6 +176,12 @@ test('local integration preserves accepted source across divergent independent w
     assert.equal(merged.sourceDigest, second.revision);
     assert.equal((await integrate({} as never, second.worker, second.revision, base)).integratedRevision, merged.integratedRevision);
     await assert.rejects(integrate({} as never, conflict.worker, conflict.revision, base));
+    const preserve = createLocalDevelopmentRecovery(checkout);
+    await preserve({} as never, conflict.worker, 'conflicting worker');
+    await preserve({} as never, conflict.worker, 'retry preservation');
+    git(checkout, 'worktree', 'remove', conflict.worker);
+    workers.splice(workers.indexOf(conflict.worker), 1);
+    assert.equal(git(checkout, 'rev-parse', `refs/recovery/workers/${conflict.revision}`), conflict.revision);
     assert.equal(git(checkout, 'rev-parse', 'HEAD'), merged.integratedRevision);
     assert.equal(git(checkout, 'status', '--porcelain'), '');
   } finally {

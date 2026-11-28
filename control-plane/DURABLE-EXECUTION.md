@@ -86,10 +86,11 @@ If remote main advances, discard no work: create a new clean reconciliation work
 
 Read the failed attempt in `SwarmIntegrationError.executions`. A throttle
 receipt gives the provider's cooldown and may have no worker checkout.
-A snapshot rejection identifies a Git commit. Preserve that exact commit in
-the host repository under a run-, node-, and attempt-specific recovery ref
-before removing the detached worker. Record the frozen base from the attempt
-and the owner from the contract.
+A snapshot rejection identifies a Git commit. The local host adapter pins
+the failed worker HEAD under `refs/recovery/workers/<commit>`. For custom
+hosts, preserve the exact commit before removing the detached worker. Record
+the frozen base from the attempt and the owner from the contract. Keep the
+worktree if it contains unpublished working-tree edits.
 
 ```sh
 git update-ref "refs/recovery/$run_id/$node_id/$attempt" "$snapshot"
