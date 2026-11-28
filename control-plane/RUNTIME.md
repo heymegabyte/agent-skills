@@ -142,7 +142,8 @@ reachable from the host HEAD and cites them as `commit:path`.
 Set `acceptancePaths` on the local evidence reader to disclose specific
 host-approved test files. The reader includes those files from the accepted
 commit, checks their content against the integration commit, and supplies
-baseline excerpts for the approved implementation paths.
+baseline excerpts for the approved implementation paths. Set `includeBaseline: true`
+to supply those excerpts independently of any checked-in acceptance files.
 
 When a conference exhausts its critique rounds, the library throws
 `ArchitectureConvergenceError`. Hosts can inspect its fixed-point rounds,

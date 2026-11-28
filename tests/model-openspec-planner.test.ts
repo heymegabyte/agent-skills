@@ -136,6 +136,15 @@ test('local materializer commits exactly the approved batch and preserves a dirt
     git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', 'Change fixture after acceptance');
     review.executions[0].integration!.integratedRevision = git('rev-parse', 'HEAD');
     await assert.rejects(withAcceptance(review), /differs after integration/);
+    const withBaseline = createLocalDeliveryEvidence({
+      checkout, approvePath: (_, path) => path === 'acceptance.ts', includeBaseline: true,
+    });
+    const integratedRevision = review.executions[0].integration!.integratedRevision;
+    review.executions[0].changedFiles = ['acceptance.ts'];
+    assert.deepEqual(await withBaseline(review), {
+      [`${base}:acceptance.ts`]: 'export const expected = true;',
+      [`${integratedRevision}:acceptance.ts`]: 'export const expected = false;',
+    });
     writeFileSync(join(checkout, artifact.path), artifact.content);
     await assert.rejects(materializeLocalOpenSpec(checkout, [artifact], 'fixture'), /artifact already exists/);
   } finally {
