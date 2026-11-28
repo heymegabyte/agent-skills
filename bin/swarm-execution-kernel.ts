@@ -62,6 +62,7 @@ export interface FrozenContract {
   graphDigest: string;
   contractDigest: string;
   frozenBaseRevision: string;
+  researchedSourceRevision?: string;
   artifacts: CompiledArtifact[];
   nodes: ExecutionNode[];
 }
@@ -533,6 +534,7 @@ export function compileAndFreezeContract(input: {
   artifacts: CompiledArtifact[];
   nodes: ExecutionNode[];
   frozenBaseRevision?: string;
+  researchedSourceRevision?: string;
 }): FrozenContract {
   verifyArchitectAssignment(input.assignment, input.changeId, input.trustedAuthoritySourceDigest);
   const frozenBaseRevision = input.frozenBaseRevision ?? input.trustedAuthoritySourceDigest;
@@ -548,7 +550,7 @@ export function compileAndFreezeContract(input: {
   validateTaskGraph(input.nodes);
   const artifactDigest = digest(parsedArtifacts);
   const graphDigest = digest(input.nodes);
-  const basis = { changeId: input.changeId, assignmentDigest: input.assignment.receiptDigest, evidenceDigest: input.evidenceDigest, fixedPointDigest: input.fixedPointDigest, artifactDigest, graphDigest, frozenBaseRevision };
+  const basis = { researchedSourceRevision: input.researchedSourceRevision, changeId: input.changeId, assignmentDigest: input.assignment.receiptDigest, evidenceDigest: input.evidenceDigest, fixedPointDigest: input.fixedPointDigest, artifactDigest, graphDigest, frozenBaseRevision };
   return { schemaVersion: 1, ...basis, contractDigest: digest(basis), artifacts: parsedArtifacts, nodes: input.nodes };
 }
 
@@ -576,7 +578,7 @@ function verifiedContractNodes(contract: FrozenContract): ExecutionNode[] {
   if (digest(nodes) !== contract.graphDigest || digest(contract.artifacts) !== contract.artifactDigest) {
     throw new Error('Frozen contract contents do not match their digests');
   }
-  const expected = digest({ changeId: contract.changeId, assignmentDigest: contract.assignmentDigest, evidenceDigest: contract.evidenceDigest, fixedPointDigest: contract.fixedPointDigest, artifactDigest: contract.artifactDigest, graphDigest: contract.graphDigest, frozenBaseRevision: contract.frozenBaseRevision });
+  const expected = digest({ researchedSourceRevision: contract.researchedSourceRevision, changeId: contract.changeId, assignmentDigest: contract.assignmentDigest, evidenceDigest: contract.evidenceDigest, fixedPointDigest: contract.fixedPointDigest, artifactDigest: contract.artifactDigest, graphDigest: contract.graphDigest, frozenBaseRevision: contract.frozenBaseRevision });
   if (expected !== contract.contractDigest) throw new Error('Frozen contract digest mismatch');
   return nodes;
 }

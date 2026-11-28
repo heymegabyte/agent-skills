@@ -722,6 +722,7 @@ test('materialized OpenSpec commit becomes the frozen worker base', async () => 
   const request = { ...input(checkout, specialists), sourceRevision };
   const result = await runEvidenceGatedPipeline(request, adapters);
   assert.equal(result.contract.frozenBaseRevision, materializedRevision);
+  assert.equal(result.contract.researchedSourceRevision, sourceRevision);
 
   writeFileSync(join(checkout, paths[0]), readFileSync(join(checkout, paths[0]), 'utf8') + '\nUncommitted edit\n');
   await assert.rejects(runEvidenceGatedPipeline(request, adapters), /Materialized OpenSpec revision lacks compiled artifact/);

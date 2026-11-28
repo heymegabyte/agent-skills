@@ -28,6 +28,7 @@ export function createModelDeliveryVerification(options: {
       'Return only JSON with passed (boolean) and blockers (array of strings). A passing verdict requires an empty blockers list.',
       JSON.stringify({
         reviewedContractDigest: contract.contractDigest,
+        researchedSourceRevision: contract.researchedSourceRevision,
         frozenBaseRevision: contract.frozenBaseRevision,
         artifacts: contract.artifacts,
         executions: executions.map(({ nodeId, status, changedFiles, sourceDigestAfter, integration, acceptance }) => ({

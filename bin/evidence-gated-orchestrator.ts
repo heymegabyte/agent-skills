@@ -536,7 +536,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
     const contract = compileAndFreezeContract({
       checkout: input.checkout, changeId, assignment: change.assignment,
       trustedAuthoritySourceDigest: input.trustedAuthoritySourceDigest, evidenceDigest, fixedPointDigest,
-      unresolvedMaterialDeltas: [], frozenBaseRevision, artifacts: change.artifacts, nodes,
+      unresolvedMaterialDeltas: [], frozenBaseRevision, researchedSourceRevision: input.sourceRevision, artifacts: change.artifacts, nodes,
     });
     return { contract, dependsOn: change.dependsOn ?? [] };
   });
