@@ -38,7 +38,14 @@ bun bin/evidence-gated-orchestrator.ts \
   --input /absolute/path/to/pipeline-input.json
 ```
 
-The command emits the run result as JSON after integration and verification.
+```bash
+cat /absolute/path/to/pipeline-input.json | bun bin/evidence-gated-orchestrator.ts \
+  --adapters /absolute/path/to/host-adapters.ts \
+  --input -
+```
+
+With `--input -` the coordinator reads the pipeline input JSON from standard
+input instead of a file. The command emits the run result as JSON after integration and verification.
 Keep adapter diagnostics on stderr. Select the adapter module from trusted
 local configuration. Its code runs with the host process's permissions.
 
@@ -201,7 +208,8 @@ Explicit harness wrappers can hand off the hydrated request by passing
 `--pipeline-adapters /absolute/host.ts --pipeline-input /absolute/input.json`
 to `bin/prompt-hydration-entry.mjs --harness <harness>`. The wrapper checks
 that the trusted pipeline file matches the stdin prompt and checkout before
-invoking the installed coordinator. Coordinator output and exit status pass
+invoking the installed coordinator. The wrapper passes its validated JSON
+snapshot to the coordinator on stdin. Coordinator output and exit status pass
 through to the caller. Supply both paths from the trusted harness command.
 
 Hosts with a bounded change set can use `createLocalChangeApproval` from
