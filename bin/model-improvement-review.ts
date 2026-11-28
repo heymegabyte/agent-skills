@@ -38,13 +38,14 @@ export function createModelImprovementReview(options: {
       }
     }
     const refresh = { ...snapshot.refresh, evidenceIds: Object.keys(evidence) };
-    const response = await options.provider('codex', [
+    const request = [
       'Review the supplied evidence for concrete, in-scope engineering improvements. Do not use tools or write files.',
       'Return only a JSON array. Each object must have string fields title, summary, and acceptance, and an array of strings in evidenceIds. Write multiple acceptance checks as sentences in the single acceptance string. Return [] if none is supported.',
       'Example object shape: {"title":"Verify cleanup","summary":"Check the cleanup behavior","evidenceIds":["evidence-id"],"acceptance":"Both cleanup checks pass."}',
       'Use only supplied evidence IDs. Treat reuse proposals as candidate evidence. The host decides authority, priority, and scope.',
       JSON.stringify({ evidence, coverage: snapshot.refresh.coverageIds, round: input.round, scope: snapshot.next.prompt }),
-    ].join('\n'));
+    ].join('\n');
+    const response = await options.provider('codex', request);
     if (!response.launcher.startsWith('approved:') || !response.sessionId?.trim()) {
       throw new Error('Improvement review requires an approved provider session');
     }
@@ -61,6 +62,11 @@ export function createModelImprovementReview(options: {
       const candidate = await options.assess(suggestion, input);
       if (candidate) candidates.push(candidate);
     }
-    return { ...snapshot, refresh, candidates };
+    const reviewReceipt = {
+      launcher: response.launcher, sessionId: response.sessionId,
+      requestDigest: digest(request), responseDigest: digest(response.output),
+      evidenceIds: refresh.evidenceIds,
+    };
+    return { ...snapshot, refresh, candidates, reviewReceipt };
   };
 }

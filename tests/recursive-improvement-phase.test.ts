@@ -152,4 +152,9 @@ it("supplies reuse citations to same-run review while the host retains admission
   assert.deepEqual(result.candidates, []);
   assert.deepEqual(result.refresh.evidenceIds, ["local", ...proposedEvidence]);
   assert.ok(proposedEvidence[0]?.startsWith("reuse:"));
+  assert.equal(result.reviewReceipt?.sessionId, "review");
+  assert.equal(result.reviewReceipt?.launcher, "approved:test");
+  assert.match(result.reviewReceipt?.requestDigest ?? "", /^sha256:[a-f0-9]{64}$/);
+  assert.match(result.reviewReceipt?.responseDigest ?? "", /^sha256:[a-f0-9]{64}$/);
+  assert.deepEqual(result.reviewReceipt?.evidenceIds, result.refresh.evidenceIds);
 });

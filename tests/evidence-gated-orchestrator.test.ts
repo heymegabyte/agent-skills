@@ -892,6 +892,9 @@ test('reuse from the second independent change can seed a same-run supplemental 
     assert.equal(result.status, 'complete');
     assert.deepEqual(result.contracts.map(({ changeId }) => changeId), ['governed-change', 'second', 'supplement']);
     assert.match(result.contracts[2].nodes[0].workerPrompt ?? '', /Verify reuse/);
+    assert.ok(result.improvementWaves?.[0].stateDigest);
+    assert.equal(result.improvementWaves?.[0].phase.rankedCandidates[0].id, 'reuse-second');
+    assert.equal(result.improvementWaves?.at(-1)?.stateDigest, undefined);
 
     calls.length = 0;
     captured = '';

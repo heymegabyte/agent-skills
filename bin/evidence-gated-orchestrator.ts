@@ -259,6 +259,21 @@ interface CompiledChange {
   dependsOn?: string[];
 }
 
+export interface ImprovementReviewReceipt {
+  launcher: string;
+  sessionId: string;
+  requestDigest: string;
+  responseDigest: string;
+  evidenceIds: string[];
+}
+
+export interface ImprovementWaveReceipt {
+  round: number;
+  phase: ReturnType<typeof evaluateImprovementPhase>;
+  reviewReceipt?: ImprovementReviewReceipt;
+  stateDigest?: string;
+}
+
 export interface PipelineAdapters {
   research: ResearchRail;
   researchConcurrency?: number;
@@ -273,6 +288,7 @@ export interface PipelineAdapters {
     candidates: DurableImprovementCandidate[];
     policy: ImprovementPolicy;
     refresh: ImprovementRefreshSnapshot;
+    reviewReceipt?: ImprovementReviewReceipt;
   }>;
   reuseProposalRoots?: Parameters<typeof createReuseProposalWriter>[0];
   captureReuseProposal?: (proposal: ReuseProposal) => Promise<string>;
@@ -324,6 +340,7 @@ export interface PipelineResult {
   conferenceExecution: OpenSpecCompilerInput['conferenceExecution'];
   reuseExtraction?: ReuseExtractionReceipt;
   reuseExtractions: ReuseExtractionReceipt[];
+  improvementWaves?: ImprovementWaveReceipt[];
 }
 
 function requireAdapters(adapters: Partial<PipelineAdapters>): asserts adapters is PipelineAdapters {
@@ -640,11 +657,11 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   }));
   const verification = { passed: true, receipts: verified.flatMap(({ receipts }) => receipts) };
   state = advance(state, 'adversarial-verification', { reviews: verification.receipts });
+  const improvementWaves: ImprovementWaveReceipt[] = [];
   if (configured.refreshImprovements) {
     const seenChanges = new Set(contracts.map(({ changeId }) => changeId));
     const seenImprovements = new Set(improvementPhase?.rankedCandidates
       .filter(({ disposition }) => disposition === 'accepted').map(({ fingerprint }) => fingerprint));
-    const waves = [];
     let convergence: ImprovementConvergenceState | undefined;
     for (let round = 1; convergence?.status !== 'converged'; round += 1) {
       if (round > 8) throw new Error('Improvement review did not converge within eight rounds');
@@ -660,8 +677,9 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
         candidateIds: phase.rankedCandidates.map(({ id }) => id),
         winnerIds: accepted.map(({ id }) => id),
       });
+      const wave = { round, phase, ...(refreshed.reviewReceipt && { reviewReceipt: refreshed.reviewReceipt }) };
       if (!accepted.length) {
-        waves.push({ phase });
+        improvementWaves.push(wave);
         continue;
       }
       if (seenChanges.has(refreshed.next.changeId) || refreshed.next.checkout !== input.checkout
@@ -703,9 +721,9 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
       executions.push(...delivered.executions);
       reuseExtractions.push(...delivered.reuseExtractions);
       verification.receipts.push(...delivered.verificationReceipts);
-      waves.push({ phase, stateDigest: delivered.state.stateDigest });
+      improvementWaves.push({ ...wave, stateDigest: delivered.state.stateDigest });
     }
-    state = advance(state, 'complete', { complete: true, verification, improvementWaves: waves, improvementConvergence: convergence });
+    state = advance(state, 'complete', { complete: true, verification, improvementWaves, improvementConvergence: convergence });
   } else {
     state = advance(state, 'complete', { complete: true, verification });
   }
@@ -714,6 +732,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
     conferenceExecution,
     reuseExtraction,
     reuseExtractions,
+    ...(configured.refreshImprovements && { improvementWaves }),
   };
 }
 
