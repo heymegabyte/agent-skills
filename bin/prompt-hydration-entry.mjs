@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Explicit Prompt Hydration entry wrapper for harnesses without native prompt interception. */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateMaintenanceAdmission } from './maintenance-recursion.mjs';
@@ -9,6 +10,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const supported = new Set(['claude', 'codex', 'gemini', 'opencode', 'paperclip', 'openclaw', 'coordinator', 'worker']);
 const harnessIndex = process.argv.indexOf('--harness');
 const harness = harnessIndex >= 0 ? process.argv[harnessIndex + 1] : '';
+const adapterIndex = process.argv.indexOf('--pipeline-adapters');
+const inputIndex = process.argv.indexOf('--pipeline-input');
+const pipelineAdapters = adapterIndex >= 0 ? process.argv[adapterIndex + 1] : undefined;
+const pipelineInput = inputIndex >= 0 ? process.argv[inputIndex + 1] : undefined;
+if ((adapterIndex >= 0 || inputIndex >= 0) && (!pipelineAdapters || !pipelineInput
+  || pipelineAdapters.startsWith('--') || pipelineInput.startsWith('--'))) {
+  process.stderr.write('Governed execution requires both --pipeline-adapters and --pipeline-input.\n');
+  process.exit(2);
+}
+
 if (!supported.has(harness)) {
   process.stderr.write(`Prompt Hydration wrapper requires --harness ${[...supported].join('|')}\n`);
   process.exit(2);
@@ -61,12 +72,29 @@ try {
     env: { ...process.env, NODE_NO_WARNINGS: '1', PROMPT_HYDRATION_ACTIVE: '1' },
   });
   const hydrated = JSON.parse(output);
-  process.stdout.write(`${JSON.stringify({
-    schemaVersion: '1.0.0', harness, support: 'explicit-wrapper', nativePromptHook: false,
-    status: 'hydrated', stage: hydrated.stage, hydrationId: hydrated.hydrationId,
-    route: hydrated.route, focusedPlan: hydrated.focusedPlan, coverageMatrix: hydrated.coverageMatrix,
-    maintenance: admission.triggerId ? { ...admission, coveredIdentities: [...new Set([...admission.covered, admission.identity])] } : null,
-  })}\n`);
+  if (pipelineAdapters && pipelineInput) {
+    const request = JSON.parse(readFileSync(pipelineInput, 'utf8'));
+    if (request.prompt !== prompt || typeof request.checkout !== 'string'
+      || realpathSync(request.checkout) !== realpathSync(cwd)) {
+      throw new Error('Governed pipeline input must match the hydrated prompt and checkout');
+    }
+    const child = spawn('bun', [
+      join(root, 'bin', 'evidence-gated-orchestrator.ts'),
+      '--adapters', realpathSync(pipelineAdapters), '--input', realpathSync(pipelineInput),
+    ], { stdio: ['ignore', 'inherit', 'inherit'] });
+    const status = await new Promise((resolveStatus, reject) => {
+      child.once('error', reject);
+      child.once('close', (code) => resolveStatus(code ?? 2));
+    });
+    process.exitCode = status;
+  } else {
+    process.stdout.write(`${JSON.stringify({
+      schemaVersion: '1.0.0', harness, support: 'explicit-wrapper', nativePromptHook: false,
+      status: 'hydrated', stage: hydrated.stage, hydrationId: hydrated.hydrationId,
+      route: hydrated.route, focusedPlan: hydrated.focusedPlan, coverageMatrix: hydrated.coverageMatrix,
+      maintenance: admission.triggerId ? { ...admission, coveredIdentities: [...new Set([...admission.covered, admission.identity])] } : null,
+    })}\n`);
+  }
 } catch (error) {
   const reason = error instanceof Error ? error.message.slice(0, 300) : 'unknown failure';
   process.stderr.write(`Prompt Hydration wrapper failed closed: ${reason}\n`);

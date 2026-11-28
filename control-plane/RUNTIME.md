@@ -191,3 +191,10 @@ worker checkouts, and independent final review from approved Git evidence.
 Supply the trusted assignment and approval callbacks, launcher budgets,
 integration and recovery policies, and disclosure rules. Reuse roots,
 improvement admission, and extra review context remain host configuration.
+
+Explicit harness wrappers can hand off the hydrated request by passing
+`--pipeline-adapters /absolute/host.ts --pipeline-input /absolute/input.json`
+to `bin/prompt-hydration-entry.mjs --harness <harness>`. The wrapper checks
+that the trusted pipeline file matches the stdin prompt and checkout before
+invoking the installed coordinator. Coordinator output and exit status pass
+through to the caller. Supply both paths from the trusted harness command.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -75,4 +76,31 @@ test('equivalent recursive maintenance is suppressed by native and wrapper entry
   });
   assert.equal(hook.status, 0, hook.stderr);
   assert.match(JSON.parse(hook.stdout).hookSpecificOutput.additionalContext, /suppressed an equivalent recursive maintenance invocation/);
+});
+
+
+test('governed wrapper hands the matching prompt to the trusted host and rejects mismatches', { timeout: 30000 }, () => {
+  const directory = mkdtempSync(join(tmpdir(), 'governed-wrapper-'));
+  try {
+    const prompt = 'Fix the mega menu title changing on hover';
+    const adapter = join(directory, 'host.mjs');
+    const input = join(directory, 'input.json');
+    writeFileSync(adapter, 'export function createPipelineAdapters() { throw Error("Trusted host received the request"); }');
+    const run = (expectedPrompt: string) => {
+      writeFileSync(input, JSON.stringify({ checkout: root, prompt: expectedPrompt }));
+      return spawnSync(process.execPath, [join(root, 'bin', 'prompt-hydration-entry.mjs'), '--harness', 'coordinator',
+        '--pipeline-adapters', adapter, '--pipeline-input', input], {
+        cwd: root, input: JSON.stringify({ cwd: root, prompt }), encoding: 'utf8', timeout: 15000,
+      });
+    };
+    const mismatch = run('Other prompt');
+    assert.equal(mismatch.status, 1, mismatch.stderr);
+    assert.match(mismatch.stderr, /must match the hydrated prompt and checkout/);
+    assert.doesNotMatch(mismatch.stderr, /Trusted host received the request/);
+    const matched = run(prompt);
+    assert.equal(matched.status, 2, matched.stderr);
+    assert.match(matched.stderr, /Trusted host received the request/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
