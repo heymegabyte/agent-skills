@@ -22,6 +22,12 @@ Read [the ranked research](../control-plane/research/openclaw-optimization/_idea
 
 When operating through Paperclip (`https://swarml.ink`), decompose multi-deliverable epics into **Sub-tasks (`parent_id`)** whenever appropriate; wire **Parent** (`parent_id`), **Blocking** (`blocks`), and **Blocked by** (`blockedByIssueIds` / `issue_relations`) whenever appropriate; populate and honor **Reviewers** (`execution_policy.stages` `type = 'review'`: `QA-Verification`, `AppSec`, `A11y-Auditor` + `review_policy = 'not_creator'`), **Approvers** (`execution_policy.stages` `type = 'approval'`: `Architect`, `Release-Manager`, `CEO`), **Monitor** (`execution_policy.monitor` + `monitor_next_check_at`, `monitor_notes`, `monitor_scheduled_by = 'assignee'`), and **Watchdog** (`issue_watchdogs`: `SRE` or `Swarm-Dispatcher`); and use **Decisions** (`/MEG/decisions`, `issue_thread_interactions` `kind = 'ask_user_questions'`) strictly to ask the user questions to clarify instructions or provide recommendations and scope expansions (with `(Recommended)` options).
 
+### Paperclip review verdicts
+
+For a governed issue, read the active participant, stage and review evidence before recording a verdict. Use the installed version's normal issue update with run-scoped reviewer authority. On Paperclip 2026.1005.0, the active reviewer requests `done` with a decision comment to approve or `in_progress` with a decision comment to request changes. Confirm the persisted decision and resulting stage. A successful heartbeat and a narrative comment alone leave the verdict pending.
+
+If the update is denied, preserve the stage, reviewer, evidence and review counters. Record the failing operation and actual authority boundary. After a repeated failure with the same fingerprint, wait for a changed method or authorized recovery. Never override the stage or impersonate a reviewer to advance it.
+
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
 - **OpenClaw execution.** Use [the parallel delivery workflow](../rules/parallel-multi-swarm-orchestration.md) with the supported wrapper and Paperclip coordination. Route bounded changes to OpenCode with DeepSeek through LiteLLM when suitable and use frontier capacity for architecture and independent review.
