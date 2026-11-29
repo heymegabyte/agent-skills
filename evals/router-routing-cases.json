@@ -2,6 +2,16 @@
   "version": 1,
   "cases": [
     {
+      "id": "shared-d1-stateful-release",
+      "prompt": "Prepare the Browse shared D1 migrations and reconcile the consumer ledger before activation",
+      "required_trigger_matches": ["08-deploy-and-runtime-verification"]
+    },
+    {
+      "id": "stateless-provider-revocation",
+      "prompt": "Review the OnePrompt stateless account revocation adapter unit tests",
+      "forbidden_trigger_matches": ["08-deploy-and-runtime-verification"]
+    },
+    {
       "id": "tdd-feature",
       "prompt": "implement a feature using test driven development",
       "required": ["07-quality-and-verification"],

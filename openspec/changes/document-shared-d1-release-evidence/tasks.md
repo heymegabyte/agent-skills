@@ -1,0 +1,2 @@
+- [x] Document the shared D1 workflow in the canonical deployment skill.
+- [x] Regenerate the Codex mirror and verify routing and package closure.

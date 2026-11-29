@@ -27,6 +27,33 @@ performs the read-only check and prints the digest. The MCP runbook
 documents the offline procedure for the qualified package bundle,
 prepared lockfile, and preinstalled provider plugins.
 
+## Release shared D1 migrations on a consumer database
+
+Confirm which packaged operations the consumer actually activates. A stateless
+adapter can use the same dependency without needing its database schema. For
+stateful operations, identify the package release, archive digest, migration set,
+consumer revision, and authoritative database binding before preparing changes.
+
+Use the published package SQL and preserve its ordering and ownership. Where
+the package and consumer maintain independent sequences on one D1 database,
+use separate Wrangler migration directories and ledgers. Read the configured
+primary before applying anything. Compare the applied filenames and preserved
+baseline bytes against the pinned releases. Stop for reconciliation if a
+package table has no trusted ledger history or if the managed ledger is not
+an ordered prefix. [Wrangler migration configuration](https://developers.cloudflare.com/d1/reference/migrations/#wrangler-customizations)
+
+Rebuild the observed production baseline from its recorded files in isolated
+D1. Rehearse the intended package and consumer apply order, rerun to demonstrate
+a no-op, and verify the resulting schema and the affected runtime journey. Use
+synthetic data for the rehearsal. Keep the migration writers serialized.
+
+Before Worker activation, verify each ledger and compile a targeted read-only
+query against the required tables and columns on the configured primary. A
+zero-row query can establish column availability without reading tenant records.
+Record schema evidence separately from package publication, apply receipts,
+and edge verification. A Worker rollback preserves storage changes. Use the
+existing data recovery procedure if the schema or data requires recovery.
+
 ## GitHub Actions Workflow
 
 ### `.github/workflows/deploy.yml`

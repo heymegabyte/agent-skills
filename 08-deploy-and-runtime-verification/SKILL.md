@@ -38,6 +38,7 @@ triggers:
   - "offline package recovery"
   - "opentofu plan"
   - "saved infrastructure plan"
+  - "shared D1 migrations"
 paths:
   - "concern:cloudflare-workers"
 ---
@@ -47,6 +48,10 @@ paths:
 Enforce `rules/production-delivery-closure.md` after every authorized code-changing prompt: validate → exact tested commit → normal main push → established deploy → exact-commit production E2E. Fail closed rather than bypassing authority or evidence gates.
 
 For package qualification, registry publication and offline package recovery, load `08-deploy-and-runtime-verification/changelog-and-releases.md` for archive verification and publication evidence.
+
+For package-owned D1 migrations on a consumer database, load
+`08-deploy-and-runtime-verification/ci-cd-pipeline.md` for ledger ownership,
+combined rehearsal, and primary schema verification.
 
 For OpenTofu plan review, load `08-deploy-and-runtime-verification/ci-cd-pipeline.md` for private rendering, Conftest validation, and saved-plan identity checks.
 
