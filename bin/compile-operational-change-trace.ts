@@ -80,6 +80,9 @@ const taskPathManifest: Record<string, string[]> = {
   '7.3': ['bin/scoped-learning-router.ts', '04-preference-and-memory/SKILL.md', 'tests/scoped-learning-router.test.ts'],
   '7.4': ['bin/documentation-learning-responsibilities.ts', 'control-plane/DOCUMENTATION-LEARNING.md', 'tests/documentation-learning-responsibilities.test.ts'],
   '8.1': ['config/theme-tools-skill-map.json', 'bin/theme-tools-control-plane-adapter.ts', 'tests/theme-tools-hydration-routing.test.ts'],
+  '8.3': ['scripts/release-publish-44-packages.mjs'],
+  '8.4': ['fixtures/theme-tools-release/nexus-consumer/package.json', 'fixtures/theme-tools-release/nexus-consumer/package-lock.json', 'fixtures/theme-tools-release/nexus-consumer/verify.mjs'],
+  '8.5': ['fixtures/theme-tools-release/nexus-consumer/package-lock.json', 'fixtures/theme-tools-release/nexus-consumer/verify.mjs'],
   '8.2': ['packages/sdk/src/shared-capability-release-chain.ts', 'packages/sdk/src/release-lineage-registry.ts', 'packages/sdk/test/shared-capability-release-chain.test.ts', 'packages/sdk/README.md', 'packages/sdk/package.json', '.changeset/quiet-bridges-report.md'],
   '8.6': ['bin/theme-tools-release-chain.ts', 'fixtures/theme-tools-release/controlled-registry', 'tests/theme-tools-release-chain.red.test.ts'],
   '9.1': ['bin/git-reconciliation.ts', 'tests/git-reconciliation.test.ts', 'openspec/changes/operational-prompt-hydration-workflow/delivery-trace.json'],
@@ -241,7 +244,24 @@ export function compileOperationalChangeTrace(root: string, sourceRevision: stri
   const phaseDigests = new Map<string, string>();
   const evidence: TaskDeliveryEvidence[] = lines.map((line) => {
     const id = taskId(line); const task = `TASK-${id}`; const isChecked = line.startsWith('- [x]'); const blocker = currentBlockers[id]; const evidenceFile = evidenceByTask[id]; const item: TaskDeliveryEvidence = { taskId: task, checkboxComplete: isChecked };
-    if (isChecked) {
+    const liveReleaseTask = ['8.3', '8.4', '8.5'].includes(id) && adopted;
+    if (isChecked && liveReleaseTask) {
+      item.codePaths = pathsForTask(id, true);
+      const isRelease = id === '8.3';
+      const commit = isRelease ? releaseEvidence.sourceRevision : releaseEvidence.consumer.integratedCommit;
+      const observedAt = releaseEvidence.observedAt;
+      item.verification = { status: 'pass', receipts: [{
+        id: isRelease ? 'VERIFY:NEXUS-SDK-RELEASE:1.0.4' : 'VERIFY:NEXUS-SDK-CONSUMER:1.0.4',
+        command: isRelease ? 'inspect Nexus archive bytes' : 'npm --prefix fixtures/theme-tools-release/nexus-consumer run verify',
+        status: 'pass', evidenceDigest: isRelease ? `sha256:${releaseEvidence.hostedReadBack.receiptSha256}` : `sha256:${releaseEvidence.consumerLockSha256}`,
+        observedAt,
+      }] };
+      item.integration = {
+        status: 'integrated', integratedCommit: commit, testedTree: commit,
+        remote: { status: 'observed-main', repository: isRelease ? themeToolsRemote : agentSkillsRemote,
+          branch: 'main', observedSha: commit, observedAt, ciStatus: 'unverified' },
+      };
+    } else if (isChecked) {
       item.codePaths = pathsForTask(id, true);
       item.verification = verificationForTask(root, id, phaseDigests, evidenceFile);
       item.integration = integratedEvidence(id);

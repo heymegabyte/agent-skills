@@ -30,5 +30,7 @@
       "VERIFY:NEXUS-SDK-CONSUMER:1.0.4"
     ],
     "integratedCommit": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2"
-  }
+  },
+  "observedAt": "2026-11-29T05:56:49.000Z",
+  "consumerLockSha256": "1665bd808ebe4c5502c1634ea99e6529df0b3b5cf7de344bf58179f1041dee4a"
 }

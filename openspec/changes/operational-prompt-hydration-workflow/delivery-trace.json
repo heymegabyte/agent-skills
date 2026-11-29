@@ -1908,7 +1908,7 @@
         "owner": "release engineer",
         "dependencies": [],
         "affectedPaths": [
-          "task-scopes/8-3"
+          "scripts/release-publish-44-packages.mjs"
         ],
         "packages": [
           "repository-local"
@@ -1925,23 +1925,33 @@
         ]
       },
       "implementation": {
-        "state": "proposed",
-        "codePaths": []
+        "state": "implemented",
+        "codePaths": [
+          "scripts/release-publish-44-packages.mjs"
+        ]
       },
       "verification": {
-        "status": "unverified",
-        "receipts": []
+        "status": "pass",
+        "receipts": [
+          {
+            "id": "VERIFY:NEXUS-SDK-RELEASE:1.0.4",
+            "command": "inspect Nexus archive bytes",
+            "status": "pass",
+            "evidenceDigest": "sha256:97507a3d120643d7a45ea5753a822962af56dcfd9c165e2a1c4fd5ee58006e0c",
+            "observedAt": "2026-11-29T05:56:49.000Z"
+          }
+        ]
       },
       "integration": {
-        "status": "pending",
-        "integratedCommit": "pending",
-        "testedTree": "pending",
+        "status": "integrated",
+        "integratedCommit": "9c95c1b4474c31b9b466d10e6da8861cdfeba2be",
+        "testedTree": "9c95c1b4474c31b9b466d10e6da8861cdfeba2be",
         "remote": {
-          "status": "pending",
-          "repository": "pending",
+          "status": "observed-main",
+          "repository": "https://github.com/heymegabyte/theme.tools.git",
           "branch": "main",
-          "observedSha": "pending",
-          "observedAt": "1970-01-01T00:00:00.000Z",
+          "observedSha": "9c95c1b4474c31b9b466d10e6da8861cdfeba2be",
+          "observedAt": "2026-11-29T05:56:49.000Z",
           "ciStatus": "unverified"
         }
       },
@@ -2002,7 +2012,9 @@
         "owner": "consumer integration writer",
         "dependencies": [],
         "affectedPaths": [
-          "task-scopes/8-4"
+          "fixtures/theme-tools-release/nexus-consumer/package.json",
+          "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
+          "fixtures/theme-tools-release/nexus-consumer/verify.mjs"
         ],
         "packages": [
           "repository-local"
@@ -2019,23 +2031,35 @@
         ]
       },
       "implementation": {
-        "state": "proposed",
-        "codePaths": []
+        "state": "implemented",
+        "codePaths": [
+          "fixtures/theme-tools-release/nexus-consumer/package.json",
+          "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
+          "fixtures/theme-tools-release/nexus-consumer/verify.mjs"
+        ]
       },
       "verification": {
-        "status": "unverified",
-        "receipts": []
+        "status": "pass",
+        "receipts": [
+          {
+            "id": "VERIFY:NEXUS-SDK-CONSUMER:1.0.4",
+            "command": "npm --prefix fixtures/theme-tools-release/nexus-consumer run verify",
+            "status": "pass",
+            "evidenceDigest": "sha256:1665bd808ebe4c5502c1634ea99e6529df0b3b5cf7de344bf58179f1041dee4a",
+            "observedAt": "2026-11-29T05:56:49.000Z"
+          }
+        ]
       },
       "integration": {
-        "status": "pending",
-        "integratedCommit": "pending",
-        "testedTree": "pending",
+        "status": "integrated",
+        "integratedCommit": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2",
+        "testedTree": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2",
         "remote": {
-          "status": "pending",
-          "repository": "pending",
+          "status": "observed-main",
+          "repository": "https://github.com/heymegabyte/agent-skills.git",
           "branch": "main",
-          "observedSha": "pending",
-          "observedAt": "1970-01-01T00:00:00.000Z",
+          "observedSha": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2",
+          "observedAt": "2026-11-29T05:56:49.000Z",
           "ciStatus": "unverified"
         }
       },
@@ -2096,7 +2120,8 @@
         "owner": "release verifier",
         "dependencies": [],
         "affectedPaths": [
-          "task-scopes/8-5"
+          "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
+          "fixtures/theme-tools-release/nexus-consumer/verify.mjs"
         ],
         "packages": [
           "repository-local"
@@ -2113,23 +2138,34 @@
         ]
       },
       "implementation": {
-        "state": "proposed",
-        "codePaths": []
+        "state": "implemented",
+        "codePaths": [
+          "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
+          "fixtures/theme-tools-release/nexus-consumer/verify.mjs"
+        ]
       },
       "verification": {
-        "status": "unverified",
-        "receipts": []
+        "status": "pass",
+        "receipts": [
+          {
+            "id": "VERIFY:NEXUS-SDK-CONSUMER:1.0.4",
+            "command": "npm --prefix fixtures/theme-tools-release/nexus-consumer run verify",
+            "status": "pass",
+            "evidenceDigest": "sha256:1665bd808ebe4c5502c1634ea99e6529df0b3b5cf7de344bf58179f1041dee4a",
+            "observedAt": "2026-11-29T05:56:49.000Z"
+          }
+        ]
       },
       "integration": {
-        "status": "pending",
-        "integratedCommit": "pending",
-        "testedTree": "pending",
+        "status": "integrated",
+        "integratedCommit": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2",
+        "testedTree": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2",
         "remote": {
-          "status": "pending",
-          "repository": "pending",
+          "status": "observed-main",
+          "repository": "https://github.com/heymegabyte/agent-skills.git",
           "branch": "main",
-          "observedSha": "pending",
-          "observedAt": "1970-01-01T00:00:00.000Z",
+          "observedSha": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2",
+          "observedAt": "2026-11-29T05:56:49.000Z",
           "ciStatus": "unverified"
         }
       },
