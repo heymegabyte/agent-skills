@@ -44,6 +44,7 @@ WHICH sign-in methods a human gets; `[[oauth2-provider-discipline]]` governs how
 - [MUST] Route the message through the approved transactional sender. A scoped service binding validates the configured origin, landing path, single recipient, and token structure before submission. The caller owns sign-in admission and rate limits. The receiver owns sender identity and transport configuration.
 - [MUST] Exclude token-bearing mail bodies and raw MIME from general delivery ledgers, previews, replay, and telemetry. Use one approved transport. An ambiguous result requires provider evidence before any retry.
 - [MUST] Verify sender credentials and authorization in the configured provider account and region. Record local fixture acceptance, provider acceptance, inbox receipt, and single-use redemption separately. Keep recipient addresses and tokens out of evidence reports.
+- [MUST] Verify `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on the delivered login, callback, and handoff responses, including disabled and error states. Check the page contract as well as its status code so a generic app shell cannot pass readiness. If a CDN transform overwrites auth headers, scope the correction to the central authority and its auth routes, then verify both the protected routes and an ordinary public page after rollout.
 
 ## Non-public / internal services (Coolify, Proxmox, Grafana, admin tools) — Authentik → Google
 
