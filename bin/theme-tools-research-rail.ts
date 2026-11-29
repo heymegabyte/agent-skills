@@ -148,7 +148,7 @@ export async function executeHydratedThemeToolsResearch(input: {
 }): Promise<{ rail: ThemeToolsResearchRail | null; receipts: ResearchReceipt[]; postResearchRoutes: unknown[] }> {
   if (input.hydrated.researchDecision.mode === 'none') return { rail: null, receipts: [], postResearchRoutes: [] };
   const rail = new ThemeToolsResearchRail({ decision: input.hydrated.researchDecision, authority: input.authority, ...(input.runner ? { runner: input.runner } : {}), ...(input.brokerExecutable ? { brokerExecutable: input.brokerExecutable } : {}) });
-  const receipts = await executeResearch(input.requests, rail.execute, Date.now(), 30 * 86_400_000, new Set([rail.railName]));
+  const receipts = await executeResearch(input.requests, rail.execute, undefined, 30 * 86_400_000, new Set([rail.railName]));
   const postResearchRoutes = await rail.routePostResearch(input.hydrated.originalRequest, input.hydrated.checkout);
   return { rail, receipts, postResearchRoutes };
 }

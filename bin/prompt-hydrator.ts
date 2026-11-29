@@ -1675,12 +1675,42 @@ export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory
   writeFileSync(join(output, 'gap-review.json'), `${JSON.stringify(cascade.gapReview, null, 2)}\n`, 'utf8');
 }
 
+function readBrokerResearchConfig(path: string) {
+  const config: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  if (!config || typeof config !== 'object' || !('query' in config) || !('authority' in config)
+    || typeof config.query !== 'string' || config.query.trim().length < 3 || config.query.length > 10_000) {
+    throw new Error('Invalid broker research configuration');
+  }
+  const authority = config.authority;
+  if (!authority || typeof authority !== 'object') throw new Error('Invalid broker research authority');
+  const fields = ['tenantId', 'actorId', 'environmentId', 'serviceId'] as const;
+  const identifiers = {} as Record<(typeof fields)[number], string>;
+  for (const field of fields) {
+    const value: unknown = Reflect.get(authority, field);
+    if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(value)) {
+      throw new Error('Invalid broker research authority identifier');
+    }
+    identifiers[field] = value;
+  }
+  const generation: unknown = Reflect.get(authority, 'authorizationGeneration');
+  if (typeof generation !== 'number' || !Number.isSafeInteger(generation) || generation < 0) {
+    throw new Error('Invalid broker research authority generation');
+  }
+  const grants: unknown = Reflect.get(authority, 'grants');
+  if (!Array.isArray(grants) || grants.length > 100 || new Set(grants).size !== grants.length
+    || grants.some((grant) => typeof grant !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(grant))) {
+    throw new Error('Invalid broker research authority grants');
+  }
+  return { query: config.query, authority: { ...identifiers, authorizationGeneration: generation, grants } };
+}
+
 interface CliOptions {
   prompt: string;
   checkout: string;
   format: 'json' | 'brief' | 'explain';
   cascade: boolean;
   openspecOut?: string;
+  brokerResearch?: string;
 }
 
 function parseCli(argv: string[]): CliOptions {
@@ -1689,6 +1719,7 @@ function parseCli(argv: string[]): CliOptions {
   let format: CliOptions['format'] = 'brief';
   let cascade = false;
   let openspecOut: string | undefined;
+  let brokerResearch: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--prompt') prompt = argv[++index] ?? '';
@@ -1696,21 +1727,45 @@ function parseCli(argv: string[]): CliOptions {
     else if (arg === '--checkout') checkout = argv[++index] ?? checkout;
     else if (arg === '--format') format = (argv[++index] ?? format) as CliOptions['format'];
     else if (arg === '--cascade') cascade = true;
+    else if (arg === '--broker-research') {
+      brokerResearch = argv[++index];
+      if (!brokerResearch || brokerResearch.startsWith('-')) throw new Error('Missing broker research configuration path');
+    }
     else if (arg === '--openspec-out') openspecOut = argv[++index];
     else if (!arg.startsWith('-') && !prompt) prompt = arg;
     else if (arg === '--help' || arg === '-h') {
-      console.log('Usage: node --experimental-strip-types bin/prompt-hydrator.ts (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade] [--openspec-out PATH]');
+      console.log('Usage: node --experimental-strip-types bin/prompt-hydrator.ts (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade] [--openspec-out PATH] [--broker-research PATH]');
       process.exit(0);
     }
   }
   if (!prompt) throw new Error('Missing --prompt');
   if (!['json', 'brief', 'explain'].includes(format)) throw new Error(`Unsupported format: ${format}`);
-  return { prompt, checkout, format, cascade, openspecOut };
+  return { prompt, checkout, format, cascade, openspecOut, brokerResearch };
 }
 
 async function main(): Promise<void> {
   const options = parseCli(process.argv.slice(2));
-  const hydrated = await hydratePrompt({ prompt: options.prompt, checkout: options.checkout });
+  const input = { prompt: options.prompt, checkout: options.checkout };
+  let hydrated = await hydratePrompt(input);
+  if (options.brokerResearch && hydrated.researchDecision.mode !== 'none') {
+    const config = readBrokerResearchConfig(options.brokerResearch);
+    const { executeHydratedThemeToolsResearch } = await import('./theme-tools-research-rail.ts');
+    const { receipts } = await executeHydratedThemeToolsResearch({
+      hydrated,
+      authority: config.authority,
+      requests: [{ domain: 'primary-sources', query: config.query, budget: hydrated.researchDecision.maximumSources }],
+    });
+    const researchReceipts = receipts.flatMap((receipt) => receipt.findings.map((finding) => ({
+      kind: 'primary-source' as const,
+      source: finding.url,
+      sourceVersion: receipt.digest,
+      observedAt: finding.observedAt,
+      decisionImpact: 'Reference for the explicitly scoped broker research request',
+      summary: finding.excerpt,
+      relevantPaths: [],
+    })));
+    hydrated = await hydratePrompt({ ...input, researchReceipts });
+  }
   const cascade = options.cascade
     && hydrated.route === 'greenfield-saas'
     && hydrated.decisionReadiness.architectureReady

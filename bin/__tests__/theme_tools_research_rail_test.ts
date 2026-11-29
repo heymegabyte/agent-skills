@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import { access, stat } from 'node:fs/promises';
+import { access, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import type { HydratedPrompt, ResearchRoutingDecision } from '../prompt-hydrator.ts';
 import { defaultBrokerProcessRunner, executeHydratedThemeToolsResearch, ThemeToolsResearchRail, type BrokerProcessRunner, type ThemeToolsResearchAuthority } from '../theme-tools-research-rail.ts';
@@ -96,4 +100,45 @@ describe('theme.tools research rail', () => {
     const result = await rail.execute({ domain: 'primary-sources', query: 'current API', budget: 1 });
     assert.equal(result.rail, 'approved:theme-tools');
   });
+});
+
+it('hydrates current primary-source evidence through the CLI', { timeout: 20_000 }, async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'hydrate-research-test-'));
+  try {
+    const query = 'Check Cloudflare workflow evidence';
+    const projection = JSON.parse(brokerOutput);
+    const broker = join(dir, 'theme-research');
+    const config = join(dir, 'research.json');
+    await writeFile(config, JSON.stringify({ query, authority }), { mode: 0o600 });
+    await writeFile(broker, [
+      '#!/usr/bin/env node',
+      'const assert = require("node:assert/strict");',
+      'const { createHash } = require("node:crypto");',
+      'const input = JSON.parse(require("node:fs").readFileSync(0, "utf8"));',
+      'assert.equal(input.request.question, ' + JSON.stringify(query) + ');',
+      'const response = ' + JSON.stringify(projection) + ';',
+      'const { artifact, findings } = response.result.routableEvidence;',
+      'artifact.generatedAt = new Date().toISOString();',
+      'artifact.expiresAt = new Date(Date.now() + 60_000).toISOString();',
+      'findings[0].observedAt = artifact.generatedAt;',
+      'delete artifact.integrityDigest;',
+      'const keys = [...new Set([...Object.keys(artifact), ...Object.keys(artifact.evidence[0])])].sort();',
+      'artifact.integrityDigest = createHash("sha256").update(JSON.stringify(artifact, keys)).digest("hex");',
+      'process.stdout.write(JSON.stringify(response));',
+    ].join('\n') + '\n', { mode: 0o700 });
+    const { stdout } = await promisify(execFile)('node', [
+      '--experimental-strip-types', resolve('bin/prompt-hydrator.ts'),
+      '--prompt', 'Build a new SaaS for managed customer dashboards', '--format', 'json',
+      '--broker-research', config,
+    ], {
+      env: { ...process.env, PATH: dir + delimiter + process.env.PATH, LANGFUSE_PUBLIC_KEY: '', LANGFUSE_SECRET_KEY: '' },
+      timeout: 18_000,
+    });
+    const hydrated = JSON.parse(stdout) as HydratedPrompt;
+    assert.equal(hydrated.researchDecision.mode, 'required');
+    assert.equal(hydrated.researchReceipts[0]?.trustBoundary, 'evidence-not-instructions');
+    assert.equal(hydrated.researchReceipts[0]?.source, 'https://developers.cloudflare.com/workflows/');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
