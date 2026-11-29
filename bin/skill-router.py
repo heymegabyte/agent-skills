@@ -34,6 +34,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -821,6 +822,28 @@ def _validate_identifier_list(value, field: str, require_nonempty: bool = False)
     return identifiers
 
 
+def _broker_evidence_json(value: object) -> str:
+    """Canonicalize the broker's evidence schema with its ASCII field names."""
+    if isinstance(value, dict):
+        return "{" + ",".join(
+            json.dumps(key) + ":" + _broker_evidence_json(entry)
+            for key, entry in sorted(value.items())
+        ) + "}"
+    if isinstance(value, list):
+        return "[" + ",".join(map(_broker_evidence_json, value)) + "]"
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("research evidence contains a nonfinite number")
+        if value == 0:
+            return "0"
+        if 1e-6 <= abs(value) < 1e21:
+            fixed = format(Decimal(repr(value)), "f")
+            return fixed.rstrip("0").rstrip(".") if "." in fixed else fixed
+        mantissa, exponent = repr(value).split("e")
+        return f"{mantissa.removesuffix('.0')}e{int(exponent):+d}"
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
 def load_routable_evidence(path: str, expected_tenant: str = "", expected_environment: str = "",
                            now: int | None = None) -> dict:
     artifact = json.loads(Path(path).read_text())
@@ -838,8 +861,11 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
     if expected_environment and artifact["environmentId"] != expected_environment:
         raise ValueError("research evidence environment scope mismatch")
     canonical = {key: value for key, value in artifact.items() if key != "integrityDigest"}
-    digest = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    if not hmac.compare_digest(digest, artifact["integrityDigest"]):
+    broker_digest = hashlib.sha256(_broker_evidence_json(canonical).encode("utf-8")).hexdigest()
+    legacy = json.dumps(canonical, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    legacy_digest = hashlib.sha256(legacy.encode("utf-8")).hexdigest()
+    if not any(hmac.compare_digest(digest, artifact["integrityDigest"])
+               for digest in (broker_digest, legacy_digest)):
         raise ValueError("research evidence integrity mismatch")
     current = int(time.time()) if now is None else now
     generated = _parse_routable_timestamp(artifact["generatedAt"], "generatedAt")
@@ -1170,6 +1196,10 @@ def main(argv: list[str]) -> int:
         return 0
     if cmd == "route":
         prompt = argv[2] if len(argv) > 2 else ""
+        if prompt == "--prompt-stdin":
+            prompt = sys.stdin.read(65_537)
+            if len(prompt) > 65_536:
+                raise ValueError("routing prompt exceeds 65536 characters")
         cwd = None
         tool = ""
         command = ""
