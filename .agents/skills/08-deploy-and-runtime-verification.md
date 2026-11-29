@@ -66,6 +66,22 @@ When only a sender-side result exists, leave destination delivery unverified.
 References: [HTTP status semantics](https://www.rfc-editor.org/rfc/rfc9110.html#name-410-gone)
 and [Cloudflare URL purge and cache variants](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-single-file/).
 
+## Asset compatibility across Worker releases
+
+For a Worker that serves content-hashed client assets, qualify the asset paths
+needed by already-open pages during rollout and rollback. Use the version
+routing and retention strategy supported by that deployment. When shipping
+retained assets, verify the previous names and bytes before upload. Treat a
+missing file, digest mismatch, collision, or SPA fallback document in place
+of an asset as a release failure.
+
+Keep the exact prepared upload directory or its digest manifest as release
+evidence. Rehearse through the actual asset binding and after promotion verify
+current and required retained paths against the prepared digests at the edge.
+Use the serving aliases affected by the release. Treat a local binding test,
+successful upload, or healthy homepage as evidence for that step only. Record
+the serving Worker version with the edge result. See [Cloudflare version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/).
+
 ## Auth fallback chain
 
 - `CLOUDFLARE_API_TOKEN` from `get-secret`
