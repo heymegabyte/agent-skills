@@ -46,6 +46,15 @@ Select the fastest authorized automation path and guard session-bound flows with
 - Unexpected dialog: assess → handle → continue
 - Verify state after multi-step sequences
 
+## Cua Driver authorization and expiry
+
+- Pin and inspect the installed driver before configuring the runtime. On Linux Cua Driver 0.44.0, the owner uses `cua-driver serve` with `--permission-mode bounded`, `--capability-manifest`, and `--approve-capability-manifest`. Point an MCP client at that daemon with `cua-driver mcp --socket <path>`. Direct MCP uses the matching trusted startup environment variables. The installed `mcp` command rejects the daemon authorization flags.
+- Use distinct bounded manifests and authenticated runtimes for browser-origin work and desktop work. Limit the browser runtime to typed operations on explicitly approved origins. Keep the browser executable, display capture/input, and terminals out of the companion manifest. A runtime with command or equivalent application authority requires its own OS-level security boundary.
+- Test an allowed operation, an out-of-scope operation, and both deadlines against the running policy. In the Legion 0.44.0 canary, the named-session summary still displayed `active` after the capability deadline. An actual rejection proved enforcement. Explicitly end the owned session and preserve the shared daemon.
+- Run the acceptance test with synthetic inputs and an exact target. Collect operational outcomes only. Respect operating-system permission prompts and user takeover.
+
+[Cua Driver permission guide](https://cua.ai/docs/cua-driver/guides/permissions).
+
 ## Reality check — when desktop Computer Use is the wrong tool
 
 Even with the user's REAL Chrome and live sessions, desktop Computer Use breaks down when ANY of these apply. Pre-check before starting a multi-vendor flow:
