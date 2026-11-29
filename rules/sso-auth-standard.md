@@ -38,6 +38,11 @@ WHICH sign-in methods a human gets; `[[oauth2-provider-discipline]]` governs how
 - [SHOULD] Magic-link is the no-OAuth fallback for users without a Google/GitHub account — never the only method. Implement via the app's auth layer (Better Auth / the estate auth rail), not hand-rolled.
 - [MUST] The three buttons live on the `/login` screen (`[[public-front-door]]` keeps the apex public, the app behind `/login`); style per `[[login-screen-webgl]]`.
 
+## OAuth callback verification
+
+- [MUST] If an identity is derived from an ID token, validate its signature, issuer, audience and lifetime before mapping user fields or linking accounts. Verify the nonce when the flow issues one. Keep registered provider callbacks on the exact central HTTPS origin.
+- [MUST] Exercise the installed callback runtime through a successful provider fixture, then verify that a correctly signed token for an unrelated audience creates no session. Run the checks in a real consuming runtime against the package candidate before release and verify live credentials separately.
+
 ## Magic-link delivery
 
 - [MUST] Use the application's auth service to issue and redeem short-lived, single-use links. For flows that support it, place the token in the fragment of a script-minimal confirmation page and perform redemption only after the user confirms. Keep sign-in and handoff pages out of third-party analytics and response caches.
