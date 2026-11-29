@@ -10,7 +10,8 @@
     "workflow": "release-publish-oidc.yml",
     "dryRun": true,
     "runId": 46166095627,
-    "jobId": 141043834774,
+    "attempt": 2,
+    "jobId": 141173370632,
     "conclusion": "failure",
     "stepsStarted": 0
   },
