@@ -111,6 +111,9 @@ Whenever an agent encounters any of the situations below, it MUST reach for the 
 - For nonvisual shared libraries, use a lightweight package catalog with TypeDoc/API documentation, executable examples, contract tests, runtime compatibility, dependency/consumer graph, and release status. Storybook demonstrates visual behavior; it does not manage dependency resolution.
 - Prefer the existing workspace/release tooling. Add a full developer portal only when its measured value exceeds maintenance cost. Do not introduce a second component authority.
 - CI must check registry provenance, exports, package contents, story/state coverage, accessible interactions, version compatibility, consumer contract tests, and distributable documentation.
+- Exercise the same public exports used by applications in Storybook interaction tests. Build the catalog from the release revision and fail the check if test execution rewrites tracked generated metadata or the distributable catalog contains machine-local source paths.
+- Record the catalog deployment separately from the package release. After deployment and cache invalidation, compare the live catalog index and representative changed story assets with the build digests, then open the changed stories in a browser. Verify each consumer with a clean registry install pinned to the released version and exercise its actual integration path. An archive rehearsal is useful evidence for prepublication compatibility.
+- When a Worker serves shared server-rendered components, exercise the bundled renderer in the Worker runtime as well as the browser. Verify that primary navigation works without JavaScript. Recheck current publication or access policy after an asynchronous renderer load before returning revocable content.
 
 ## OnePrompt: manifest-first progressive generation
 
