@@ -217,11 +217,13 @@ export function compileOperationalChangeTrace(root: string, sourceRevision: stri
   const releaseEvidence = JSON.parse(readFileSync(join(root, changeRelative, 'evidence', releaseEvidenceFile), 'utf8'));
   const releaseEvidenceId = `EVIDENCE:${releaseEvidenceFile}`;
   const published = releaseEvidence.publicationStatus === 'published';
+  const adopted = published && releaseEvidence.consumer?.status === 'adopted';
   const currentBlockers: typeof blocked = {
     ...blocked,
     ...(!published && { '8.3': { edge: 'release' as const, reason: releaseEvidence.reason, next: releaseEvidence.nextAction } }),
-    '8.4': { edge: 'consumer', reason: published ? releaseEvidence.reason : 'Authenticated publication of the current SDK is unverified.', next: published ? releaseEvidence.nextAction : 'Resume only after task 8.3 observes the approved published artifact.' },
+    ...(!adopted && { '8.4': { edge: 'consumer' as const, reason: published ? releaseEvidence.reason : 'Authenticated publication of the current SDK is unverified.', next: published ? releaseEvidence.nextAction : 'Resume only after task 8.3 observes the approved published artifact.' } }),
   };
+  if (adopted) delete currentBlockers['8.5'];
   if (sourceRevision !== integratedAgentSkillsRevision) throw new Error(`Operational trace source revision must be integrated main ${integratedAgentSkillsRevision}`);
   const reqs = requirements(root); const lines = taskLines(root); const titles = reqs.map((item) => item.title);
   const grouped = new Map<number, string[]>(); for (const line of lines) { const index = requirementForTask(taskId(line), titles); grouped.set(index, [...(grouped.get(index) ?? []), line]); }
@@ -245,7 +247,7 @@ export function compileOperationalChangeTrace(root: string, sourceRevision: stri
       item.integration = integratedEvidence(id);
     }
     if (blocker) item.blockers = [{ id: `BLOCKER:${task}`, edge: blocker.edge, reason: blocker.reason, owner: line.match(/Owner:\s*([^;]+)/)?.[1] ?? 'assigned owner', nextAction: blocker.next, status: 'active', evidenceIds: [evidenceFile ? `EVIDENCE:${evidenceFile.replace(/[^A-Za-z0-9._:-]/g, '-')}` : `EVIDENCE:${task}:BLOCKER`] }];
-    if (id === '8.3') item.delivery = { release: { applicability: 'required', status: published ? 'published' : 'blocked', package: releaseEvidence.package, version: releaseEvidence.sourceVersion, artifactDigest: published ? releaseEvidence.archiveDigest : 'pending', evidenceIds: [releaseEvidenceId] }, consumers: [{ id: `CONSUMER:${task}`, status: 'pending', resolvedVersion: 'pending', lockfilePath: `pending/${task}.lock`, verificationReceiptIds: [`VERIFY:${task}:pending`], integratedCommit: 'pending' }], production: { applicability: 'not-applicable', status: 'not-applicable', environment: 'not-applicable', deploymentId: 'pending', observedAt: '1970-01-01T00:00:00.000Z', evidenceIds: [releaseEvidenceId] } };
+    if (id === '8.3') item.delivery = { release: { applicability: 'required', status: published ? 'published' : 'blocked', package: releaseEvidence.package, version: releaseEvidence.sourceVersion, artifactDigest: published ? releaseEvidence.archiveDigest : 'pending', evidenceIds: [releaseEvidenceId] }, consumers: [{ id: `CONSUMER:${task}`, ...(adopted ? releaseEvidence.consumer : { status: 'pending', resolvedVersion: 'pending', lockfilePath: `pending/${task}.lock`, verificationReceiptIds: [`VERIFY:${task}:pending`], integratedCommit: 'pending' }) }], production: { applicability: 'not-applicable', status: 'not-applicable', environment: 'not-applicable', deploymentId: 'pending', observedAt: '1970-01-01T00:00:00.000Z', evidenceIds: [releaseEvidenceId] } };
     return item;
   });
   const reconciled = (awaitReconcile(compiled.ledger, evidence, schema));

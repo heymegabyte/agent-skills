@@ -15,11 +15,20 @@
     "conclusion": "failure",
     "stepsStarted": 0
   },
-  "reason": "The verified SDK is published on npm-hosted, while npm-group still serves metadata for SDK 1.0.0 only.",
-  "nextAction": "Restore npm-group visibility of SDK 1.0.4, then verify the intended consumer against the exact published archive.",
+  "reason": "The SDK archive is verified through npm-group and the controlled agent-skills consumer passed runtime verification.",
+  "nextAction": "No release-to-consumer action remains for the controlled SDK consumer.",
   "archiveDigest": "sha256:10289c0349adbaaf3f1c55aad559cad238a8b4d65712ef2ad881abb006e4d22a",
   "hostedReadBack": {
     "archiveCount": 44,
     "receiptSha256": "97507a3d120643d7a45ea5753a822962af56dcfd9c165e2a1c4fd5ee58006e0c"
+  },
+  "consumer": {
+    "status": "adopted",
+    "resolvedVersion": "1.0.4",
+    "lockfilePath": "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
+    "verificationReceiptIds": [
+      "VERIFY:NEXUS-SDK-CONSUMER:1.0.4"
+    ],
+    "integratedCommit": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2"
   }
 }

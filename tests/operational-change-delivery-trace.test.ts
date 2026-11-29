@@ -19,7 +19,7 @@ test('operational change ledger covers all requirements and tasks with exact int
   assert.equal(new Set(ledger.records.map((record: any) => record.requirement.id)).size, 28);
   assert.equal(ledger.sourceRevision, 'b57f593caa92835d166aa7024944582887bc4ed2');
   assert.deepEqual(ledger.records.filter((record: any) => record.delivery.release.status === 'published').map((record: any) => record.task.id), ['TASK-8.3']);
-  assert.equal(ledger.records.some((record: any) => record.delivery.consumers.some((consumer: any) => consumer.status === 'adopted')), false);
+  assert.deepEqual(ledger.records.filter((record: any) => record.delivery.consumers.some((consumer: any) => consumer.status === 'adopted')).map((record: any) => record.task.id), ['TASK-8.3']);
   assert.equal(ledger.records.some((record: any) => record.delivery.production.status === 'observed'), false);
 });
 
@@ -50,7 +50,9 @@ test('change trace is queryable and preserves only exact blocked and pending tas
   assert.equal(release.delivery.release.status, 'published');
   assert.equal(release.blockers.length, 0); assert.equal(release.delivery.release.version, '1.0.4');
   assert.deepEqual(release.delivery.release.evidenceIds, ['EVIDENCE:task-8.3-current-release-blocker.json']);
-  for (const id of ['TASK-8.4', 'TASK-8.5', 'TASK-10.7']) {
+  assert.equal(release.delivery.consumers[0].status, 'adopted');
+  assert.equal(release.delivery.consumers[0].resolvedVersion, '1.0.4');
+  for (const id of ['TASK-10.7']) {
     const record = queryDeliveryTrace(ledger, { taskId: id })[0];
     assert.equal(record.integration.status, 'pending', id);
     assert.equal(record.blockers[0].status, 'active', id);

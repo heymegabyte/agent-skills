@@ -67,3 +67,9 @@ The Coolify host supplied its existing scoped `nexus-publisher` credential. Auth
 The normal consumer route remains a separate gate. Both the public and loopback `npm-group` endpoints still return SDK metadata for `1.0.0` only. The public group archive URL for `1.0.4` returned HTTP 404. Do not record standard consumer adoption until the group exposes the published version and bytes.
 
 A controlled agent-skills consumer installed SDK `1.0.4` directly from the authenticated hosted registry. Its generated lockfile confirmed the qualified archive integrity, and Node imported the published `@theme.tools/sdk/release-lineage` export. The evaluator rejected an adoption claim lacking evidence and reported `source-validation` as the next required stage. The registry-install lockfile SHA-256 is `b6766bfdd316f965f0471f0b99752bc91e89eb14a096269fdbe6d23ec3f1ca6d`. This verifies the published runtime through the hosted route. The intended consumer's standard group route remains open.
+
+### Consumer route restored
+
+The Nexus admin API showed that `npm-group` contained only `npm-proxy`. The group now lists `npm-hosted` first and retains `npm-proxy`. The previous configuration is preserved on the Nexus host at `/opt/nexus/npm-group-before-hosted-1795931564.json`. The normal group returned SDK `1.0.4` metadata and the exact qualified archive SHA-256, and continued to resolve `lodash`. [Nexus repository API](https://help.sonatype.com/en/api-reference.html)
+
+The agent-skills controlled consumer installed from the standard group, imported the published release-lineage export, and passed its runtime assertions. The manifest, lockfile, and verification command are on agent-skills main at `01c4b11814d5605bef6f8c921ff05a1f31d1d1f2`. Lockfile SHA-256 `1665bd808ebe4c5502c1634ea99e6529df0b3b5cf7de344bf58179f1041dee4a`. The existing local-registry fixture remains available for deterministic testing.
