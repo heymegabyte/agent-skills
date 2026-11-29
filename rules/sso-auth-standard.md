@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-29
+last_reviewed: 2026-11-28
 superseded_by: null
 priority: 2
 pack: core
@@ -37,6 +37,13 @@ WHICH sign-in methods a human gets; `[[oauth2-provider-discipline]]` governs how
 - [MUST] Source the `/login` UI from `@theme-tools/ui/primitives` (`<CanonicalLogin />` / `<AuthLoginTemplate />`) rather than hand-rolling per-project login cards.
 - [SHOULD] Magic-link is the no-OAuth fallback for users without a Google/GitHub account — never the only method. Implement via the app's auth layer (Better Auth / the estate auth rail), not hand-rolled.
 - [MUST] The three buttons live on the `/login` screen (`[[public-front-door]]` keeps the apex public, the app behind `/login`); style per `[[login-screen-webgl]]`.
+
+## Magic-link delivery
+
+- [MUST] Use the application's auth service to issue and redeem short-lived, single-use links. For flows that support it, place the token in the fragment of a script-minimal confirmation page and perform redemption only after the user confirms. Keep sign-in and handoff pages out of third-party analytics and response caches.
+- [MUST] Route the message through the approved transactional sender. A scoped service binding validates the configured origin, landing path, single recipient, and token structure before submission. The caller owns sign-in admission and rate limits. The receiver owns sender identity and transport configuration.
+- [MUST] Exclude token-bearing mail bodies and raw MIME from general delivery ledgers, previews, replay, and telemetry. Use one approved transport. An ambiguous result requires provider evidence before any retry.
+- [MUST] Verify sender credentials and authorization in the configured provider account and region. Record local fixture acceptance, provider acceptance, inbox receipt, and single-use redemption separately. Keep recipient addresses and tokens out of evidence reports.
 
 ## Non-public / internal services (Coolify, Proxmox, Grafana, admin tools) — Authentik → Google
 
