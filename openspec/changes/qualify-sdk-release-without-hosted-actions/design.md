@@ -55,3 +55,7 @@ On 2026-11-29 UTC, both Nexus npm metadata endpoints returned HTTP 530 and Cloud
 Cloudflare's authenticated API confirms the Nexus CNAME points to the `coolify` tunnel, which reports `down` with zero connections. Read-only SSH checks through the configured Coolify and Proxmox routes both ended at the WebSocket handshake before reaching an origin shell. This host could not perform an origin-side recovery through either configured management route.
 
 The tunnel later returned to healthy status with eight connections. A new registry probe returned JSON from the Nexus npm group, listing SDK latest as `1.0.0` with no entry for `1.0.4`. The hosted endpoint returned HTTP 401 without credentials. The qualified source still matches remote main. Authorized Nexus publication access is the remaining prerequisite for the next release step.
+
+### Publisher access audit
+
+The documented publisher input is `NEXUS_NPM_TOKEN`. The local broker and the recovered Coolify host did not provide it. Coolify SSH now works and the Nexus container is running, but the host check did not establish an authenticated publisher. The source release design assigns publication to the theme.tools maintainer and tracks it under Paperclip issue `MEG-792`. The Paperclip connector could not read the issue because its local Docker endpoint was unavailable. The qualified source still matches remote main. Resume with an existing maintainer publisher or a scoped npm-hosted publication credential supplied through the broker.
