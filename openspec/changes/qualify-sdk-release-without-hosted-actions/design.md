@@ -34,3 +34,16 @@ if (!validation.ok) throw new Error(JSON.stringify(validation.issues));
 await publishNexusArchives(bundle, manifest.subject, pnpm, { dryRun: mode === 'dry-run' });
 JS
 ```
+
+### Observed qualification
+
+The local run qualified source `9c95c1b4474c31b9b466d10e6da8861cdfeba2be` and tree `903410486aca93f646a49aed57eefc2b1fcae308`. It verified all 44 archives and rehearsed Nexus publication for all 44 with the publisher's dry-run option. The standalone consumer reported 23 results and no issues.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Fresh qualification receipt | `25f3892d3029f24e0b3faf16fc927caf4aaafe8d9aeb17cf9e0c86b2e92ddb06` |
+| Local bundle manifest | `ac46b86512fe6329d42bc638242aeb99c25f06041bb69c61e84185d71dffe43a` |
+| SDK 1.0.4 archive | `10289c0349adbaaf3f1c55aad559cad238a8b4d65712ef2ad881abb006e4d22a` |
+| Standalone consumer result | `fa0d78a6a3bce0a198c5422d707ffc5fdf6c1549f945fc27f3384db6519d0832` |
+
+The bundle and raw receipts were copied to local state and verified again. The remaining gates are authenticated Nexus publication, exact read-back, and production consumer adoption.
