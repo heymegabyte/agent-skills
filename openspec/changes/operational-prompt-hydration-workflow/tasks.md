@@ -304,3 +304,5 @@
 - [x] Reconcile the canonical workflow and evidence specifications with verified split synthesis, whole-change dispatch, accepted-source reuse, and supplemental receipts. The overall change remains open for package publication and consumer adoption.
 
 - [x] Keep generated change specs compatible with strict OpenSpec validation. The live compiler produced traceable requirement and scenario headings, but standalone OpenSpec skipped them because the spec had no delta heading. Emit the heading in model guidance and ensure the materialized spec has it. Repair the four previously published generated specs without changing their requirements or acceptance clauses.
+
+- [x] Synchronize the remaining mission-expansion and multi-model convergence requirements. The completion audit found four canonical requirement bodies still at their pre-change text. The canonical specs now carry the same fallback, idempotent dispatch, authority, and convergence scenarios as the active change. Check all 28 requirement bodies against the eight canonical capabilities.
