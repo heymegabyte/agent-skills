@@ -1,0 +1,108 @@
+---
+last_reviewed: 2026-11-29
+superseded_by: null
+name: "uptimeflare-per-domain-monitoring"
+priority: 2
+pack: "infra"
+triggers:
+  - "uptime"
+  - "uptimeflare"
+  - "status page"
+  - "uptime monitor"
+  - "new domain"
+  - "launch domain"
+  - "go live"
+  - "monitor the site"
+  - "is it up"
+---
+
+# UptimeFlare — Per-Domain Uptime on `uptime.*` (Estate Status Monitoring)
+
+**UptimeFlare (`github.com/lyc8503/UptimeFlare`) is THE estate's public uptime/status tool.** It is
+vendored + configured in the `uptime.megabyte.space` repo, and **every estate domain gets its own
+public status page at `uptime.<domain>`** (e.g. `uptime.projectsites.dev`, `uptime.theme.tools`,
+`uptime.voice.build`). Keep UptimeFlare on `uptime.*` — never move it, never swap the tool.
+(Brian directive 2026-11-29.)
+
+## The invariant (what MUST stay true)
+
+- **Keep UptimeFlare on `uptime.*`.** The status surface for the estate lives at `uptime.<domain>`,
+  one per product. The hub (master status page showing EVERYTHING) is `uptime.megabyte.space`.
+- **Every domain monitors MULTIPLE relevant customer URLs — never just the apex.** For each product
+  monitor its homepage **plus** `/api/health` (where it returns 200) **plus** every live subdomain /
+  customer surface in its ecosystem. Example: `uptime.projectsites.dev` monitors `projectsites.dev/` +
+  `projectsites.dev/api/health` + `template.projectsites.dev/` + its `/api/health` (4 monitors).
+- **The config in `uptime.megabyte.space/uptime.config.ts` is the single source of truth** for the
+  whole estate's monitors. Adding/removing a product is a one-file edit there + one script run.
+
+## Architecture (ONE deployment, per-domain host-filtered views — do NOT fork per domain)
+
+- **One UptimeFlare deployment** = 1 checker Worker + 1 D1 + 1 cron (every minute) + 1 Pages project
+  (`uptimeflare`). It probes ALL monitors into one D1. Do NOT stand up a separate Worker/D1/cron per
+  domain (50× CF resources, hits D1/Worker free-tier limits).
+- **Each `uptime.<domain>` is a Cloudflare Pages custom domain** on that one project. The frontend
+  **host-filters** (`util/siteFilter.ts` + `getServerSideProps`): `uptime.<domain>` shows ONLY that
+  ecosystem's group; `uptime.megabyte.space` (hub) + `*.pages.dev`/localhost show everything.
+- Config shape: a `sites: {domain, label, monitors[]}[]` array → derives `pageConfig.group`,
+  `workerConfig.monitors`, and the exported `siteGroups` (drives host-filtering + provisioning).
+
+## When you add/launch ANY estate domain, ALSO do this (same turn)
+
+1. **Add a `site('<domain>', '<label>', [...])` entry** to `uptime.megabyte.space/uptime.config.ts`
+   with its customer-relevant URLs — home + `/api/health` (only if it returns 200) + every live
+   subdomain. Use the `mon(domain, name, path?)` helper. Multiple monitors per domain, always.
+2. **Wire the subdomain**: run `node scripts/provision-uptime-domains.mjs` (idempotent) — upserts a
+   proxied `uptime` CNAME → `uptimeflare.pages.dev` in that zone + attaches `uptime.<domain>` as a
+   Pages custom domain. Zones not in the CF account (client domains) are reported for a manual CNAME.
+3. **Commit + push** → GitHub Actions (Terraform) redeploys worker + D1 + Pages.
+4. This is a REQUIRED companion step of launching a domain — fold it into `[[domain-named-project-dns]]`
+   and the `uptime-kuma-register` flow so a new product is monitored the same turn it goes live.
+
+## Monitor-design rules (keep the status page honest)
+
+- **Homepage (`/`) always.** Add `/api/health` ONLY where it currently returns 200 (a 404/401 health
+  endpoint as a monitor = permanent false-down). UptimeFlare follows redirects; default expected = 2xx.
+- **Down/erroring product domains are KEPT** (monitoring something down is the whole point) — they
+  correctly show red.
+- **Not-yet-resolving DNS (apex returns `000`) is STAGED** — leave the `site(...)` commented with a
+  `// STAGED` marker; uncomment when the domain goes live. Never ship a monitor for a domain with no DNS.
+- **Internal infra** (grafana/coolify/llm/nexus/proxmox/status/health/… `*.megabyte.space`) goes in a
+  single **hub-only** group (`domain: ''`, so no dedicated `uptime.<sub>`), with
+  `expectedCodes: [200,301,302,403]` (Access/tunnel 3xx/403 = edge reachable; 5xx/530 = origin down).
+- **Scale**: ~100+ monitors on a 1-min cron can exceed the free Workers CPU budget — the D1 compaction
+  mitigates it; if `CPULimitExceeded` appears, raise `kvWriteCooldownMinutes` or the cron interval, or
+  move to the paid Workers plan (`[[scale-honesty-100x]]`).
+
+## Deploy (CF-native, GitHub Actions + Terraform)
+
+- Push to `main` → `.github/workflows/deploy.yml` runs Terraform: creates D1 (`uptimeflare_d1`), the
+  Worker (`uptimeflare_worker` + `RemoteChecker` DO + 1-min cron), and the Pages project
+  (`uptimeflare`), then `wrangler pages deploy`. A post-step runs the domain provisioner.
+- **Needs repo secret `CLOUDFLARE_API_TOKEN`** scoped: Account › Cloudflare Pages:Edit + D1:Edit +
+  Workers Scripts:Edit + Zone › DNS:Edit + Zone:Read (or the global key). The default fleet token is
+  under-scoped (zone-read only); set a properly-scoped token via
+  `gh secret set CLOUDFLARE_API_TOKEN -R heymegabyte/uptime.megabyte.space`.
+
+## Division of labor (don't confuse the three monitoring surfaces)
+
+- **UptimeFlare → `uptime.<domain>`** — the PUBLIC per-product status pages (customer-facing). Canonical
+  public status surface. THIS rule.
+- **Uptime Kuma → `status.megabyte.space`** (`uptime-kuma-register` skill) — internal aggregate dashboard.
+- **Healthchecks → `health.megabyte.space`** (`healthchecks-monitor` skill) — cron/job dead-man's-switch.
+- Launching a domain should touch all relevant ones; UptimeFlare per-domain is the public-status default.
+
+## Reference incident (2026-11-29)
+
+Built the `uptime.megabyte.space` repo: vendored UptimeFlare, authored `uptime.config.ts` with 45
+ecosystem groups / 105 monitors (projectsites.dev, theme.tools, voice.build, the `.ink`/desktop/browse
+families, client sites, internal infra), host-filter patch so each `uptime.<domain>` shows only its
+ecosystem, and `provision-uptime-domains.mjs` (43/44 zones in-account; `njsk.org` external → manual
+CNAME). Brian: "every domain has the appropriate uptime.* domain configured for itself … multiple
+uptimes monitored." Lesson = this rule.
+
+## Cross-links
+
+`[[domain-named-project-dns]]` (the launch flow this folds into) · `[[cloudflare-native-provisioning]]`
+(zone/custom-domain API) · `[[verification-loop]]` (prod-verify each `uptime.<domain>`) ·
+`[[scale-honesty-100x]]` (the ~100-monitor CPU cliff) · `[[real-time-data-no-manual-refresh]]` ·
+`uptime-kuma-register` skill · `healthchecks-monitor` skill.
