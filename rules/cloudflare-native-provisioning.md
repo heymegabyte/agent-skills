@@ -2,7 +2,7 @@
 last_reviewed: 2026-06-29
 superseded_by: null
 name: cloudflare-native-provisioning
-description: Provision Cloudflare-native products (Turnstile widgets, DNS zones + records, custom domains) programmatically via the CF REST API using CLOUDFLARE_API_KEY + CLOUDFLARE_EMAIL — never hand-create in the dashboard or ask the user for keys CF itself mints.
+description: Provision Cloudflare-native products (Turnstile widgets, DNS zones + records, custom domains) programmatically via the CF REST API using a scoped Bearer CLOUDFLARE_API_TOKEN (the global CLOUDFLARE_API_KEY is QUARANTINED estate-wide) — never hand-create in the dashboard or ask the user for keys CF itself mints.
 pack: "infra"
 triggers:
   - "turnstile widget"
@@ -14,7 +14,9 @@ metadata:
   type: reference
 ---
 
-Cloudflare-native products are provisionable by API with the global key — do NOT ask the user for a key/secret that CF itself issues, and do NOT hand-create in the dashboard. Auth header pair: `X-Auth-Email: $CLOUDFLARE_EMAIL` + `X-Auth-Key: $CLOUDFLARE_API_KEY` (global key from `get-secret CLOUDFLARE_API_KEY`; email `blzalewski@gmail.com`). Account id: `GET /accounts`.
+Cloudflare-native products are provisionable by API — do NOT ask the user for a key/secret that CF itself issues, and do NOT hand-create in the dashboard. Account id: `GET /accounts` (or `get-secret CLOUDFLARE_ACCOUNT_ID`).
+
+> **⛔ The global key is QUARANTINED estate-wide (2026-11-29).** `get-secret CLOUDFLARE_API_KEY` fails closed — it's in `quarantinedSecretNames` in `get-secret` after an exposure incident ("present only so an operator can rotate/revoke at the provider"). **Do NOT assume the global key works, do NOT resurrect the old value (it's burned), and do NOT de-quarantine it without a fresh rotated key installed first** (secret-rotation = `autonomous-engineering` approval-required). **Default to a scoped token: `Authorization: Bearer $(get-secret CLOUDFLARE_API_TOKEN)`.** Verify the token's scope for the task (`GET` the target resource → 403 = missing permission); a token can't be self-minted/-widened without API-Tokens:Edit (which only the global key has), so a scope gap is a Brian dashboard action (<https://dash.cloudflare.com/profile/api-tokens>). The legacy global-key header pair `X-Auth-Email: $CLOUDFLARE_EMAIL` + `X-Auth-Key: $CLOUDFLARE_API_KEY` (email `blzalewski@gmail.com`) works ONLY after rotation + de-quarantine. Reference: `uptime.megabyte.space/docs/SECRETS.md`.
 
 <!-- grow-ok -->
 <!-- growth 2026-10-04: AI Gateway domain-naming convention + BYOK provisioning (Brian directive) -->
