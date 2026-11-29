@@ -15,6 +15,6 @@
     "conclusion": "failure",
     "stepsStarted": 0
   },
-  "reason": "Local qualification and rehearsal passed. Both Nexus npm endpoints returned Cloudflare error 1033, and an authorized Nexus publication credential is unavailable.",
-  "nextAction": "Restore Nexus tunnel reachability and authorized registry access. Verify the qualified bundle against Nexus, publish missing archives, and verify served bytes before consumer adoption."
+  "reason": "Local qualification and rehearsal passed. Nexus is reachable, the group metadata does not list SDK 1.0.4, and an authorized publication credential is unavailable.",
+  "nextAction": "Obtain authorized Nexus publication access. Verify the qualified bundle against Nexus, publish missing archives, and verify served bytes before consumer adoption."
 }
