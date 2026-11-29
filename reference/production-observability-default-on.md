@@ -1,133 +1,31 @@
-# Production Observability Default-On — implementation reference
+# Production observability implementation reference
 
-Sourced on demand by rules/production-observability-default-on.md.
+Use the [canonical production observability rule](../rules/production-observability-default-on.md) to assign ownership and consent before wiring exporters.
 
----
+## Workers serving mixed-sensitivity routes
 
-## Structured JSON logging — full type and example
+If automatic capture cannot exclude private traffic, disable it at the Worker boundary. Verify these fields against the installed Wrangler schema and inspect the deployed settings separately.
 
-Every `console.log` is a structured object, never a bare string.
-
-```typescript
-interface WorkerLog {
-  level: 'debug' | 'info' | 'warn' | 'error';
-  traceId: string;       // from incoming header or crypto.randomUUID()
-  workerId: string;      // wrangler.toml `name`
-  route?: string;        // matched Hono route pattern
-  durationMs?: number;   // time from request start
-  message: string;
-  [extra: string]: unknown;
-}
-
-console.log(JSON.stringify({
-  level: 'info',
-  traceId,
-  workerId: 'my-worker',
-  route: '/api/users/:id',
-  durationMs: Date.now() - startTime,
-  message: 'User fetched',
-  userId,
-}));
-```
-
-Log strings are invisible to CF Workers Logpush and Axiom filters — structured JSON
-is the only format that survives the pipeline. Every `console.error` in a production
-handler is a structured log with `level: 'error'`, never a bare `Error.message`.
-
----
-
-## PostHog setup and capture pattern
-
-```typescript
-// worker/lib/telemetry.ts
-import PostHog from 'posthog-node';
-
-export function initPosthog(env: Env) {
-  return new PostHog(env.POSTHOG_API_KEY, {
-    host: 'https://us.i.posthog.com',
-    flushAt: 1,     // flush immediately in Workers (no persistent process)
-    flushInterval: 0,
-  });
-}
-
-// In every Hono handler that matters:
-ctx.waitUntil(
-  ph.capture({
-    distinctId: userId ?? anonId,
-    event: 'api.users.fetch',
-    properties: {
-      $ip: req.headers.get('CF-Connecting-IP'),
-      route: '/api/users/:id',
-      durationMs,
-      status: 200,
-    },
-  }).then(() => ph.shutdown())
-);
-```
-
-Use `ctx.waitUntil()` for every PostHog call — never `await` it in the hot path.
-PostHog calls in the hot path add 30–80 ms latency.
-
----
-
-## OTLP trace span setup
-
-`wrangler.toml` config:
-
-```toml
-[observability]
-enabled = true
-head_sampling_rate = 1
-
-[[observability.logs]]
-enabled = true
-```
-
-Wrapping a D1 query in a span:
-
-```typescript
-import { trace } from '@opentelemetry/api';
-
-const tracer = trace.getTracer('my-worker', '1.0.0');
-
-const users = await tracer.startActiveSpan('d1.users.list', async (span) => {
-  try {
-    const result = await env.DB.prepare('SELECT * FROM users LIMIT ?').bind(50).all();
-    span.setAttribute('db.row_count', result.results.length);
-    return result.results;
-  } catch (e) {
-    span.recordException(e as Error);
-    span.setStatus({ code: SpanStatusCode.ERROR });
-    throw e;
-  } finally {
-    span.end();
+```json
+{
+  "observability": {
+    "enabled": false,
+    "redact_query_string": true,
+    "issues": { "enabled": false },
+    "logs": { "enabled": false, "invocation_logs": false, "persist": false, "destinations": [] },
+    "traces": { "enabled": false, "persist": false, "destinations": [] }
   }
-});
+}
 ```
 
-Every AI Gateway call, every D1 query, every R2 operation gets a span — these are
-the exact calls that cause latency spikes.
+Inspect Logpush and tail consumers independently. Some configurations are omitted from the settings response when disabled. Retain the built settings and the live response as separate evidence. A settings change does not delete existing telemetry.
 
----
+## Approved operational events
 
-## Sentry withSentry wrapper
+Use an explicit, bounded schema with static names and enumerated outcomes. A Cloudflare aggregate counter for an authorized redirect can carry the operation, outcome, Worker version and count. Construct it after authorization and drop it on sink failure without changing the response. A redirect establishes neither a destination arrival nor a count of distinct people.
 
-```typescript
-import * as Sentry from '@sentry/cloudflare';
+Before adding structured logs, choose fixed classifications and fields. Avoid extra attribute maps, exception strings, resolved destinations, user identifiers, provider payloads and customer URLs. Span names should use static operation names. Verify inbound and outbound trace context independently of event redaction.
 
-export default Sentry.withSentry(
-  (env: Env) => ({
-    dsn: env.SENTRY_DSN,
-    tracesSampleRate: 1.0,
-    environment: 'production',
-  }),
-  {
-    fetch(request, env, ctx) {
-      return app.fetch(request, env, ctx);
-    },
-  } satisfies ExportedHandler<Env>
-);
-```
+## Destination verification
 
-`withSentry` catches every unhandled exception with full request context.
-Without it, `500 Internal Server Error` responses are invisible in CF dashboard.
+Create a scoped, non-sensitive synthetic event on the deployed release. Check whether each intended destination can actually query the released event. Record the release, dataset or project, timestamp window and accepted fields. Check denial, withdrawal, logs, exceptions and buffered delivery independently. Use the [Workers Logs documentation](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and [Analytics Engine SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) for current platform behavior.

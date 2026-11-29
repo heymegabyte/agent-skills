@@ -109,6 +109,7 @@
     "_kernel/**",
     "prompts/platform-convergence.md",
     "reference/platform-stack.json",
+    "reference/production-observability-default-on.md",
     "hooks/**",
     "reference/remotion-upstream.json",
     "reference/platform-research-2026-10-31.md",
