@@ -1,3 +1,4 @@
+import { operationalChangeDirectory } from '../bin/compile-operational-change-trace.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,7 +7,7 @@ import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 
 const root = join(import.meta.dirname, '..');
 const schema = JSON.parse(readFileSync(join(root, 'schemas/theme-tools-release-receipt.schema.json'), 'utf8'));
-const receipt = JSON.parse(readFileSync(join(root, 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-8.3-blocked-release.json'), 'utf8'));
+const receipt = JSON.parse(readFileSync(join(operationalChangeDirectory(root), 'evidence/task-8.3-blocked-release.json'), 'utf8'));
 
 test('task 8.3 blocked release receipt remains schema-valid and exactly resumable', () => {
   assert.deepEqual(validateSchemaInstance(schema, receipt), []);

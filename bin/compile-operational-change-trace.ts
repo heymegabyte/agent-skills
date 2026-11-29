@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 
@@ -10,6 +10,16 @@ import { validateDeliveryTraceInstance } from './validate-delivery-trace.ts';
 
 const changeId = 'operational-prompt-hydration-workflow';
 const changeRelative = `openspec/changes/${changeId}`;
+
+export function operationalChangeDirectory(root: string): string {
+  const active = join(root, changeRelative);
+  if (existsSync(active)) return active;
+  const archive = join(root, 'openspec/changes/archive');
+  const matches = readdirSync(archive, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}-operational-prompt-hydration-workflow$/.test(entry.name));
+  if (matches.length !== 1) throw new Error('Expected one archived operational prompt hydration workflow change');
+  return join(archive, matches[0].name);
+}
 const integratedAgentSkillsRevision = 'b57f593caa92835d166aa7024944582887bc4ed2';
 const integratedThemeToolsRevision = '43e1cd10c3cc5bf0b76f06ddcdcd179e511a3295';
 const postReviewValidationRevision = '04490ce5d118939a051b0c6fb51c786bec96c2f9';
@@ -32,7 +42,7 @@ const blocked: Record<string, { edge: 'verification' | 'release' | 'consumer' | 
 
 const sha = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
 const cleanPath = (value: string) => value.replaceAll('`', '').replace(/^\.?\//, '').replace(/[;,]+$/, '').trim();
-function taskLines(root: string) { return readFileSync(join(root, changeRelative, 'tasks.md'), 'utf8').split('\n').filter((line) => /^- \[[ x]\] \d+\.\d+ /.test(line)); }
+function taskLines(root: string) { return readFileSync(join(operationalChangeDirectory(root), 'tasks.md'), 'utf8').split('\n').filter((line) => /^- \[[ x]\] \d+\.\d+ /.test(line)); }
 function taskId(line: string) { return line.match(/^- \[[ x]\] (\d+\.\d+)/)![1]; }
 function parsePaths(line: string, id: string): string[] {
   const text = line.match(/affected paths:\s*(.*?);\s*acceptance:/i)?.[1] ?? '';
@@ -145,7 +155,7 @@ function verificationForTask(root: string, id: string, phaseDigests: Map<string,
     observedAt: '2026-11-25T07:34:56.000Z'
   }];
   if (evidenceFile && id !== '1.1') {
-    const path = join(root, changeRelative, 'evidence', evidenceFile);
+    const path = join(operationalChangeDirectory(root), 'evidence', evidenceFile);
     receipts.push({
       id: `VERIFY:TASK-${id}:ARTIFACT`,
       command: `inspect ${changeRelative}/evidence/${evidenceFile}`,
@@ -176,7 +186,8 @@ function integratedEvidence(id: string) {
   };
 }
 function requirements(root: string): Array<{ title: string; behavior: string; scenarios: Array<{ title: string; when: string; then: string }> }> {
-  const specs = readdirSync(join(root, changeRelative, 'specs'), { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => join(root, changeRelative, 'specs', item.name, 'spec.md')).sort();
+  const specsRoot = join(operationalChangeDirectory(root), 'specs');
+  const specs = readdirSync(specsRoot, { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => join(specsRoot, item.name, 'spec.md')).sort();
   const found: Array<{ title: string; behavior: string; scenarios: Array<{ title: string; when: string; then: string }> }> = [];
   for (const path of specs) {
     const text = readFileSync(path, 'utf8'); const chunks = text.split(/^### Requirement: /m).slice(1);
@@ -217,7 +228,7 @@ function requirementForTask(id: string, titles: string[]): number {
 
 export function compileOperationalChangeTrace(root: string, sourceRevision: string, schema: Record<string, unknown>) {
   const releaseEvidenceFile = evidenceByTask['8.3'];
-  const releaseEvidence = JSON.parse(readFileSync(join(root, changeRelative, 'evidence', releaseEvidenceFile), 'utf8'));
+  const releaseEvidence = JSON.parse(readFileSync(join(operationalChangeDirectory(root), 'evidence', releaseEvidenceFile), 'utf8'));
   const releaseEvidenceId = `EVIDENCE:${releaseEvidenceFile}`;
   const published = releaseEvidence.publicationStatus === 'published';
   const adopted = published && releaseEvidence.consumer?.status === 'adopted';

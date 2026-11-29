@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { compileOperationalChangeTrace } from '../bin/compile-operational-change-trace.ts';
+import { compileOperationalChangeTrace, operationalChangeDirectory } from '../bin/compile-operational-change-trace.ts';
 import { createRunState, recordExternalDeliveryEdgeInRun, verifyRunState } from '../bin/orchestration-run-state.ts';
 import { queryDeliveryTrace } from '../bin/openspec-delivery-compiler.ts';
 import { validateDeliveryTraceInstance } from '../bin/validate-delivery-trace.ts';
 
 const root = join(import.meta.dirname, '..');
 const schema = JSON.parse(readFileSync(join(root, 'schemas/delivery-trace.schema.json'), 'utf8'));
-const ledgerPath = join(root, 'openspec/changes/operational-prompt-hydration-workflow/delivery-trace.json');
+const ledgerPath = join(operationalChangeDirectory(root), 'delivery-trace.json');
 const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8'));
 
 test('operational change ledger covers all requirements and tasks with exact integrated evidence', () => {
@@ -24,7 +24,7 @@ test('operational change ledger covers all requirements and tasks with exact int
 });
 
 test('checked tasks use real paths, passing verification, and exact remote integration', () => {
-  const taskText = readFileSync(join(root, 'openspec/changes/operational-prompt-hydration-workflow/tasks.md'), 'utf8');
+  const taskText = readFileSync(join(operationalChangeDirectory(root), 'tasks.md'), 'utf8');
   const checked = new Set([...taskText.matchAll(/^- \[x\] (\d+\.\d+) /gm)].map((match) => `TASK-${match[1]}`));
   assert.equal(checked.size, 55);
   for (const record of ledger.records.filter((item: any) => checked.has(item.task.id))) {

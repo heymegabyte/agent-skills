@@ -1,3 +1,4 @@
+import { operationalChangeDirectory } from '../bin/compile-operational-change-trace.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 
 const root = join(import.meta.dirname, '..');
 const schema = JSON.parse(readFileSync(join(root, 'schemas/product-completeness-review.schema.json'), 'utf8'));
-const receipt = JSON.parse(readFileSync(join(root, 'openspec/changes/operational-prompt-hydration-workflow/evidence/task-10.4-product-completeness-review.json'), 'utf8'));
+const receipt = JSON.parse(readFileSync(join(operationalChangeDirectory(root), 'evidence/task-10.4-product-completeness-review.json'), 'utf8'));
 
 test('task 10.4 final re-review proves all internal requirements and preserves only the external release edge', () => {
   assert.deepEqual(validateSchemaInstance(schema, receipt), []);
