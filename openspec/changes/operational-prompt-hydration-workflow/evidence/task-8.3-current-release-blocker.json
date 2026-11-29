@@ -15,6 +15,6 @@
     "conclusion": "failure",
     "stepsStarted": 0
   },
-  "reason": "GitHub Actions reported a billing or spending-limit startup failure for the approved release rehearsal. Authenticated Nexus publication evidence is unavailable.",
-  "nextAction": "Restore hosted Actions execution, pass the release dry run, then verify the published version and integrity through authenticated Nexus before consumer adoption."
+  "reason": "The local release path does not require hosted Actions. An authorized Nexus publication credential and authenticated publication evidence are still unavailable.",
+  "nextAction": "Finish local qualification and rehearse the verified bundle. Publish with an authorized Nexus credential, then verify the version and served archive integrity before consumer adoption."
 }
