@@ -24,9 +24,9 @@ When operating through Paperclip (`https://swarml.ink`), decompose multi-deliver
 
 ### Paperclip review verdicts
 
-For a governed issue, read the active participant, stage and review evidence before recording a verdict. Use the installed version's normal issue update with run-scoped reviewer authority. On Paperclip 2026.1005.0, the active reviewer requests `done` with a decision comment to approve or `in_progress` with a decision comment to request changes. Confirm the persisted decision and resulting stage. A successful heartbeat and a narrative comment alone leave the verdict pending.
+For a governed issue, read the active participant, stage and review evidence before recording a verdict. Use the installed version's normal issue update with run-scoped reviewer authority. On Paperclip 2026.1005.0, the active reviewer requests `done` with a decision comment to approve or `in_progress` with a decision comment to request changes. Read back the persisted decision and resulting stage or assignment, and verify they agree with the requested verdict. A heartbeat or narrative comment without a persisted decision leaves the verdict pending.
 
-If the update is denied, preserve the stage, reviewer, evidence and review counters. Record the failing operation and actual authority boundary. After a repeated failure with the same fingerprint, wait for a changed method or authorized recovery. Never override the stage or impersonate a reviewer to advance it.
+If the update is denied, preserve the stage, reviewer, evidence and review counters. Record the failing operation and actual authority boundary. Use the operation, stage, reviewer, failure code and authority boundary to identify repeated failures. After a repeated failure, wait for a changed method or authorized recovery. Board-owned recovery ends unattended retries for that stage. Never override the stage or impersonate a reviewer to advance it.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
