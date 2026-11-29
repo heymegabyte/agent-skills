@@ -15,6 +15,6 @@
     "conclusion": "failure",
     "stepsStarted": 0
   },
-  "reason": "The local release path does not require hosted Actions. An authorized Nexus publication credential and authenticated publication evidence are still unavailable.",
-  "nextAction": "Finish local qualification and rehearse the verified bundle. Publish with an authorized Nexus credential, then verify the version and served archive integrity before consumer adoption."
+  "reason": "Local qualification and rehearsal passed. Both Nexus npm endpoints returned Cloudflare error 1033, and an authorized Nexus publication credential is unavailable.",
+  "nextAction": "Restore Nexus tunnel reachability and authorized registry access. Verify the qualified bundle against Nexus, publish missing archives, and verify served bytes before consumer adoption."
 }

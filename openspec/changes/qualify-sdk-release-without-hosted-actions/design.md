@@ -47,3 +47,7 @@ The local run qualified source `9c95c1b4474c31b9b466d10e6da8861cdfeba2be` and tr
 | Standalone consumer result | `fa0d78a6a3bce0a198c5422d707ffc5fdf6c1549f945fc27f3384db6519d0832` |
 
 The bundle and raw receipts were copied to local state and verified again. The remaining gates are authenticated Nexus publication, exact read-back, and production consumer adoption.
+
+### Registry reachability blocker
+
+On 2026-11-29 UTC, both Nexus npm metadata endpoints returned HTTP 530 and Cloudflare error 1033. The group request returned Ray `a61e55e38af4fbc3-EWR`; the hosted request returned Ray `a61e55e44e4efbc3-EWR`. Cloudflare reports this error when it cannot reach a healthy tunnel connector. The local broker also did not supply a Nexus publication credential. The qualified source still matches remote main. Preserve the verified bundle and resume with authenticated registry preflight once tunnel reachability and credential access are restored. [Cloudflare error 1033](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1033/)
