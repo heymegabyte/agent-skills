@@ -1900,17 +1900,25 @@
           }
         ]
       },
-      "scenarioIds": ["SCN-OPH-12-1"],
+      "scenarioIds": [
+        "SCN-OPH-12-1"
+      ],
       "task": {
         "id": "TASK-8.3",
         "owner": "release engineer",
         "dependencies": [],
-        "affectedPaths": ["task-scopes/8-3"],
-        "packages": ["repository-local"],
-        "acceptanceCriteria": ["published contents/digest/version match the source commit"],
+        "affectedPaths": [
+          "task-scopes/8-3"
+        ],
+        "packages": [
+          "repository-local"
+        ],
+        "acceptanceCriteria": [
+          "published contents/digest/version match the source commit"
+        ],
         "expectedEvidence": [
           {
-            "kind": "blocker",
+            "kind": "verification",
             "strength": "controlled",
             "description": "Evidence artifact task-8.3-current-release-blocker.json"
           }
@@ -1940,11 +1948,13 @@
       "delivery": {
         "release": {
           "applicability": "required",
-          "status": "blocked",
+          "status": "published",
           "package": "@theme.tools/sdk",
           "version": "1.0.4",
-          "artifactDigest": "pending",
-          "evidenceIds": ["EVIDENCE:task-8.3-current-release-blocker.json"]
+          "artifactDigest": "sha256:10289c0349adbaaf3f1c55aad559cad238a8b4d65712ef2ad881abb006e4d22a",
+          "evidenceIds": [
+            "EVIDENCE:task-8.3-current-release-blocker.json"
+          ]
         },
         "consumers": [
           {
@@ -1952,7 +1962,9 @@
             "status": "pending",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.3.lock",
-            "verificationReceiptIds": ["VERIFY:TASK-8.3:pending"],
+            "verificationReceiptIds": [
+              "VERIFY:TASK-8.3:pending"
+            ],
             "integratedCommit": "pending"
           }
         ],
@@ -1962,20 +1974,12 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": ["EVIDENCE:task-8.3-current-release-blocker.json"]
+          "evidenceIds": [
+            "EVIDENCE:task-8.3-current-release-blocker.json"
+          ]
         }
       },
-      "blockers": [
-        {
-          "id": "BLOCKER:TASK-8.3",
-          "edge": "release",
-          "reason": "Local qualification and rehearsal passed. Nexus is reachable, the group metadata does not list SDK 1.0.4, and an authorized publication credential is unavailable.",
-          "owner": "release engineer",
-          "nextAction": "Obtain authorized Nexus publication access. Verify the qualified bundle against Nexus, publish missing archives, and verify served bytes before consumer adoption.",
-          "status": "active",
-          "evidenceIds": ["EVIDENCE:task-8.3-current-release-blocker.json"]
-        }
-      ]
+      "blockers": []
     },
     {
       "recordId": "TRACE:REQ-OPH-12:TASK-8.4",
@@ -1990,13 +1994,19 @@
           }
         ]
       },
-      "scenarioIds": ["SCN-OPH-12-1"],
+      "scenarioIds": [
+        "SCN-OPH-12-1"
+      ],
       "task": {
         "id": "TASK-8.4",
         "owner": "consumer integration writer",
         "dependencies": [],
-        "affectedPaths": ["task-scopes/8-4"],
-        "packages": ["repository-local"],
+        "affectedPaths": [
+          "task-scopes/8-4"
+        ],
+        "packages": [
+          "repository-local"
+        ],
         "acceptanceCriteria": [
           "the consumer resolves the published version and exercises the shared behavior"
         ],
@@ -2036,7 +2046,9 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": ["EVIDENCE:TASK-8.4:1"]
+          "evidenceIds": [
+            "EVIDENCE:TASK-8.4:1"
+          ]
         },
         "consumers": [
           {
@@ -2044,7 +2056,9 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.4.lock",
-            "verificationReceiptIds": ["VERIFY:TASK-8.4:pending"],
+            "verificationReceiptIds": [
+              "VERIFY:TASK-8.4:pending"
+            ],
             "integratedCommit": "pending"
           }
         ],
@@ -2054,18 +2068,22 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": ["EVIDENCE:TASK-8.4:1"]
+          "evidenceIds": [
+            "EVIDENCE:TASK-8.4:1"
+          ]
         }
       },
       "blockers": [
         {
           "id": "BLOCKER:TASK-8.4",
           "edge": "consumer",
-          "reason": "Authenticated publication of the current SDK is unverified.",
+          "reason": "The verified SDK is published on npm-hosted, while npm-group still serves metadata for SDK 1.0.0 only.",
           "owner": "consumer integration writer",
-          "nextAction": "Resume only after task 8.3 observes the approved published artifact.",
+          "nextAction": "Restore npm-group visibility of SDK 1.0.4, then verify the intended consumer against the exact published archive.",
           "status": "active",
-          "evidenceIds": ["EVIDENCE:TASK-8.4:BLOCKER"]
+          "evidenceIds": [
+            "EVIDENCE:TASK-8.4:BLOCKER"
+          ]
         }
       ]
     },

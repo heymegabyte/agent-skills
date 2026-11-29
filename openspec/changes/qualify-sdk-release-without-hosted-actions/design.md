@@ -59,3 +59,11 @@ The tunnel later returned to healthy status with eight connections. A new regist
 ### Publisher access audit
 
 The documented publisher input is `NEXUS_NPM_TOKEN`. The local broker and the recovered Coolify host did not provide it. Coolify SSH now works and the Nexus container is running, but the host check did not establish an authenticated publisher. The source release design assigns publication to the theme.tools maintainer and tracks it under Paperclip issue `MEG-792`. The Paperclip connector could not read the issue because its local Docker endpoint was unavailable. The qualified source still matches remote main. Resume with an existing maintainer publisher or a scoped npm-hosted publication credential supplied through the broker.
+
+### Live publication
+
+The Coolify host supplied its existing scoped `nexus-publisher` credential. Authenticated preflight found all 44 qualified archives missing and no collisions. npm published the verified snapshots to `npm-hosted` using an isolated Basic-auth configuration that was removed after the run. The repository's Nexus inspection helper then verified all 44 hosted archives byte for byte. This includes SDK `1.0.4` with archive SHA-256 `10289c0349adbaaf3f1c55aad559cad238a8b4d65712ef2ad881abb006e4d22a`.
+
+The normal consumer route remains a separate gate. Both the public and loopback `npm-group` endpoints still return SDK metadata for `1.0.0` only. The public group archive URL for `1.0.4` returned HTTP 404. Do not record standard consumer adoption until the group exposes the published version and bytes.
+
+A controlled agent-skills consumer installed SDK `1.0.4` directly from the authenticated hosted registry. Its generated lockfile confirmed the qualified archive integrity, and Node imported the published `@theme.tools/sdk/release-lineage` export. The evaluator rejected an adoption claim lacking evidence and reported `source-validation` as the next required stage. The registry-install lockfile SHA-256 is `b6766bfdd316f965f0471f0b99752bc91e89eb14a096269fdbe6d23ec3f1ca6d`. This verifies the published runtime through the hosted route. The intended consumer's standard group route remains open.

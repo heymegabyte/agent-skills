@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "taskId": "8.3",
-  "status": "blocked",
+  "status": "published",
   "package": "@theme.tools/sdk",
   "sourceVersion": "1.0.4",
   "sourceRevision": "9c95c1b4474c31b9b466d10e6da8861cdfeba2be",
-  "publicationStatus": "unverified",
+  "publicationStatus": "published",
   "rehearsal": {
     "workflow": "release-publish-oidc.yml",
     "dryRun": true,
@@ -15,6 +15,11 @@
     "conclusion": "failure",
     "stepsStarted": 0
   },
-  "reason": "Local qualification and rehearsal passed. Nexus is reachable, the group metadata does not list SDK 1.0.4, and an authorized publication credential is unavailable.",
-  "nextAction": "Obtain authorized Nexus publication access. Verify the qualified bundle against Nexus, publish missing archives, and verify served bytes before consumer adoption."
+  "reason": "The verified SDK is published on npm-hosted, while npm-group still serves metadata for SDK 1.0.0 only.",
+  "nextAction": "Restore npm-group visibility of SDK 1.0.4, then verify the intended consumer against the exact published archive.",
+  "archiveDigest": "sha256:10289c0349adbaaf3f1c55aad559cad238a8b4d65712ef2ad881abb006e4d22a",
+  "hostedReadBack": {
+    "archiveCount": 44,
+    "receiptSha256": "97507a3d120643d7a45ea5753a822962af56dcfd9c165e2a1c4fd5ee58006e0c"
+  }
 }
