@@ -1,4 +1,5 @@
 ## 1. Policy
+
 - [x] Reconcile the existing production rule, implementation reference, and Worker tracing skill.
 - [x] Validate offline routing, pack integrity, and distribution contents.
 - [ ] Verify installation on remote harnesses.

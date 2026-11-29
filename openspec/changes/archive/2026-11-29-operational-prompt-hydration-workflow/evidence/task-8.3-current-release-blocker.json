@@ -26,9 +26,7 @@
     "status": "adopted",
     "resolvedVersion": "1.0.4",
     "lockfilePath": "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
-    "verificationReceiptIds": [
-      "VERIFY:NEXUS-SDK-CONSUMER:1.0.4"
-    ],
+    "verificationReceiptIds": ["VERIFY:NEXUS-SDK-CONSUMER:1.0.4"],
     "integratedCommit": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2"
   },
   "observedAt": "2026-11-29T05:56:49.000Z",

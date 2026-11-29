@@ -6,7 +6,6 @@ Makes autonomous completion and compounding product improvement the default whil
 
 ## Requirements
 
-
 ### Requirement: Scope expands moderately with accumulated evidence
 
 After satisfying the requested outcome, agents SHALL rank and implement adjacent safe improvements when evidence shows clear value, bounded effort, compatibility, authority, and objective verification, then refresh evidence and repeat until convergence.

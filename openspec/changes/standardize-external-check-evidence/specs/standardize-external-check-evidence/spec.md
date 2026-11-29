@@ -4,8 +4,6 @@
 
 The reusable Markdown template at `control-plane/templates/external-acceptance-evidence.md` SHALL provide five empty, self-describing fields in this order. Frozen command, Observed exit status, Exact check source, Source digest, and Commit-qualified dependency excerpts.
 
-
-
 #### Scenario: External check evidence template is observably verified
 
 - **GIVEN** the template is implemented at the sole owned path and accepted host materials supply the frozen Bun invocation, exact check source, pinned dependency excerpts, and digest convention

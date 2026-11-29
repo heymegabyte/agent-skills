@@ -6,7 +6,6 @@ Coordinates economical implementation and independent frontier-model judgment wh
 
 ## Requirements
 
-
 ### Requirement: Frontier models converge independently
 
 Architecture, security, and ambiguous product decisions SHALL use a Codex-led conference with product/completeness and architecture/verification responsibilities, obtaining independent Gemini, Codex, and Claude judgments when available and using honest combined or sequential fallback otherwise.

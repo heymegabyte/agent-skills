@@ -711,9 +711,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-03-1"
-      ],
+      "scenarioIds": ["SCN-OPH-03-1"],
       "task": {
         "id": "TASK-10.7",
         "owner": "OpenSpec maintainer",
@@ -722,9 +720,7 @@
           "bin/compile-operational-change-trace.ts",
           "tests/operational-change-delivery-trace.test.ts"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "every tracked task and requirement maps to current evidence and proposed/implemented state is accurate"
         ],
@@ -775,9 +771,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.7:1"]
         },
         "consumers": [
           {
@@ -785,9 +779,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-10.7.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-10.7:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-10.7:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -797,9 +789,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-10.7:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-10.7:1"]
         }
       },
       "blockers": []
@@ -1914,22 +1904,14 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.3",
         "owner": "release engineer",
         "dependencies": [],
-        "affectedPaths": [
-          "scripts/release-publish-44-packages.mjs"
-        ],
-        "packages": [
-          "repository-local"
-        ],
-        "acceptanceCriteria": [
-          "published contents/digest/version match the source commit"
-        ],
+        "affectedPaths": ["scripts/release-publish-44-packages.mjs"],
+        "packages": ["repository-local"],
+        "acceptanceCriteria": ["published contents/digest/version match the source commit"],
         "expectedEvidence": [
           {
             "kind": "verification",
@@ -1940,9 +1922,7 @@
       },
       "implementation": {
         "state": "implemented",
-        "codePaths": [
-          "scripts/release-publish-44-packages.mjs"
-        ]
+        "codePaths": ["scripts/release-publish-44-packages.mjs"]
       },
       "verification": {
         "status": "pass",
@@ -1976,9 +1956,7 @@
           "package": "@theme.tools/sdk",
           "version": "1.0.4",
           "artifactDigest": "sha256:10289c0349adbaaf3f1c55aad559cad238a8b4d65712ef2ad881abb006e4d22a",
-          "evidenceIds": [
-            "EVIDENCE:task-8.3-current-release-blocker.json"
-          ]
+          "evidenceIds": ["EVIDENCE:task-8.3-current-release-blocker.json"]
         },
         "consumers": [
           {
@@ -1986,9 +1964,7 @@
             "status": "adopted",
             "resolvedVersion": "1.0.4",
             "lockfilePath": "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
-            "verificationReceiptIds": [
-              "VERIFY:NEXUS-SDK-CONSUMER:1.0.4"
-            ],
+            "verificationReceiptIds": ["VERIFY:NEXUS-SDK-CONSUMER:1.0.4"],
             "integratedCommit": "01c4b11814d5605bef6f8c921ff05a1f31d1d1f2"
           }
         ],
@@ -1998,9 +1974,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:task-8.3-current-release-blocker.json"
-          ]
+          "evidenceIds": ["EVIDENCE:task-8.3-current-release-blocker.json"]
         }
       },
       "blockers": []
@@ -2018,9 +1992,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.4",
         "owner": "consumer integration writer",
@@ -2030,9 +2002,7 @@
           "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
           "fixtures/theme-tools-release/nexus-consumer/verify.mjs"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "the consumer resolves the published version and exercises the shared behavior"
         ],
@@ -2084,9 +2054,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.4:1"]
         },
         "consumers": [
           {
@@ -2094,9 +2062,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.4.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.4:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.4:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2106,9 +2072,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.4:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.4:1"]
         }
       },
       "blockers": []
@@ -2126,9 +2090,7 @@
           }
         ]
       },
-      "scenarioIds": [
-        "SCN-OPH-12-1"
-      ],
+      "scenarioIds": ["SCN-OPH-12-1"],
       "task": {
         "id": "TASK-8.5",
         "owner": "release verifier",
@@ -2137,9 +2099,7 @@
           "fixtures/theme-tools-release/nexus-consumer/package-lock.json",
           "fixtures/theme-tools-release/nexus-consumer/verify.mjs"
         ],
-        "packages": [
-          "repository-local"
-        ],
+        "packages": ["repository-local"],
         "acceptanceCriteria": [
           "remote commits and applicable CI are observed for both repositories"
         ],
@@ -2190,9 +2150,7 @@
           "package": "repository-local",
           "version": "pending",
           "artifactDigest": "pending",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.5:1"]
         },
         "consumers": [
           {
@@ -2200,9 +2158,7 @@
             "status": "not-applicable",
             "resolvedVersion": "pending",
             "lockfilePath": "pending/TASK-8.5.lock",
-            "verificationReceiptIds": [
-              "VERIFY:TASK-8.5:pending"
-            ],
+            "verificationReceiptIds": ["VERIFY:TASK-8.5:pending"],
             "integratedCommit": "pending"
           }
         ],
@@ -2212,9 +2168,7 @@
           "environment": "not-applicable",
           "deploymentId": "pending",
           "observedAt": "1970-01-01T00:00:00.000Z",
-          "evidenceIds": [
-            "EVIDENCE:TASK-8.5:1"
-          ]
+          "evidenceIds": ["EVIDENCE:TASK-8.5:1"]
         }
       },
       "blockers": []
