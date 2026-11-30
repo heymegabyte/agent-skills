@@ -137,6 +137,8 @@ class RtkReceiptTests(unittest.TestCase):
             root = Path(d)
             item = {
                 'schema_version': 1, 'run': 'job', 'source': 'opencode-tool-events',
+                'policy_sha256': 'a' * 64, 'rtk_version': '1.2.1',
+                'unrecognized_provenance': 'private-label',
                 'adapter_observations': {'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
                                          'missing_receipts': True, 'private': 'raw text',
                                          'classifications': {'filtered': 1, 'private': 9},
@@ -167,7 +169,12 @@ class RtkReceiptTests(unittest.TestCase):
                     ],
                 },
                 'actualProviderUsage': {'input': 42, 'total': 60},
+                'provenance': {'policy_sha256': 'a' * 64, 'rtk_version': '1.2.1'},
             }])
+
+            matched = root / 'rtk-open-code-matched' / 'rtk-metrics.json'
+            matched.write_text(json.dumps(dict(item, policy_sha256='private-label', rtk_version='rtk 1.2.1')))
+            self.assertNotIn('provenance', fleet.collect_rtk_receipts(root, 'job')[0])
 
 
 class FleetIntegration(unittest.TestCase):

@@ -80,7 +80,16 @@ def collect_rtk_receipts(logdir, run_id):
                     ]
             usage = counters(item.get('actual_provider_usage'), usage_fields)
             if adapter or usage:
-                receipts.append({'adapterObservations': adapter, 'actualProviderUsage': usage or None})
+                receipt = {'adapterObservations': adapter, 'actualProviderUsage': usage or None}
+                provenance = {}
+                for field, pattern in (('policy_sha256', r'[0-9a-f]{64}'),
+                                       ('rtk_version', r'[0-9]+\.[0-9]+\.[0-9]+')):
+                    value = item.get(field)
+                    if isinstance(value, str) and len(value) <= 64 and re.fullmatch(pattern, value):
+                        provenance[field] = value
+                if provenance:
+                    receipt['provenance'] = provenance
+                receipts.append(receipt)
         except (OSError, ValueError):
             continue
     claude = collect_claude_observations(logdir)
