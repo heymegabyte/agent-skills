@@ -26,7 +26,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
                                                                                     
@@ -1066,6 +1066,9 @@ function runSubprocessWithTimeout(
       resolvePromise({ code: code ?? 1, stdout: Buffer.concat(stdoutChunks).toString("utf8") });
     });
 
+    // Early launcher exits can close stdin before the prompt is written.
+    // The child error/close handlers own the attempt result and retry decision.
+    child.stdin.on("error", () => {});
     if (stdinPayload) {
       child.stdin.write(stdinPayload);
     }
@@ -1193,6 +1196,8 @@ async function main()                  {
 
   const selfFile = fileURLToPath(import.meta.url);
   const backendRoot = resolve(dirname(selfFile), "..", "..");
+  const configuredRtkRoot = env.EMDASH_RTK_RUNTIME_ROOT;
+  const bundledRtkRoot = configuredRtkRoot && isAbsolute(configuredRtkRoot) ? configuredRtkRoot : backendRoot;
   let skillsRoot = backendRoot;
   const identityPath = join(home, ".config", "agent-fleet", "machine.json");
   if (existsSync(identityPath)) {
@@ -1338,8 +1343,8 @@ async function main()                  {
         runEnv.RTK_DISABLED !== "1" && runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh"));
       // Prefer the launcher and adapters shipped with this backend on opted-in runs.
       // The machine profile still supplies the standard launcher for all other runs.
-      const receiptRoot = useRtk && existsSync(join(backendRoot, "bin", "opencode-deepseek.sh")) &&
-        existsSync(join(backendRoot, "control-plane", "rtk-metrics.py")) ? backendRoot : skillsRoot;
+      const receiptRoot = useRtk && existsSync(join(bundledRtkRoot, "bin", "opencode-deepseek.sh")) &&
+        existsSync(join(bundledRtkRoot, "control-plane", "rtk-metrics.py")) ? bundledRtkRoot : skillsRoot;
       if (useRtk) {
         runCmd[0] = join(receiptRoot, "bin", "opencode-deepseek.sh");
         runEnv.EMDASH_RTK_STORE_ROOT ||= join(logdir, "rtk-recovery");
