@@ -14,3 +14,5 @@ The Codex integrator owns identifying the existing Langfuse origin and restoring
 - Verify the approved origin directly and through the configured public health route. Keep exporter credentials in the existing broker.
 - Send one synthetic RTK canary and read its trace back from Langfuse with the run identity and allowlisted counters. Confirm raw output and command arguments are absent.
 - Verify the gateway remains healthy and can complete work when ingestion is unavailable. Record the exact deployment and rollback evidence.
+
+A follow-up found no Langfuse Docker volume or matching service Compose file on the inspected Coolify host. The public Langfuse hostname and a deliberately unallocated control hostname also returned the same DNS edge addresses, HTTP 503 status, and default page title. Those shared addresses provide no origin attribution. The Cloudflare inventory connector rejected the zone query with code 9103 under its current configured credentials, so the explicit DNS or tunnel record could not be read there. The deployment record and persistence location are still required to identify a safe restoration target.
