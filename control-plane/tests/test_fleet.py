@@ -102,6 +102,7 @@ class RtkReceiptTests(unittest.TestCase):
             'runs_without_adapter_receipts': 2,
             'runs_with_zero_observed_bash_events': 1,
             'runs_with_unknown_bash_coverage': 4,
+            'runs_without_bash_observations': 3,
             'runs_with_partial_bash_coverage': 1,
             'backend_only_observations': {
                 'runs': 1, 'completed_bash_payloads': 36, 'confirmed_eligible_commands': 0,

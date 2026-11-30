@@ -278,6 +278,7 @@ def summarize_fleet_records(paths):
         "runs_without_adapter_receipts": len(runs - received),
         "runs_with_zero_observed_bash_events": len(zero_bash),
         "runs_with_unknown_bash_coverage": len(unknown_bash),
+        "runs_without_bash_observations": len(unknown_bash) - backend_only_runs,
         "runs_with_partial_bash_coverage": len(partial_bash),
         "backend_only_observations": {
             "runs": backend_only_runs,
