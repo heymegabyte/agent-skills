@@ -27,3 +27,5 @@ OpenCode metrics now count native truncation separately from adapter classificat
 Ubuntu production now selects OpenClaw 1.0.12 at `5f4d3f9638e0c344576df93e9504ff7af57df9d0`. Hosted run `46443902579` passed. Guarded activation preserved all 35 agent IDs and returned healthy with no degraded plugins. The previous configuration is retained in `gateway-rollback-cdzud1gq`.
 
 Production ordinary OpenCode run `rtk-manual-hGeW22` matched the deployed backend digest and exited 0. The same-run trace and private receipt both recorded two Bash events, one native truncation, one eligible filtered result, and zero missing receipts. The receipt classified the truncated result as raw. This verifies live telemetry and preserves the established fallback for incomplete native output.
+
+GitHub's latest stable OpenCode tag at readback was `v1.19.6`. Its shell source is byte-identical to `v1.19.5`, including the exit and stream-consumer ordering. An upgrade to this tag by itself does not supply a new shell-level completeness guarantee. [Latest tagged shell](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/tool/shell.ts)
