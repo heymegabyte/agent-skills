@@ -191,6 +191,8 @@ def summarize_fleet_records(paths):
     families = Counter()
     family_bytes = Counter()
     covered = set()
+    received = set()
+    zero_bash = set()
     runs = set()
     missing = 0
     for path in paths:
@@ -207,13 +209,21 @@ def summarize_fleet_records(paths):
         if run in runs:
             raise ValueError("duplicate fleet run identity")
         runs.add(run)
-        receipts = record.get("rtkReceipts") or []
+        receipts = record.get("rtkReceipts", [])
         if not isinstance(receipts, list):
             raise ValueError("invalid fleet receipts")
+        bash_counts = []
         for receipt in receipts:
             adapter = receipt.get("adapterObservations")
             if not isinstance(adapter, dict):
+                bash_counts.append(None)
                 continue
+            received.add(run)
+            count = counters_from(adapter, ("bash_tool_events",))
+            bash_counts.append(count[0] if count is not None else None)
+            count = counters_from(adapter, ("missing_receipts",))
+            if count is not None:
+                missing += count[0]
             observed = adapter.get("classifications")
             if not isinstance(observed, dict):
                 continue
@@ -222,18 +232,20 @@ def summarize_fleet_records(paths):
             if sum(counters.values()):
                 covered.add(run)
             classes.update(counters)
-            count = counters_from(adapter, ("missing_receipts",))
-            if count:
-                missing += count[0]
             for row in adapter.get("unqualified_by_raw_bytes") or []:
                 values = counters_from(row, ("commands", "raw_bytes"))
                 if values is not None and row.get("family") in (*DISCOVERY_FAMILIES, "other"):
                     families[row["family"]] += values[0]
                     family_bytes[row["family"]] += values[1]
+        if bash_counts and all(count == 0 for count in bash_counts) and run not in covered:
+            zero_bash.add(run)
     return {
         "schema_version": 1,
         "source": "observed-fleet-records",
         "runs": len(runs),
+        "runs_with_adapter_receipts": len(received),
+        "runs_without_adapter_receipts": len(runs - received),
+        "runs_with_zero_observed_bash_events": len(zero_bash),
         "runs_with_classified_output": len(covered),
         "runs_without_classified_output": len(runs - covered),
         "confirmed_eligible_commands": classes["filtered"] + classes["unchanged"],
