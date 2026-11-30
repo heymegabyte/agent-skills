@@ -187,13 +187,21 @@ def markdown(report):
               '| Orchestrator | Subscription route | Throughput route |', '| --- | --- | --- |',
               '| OpenClaw (persistent Gateway) | Claw Router → official Codex / Claude profiles | OpenCode → DeepSeek directly when a key is available |', '',
               f'Requested route: `{esc(report.get("requestedRuntime", "unknown"))}` · Context packet: {report.get("contextBytes", 0)} bytes · Wrapper: `{esc(report.get("wrapperRevision", "unknown"))[:12]}`', '',
-              '| Observed runtime | Exit | Usage / commands |', '| --- | --- | --- |']
+              '| Observed runtime | Exit | Usage / commands | CLI attempts |', '| --- | --- | --- | --- |']
     for compute in report.get('compute', []):
         events = compute.get('events', [])
         usage = [e['usage'] for e in events if 'usage' in e]
-        lines.append(f'| {esc(compute.get("runtime", "unknown"))} | {compute.get("exitCode", "unknown")} | {esc(json.dumps(usage))}; {sum("command" in e for e in events)} commands |')
+        attempt_fields = ('acceptedReply', 'rejectedReply', 'deadline', 'rateLimited')
+        attempts = compute.get('cliAttemptOutcomes')
+        values = [attempts.get(key) for key in attempt_fields] if isinstance(attempts, dict) else []
+        attempt_text = 'Unknown'
+        if values and all(type(n) is int and 0 <= n <= 2**53 - 1 for n in values):
+            accepted, rejected, deadlines, rate_limited = values
+            attempt_text = (f'{accepted:,} accepted, {rejected:,} rejected, '
+                            f'{deadlines:,} deadline, {rate_limited:,} rate-limited')
+        lines.append(f'| {esc(compute.get("runtime", "unknown"))} | {compute.get("exitCode", "unknown")} | {esc(json.dumps(usage))}; {sum("command" in e for e in events)} commands | {attempt_text} |')
     if not report.get('compute'):
-        lines.append('| No runtime observed | — | No claims made |')
+        lines.append('| No runtime observed | — | No claims made | Unknown |')
     lines += ['', '## RTK observations', '']
     receipts = report.get('rtkReceipts') or []
     backend_only = not receipts

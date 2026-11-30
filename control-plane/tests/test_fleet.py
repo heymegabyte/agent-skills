@@ -96,6 +96,20 @@ class RtkReceiptTests(unittest.TestCase):
         self.assertEqual(observations['missing_receipts'], 1)
 
 
+    def test_summary_reports_sanitized_cli_attempts_and_preserves_unknowns(self):
+        counters = {'acceptedReply': 0, 'rejectedReply': 3, 'deadline': 1, 'rateLimited': 1}
+        report = {'project': 'owner/repo', 'status': 'failure', 'objective': 'Verify fallback',
+                  'runId': 'job', 'machine': 'host', 'runner': 'local', 'startedAt': '2026-11-30'}
+        report['compute'] = [
+            {'runtime': 'deepseek-http-fallback', 'exitCode': 0, 'cliAttemptOutcomes': counters},
+            {'runtime': 'legacy', 'exitCode': 0},
+            {'runtime': 'invalid', 'exitCode': 1, 'cliAttemptOutcomes': counters | {'deadline': True}},
+        ]
+        summary = fleet.markdown(report)
+        self.assertIn('| deepseek-http-fallback | 0 | []; 0 commands | 0 accepted, 3 rejected, 1 deadline, 1 rate-limited |', summary)
+        self.assertIn('| legacy | 0 | []; 0 commands | Unknown |', summary)
+        self.assertIn('| invalid | 1 | []; 0 commands | Unknown |', summary)
+
     def test_summary_shows_receipt_coverage_without_conflating_zero_and_unknown(self):
         report = {'project': 'owner/repo', 'status': 'failure', 'objective': 'Verify receipts',
                   'runId': 'job', 'machine': 'host', 'runner': 'local', 'startedAt': '2026-11-30'}
