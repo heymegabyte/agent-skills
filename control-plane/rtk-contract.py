@@ -237,10 +237,12 @@ def probe_parallel_recovery(binary, root):
 
 def probe_adapter_recovery_ownership(binary, root):
     store = Artifacts(root / "adapter-owned-recovery")
+    tracking_db = root / "unexpected-native-tracking.db"
     recall_db = root / "unexpected-native-recall.db"
     tee_dir = root / "unexpected-native-tee"
     shim = root / "rtk-recovery-probe"
     shim.write_text("#!/bin/sh\n"
+                    f"export RTK_DB_PATH={shlex.quote(str(tracking_db))}\n"
                     f"export RTK_RECALL_DB={shlex.quote(str(recall_db))}\n"
                     f"export RTK_TEE_DIR={shlex.quote(str(tee_dir))}\n"
                     f"exec {shlex.quote(str(binary))} \"$@\"\n")
@@ -255,7 +257,7 @@ def probe_adapter_recovery_ownership(binary, root):
     return {"case": "adapter-recovery-ownership", "passed": (
         classification == "filtered" and reference is not None
         and store.recover(reference[1].decode()) == raw
-        and b"rtk recall " not in output and not recall_db.exists()
+        and b"rtk recall " not in output and not recall_db.exists() and not tracking_db.exists()
         and (not tee_dir.exists() or not any(tee_dir.iterdir()))
     )}
 
