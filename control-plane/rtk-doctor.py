@@ -178,7 +178,11 @@ def main():
     )
     parser.add_argument("--opencode-config", type=Path)
     parser.add_argument("--claude-settings", type=Path)
+    parser.add_argument("--require-declarations", action="store_true",
+                        help="Require all explicitly selected profile declarations to be configured")
     args = parser.parse_args()
+    if args.require_declarations and not (args.opencode_config or args.claude_settings):
+        parser.error("--require-declarations requires a selected profile")
     archive = args.archive
     target = PIN["ARTIFACTS"].get((platform.system(), platform.machine()))
     if args.cache and target:
@@ -194,7 +198,14 @@ def main():
         verified_binary = binary["path"] if binary["state"] == "installed" else None
         receipt["claude"] = inspect_claude(args.claude_settings, verified_binary)
     print(json.dumps(receipt, indent=2))
-    return 0 if receipt["binary"]["state"] == "installed" else 1
+    if receipt["binary"]["state"] != "installed":
+        return 1
+    if args.require_declarations and any(
+        receipt[key]["state"] != "configured" or receipt[key]["disabled_in_probe_environment"]
+        for key in ("opencode", "claude") if key in receipt
+    ):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
