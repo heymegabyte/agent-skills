@@ -96,6 +96,15 @@ and release receipt against the qualified version. For an npm alias, compare
 the embedded name with the lockfile's target package name. Record source
 qualification, consumer installation, and live verification separately.
 
+When a canonical release emits a signed consumer-registry receipt, verify the
+receipt against the expected workflow identity and full producer source SHA
+before using it to authorize deployment. Match every active direct and
+transitive package in scope, resolving aliases to their target package name.
+For registry pins, match the lockfile integrity to the retained qualified
+archive and its SHA-256 to the published receipt. Keep the same evidence
+requirements for mixed vendored and registry graphs. A release receipt covers
+only the cohort and archive identities it lists.
+
 After deploying, confirm the active version and traffic allocation through the
 provider. Use the provider's deployment timestamp or active status rather than
 the position of an entry in a history list. Check the live routes and compare
