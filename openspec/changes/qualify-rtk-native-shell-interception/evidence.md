@@ -283,3 +283,7 @@ The Claude post-execution hook now supports an explicit profile recovery root an
 The owner Mac's default Claude settings now load the completed-output hook from verified revision `63c46a501398359a1b9122c28a95fe4361934293`. The only settings change was one Bash matcher in `PostToolUse`. Existing settings bytes were preserved around the insertion and parsed settings were compared before and after. The backup is `~/.local/state/emdash-rtk-claude-settings-x5eots46/settings.json`.
 
 A live Claude subscription session used the default user settings and no RTK opt-in variables. Its model-issued ripgrep call exited successfully, displayed the recovery session and reference, and retained 9,891 bytes of the original Claude output. This matched direct ripgrep after accounting for Claude's trailing-newline removal. Exactly one recovery session directory was created. The hook remains active on the owner Mac. The three registered Ubuntu account profiles remain separate.
+
+### Owner Mac and Ubuntu default OpenCode activation attempts
+
+Both hosts staged the same verified profile bundle used on Legion and OMEN. On the Mac the adapter created a private run store, but the approved provider returned `err_2117b5d7` before any shell call. Ubuntu did not complete its launch within the 50-second observation bound. The timed-out subprocess was stopped by the bounded probe. Both dedicated activation files were removed and their absence verified. The staged bundles remain unactivated. The local RTK suite passed all 25 checks with ripgrep, mise, and TypeScript selected.
