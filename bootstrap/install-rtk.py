@@ -2,9 +2,12 @@
 """Install a verified, versioned rtk-oss binary without editing harness settings."""
 
 import argparse
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tarfile
@@ -57,7 +60,35 @@ def archive_for(cache, name, digest, offline):
     return archive
 
 
-def install(prefix, cache, offline, *, stage_only=False):
+@contextmanager
+def activation_lock(binary_dir):
+    lock = binary_dir / ".emdash-rtk.lock"
+    descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def active_target(active):
+    if not os.path.lexists(active):
+        return None
+    if not active.is_symlink():
+        raise ValueError(f"Existing RTK executable has a different owner at {active}")
+    return os.readlink(active)
+
+
+def check_activation(active, requested, previous):
+    current = active_target(active)
+    if current == requested:
+        return current
+    if current != previous:
+        raise ValueError(f"Existing RTK activation does not match the expected pin at {active}")
+    return current
+
+
+def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=None):
     artifact = ARTIFACTS.get((platform.system(), platform.machine()))
     if artifact is None:
         raise ValueError("No pinned RTK artifact for this platform and architecture")
@@ -68,8 +99,14 @@ def install(prefix, cache, offline, *, stage_only=False):
     version_dir = prefix / "share" / "emdash-rtk" / f"{VERSION}-{digest}"
     binary = version_dir / "rtk"
     managed_link = os.path.relpath(binary, binary_dir)
-    if not stage_only and os.path.lexists(active) and (not active.is_symlink() or os.readlink(active) != managed_link):
-        raise ValueError(f"Existing RTK executable has a different owner or pin at {active}")
+    previous = None
+    if replace_managed_from:
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{64}", replace_managed_from):
+            raise ValueError("Expected previous pin in VERSION-SHA256 format")
+        previous_binary = version_dir.parent / replace_managed_from / "rtk"
+        previous = os.path.relpath(previous_binary, binary_dir)
+    if not stage_only:
+        check_activation(active, managed_link, previous)
 
     archive = archive_for(cache, name, digest, offline)
     version_dir.mkdir(parents=True, exist_ok=True)
@@ -102,11 +139,15 @@ def install(prefix, cache, offline, *, stage_only=False):
         return
 
     binary_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        active.symlink_to(managed_link)
-    except FileExistsError:
-        if not active.is_symlink() or os.readlink(active) != managed_link:
-            raise ValueError(f"Existing RTK executable has a different owner or pin at {active}")
+    with activation_lock(binary_dir):
+        current = check_activation(active, managed_link, previous)
+        if current is None:
+            active.symlink_to(managed_link)
+        elif current != managed_link:
+            with tempfile.TemporaryDirectory(dir=binary_dir) as work:
+                candidate_link = Path(work) / "rtk"
+                candidate_link.symlink_to(managed_link)
+                candidate_link.replace(active)
     print(f"{active} rtk-oss {VERSION} {SOURCE_REVISION} sha256:{digest}")
 
 
@@ -117,10 +158,14 @@ def remove(prefix):
     _, digest = artifact
     active = prefix / "bin" / "rtk"
     binary = prefix / "share" / "emdash-rtk" / f"{VERSION}-{digest}" / "rtk"
-    if os.path.lexists(active):
-        if not active.is_symlink() or os.readlink(active) != os.path.relpath(binary, active.parent):
-            raise ValueError(f"Existing RTK executable has a different owner or pin at {active}")
-        active.unlink()
+    if not active.parent.is_dir():
+        return
+    with activation_lock(active.parent):
+        current = active_target(active)
+        if current is not None:
+            if current != os.path.relpath(binary, active.parent):
+                raise ValueError(f"Existing RTK executable has a different pin at {active}")
+            active.unlink()
 
 
 def main():
@@ -131,12 +176,15 @@ def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--remove", action="store_true", help="Deactivate this pin and keep the verified cache")
     action.add_argument("--stage-only", action="store_true", help="Verify and stage the pin without touching bin/rtk")
+    action.add_argument("--replace-managed-from", metavar="VERSION-SHA256",
+                        help="Atomically activate this pin only from the specified managed pin")
     args = parser.parse_args()
     try:
         if args.remove:
             remove(args.prefix)
         else:
-            install(args.prefix, args.cache, args.offline, stage_only=args.stage_only)
+            install(args.prefix, args.cache, args.offline, stage_only=args.stage_only,
+                    replace_managed_from=args.replace_managed_from)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         parser.exit(1, f"RTK setup failed: {error}\n")
 

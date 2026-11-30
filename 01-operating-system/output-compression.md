@@ -17,6 +17,13 @@ Follow the emitted `rtk recall <hash>` reference before repeating work. Use `rtk
 
 Use `pnpm rtk:setup` to provision the pinned binary and `pnpm rtk:rollback` to remove its managed activation. Provisioning alone establishes installation. See the [native interception qualification](../openspec/changes/qualify-rtk-native-shell-interception/evidence.md) for measured capabilities and limits. Assess coverage over eligible shell commands and keep raw exceptions and unknowns separate. RTK estimates do not measure provider billing or subscription usage.
 
+For a qualified release transition, stage the target checkout's pin with
+`pnpm rtk:setup --stage-only`. Activate it with
+`pnpm rtk:setup --replace-managed-from VERSION-SHA256`, supplying the exact
+current managed pin. Roll back from the previously verified checkout with
+the same command, supplying the exact pin being replaced. Keep both verified
+version directories until the live canary completes.
+
 ## Command capability map
 
 | Command form | Verified presentation | Keep raw |
