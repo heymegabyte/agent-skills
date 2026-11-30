@@ -354,6 +354,49 @@ fi
     }
 
 
+def probe_git_conflict(binary, root):
+    workspace = root / "git-conflict"
+    workspace.mkdir()
+    env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, LC_ALL="C")
+    def git(*args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=workspace, env=env, capture_output=True, check=check, timeout=10,
+        )
+
+    git("init", "-b", "main")
+    git("config", "user.email", "fixture@example.invalid")
+    git("config", "user.name", "RTK contract fixture")
+    source = workspace / "conflict.txt"
+    source.write_text("base")
+    git("add", "conflict.txt")
+    git("commit", "-m", "base")
+    git("switch", "-c", "other")
+    source.write_text("other")
+    git("commit", "-am", "other")
+    git("switch", "main")
+    source.write_text("main")
+    git("commit", "-am", "main")
+    merge = git("merge", "other", check=False)
+    status = git("status")
+    store = Artifacts(root / "git-conflict-artifacts")
+    output, state = present(
+        "git status", status.stdout, exit_code=status.returncode, truncated=False,
+        binary=binary, retain=store.retain,
+    )
+    exact = git("status", "--porcelain=v1", "-z")
+    exact_output = present(
+        "git status --porcelain=v1 -z", exact.stdout, exit_code=exact.returncode, truncated=False,
+        binary=binary, retain=store.retain,
+    )
+    return {
+        "case": "real-git-conflict",
+        "presentation": state,
+        "passed": merge.returncode == 1 and b"CONFLICT" in merge.stdout
+        and b"conflict.txt" in output and exact.stdout == b"UU conflict.txt\0"
+        and exact_output == (exact.stdout, "exact"),
+    }
+
+
 def probe_typecheck(binary, root, tsc):
     workspace = root / "typecheck"
     workspace.mkdir()
@@ -499,6 +542,7 @@ def main():
             checks.append(probe_exact_output(binary))
             checks.append(probe_custom_filter(binary, root))
             checks.append(probe_native_recall(binary, root))
+            checks.append(probe_git_conflict(binary, root))
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:

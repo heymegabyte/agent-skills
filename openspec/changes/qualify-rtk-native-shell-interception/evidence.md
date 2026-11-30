@@ -305,3 +305,7 @@ The same doctor now accepts an explicit Claude settings file. Its owner Mac prob
 The doctor from `1d327cc8` also checked the three separate Claw Router Claude settings files on Ubuntu Proxmox. Every check reported the pinned binary installed and the managed Claude hook unconfigured. A direct `claude auth status` with each account's own `CLAUDE_CONFIG_DIR` returned `loggedIn: false`. The missing subscription sessions still block three separate model-issued checks.
 
 A later owner Mac doctor run verified that the Claude hook resolves to the same executable checked against the pinned archive. A temporary declaration selecting a different executable returned degraded. The installed Codex CLI still reports 0.172.0, so the release-specific PostToolUse limitation recorded above remains applicable to that installation.
+
+### Git conflict and real Vitest parity
+
+The isolated contract suite passed 23 checks including a real conflicting merge, visible conflict detail, and byte-exact NUL-delimited Git status. Separately, a temporary Vitest 3.2.0 installation produced 16 passing test files. Feeding its actual stdout to the completed-output adapter with RTK 1.2.1 reduced 881 bytes to 88, preserved the passing count, and recovered all original bytes. Changing one assertion resulted in exit 1 and 992 unchanged stdout bytes, with the failing assertion in 475 bytes of stderr. The test executed Vitest directly and exercised presentation separately from the harness.
