@@ -307,6 +307,34 @@ def probe_recovery_pruning(root):
             "passed": removed == 1 and not stale.exists() and fresh.is_dir() and active.is_dir()}
 
 
+def probe_recovery_cli(root):
+    script = Path(__file__).with_name("rtk-recover.py")
+    missing = root / "missing-recovery"
+    store = Artifacts(root / "recover-cli-store")
+    raw = b"exact raw output\x00\xff\n"
+    reference = store.retain(raw)
+
+    def recover(directory):
+        return subprocess.run([sys.executable, script, "--store", str(directory), reference],
+                              capture_output=True, timeout=5)
+
+    absent = recover(missing)
+    untouched = not missing.exists()
+    intact = recover(store.directory)
+    stale = time.time() - LIFETIME_SECONDS - 60
+    os.utime(store.directory / reference, (stale, stale))
+    expired = recover(store.directory)
+    prune = subprocess.run([sys.executable, script, "--prune-root", str(missing)],
+                           capture_output=True, timeout=5)
+    return {
+        "case": "recovery-cli",
+        "passed": absent.returncode == 1 and not absent.stdout and untouched
+        and intact.returncode == 0 and intact.stdout == raw and not intact.stderr
+        and expired.returncode == 1 and not expired.stdout and b"expired" in expired.stderr
+        and prune.returncode == 0 and not missing.exists(),
+    }
+
+
 def probe_presentation(binary, root):
     raw = vitest_fixture()
     store = Artifacts(root / "artifacts")
@@ -752,6 +780,7 @@ def main():
             checks.append(probe_presentation(binary, root))
             checks.append(probe_recovery_retention_limit(binary, root))
             checks.append(probe_recovery_pruning(root))
+            checks.append(probe_recovery_cli(root))
             checks.append(probe_filter_stderr(binary, root))
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))

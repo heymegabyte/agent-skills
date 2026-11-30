@@ -15,9 +15,10 @@ ARTIFACT = re.compile(r"[0-9a-f]{32}")
 
 
 class Artifacts:
-    def __init__(self, directory):
+    def __init__(self, directory, *, create=True):
         self.directory = Path(directory)
-        self.directory.mkdir(mode=0o700, exist_ok=True)
+        if create:
+            self.directory.mkdir(mode=0o700, exist_ok=True)
         info = self.directory.lstat()
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise PermissionError("RTK artifact directory must be private and owned by the current user")
@@ -83,7 +84,10 @@ def create_run(directory, pid):
 
 
 def prune_runs(directory):
-    root = Artifacts(directory)
+    try:
+        root = Artifacts(directory, create=False)
+    except FileNotFoundError:
+        return 0
     cutoff = time.time() - LIFETIME_SECONDS
     removed = 0
     for candidate in root.directory.iterdir():

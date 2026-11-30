@@ -20,7 +20,7 @@ def main():
         if args.prune_root:
             print(f"Removed {prune_runs(args.prune_root)} expired RTK run stores")
             return
-        data = Artifacts(args.store).recover(args.reference)
+        data = Artifacts(args.store, create=False).recover(args.reference)
     except (OSError, ValueError) as error:
         parser.exit(1, f"RTK artifact unavailable: {error}\n")
     sys.stdout.buffer.write(data)
