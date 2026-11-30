@@ -376,11 +376,12 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         local = fleet.AI / 'repos' / self.projects[0].split('/')[-1]
         (local / 'owner-work.txt').write_text('Unrelated uncommitted owner work')
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(fleet.run(self.projects[0], timeout=15), 0)
+            self.assertEqual(fleet.run(self.projects[0], timeout=15, runtime="opencode"), 0)
         self.assertEqual((local / 'owner-work.txt').read_text(), 'Unrelated uncommitted owner work')
         records = list((fleet.AI / 'logs').glob('*/run.json'))
         record = json.loads(records[0].read_text())
         self.assertNotEqual(record['baseCommit'], record['resultCommit'])
+        self.assertEqual(record['requestedRuntime'], 'opencode')
         self.assertEqual(record['files'], ['agent-change.txt'])
         self.assertEqual(record['status'], 'success')
         self.assertFalse(list((fleet.AI / 'worktrees' / local.name).iterdir()))

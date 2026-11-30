@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME = Path.home()
 AI = Path(os.environ.get('AI_HOME', HOME / 'ai'))
 CONFIG = ROOT / 'control-plane/fleet.json'
+RUNTIMES = ('codex', 'claude', 'deepseek', 'opencode')
 
 
 def collect_rtk_receipts(logdir, run_id):
@@ -225,7 +226,7 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None):
     if not p['enabled']:
         raise ValueError('Project is disabled in canonical fleet manifest')
     runtime = runtime or p.get('runtime', 'codex')
-    if runtime not in ('codex', 'claude', 'deepseek'):
+    if runtime not in RUNTIMES:
         raise ValueError('Unsupported fleet runtime')
     if not 1 <= timeout <= 3600:
         raise ValueError('Turn timeout must be between 1 and 3600 seconds')
@@ -427,7 +428,7 @@ def main():
     r.add_argument('--output')
     r.add_argument('--message')
     r.add_argument('--timeout', type=int, default=3600)
-    r.add_argument('--runtime', choices=['codex','claude','deepseek'])
+    r.add_argument('--runtime', choices=RUNTIMES)
     commands.add_parser('index')
     s = commands.add_parser('search')
     s.add_argument('query')
