@@ -1339,8 +1339,33 @@ async function main(): Promise<number> {
         stdinPayload = "";
       }
 
-      const useRtk = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
-        runEnv.RTK_DISABLED !== "1" && runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh"));
+      const rtkEnabled = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
+        runEnv.RTK_DISABLED !== "1");
+      const useRtk = rtkEnabled && runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh");
+      if (rtkEnabled && candidateModel === "claude-deepseek" && !runEnv.EMDASH_RTK_STORE) {
+        const hook = join(bundledRtkRoot, "control-plane", "rtk-claude.py");
+        if (existsSync(hook)) {
+          const result = spawnSync("which", ["rtk"], {
+            encoding: "utf8", timeout: 1000, env: runEnv as NodeJS.ProcessEnv,
+          });
+          const binary = result.status === 0 ? result.stdout.trim() : "";
+          if (isAbsolute(binary)) {
+            runEnv.EMDASH_RTK_CLAUDE_HOOK = hook;
+            runEnv.EMDASH_RTK_CLAUDE_BIN = binary;
+            runEnv.EMDASH_RTK_CLAUDE_RECOVERY = join(logdir, "rtk-claude-recovery");
+            runCmd.push("--settings", JSON.stringify({
+              hooks: { PostToolUse: [{
+                matcher: "Bash",
+                hooks: [{
+                  type: "command",
+                  command: 'python3 "$EMDASH_RTK_CLAUDE_HOOK" --rtk "$EMDASH_RTK_CLAUDE_BIN" --store-root "$EMDASH_RTK_CLAUDE_RECOVERY"',
+                  timeout: 8,
+                }],
+              }] },
+            }));
+          }
+        }
+      }
       // Prefer the launcher and adapters shipped with this backend on opted-in runs.
       // The machine profile still supplies the standard launcher for all other runs.
       const receiptRoot = useRtk && existsSync(join(bundledRtkRoot, "bin", "opencode-deepseek.sh")) &&
