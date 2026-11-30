@@ -13,3 +13,7 @@ Using the installer from revision `14320e14`, the owner Mac installed the verifi
 On Ubuntu Proxmox, the running user services `agent-runner-01`, `agent-runner-02`, `agent-runner-03`, `openclaw-gateway`, and `paperclipai` each resolved the managed executable using the PATH read from their active main process. The resolved binary reported 1.2.1. The probe emitted only the unit, PID, resolved executable, and version. This establishes service PATH reachability. Child login, hook and scheduled shell execution remain separate checks.
 
 Legion, OMEN, and Ubuntu Proxmox each passed the isolated Linux CLI contract on a repeated run, including 30 independent accounting histories and 3,890 to 89 bytes in the completed-output fixture. Their first parallel invocation returned raw output for that fixture, and the cause was not established. The verifier now includes the presentation classification to help diagnose recurrence. No harness was activated during these checks.
+
+### Explicit-revision Linux verification
+
+Legion, OMEN, and Ubuntu Proxmox fetched published revision `73afb4720b778862ff96c91091555a1dbb296dce`. The existing main checkouts had local changes, so each host verified the exact fetched revision in a temporary detached worktree. All 18 baseline RTK checks passed on each host. The worktrees were removed through Git. The broad fleet-sync command also rewrites MCP and SSH configuration and was excluded from this RTK-only verification. Managed live profile synchronization remains pending.

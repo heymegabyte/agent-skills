@@ -190,6 +190,14 @@ the Loop Improvement role (any role may contribute). Pick at least ONE:
 
 A fire that ships zero loop-improvement under-delivered — surface why in the report and do it next fire first.
 
+When a cycle touches shell adapters, harness versions, or fleet execution, review
+RTK evidence in `01-operating-system/output-compression.md`. Check the upstream
+release against the pinned OSS artifact and the affected harness APIs. Review
+eligible commands missed, recall failures, task completion, latency, and
+instruction footprint from observed receipts. Record qualified changes in
+OpenSpec with one owner and promote them after the relevant contract and live
+profile canaries pass. Use the existing cycle schedule.
+
 ## 8 — Verify (green BEFORE commit — no claim without fresh output)
 
 - Run the repo's real gates for each touched surface: typecheck + the touched tests (broaden if fast) + lint + any feature/drift validators + a build for any UI slice.
