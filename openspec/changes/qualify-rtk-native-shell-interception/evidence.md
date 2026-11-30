@@ -748,3 +748,7 @@ The native session-tree exporter now attributes step counts to provider and mode
 ## Live OpenCode lint parity
 
 The owner Mac default OpenCode profile ran a real ESLint warning fixture through the standard LiteLLM DeepSeek Flash launch. Session `ses_dd26c93c7ffeljVIiKGBHB0IFh` issued the two requested Bash calls. The JSON command exited 0, was classified exact, and preserved all 619 bytes of independent ESLint output. The warning-budget command exited 1, was classified raw, and preserved all 257 bytes of the independent diagnostic output. The model returned the correct rule identifier, `no-unused-vars`. The disposable fixture and process-local launch used the existing provider and the installed default hook.
+
+## Live OpenCode Vitest parity
+
+The owner Mac default OpenCode profile ran a disposable Vitest 3.2.0 project through its standard LiteLLM DeepSeek Flash launch. The passing session `ses_dd26ad7e6ffeCHlEfdeMEas5lK` issued one exact `pnpm exec vitest run` command, exited 0, and filtered 956 bytes to 166. Its private recovery artifact contained the 18 passing test-file count. After changing one assertion, session `ses_dd26a8ec6ffe5KMm8sm6wh2NHG` issued the same command, exited 1, and retained all 1,618 native bytes as raw. The persisted result included the failing file, named test, and expected-versus-actual assertion. This tests the live harness boundary. The timings in Vitest's output vary between executions, so the earlier independent contract remains the byte-recovery check.
