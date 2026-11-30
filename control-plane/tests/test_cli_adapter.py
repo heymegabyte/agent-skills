@@ -28,11 +28,16 @@ class AdapterIntegration(unittest.TestCase):
         (self.bin / 'cr').write_text('''#!/usr/bin/env python3
 import json,os,pathlib,subprocess,sys,time
 payload=sys.stdin.read()
+with (pathlib.Path(os.environ['HOME']) / 'attempts.log').open('a') as attempts:
+ attempts.write(('codex' if 'exec' in sys.argv else 'claude')+'\\n')
+if os.environ.get('FAKE_PRIMARY_FAILURE') == '1' and 'exec' in sys.argv:
+ raise SystemExit(1)
 if os.environ.get('FAKE_ROUTER_FALLBACK') == '1' and '@deepseek' in sys.argv:
  raise SystemExit(1)
 pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({'args':sys.argv[1:],'input':payload,'envKeys':list(os.environ),'runId':os.environ.get('AI_RUN_ID')}))
 mode=os.environ.get('FAKE_MODE','ok')
 if mode=='sleep':
+ print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'Partial reply'}}),flush=True)
  subprocess.Popen([sys.executable,'-c',"import time,pathlib;time.sleep(2);pathlib.Path("+repr(os.environ['MARKER'])+").write_text('orphan')"])
  time.sleep(10)
 if mode=='empty': raise SystemExit(0)
@@ -45,17 +50,25 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
 ''')
         (self.bin / 'cr').chmod(0o755)
         (self.bin / 'codex').symlink_to(self.bin / 'cr')
-        self.env = dict(os.environ, HOME=str(self.home), PATH=str(self.bin) + ':' + os.environ['PATH'],
+        get_secret = self.bin / 'get-secret'
+        get_secret.write_text('#!/bin/sh\nexit 1\n')
+        get_secret.chmod(0o755)
+        self.env = dict(HOME=str(self.home), PATH=str(self.bin) + ':' + os.environ['PATH'],
                         CAPTURE=str(self.capture), MARKER=str(self.home / 'orphan'))
 
     def tearDown(self):
         self.temp.cleanup()
 
-    def invoke(self, provider='codex', deadline=None, policy=True):
+    def invoke(self, provider='codex', deadline=None, policy=True, javascript=False):
         context = {'runId':'test','workspace':str(self.workspace),'logdir':str(self.logs)}
         if deadline is not None:
             context['deadlineEpoch'] = deadline
-        args = [sys.executable,str(ADAPTER),'--provider-model',provider]
+        if javascript:
+            node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
+            launcher = [node, str(ADAPTER.with_suffix('.mjs'))]
+        else:
+            launcher = [sys.executable, str(ADAPTER)]
+        args = [*launcher, '--provider-model', provider]
         if policy:
             args += ['--system-prompt-file',str(self.policy)]
         return subprocess.run(args,input='<fleet-run>'+json.dumps(context)+'</fleet-run>\nDo the task.',
@@ -131,14 +144,31 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
                 self.assertNotEqual(result.returncode,0)
                 self.assertNotIn('"result"',result.stdout)
 
-    def test_deadline_kills_entire_child_process_group(self):
-        self.env['FAKE_MODE'] = 'sleep'
-        result = self.invoke(deadline=time.time()+.5)
-        self.assertEqual(result.returncode,124,result.stderr)
+    def test_deadline_stops_fallback_and_kills_child_process_group(self):
+        attempts = self.home / 'attempts.log'
+        for javascript in (False, True):
+            with self.subTest(javascript=javascript):
+                attempts.unlink(missing_ok=True)
+                for trace in self.logs.glob('compute-*.json'):
+                    trace.unlink()
+                self.env['FAKE_MODE'] = 'sleep'
+                result = self.invoke(deadline=time.time() + 0.8, javascript=javascript)
+                self.assertEqual(result.returncode, 124, result.stderr)
+                self.assertEqual(attempts.read_text().splitlines(), ['codex'])
+                self.assertTrue(any(entry.endswith(': CLI exceeded run deadline')
+                                    for entry in self.trace()['failures']))
         time.sleep(2.2)
         self.assertFalse((self.home / 'orphan').exists())
-        self.assertTrue(any(entry.endswith(': CLI exceeded run deadline')
-                            for entry in self.trace()['failures']))
+
+    def test_fast_failure_leaves_time_for_fallback(self):
+        attempts = self.home / 'attempts.log'
+        for javascript in (False, True):
+            with self.subTest(javascript=javascript):
+                attempts.unlink(missing_ok=True)
+                self.env['FAKE_PRIMARY_FAILURE'] = '1'
+                result = self.invoke(deadline=time.time() + 4, javascript=javascript)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(attempts.read_text().splitlines(), ['codex', 'claude'])
 
     def test_expired_deadline_does_not_launch(self):
         result = self.invoke(deadline=time.time()-10)

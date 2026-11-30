@@ -1082,7 +1082,7 @@ function runSubprocessWithTimeout(
         writeFileSync(stderrFile, Buffer.concat(stderrChunks));
       } catch {}
       resolvePromise({ code: 124, stdout: Buffer.concat(stdoutChunks).toString("utf8") });
-    }, Math.max(1_000, Math.floor(timeoutSec * 1000)));
+    }, Math.max(1, Math.floor(timeoutSec * 1000)));
 
     child.stdout.on("data", (chunk        ) => stdoutChunks.push(chunk));
     child.stderr.on("data", (chunk        ) => stderrChunks.push(chunk));
@@ -1236,6 +1236,8 @@ async function main()                  {
     }
   }
 
+  const deadlineMonotonic = performance.now() + timeout * 1000;
+  const remainingSeconds = () => (deadlineMonotonic - performance.now()) / 1000;
   const selfFile = fileURLToPath(import.meta.url);
   const backendRoot = resolve(dirname(selfFile), "..", "..");
   const configuredRtkRoot = env.EMDASH_RTK_RUNTIME_ROOT;
@@ -1360,11 +1362,15 @@ async function main()                  {
   }
 
   try {
-    if (timeout <= 0) {
+    if (remainingSeconds() <= 0) {
       throw new Error("TimeoutError: Run deadline already expired; CLI was not launched");
     }
 
     for (const candidateModel of candidates) {
+      if (remainingSeconds() <= 0) {
+        code = 124;
+        break;
+      }
       activeModel = candidateModel;
       const { cmd, usesPromptFileFlag, runEnv } = buildCommand(
         candidateModel,
@@ -1449,7 +1455,11 @@ async function main()                  {
         runEnv.EMDASH_RTK_RECEIPTS = "1";
       }
       const stderrFile = join(logdir, `cli-${Date.now()}.stderr`);
-      const perAttemptTimeout = Math.min(timeout, escalation.timeoutSeconds);
+      const perAttemptTimeout = Math.min(remainingSeconds(), escalation.timeoutSeconds);
+      if (perAttemptTimeout <= 0) {
+        code = 124;
+        break;
+      }
       const procRes = await runSubprocessWithTimeout(
         runCmd,
         existsSync(workspace) ? workspace : home,
@@ -1483,6 +1493,7 @@ async function main()                  {
 
       if (code === 124) {
         failures.push(`${candidateModel}: CLI exceeded run deadline`);
+        continue;
       }
 
       const parsed = parseOutputStream(procRes.stdout);
@@ -1525,8 +1536,10 @@ async function main()                  {
 
     // Ultimate HTTP fallback to DeepSeek direct API if all CLI candidates fail
     if (code !== 0 || !parts.some((pt) => pt.trim().length > 0)) {
-      const dsKey = resolveSecret("DEEPSEEK_API_KEY", env, home);
-      if (dsKey) {
+      const dsKey = remainingSeconds() > 0 ? resolveSecret("DEEPSEEK_API_KEY", env, home) : null;
+      const httpBudgetMs = Math.floor(remainingSeconds() * 1000);
+      if (httpBudgetMs <= 0) code = 124;
+      if (dsKey && httpBudgetMs > 0) {
         try {
           const sysContent =
             systemPromptFile && existsSync(systemPromptFile)
@@ -1547,7 +1560,7 @@ async function main()                  {
                 { role: "user", content: rawPrompt.slice(0, 32_000) },
               ],
             }),
-            signal: AbortSignal.timeout(60_000),
+            signal: AbortSignal.timeout(Math.min(60_000, httpBudgetMs)),
           });
           const respJson = (await res.json())     
                                                                 
@@ -1565,6 +1578,7 @@ async function main()                  {
             code = 0;
           }
         } catch (dsErr) {
+          if (remainingSeconds() <= 0) code = 124;
           failures.push(
             `deepseek-http-fallback: ${dsErr instanceof Error ? dsErr.name : "Error"}`,
           );

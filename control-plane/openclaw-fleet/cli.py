@@ -313,6 +313,7 @@ def main():
             if not math.isfinite(deadline):
                 raise ValueError('Run deadline must be finite')
             timeout = min(timeout, deadline - time.time())
+    deadline_monotonic = time.monotonic() + timeout
     root = Path(__file__).resolve().parents[2]
     skills_root = root
     identity_path = home / '.config/agent-fleet/machine.json'
@@ -394,10 +395,13 @@ def main():
         signal.signal(signum, interrupted)
 
     try:
-        if timeout <= 0:
+        if time.monotonic() >= deadline_monotonic:
             raise TimeoutError('Run deadline already expired; CLI was not launched')
 
         for candidate_model in candidates:
+            if time.monotonic() >= deadline_monotonic:
+                code = 124
+                break
             active_model = candidate_model
             command, uses_prompt_file_flag, run_env = build_command(candidate_model, home, skills_root, a.system_prompt_file, env)
             prompt = raw_prompt
@@ -415,6 +419,10 @@ def main():
                     run_cmd = run_cmd + ['-p', prompt]
                 stdin_payload = ''
 
+            remaining = deadline_monotonic - time.monotonic()
+            if remaining <= 0:
+                code = 124
+                break
             with (logdir / ('cli-' + str(time.time_ns()) + '.stderr')).open('w') as errors, tempfile.TemporaryFile(mode='w+t') as output:
                 child = subprocess.Popen(
                     run_cmd,
@@ -427,13 +435,16 @@ def main():
                     start_new_session=True,
                 )
                 try:
-                    child.communicate(input=stdin_payload, timeout=min(timeout, 300.0))
+                    child.communicate(input=stdin_payload, timeout=min(remaining, 300.0))
                     code = child.returncode
                 except subprocess.TimeoutExpired:
                     failures.append(f'{candidate_model}: CLI exceeded run deadline')
                     code = 124
                 finally:
                     settle()
+
+                if code == 124:
+                    continue
 
                 c_events, c_parts, c_post_parts, c_session, c_failures = parse_output_stream(output)
                 if not any(pt.strip() for pt in c_parts) and c_events and not c_failures:
