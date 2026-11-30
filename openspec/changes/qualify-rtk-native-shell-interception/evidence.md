@@ -95,3 +95,9 @@ The approved direct DeepSeek fallback failed readiness locally because its broke
 Ubuntu OpenClaw 2026.9.8 (fc23bc8) loaded the upstream plugin 1.0.0 from RTK source revision `d0f0399a5ff8cd1d81325a033f0b2d8864d665f6` in a disposable state and configuration directory. `plugins inspect rtk-rewrite --runtime --json` reported `status: loaded`, one typed `before_tool_call` hook and no runtime diagnostics. The separate static validator required an explicit entry path and then failed reading an undefined config property. The production gateway was untouched.
 
 The pinned source rewrites command parameters before OpenClaw exec authorization and uses Claude settings for some permission decisions. It also delegates exact-output eligibility to the upstream rewrite engine. Activation still requires original-command permission parity and an explicit raw-output guard. [Pinned OpenClaw plugin](https://github.com/rtk-ai/rtk/tree/d0f0399a5ff8cd1d81325a033f0b2d8864d665f6/openclaw)
+
+### Ubuntu provider readiness and OpenCode versions
+
+Antigravity 1.5.20 on Ubuntu returned HTTP 429 `RESOURCE_EXHAUSTED` for a sandboxed readiness turn with no tools requested. The response reported zero tokens and a quota reset approximately 117 hours away. No live hook execution could be verified from that turn.
+
+OpenCode was 1.18.35 on Ubuntu and 1.19.5 on both Legion and OMEN. A 45-second bounded LiteLLM DeepSeek Flash readiness launch on Ubuntu produced no completion or error event in the observed JSON stream. This check did not preserve the remote exit status and does not identify the cause. Local OpenCode 1.19.4 remains the observed adapter-loading canary.
