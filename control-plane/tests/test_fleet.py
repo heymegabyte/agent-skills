@@ -109,8 +109,24 @@ class RtkReceiptTests(unittest.TestCase):
             {'adapterObservations': {}, 'actualProviderUsage': {'input': 42}},
         ]
         summary = fleet.markdown(report)
-        self.assertIn('| Claude | 31 | 0 | 0 | Unknown | Unknown | 184,455 | 184,455 |', summary)
-        self.assertIn('| OpenCode | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |', summary)
+        self.assertIn('| Claude | 31 | 0 | 0 | Unknown | Unknown | Unknown | 184,455 | 184,455 |', summary)
+        self.assertIn('| OpenCode | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |', summary)
+
+    def test_summary_preserves_backend_failure_evidence_without_duplicate_rows(self):
+        failure = {'bash_tool_events': 1, 'observed_completed_bash_payloads': 0,
+                   'observed_native_bash_failures': 1, 'confirmed_eligible_commands': 0}
+        report = {'project': 'owner/repo', 'status': 'failure', 'objective': 'Verify failure',
+                  'runId': 'job', 'machine': 'host', 'runner': 'local', 'startedAt': '2026-11-30',
+                  'compute': [{'runtime': 'claude-deepseek', 'rtkObservations': failure}]}
+        row = '| Claude | 1 | 0 | Unknown | 1 | Unknown | Unknown | Unknown | Unknown |'
+        backend = fleet.markdown(report)
+        self.assertIn('Backend observations only', backend)
+        self.assertIn(row, backend)
+        self.assertNotIn('Bash coverage is unknown', backend)
+        report['rtkReceipts'] = [{'harness': 'claude', 'adapterObservations': failure}]
+        summary = fleet.markdown(report)
+        self.assertEqual(summary.count(row), 1)
+        self.assertNotIn('Backend observations only', summary)
 
     def test_finalizer_restores_summary_from_saved_rtk_receipt(self):
         with tempfile.TemporaryDirectory() as directory:

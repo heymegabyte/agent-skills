@@ -196,20 +196,37 @@ def markdown(report):
         lines.append('| No runtime observed | — | No claims made |')
     lines += ['', '## RTK observations', '']
     receipts = report.get('rtkReceipts') or []
+    backend_only = not receipts
+    if backend_only:
+        receipts = [
+            {'harness': {'claude': 'claude', 'claude-deepseek': 'claude', 'opencode': 'opencode'}.get(
+                entry.get('runtime'), 'backend'), 'adapterObservations': entry['rtkObservations']}
+            for entry in report.get('compute', [])
+            if isinstance(entry.get('rtkObservations'), dict)
+            and any(type(entry['rtkObservations'].get(key)) is int and entry['rtkObservations'][key] >= 0
+                    for key in ('bash_tool_events', 'observed_completed_bash_payloads'))
+        ]
     if receipts:
-        lines += ['| Harness | Observed Bash events or payloads | Confirmed eligible | Filtered | Native persisted | Persisted filtered | Raw bytes | Presented bytes |',
-                  '| --- | --- | --- | --- | --- | --- | --- | --- |']
+        if backend_only:
+            lines += ['Backend observations only. No adapter receipt was recorded.', '']
+        lines += ['| Harness | Observed Bash events or payloads | Confirmed eligible | Filtered | Native errors outside presentation | Native persisted | Persisted filtered | Raw bytes | Presented bytes |',
+                  '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
         for receipt in receipts:
             observations = receipt.get('adapterObservations') or {}
             claude = receipt.get('harness') == 'claude'
-            bash_key = 'observed_completed_bash_payloads' if claude else 'bash_tool_events'
+            bash_events = observations.get('bash_tool_events')
+            if bash_events is None and claude:
+                bash_events = observations.get('observed_completed_bash_payloads')
+            error_key = 'observed_native_bash_failures' if claude else 'native_bash_errors_without_receipt'
             classifications = observations.get('classifications') or {}
-            counts = (observations.get(bash_key), observations.get('confirmed_eligible_commands'),
+            counts = (bash_events, observations.get('confirmed_eligible_commands'),
                       classifications.get('filtered', 0) if classifications else None,
-                      observations.get('native_persisted_payloads'), observations.get('persisted_filtered_payloads'),
+                      observations.get(error_key), observations.get('native_persisted_payloads'),
+                      observations.get('persisted_filtered_payloads'),
                       observations.get('raw_bytes_observed'), observations.get('presented_bytes_observed'))
-            cells = [f'{value:,}' if type(value) is int else 'Unknown' for value in counts]
-            lines.append('| ' + ' | '.join(['Claude' if claude else 'OpenCode', *cells]) + ' |')
+            cells = [f'{value:,}' if type(value) is int and value >= 0 else 'Unknown' for value in counts]
+            harness = {'claude': 'Claude', 'backend': 'Backend'}.get(receipt.get('harness'), 'OpenCode')
+            lines.append('| ' + ' | '.join([harness, *cells]) + ' |')
     else:
         lines.append('No RTK adapter receipt was recorded. Bash coverage is unknown.')
     lines += ['', '## Verification & deployment', '', '| Check / target | Result | Evidence |', '| --- | --- | --- |']
