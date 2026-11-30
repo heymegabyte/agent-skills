@@ -1,0 +1,7 @@
+# Adopt the verified RTK wrapper on the projectsites.dev schedule
+
+The scheduled caller is still at `1d1176cd` and invokes shared revision `91a0402b`. Its last scheduled pilot, `46386409809`, failed the completion gate and recorded no eligible commands. The updated wrapper has independently verified completion and eligibility receipts.
+
+A clean clone of the caller accepted a two-field change to shared revision `a0170276`. Actionlint and Git whitespace validation passed. The schedule, permissions, runner labels, runtime defaults, and dispatch inputs stayed the same. Independent lockfile installs for both the Worker and packages/shared resolved the source imports. Wrangler emitted the Worker bundle but could not complete production dry-run without an available Docker CLI and daemon. No app, schedule, or DNS changes were published.
+
+The current live edge serves HTML at the root, JSON at the health endpoint, and PNG at the Apple touch icon. Both `/og.png` and `/favicon.svg` return the same JSON metadata fields instead of image bytes. The project rollout requires a successful production build with containers and correct live asset responses. Repair these deployment prerequisites in the owning site scope. Then update both pins together, use the established production publication and purge path, and verify all five URLs and a normal scheduled run. Confirm eligible-count accuracy and required report completion. Preserve the present schedule and runner credentials.
