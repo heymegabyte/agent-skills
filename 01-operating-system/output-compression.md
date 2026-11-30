@@ -34,6 +34,7 @@ version directories until the live canary completes.
 | `pnpm exec vitest run` | Shell resolution stays with the harness. The live fixture exercised RTK filtering and byte-for-byte recovery | JSON or JUnit reporters, warnings, failures and truncated results |
 | `openspec validate --all --strict --no-interactive --report findings` | OpenSpec 1.15.0 supplies a compact human report. Local full and findings runs both exited 1 with the same totals | Use `--json` for machine consumers and keep complete release evidence |
 | Nx and mise | RTK OSS 1.2.1 has command-wrapper filters, but neither is accepted by `rtk pipe`. Disposable Nx 22.0.0 and mise task fixtures preserved exit behavior and diagnostics through the command wrappers. Nx preserved the structured project list byte for byte | Keep the current completed-output path raw. Preserve affected project lists, structured output, and CI artifacts |
+| GitHub CLI | The explicit RTK OSS 1.2.1 wrapper preserved all identifiers in bounded pull-request and workflow-run listings | Use native structured output for lookups and evidence, including the workflow conclusion and check status |
 | Playwright | RTK OSS 1.2.1 offers an explicit command wrapper, while its completed-output pipe has no Playwright filter. Real Playwright 1.63.0 runner checks preserved pass and failure counts, the failing assertion and status | Keep automatic presentation raw and preserve JSON reports, traces and screenshots |
 | Wrangler and Storybook | No qualified fleet filter yet | Deployment evidence, warnings and unfamiliar output |
 
