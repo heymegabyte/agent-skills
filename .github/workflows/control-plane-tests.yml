@@ -49,6 +49,13 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: "24"
+      - name: Ensure ripgrep is available for the output contract
+        shell: bash
+        run: |
+          if ! command -v rg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ripgrep
+          fi
       - name: Verify RTK release and adapter contracts
         shell: bash
         run: |
@@ -61,6 +68,6 @@ jobs:
           python3 bootstrap/install-rtk.py --prefix "$prefix" --cache "$cache"
           python3 control-plane/rtk-doctor.py --rtk "$prefix/bin/rtk" --cache "$cache"
           python3 control-plane/rtk-contract.py --rtk "$prefix/bin/rtk" \
-            --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm"
+            --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" --rg rg
           EMDASH_RTK_BIN="$prefix/bin/rtk" EMDASH_RTK_PYTHON="$(command -v python3)" \
             node --test tests/rtk-opencode.test.mjs
