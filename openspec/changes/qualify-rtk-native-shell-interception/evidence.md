@@ -11,3 +11,9 @@ Selected [RTK release v1.2.1](https://github.com/rtk-ai/rtk/releases/tag/v1.2.1)
 - An `RTK_DISABLED=1` command prefix returned an empty OpenCode hook response. Process-level disable and real harness behavior remain to be verified.
 
 A disposable Git repository with an untracked Unicode filename produced identical status, stdout bytes, and empty stderr for raw Git, RTK's Git command, and RTK bypass with `git status --porcelain=v1 -z`. This confirms parity for that specific fixture. Exact-output commands still require raw routing.
+
+## Repeatable CLI contract
+
+Run `pnpm rtk:verify --rtk /absolute/path/to/rtk` against the verified artifact. The disposable profile and Git repository do not use live harness settings. On Darwin arm64 all ten checks passed. For the same command, the pinned binary emitted a candidate at exit 0 under allow and exit 3 under ask or unconfigured permissions. Deny returned 2 without a candidate. Redirect, disabled command prefix, and an unsupported command returned 1 without a candidate. Bypass preserved Unicode/NUL bytes, no-match exit 1, and Git failure exit 128 with identical stderr.
+
+A separate direct rewrite probe still emitted a candidate with process-level `RTK_DISABLED=1`. Interception owners must check the process switch before invoking the rewrite CLI. The isolated CLI results do not establish live harness authorization or interception.

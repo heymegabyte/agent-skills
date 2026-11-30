@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Probe the pinned RTK CLI in disposable settings and report observed behavior."""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+def probe(binary, root):
+    profile = root / "claude"
+    profile.mkdir()
+    settings = profile / "settings.json"
+    env = {
+        "HOME": str(root),
+        "CLAUDE_CONFIG_DIR": str(profile),
+        "XDG_CONFIG_HOME": str(root / "config"),
+        "XDG_DATA_HOME": str(root / "data"),
+        "XDG_CACHE_HOME": str(root / "cache"),
+        "RTK_DB_PATH": str(root / "tracking.db"),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+    }
+
+    def run(argv, *, cwd=root):
+        return subprocess.run(argv, cwd=cwd, env=env, capture_output=True, timeout=10)
+
+    version = run([binary, "--version"])
+    if (version.returncode, version.stdout.strip()) != (0, b"rtk 1.2.1"):
+        raise ValueError("expected pinned RTK 1.2.1")
+
+    command = "git status --short"
+    candidate = b"rtk git status --short"
+    checks = []
+    for decision, status, output in (
+        ("unconfigured", 3, candidate),
+        ("allow", 0, candidate),
+        ("ask", 3, candidate),
+        ("deny", 2, b""),
+    ):
+        permissions = {} if decision == "unconfigured" else {decision: ["Bash(git status:*)"]}
+        settings.write_text(json.dumps({"permissions": permissions}))
+        result = run([binary, "rewrite", "--", command])
+        checks.append({
+            "case": f"rewrite-{decision}",
+            "exit": result.returncode,
+            "candidate": result.stdout.decode("utf-8", errors="replace"),
+            "stderr_present": bool(result.stderr),
+            "passed": (result.returncode, result.stdout.strip()) == (status, output),
+        })
+
+    settings.write_text("{}")
+    for name, original, expected in (
+        ("redirect", "git status > status.txt", (1, b"")),
+        ("kill-switch-prefix", "RTK_DISABLED=1 git status", (1, b"")),
+        ("unknown", "printf test", (1, b"")),
+    ):
+        result = run([binary, "rewrite", "--", original])
+        checks.append({
+            "case": name,
+            "exit": result.returncode,
+            "passed": (result.returncode, result.stdout.strip()) == expected,
+        })
+
+    repo = root / "repo"
+    repo.mkdir()
+    if run(["git", "init", "-q"], cwd=repo).returncode:
+        raise ValueError("could not initialize the disposable Git fixture")
+    (repo / "é note.txt").write_text("fixture\n", encoding="utf-8")
+    args = ["git", "status", "--porcelain=v1", "-z"]
+    raw = run(args, cwd=repo)
+    bypass = run([binary, "bypass", *args], cwd=repo)
+    checks.append({
+        "case": "bypass-nul-unicode",
+        "exit": bypass.returncode,
+        "stdout_bytes": len(bypass.stdout),
+        "passed": raw.returncode == 0 and b"\xc3\xa9 note.txt\x00" in raw.stdout
+        and (raw.returncode, raw.stdout, raw.stderr)
+        == (bypass.returncode, bypass.stdout, bypass.stderr),
+    })
+    for name, args, expected in (
+        ("no-match", ["grep", "absent-pattern", "é note.txt"], 1),
+        ("git-failure", ["git", "show", "absent-revision"], 128),
+    ):
+        raw = run(args, cwd=repo)
+        bypass = run([binary, "bypass", *args], cwd=repo)
+        checks.append({
+            "case": name,
+            "exit": bypass.returncode,
+            "passed": raw.returncode == expected and (raw.returncode, raw.stdout, raw.stderr)
+            == (bypass.returncode, bypass.stdout, bypass.stderr),
+        })
+    return checks
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
+    args = parser.parse_args()
+    binary = shutil.which(args.rtk)
+    if not binary:
+        parser.exit(1, "RTK executable unavailable\n")
+    try:
+        with tempfile.TemporaryDirectory(prefix="emdash-rtk-contract-") as directory:
+            checks = probe(Path(binary).absolute(), Path(directory))
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        parser.exit(1, f"RTK contract probe failed: {error}\n")
+    passed = all(check["passed"] for check in checks)
+    print(json.dumps({"scope": "isolated-cli", "passed": passed, "checks": checks}, indent=2))
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
