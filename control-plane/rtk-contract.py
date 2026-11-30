@@ -14,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from rtk_artifacts import Artifacts
+from rtk_artifacts import Artifacts, create_run
 from rtk_output import present
 
 
@@ -178,6 +178,44 @@ def probe_accounting(binary, root):
         "verified": verified,
         "passed": verified == 30,
     }
+
+
+def probe_parallel_recovery(binary, root):
+    shared = root / "parallel-recovery"
+
+    def lane(index):
+        store = Artifacts(create_run(shared, os.getpid()))
+        raw = "".join(f"fixture.txt:{line + 1}:NEEDLE worker {index} match {line}\n"
+                      for line in range(250)).encode()
+        output, classification = present(
+            "rg -nH -- NEEDLE fixture.txt", raw, exit_code=0, truncated=False,
+            binary=binary, retain=store.retain,
+        )
+        reference = re.search(rb"Raw output artifact: ([a-f0-9]{32})", output)
+        if classification != "filtered" or reference is None:
+            return store, None, False
+        artifact = reference[1].decode()
+        return store, artifact, store.recover(artifact) == raw
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        lanes = list(executor.map(lane, range(30)))
+    isolated = True
+    for index, (store, _, _) in enumerate(lanes):
+        neighbor = lanes[(index + 1) % len(lanes)][1]
+        if neighbor is None:
+            isolated = False
+            continue
+        try:
+            store.recover(neighbor)
+        except FileNotFoundError:
+            pass
+        else:
+            isolated = False
+    verified = sum(passed for _, _, passed in lanes)
+    distinct = len({store.directory for store, _, _ in lanes})
+    return {"case": "parallel-recovery", "lanes": len(lanes), "max_concurrent": 8,
+            "verified": verified, "distinct_stores": distinct, "cross_run_isolated": isolated,
+            "passed": verified == distinct == len(lanes) and isolated}
 
 
 def vitest_fixture():
@@ -567,6 +605,7 @@ def main():
             binary = Path(binary).absolute()
             checks = probe(binary, root)
             checks.append(probe_accounting(binary, root))
+            checks.append(probe_parallel_recovery(binary, root))
             checks.append(probe_presentation(binary, root))
             checks.append(probe_filter_stderr(binary, root))
             checks.append(probe_claude_presentation(binary, root))
