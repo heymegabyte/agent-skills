@@ -229,3 +229,9 @@ On the owner Mac, the native mise 2026.10.4 task runner kept its actual workspac
 The pinned SQLite-mode test used separate history and recall databases through `RTK_DB_PATH` and `RTK_RECALL_DB`. A 250-match grep presented 761 bytes and emitted a recall reference. The original fixture was removed before recall. The emitted reference returned all 250 stored lines, including the elided tail, and an unknown hash returned a nonzero status with no stdout. The recalled 9,892 bytes are the RTK stored representation. Byte-sensitive artifacts remain on the raw path. The 23-check suite with local TypeScript and mise passed.
 
 The shared completed-output adapter now qualifies literal `rg -nH -- pattern path` invocations. The real ripgrep fixture used a quoted Unicode filename with 250 matches. It presented 431 of 10,642 bytes, and recovery reproduced the original bytes. A no-match search kept exit 1 and raw output. `rtk:verify --rg rg` repeats the check. Structured flags and shell pipelines continue on the exact-output path. The newest ripgrep form has not yet been promoted to persistent profile bundles.
+
+### Ripgrep canary promotion
+
+The persistent OpenCode entry points on Legion and OMEN and the Claude entry points on the owner Mac and Ubuntu now point to revision `18b16c9e4bf97b3650c462b7cd3bd362fdcd8065`. Each bundle was checked against the published Git objects and its launcher passed a startup check before the activation link was replaced. The previous OpenCode and Claude revisions remain on disk as rollback targets.
+
+Live model-issued ripgrep calls through the promoted Legion and Mac links both exited successfully and emitted recovery references. Legion retained the direct command's 11,142 bytes. Claude retained 11,141 bytes and matched the raw command after accounting for its trailing-newline removal. OMEN and Ubuntu passed launcher startup only at the new revision. Default worker and profile activation remains separate.
