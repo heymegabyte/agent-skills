@@ -49,7 +49,7 @@ def collect_claude_observations(logdir):
     return {
         'harness': 'claude',
         'adapterObservations': {
-            'observed_completed_bash_payloads': counts.total(),
+            'observed_completed_bash_payloads': sum(counts.values()),
             'confirmed_eligible_commands': counts['filtered'] + counts['unchanged'],
             'classifications': dict(counts),
             **{key + '_observed': totals[key] for key in fields},

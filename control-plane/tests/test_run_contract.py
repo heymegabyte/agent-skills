@@ -19,6 +19,31 @@ class ContractTests(unittest.TestCase):
     p=ai/'logs'/folder;p.mkdir(parents=True);(p/'run.json').write_text(json.dumps(data))
    d=packet(ai,{'repository':'owner/repo'},ai,ai/'work','a'*40)
    self.assertEqual(len(d['priorRuns']),1);self.assertNotIn('other/repo',json.dumps(d))
+ def test_rtk_handoff_carries_only_bounded_project_counters(self):
+  with tempfile.TemporaryDirectory() as t:
+   ai=Path(t)
+   valid={'bash_tool_events':0,'raw_bytes_observed':40,'missing_receipts':True,
+          'presented_bytes_observed':-1,'transcript':'private-marker'}
+   fixtures={
+    'current':{'project':'owner/repo','runId':'current','rtkReceipts':[
+     None,{'adapterObservations':[]},
+     {'adapterObservations':{'observed_completed_bash_payloads':2}},
+     *([{'adapterObservations':valid}]*10)]},
+    'legacy':{'project':'owner/repo','runId':'legacy'},
+    'foreign':{'project':'other/repo','rtkReceipts':[{'adapterObservations':valid}]},
+    'invalid':[],
+   }
+   for name,data in fixtures.items():
+    p=ai/'logs'/('owner--repo-'+name);p.mkdir(parents=True)
+    (p/'run.json').write_text(json.dumps(data))
+   context=packet(ai,{'repository':'owner/repo'},ai,ai/'work','a'*40)
+   runs={row['runId']:row for row in context['priorRuns']}
+   self.assertEqual(set(runs),{'current','legacy'})
+   self.assertEqual(runs['current']['rtkObservations'],[
+    {'observed_completed_bash_payloads':2}]+[
+    {'bash_tool_events':0,'raw_bytes_observed':40}]*7)
+   self.assertNotIn('rtkObservations',runs['legacy'])
+   self.assertNotIn('private-marker',json.dumps(context))
  def test_new_skills_linked_and_owner_overrides_preserved(self):
   with tempfile.TemporaryDirectory() as t:
    base=Path(t);root=base/'source';root.mkdir();(root/'control-plane').mkdir()

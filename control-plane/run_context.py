@@ -29,14 +29,37 @@ def validate_report(data):
     result['deployment']={k:(deployment.get(k) or '')[:4000] for k in ('status','url')}
     return result
 
+def rtk_handoff(receipts):
+    if not isinstance(receipts, list):
+        return []
+    fields = ('bash_tool_events', 'observed_completed_bash_payloads',
+              'confirmed_eligible_commands', 'missing_receipts',
+              'raw_bytes_observed', 'presented_bytes_observed')
+    observations = []
+    for receipt in receipts:
+        adapter = receipt.get('adapterObservations') if isinstance(receipt, dict) else None
+        if not isinstance(adapter, dict):
+            continue
+        counters = {key: adapter[key] for key in fields
+                    if type(adapter.get(key)) is int and 0 <= adapter[key] <= 2**53 - 1}
+        if counters:
+            observations.append(counters)
+        if len(observations) == 8:
+            break
+    return observations
+
 def recent_receipts(ai,repository,limit=3):
     rows=[]
     for p in sorted((ai/'logs').glob(repository.replace('/','--')+'-*/run.json'),key=lambda p:p.stat().st_mtime,reverse=True):
         if p.stat().st_size>200000:continue
         try:d=json.loads(p.read_text())
         except (ValueError,OSError):continue
-        if d.get('project')!=repository:continue
-        rows.append({k:(d[k][:500] if isinstance(d.get(k),str) else None) for k in ('runId','status','resultCommit','failureCategory','endedAt','actionsUrl')})
+        if not isinstance(d,dict) or d.get('project')!=repository:continue
+        row={k:(d[k][:500] if isinstance(d.get(k),str) else None) for k in ('runId','status','resultCommit','failureCategory','endedAt','actionsUrl')}
+        observations=rtk_handoff(d.get('rtkReceipts'))
+        if observations:
+            row['rtkObservations']=observations
+        rows.append(row)
         if len(rows)>=limit:break
     return rows
 
