@@ -29,3 +29,16 @@ Two live macOS Claude Code subscription canaries used the adapter from `9ee825b9
 A live Ubuntu OpenCode canary used the installed `e42fbfcb` profile with the verified Linux 1.3.0 OSS binary selected only in the process PATH. One model-issued DeepSeek Flash Bash call reduced 9,663 bytes to 496 in 299 ms, returned the expected final token, and recovered the complete raw output byte for byte. The receipt identified `rg`, and neither the designated native recall database nor tee output was created. The executable selected by the ordinary host PATH remained 1.2.1 and the activation file was byte-identical. Candidate authorization and migration checks remain open.
 
 An Ubuntu compatibility canary verified both Linux OSS archives and seeded a disposable SQLite recall and tracking store with 1.2.1. The 1.3.0 candidate recovered the existing 250-line artifact byte for byte and wrote a second recoverable artifact. Version 1.2.1 still recovered the original bytes from the store after those operations and from a separately restored pre-upgrade backup. Both versions' gain reports counted the two tracked commands. This closes the synthetic recall migration and backup readback check for Ubuntu x86_64. Existing user data and the default binary were outside the probe.
+
+## Release artifact verification
+
+The upstream tag resolves to `b3693b49c56ce2bf8d6529600a8a586345a6f226`. GitHub reports the source commit signature verified. Each explicitly named OSS archive matched the release API's size and SHA-256, contained a regular executable member named `rtk`, and matched the intended architecture when inspected. [Upstream v1.3.0 release](https://github.com/rtk-ai/rtk/releases/tag/v1.3.0)
+
+| Target | SHA-256 |
+| --- | --- |
+| aarch64-apple-darwin | `a6c8188d84e0f412418748febb2fe9ae819bf79974d7822384b072a7f9de10fc` |
+| x86_64-apple-darwin | `ba587b28643cdb883985b9546a8c919ca115f443c18d423549276f3211ae9fcb` |
+| aarch64-unknown-linux-musl | `432098dc93120f5645c6e69c7b2b5bbd50f754fd0139fcac4faa35dcdd71b68e` |
+| x86_64-unknown-linux-musl | `e24a74d05cc66fe7e4eaa31421198314bbb68ad434570141808c58ee2bf4035a` |
+
+Execution evidence currently covers macOS arm64 and Ubuntu x86_64. The other two archive checks establish integrity and architecture only.
