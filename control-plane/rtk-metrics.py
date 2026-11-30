@@ -194,6 +194,7 @@ def summarize_fleet_records(paths):
     received = set()
     zero_bash = set()
     unknown_bash = set()
+    partial_bash = set()
     runs = set()
     missing = 0
     persisted_filtered = 0
@@ -252,7 +253,10 @@ def summarize_fleet_records(paths):
                     family_bytes[row["family"]] += values[1]
         if bash_counts and all(count == 0 for count in bash_counts) and run not in covered:
             zero_bash.add(run)
-        if not any(count is not None and count > 0 for count in bash_counts) and run not in covered and run not in zero_bash:
+        positive_bash = any(count is not None and count > 0 for count in bash_counts)
+        if (positive_bash or run in covered) and None in bash_counts:
+            partial_bash.add(run)
+        if not positive_bash and run not in covered and run not in zero_bash:
             unknown_bash.add(run)
     return {
         "schema_version": 1,
@@ -262,6 +266,7 @@ def summarize_fleet_records(paths):
         "runs_without_adapter_receipts": len(runs - received),
         "runs_with_zero_observed_bash_events": len(zero_bash),
         "runs_with_unknown_bash_coverage": len(unknown_bash),
+        "runs_with_partial_bash_coverage": len(partial_bash),
         "runs_with_classified_output": len(covered),
         "runs_without_classified_output": len(runs - covered),
         "confirmed_eligible_commands": classes["filtered"] + classes["unchanged"],

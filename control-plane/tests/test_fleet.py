@@ -79,7 +79,8 @@ class RtkReceiptTests(unittest.TestCase):
                      unqualified_by_raw_bytes=1)],
             [adapter(bash_tool_events=2**53)],
             [adapter(bash_tool_events=1, classifications={'unqualified': 1},
-                     unqualified_by_raw_bytes=[{'family': 'rg', 'commands': 1, 'raw_bytes': 80}])],
+                     unqualified_by_raw_bytes=[{'family': 'rg', 'commands': 1, 'raw_bytes': 80}]),
+             {'actualProviderUsage': {'input': 40}}],
         ]
         with tempfile.TemporaryDirectory() as directory:
             metrics = Path(__file__).resolve().parents[1] / 'rtk-metrics.py'
@@ -95,6 +96,7 @@ class RtkReceiptTests(unittest.TestCase):
             'runs_without_adapter_receipts': 2,
             'runs_with_zero_observed_bash_events': 1,
             'runs_with_unknown_bash_coverage': 4,
+            'runs_with_partial_bash_coverage': 1,
             'runs_with_classified_output': 2,
             'observed_missing_receipts': 1,
             'confirmed_eligible_commands': 1,
