@@ -823,3 +823,15 @@ A separate disposable Nx 21.6.5 workspace exercised twelve local projects using 
 An Nx 21.6.5 follow-up moved each warning marker into its own target script so command echo could not duplicate it. In a direct/wrapped/wrapped/direct sequence, both direct runs exposed all twelve warnings and both RTK OSS 1.2.1 wrapper runs exposed eleven. All four exited 0. The direct/wrapped stdout sizes were 1,521 and 1,447 bytes. This identifies a reproducible loss in visible diagnostics for the tested multi-target form.
 
 The pinned Nx filter source caps stdout at 60 lines. An isolated synthetic Nx executable emitting 90 warning lines and a separate stderr marker exited 17 in both modes. The wrapper retained the stderr marker, showed 60 warning lines with an explicit truncation notice, and emitted a recall reference. Recall returned all 1,710 original stdout bytes exactly, with all 90 warning lines. The evidence qualifies the wrapper's recovery and documents multi-target Nx as raw when warnings must be complete. The real workspace and synthetic recovery test used disposable directories.
+
+### Workflow-scoped scheduled coverage
+
+The repository-wide scheduled listing previously used for ProjectSites included run `46408536957`, which belongs to `stale.yml`. The workflow-specific GitHub API corrects the latest Run the Loop evidence:
+
+| Repository | Run the Loop workflow ID | Latest scheduled run | Created UTC |
+| --- | --- | --- | --- |
+| projectsites.dev | 371849480 | 46386409809 | November 30 08:59:29 |
+| bricklabor.com | 372620694 | 46385598103 | November 30 08:53:43 |
+| gitl.ink | 377912080 | 46399577509 | November 30 10:23:43 |
+
+All three workflows report active, all three repositories have Actions enabled, and each default branch is `main`. The default-branch workflow files retain the existing cron and pin `710b94f1` in both fields. The workflow-scoped scheduled runs are terminal and predate the promoted branch revisions. Manual dispatch records are present after promotion, so this gap is specifically the absence of a matching scheduled event in GitHub's workflow history. The evidence does not establish why GitHub has not recorded a newer event. Future checks should query the workflow ID with `event=schedule` and `branch=main`.
