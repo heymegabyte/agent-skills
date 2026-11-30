@@ -66,6 +66,19 @@ if [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 ]]; then
   rtk_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../control-plane" 2>/dev/null && pwd -P || true)"
   rtk_python="$(command -v python3 || true)"
   rtk_binary="$(command -v rtk || true)"
+  if [[ -z "${OPENCODE_CONFIG_CONTENT:-}" && -z "${EMDASH_RTK_STORE:-}" && "${EMDASH_RTK_STORE_ROOT:-}" == /* && -n "$rtk_root" && "$rtk_python" == /* && "$rtk_binary" == /* ]]; then
+    EMDASH_RTK_STORE="$(PYTHONPATH="$rtk_root" "$rtk_python" -c '
+import sys, tempfile
+from rtk_artifacts import Artifacts
+
+root = Artifacts(sys.argv[1])
+print(tempfile.mkdtemp(prefix="run-", dir=root.directory))
+' "$EMDASH_RTK_STORE_ROOT" 2>/dev/null || true)"
+    if [[ -n "$EMDASH_RTK_STORE" ]]; then
+      export EMDASH_RTK_STORE
+      printf 'opencode-deepseek.sh: RTK recovery store %s\n' "$EMDASH_RTK_STORE" >&2
+    fi
+  fi
   if [[ -z "${OPENCODE_CONFIG_CONTENT:-}" && -r "$rtk_root/rtk-opencode.mjs" && "$rtk_python" == /* && "$rtk_binary" == /* && "${EMDASH_RTK_STORE:-}" == /* ]] &&
     rtk_config="$(PYTHONPATH="$rtk_root" "$rtk_python" -c '
 import json, sys
