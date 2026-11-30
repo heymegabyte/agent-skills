@@ -357,6 +357,7 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
 {('Additional objective: ' + message) if message else ''}'''
             (logdir / 'prompt.md').write_text(prompt)
             event('Invoking OpenClaw → ' + runtime + ' native CLI route')
+            wait_timed_out = False
             with (logdir / 'openclaw.stdout').open('w') as out, (logdir / 'openclaw.stderr').open('w') as err:
                 child = subprocess.Popen(['openclaw', 'agent', '--model', 'fleet-cli/' + runtime, '--agent', p['agent'], '--session-key', f'agent:{p["agent"]}:{run_id}', '--session-id', str(uuid.uuid5(uuid.NAMESPACE_URL, run_id)),
                                           '--message-file', str(logdir / 'prompt.md'), '--json', '--timeout', str(timeout)],
@@ -370,11 +371,22 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                     except subprocess.TimeoutExpired:
                         os.killpg(child.pid, signal.SIGKILL)
                         child.wait()
-                    raise RuntimeError('Agent exceeded turn deadline; retained worktree for next-state recovery')
+                    wait_timed_out = True
+                    code = child.returncode
             report['runtimeExitCode'] = code
             event(f'OpenClaw turn finished with exit {code}')
             for trace in logdir.glob('compute-*.json'):
-                report['compute'].append(public_compute(json.loads(trace.read_text())))
+                try:
+                    record = json.loads(trace.read_text())
+                except (OSError, ValueError):
+                    if not wait_timed_out:
+                        raise
+                    continue
+                if wait_timed_out and not isinstance(record, dict):
+                    continue
+                report['compute'].append(public_compute(record))
+            if wait_timed_out:
+                raise RuntimeError('Agent exceeded turn deadline; retained worktree for next-state recovery')
             if result_file.exists():
                 if result_file.stat().st_size > 200000:
                     raise ValueError('Completion evidence exceeds size limit')

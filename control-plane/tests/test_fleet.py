@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import fleet
@@ -594,6 +595,15 @@ if os.environ.get('FLEET_TEST_TIMEOUT'):
   'runId':os.environ['AI_RUN_ID'],'exitCode':124,'runtime':'claude-deepseek',
  }))
  raise SystemExit(1)
+if os.environ.get('FLEET_TEST_OUTER_TIMEOUT'):
+ (log/'compute-incomplete.json').write_text('{')
+ (log/'compute-controlled.json').write_text(json.dumps({
+  'runId':os.environ['AI_RUN_ID'],'exitCode':124,'runtime':'claude-deepseek',
+  'failureCount':1,'failures':['private-timeout-diagnostic'],
+  'cliAttemptOutcomes':{'acceptedReply':0,'rejectedReply':0,'rateLimited':0,'deadline':1},
+ }))
+ time.sleep(60)
+ raise SystemExit(1)
 if os.environ.get('FLEET_TEST_NOOP'):
  pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions':[],'tests':[],'warnings':[],'nextActions':[]}))
  (log/'test-agent-interval.json').write_text(json.dumps([start,time.time()]))
@@ -657,6 +667,31 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         self.assertEqual(record['files'], ['agent-change.txt'])
         self.assertEqual(record['status'], 'success')
         self.assertFalse(list((fleet.AI / 'worktrees' / local.name).iterdir()))
+
+    def test_outer_deadline_retains_completed_compute_evidence(self):
+        original_wait = subprocess.Popen.wait
+
+        def wait(child, timeout=None):
+            if child.args[0] == 'openclaw' and timeout is not None and timeout > 60:
+                prompt = Path(child.args[child.args.index('--message-file') + 1])
+                evidence = prompt.with_name('compute-controlled.json')
+                deadline = time.monotonic() + 5
+                while not evidence.exists() and time.monotonic() < deadline:
+                    time.sleep(.02)
+                self.assertTrue(evidence.exists())
+                raise subprocess.TimeoutExpired(child.args, timeout)
+            return original_wait(child, timeout=timeout)
+
+        with patch.dict(os.environ, {'FLEET_TEST_OUTER_TIMEOUT': '1'}), patch.object(subprocess.Popen, 'wait', wait):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(fleet.run(self.projects[0], timeout=15), 1)
+        record_path = next((fleet.AI / 'logs').glob('*/run.json'))
+        record = json.loads(record_path.read_text())
+        self.assertEqual(record['failureCategory'], 'timeout')
+        self.assertEqual(record['compute'][0]['cliAttemptOutcomes']['deadline'], 1)
+        self.assertEqual(record['compute'][0]['failureCount'], 1)
+        self.assertNotIn('private-timeout-diagnostic', record_path.read_text())
+        self.assertIn('private-timeout-diagnostic', record_path.with_name('compute-controlled.json').read_text())
 
     def test_backend_deadline_is_reported_when_outer_cli_returns_generic_failure(self):
         os.environ['FLEET_TEST_TIMEOUT'] = '1'
