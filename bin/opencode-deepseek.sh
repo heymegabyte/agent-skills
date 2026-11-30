@@ -61,5 +61,29 @@ if [ -z "${credential}" ]; then
   exit 4
 fi
 
+# Opt in per run. The caller owns the isolated profile and the artifact directory.
+if [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 ]]; then
+  rtk_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../control-plane" 2>/dev/null && pwd -P || true)"
+  rtk_python="$(command -v python3 || true)"
+  rtk_binary="$(command -v rtk || true)"
+  if [[ -z "${OPENCODE_CONFIG_CONTENT:-}" && -r "$rtk_root/rtk-opencode.mjs" && "$rtk_python" == /* && "$rtk_binary" == /* && "${EMDASH_RTK_STORE:-}" == /* ]] &&
+    rtk_config="$(PYTHONPATH="$rtk_root" "$rtk_python" -c '
+import json, sys
+from pathlib import Path
+from rtk_artifacts import Artifacts
+
+root = Path(sys.argv[1])
+Artifacts(sys.argv[2])
+print(json.dumps({"plugin": [(root / "rtk-opencode.mjs").as_uri()]}))
+' "$rtk_root" "$EMDASH_RTK_STORE" 2>/dev/null)"; then
+    export OPENCODE_CONFIG_CONTENT="$rtk_config"
+    export EMDASH_RTK_PYTHON="$rtk_python"
+    export EMDASH_RTK_BIN="$rtk_binary"
+    export EMDASH_RTK_PRESENT="$rtk_root/rtk-present.py"
+  else
+    printf 'opencode-deepseek.sh: RTK presentation unavailable for this launch\n' >&2
+  fi
+fi
+
 export "${credential_name}=${credential}"
 exec "${OPENCODE_BIN}" "$@"

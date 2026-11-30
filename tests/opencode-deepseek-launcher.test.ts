@@ -22,6 +22,7 @@ test('the launcher resolves the selected provider and never substitutes credenti
     'if [ "$1" = "--help" ]; then printf "help\\n"; exit 0; fi',
     'printf "%s|%s\\n" "${LITELLM_API_KEY:-unset}" "${DEEPSEEK_API_KEY:-unset}"',
     'printf "%s\\n" "$@"',
+    'if [ -n "${OPENCODE_CONFIG_CONTENT:-}" ]; then printf "%s\\n" "$OPENCODE_CONFIG_CONTENT"; fi',
   ].join('\n'), { mode: 0o755 });
   const fixtureEnv = { PATH: [directory, '/usr/bin', '/bin'].join(delimiter) };
   const run = (args: string[], env: Record<string, string> = {}) =>
@@ -46,6 +47,15 @@ test('the launcher resolves the selected provider and never substitutes credenti
   assert.equal(wrongDirectCredential.status, 4);
   assert.equal(wrongDirectCredential.stdout, '');
   assert.match(wrongDirectCredential.stderr, /DEEPSEEK_API_KEY unavailable/);
+
+  const existingConfig = run(['run', '-m', 'litellm/deepseek-flash'], {
+    LITELLM_API_KEY: 'fixture',
+    EMDASH_RTK_ENABLE: '1',
+    OPENCODE_CONFIG_CONTENT: '{"permission":{"bash":"deny"}}',
+  });
+  assert.equal(existingConfig.status, 0);
+  assert.match(existingConfig.stdout, /"permission":\{"bash":"deny"\}/);
+  assert.match(existingConfig.stderr, /RTK presentation unavailable/);
 
   const help = run(['--help']);
   assert.equal(help.status, 0);
