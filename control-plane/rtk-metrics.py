@@ -106,10 +106,15 @@ def read_opencode_tree(database, root_session):
         count = 0
         for (session_id,) in sessions:
             rows = db.execute("""
-                SELECT id, CASE WHEN length(CAST(data AS BLOB)) <= 1048576 THEN data END
-                FROM part WHERE session_id = ?
+                SELECT part.id,
+                       CASE WHEN length(CAST(part.data AS BLOB)) <= 1048576 THEN part.data END,
+                       json_extract(message.data, '$.providerID'),
+                       json_extract(message.data, '$.modelID')
+                FROM part LEFT JOIN message
+                  ON message.id = part.message_id AND message.session_id = part.session_id
+                WHERE part.session_id = ?
             """, (session_id,))
-            for part_id, encoded in rows:
+            for part_id, encoded, provider, model in rows:
                 count += 1
                 if count > 100_000:
                     raise ValueError("OpenCode part count exceeds bound")
@@ -120,7 +125,8 @@ def read_opencode_tree(database, root_session):
                 if event_type:
                     if event_type == "tool_use" and part.get("state", {}).get("status") not in ("completed", "error"):
                         continue
-                    yield {"type": event_type, "part": {**part, "id": part_id, "sessionID": session_id}}
+                    yield {"type": event_type, "part": {**part, "id": part_id, "sessionID": session_id},
+                           "native_route": (provider, model)}
 
 
 def collect_events(events, *, include_children=False):
@@ -128,6 +134,8 @@ def collect_events(events, *, include_children=False):
     uncovered_bytes = Counter()
     uncovered_commands = Counter()
     usage = Counter()
+    observed_routes = Counter()
+    unknown_route_steps = 0
     seen = set()
     sessions = set()
     raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
@@ -148,6 +156,13 @@ def collect_events(events, *, include_children=False):
             raise ValueError("event count exceeds bound")
         seen.add(key)
         if event["type"] == "step_finish":
+            if include_children:
+                provider, model = event["native_route"]
+                if all(isinstance(item, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,127}", item)
+                       for item in (provider, model)):
+                    observed_routes[(provider, model)] += 1
+                else:
+                    unknown_route_steps += 1
             tokens = part.get("tokens", {})
             fields = ("input", "output", "reasoning", "total")
             base = counters_from(tokens, fields)
@@ -179,7 +194,15 @@ def collect_events(events, *, include_children=False):
         presented_bytes += values[1]
         duration += values[2]
     eligible_observed = classes["filtered"] + classes["unchanged"]
+    routes = {
+        "observed_model_routes": [
+            {"provider": provider, "model": model, "steps": count}
+            for (provider, model), count in sorted(observed_routes.items())
+        ],
+        "steps_missing_model_route": unknown_route_steps,
+    } if include_children else {}
     return ({
+        **routes,
         "bash_tool_events": observations,
         "native_truncated_bash_events": native_truncated,
         "missing_receipts": missing,

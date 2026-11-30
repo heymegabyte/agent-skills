@@ -34,7 +34,8 @@ class RtkReceiptTests(unittest.TestCase):
             with contextlib.closing(sqlite3.connect(database)) as db:
                 db.executescript("""
                     CREATE TABLE session(id TEXT PRIMARY KEY, parent_id TEXT);
-                    CREATE TABLE part(id TEXT, session_id TEXT, data TEXT);
+                    CREATE TABLE part(id TEXT, session_id TEXT, message_id TEXT, data TEXT);
+                    CREATE TABLE message(id TEXT, session_id TEXT, data TEXT);
                     INSERT INTO session VALUES ('parent', NULL), ('child', 'parent'),
                         ('grandchild', 'child'), ('unrelated', NULL);
                 """)
@@ -45,8 +46,15 @@ class RtkReceiptTests(unittest.TestCase):
                                               'presentationMs': 1}},
                 }
                 for sid in ('child', 'grandchild', 'unrelated'):
-                    db.execute('INSERT INTO part VALUES (?, ?, ?)', (
-                        sid, sid, json.dumps({'type': 'tool', 'tool': 'bash', 'state': state}),
+                    db.execute('INSERT INTO part VALUES (?, ?, ?, ?)', (
+                        sid, sid, None, json.dumps({'type': 'tool', 'tool': 'bash', 'state': state}),
+                    ))
+                for sid, model in (('parent', 'primary'), ('child', 'secondary'), ('unrelated', 'outside')):
+                    db.execute('INSERT INTO message VALUES (?, ?, ?)', (
+                        sid, sid, json.dumps({'providerID': 'provider', 'modelID': model}),
+                    ))
+                    db.execute('INSERT INTO part VALUES (?, ?, ?, ?)', (
+                        'step-' + sid, sid, sid, json.dumps({'type': 'step-finish'}),
                     ))
                 db.commit()
             metrics = Path(fleet.__file__).with_name('rtk-metrics.py')
@@ -64,6 +72,11 @@ class RtkReceiptTests(unittest.TestCase):
         self.assertEqual(observations['bash_tool_events'], 2)
         self.assertEqual(observations['confirmed_eligible_commands'], 2)
         self.assertEqual(observations['raw_bytes_observed'], 200)
+        self.assertEqual(observations['observed_model_routes'], [
+            {'provider': 'provider', 'model': 'primary', 'steps': 1},
+            {'provider': 'provider', 'model': 'secondary', 'steps': 1},
+        ])
+        self.assertEqual(observations['steps_missing_model_route'], 0)
 
 
     def test_summary_shows_receipt_coverage_without_conflating_zero_and_unknown(self):
