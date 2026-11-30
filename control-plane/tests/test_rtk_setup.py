@@ -79,6 +79,20 @@ class RtkSetupTests(unittest.TestCase):
                 "state": "drift", "files": 3, "mismatches": ["rtk_output.py"],
             })
 
+    def test_opencode_runtime_reports_resolved_bash_rule_without_config_values(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_opencode_runtime"]
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "opencode"
+            self.assertEqual(inspect(str(executable))["state"], "unavailable")
+            executable.write_text("""#!/bin/sh
+test "$1 $2" = "debug config" || exit 1
+echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdash-rtk-profile.js"],"provider":{"secret":"private"}}'
+""")
+            executable.chmod(0o700)
+            self.assertEqual(inspect(str(executable)), {
+                "state": "resolved", "bash_rule": "allow", "rtk_plugin_referenced": True,
+            })
+
     def test_antigravity_catalog_distinguishes_missing_and_unavailable(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_antigravity"]
         with tempfile.TemporaryDirectory() as directory:

@@ -13,6 +13,7 @@ import shutil
 import stat
 import subprocess
 import tarfile
+import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -201,6 +202,47 @@ def verify_bundle(kind, revision, directory):
             "files": len(BUNDLE_FILES[kind]), "mismatches": mismatches}
 
 
+def inspect_opencode_runtime(executable):
+    """Read only resolved configuration from the selected launcher and working directory."""
+    binary = shutil.which(executable)
+    if not binary:
+        return {"state": "unavailable", "reason": "OpenCode executable unavailable"}
+    limit = 1024 * 1024
+    try:
+        with tempfile.TemporaryFile() as output:
+            probe = subprocess.run([binary, "debug", "config"], stdout=output,
+                                   stderr=subprocess.DEVNULL, timeout=12)
+            if probe.returncode != 0:
+                return {"state": "unavailable", "reason": "OpenCode configuration query failed"}
+            output.seek(0)
+            raw = output.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError("resolved configuration exceeds probe limit")
+        config = json.loads(raw)
+        permission = config.get("permission")
+        if isinstance(permission, dict):
+            permission = permission.get("bash", permission.get("*"))
+        bash = "unknown"
+        if isinstance(permission, dict):
+            bash = "scoped"
+        elif permission in ("allow", "ask", "deny"):
+            bash = permission
+        plugins = config.get("plugin", [])
+        if not isinstance(plugins, list):
+            raise ValueError("unexpected plugin configuration")
+        declared = False
+        for entry in plugins:
+            if isinstance(entry, list) and entry:
+                entry = entry[0]
+            if isinstance(entry, str) and entry.rsplit("/", 1)[-1] in {
+                "rtk-opencode.mjs", "rtk-opencode-profile.mjs", "emdash-rtk-profile.js",
+            }:
+                declared = True
+        return {"state": "resolved", "bash_rule": bash, "rtk_plugin_referenced": declared}
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        return {"state": "unavailable", "reason": "OpenCode configuration query failed"}
+
+
 def inspect_antigravity(executable, model):
     binary = shutil.which(executable)
     if not binary:
@@ -232,6 +274,8 @@ def main():
         const=Path.home() / ".cache" / "emdash-rtk" / PIN["VERSION"],
     )
     parser.add_argument("--opencode-config", type=Path)
+    parser.add_argument("--opencode-runtime", metavar="EXECUTABLE",
+                        help="Query resolved OpenCode configuration through this launcher in the current directory")
     parser.add_argument("--claude-settings", type=Path)
     parser.add_argument("--antigravity", default="agy", help="Antigravity CLI for an optional catalog check")
     parser.add_argument("--gemini-model", help="Check whether this exact model is in the Antigravity catalog")
@@ -254,6 +298,8 @@ def main():
     }
     if args.opencode_config:
         receipt["opencode"] = inspect_opencode(args.opencode_config)
+    if args.opencode_runtime:
+        receipt["opencode_runtime"] = inspect_opencode_runtime(args.opencode_runtime)
     if args.claude_settings:
         binary = receipt["binary"]
         verified_binary = binary["path"] if binary["state"] == "installed" else None
@@ -270,6 +316,8 @@ def main():
             directory = Path.home() / f".local/share/emdash-rtk-{kind}-profile" / (revision or "")
             profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
+    if args.opencode_runtime and receipt["opencode_runtime"]["state"] != "resolved":
+        return 1
     if args.gemini_model and receipt["antigravity_catalog"]["state"] != "listed":
         return 1
     if receipt["binary"]["state"] != "installed":
