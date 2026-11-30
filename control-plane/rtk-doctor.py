@@ -86,11 +86,20 @@ def inspect_opencode(config):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
-    parser.add_argument("--archive", type=Path)
+    provenance = parser.add_mutually_exclusive_group()
+    provenance.add_argument("--archive", type=Path)
+    provenance.add_argument(
+        "--cache", type=Path, nargs="?",
+        const=Path.home() / ".cache" / "emdash-rtk" / PIN["VERSION"],
+    )
     parser.add_argument("--opencode-config", type=Path)
     args = parser.parse_args()
+    archive = args.archive
+    target = PIN["ARTIFACTS"].get((platform.system(), platform.machine()))
+    if args.cache and target:
+        archive = args.cache / f"rtk-oss-{target[0]}.tar.gz"
     receipt = {
-        "binary": inspect_binary(args.rtk, args.archive),
+        "binary": inspect_binary(args.rtk, archive),
         "policy_sha256": hashlib.sha256((ROOT / "policies/operational-prompt-hydration.md").read_bytes()).hexdigest(),
     }
     if args.opencode_config:

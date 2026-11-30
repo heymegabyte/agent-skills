@@ -51,6 +51,14 @@ jobs:
           ref: ${{ inputs.shared-revision }}
           path: shared-fleet
           persist-credentials: false
+      - name: Record RTK readiness in the agent job environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
+          python3 shared-fleet/control-plane/rtk-doctor.py --cache \
+            > "$FLEET_OUTPUT/rtk-readiness.json" ||
+            printf '%s\n' 'RTK readiness degraded. See the readiness artifact.'
       - name: Execute repository-owned loop through OpenClaw
         shell: bash
         run: |
@@ -104,5 +112,6 @@ jobs:
           path: |
             ${{ env.FLEET_OUTPUT }}/run.json
             ${{ env.FLEET_OUTPUT }}/summary.md
+            ${{ env.FLEET_OUTPUT }}/rtk-readiness.json
           retention-days: 90
           if-no-files-found: error
