@@ -235,3 +235,7 @@ The shared completed-output adapter now qualifies literal `rg -nH -- pattern pat
 The persistent OpenCode entry points on Legion and OMEN and the Claude entry points on the owner Mac and Ubuntu now point to revision `18b16c9e4bf97b3650c462b7cd3bd362fdcd8065`. Each bundle was checked against the published Git objects and its launcher passed a startup check before the activation link was replaced. The previous OpenCode and Claude revisions remain on disk as rollback targets.
 
 Live model-issued ripgrep calls through the promoted Legion and Mac links both exited successfully and emitted recovery references. Legion retained the direct command's 11,142 bytes. Claude retained 11,141 bytes and matched the raw command after accounting for its trailing-newline removal. OMEN and Ubuntu passed launcher startup only at the new revision. Default worker and profile activation remains separate.
+
+### OpenCode subagent canaries
+
+Two live Legion canary turns delegated to a named subagent through the same RTK-enabled launcher. The first showed one completed parent Task event and no retained child artifact. The second also produced a child Bash record in OpenCode's sanitized session export. The export did not establish that its original command matched the eligible fixture and showed no adapter receipt. The private run store contained no retained artifact. These observations confirm delegation and a child tool result. They do not establish RTK inheritance. The unresolved check needs a child-session record with an eligible command identity and observed adapter output.
