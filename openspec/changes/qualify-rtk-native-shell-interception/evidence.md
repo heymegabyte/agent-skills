@@ -291,3 +291,7 @@ Both hosts staged the same verified profile bundle used on Legion and OMEN. On t
 ### Fleet OpenCode run evidence wiring
 
 The TypeScript OpenClaw fleet backend now connects opted-in, revision-bound OpenCode attempts to the approved launcher's run-owned storage and receipt collection. It writes the bounded exporter input as a mode-0600 private transcript under the existing run log directory, and saves the sanitized RTK metrics next to that transcript when export succeeds. Collection failures leave the subprocess result intact. Route selection and retry policy were preserved. The Node runtime artifact was regenerated, syntax checked and the existing OpenClaw/OpenCode routing tests passed. The deployed Ubuntu gateway has not been switched to this revision. Actual scheduled-job receipts and Langfuse ingestion remain open.
+
+### OpenClaw fleet backend receipt fixture
+
+The shipped Node backend at `99759ca5` passed an isolated paired run with a local OpenCode launcher fixture and RTK 1.2.1. The enabled run passed a per-job recovery root and receipt flag to the child, created a mode-0700 receipt directory with mode-0600 event and metrics files, and recorded `litellm/deepseek-flash` as the selected route. The `RTK_DISABLED=1` run returned the same fixture response with neither receipt environment value nor receipt directory. The fixture supplied its own HOME and secret resolver and made no provider request. A live gateway turn remains unverified.
