@@ -73,3 +73,7 @@ The isolated CLI protocol test returned `ask_user` with a candidate for human Gi
 ### Exact-output adapter corpus
 
 Ten isolated adapter cases preserved original bytes without retaining an artifact. They covered NUL-delimited porcelain, a patch, JSON output and a JSON reporter, a pipeline, file redirection, a compound command, colored warnings, package-manager warnings, and invalid UTF-8. The presentation helper keeps recognized diagnostics and JSON-like or XML-declaration output raw even when the command matches its eligible forms. The full 19-check CLI suite with the optional TypeScript case and the OpenCode callback test passed locally.
+
+### Isolated metrics export
+
+`pnpm rtk:metrics` reads an explicitly selected private completed-run database with `rtk gain --all --format json`. The receipt carries run, host, profile, harness, model route, project, policy digest and RTK version, plus allowlisted numeric estimates. A real one-command history returned one tracked command. The receipt omitted history paths and raw command text, and the exporter rejected a database with group/world permissions. Eligible shell totals and provider usage remain unknown in this export. Fleet launcher wiring, the OpenCode post-output counters and Langfuse ingestion remain open.

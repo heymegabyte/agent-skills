@@ -53,6 +53,7 @@
     "check:doc-counts:json": "bash bin/check-doc-counts.sh --json",
     "health": "bash bin/lint-all.sh && bash bin/check-ci-status.sh",
     "lint:fix": "npx --yes markdownlint-cli2@^0.18.1 --fix '**/*.md' && npx --yes prettier@3 --config .prettierrc.json --write '**/*.{json,jsonc,yml,yaml}' && shfmt -i 2 -ci -bn -w bin/*.sh bin/lib/*.sh scripts/*.sh",
+    "rtk:metrics": "python3 control-plane/rtk-metrics.py",
     "rtk:doctor": "python3 control-plane/rtk-doctor.py",
     "rtk:verify": "python3 control-plane/rtk-contract.py",
     "rtk:setup": "python3 bootstrap/install-rtk.py",
