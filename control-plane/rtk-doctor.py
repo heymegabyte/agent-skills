@@ -167,6 +167,27 @@ def inspect_claude(settings, verified_binary):
     return report
 
 
+def inspect_antigravity(executable, model):
+    binary = shutil.which(executable)
+    if not binary:
+        return {"state": "unavailable", "reason": "Antigravity executable unavailable"}
+    try:
+        version = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=8)
+        catalog = subprocess.run([binary, "models"], capture_output=True, text=True, timeout=12)
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        return {"state": "unavailable", "reason": "Antigravity catalog query failed"}
+    result = {"requested_model": model}
+    banner = version.stdout.strip()
+    if version.returncode == 0 and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", banner):
+        result["version"] = banner
+    if catalog.returncode != 0:
+        return result | {"state": "unavailable", "reason": "Antigravity catalog query failed"}
+    identifiers = {line.partition("\t")[0] for line in catalog.stdout.splitlines() if "\t" in line}
+    if not identifiers:
+        return result | {"state": "unavailable", "reason": "Antigravity catalog format unrecognized"}
+    return result | {"state": "listed" if model in identifiers else "model-missing"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
@@ -178,11 +199,15 @@ def main():
     )
     parser.add_argument("--opencode-config", type=Path)
     parser.add_argument("--claude-settings", type=Path)
+    parser.add_argument("--antigravity", default="agy", help="Antigravity CLI for an optional catalog check")
+    parser.add_argument("--gemini-model", help="Check whether this exact model is in the Antigravity catalog")
     parser.add_argument("--require-declarations", action="store_true",
                         help="Require all explicitly selected profile declarations to be configured")
     args = parser.parse_args()
     if args.require_declarations and not (args.opencode_config or args.claude_settings):
         parser.error("--require-declarations requires a selected profile")
+    if args.gemini_model and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}", args.gemini_model):
+        parser.error("--gemini-model must be a model identifier")
     archive = args.archive
     target = PIN["ARTIFACTS"].get((platform.system(), platform.machine()))
     if args.cache and target:
@@ -197,7 +222,11 @@ def main():
         binary = receipt["binary"]
         verified_binary = binary["path"] if binary["state"] == "installed" else None
         receipt["claude"] = inspect_claude(args.claude_settings, verified_binary)
+    if args.gemini_model:
+        receipt["antigravity_catalog"] = inspect_antigravity(args.antigravity, args.gemini_model)
     print(json.dumps(receipt, indent=2))
+    if args.gemini_model and receipt["antigravity_catalog"]["state"] != "listed":
+        return 1
     if receipt["binary"]["state"] != "installed":
         return 1
     if args.require_declarations and any(
