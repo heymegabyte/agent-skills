@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from rtk_artifacts import Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, create_run
+from rtk_artifacts import Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, create_run, prune_runs
 from rtk_output import present
 
 
@@ -287,6 +287,24 @@ def probe_recovery_retention_limit(binary, root):
         and status == "filtered" and reference is not None
         and store.recover(reference[1].decode()) == raw,
     }
+
+
+def probe_recovery_pruning(root):
+    directory = root / "recovery-pruning"
+    with subprocess.Popen(["/bin/sh", "-c", "exit 0"]) as former:
+        former.wait(timeout=3)
+        stale = create_run(directory, former.pid)
+        fresh = create_run(directory, former.pid)
+    active = create_run(directory, os.getpid())
+    old_time = time.time() - LIFETIME_SECONDS - 60
+    for store in (stale, active):
+        Artifacts(store).retain(b"private prior result")
+        for path in (*store.iterdir(), store):
+            os.utime(path, (old_time, old_time))
+
+    removed = prune_runs(directory)
+    return {"case": "recovery-pruning", "removed": removed,
+            "passed": removed == 1 and not stale.exists() and fresh.is_dir() and active.is_dir()}
 
 
 def probe_presentation(binary, root):
@@ -733,6 +751,7 @@ def main():
             checks.append(probe_adapter_recovery_ownership(binary, root))
             checks.append(probe_presentation(binary, root))
             checks.append(probe_recovery_retention_limit(binary, root))
+            checks.append(probe_recovery_pruning(root))
             checks.append(probe_filter_stderr(binary, root))
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))

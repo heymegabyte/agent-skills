@@ -8,14 +8,19 @@ const root = dirname(fileURLToPath(import.meta.url));
 const prepare = `
 import json, os, shutil, sys
 from pathlib import Path
-from rtk_artifacts import create_run
+from rtk_artifacts import create_run, prune_runs
 
 binary = shutil.which("rtk")
 if not binary:
     raise SystemExit(1)
 state = Path.home() / ".local" / "state"
 state.mkdir(parents=True, exist_ok=True)
-directory = create_run(state / "emdash-rtk-opencode", int(sys.argv[1]))
+root = state / "emdash-rtk-opencode"
+try:
+    prune_runs(root)
+except OSError:
+    pass
+directory = create_run(root, int(sys.argv[1]))
 print(json.dumps({"python": sys.executable, "binary": os.path.abspath(binary), "store": str(directory)}))
 `;
 

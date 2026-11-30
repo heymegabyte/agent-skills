@@ -91,7 +91,8 @@ def prune_runs(directory):
             continue
         try:
             info = candidate.lstat()
-            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077 or info.st_mtime > cutoff):
                 continue
             marker = candidate / ".owner-pid"
             flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
