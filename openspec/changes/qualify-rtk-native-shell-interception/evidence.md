@@ -295,3 +295,7 @@ The TypeScript OpenClaw fleet backend now connects opted-in, revision-bound Open
 ### OpenClaw fleet backend receipt fixture
 
 The shipped Node backend at `99759ca5` passed an isolated paired run with a local OpenCode launcher fixture and RTK 1.2.1. The enabled run passed a per-job recovery root and receipt flag to the child, created a mode-0700 receipt directory with mode-0600 event and metrics files, and recorded `litellm/deepseek-flash` as the selected route. The `RTK_DISABLED=1` run returned the same fixture response with neither receipt environment value nor receipt directory. The fixture supplied its own HOME and secret resolver and made no provider request. A live gateway turn remains unverified.
+
+### Doctor coverage for default OpenCode profiles
+
+The doctor at `a31325ec` ran against the live default configuration on Legion and OMEN. Each reported official RTK OSS 1.2.1 matched to the pinned archive, no JSON plugin declaration, and a configured managed activation declaring bundle revision `f49ccad1b6cb413936c2f17d7d49d5b1de68a962`. The doctor reports declaration and bundle presence. The model-issued checks above supply separate runtime interception evidence.
