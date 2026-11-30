@@ -77,6 +77,25 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
     def trace(self):
         return json.loads(next(self.logs.glob('compute-*.json')).read_text())
 
+    def test_javascript_explicit_opencode_with_system_prompt(self):
+        executable = self.bin / 'opencode'
+        executable.write_text("""#!/usr/bin/env python3
+import json, os, pathlib, sys
+pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
+    'args': sys.argv[1:], 'input': sys.stdin.read(), 'gateway_key_present': bool(os.getenv('LITELLM_API_KEY')),
+}))
+print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
+""")
+        executable.chmod(0o755)
+        self.env['LITELLM_API_KEY'] = 'fixture-gateway'
+        result = self.invoke(provider='opencode', javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        captured = json.loads(self.capture.read_text())
+        self.assertIn('litellm/deepseek-v4-pro', captured['args'])
+        self.assertIn('Follow the selected shared skills.', captured['input'])
+        self.assertTrue(captured['gateway_key_present'])
+        self.assertEqual(self.trace()['runtime'], 'opencode')
+
     def test_policy_transport_and_credential_control_file_isolation(self):
         forbidden = ['GITHUB_ENV','GITHUB_PATH','GITHUB_OUTPUT','GITHUB_STEP_SUMMARY','GITHUB_STATE',
                      'GITHUB_TOKEN','GH_TOKEN','ACTIONS_RUNTIME_TOKEN','GITHUB_ACTIONS','OPENAI_API_KEY','ANTHROPIC_API_KEY']

@@ -11,3 +11,5 @@ This is a high priority coverage gap for explicitly selected OpenCode gateway ru
 ## Dependencies
 
 The production gateway has an initial LiteLLM environment variable. Child credential propagation and provider validity remain unverified. Production activation needs the existing guarded runtime bundle procedure and rollback checks.
+
+The JavaScript and TypeScript sources now put explicit OpenCode first before the existing fallback order and resolve its LiteLLM credential in balanced mode. The existing circuit-breaker and attempt cap still apply. The JavaScript process fixture verifies that OpenCode receives the configured Pro model and the system prompt through stdin, and that the compute record names OpenCode as the actual runtime. The change has not been activated on the gateway.

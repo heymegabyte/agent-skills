@@ -800,7 +800,7 @@ function buildCommand(
   }
 
   const namedTier = providerModel === "deepseek-v4-pro" || providerModel === "deepseek-flash";
-  const gatewayKey = namedTier || opencodeVariant === "deep"
+  const gatewayKey = namedTier || providerModel === "opencode" || opencodeVariant === "deep"
     ? resolveSecret("LITELLM_API_KEY", runEnv, home)
     : "";
   if (gatewayKey) runEnv.LITELLM_API_KEY = gatewayKey;
@@ -1280,8 +1280,10 @@ async function main(): Promise<number> {
       "claude-3",
       "gemini",
     ];
+  } else if (providerModel === "opencode") {
+    rawCandidates = ["opencode", "claude-deepseek", "deepseek", "codex", "claude-1", "claude-2", "gemini"];
   } else if (
-    ["deepseek", "deepseek-v4-pro", "deepseek-flash", "opencode", "claude-deepseek", "codex-deepseek"].includes(
+    ["deepseek", "deepseek-v4-pro", "deepseek-flash", "claude-deepseek", "codex-deepseek"].includes(
       providerModel,
     )
   ) {
