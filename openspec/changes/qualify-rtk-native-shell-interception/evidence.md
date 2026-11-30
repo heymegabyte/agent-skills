@@ -457,3 +457,16 @@ The owner Mac staged the repaired Claude profile from `62f322f1` and briefly sel
 The repaired owner Mac Claude profile at `62f322f1` passed both process-local and default-hook live tests on the existing subscription. The canaries used a temporary strict empty MCP config and supplied the task on stdin, avoiding the earlier startup timeout and variadic option parsing error. Each returned the final random value, showed the final-match preview, and recovered exact Claude output bytes. The default hook now remains pinned to the repaired bundle. The prior settings backup is `claude-profile-rollback-4kh15qef`.
 
 The repaired owner Mac Claude default profile also passed a live kill-switch control. With `RTK_DISABLED=1` and the same temporary empty MCP configuration, one Bash call returned all 11,656 Claude output bytes, the model returned the final random value, and no new recovery directory or filtered preview appeared. The active settings remained byte-identical throughout the control.
+
+### Repeated Ubuntu default-profile pairs
+
+Two matched pairs used the Ubuntu default OpenCode profile and the approved DeepSeek Flash route. Order was reversed in the second pair. All four turns exited 0, issued one Bash call, and returned the correct random value. Each enabled turn presented 578 of 11,657 bytes.
+
+| Pair | RTK | Wall seconds | Reported input | Cache reads | Reported output |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | On | 12.64 | 129,693 | 3,328 | 58 |
+| 1 | Off | 15.18 | 130,546 | 5,888 | 58 |
+| 2 | Off | 15.12 | 133,586 | 3,328 | 61 |
+| 2 | On | 14.32 | 122,016 | 11,008 | 61 |
+
+These repeated turns verify output reduction and equivalent completion on the tested task. Provider cache counts differed and the task was a single ripgrep workload. Broader efficiency claims still require representative tasks and tighter cache controls.
