@@ -124,7 +124,9 @@ def read_opencode_tree(database, root_session):
                 event_type = {"tool": "tool_use", "step-finish": "step_finish"}.get(part.get("type"))
                 if event_type:
                     if event_type == "tool_use" and part.get("state", {}).get("status") not in ("completed", "error"):
-                        continue
+                        if part.get("tool") != "bash":
+                            continue
+                        event_type = "unfinished_bash"
                     yield {"type": event_type, "part": {**part, "id": part_id, "sessionID": session_id},
                            "native_route": (provider, model)}
 
@@ -139,9 +141,12 @@ def collect_events(events, *, include_children=False):
     seen = set()
     sessions = set()
     raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
-    native_truncated = 0
+    native_truncated = unfinished_bash = 0
     for event in events:
-        if event.get("type") not in ("tool_use", "step_finish"):
+        event_type = event.get("type")
+        if event_type not in ("tool_use", "step_finish") and not (
+            include_children and event_type == "unfinished_bash"
+        ):
             continue
         part = event.get("part", {})
         key = (part.get("sessionID"), part.get("id"))
@@ -155,6 +160,9 @@ def collect_events(events, *, include_children=False):
         if len(seen) >= 100_000:
             raise ValueError("event count exceeds bound")
         seen.add(key)
+        if event["type"] == "unfinished_bash":
+            unfinished_bash += 1
+            continue
         if event["type"] == "step_finish":
             if include_children:
                 provider, model = event["native_route"]
@@ -200,6 +208,7 @@ def collect_events(events, *, include_children=False):
             for (provider, model), count in sorted(observed_routes.items())
         ],
         "steps_missing_model_route": unknown_route_steps,
+        "unfinished_bash_parts": unfinished_bash,
     } if include_children else {}
     return ({
         **routes,

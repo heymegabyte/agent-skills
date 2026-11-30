@@ -49,6 +49,10 @@ class RtkReceiptTests(unittest.TestCase):
                     db.execute('INSERT INTO part VALUES (?, ?, ?, ?)', (
                         sid, sid, None, json.dumps({'type': 'tool', 'tool': 'bash', 'state': state}),
                     ))
+                db.execute('INSERT INTO part VALUES (?, ?, ?, ?)', (
+                    'unfinished', 'child', None,
+                    json.dumps({'type': 'tool', 'tool': 'bash', 'state': {'status': 'running'}}),
+                ))
                 for sid, model in (('parent', 'primary'), ('child', 'secondary'), ('unrelated', 'outside')):
                     db.execute('INSERT INTO message VALUES (?, ?, ?)', (
                         sid, sid, json.dumps({'providerID': 'provider', 'modelID': model}),
@@ -77,6 +81,7 @@ class RtkReceiptTests(unittest.TestCase):
             {'provider': 'provider', 'model': 'secondary', 'steps': 1},
         ])
         self.assertEqual(observations['steps_missing_model_route'], 0)
+        self.assertEqual(observations['unfinished_bash_parts'], 1)
 
 
     def test_summary_shows_receipt_coverage_without_conflating_zero_and_unknown(self):
