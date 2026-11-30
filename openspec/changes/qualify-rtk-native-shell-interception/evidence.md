@@ -470,3 +470,5 @@ Two matched pairs used the Ubuntu default OpenCode profile and the approved Deep
 | 2 | On | 14.32 | 122,016 | 11,008 | 61 |
 
 These repeated turns verify output reduction and equivalent completion on the tested task. Provider cache counts differed and the task was a single ripgrep workload. Broader efficiency claims still require representative tasks and tighter cache controls.
+
+A paired Ubuntu default OpenCode task used installed TypeScript 7.0.2 and an intentional TS2322 fixture. Direct TypeScript exited 1. The first preflight incorrectly expected exit 2 and was corrected to check the observed nonzero compiler result. Both model-issued turns preserved tool exit 1 and the compiler output byte for byte, and each model returned TS2322. RTK classified the enabled result as raw. The disabled result emitted no RTK receipt. This adds a representative failing task beyond the ripgrep-only pairs.
