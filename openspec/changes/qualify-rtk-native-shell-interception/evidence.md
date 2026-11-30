@@ -117,3 +117,9 @@ The follow-up step reported 49,116 total tokens disabled and 47,641 enabled. Bot
 ### Launcher opt-in
 
 For a canary with a single interception owner, set `EMDASH_RTK_ENABLE=1` and set `EMDASH_RTK_STORE` to an absolute run-owned directory with an existing parent. The existing DeepSeek launcher supplies the post-execution plugin through a process-only config overlay. Existing inline configuration takes precedence and leaves the RTK path degraded. Process-level `RTK_DISABLED=1` skips activation. A launcher fixture confirmed plugin overlay construction and private store creation. The launcher regression test verified that an existing inline Bash deny is preserved. The installed CLI's local debug-config checks did not yield a complete configuration report, so this launch path still needs a model-issued canary.
+
+### Published launcher canary
+
+Legion loaded the process-only RTK overlay from launcher revision `fc90cceeec14853de1b69df7e83f470ea583ec3d`. OpenCode 1.19.5 and LiteLLM DeepSeek Flash ran the Bash fixture exactly once, based on its side-effect marker. The command exited 0 and its receipt showed 3,889 raw bytes, 89 presented bytes, and 59 ms of presentation time.
+
+In the OMEN run with a project Bash deny, the fixture never executed. The model selected an existing CUA tool instead of requesting Bash. This run therefore does not establish how the harness handles a model-issued Bash denial. The permission canary needs a profile that exposes only the intended tool surface. No project or persistent profile changes were retained.
