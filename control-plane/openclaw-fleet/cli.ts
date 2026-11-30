@@ -411,6 +411,7 @@ function scrubTracePayload(val: unknown, depth = 0): unknown {
 const RTK_OBSERVATION_FIELDS = [
   "bash_tool_events", "observed_completed_bash_payloads", "missing_receipts", "confirmed_eligible_commands",
   "raw_bytes_observed", "presented_bytes_observed", "presentation_ms_observed",
+  "native_persisted_payloads", "persisted_filtered_payloads",
 ] as const;
 
 const RTK_PROVIDER_USAGE_FIELDS = [

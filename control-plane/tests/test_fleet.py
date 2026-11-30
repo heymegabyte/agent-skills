@@ -158,8 +158,9 @@ class RtkReceiptTests(unittest.TestCase):
             fake_rtk.write_text('#!/bin/sh\ncat >/dev/null\nprintf "short preview"\n')
             fake_rtk.chmod(0o700)
             adapter = Path(fleet.__file__).with_name('rtk-claude.py')
-            recovery = root / 'recovery'
-            env = os.environ | {'CLAUDE_CONFIG_DIR': str(root / 'config')}
+            recovery = root / 'rtk-claude-recovery'
+            env = os.environ | {'CLAUDE_CONFIG_DIR': str(root / 'config'),
+                                'EMDASH_RTK_CLAUDE_RECEIPTS': '1'}
             env.pop('EMDASH_RTK_STORE', None)
             env.pop('RTK_DISABLED', None)
             response = {'stdout': raw[:30000].decode(), 'stderr': '', 'interrupted': False,
@@ -182,6 +183,12 @@ class RtkReceiptTests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), raw)
             event['tool_input']['command'] = 'git status --porcelain'
             self.assertEqual(invoke(), '')
+            observations = fleet.collect_rtk_receipts(root, 'job')[0]['adapterObservations']
+            self.assertEqual(observations['native_persisted_payloads'], 1)
+            self.assertEqual(observations['persisted_filtered_payloads'], 1)
+            self.assertEqual(observations['confirmed_eligible_commands'], 1)
+            self.assertEqual(observations['raw_bytes_observed'], len(raw))
+            self.assertNotIn(str(output), (recovery / 'observations.jsonl').read_text())
             event['tool_input']['command'] = 'rg -nH -- needle fixture'
             event['transcript_path'] = str(project / 'different.jsonl')
             self.assertEqual(invoke(), '')

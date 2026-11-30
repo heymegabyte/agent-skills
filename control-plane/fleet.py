@@ -181,8 +181,8 @@ def markdown(report):
     lines += ['', '## RTK observations', '']
     receipts = report.get('rtkReceipts') or []
     if receipts:
-        lines += ['| Harness | Observed Bash events or payloads | Confirmed eligible | Filtered | Raw bytes | Presented bytes |',
-                  '| --- | --- | --- | --- | --- | --- |']
+        lines += ['| Harness | Observed Bash events or payloads | Confirmed eligible | Filtered | Native persisted | Persisted filtered | Raw bytes | Presented bytes |',
+                  '| --- | --- | --- | --- | --- | --- | --- | --- |']
         for receipt in receipts:
             observations = receipt.get('adapterObservations') or {}
             claude = receipt.get('harness') == 'claude'
@@ -190,6 +190,7 @@ def markdown(report):
             classifications = observations.get('classifications') or {}
             counts = (observations.get(bash_key), observations.get('confirmed_eligible_commands'),
                       classifications.get('filtered', 0) if classifications else None,
+                      observations.get('native_persisted_payloads'), observations.get('persisted_filtered_payloads'),
                       observations.get('raw_bytes_observed'), observations.get('presented_bytes_observed'))
             cells = [f'{value:,}' if type(value) is int else 'Unknown' for value in counts]
             lines.append('| ' + ' | '.join(['Claude' if claude else 'OpenCode', *cells]) + ' |')

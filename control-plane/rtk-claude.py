@@ -15,7 +15,7 @@ from rtk_artifacts import Artifacts
 from rtk_output import MAX_BYTES, PATTERNS, command_family, present, receipt_provenance
 
 
-def record_observation(root, classification, family, raw_bytes, presented_bytes, elapsed_ms):
+def record_observation(root, classification, family, raw_bytes, presented_bytes, elapsed_ms, *, persisted=False):
     """Record counters in the run's existing private recovery directory."""
     try:
         path = Artifacts(root).directory / "observations.jsonl"
@@ -33,6 +33,7 @@ def record_observation(root, classification, family, raw_bytes, presented_bytes,
             stream.write((json.dumps({
                 **provenance,
                 "classification": classification,
+                **({"persisted": True} if persisted else {}),
                 "command_family": family,
                 "raw_bytes": raw_bytes,
                 "presented_bytes": presented_bytes,
@@ -136,12 +137,27 @@ def main():
 
         start = time.monotonic_ns()
         raw = stdout.encode()
+        prefix_size = len(raw)
         persisted = bool(PERSISTENCE_FIELDS & result.keys())
+        receipts = args.store_root and os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") == "1"
+        family = command_family(command)
+
+        def observe_native_persistence():
+            size = result.get("persistedOutputSize")
+            if (receipts and isinstance(result.get("persistedOutputPath"), str)
+                    and type(size) is int and prefix_size < size <= 2**31 - 1):
+                record_observation(args.store_root, "native_persisted", family, 0, 0, 0, persisted=True)
+
         if persisted:
             if not raw or not any(pattern.fullmatch(command) for pattern, _ in PATTERNS):
+                observe_native_persistence()
                 return
-            raw = read_persisted_stdout(event, result, raw)
+            try:
+                raw = read_persisted_stdout(event, result, raw)
+            except (OSError, ValueError):
+                raw = None
             if raw is None:
+                observe_native_persistence()
                 return
         output, status = present(
             command, raw, exit_code=0, truncated=False,
@@ -155,10 +171,11 @@ def main():
                     output, status = raw, "unchanged"
         # Claude already sends a bounded native preview for persisted output.
         if persisted and (status != "filtered" or len(output) >= 2048):
+            observe_native_persistence()
             return
-        if args.store_root and os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") == "1":
-            record_observation(args.store_root, status, command_family(command), len(raw), len(output),
-                               (time.monotonic_ns() - start) // 1_000_000)
+        if receipts:
+            record_observation(args.store_root, status, family, len(raw), len(output),
+                               (time.monotonic_ns() - start) // 1_000_000, persisted=persisted)
         if status == "filtered":
             print(json.dumps({
                 "hookSpecificOutput": {

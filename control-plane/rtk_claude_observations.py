@@ -10,7 +10,7 @@ import sys
 from rtk_output import COMMAND_FAMILIES, receipt_provenance
 
 
-CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded")
+CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded", "native_persisted")
 
 
 def collect_claude_observations(logdir):
@@ -32,6 +32,7 @@ def collect_claude_observations(logdir):
     counts = Counter()
     totals = Counter()
     provenance = None
+    persisted_filtered = 0
     uncovered_counts = Counter()
     uncovered_bytes = Counter()
     fields = ('raw_bytes', 'presented_bytes', 'presentation_ms')
@@ -52,7 +53,10 @@ def collect_claude_observations(logdir):
             key: value for key, value in provenance.items() if observed_provenance.get(key) == value
         }
         counts[row['classification']] += 1
-        totals.update(dict(zip(fields, values)))
+        if row['classification'] != 'native_persisted':
+            totals.update(dict(zip(fields, values)))
+        if row['classification'] == 'filtered' and row.get('persisted') is True:
+            persisted_filtered += 1
         family = row.get('command_family')
         if row['classification'] == 'unqualified' and family in COMMAND_FAMILIES:
             uncovered_counts[family] += 1
@@ -70,8 +74,11 @@ def collect_claude_observations(logdir):
             'observed_completed_bash_payloads': sum(counts.values()),
             'confirmed_eligible_commands': counts['filtered'] + counts['unchanged'],
             'classifications': dict(counts),
+            **({'native_persisted_payloads': counts['native_persisted']}
+               if counts['native_persisted'] else {}),
+            **({'persisted_filtered_payloads': persisted_filtered} if persisted_filtered else {}),
             **({'unqualified_by_raw_bytes': ranked_families} if ranked_families else {}),
-            **{key + '_observed': totals[key] for key in fields},
+            **{key + '_observed': totals[key] for key in fields if key in totals},
         },
         'actualProviderUsage': None,
     }
