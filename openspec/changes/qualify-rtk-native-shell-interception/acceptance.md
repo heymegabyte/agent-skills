@@ -36,7 +36,8 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | OpenCode 1.19.4 | Opt-in handler loaded in one disposable local profile | Model tool call. Latest approved LiteLLM DeepSeek Flash readiness probe failed with `err_163214b2` |
 | Thirty DeepSeek workers | Isolated database fixture covered 30 invocations | Runtime coverage and observed eligible commands per registered lane |
 | Isolated swarm worker | Shell denied by current launcher permissions | Preserve the existing permission scope |
-| OpenClaw, Paperclip, subagents and scheduled jobs | Runtime interception unverified | Resolve actual launch paths and check inheritance |
+| OpenClaw | Pinned upstream plugin loaded in an isolated Ubuntu runtime with one typed hook | Verify original-command authorization, raw exemptions, and model-issued shell behavior |
+| Paperclip, subagents and scheduled jobs | Runtime interception unverified | Resolve actual launch paths and check inheritance |
 | Legion, OMEN and Ubuntu Proxmox | Verified host binary, SSH PATH, and repeated CLI contract. Ubuntu runner, OpenClaw, and Paperclip main-process PATH resolves RTK | Check child job and profile interception |
 | Zen and self-hosted runners | Zen timed out during SSH banner exchange. Runner process coverage unverified | Revalidate access and inspect registered runner environments |
 | Daytona and E2B | Image/profile registration and runtime unverified | Resolve approved registered targets before rollout |

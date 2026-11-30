@@ -89,3 +89,9 @@ The Ubuntu `gemini --help` entry point identifies itself as `agy`, and the fleet
 The pinned RTK `init --global --agent antigravity` generated an RTK plugin under a disposable home. Ubuntu Antigravity 1.5.20 returned that plugin from `agy plugin list --json` with exit 0. The generated hook matches `run_command`. Its installer notes that authorization checks run after the rewrite. Production activation requires original-command permission parity and a live eligible tool call. No permission grants or live configuration were added.
 
 The approved direct DeepSeek fallback failed readiness locally because its broker did not supply `DEEPSEEK_API_KEY`. The primary LiteLLM route remains configured.
+
+### OpenClaw upstream plugin loading
+
+Ubuntu OpenClaw 2026.9.8 (fc23bc8) loaded the upstream plugin 1.0.0 from RTK source revision `d0f0399a5ff8cd1d81325a033f0b2d8864d665f6` in a disposable state and configuration directory. `plugins inspect rtk-rewrite --runtime --json` reported `status: loaded`, one typed `before_tool_call` hook and no runtime diagnostics. The separate static validator required an explicit entry path and then failed reading an undefined config property. The production gateway was untouched.
+
+The pinned source rewrites command parameters before OpenClaw exec authorization and uses Claude settings for some permission decisions. It also delegates exact-output eligibility to the upstream rewrite engine. Activation still requires original-command permission parity and an explicit raw-output guard. [Pinned OpenClaw plugin](https://github.com/rtk-ai/rtk/tree/d0f0399a5ff8cd1d81325a033f0b2d8864d665f6/openclaw)
