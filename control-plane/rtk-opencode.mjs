@@ -44,6 +44,50 @@ function project({ python, script, binary, store }, command, raw) {
   });
 }
 
+export function shellOutputHooks(paths, { receipts = false } = {}) {
+  if (!Object.values(paths).every((path) => path && isAbsolute(path))) return {};
+  return {
+    'tool.execute.after': async (input, output) => {
+      if (input.tool !== 'bash' || typeof output.output !== 'string') return;
+      const command = input.args?.command;
+      const rawBytes = Buffer.byteLength(output.output);
+      const started = performance.now();
+      const record = (classification, reason) => {
+        if (!receipts && process.env.EMDASH_RTK_RECEIPTS !== '1') return;
+        output.metadata = {
+          ...output.metadata,
+          emdashRtk: {
+            classification,
+            ...(reason ? { degradationReason: reason } : {}),
+            commandFamily: commandFamily(command),
+            rawBytes,
+            presentedBytes: Buffer.byteLength(output.output),
+            presentationMs: Math.round(performance.now() - started),
+          },
+        };
+      };
+      if (process.env.RTK_DISABLED === '1') return record('disabled');
+      if (output.metadata?.emdashRtk) return;
+      if (output.metadata?.exit !== 0 || output.metadata.truncated !== false || rawBytes > MAX_BYTES) {
+        return record('raw');
+      }
+      if (typeof command !== 'string' || command.length > 4096 || command.includes('\0')) {
+        return record('unqualified');
+      }
+      try {
+        const result = await project(paths, command, output.output);
+        if (result.classification === 'filtered') {
+          if (!result.output || Buffer.byteLength(result.output) >= rawBytes) return record('degraded');
+          output.output = result.output;
+        }
+        record(result.classification, result.reason);
+      } catch {
+        record('degraded');
+      }
+    },
+  };
+}
+
 export default {
   id: 'emdash-rtk-output',
   async server() {
@@ -53,45 +97,6 @@ export default {
       binary: process.env.EMDASH_RTK_BIN,
       store: process.env.EMDASH_RTK_STORE,
     };
-    if (!Object.values(paths).every((path) => path && isAbsolute(path))) return {};
-    return {
-      'tool.execute.after': async (input, output) => {
-        if (input.tool !== 'bash' || typeof output.output !== 'string') return;
-        const command = input.args?.command;
-        const rawBytes = Buffer.byteLength(output.output);
-        const started = performance.now();
-        const record = (classification, reason) => {
-          if (process.env.EMDASH_RTK_RECEIPTS !== '1') return;
-          output.metadata = {
-            ...output.metadata,
-            emdashRtk: {
-              classification,
-              ...(reason ? { degradationReason: reason } : {}),
-              commandFamily: commandFamily(command),
-              rawBytes,
-              presentedBytes: Buffer.byteLength(output.output),
-              presentationMs: Math.round(performance.now() - started),
-            },
-          };
-        };
-        if (process.env.RTK_DISABLED === '1') return record('disabled');
-        if (output.metadata?.exit !== 0 || output.metadata.truncated !== false || rawBytes > MAX_BYTES) {
-          return record('raw');
-        }
-        if (typeof command !== 'string' || command.length > 4096 || command.includes('\0')) {
-          return record('unqualified');
-        }
-        try {
-          const result = await project(paths, command, output.output);
-          if (result.classification === 'filtered') {
-            if (!result.output || Buffer.byteLength(result.output) >= rawBytes) return record('degraded');
-            output.output = result.output;
-          }
-          record(result.classification, result.reason);
-        } catch {
-          record('degraded');
-        }
-      },
-    };
+    return shellOutputHooks(paths);
   },
 };
