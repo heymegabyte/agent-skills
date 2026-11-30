@@ -70,7 +70,7 @@ def counters_from(value, keys):
     if not isinstance(value, dict):
         return None
     values = [value.get(key) for key in keys]
-    if any(type(number) is not int or number < 0 for number in values):
+    if any(type(number) is not int or not 0 <= number <= 2**53 - 1 for number in values):
         return None
     return values
 
@@ -193,6 +193,7 @@ def summarize_fleet_records(paths):
     covered = set()
     received = set()
     zero_bash = set()
+    unknown_bash = set()
     runs = set()
     missing = 0
     for path in paths:
@@ -203,7 +204,7 @@ def summarize_fleet_records(paths):
         if len(raw) > 1024 * 1024:
             raise ValueError("fleet record exceeds size limit")
         record = json.loads(raw)
-        run = record.get("runId")
+        run = record.get("runId") if isinstance(record, dict) else None
         if not isinstance(run, str) or not run:
             raise ValueError("fleet record has no run identity")
         if run in runs:
@@ -214,12 +215,14 @@ def summarize_fleet_records(paths):
             raise ValueError("invalid fleet receipts")
         bash_counts = []
         for receipt in receipts:
-            adapter = receipt.get("adapterObservations")
-            if not isinstance(adapter, dict):
+            adapter = receipt.get("adapterObservations") if isinstance(receipt, dict) else None
+            if not isinstance(adapter, dict) or not adapter:
                 bash_counts.append(None)
                 continue
             received.add(run)
             count = counters_from(adapter, ("bash_tool_events",))
+            if count is None and receipt.get("harness") == "claude":
+                count = counters_from(adapter, ("observed_completed_bash_payloads",))
             bash_counts.append(count[0] if count is not None else None)
             count = counters_from(adapter, ("missing_receipts",))
             if count is not None:
@@ -232,13 +235,18 @@ def summarize_fleet_records(paths):
             if sum(counters.values()):
                 covered.add(run)
             classes.update(counters)
-            for row in adapter.get("unqualified_by_raw_bytes") or []:
+            uncovered = adapter.get("unqualified_by_raw_bytes")
+            if not isinstance(uncovered, list):
+                continue
+            for row in uncovered:
                 values = counters_from(row, ("commands", "raw_bytes"))
                 if values is not None and row.get("family") in (*DISCOVERY_FAMILIES, "other"):
                     families[row["family"]] += values[0]
                     family_bytes[row["family"]] += values[1]
         if bash_counts and all(count == 0 for count in bash_counts) and run not in covered:
             zero_bash.add(run)
+        if not any(count is not None and count > 0 for count in bash_counts) and run not in covered and run not in zero_bash:
+            unknown_bash.add(run)
     return {
         "schema_version": 1,
         "source": "observed-fleet-records",
@@ -246,6 +254,7 @@ def summarize_fleet_records(paths):
         "runs_with_adapter_receipts": len(received),
         "runs_without_adapter_receipts": len(runs - received),
         "runs_with_zero_observed_bash_events": len(zero_bash),
+        "runs_with_unknown_bash_coverage": len(unknown_bash),
         "runs_with_classified_output": len(covered),
         "runs_without_classified_output": len(runs - covered),
         "confirmed_eligible_commands": classes["filtered"] + classes["unchanged"],
