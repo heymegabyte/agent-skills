@@ -23,7 +23,7 @@ This audit includes repository evidence through `6359b9e3` and the subsequent ho
 | 17. Denominator | Pinned `gain --all --format json` validated for isolated histories. Live OpenCode export counted one eligible command with no missing receipts | Validate remaining history support and rank uncovered volume |
 | 18. Parity and benefit | `rtk:verify` plus OpenCode callback tests. Presentation fixture measured 3,890 to 89 bytes | Complete Golden Paths, verify permission scopes and run repeated paired model tasks |
 | 19. Rollout and rollback | Installer activation removal checked. Explicit-revision source preflight passed earlier | Default activation verified on Legion and OMEN OpenCode and owner Mac Claude. Ubuntu default OpenCode later passed and remains enabled. Mac OpenCode staged activation rolled back after a provider failure. Complete per-profile rollout |
-| 20. Maintenance | Existing run-the-loop scheduling and OpenSpec qualification follow-ups | Connect release, compatibility and regression evidence to the existing maintenance loop |
+| 20. Maintenance | Existing scheduler and OpenSpec follow-ups. Hosted control-plane CI verifies the pinned release, completed-output callback, and final-match regression | Connect release, compatibility and regression evidence to the existing maintenance loop |
 
 ## Profile and host evidence
 
@@ -42,4 +42,4 @@ This audit includes repository evidence through `6359b9e3` and the subsequent ho
 | Paperclip and scheduled jobs | Runtime interception unverified. Registered Ubuntu jobs verified readiness and production-gateway RTK summary publication. Scheduled callers retain their older pin | Resolve actual launch paths and check inheritance |
 | Legion, OMEN and Ubuntu Proxmox | Verified host binary, SSH PATH, and repeated CLI contract. Ubuntu runner, OpenClaw, and Paperclip main-process PATH resolves RTK | Check child job and profile interception |
 | Zen and self-hosted runners | Zen still times out during SSH banner exchange. Registered Ubuntu jobs verified RTK 1.2.1 and live gateway counters | Revalidate Zen access and verify remaining runner profiles and artifact delivery |
-| Daytona and E2B | Image/profile registration and runtime unverified | Resolve approved registered targets before rollout |
+| Daytona and E2B | Repository points to a Paperclip Daytona provider and a multi-driver sandbox bridge. The fleet manifest and Ubuntu fleet config expose no registered burst image or profile | Obtain the Paperclip or bridge registry’s approved live target identifiers and verify those environments |
