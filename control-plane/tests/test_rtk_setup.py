@@ -97,6 +97,18 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
                 "state": "resolved", "bash_rule": "undeclared", "rtk_plugin_referenced": False,
             })
 
+    def test_codex_runtime_distinguishes_known_boundary_from_unqualified_version(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_codex"]
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "codex"
+            self.assertEqual(inspect(str(executable))["state"], "unavailable")
+            for version, boundary in (("0.172.0", "unsupported"), ("8.9.10", "unqualified")):
+                executable.write_text(f'#!/bin/sh\ntest "$1" = --version || exit 1\necho "codex-cli {version}"\n')
+                executable.chmod(0o700)
+                self.assertEqual(inspect(str(executable)), {
+                    "state": "version-detected", "version": version, "automatic_boundary": boundary,
+                })
+
     def test_antigravity_catalog_distinguishes_missing_and_unavailable(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_antigravity"]
         with tempfile.TemporaryDirectory() as directory:

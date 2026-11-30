@@ -243,6 +243,22 @@ def inspect_opencode_runtime(executable):
         return {"state": "unavailable", "reason": "OpenCode configuration query failed"}
 
 
+def inspect_codex(executable):
+    binary = shutil.which(executable)
+    if not binary:
+        return {"state": "unavailable", "reason": "Codex executable unavailable"}
+    try:
+        result = subprocess.run([binary, "--version"], capture_output=True, timeout=8)
+    except (OSError, subprocess.SubprocessError):
+        return {"state": "unavailable", "reason": "Codex version query failed"}
+    match = re.fullmatch(rb"codex-cli ([0-9]+\.[0-9]+\.[0-9]+)", result.stdout.strip())
+    if result.returncode or not match:
+        return {"state": "unavailable", "reason": "Codex version banner unrecognized"}
+    version = match[1].decode("ascii")
+    boundary = "unsupported" if version in {"0.160.1", "0.172.0"} else "unqualified"
+    return {"state": "version-detected", "version": version, "automatic_boundary": boundary}
+
+
 def inspect_antigravity(executable, model):
     binary = shutil.which(executable)
     if not binary:
@@ -276,6 +292,8 @@ def main():
     parser.add_argument("--opencode-config", type=Path)
     parser.add_argument("--opencode-runtime", metavar="EXECUTABLE",
                         help="Query resolved OpenCode configuration through this launcher in the current directory")
+    parser.add_argument("--codex-runtime", metavar="EXECUTABLE",
+                        help="Report whether the installed Codex version has a qualified automatic RTK boundary")
     parser.add_argument("--claude-settings", type=Path)
     parser.add_argument("--antigravity", default="agy", help="Antigravity CLI for an optional catalog check")
     parser.add_argument("--gemini-model", help="Check whether this exact model is in the Antigravity catalog")
@@ -300,6 +318,8 @@ def main():
         receipt["opencode"] = inspect_opencode(args.opencode_config)
     if args.opencode_runtime:
         receipt["opencode_runtime"] = inspect_opencode_runtime(args.opencode_runtime)
+    if args.codex_runtime:
+        receipt["codex_runtime"] = inspect_codex(args.codex_runtime)
     if args.claude_settings:
         binary = receipt["binary"]
         verified_binary = binary["path"] if binary["state"] == "installed" else None
@@ -316,6 +336,8 @@ def main():
             directory = Path.home() / f".local/share/emdash-rtk-{kind}-profile" / (revision or "")
             profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
+    if args.codex_runtime and receipt["codex_runtime"]["state"] != "version-detected":
+        return 1
     if args.opencode_runtime and receipt["opencode_runtime"]["state"] != "resolved":
         return 1
     if args.gemini_model and receipt["antigravity_catalog"]["state"] != "listed":
