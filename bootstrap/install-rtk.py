@@ -57,7 +57,7 @@ def archive_for(cache, name, digest, offline):
     return archive
 
 
-def install(prefix, cache, offline):
+def install(prefix, cache, offline, *, stage_only=False):
     artifact = ARTIFACTS.get((platform.system(), platform.machine()))
     if artifact is None:
         raise ValueError("No pinned RTK artifact for this platform and architecture")
@@ -68,7 +68,7 @@ def install(prefix, cache, offline):
     version_dir = prefix / "share" / "emdash-rtk" / f"{VERSION}-{digest}"
     binary = version_dir / "rtk"
     managed_link = os.path.relpath(binary, binary_dir)
-    if os.path.lexists(active) and (not active.is_symlink() or os.readlink(active) != managed_link):
+    if not stage_only and os.path.lexists(active) and (not active.is_symlink() or os.readlink(active) != managed_link):
         raise ValueError(f"Existing RTK executable has a different owner or pin at {active}")
 
     archive = archive_for(cache, name, digest, offline)
@@ -91,7 +91,15 @@ def install(prefix, cache, offline):
             or not os.access(binary, os.X_OK)
             or candidate.read_bytes() != binary.read_bytes()
         ):
+            if stage_only and active.is_symlink():
+                active_target = Path(os.path.abspath(binary_dir / os.readlink(active)))
+                if active_target == Path(os.path.abspath(binary)):
+                    raise ValueError("Staging cannot replace the currently activated binary")
             candidate.replace(binary)
+
+    if stage_only:
+        print(f"{binary} rtk-oss {VERSION} {SOURCE_REVISION} sha256:{digest}")
+        return
 
     binary_dir.mkdir(parents=True, exist_ok=True)
     try:
@@ -120,13 +128,15 @@ def main():
     parser.add_argument("--prefix", type=Path, default=Path.home() / ".local")
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "emdash-rtk" / VERSION)
     parser.add_argument("--offline", action="store_true")
-    parser.add_argument("--remove", action="store_true", help="Deactivate this pin and keep the verified cache")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--remove", action="store_true", help="Deactivate this pin and keep the verified cache")
+    action.add_argument("--stage-only", action="store_true", help="Verify and stage the pin without touching bin/rtk")
     args = parser.parse_args()
     try:
         if args.remove:
             remove(args.prefix)
         else:
-            install(args.prefix, args.cache, args.offline)
+            install(args.prefix, args.cache, args.offline, stage_only=args.stage_only)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         parser.exit(1, f"RTK setup failed: {error}\n")
 
