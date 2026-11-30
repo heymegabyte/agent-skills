@@ -29,7 +29,7 @@ RUNTIMES = ('codex', 'claude', 'deepseek', 'opencode')
 def collect_rtk_receipts(logdir, run_id):
     """Export counters and fixed category labels from private RTK receipts."""
     adapter_fields = (
-        'bash_tool_events', 'missing_receipts', 'confirmed_eligible_commands',
+        'bash_tool_events', 'native_truncated_bash_events', 'missing_receipts', 'confirmed_eligible_commands',
         'raw_bytes_observed', 'presented_bytes_observed', 'presentation_ms_observed',
     )
     # Only the fixed labels produced by rtk-metrics.py may leave the private run.

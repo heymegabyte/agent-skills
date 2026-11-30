@@ -84,6 +84,7 @@ def collect_events(path):
     seen = set()
     sessions = set()
     raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
+    native_truncated = 0
     with path.open("rb") as stream:
         for line in iter(lambda: stream.readline(1024 * 1024 + 1), b""):
             if len(line) > 1024 * 1024:
@@ -117,7 +118,9 @@ def collect_events(path):
             if part.get("tool") != "bash":
                 continue
             observations += 1
-            receipt = part.get("state", {}).get("metadata", {}).get("emdashRtk")
+            metadata = part.get("state", {}).get("metadata", {})
+            native_truncated += metadata.get("truncated") is True
+            receipt = metadata.get("emdashRtk")
             values = counters_from(receipt, ("rawBytes", "presentedBytes", "presentationMs"))
             classification = receipt.get("classification") if values is not None else None
             if classification not in CLASSES or values[1] > values[0]:
@@ -135,6 +138,7 @@ def collect_events(path):
     eligible_observed = classes["filtered"] + classes["unchanged"]
     return ({
         "bash_tool_events": observations,
+        "native_truncated_bash_events": native_truncated,
         "missing_receipts": missing,
         "classifications": {name: classes[name] for name in CLASSES},
         "confirmed_eligible_commands": eligible_observed,
@@ -199,6 +203,7 @@ def summarize_fleet_records(paths):
     missing = 0
     persisted_filtered = 0
     backend_only_runs = backend_only_bash = backend_only_eligible = 0
+    native_truncated = 0
     for path in paths:
         if not path.is_file():
             raise ValueError("fleet record is not a regular file")
@@ -227,6 +232,9 @@ def summarize_fleet_records(paths):
             if count is None and receipt.get("harness") == "claude":
                 count = counters_from(adapter, ("observed_completed_bash_payloads",))
             bash_counts.append(count[0] if count is not None else None)
+            truncated = counters_from(adapter, ("native_truncated_bash_events",))
+            if truncated is not None and count is not None and truncated[0] <= count[0]:
+                native_truncated += truncated[0]
             count = counters_from(adapter, ("missing_receipts",))
             if count is not None:
                 missing += count[0]
@@ -290,6 +298,7 @@ def summarize_fleet_records(paths):
         "confirmed_eligible_commands": classes["filtered"] + classes["unchanged"],
         "filtered_commands": classes["filtered"],
         "observed_missing_receipts": missing,
+        "native_truncated_bash_events": native_truncated,
         "native_persisted_payloads": classes["native_persisted"],
         "persisted_filtered_payloads": persisted_filtered,
         "classifications": {name: classes[name] for name in (*CLASSES, "native_persisted")},
