@@ -222,6 +222,13 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         receipt = json.loads(next((fleet.AI / 'logs').glob('*/run.json')).read_text())
         self.assertEqual(receipt['status'], 'failure')
         self.assertEqual(receipt['runtimeExitCode'], 17)
+        prompt = next((fleet.AI / 'logs').glob('*/prompt.md'))
+        report_path = prompt.with_name('agent-report.json')
+        self.assertIn(f'Make repository changes only in {work}', prompt.read_text())
+        self.assertIn(f'The required completion report at {report_path} is the sole run-output write',
+                      prompt.read_text())
+        self.assertIn(f'Before sending the final reply, write a non-secret JSON report to {report_path}',
+                      prompt.read_text())
         self.assertTrue(receipt['failures'])
         self.assertEqual(receipt['rtkReceipts'], [{
             'adapterObservations': {'raw_bytes_observed': 400, 'presented_bytes_observed': 40},
