@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import runpy
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -62,6 +63,21 @@ class RtkSetupTests(unittest.TestCase):
             install_prior(prefix, prior_cache, True, replace_managed_from=candidate)
             self.assertEqual(os.readlink(active), original)
             self.assertTrue((prefix / "share/emdash-rtk" / candidate / "rtk").is_file())
+
+    def test_bundle_integrity_detects_valid_declaration_with_modified_bytes(self):
+        doctor = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory)
+            for name in doctor["BUNDLE_FILES"]["claude"]:
+                content = subprocess.check_output(["git", "show", f"{revision}:control-plane/{name}"], cwd=ROOT)
+                (bundle / name).write_bytes(content)
+            verify = doctor["verify_bundle"]
+            self.assertEqual(verify("claude", revision, bundle)["state"], "verified")
+            (bundle / "rtk_output.py").write_bytes(b"old adapter")
+            self.assertEqual(verify("claude", revision, bundle), {
+                "state": "drift", "files": 3, "mismatches": ["rtk_output.py"],
+            })
 
     def test_antigravity_catalog_distinguishes_missing_and_unavailable(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_antigravity"]

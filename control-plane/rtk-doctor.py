@@ -167,6 +167,40 @@ def inspect_claude(settings, verified_binary):
     return report
 
 
+BUNDLE_FILES = {
+    "claude": ("rtk-claude.py", "rtk_artifacts.py", "rtk_output.py"),
+    "opencode": ("rtk-opencode-profile.mjs", "rtk-opencode.mjs", "rtk-present.py",
+                 "rtk-recover.py", "rtk_artifacts.py", "rtk_output.py"),
+}
+
+
+def verify_bundle(kind, revision, directory):
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        return {"state": "unavailable", "reason": "No managed revision declared"}
+    mismatches = []
+    for name in BUNDLE_FILES[kind]:
+        try:
+            source = subprocess.run(
+                ["git", "show", f"{revision}:control-plane/{name}"], cwd=ROOT,
+                capture_output=True, timeout=5,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return {"state": "unavailable", "reason": "Unable to read committed bundle"}
+        if source.returncode != 0:
+            return {"state": "unavailable", "reason": "Declared revision or bundle file absent from checkout"}
+        try:
+            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            with os.fdopen(os.open(directory / name, flags), "rb") as installed:
+                info = os.fstat(installed.fileno())
+                if stat.S_ISREG(info.st_mode) and installed.read(len(source.stdout) + 1) == source.stdout:
+                    continue
+        except OSError:
+            pass
+        mismatches.append(name)
+    return {"state": "drift" if mismatches else "verified",
+            "files": len(BUNDLE_FILES[kind]), "mismatches": mismatches}
+
+
 def inspect_antigravity(executable, model):
     binary = shutil.which(executable)
     if not binary:
@@ -203,9 +237,11 @@ def main():
     parser.add_argument("--gemini-model", help="Check whether this exact model is in the Antigravity catalog")
     parser.add_argument("--require-declarations", action="store_true",
                         help="Require all explicitly selected profile declarations to be configured")
+    parser.add_argument("--verify-bundles", action="store_true",
+                        help="Compare selected managed profile files with the declared local Git revision")
     args = parser.parse_args()
-    if args.require_declarations and not (args.opencode_config or args.claude_settings):
-        parser.error("--require-declarations requires a selected profile")
+    if (args.require_declarations or args.verify_bundles) and not (args.opencode_config or args.claude_settings):
+        parser.error("--require-declarations and --verify-bundles require a selected profile")
     if args.gemini_model and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}", args.gemini_model):
         parser.error("--gemini-model must be a model identifier")
     archive = args.archive
@@ -224,10 +260,23 @@ def main():
         receipt["claude"] = inspect_claude(args.claude_settings, verified_binary)
     if args.gemini_model:
         receipt["antigravity_catalog"] = inspect_antigravity(args.antigravity, args.gemini_model)
+    if args.verify_bundles:
+        for kind in BUNDLE_FILES:
+            if kind not in receipt:
+                continue
+            profile = receipt[kind]
+            declaration = profile["managed_activation"] if kind == "opencode" else profile
+            revision = declaration.get("declared_bundle_revision")
+            directory = Path.home() / f".local/share/emdash-rtk-{kind}-profile" / (revision or "")
+            profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
     if args.gemini_model and receipt["antigravity_catalog"]["state"] != "listed":
         return 1
     if receipt["binary"]["state"] != "installed":
+        return 1
+    if args.verify_bundles and any(
+        receipt[kind]["bundle_integrity"]["state"] != "verified" for kind in BUNDLE_FILES if kind in receipt
+    ):
         return 1
     if args.require_declarations and any(
         receipt[key]["state"] != "configured" or receipt[key]["disabled_in_probe_environment"]
