@@ -614,7 +614,7 @@ test('headless process adapter closes standard input for child commands', async 
   assert.equal(receipt.stdout.trim(), 'stdin ended');
 });
 
-test('OpenCode worker profiles use private per-launch directories and clean them up', async () => {
+test('30 OpenCode worker launches isolate profiles and preserve the tool policy', async () => {
   const { checkout, nodes } = fixture();
   const script = [
     'const fs = require("node:fs");',
@@ -636,16 +636,26 @@ test('OpenCode worker profiles use private per-launch directories and clean them
   const node = nodes[0];
   await adapter.createWorktree(node);
   const signal = new AbortController().signal;
-  const receipts = await Promise.all(['first', 'second'].map((id) => adapter.launch('opencode-deepseek', node, id, signal)));
+  const laneCount = 30;
+  const concurrency = 8;
+  const receipts = [];
+  for (let offset = 0; offset < laneCount; offset += concurrency) {
+    const lanes = Array.from({ length: Math.min(concurrency, laneCount - offset) }, (_, index) => offset + index);
+    receipts.push(...await Promise.all(lanes.map((lane) => adapter.launch('opencode-deepseek', node, `lane-${lane}`, signal))));
+  }
   const profiles = receipts.map((receipt) => {
     assert.equal(receipt.exitCode, 0, receipt.stderr);
     return JSON.parse(receipt.stdout);
   });
-  assert.notEqual(profiles[0].data, profiles[1].data);
+  assert.equal(profiles.length, laneCount);
+  assert.equal(new Set(profiles.map((profile) => profile.data)).size, laneCount);
+  assert.equal(new Set(profiles.map((profile) => profile.file)).size, laneCount);
   for (const { file, permissions, config, projectConfigDisabled } of profiles) {
     assert.equal(permissions, 0o600);
     assert.equal(projectConfigDisabled, '1');
-    assert.deepEqual(config.permission.edit, { '*': 'deny', 'src/a.ts': 'allow', 'src/a.ts/*': 'allow' });
+    assert.deepEqual(config.permission, {
+      '*': 'deny', read: 'allow', edit: { '*': 'deny', 'src/a.ts': 'allow', 'src/a.ts/*': 'allow' },
+    });
     assert.equal(config.provider.litellm.options.apiKey, '{env:LITELLM_API_KEY}');
     assert.equal(existsSync(file), false);
   }
