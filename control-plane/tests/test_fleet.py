@@ -247,8 +247,24 @@ class RtkReceiptTests(unittest.TestCase):
                 },
                 'actualProviderUsage': None,
             }])
+            binary = root / 'rtk'
+            binary.write_text('#!/bin/sh\nprintf "rtk 1.2.1\\n"\n')
+            binary.chmod(0o700)
+            command = [
+                sys.executable, str(Path(fleet.__file__).with_name('rtk-metrics.py')),
+                '--rtk', str(binary), '--claude-run-dir', str(root), '--run', 'job',
+                '--profile', 'fixture', '--harness', 'claude', '--model-route', 'example',
+                '--project', 'test',
+            ]
+            output = subprocess.check_output(command, text=True)
+            self.assertNotIn('raw secret', output)
+            report = json.loads(output)
+            self.assertEqual(report['source'], 'claude-retained-observations')
+            self.assertEqual(report['adapter_observations']['confirmed_eligible_commands'], 1)
+            self.assertIsNone(report['actual_provider_usage'])
             path.chmod(0o644)
             self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [])
+            self.assertEqual(subprocess.run(command, capture_output=True).returncode, 1)
 
     def test_claude_hook_ranks_unqualified_families_without_exporting_arguments(self):
         with tempfile.TemporaryDirectory() as directory:

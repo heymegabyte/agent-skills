@@ -413,6 +413,7 @@ def main():
     source.add_argument("--opencode-session-db", type=Path)
     parser.add_argument("--opencode-root-session", type=label)
     source.add_argument("--claude-discover", action="store_true")
+    source.add_argument("--claude-run-dir", type=Path, help="Read retained Claude RTK observations")
     labels = ("run", "profile", "harness", "model-route", "project")
     for field in labels:
         parser.add_argument(f"--{field}", type=label)
@@ -435,6 +436,7 @@ def main():
         version = version_of(binary)
         counters = collect(binary, args.database) if args.database else None
         adapter, usage = None, None
+        observed_provenance = None
         if args.opencode_events:
             adapter, usage = collect_events(read_events(args.opencode_events))
         elif args.opencode_session_db:
@@ -442,6 +444,14 @@ def main():
                 read_opencode_tree(args.opencode_session_db, args.opencode_root_session),
                 include_children=True,
             )
+        elif args.claude_run_dir:
+            from rtk_claude_observations import collect_claude_observations
+
+            receipt = collect_claude_observations(args.claude_run_dir)
+            if receipt is None:
+                raise ValueError("no retained Claude observations")
+            adapter = receipt["adapterObservations"]
+            observed_provenance = receipt.get("provenance")
         discovery = collect_discovery(binary) if args.claude_discover else None
     except (OSError, ValueError, TypeError, AttributeError, sqlite3.Error, subprocess.SubprocessError):
         parser.exit(1, "RTK metrics unavailable for the supplied private history\n")
@@ -450,6 +460,8 @@ def main():
         source_name = "opencode-native-session-tree"
     if args.claude_discover:
         source_name = "rtk-claude-discover"
+    if args.claude_run_dir:
+        source_name = "claude-retained-observations"
     print(json.dumps({
         "schema_version": 1,
         "source": source_name,
@@ -463,6 +475,7 @@ def main():
             (ROOT / "policies/operational-prompt-hydration.md").read_bytes()
         ).hexdigest(),
         "rtk_version": version,
+        **({"observed_provenance": observed_provenance} if observed_provenance else {}),
         "rtk_estimates": counters,
         "eligible_shell_commands": None,
         "adapter_observations": adapter,
