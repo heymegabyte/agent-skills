@@ -2,6 +2,7 @@
 """Export sanitized estimates for one completed run's private RTK history."""
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 import os
@@ -29,14 +30,22 @@ def label(value):
     return value
 
 
-def collect(binary, database):
-    info = database.lstat()
+def require_private(path):
+    info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise ValueError("history must be a private regular file owned by the current user")
-    env = dict(os.environ, RTK_DB_PATH=str(database.absolute()))
+
+
+def version_of(binary):
     version = subprocess.check_output([binary, "--version"], text=True, timeout=5).strip()
     if not re.fullmatch(r"rtk [0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("unexpected RTK version banner")
+    return version.removeprefix("rtk ")
+
+
+def collect(binary, database):
+    require_private(database)
+    env = dict(os.environ, RTK_DB_PATH=str(database.absolute()))
     result = subprocess.run(
         [binary, "gain", "--all", "--format", "json"],
         env=env, capture_output=True, check=True, timeout=10,
@@ -51,13 +60,89 @@ def collect(binary, database):
         if type(value) is not int or value < 0:
             raise ValueError(f"invalid RTK counter {source}")
         counters[target] = value
-    return version.removeprefix("rtk "), counters
+    return counters
+
+
+CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded")
+
+
+def counters_from(value, keys):
+    if not isinstance(value, dict):
+        return None
+    values = [value.get(key) for key in keys]
+    if any(type(number) is not int or number < 0 for number in values):
+        return None
+    return values
+
+
+def collect_events(path):
+    require_private(path)
+    classes = Counter()
+    usage = Counter()
+    seen = set()
+    sessions = set()
+    raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
+    with path.open("rb") as stream:
+        for line in iter(lambda: stream.readline(1024 * 1024 + 1), b""):
+            if len(line) > 1024 * 1024:
+                raise ValueError("event exceeds size bound")
+            event = json.loads(line)
+            if event.get("type") not in ("tool_use", "step_finish"):
+                continue
+            part = event.get("part", {})
+            key = (part.get("sessionID"), part.get("id"))
+            if not all(isinstance(item, str) and item for item in key):
+                raise ValueError("event lacks stable identity")
+            sessions.add(key[0])
+            if len(sessions) != 1:
+                raise ValueError("expected one completed run")
+            if key in seen:
+                continue
+            if len(seen) >= 100_000:
+                raise ValueError("event count exceeds bound")
+            seen.add(key)
+            if event["type"] == "step_finish":
+                tokens = part.get("tokens", {})
+                fields = ("input", "output", "reasoning", "total")
+                base = counters_from(tokens, fields)
+                cache = counters_from(tokens.get("cache"), ("read", "write")) if base else None
+                if base is None or cache is None:
+                    incomplete_steps += 1
+                    continue
+                usage.update(dict(zip(fields + ("cache_read", "cache_write"), base + cache)))
+                steps += 1
+                continue
+            if part.get("tool") != "bash":
+                continue
+            observations += 1
+            receipt = part.get("state", {}).get("metadata", {}).get("emdashRtk")
+            values = counters_from(receipt, ("rawBytes", "presentedBytes", "presentationMs"))
+            classification = receipt.get("classification") if values is not None else None
+            if classification not in CLASSES or values[1] > values[0]:
+                missing += 1
+                continue
+            classes[classification] += 1
+            raw_bytes += values[0]
+            presented_bytes += values[1]
+            duration += values[2]
+    eligible_observed = classes["filtered"] + classes["unchanged"]
+    return ({
+        "bash_tool_events": observations,
+        "missing_receipts": missing,
+        "classifications": {name: classes[name] for name in CLASSES},
+        "confirmed_eligible_commands": eligible_observed,
+        "raw_bytes_observed": raw_bytes,
+        "presented_bytes_observed": presented_bytes,
+        "presentation_ms_observed": duration,
+    }, {"observed_steps": steps, "steps_missing_usage": incomplete_steps, **usage} if steps else None)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
-    parser.add_argument("--database", required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--database", type=Path)
+    source.add_argument("--opencode-events", type=Path)
     for field in ("run", "profile", "harness", "model-route", "project"):
         parser.add_argument(f"--{field}", required=True, type=label)
     args = parser.parse_args()
@@ -65,12 +150,14 @@ def main():
     if not binary:
         parser.exit(1, "RTK executable unavailable\n")
     try:
-        version, counters = collect(binary, args.database)
-    except (OSError, ValueError, subprocess.SubprocessError):
+        version = version_of(binary)
+        counters = collect(binary, args.database) if args.database else None
+        adapter, usage = collect_events(args.opencode_events) if args.opencode_events else (None, None)
+    except (OSError, ValueError, TypeError, AttributeError, subprocess.SubprocessError):
         parser.exit(1, "RTK metrics unavailable for the supplied private history\n")
     print(json.dumps({
         "schema_version": 1,
-        "source": "rtk-gain-isolated-history",
+        "source": "rtk-gain-isolated-history" if args.database else "opencode-tool-events",
         "run": args.run,
         "host": platform.node(),
         "profile": args.profile,
@@ -83,7 +170,8 @@ def main():
         "rtk_version": version,
         "rtk_estimates": counters,
         "eligible_shell_commands": None,
-        "actual_provider_usage": None,
+        "adapter_observations": adapter,
+        "actual_provider_usage": usage,
     }, indent=2))
     return 0
 
