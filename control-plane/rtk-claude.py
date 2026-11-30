@@ -16,8 +16,8 @@ from rtk_artifacts import Artifacts
 from rtk_output import MAX_BYTES, PATTERNS, command_family, present, receipt_provenance
 
 
-def record_observation(root, classification, family, raw_bytes, presented_bytes, elapsed_ms, *, persisted=False):
-    """Record counters in the run's existing private recovery directory."""
+def append_observation(root, row):
+    """Record allowlisted fields in the run's private recovery directory."""
     try:
         path = Artifacts(root).directory / "observations.jsonl"
         flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -31,17 +31,20 @@ def record_observation(root, classification, family, raw_bytes, presented_bytes,
                 "policy_sha256": os.environ.get("EMDASH_RTK_POLICY_SHA256"),
                 "rtk_version": os.environ.get("EMDASH_RTK_VERSION"),
             })
-            stream.write((json.dumps({
-                **provenance,
-                "classification": classification,
-                **({"persisted": True} if persisted else {}),
-                "command_family": family,
-                "raw_bytes": raw_bytes,
-                "presented_bytes": presented_bytes,
-                "presentation_ms": elapsed_ms,
-            }) + "\n").encode())
+            stream.write((json.dumps({**provenance, **row}) + "\n").encode())
     except OSError:
         pass
+
+
+def record_observation(root, classification, family, raw_bytes, presented_bytes, elapsed_ms, *, persisted=False):
+    append_observation(root, {
+        "classification": classification,
+        **({"persisted": True} if persisted else {}),
+        "command_family": family,
+        "raw_bytes": raw_bytes,
+        "presented_bytes": presented_bytes,
+        "presentation_ms": elapsed_ms,
+    })
 
 
 SESSION_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -154,7 +157,23 @@ def main():
         if len(payload) > 2 * MAX_BYTES:
             return
         event = json.loads(payload)
-        if event.get("hook_event_name") != "PostToolUse" or event.get("tool_name") != "Bash":
+        if event.get("tool_name") != "Bash":
+            return
+        event_name = event.get("hook_event_name")
+        receipts = args.store_root and os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") == "1"
+        if event_name == "PostToolUseFailure":
+            session = event.get("session_id")
+            identity = event.get("tool_use_id")
+            if (receipts and args.store_root.is_absolute()
+                    and isinstance(session, str) and SESSION_ID.fullmatch(session)
+                    and isinstance(identity, str) and 0 < len(identity) <= 128):
+                interrupted = event.get("is_interrupt")
+                append_observation(args.store_root, {
+                    "event": "native_bash_failure",
+                    "interrupted": interrupted if type(interrupted) is bool else None,
+                })
+            return
+        if event_name != "PostToolUse":
             return
         result = event.get("tool_response")
         command = event.get("tool_input", {}).get("command")
@@ -188,7 +207,6 @@ def main():
         raw = stdout.encode()
         prefix_size = len(raw)
         persisted = bool(PERSISTENCE_FIELDS & result.keys())
-        receipts = args.store_root and os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") == "1"
         family = command_family(command)
 
         def observe_native_persistence():

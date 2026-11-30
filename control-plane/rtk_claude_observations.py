@@ -32,7 +32,7 @@ def collect_claude_observations(logdir):
     counts = Counter()
     totals = Counter()
     provenance = None
-    persisted_filtered = 0
+    persisted_filtered = failures = interruptions = unknown_interrupts = 0
     uncovered_counts = Counter()
     uncovered_bytes = Counter()
     fields = ('raw_bytes', 'presented_bytes', 'presentation_ms')
@@ -41,17 +41,28 @@ def collect_claude_observations(logdir):
             row = json.loads(line)
         except (ValueError, RecursionError):
             continue
-        if not isinstance(row, dict) or row.get('classification') not in CLASSES:
+        if not isinstance(row, dict):
             continue
-        values = [row.get(key) for key in fields]
-        if any(type(value) is not int or not 0 <= value <= 2**31 - 1 for value in values):
-            continue
-        if values[1] > values[0]:
-            continue
+        failure = row.get('event') == 'native_bash_failure'
+        if failure:
+            interrupted = row.get('interrupted')
+            failures += 1
+            interruptions += interrupted is True
+            unknown_interrupts += type(interrupted) is not bool
+        else:
+            if row.get('classification') not in CLASSES:
+                continue
+            values = [row.get(key) for key in fields]
+            if any(type(value) is not int or not 0 <= value <= 2**31 - 1 for value in values):
+                continue
+            if values[1] > values[0]:
+                continue
         observed_provenance = receipt_provenance(row)
         provenance = observed_provenance if provenance is None else {
             key: value for key, value in provenance.items() if observed_provenance.get(key) == value
         }
+        if failure:
+            continue
         counts[row['classification']] += 1
         if row['classification'] != 'native_persisted':
             totals.update(dict(zip(fields, values)))
@@ -61,7 +72,7 @@ def collect_claude_observations(logdir):
         if row['classification'] == 'unqualified' and family in COMMAND_FAMILIES:
             uncovered_counts[family] += 1
             uncovered_bytes[family] += values[0]
-    if not counts:
+    if not counts and not failures:
         return None
     ranked_families = [
         {'family': family, 'commands': uncovered_counts[family], 'raw_bytes': size}
@@ -72,6 +83,13 @@ def collect_claude_observations(logdir):
         **({'provenance': provenance} if provenance else {}),
         'adapterObservations': {
             'observed_completed_bash_payloads': sum(counts.values()),
+            **({
+                'bash_tool_events': sum(counts.values()) + failures,
+                'observed_native_bash_failures': failures,
+                'observed_native_bash_interruptions': interruptions,
+                'native_bash_failures_missing_exit_status': failures,
+                'native_bash_failures_missing_interrupt_status': unknown_interrupts,
+            } if failures else {}),
             'confirmed_eligible_commands': counts['filtered'] + counts['unchanged'],
             'classifications': dict(counts),
             **({'native_persisted_payloads': counts['native_persisted']}

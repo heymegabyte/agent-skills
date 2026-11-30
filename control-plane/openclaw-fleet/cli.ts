@@ -410,6 +410,8 @@ function scrubTracePayload(val: unknown, depth = 0): unknown {
 
 const RTK_OBSERVATION_FIELDS = [
   "bash_tool_events", "native_truncated_bash_events", "observed_completed_bash_payloads", "missing_receipts", "confirmed_eligible_commands",
+  "observed_native_bash_failures", "observed_native_bash_interruptions",
+  "native_bash_failures_missing_exit_status", "native_bash_failures_missing_interrupt_status",
   "raw_bytes_observed", "presented_bytes_observed", "presentation_ms_observed",
   "native_persisted_payloads", "persisted_filtered_payloads",
 ] as const;
@@ -1444,15 +1446,16 @@ async function main(): Promise<number> {
               // The missing policy digest does not affect presentation.
             }
             runEnv.EMDASH_RTK_CLAUDE_RECOVERY = join(logdir, "rtk-claude-recovery");
+            const observationHook = [{
+              matcher: "Bash",
+              hooks: [{
+                type: "command",
+                command: 'python3 "$EMDASH_RTK_CLAUDE_HOOK" --rtk "$EMDASH_RTK_CLAUDE_BIN" --store-root "$EMDASH_RTK_CLAUDE_RECOVERY"',
+                timeout: 8,
+              }],
+            }];
             runCmd.push("--settings", JSON.stringify({
-              hooks: { PostToolUse: [{
-                matcher: "Bash",
-                hooks: [{
-                  type: "command",
-                  command: 'python3 "$EMDASH_RTK_CLAUDE_HOOK" --rtk "$EMDASH_RTK_CLAUDE_BIN" --store-root "$EMDASH_RTK_CLAUDE_RECOVERY"',
-                  timeout: 8,
-                }],
-              }] },
+              hooks: { PostToolUse: observationHook, PostToolUseFailure: observationHook },
             }));
           }
         }

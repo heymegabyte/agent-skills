@@ -327,6 +327,37 @@ class RtkReceiptTests(unittest.TestCase):
             self.assertEqual(mixed['provenance'], {'policy_sha256': 'a' * 64})
             self.assertEqual(mixed['adapterObservations']['observed_completed_bash_payloads'], 3)
 
+    def test_claude_native_failures_are_observed_without_diagnostics_or_eligibility(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            recovery = root / 'rtk-claude-recovery'
+            adapter = Path(fleet.__file__).with_name('rtk-claude.py')
+            env = dict(os.environ, EMDASH_RTK_CLAUDE_RECEIPTS='1')
+            env.pop('EMDASH_RTK_STORE', None)
+            env.pop('RTK_DISABLED', None)
+            event = {
+                'hook_event_name': 'PostToolUseFailure', 'tool_name': 'Bash',
+                'session_id': '00000000-0000-0000-0000-000000000000',
+                'tool_use_id': 'private-tool-id', 'tool_input': {'command': 'private-command'},
+                'error': 'Exit code 17 and private-result',
+            }
+            for status in (False, True, None):
+                result = subprocess.run(
+                    [sys.executable, str(adapter), '--store-root', str(recovery)],
+                    input=json.dumps(dict(event, is_interrupt=status)), text=True,
+                    capture_output=True, env=env, check=True,
+                )
+                self.assertEqual(result.stdout, '')
+            self.assertNotIn('private-', (recovery / 'observations.jsonl').read_text())
+            observed = fleet.collect_rtk_receipts(root, 'job')[0]['adapterObservations']
+            self.assertEqual(observed, {
+                'observed_completed_bash_payloads': 0, 'bash_tool_events': 3,
+                'observed_native_bash_failures': 3, 'observed_native_bash_interruptions': 1,
+                'native_bash_failures_missing_interrupt_status': 1,
+                'native_bash_failures_missing_exit_status': 3,
+                'confirmed_eligible_commands': 0, 'classifications': {},
+            })
+
     def test_claude_persisted_result_requires_private_matching_session_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
