@@ -121,6 +121,7 @@ print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
         launcher = bundle / 'bin/opencode-deepseek.sh'
         launcher.parent.mkdir(parents=True)
         launcher.write_text("""#!/bin/sh
+printf '%s\n' "$*" > "$CAPTURE"
 printf '%s\n' '{"type":"text","part":{"type":"text","text":"OK"}}'
 """)
         launcher.chmod(0o755)
@@ -133,17 +134,23 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
         self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
                         LITELLM_API_KEY='fixture-gateway')
         node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
-        result = subprocess.run([node, str(ADAPTER.with_suffix('.mjs')), '--provider-model', 'opencode'],
-                                input='Do the task.', env=self.env, text=True, capture_output=True, timeout=8)
-        self.assertEqual(result.returncode, 0, result.stderr)
         manual = self.home / 'ai/logs/manual'
-        directory, = manual.glob('rtk-manual-*')
-        self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
-        trace = json.loads(next(directory.glob('compute-*.json')).read_text())
-        receipt = json.loads(next(directory.glob('rtk-open-code-*/rtk-metrics.json')).read_text())
-        self.assertEqual(trace['runId'], directory.name)
-        self.assertEqual(receipt['run'], directory.name)
-        self.assertEqual(trace['rtkObservations']['bash_tool_events'], 1)
+        for requested, model in (('opencode', 'deepseek-v4-pro'),
+                                 ('deepseek-v4-pro', 'deepseek-v4-pro'),
+                                 ('deepseek-flash', 'deepseek-flash')):
+            with self.subTest(requested=requested):
+                before = set(manual.glob('rtk-manual-*'))
+                result = subprocess.run([node, str(ADAPTER.with_suffix('.mjs')), '--provider-model', requested],
+                                        input='Do the task.', env=self.env, text=True, capture_output=True, timeout=8)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f'-m litellm/{model}', self.capture.read_text())
+                directory, = set(manual.glob('rtk-manual-*')) - before
+                self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+                trace = json.loads(next(directory.glob('compute-*.json')).read_text())
+                receipt = json.loads(next(directory.glob('rtk-open-code-*/rtk-metrics.json')).read_text())
+                self.assertEqual(trace['runId'], directory.name)
+                self.assertEqual(receipt['run'], directory.name)
+                self.assertEqual(trace['rtkObservations']['bash_tool_events'], 1)
 
     def test_javascript_ordinary_claude_deepseek_rtk_isolated_and_attributed(self):
         bundle = self.home / 'runtime-bundle'

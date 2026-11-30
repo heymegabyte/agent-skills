@@ -1319,11 +1319,8 @@ async function main()                  {
   const healthyCandidates = deduped.filter((c) => !isAccountCircuitOpen(home, c));
   const candidates = (healthyCandidates.length >= 2 ? healthyCandidates : deduped).slice(0, 5);
   const ordinaryRtk = !fleetRunMatch && env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
-  const manualOpenCodeRtk = ordinaryRtk && providerModel === "opencode";
-  const manualClaudeRtk = ordinaryRtk && candidates.includes("claude-deepseek");
-  const privateLog = manualOpenCodeRtk || manualClaudeRtk;
-  const logdir = privateLog ? mkdtempSync(join(logRoot, "rtk-manual-")) : logRoot;
-  const receiptRunId = env.AI_RUN_ID || env.PAPERCLIP_RUN_ID || (privateLog ? basename(logdir) : undefined);
+  const logdir = ordinaryRtk ? mkdtempSync(join(logRoot, "rtk-manual-")) : logRoot;
+  const receiptRunId = env.AI_RUN_ID || env.PAPERCLIP_RUN_ID || (ordinaryRtk ? basename(logdir) : undefined);
   const nowNs = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
   const traceFile = join(logdir, `compute-${nowNs}.json`);
 
@@ -1416,8 +1413,9 @@ async function main()                  {
       const rtkEnabled = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
         runEnv.RTK_DISABLED !== "1");
       const usesOpenCodeLauncher = runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh");
-      const useRtk = (rtkEnabled || manualOpenCodeRtk) && usesOpenCodeLauncher;
-      if ((rtkEnabled || manualClaudeRtk) && candidateModel === "claude-deepseek" &&
+      const useRtk = usesOpenCodeLauncher && (rtkEnabled || (ordinaryRtk &&
+        !runEnv.EMDASH_RTK_STORE && !runEnv.EMDASH_RTK_STORE_ROOT && !runEnv.EMDASH_RTK_PRESENT));
+      if ((rtkEnabled || ordinaryRtk) && candidateModel === "claude-deepseek" &&
           !runEnv.EMDASH_RTK_STORE && !runEnv.EMDASH_RTK_CLAUDE_RECOVERY) {
         const hook = join(bundledRtkRoot, "control-plane", "rtk-claude.py");
         if (existsSync(hook)) {
@@ -1465,8 +1463,7 @@ async function main()                  {
         if (!useRtk && receiptRoot === bundledRtkRoot) runEnv.EMDASH_RTK_ENABLE = "0";
       }
       if (useRtk) {
-        if (manualOpenCodeRtk) {
-          delete runEnv.EMDASH_RTK_STORE;
+        if (ordinaryRtk) {
           runEnv.EMDASH_RTK_STORE_ROOT = join(logdir, "rtk-recovery");
         } else {
           runEnv.EMDASH_RTK_STORE_ROOT ||= join(logdir, "rtk-recovery");
