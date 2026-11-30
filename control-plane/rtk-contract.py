@@ -271,6 +271,65 @@ def probe_exact_output(binary):
             "passed": not retained and all(result["passed"] for result in results)}
 
 
+def probe_custom_filter(binary, root):
+    project = root / "custom-filter"
+    config = project / ".rtk" / "filters.toml"
+    config.parent.mkdir(parents=True)
+    config.write_text(r'''schema_version = 1
+[filters.emdash-fixture]
+match_command = "^emdash-fixture(?: fail)?$"
+strip_lines_matching = ["^progress:"]
+
+[[tests.emdash-fixture]]
+name = "keeps warnings and unfamiliar lines"
+input = "progress: 1\nwarning: review\nunknown format"
+expected = "warning: review\nunknown format"
+''')
+    executable = project / "emdash-fixture"
+    executable.write_text('''#!/bin/sh
+i=0
+while [ "$i" -lt 100 ]; do
+  printf 'progress: fixture %s\\n' "$i"
+  i=$((i + 1))
+done
+printf 'warning: review\\nunknown format\\n'
+if [ "${1:-}" = fail ]; then
+  printf 'diagnostic: fixture failure\\n' >&2
+  exit 7
+fi
+''')
+    executable.chmod(0o700)
+    env = {
+        "HOME": str(project), "XDG_CONFIG_HOME": str(project / "config"),
+        "XDG_DATA_HOME": str(project / "data"), "RTK_DB_PATH": str(project / "tracking.db"),
+        "PATH": str(project) + os.pathsep + os.defpath,
+    }
+
+    def run(*args):
+        return subprocess.run([binary, *args], cwd=project, env=env, capture_output=True, timeout=10)
+
+    before = run("emdash-fixture")
+    trust = run("trust", "--yes")
+    inline = run("verify", "--filter", "emdash-fixture", "--require-all")
+    after = run("emdash-fixture")
+    failure = run("emdash-fixture", "fail")
+    with config.open("a") as file:
+        file.write("\n# change the digest\n")
+    edited = run("emdash-fixture")
+    return {
+        "case": "custom-filter-trust",
+        "untrusted_stdout_bytes": len(before.stdout),
+        "trusted_stdout_bytes": len(after.stdout),
+        "edited_stdout_bytes": len(edited.stdout),
+        "passed": before.returncode == 0 and trust.returncode == 0
+        and inline.returncode == 0 and b"1/1 tests passed" in inline.stdout
+        and after.returncode == 0 and b"progress:" not in after.stdout
+        and b"warning: review\nunknown format" in after.stdout
+        and failure.returncode == 7 and b"fixture failure" in failure.stderr
+        and edited.returncode == 0 and edited.stdout == before.stdout,
+    }
+
+
 def probe_typecheck(binary, root, tsc):
     workspace = root / "typecheck"
     workspace.mkdir()
@@ -316,6 +375,7 @@ def main():
             checks.append(probe_presentation(binary, root))
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))
+            checks.append(probe_custom_filter(binary, root))
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:
