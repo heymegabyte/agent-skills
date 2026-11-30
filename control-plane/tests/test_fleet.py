@@ -180,6 +180,8 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         self.assertEqual(private[0].read_text(), 'private-transcript-marker')
         summary = next((fleet.AI / 'logs').glob('*/summary.md')).read_text()
         self.assertIn('No passing-test claim', summary)
+        self.assertIn('rtkReceipts', summary)
+        self.assertNotIn('private-transcript-marker', summary)
 
     def parallel(self, repositories):
         queue = multiprocessing.Queue()

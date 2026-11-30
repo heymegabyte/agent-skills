@@ -240,7 +240,7 @@ def markdown(report):
     if report.get('resultCommit'):
         lines.append(f'- [Result commit](https://github.com/{repo}/commit/{report["resultCommit"]})')
     lines += ['', '<details><summary>Structured execution details</summary>', '', '```json',
-              scrub(json.dumps({k: report.get(k) for k in ['runId', 'runtimeExitCode', 'compute']}, indent=2)),
+              scrub(json.dumps({k: report.get(k) for k in ['runId', 'runtimeExitCode', 'compute', 'rtkReceipts']}, indent=2)),
               '```', '', '</details>', '']
     return '\n'.join(lines)
 

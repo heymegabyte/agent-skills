@@ -66,6 +66,18 @@ jobs:
           if (( status != 0 )); then
             printf '%s\n' 'RTK readiness degraded. See the readiness artifact.'
           fi
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            python3 - "$readiness" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, re, sys
+          with open(sys.argv[1]) as source:
+              binary = json.load(source)["binary"]
+          version = binary.get("version")
+          installed = (binary["state"] == "installed" and binary.get("edition") == "rtk-oss"
+                       and isinstance(version, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version))
+          detail = f"Pinned RTK OSS {version} verified." if installed else "RTK readiness degraded."
+          print(f"### RTK readiness\n\n{detail}\n")
+          PY
+          fi
       - name: Execute repository-owned loop through OpenClaw
         shell: bash
         run: |
