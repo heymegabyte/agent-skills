@@ -37,9 +37,16 @@ ARTIFACTS = {
 }
 
 
+def sha256_stream(source):
+    checksum = hashlib.sha256()
+    for chunk in iter(lambda: source.read(65536), b""):
+        checksum.update(chunk)
+    return checksum.hexdigest()
+
+
 def verify_archive(path, digest):
     with path.open("rb") as archive:
-        actual = hashlib.file_digest(archive, "sha256").hexdigest()
+        actual = sha256_stream(archive)
     if actual != digest:
         raise ValueError(f"RTK archive checksum mismatch at {path}")
 

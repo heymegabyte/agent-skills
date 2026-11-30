@@ -38,7 +38,7 @@ def inspect_binary(binary, archive):
             if not member.isfile():
                 return receipt | {"reason": "release binary is not a regular file"}
             with release.extractfile(member) as expected, Path(executable).open("rb") as actual:
-                if hashlib.file_digest(expected, "sha256").digest() != hashlib.file_digest(actual, "sha256").digest():
+                if PIN["sha256_stream"](expected) != PIN["sha256_stream"](actual):
                     return receipt | {"reason": "binary differs from verified archive"}
         result = subprocess.run([executable, "--version"], capture_output=True, timeout=5)
         if result.returncode or result.stdout.strip() != f"rtk {PIN['VERSION']}".encode():

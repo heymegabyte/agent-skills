@@ -56,6 +56,7 @@ jobs:
           set -euo pipefail
           prefix="$RUNNER_TEMP/rtk-contract-prefix"
           cache="$RUNNER_TEMP/rtk-contract-cache"
+          (cd control-plane && python3 -m unittest -b tests.test_rtk_setup)
           python3 bootstrap/install-rtk.py --prefix "$prefix" --cache "$cache"
           python3 control-plane/rtk-doctor.py --rtk "$prefix/bin/rtk" --cache "$cache"
           python3 control-plane/rtk-contract.py --rtk "$prefix/bin/rtk"

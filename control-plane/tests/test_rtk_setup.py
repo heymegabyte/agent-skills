@@ -1,0 +1,80 @@
+"""Verify RTK activation and catalog contracts in disposable profiles."""
+
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import io
+import os
+from pathlib import Path
+import platform
+import runpy
+import tarfile
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+INSTALLER = ROOT / "bootstrap/install-rtk.py"
+
+
+def fixture_release(root, version):
+    cache = root / version
+    cache.mkdir()
+    target = "fixture"
+    archive = cache / f"rtk-oss-{target}.tar.gz"
+    data = f"#!/bin/sh\nprintf 'rtk {version}\\n'\n".encode()
+    with tarfile.open(archive, "w:gz") as bundle:
+        member = tarfile.TarInfo("rtk")
+        member.mode = 0o755
+        member.size = len(data)
+        bundle.addfile(member, io.BytesIO(data))
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    install = runpy.run_path(str(INSTALLER))["install"]
+    install.__globals__.update(
+        VERSION=version, SOURCE_REVISION="0" * 40,
+        ARTIFACTS={(platform.system(), platform.machine()): (target, digest)}
+    )
+    return cache, f"{version}-{digest}", install
+
+
+class RtkSetupTests(unittest.TestCase):
+    def test_stage_switch_and_rollback_preserve_managed_binary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix = root / "prefix"
+            prior_cache, prior, install_prior = fixture_release(root, "1.2.1")
+            next_cache, candidate, install_candidate = fixture_release(root, "1.3.0")
+            active = prefix / "bin/rtk"
+
+            install_prior(prefix, prior_cache, True)
+            original = os.readlink(active)
+            install_candidate(prefix, next_cache, True, stage_only=True)
+            self.assertEqual(os.readlink(active), original)
+            with self.assertRaises(ValueError):
+                install_candidate(prefix, next_cache, True, replace_managed_from="9.9.9-" + "0" * 64)
+
+            def activate():
+                install_candidate(prefix, next_cache, True, replace_managed_from=prior)
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                for outcome in [pool.submit(activate), pool.submit(activate)]:
+                    outcome.result()
+            self.assertIn(candidate, os.readlink(active))
+            install_prior(prefix, prior_cache, True, replace_managed_from=candidate)
+            self.assertEqual(os.readlink(active), original)
+            self.assertTrue((prefix / "share/emdash-rtk" / candidate / "rtk").is_file())
+
+    def test_antigravity_catalog_distinguishes_missing_and_unavailable(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_antigravity"]
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "agy"
+            self.assertEqual(inspect(str(executable), "carbon")["state"], "unavailable")
+            executable.write_text(
+                "#!/bin/sh\ncase \"$1\" in\n"
+                "--version) echo 1.5.20;;\n"
+                "models) printf 'hydrogen\\tprivate display label\\n';;\nesac\n"
+            )
+            executable.chmod(0o700)
+            self.assertEqual(inspect(str(executable), "carbon"), {
+                "state": "model-missing", "requested_model": "carbon", "version": "1.5.20",
+            })
+            self.assertEqual(inspect(str(executable), "hydrogen")["state"], "listed")
