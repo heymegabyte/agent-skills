@@ -155,3 +155,7 @@ The persistent Legion launcher ran two separate model-issued Bash calls against 
 ### Live unapproved Bash request
 
 Legion's persistent canary used an isolated OpenCode profile whose Bash policy marked the exact fixture command `touch approval-fixture` as `ask`. The model requested that Bash command once. The CLI reported that permission was rejected, and the marker file remained absent. The launcher allocated a private RTK store, confirming the adapter launch path was active. No interactive approval was supplied. The positive interactive approve case remains unverified.
+
+### One-time Bash approval
+
+An isolated password-protected loopback OpenCode server launched through Legion's persistent RTK canary. The model-issued Bash request for `touch approval-fixture` appeared in the active session's permission queue while the marker file was absent. A `once` reply addressed that specific request. The marker appeared and the completed Bash result carried the adapter's `unqualified` classification. The server and workspace were removed after the check. Alongside the earlier rejection and deny results, this verifies that the OpenCode post-execution adapter preserves these scoped native permission paths.
