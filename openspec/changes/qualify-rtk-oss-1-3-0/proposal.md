@@ -42,3 +42,5 @@ The upstream tag resolves to `b3693b49c56ce2bf8d6529600a8a586345a6f226`. GitHub 
 | x86_64-unknown-linux-musl | `e24a74d05cc66fe7e4eaa31421198314bbb68ad434570141808c58ee2bf4035a` |
 
 Execution evidence currently covers macOS arm64 and Ubuntu x86_64. The other two archive checks establish integrity and architecture only.
+
+Ubuntu's installed OpenCode profile passed a live native-deny pair on the approved DeepSeek Flash route. The current 1.2.1 pin and checksum-verified 1.3.0 candidate each received one model-issued Bash request matching a process-local deny rule. Both reported one native denial. The sentinel was absent and no RTK tool receipt appeared in either run. The activation declaration remained byte-identical. The candidate used a process-only PATH. Hosted control-plane run `46398489317` also passed for the atomic installer revision `6ca8c136` using the current pin.
