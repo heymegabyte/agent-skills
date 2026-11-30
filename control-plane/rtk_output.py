@@ -26,12 +26,17 @@ MAX_BYTES = 512 * 1024
 ARTIFACT_LABEL = b"\n\nRaw output artifact: "
 
 
-def present(command, raw, *, exit_code, truncated, binary, retain):
+def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None):
     """Return presentation bytes and a classification.
 
     The caller keeps authority over the process result. The retain callback
     stores complete bytes privately and returns a safe opaque artifact ID.
     """
+    def degraded(reason):
+        if diagnose is not None:
+            diagnose(reason)
+        return raw, "degraded"
+
     if os.environ.get("RTK_DISABLED") == "1":
         return raw, "disabled"
     if EXACT_INVOCATION.search(command) or b"\0" in raw:
@@ -47,23 +52,35 @@ def present(command, raw, *, exit_code, truncated, binary, retain):
             return raw, "exact"
         if DIAGNOSTIC.search(text):
             return raw, "raw"
+    except UnicodeError:
+        return degraded("invalid-utf8")
+    try:
         result = subprocess.run(
             [binary, "pipe", "--filter", filter_name],
             input=raw,
             capture_output=True,
             timeout=3,
         )
-        if result.returncode or result.stderr:
-            return raw, "degraded"
+        if result.returncode:
+            return degraded("filter-exit")
+        if result.stderr:
+            return degraded("filter-stderr")
         result.stdout.decode("utf-8")
         if (
             not result.stdout.strip()
             or len(result.stdout) + len(ARTIFACT_LABEL) + 129 >= len(raw)
         ):
             return raw, "unchanged"
+    except subprocess.TimeoutExpired:
+        return degraded("filter-timeout")
+    except OSError:
+        return degraded("filter-spawn")
+    except UnicodeError:
+        return degraded("invalid-utf8")
+    try:
         reference = retain(raw)
-        if not isinstance(reference, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{8,128}", reference):
-            return raw, "degraded"
-    except (OSError, subprocess.SubprocessError, UnicodeError):
-        return raw, "degraded"
+    except OSError:
+        return degraded("storage-unavailable")
+    if not isinstance(reference, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{8,128}", reference):
+        return degraded("invalid-reference")
     return result.stdout.rstrip(b"\n") + ARTIFACT_LABEL + reference.encode() + b"\n", "filtered"

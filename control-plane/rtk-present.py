@@ -21,9 +21,16 @@ def main():
     def retain(data):
         return Artifacts(args.store).retain(data)
 
+    reasons = []
     output, status = present(
-        args.command, raw, exit_code=0, truncated=False, binary=args.rtk, retain=retain
+        args.command, raw, exit_code=0, truncated=False, binary=args.rtk, retain=retain, diagnose=reasons.append
     )
+    if reasons:
+        return {
+            "invalid-utf8": 21, "filter-exit": 22, "filter-stderr": 23,
+            "filter-timeout": 24, "filter-spawn": 25, "storage-unavailable": 26,
+            "invalid-reference": 27,
+        }[reasons[0]]
     if status != "filtered":
         return {"unqualified": 10, "raw": 11, "unchanged": 12, "disabled": 13, "exact": 14}.get(status, 1)
     sys.stdout.buffer.write(output)

@@ -4,6 +4,10 @@ import { isAbsolute } from 'node:path';
 // Opt-in OpenCode 1.x adapter. OpenCode already executed and authorized the
 // command when this hook runs. Keep the rest of its result object intact.
 const MAX_BYTES = 512 * 1024;
+const DEGRADED_REASONS = new Map([
+  [21, 'invalid-utf8'], [22, 'filter-exit'], [23, 'filter-stderr'], [24, 'filter-timeout'],
+  [25, 'filter-spawn'], [26, 'storage-unavailable'], [27, 'invalid-reference'],
+]);
 const PASS_THROUGH = new Map([[10, 'unqualified'], [11, 'raw'], [12, 'unchanged'], [13, 'disabled'], [14, 'exact']]);
 
 function commandFamily(command) {
@@ -27,11 +31,14 @@ function project({ python, script, binary, store }, command, raw) {
       else chunks.push(chunk);
     });
     child.stdin.on('error', () => {});
-    child.on('error', () => resolve({ classification: 'degraded' }));
+    child.on('error', () => resolve({ classification: 'degraded', reason: 'bridge-spawn' }));
     child.on('close', (code) => resolve(
       code === 0 && size <= MAX_BYTES
         ? { classification: 'filtered', output: Buffer.concat(chunks).toString('utf8') }
-        : { classification: PASS_THROUGH.get(code) ?? 'degraded' },
+        : {
+            classification: PASS_THROUGH.get(code) ?? 'degraded',
+            reason: PASS_THROUGH.has(code) ? undefined : DEGRADED_REASONS.get(code) ?? 'bridge-failed',
+          },
     ));
     child.stdin.end(raw);
   });
@@ -53,12 +60,13 @@ export default {
         const command = input.args?.command;
         const rawBytes = Buffer.byteLength(output.output);
         const started = performance.now();
-        const record = (classification) => {
+        const record = (classification, reason) => {
           if (process.env.EMDASH_RTK_RECEIPTS !== '1') return;
           output.metadata = {
             ...output.metadata,
             emdashRtk: {
               classification,
+              ...(reason ? { degradationReason: reason } : {}),
               commandFamily: commandFamily(command),
               rawBytes,
               presentedBytes: Buffer.byteLength(output.output),
@@ -79,7 +87,7 @@ export default {
             if (!result.output || Buffer.byteLength(result.output) >= rawBytes) return record('degraded');
             output.output = result.output;
           }
-          record(result.classification);
+          record(result.classification, result.reason);
         } catch {
           record('degraded');
         }

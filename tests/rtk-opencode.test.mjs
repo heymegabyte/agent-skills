@@ -48,6 +48,18 @@ test('projects completed OpenCode output and retains exact original', {
     assert.equal(measured.metadata.emdashRtk.classification, 'filtered');
     assert.equal(measured.metadata.emdashRtk.rawBytes, Buffer.byteLength(raw));
     assert.equal(measured.metadata.emdashRtk.presentedBytes, Buffer.byteLength(measured.output));
+    const priorBinary = process.env.EMDASH_RTK_BIN;
+    process.env.EMDASH_RTK_BIN = join(root, 'missing-rtk');
+    try {
+      const unavailable = (await plugin.server())['tool.execute.after'];
+      const result = { output: raw, metadata };
+      await unavailable(input, result);
+      assert.equal(result.output, raw);
+      assert.equal(result.metadata.emdashRtk.classification, 'degraded');
+      assert.equal(result.metadata.emdashRtk.degradationReason, 'filter-spawn');
+    } finally {
+      process.env.EMDASH_RTK_BIN = priorBinary;
+    }
     const disabledBefore = process.env.RTK_DISABLED;
     process.env.RTK_DISABLED = '1';
     try {
