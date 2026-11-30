@@ -23,6 +23,31 @@ def invoke(repo, queue, ai, path):
 
 
 class RtkReceiptTests(unittest.TestCase):
+    def test_claude_receipts_publish_only_valid_counters(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            recovery = root / 'rtk-claude-recovery'
+            recovery.mkdir(mode=0o700)
+            path = recovery / 'observations.jsonl'
+            filtered = {'classification': 'filtered', 'raw_bytes': 400, 'presented_bytes': 40,
+                        'presentation_ms': 5, 'private': 'raw secret'}
+            rows = [filtered, dict(filtered, classification='exact', presented_bytes=400),
+                    dict(filtered, classification='private'), dict(filtered, presented_bytes=401)]
+            path.write_text('\n'.join([*(json.dumps(row) for row in rows), 'malformed']))
+            path.chmod(0o600)
+            self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [{
+                'harness': 'claude',
+                'adapterObservations': {
+                    'observed_completed_bash_payloads': 2, 'confirmed_eligible_commands': 1,
+                    'classifications': {'filtered': 1, 'exact': 1},
+                    'raw_bytes_observed': 800, 'presented_bytes_observed': 440,
+                    'presentation_ms_observed': 10,
+                },
+                'actualProviderUsage': None,
+            }])
+            path.chmod(0o644)
+            self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [])
+
     def test_only_matching_run_counters_are_exported(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
