@@ -2,6 +2,7 @@
 """Probe the pinned RTK CLI in disposable settings and report observed behavior."""
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -188,35 +189,38 @@ def probe_parallel_recovery(binary, root):
         store = Artifacts(create_run(shared, os.getpid()))
         raw = "".join(f"fixture.txt:{line + 1}:NEEDLE worker {index} match {line}\n"
                       for line in range(250)).encode()
+        diagnostics = []
         output, classification = present(
             "rg -nH -- NEEDLE fixture.txt", raw, exit_code=0, truncated=False,
-            binary=binary, retain=store.retain,
+            binary=binary, retain=store.retain, diagnose=diagnostics.append,
         )
         reference = re.search(rb"Raw output artifact: ([a-f0-9]{32})", output)
         if classification != "filtered" or reference is None:
-            return store, None, False
+            return store, None, False, diagnostics
         artifact = reference[1].decode()
-        return store, artifact, store.recover(artifact) == raw
+        return store, artifact, store.recover(artifact) == raw, diagnostics
 
     with ThreadPoolExecutor(max_workers=8) as executor:
         lanes = list(executor.map(lane, range(30)))
-    isolated = True
-    for index, (store, _, _) in enumerate(lanes):
+    attempted = denied = 0
+    for index, (store, _, _, _) in enumerate(lanes):
         neighbor = lanes[(index + 1) % len(lanes)][1]
         if neighbor is None:
-            isolated = False
             continue
+        attempted += 1
         try:
             store.recover(neighbor)
         except FileNotFoundError:
-            pass
-        else:
-            isolated = False
-    verified = sum(passed for _, _, passed in lanes)
-    distinct = len({store.directory for store, _, _ in lanes})
+            denied += 1
+    verified = sum(passed for _, _, passed, _ in lanes)
+    distinct = len({store.directory for store, _, _, _ in lanes})
+    isolated = denied == attempted if attempted else None
+    degradation_reasons = Counter(reason for _, _, _, diagnostics in lanes for reason in diagnostics)
     return {"case": "parallel-recovery", "lanes": len(lanes), "max_concurrent": 8,
             "verified": verified, "distinct_stores": distinct, "cross_run_isolated": isolated,
-            "passed": verified == distinct == len(lanes) and isolated}
+            "cross_run_checks_attempted": attempted, "cross_run_checks_denied": denied,
+            "degradation_reasons": degradation_reasons,
+            "passed": verified == distinct == attempted == denied == len(lanes)}
 
 
 def probe_adapter_recovery_ownership(binary, root):
