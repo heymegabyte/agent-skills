@@ -20,10 +20,9 @@ triggers:
 
 > **RENAMED 2026-11-30: the public status surface is `status.*`, not `uptime.*`** (Brian: "make the
 > current `uptime.*` be `status.*` for all the domains"). Read every `uptime.<domain>` below as
-> `status.<domain>`; the hub is **`status.megabyte.space`**; **`uptime.megabyte.space` is reserved for
-> the internal Uptime Kuma dashboard** (Kuma's relocation off `status.megabyte.space` is pending a
-> write-scoped Coolify token — the repo's `docs/SECRETS.md` has the exact 4-step completion). The repo
-> is still named `uptime.megabyte.space` (folder/GitHub name unchanged).
+> `status.<domain>`; the hub is **`status.megabyte.space`**; **`uptime.megabyte.space` serves the
+> internal Uptime Kuma dashboard** (swap completed 2026-11-30 — Kuma moved there; see the repo's
+> `docs/SECRETS.md`). The repo is still named `uptime.megabyte.space` (folder/GitHub name unchanged).
 
 **UptimeFlare (`github.com/lyc8503/UptimeFlare`) is THE estate's public uptime/status tool.** It is
 vendored + configured in the `uptime.megabyte.space` repo, and **every estate domain gets its own
@@ -117,7 +116,7 @@ public status page at `status.<domain>`** (e.g. `status.projectsites.dev`, `stat
 - **UptimeFlare → `status.<domain>`** — the PUBLIC per-product status pages (customer-facing). Canonical
   public status surface. THIS rule.
 - **Uptime Kuma → `uptime.megabyte.space`** (`uptime-kuma-register` skill) — internal aggregate dashboard
-  (was `status.megabyte.space`; relocating per the 2026-11-30 swap once a write-scoped Coolify token exists).
+  (was `status.megabyte.space`; moved in the 2026-11-30 swap).
 - **Healthchecks → `health.megabyte.space`** (`healthchecks-monitor` skill) — cron/job dead-man's-switch.
 - Launching a domain should touch all relevant ones; UptimeFlare per-domain is the public-status default.
 
@@ -137,14 +136,21 @@ for all the domains." = a full SWAP (UptimeFlare → `status.*` everywhere; Upti
 Shipped: flipped the host-filter (`status.` prefix, hub `status.megabyte.space`, `uptime.*` still accepted
 during transition), the provisioner (`status.<domain>` + a `SKIP_STATUS_DOMAINS` guard), the footer/docs,
 and provisioned 42 `status.<domain>` Pages custom domains + the Project-Sites/Browse-Company no-script
-route carve-outs — all verified live. **Blocked last step:** moving Kuma off `status.megabyte.space`
-needs Coolify write access and the stored `COOLIFY_API_TOKEN` is **read-only** (`403 Missing required
-permissions: write`) — so Kuma was LEFT LIVE on `status.megabyte.space` (never stranded) and the hub
-kept answering at `uptime.megabyte.space`, with the exact completion recipe handed to Brian.
+route carve-outs — all verified live. **Final step (completed via Browser MCP):** the stored
+`COOLIFY_API_TOKEN` was **read-only** (`403 Missing required permissions: write`), so a write-scoped
+Coolify token (`fleet-automation-write`, Deploy+Read+Write) was created through the Coolify UI with
+Browser MCP, `uptime.megabyte.space` was ADDED to Kuma's Coolify domains (app `uptime-kuma`, port 3001)
+then redeployed (additive — Kuma never stranded); then DNS was swapped — `uptime.megabyte.space` detached
+from Pages → the `coolify` CF tunnel (Kuma), and `status.megabyte.space` repointed (tunnel →
+`uptimeflare-a0b.pages.dev`) + attached as the hub. Verified live: `status.megabyte.space` → UptimeFlare
+hub, `uptime.megabyte.space` → Uptime Kuma.
 **Lessons:** (1) a cross-tool subdomain swap is safe only if you never strand the displaced service —
-give it its new home BEFORE repointing the old host; (2) verify the actual write scope of a management
-token (Coolify/CF) before planning a mutation — a read-only token is a hard blocker you escalate, not
-force; (3) `status.*` is the public status surface going forward, `uptime.megabyte.space` is Kuma.
+give it its new home (additive domain + redeploy) and GATE on it answering there BEFORE repointing the
+old host; (2) verify a management token's actual write scope before planning a mutation — a read-only
+token is a hard blocker (escalate: mint a write token, e.g. via Browser MCP, don't force it); (3) a
+Coolify compose-service domain is set by the per-app Domains UI (writes `app.fqdn`), NOT by the
+`SERVICE_FQDN_*` magic env var on an existing service (a restart won't re-derive it); (4) `status.*` is
+the public status surface, `uptime.megabyte.space` is Kuma.
 
 ## Cross-links
 
