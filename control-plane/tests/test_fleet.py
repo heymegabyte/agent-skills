@@ -116,6 +116,37 @@ class RtkReceiptTests(unittest.TestCase):
         }
         self.assertEqual({key: result[key] for key in expected}, expected)
 
+    def test_fleet_metrics_attributes_only_unambiguous_same_run_claude_usage(self):
+        usage = {'input_tokens': 20, 'output_tokens': 5,
+                 'cache_read_input_tokens': 80, 'cache_creation_input_tokens': 0}
+
+        def compute(run, usage_events, runtime='claude-deepseek'):
+            return {'runId': run, 'runtime': runtime,
+                    'events': [{'usage': sample} for sample in usage_events]}
+
+        records = {
+            'valid': [compute('valid', [usage]), compute('foreign', [usage])],
+            'second': [compute('second', [usage])],
+            'direct': [compute('direct', [usage], 'claude')],
+            'foreign': [compute('different', [usage])],
+            'duplicate': [compute('duplicate', [usage])] * 2,
+            'ambiguous': [compute('ambiguous', [usage, usage])],
+            'invalid': [compute('invalid', [dict(usage, input_tokens=True)])],
+            'mixed': [compute('mixed', [usage], 'opencode')],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            command = [sys.executable, str(Path(fleet.__file__).with_name('rtk-metrics.py'))]
+            for run, entries in records.items():
+                path = Path(directory) / f'{run}.json'
+                path.write_text(json.dumps({'runId': run, 'compute': entries}))
+                command.extend(['--fleet-record', str(path)])
+            result = json.loads(subprocess.check_output(command))
+        self.assertEqual(result['claude_provider_usage_by_runtime'], {
+            'claude': {'runs': 1, **usage},
+            'claude-deepseek': {'runs': 2, **{name: count * 2 for name, count in usage.items()}},
+        })
+        self.assertEqual(result['confirmed_eligible_commands'], 0)
+
     def test_fleet_metrics_counts_native_persistence_without_inflating_eligibility(self):
         with tempfile.TemporaryDirectory() as directory:
             record = Path(directory) / 'run.json'

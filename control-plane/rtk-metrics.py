@@ -189,6 +189,28 @@ def collect_discovery(binary):
     }
 
 
+CLAUDE_USAGE_FIELDS = ("input_tokens", "output_tokens",
+                       "cache_read_input_tokens", "cache_creation_input_tokens")
+
+
+def fleet_claude_usage(record, run):
+    compute = record.get("compute")
+    if not isinstance(compute, list):
+        return None
+    matches = [entry for entry in compute if isinstance(entry, dict) and entry.get("runId") == run
+               and entry.get("runtime") in ("claude", "claude-deepseek")]
+    if len(matches) != 1 or not isinstance(matches[0].get("events"), list):
+        return None
+    entry = matches[0]
+    events = [event["usage"] for event in entry["events"] if isinstance(event, dict) and "usage" in event]
+    if len(events) != 1:
+        return None
+    values = counters_from(events[0], CLAUDE_USAGE_FIELDS)
+    if values is None:
+        return None
+    return entry["runtime"], dict(zip(CLAUDE_USAGE_FIELDS, values))
+
+
 def summarize_fleet_records(paths):
     """Count observed receipts without inferring an estate-wide denominator."""
     classes = Counter()
@@ -204,6 +226,7 @@ def summarize_fleet_records(paths):
     persisted_filtered = 0
     backend_only_runs = backend_only_bash = backend_only_eligible = 0
     native_truncated = 0
+    claude_usage = {}
     for path in paths:
         if not path.is_file():
             raise ValueError("fleet record is not a regular file")
@@ -218,6 +241,10 @@ def summarize_fleet_records(paths):
         if run in runs:
             raise ValueError("duplicate fleet run identity")
         runs.add(run)
+        observed_usage = fleet_claude_usage(record, run)
+        if observed_usage is not None:
+            runtime, usage = observed_usage
+            claude_usage.setdefault(runtime, Counter()).update({"runs": 1, **usage})
         receipts = record.get("rtkReceipts", [])
         if not isinstance(receipts, list):
             raise ValueError("invalid fleet receipts")
@@ -281,6 +308,7 @@ def summarize_fleet_records(paths):
     return {
         "schema_version": 1,
         "source": "observed-fleet-records",
+        "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
         "runs": len(runs),
         "runs_with_adapter_receipts": len(received),
         "runs_without_adapter_receipts": len(runs - received),
