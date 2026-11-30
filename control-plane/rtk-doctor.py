@@ -79,6 +79,18 @@ def inspect_opencode_activation(config_dir):
         return {"state": "degraded", "reason": "managed activation or bundle unavailable"}
 
 
+def load_opencode_config(data, suffix):
+    if suffix != ".jsonc":
+        return json.loads(data)
+    text = data.decode("utf-8-sig")
+    string = r'"(?:\\.|[^"\\])*"'
+    text = re.sub(string + r"|//[^\r\n]*|/\*[\s\S]*?\*/",
+                  lambda token: token[0] if token[0].startswith('"') else " ", text)
+    text = re.sub(string + r"|,\s*(?=[}\]])",
+                  lambda token: token[0] if token[0].startswith('"') else "", text)
+    return json.loads(text)
+
+
 def inspect_opencode(config):
     activation = inspect_opencode_activation(config.parent)
     declaration = "absent"
@@ -88,7 +100,7 @@ def inspect_opencode(config):
                 data = source.read(1024 * 1024 + 1)
             if len(data) > 1024 * 1024:
                 raise ValueError("profile exceeds probe limit")
-            plugins = json.loads(data).get("plugin", [])
+            plugins = load_opencode_config(data, config.suffix).get("plugin", [])
             if not isinstance(plugins, list):
                 raise ValueError("unsupported plugin declaration")
             adapter = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()

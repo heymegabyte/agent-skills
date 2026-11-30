@@ -80,6 +80,24 @@ class RtkSetupTests(unittest.TestCase):
                 "state": "drift", "files": 3, "mismatches": ["rtk_output.py"],
             })
 
+    def test_opencode_jsonc_profile_preserves_strings_and_recognizes_plugin(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_opencode"]
+        uri = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()
+        with tempfile.TemporaryDirectory() as directory:
+            profile = Path(directory) / "opencode.jsonc"
+            profile.write_text(
+                '{ // config comment\n'
+                '"provider": {"example": "https://example.com/path/*literal*/"},\n'
+                f'"plugin": [{json.dumps(uri)}, /* trailing comma */],\n'
+                '}'
+            )
+            self.assertEqual(inspect(profile)["state"], "configured")
+            strict = profile.with_suffix(".json")
+            strict.write_bytes(profile.read_bytes())
+            self.assertEqual(inspect(strict)["state"], "degraded")
+            profile.write_text('{"plugin": [ /* unclosed comment }')
+            self.assertEqual(inspect(profile)["state"], "degraded")
+
     def test_opencode_runtime_reports_resolved_bash_rule_without_config_values(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_opencode_runtime"]
         with tempfile.TemporaryDirectory() as directory:
