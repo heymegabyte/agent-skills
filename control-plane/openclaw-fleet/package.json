@@ -1,6 +1,6 @@
 {
   "name": "@heymegabyte/openclaw-fleet",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "type": "module",
   "openclaw": {
     "extensions": [
