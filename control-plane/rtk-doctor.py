@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Inspect an RTK executable and an explicitly selected harness profile."""
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import runpy
+import shutil
+import stat
+import subprocess
+import tarfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PIN = runpy.run_path(str(ROOT / "bootstrap/install-rtk.py"))
+
+
+def inspect_binary(binary, archive):
+    executable = shutil.which(binary)
+    if not executable:
+        return {"state": "degraded", "reason": "executable unavailable"}
+    receipt = {"path": str(Path(executable).resolve()), "state": "degraded"}
+    try:
+        if archive is None:
+            return receipt | {"reason": "no archive supplied for edition provenance"}
+        target = PIN["ARTIFACTS"].get((platform.system(), platform.machine()))
+        if not target:
+            return receipt | {"reason": "platform missing from artifact pins"}
+        _, digest = target
+        PIN["verify_archive"](archive, digest)
+        with tarfile.open(archive, "r:gz") as release:
+            member = release.getmember("rtk")
+            if not member.isfile():
+                return receipt | {"reason": "release binary is not a regular file"}
+            with release.extractfile(member) as expected, Path(executable).open("rb") as actual:
+                if hashlib.file_digest(expected, "sha256").digest() != hashlib.file_digest(actual, "sha256").digest():
+                    return receipt | {"reason": "binary differs from verified archive"}
+        result = subprocess.run([executable, "--version"], capture_output=True, timeout=5)
+        if result.returncode or result.stdout.strip() != f"rtk {PIN['VERSION']}".encode():
+            return receipt | {"reason": "unexpected executable version"}
+        receipt["version"] = PIN["VERSION"]
+        return receipt | {
+            "state": "installed",
+            "edition": "rtk-oss",
+            "archive_sha256": digest,
+            "source_revision": PIN["SOURCE_REVISION"],
+        }
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError):
+        return receipt | {"reason": "version or provenance probe failed"}
+
+
+def inspect_opencode(config):
+    try:
+        with config.open("rb") as source:
+            data = source.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024:
+            raise ValueError("profile exceeds probe limit")
+        plugins = json.loads(data).get("plugin", [])
+        adapter = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()
+        configured = any(entry == adapter or (isinstance(entry, list) and entry and entry[0] == adapter)
+                         for entry in plugins)
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {"state": "degraded", "reason": "profile JSON unavailable or unsupported"}
+
+    store = os.environ.get("EMDASH_RTK_STORE")
+    private = False
+    if store and Path(store).is_absolute():
+        try:
+            existing = Path(store).lstat()
+            private = (stat.S_ISDIR(existing.st_mode) and existing.st_uid == os.getuid()
+                       and not existing.st_mode & 0o077 and os.access(store, os.W_OK | os.X_OK))
+        except OSError:
+            pass
+    return {
+        "state": "configured" if configured else "unconfigured",
+        "private_store_observed": private,
+        "disabled_in_probe_environment": os.environ.get("RTK_DISABLED") == "1",
+        "effective_configuration": "unobserved",
+        "runtime_loading": "unobserved",
+        "shell_interception": "unobserved",
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rtk", default="rtk")
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--opencode-config", type=Path)
+    args = parser.parse_args()
+    receipt = {
+        "binary": inspect_binary(args.rtk, args.archive),
+        "policy_sha256": hashlib.sha256((ROOT / "policies/operational-prompt-hydration.md").read_bytes()).hexdigest(),
+    }
+    if args.opencode_config:
+        receipt["opencode"] = inspect_opencode(args.opencode_config)
+    print(json.dumps(receipt, indent=2))
+    return 0 if receipt["binary"]["state"] == "installed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

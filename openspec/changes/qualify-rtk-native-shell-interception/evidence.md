@@ -49,3 +49,7 @@ The pinned binary and the adapter callback passed the focused Node contract. A V
 An isolated project's resolved configuration listed the adapter file URL. In a separate startup run, the installed OpenCode runtime invoked an instrumented adapter's `server` method, which returned the real `tool.execute.after` handler. The startup run intentionally selected a nonexistent model to observe registration without a provider request.
 
 A live run through the approved LiteLLM DeepSeek Flash launcher returned server error `err_ac0bc63f` before emitting a tool call. The private artifact store remained empty. Coverage for this canary is **loaded**. A model-issued shell result and effective permission parity remain unverified.
+
+### Read-only readiness receipt
+
+`pnpm rtk:doctor --rtk <binary> --archive <cache-archive> --opencode-config <profile-json>` binds the local executable to the pinned OSS archive and includes the policy digest. The OpenCode probe reports an explicitly selected JSON profile and the observed private store permissions. Its effective configuration, runtime loading, and shell interception fields remain unobserved. Checks on macOS arm64 verified provenance, missing-archive degradation, JSON profile detection, private store detection, and omission of provider configuration values from output.
