@@ -312,7 +312,8 @@ def summarize_fleet_records(paths):
     unknown_bash = set()
     partial_bash = set()
     runs = set()
-    missing = 0
+    missing = native_errors = 0
+    runs_with_native_error_counts = set()
     persisted_filtered = 0
     backend_only_runs = backend_only_bash = backend_only_eligible = 0
     native_truncated = 0
@@ -352,9 +353,14 @@ def summarize_fleet_records(paths):
             truncated = counters_from(adapter, ("native_truncated_bash_events",))
             if truncated is not None and count is not None and truncated[0] <= count[0]:
                 native_truncated += truncated[0]
-            count = counters_from(adapter, ("missing_receipts",))
-            if count is not None:
-                missing += count[0]
+            errors = counters_from(adapter, ("native_bash_errors_without_receipt",))
+            missing_receipts = counters_from(adapter, ("missing_receipts",))
+            if (errors is not None and count is not None
+                    and errors[0] + (missing_receipts or (0,))[0] <= count[0]):
+                native_errors += errors[0]
+                runs_with_native_error_counts.add(run)
+            if missing_receipts is not None:
+                missing += missing_receipts[0]
             observed = adapter.get("classifications")
             if not isinstance(observed, dict):
                 continue
@@ -416,6 +422,8 @@ def summarize_fleet_records(paths):
         "confirmed_eligible_commands": classes["filtered"] + classes["unchanged"],
         "filtered_commands": classes["filtered"],
         "observed_missing_receipts": missing,
+        "observed_native_bash_errors_without_receipt": native_errors,
+        "runs_with_native_bash_error_counts": len(runs_with_native_error_counts),
         "native_truncated_bash_events": native_truncated,
         "native_persisted_payloads": classes["native_persisted"],
         "persisted_filtered_payloads": persisted_filtered,
