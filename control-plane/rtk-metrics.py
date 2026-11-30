@@ -506,11 +506,38 @@ def summarize_fleet_records(paths):
     }
 
 
+def summarize_recovery_stores(paths):
+    from rtk_artifacts import Artifacts
+
+    seen = set()
+    observed = 0
+    totals = Counter()
+    for path in paths:
+        store = Artifacts(path, create=False)
+        info = store.directory.lstat()
+        identity = (info.st_dev, info.st_ino)
+        if identity in seen:
+            raise ValueError("duplicate RTK recovery store")
+        seen.add(identity)
+        stats = store.recovery_stats()
+        if stats is not None:
+            observed += 1
+            totals.update(stats)
+    return {
+        "schema_version": 1,
+        "source": "observed-adapter-recovery",
+        "stores_observed": observed,
+        "stores_unknown": len(seen) - observed,
+        "retrieval_totals": dict(totals) if observed else None,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--fleet-record", type=Path, action="append")
+    source.add_argument("--adapter-recovery-store", type=Path, action="append")
     source.add_argument("--database", type=Path)
     source.add_argument("--opencode-events", type=Path)
     source.add_argument("--opencode-session-db", type=Path)
@@ -527,6 +554,12 @@ def main():
         parser.error("--native-recall-accounting requires --database")
     if bool(args.opencode_session_db) != bool(args.opencode_root_session):
         parser.error("--opencode-session-db and --opencode-root-session must be supplied together")
+    if args.adapter_recovery_store:
+        try:
+            print(json.dumps(summarize_recovery_stores(args.adapter_recovery_store), indent=2))
+        except (OSError, ValueError):
+            parser.exit(1, "RTK metrics unavailable for the supplied recovery stores\n")
+        return 0
     if args.fleet_record:
         try:
             print(json.dumps(summarize_fleet_records(args.fleet_record), indent=2))

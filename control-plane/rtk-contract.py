@@ -353,6 +353,13 @@ def probe_recovery_cli(root):
     observed = stats(store.directory)
     journal = store.directory / RECOVERY_JOURNAL
     private_journal = journal.stat().st_mode & 0o777 == 0o600 and journal.read_bytes() == f"{len(raw)}\n".encode() * 2
+    metrics = Path(__file__).with_name("rtk-metrics.py")
+    other = Artifacts(root / "unobserved-cli-store").directory
+    aggregate_args = [sys.executable, metrics, "--adapter-recovery-store", str(store.directory)]
+    aggregate = subprocess.run(aggregate_args + ["--adapter-recovery-store", str(other)],
+                               capture_output=True, timeout=5)
+    duplicate = subprocess.run(aggregate_args + ["--adapter-recovery-store", str(store.directory)],
+                               capture_output=True, timeout=5)
     journal.chmod(0o644)
     public_stats = stats(store.directory)
     journal.chmod(0o600)
@@ -372,6 +379,12 @@ def probe_recovery_cli(root):
         and observed.returncode == 0 and json.loads(observed.stdout) == {
             "observed_retrievals": 2, "observed_returned_bytes": len(raw) * 2,
         }
+        and aggregate.returncode == 0 and json.loads(aggregate.stdout) == {
+            "schema_version": 1, "source": "observed-adapter-recovery",
+            "stores_observed": 1, "stores_unknown": 1,
+            "retrieval_totals": {"observed_retrievals": 2, "observed_returned_bytes": len(raw) * 2},
+        }
+        and duplicate.returncode == 1 and not duplicate.stdout
         and private_journal and public_stats.returncode == 1 and not public_stats.stdout
         and capped_recovery.returncode == 0 and capped_recovery.stdout == raw and capped_unchanged
         and expired.returncode == 1 and not expired.stdout and b"expired" in expired.stderr

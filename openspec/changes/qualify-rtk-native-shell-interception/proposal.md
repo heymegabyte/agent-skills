@@ -16,3 +16,7 @@ This is a prerequisite for activating automatic interception. It depends on a ve
 ### Measure adapter-owned recovery
 
 The existing recovery CLI returns private artifact bytes without recording completed retrieval volume. The native interception owner will add a bounded private per-store journal for successful command-line retrievals, with a read-only aggregate. Retain only byte counts and count repeated reads individually. Preserve raw stdout, expired and missing errors, store ownership, and pruning. Direct file reads and failed or unrecorded retrievals remain outside the observed denominator. Test byte parity, aggregate isolation, permissions, and store cleanup.
+
+### Aggregate retained adapter recovery
+
+Extend the existing RTK metrics CLI to total explicitly selected private adapter recovery stores. Verify store ownership through the recovery reader, reject duplicate physical stores, and expose observed and unknown store counts alongside retrieval totals. Publish aggregate counts only. Keep this source separate from native RTK accounting and model usage.
