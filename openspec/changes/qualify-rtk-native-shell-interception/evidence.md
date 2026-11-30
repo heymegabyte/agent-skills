@@ -778,3 +778,16 @@ The coverage doctor now checks the managed OpenClaw plugin revision against the 
 The authoritative Ubuntu Paperclip database increased from 18 to 25 paused OpenCode registrations and from 28 to 36 terminal OpenCode runs. The eight new runs comprised four successes, three adapter failures, and one cancellation for a paused agent. None had a dedicated native session ID or a stored RTK result marker. The seven available local NDJSON logs matched their stored SHA-256 digests and contained 102 transport records. None contained searched Bash tool-event or RTK receipt markers. Those logs therefore do not establish an eligible-command denominator or interception. The 29 idle gateway registrations still have 70 historical heartbeat runs and no new gateway heartbeat. No work was queued or running during the readback.
 
 The refreshed OpenCode inventory found 18 configured executables resolvable on the inspected host and SSH PATH, with 15 LiteLLM-labelled profiles, one direct DeepSeek profile, and two OpenAI-labelled profiles. Three other LiteLLM-labelled paths and four test fixture paths were absent. This check is host-level executable evidence. The previous Bash-denial audit covers the earlier registrations; the new registrations require separate effective-permission verification before any live eligibility claim. The audit preserved all pause states and schedules.
+
+## Counterbalanced native OpenCode multi-path comparison
+
+The Mac default profile at `5bf481ad` used the same disposable repository, prompt, two-path indexed ripgrep command, and standard LiteLLM DeepSeek Flash launcher for four runs. The order was off, on, on, off. Every turn issued one matching Bash call and returned the correct final match. Both on runs recovered all 42,184 bytes and matched the independent invocation byte for byte. Both off runs presented 42,184 bytes. The last off run had identical records in a different order from the independent invocation, confirming that cross-run ordering can differ with RTK disabled.
+
+| Order | Mode | Session | Presented bytes | Wall time ms | Provider input | Provider output | Cache read |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Off | `ses_dd239b49bffePmC8E3iKC77yhy` | 42,184 | 20,087 | 200,042 | 199 | 3,328 |
+| 2 | On | `ses_dd2396403ffeXRyt7cyQxv8UAt` | 1,177 | 20,731 | 90,945 | 199 | 93,568 |
+| 3 | On | `ses_dd239141affe03OvyJNZAqZhg4` | 1,177 | 14,597 | 90,431 | 201 | 94,080 |
+| 4 | Off | `ses_dd238dfbfffeXVxxGSKzHkl0iE` | 42,184 | 11,576 | 19,562 | 152 | 183,808 |
+
+The enabled runs reduced this tool payload by 97.2 percent. Provider input plus cache-read counts were 203,370 for both disabled runs and approximately 184,512 for the enabled runs. These are persisted provider fields. Cache state and wall time varied, and the sample does not establish a billed saving or broad latency or completion effect. Hosted control-plane run `46487514532` separately passed for the retained Claude observations exporter.
