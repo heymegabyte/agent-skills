@@ -39,6 +39,23 @@ def fixture_release(root, version):
 
 
 class RtkSetupTests(unittest.TestCase):
+    def test_recovery_root_probe_preserves_existing_data_and_rejects_nonprivate_roots(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_recovery_root"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            existing = root / "existing"
+            existing.write_bytes(b"unchanged")
+            self.assertEqual(inspect(root)["state"], "verified")
+            self.assertEqual(list(root.iterdir()), [existing])
+            self.assertEqual(existing.read_bytes(), b"unchanged")
+            self.assertEqual(inspect(root / "missing")["state"], "degraded")
+            self.assertFalse((root / "missing").exists())
+            linked = root / "linked"
+            linked.symlink_to(root, target_is_directory=True)
+            self.assertEqual(inspect(linked)["state"], "degraded")
+            root.chmod(0o755)
+            self.assertEqual(inspect(root)["state"], "degraded")
+
     def test_runtime_path_checks_the_verified_binary_without_exporting_environment(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_runtime_binary"]
         with tempfile.TemporaryDirectory() as directory:

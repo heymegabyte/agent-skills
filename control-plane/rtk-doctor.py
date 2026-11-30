@@ -17,6 +17,8 @@ import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from rtk_artifacts import Artifacts
+
 ROOT = Path(__file__).resolve().parents[1]
 PIN = runpy.run_path(str(ROOT / "bootstrap/install-rtk.py"))
 
@@ -372,6 +374,23 @@ def inspect_openclaw(config, environ):
         return {"state": "unavailable", "reason": "gateway configuration or process environment unavailable"}
 
 
+def inspect_recovery_root(directory):
+    try:
+        root = Artifacts(directory, create=False)
+        with tempfile.TemporaryDirectory(prefix=".doctor-", dir=root.directory) as probe:
+            store = Artifacts(probe, create=False)
+            payload = b"RTK doctor recovery probe\n"
+            if store.recover(store.retain(payload)) != payload:
+                return {"state": "degraded", "reason": "recovery round trip differed"}
+    except FileNotFoundError:
+        return {"state": "degraded", "reason": "recovery root or probe unavailable"}
+    except PermissionError:
+        return {"state": "degraded", "reason": "recovery root or probe is not private and accessible"}
+    except OSError:
+        return {"state": "degraded", "reason": "recovery storage round trip failed"}
+    return {"state": "verified", "scope": "isolated child store as current user"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
@@ -381,6 +400,8 @@ def main():
         "--cache", type=Path, nargs="?",
         const=Path.home() / ".cache" / "emdash-rtk" / PIN["VERSION"],
     )
+    parser.add_argument("--recovery-root", type=Path,
+                        help="Verify a private recovery root using an isolated temporary child store")
     parser.add_argument("--opencode-config", type=Path)
     parser.add_argument("--opencode-runtime", metavar="EXECUTABLE",
                         help="Query resolved OpenCode configuration through this launcher in the current directory")
@@ -413,6 +434,8 @@ def main():
         "binary": inspect_binary(args.rtk, archive),
         "policy_sha256": hashlib.sha256((ROOT / "policies/operational-prompt-hydration.md").read_bytes()).hexdigest(),
     }
+    if args.recovery_root:
+        receipt["recovery_storage"] = inspect_recovery_root(args.recovery_root)
     if args.runtime_pid:
         binary = receipt["binary"]
         verified = binary["path"] if binary["state"] == "installed" else None
@@ -443,6 +466,8 @@ def main():
             directory = Path.home() / f".local/share/emdash-rtk-{kind}-profile" / (revision or "")
             profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
+    if args.recovery_root and receipt["recovery_storage"]["state"] != "verified":
+        return 1
     if args.runtime_pid and receipt["runtime_binary"]["state"] != "verified":
         return 1
     if args.openclaw_config and receipt["openclaw_runtime"]["state"] != "aligned":

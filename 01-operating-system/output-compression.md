@@ -52,7 +52,9 @@ working directory. For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
 with `--openclaw-pid <gateway-main-pid>` to check the configured plugin revision
 against the running service pin. Use `--cache --runtime-pid <pid>` to check
 whether a Linux runner process resolves the archive-verified executable through
-its PATH. Confirm interception with a real tool invocation. For a
+its PATH. Use `--recovery-root <existing-private-root>` to verify a write and
+recovery round trip in a disposable child store as the current user. Confirm
+interception with a real tool invocation. For a
 post-execution recovery reference, use the displayed store and artifact ID
 with `pnpm rtk:recover --store <private-run-directory> <reference>`.
 
