@@ -12,6 +12,8 @@ MAX_TOTAL_BYTES = 16 * 1024 * 1024
 MAX_ARTIFACTS = 128
 LIFETIME_SECONDS = 24 * 60 * 60
 ARTIFACT = re.compile(r"[0-9a-f]{32}")
+RECOVERY_JOURNAL = ".recovery-bytes"
+MAX_RECOVERY_JOURNAL_BYTES = 4096
 
 
 class Artifacts:
@@ -55,6 +57,38 @@ class Artifacts:
                     target.unlink(missing_ok=True)
                     raise
             return reference
+
+    def record_recovery(self, size):
+        row = f"{size}\n".encode("ascii")
+        flags = os.O_CREAT | os.O_APPEND | os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        try:
+            with os.fdopen(os.open(self.directory / RECOVERY_JOURNAL, flags, 0o600), "ab", buffering=0) as stream:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                info = os.fstat(stream.fileno())
+                if (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+                        and not info.st_mode & 0o077 and info.st_size + len(row) <= MAX_RECOVERY_JOURNAL_BYTES):
+                    stream.write(row)
+        except OSError:
+            pass
+
+    def recovery_stats(self):
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        try:
+            source = os.open(self.directory / RECOVERY_JOURNAL, flags)
+        except FileNotFoundError:
+            return None
+        with os.fdopen(source, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+                raise PermissionError("RTK recovery journal must be a private regular file")
+            fcntl.flock(stream, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            data = stream.read(MAX_RECOVERY_JOURNAL_BYTES + 1)
+        if len(data) > MAX_RECOVERY_JOURNAL_BYTES or not re.fullmatch(rb"(?:[0-9]{1,8}\n)*", data):
+            raise ValueError("Invalid RTK recovery journal")
+        sizes = [int(row) for row in data.splitlines()]
+        if any(size > MAX_TOTAL_BYTES for size in sizes):
+            raise ValueError("Invalid RTK recovery byte count")
+        return {"observed_retrievals": len(sizes), "observed_returned_bytes": sum(sizes)}
 
     def recover(self, reference):
         if not ARTIFACT.fullmatch(reference):
@@ -114,7 +148,7 @@ def prune_runs(directory):
                 continue
             entries = list(candidate.iterdir())
             if any(
-                (entry.name not in {".owner-pid", ".lock"} and not ARTIFACT.fullmatch(entry.name))
+                (entry.name not in {".owner-pid", ".lock", RECOVERY_JOURNAL} and not ARTIFACT.fullmatch(entry.name))
                 or not stat.S_ISREG(entry.lstat().st_mode)
                 or entry.lstat().st_mtime > cutoff
                 for entry in entries

@@ -12,3 +12,7 @@ RTK 1.2.1 proposes a rewrite for `git status --porcelain=v1 -z`. The OpenCode ho
 ## Impact
 
 This is a prerequisite for activating automatic interception. It depends on a verified RTK binary and isolated harness profiles. Provider routes, credentials, scheduling, and configuration ownership remain as recorded in the fleet control plane.
+
+### Measure adapter-owned recovery
+
+The existing recovery CLI returns private artifact bytes without recording completed retrieval volume. The native interception owner will add a bounded private per-store journal for successful command-line retrievals, with a read-only aggregate. Retain only byte counts and count repeated reads individually. Preserve raw stdout, expired and missing errors, store ownership, and pruning. Direct file reads and failed or unrecorded retrievals remain outside the observed denominator. Test byte parity, aggregate isolation, permissions, and store cleanup.

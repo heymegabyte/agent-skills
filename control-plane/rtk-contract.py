@@ -17,7 +17,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from rtk_artifacts import Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, create_run, prune_runs
+from rtk_artifacts import (Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, MAX_RECOVERY_JOURNAL_BYTES,
+                           RECOVERY_JOURNAL, create_run, prune_runs)
 from rtk_output import present
 
 
@@ -317,6 +318,7 @@ def probe_recovery_pruning(root):
     old_time = time.time() - LIFETIME_SECONDS - 60
     for store in (stale, active):
         Artifacts(store).retain(b"private prior result")
+        Artifacts(store).record_recovery(20)
         for path in (*store.iterdir(), store):
             os.utime(path, (old_time, old_time))
 
@@ -336,18 +338,42 @@ def probe_recovery_cli(root):
         return subprocess.run([sys.executable, script, "--store", str(directory), reference],
                               capture_output=True, timeout=5)
 
+    def stats(directory):
+        return subprocess.run([sys.executable, script, "--stats-store", str(directory)],
+                              capture_output=True, timeout=5)
+
+    unknown = stats(store.directory)
     absent = recover(missing)
     untouched = not missing.exists()
     intact = recover(store.directory)
+    repeated = recover(store.directory)
     stale = time.time() - LIFETIME_SECONDS - 60
     os.utime(store.directory / reference, (stale, stale))
     expired = recover(store.directory)
+    observed = stats(store.directory)
+    journal = store.directory / RECOVERY_JOURNAL
+    private_journal = journal.stat().st_mode & 0o777 == 0o600 and journal.read_bytes() == f"{len(raw)}\n".encode() * 2
+    journal.chmod(0o644)
+    public_stats = stats(store.directory)
+    journal.chmod(0o600)
+    capped = b"0\n" * (MAX_RECOVERY_JOURNAL_BYTES // 2)
+    journal.write_bytes(capped)
+    os.utime(store.directory / reference, None)
+    capped_recovery = recover(store.directory)
+    capped_unchanged = journal.read_bytes() == capped
     prune = subprocess.run([sys.executable, script, "--prune-root", str(missing)],
                            capture_output=True, timeout=5)
     return {
         "case": "recovery-cli",
         "passed": absent.returncode == 1 and not absent.stdout and untouched
-        and intact.returncode == 0 and intact.stdout == raw and not intact.stderr
+        and unknown.returncode == 0 and json.loads(unknown.stdout) is None
+        and all(result.returncode == 0 and result.stdout == raw and not result.stderr
+                for result in (intact, repeated))
+        and observed.returncode == 0 and json.loads(observed.stdout) == {
+            "observed_retrievals": 2, "observed_returned_bytes": len(raw) * 2,
+        }
+        and private_journal and public_stats.returncode == 1 and not public_stats.stdout
+        and capped_recovery.returncode == 0 and capped_recovery.stdout == raw and capped_unchanged
         and expired.returncode == 1 and not expired.stdout and b"expired" in expired.stderr
         and prune.returncode == 0 and not missing.exists(),
     }
