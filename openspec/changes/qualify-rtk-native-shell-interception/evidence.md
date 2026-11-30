@@ -159,3 +159,7 @@ Legion's persistent canary used an isolated OpenCode profile whose Bash policy m
 ### One-time Bash approval
 
 An isolated password-protected loopback OpenCode server launched through Legion's persistent RTK canary. The model-issued Bash request for `touch approval-fixture` appeared in the active session's permission queue while the marker file was absent. A `once` reply addressed that specific request. The marker appeared and the completed Bash result carried the adapter's `unqualified` classification. The server and workspace were removed after the check. Alongside the earlier rejection and deny results, this verifies that the OpenCode post-execution adapter preserves these scoped native permission paths.
+
+### Owner Mac Claude-native canary
+
+Claude Code 2.1.197 on the owner Mac reported a Claude subscription login. A disposable Bash-only print session used an explicit PreToolUse settings overlay and strict MCP configuration. Its guard delegated only the exact read-only fixture `git status --short` to the pinned native hook. One turn recorded the candidate and a successful tool result. A second successful turn wrote a private isolated RTK history whose gain summary contained exactly one tracked command. Neither changed the live Claude settings. This verifies a native shell path on the owner Mac. It does not establish coverage for the three registered Ubuntu accounts or authorize deploying the upstream hook for a broader command set.

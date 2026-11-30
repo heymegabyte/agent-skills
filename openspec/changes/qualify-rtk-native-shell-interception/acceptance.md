@@ -31,6 +31,7 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | --- | --- | --- |
 | Local macOS arm64 | Artifact provenance, user installation, and local shell PATH verified | Active profile loading and service PATH |
 | Codex | Two raw live tool calls. Disposable profile listed the hook as enabled and untrusted | Trust approval and a model-issued filtered command with permission parity |
+| Owner Mac Claude | Native subscription canary observed one isolated tracked shell invocation | Qualify wider permission and exact-output corpus before enabling an active profile |
 | Claude 1, 2, 3 | Ubuntu profile directories reached. Each reports logged out and has no declared RTK PreToolUse command | Restore direct subscription readiness and run separate model-issued canaries |
 | Gemini | Ubuntu alias routes to Antigravity 1.5.20. An isolated native install appeared in the real plugin list | Readiness hit subscription quota. Verify model-issued interception, native authorization, and exact-output behavior |
 | OpenCode | Local 1.19.4 handler loaded. Legion and OMEN 1.19.5 each completed one filtered model-issued command on the approved route | Repeated pairs, default worker integration and remaining profiles. Legion disabled control, scoped Bash allow and deny, and one-time approval passed. Both hosts have verified persistent opt-in canary entry points. Ubuntu readiness timed out |
