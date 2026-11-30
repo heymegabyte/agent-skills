@@ -66,6 +66,15 @@ if os.environ.get('FLEET_TEST_NOOP'):
  raise SystemExit(0)
 (p/'agent-change.txt').write_text(os.environ['AI_RUN_ID'])
 if os.environ.get('FLEET_TEST_FAIL'):
+ receipt=log/'rtk-open-code-controlled'
+ receipt.mkdir(mode=0o700)
+ raw=receipt/'events.jsonl'
+ raw.write_text('private-transcript-marker')
+ raw.chmod(0o600)
+ (receipt/'rtk-metrics.json').write_text(json.dumps({
+  'schema_version':1,'source':'opencode-tool-events','run':os.environ['AI_RUN_ID'],
+  'adapter_observations':{'raw_bytes_observed':400,'presented_bytes_observed':40},
+ }))
  raise SystemExit(17)
 time.sleep(.7)
 subprocess.run(['git','add','agent-change.txt'],cwd=p,check=True,stdout=subprocess.DEVNULL)
@@ -111,13 +120,26 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
 
     def test_failed_agent_preserves_work_and_writes_failure_receipt(self):
         os.environ['FLEET_TEST_FAIL'] = '1'
+        output = self.root / 'published'
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(fleet.run(self.projects[0], timeout=15), 1)
+            self.assertEqual(fleet.run(self.projects[0], timeout=15, output=output), 1)
         work = next((fleet.AI / 'worktrees' / self.projects[0].split('/')[-1]).iterdir())
         self.assertTrue((work / 'agent-change.txt').exists())
         receipt = json.loads(next((fleet.AI / 'logs').glob('*/run.json')).read_text())
         self.assertEqual(receipt['status'], 'failure')
+        self.assertEqual(receipt['runtimeExitCode'], 17)
         self.assertTrue(receipt['failures'])
+        self.assertEqual(receipt['rtkReceipts'], [{
+            'adapterObservations': {'raw_bytes_observed': 400, 'presented_bytes_observed': 40},
+            'actualProviderUsage': None,
+        }])
+        published = (output / 'run.json').read_text()
+        self.assertEqual(json.loads(published), receipt)
+        self.assertNotIn('private-transcript-marker', published)
+        self.assertFalse(list(output.rglob('events.jsonl')))
+        private = list((fleet.AI / 'logs').glob('*/rtk-open-code-*/events.jsonl'))
+        self.assertEqual(len(private), 1)
+        self.assertEqual(private[0].read_text(), 'private-transcript-marker')
         summary = next((fleet.AI / 'logs').glob('*/summary.md')).read_text()
         self.assertIn('No passing-test claim', summary)
 
