@@ -39,6 +39,28 @@ def fixture_release(root, version):
 
 
 class RtkSetupTests(unittest.TestCase):
+    def test_gateway_runtime_pin_reports_drift_without_environment_values(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_openclaw"]
+        base = Path.home() / ".local/share/emdash-rtk-openclaw"
+        candidate, prior = "a" * 40, "b" * 40
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config, environ = root / "config.json", root / "environ"
+            config.write_text(json.dumps({"plugins": {"load": {"paths": [
+                str(base / candidate / "control-plane/openclaw-fleet"),
+            ]}}}))
+            environ.write_bytes(b"PRIVATE_VALUE=sentinel\0EMDASH_RTK_RUNTIME_ROOT="
+                                + os.fsencode(base / prior) + b"\0")
+            self.assertEqual(inspect(config, environ), {
+                "state": "drifted", "plugin_revision": candidate, "runtime_revision": prior,
+            })
+            environ.write_bytes(b"EMDASH_RTK_RUNTIME_ROOT=" + os.fsencode(base / candidate) + b"\0")
+            self.assertEqual(inspect(config, environ)["state"], "aligned")
+            environ.write_bytes(b"PRIVATE_VALUE=sentinel\0")
+            self.assertEqual(inspect(config, environ)["state"], "unqualified")
+            environ.unlink()
+            self.assertEqual(inspect(config, environ)["state"], "unavailable")
+
     def test_stage_switch_and_rollback_preserve_managed_binary(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

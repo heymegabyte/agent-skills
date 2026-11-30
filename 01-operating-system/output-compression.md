@@ -43,7 +43,9 @@ observed run metrics. For a completed OpenCode parent and its descendants, suppl
 with the usual run labels. The read-only report contains counters and usage. Add
 `--opencode-runtime <launcher>` to query the selected
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current
-working directory. Confirm interception with a real tool invocation. For a
+working directory. For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
+with `--openclaw-pid <gateway-main-pid>` to check the configured plugin revision
+against the running service pin. Confirm interception with a real tool invocation. For a
 post-execution recovery reference, use the displayed store and artifact ID
 with `pnpm rtk:recover --store <private-run-directory> <reference>`.
 
