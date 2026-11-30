@@ -8,7 +8,7 @@ import subprocess
 
 LITERAL = r"(?:[A-Za-z0-9_./-]+|'[^':\r\n]*')"
 PATTERNS = (
-    (re.compile(rf"rg -nH -- {LITERAL} {LITERAL}"), "rg"),
+    (re.compile(rf"rg -nH -- {LITERAL}(?: {LITERAL})+"), "rg"),
     (re.compile(r"git status(?: --(?:long|branch))?"), "git-status"),
     (re.compile(r"(?:pnpm exec )?tsc --noEmit"), "tsc"),
     (re.compile(r"(?:pnpm exec )?vitest run"), "vitest"),

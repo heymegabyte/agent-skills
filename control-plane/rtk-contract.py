@@ -757,17 +757,21 @@ def probe_ripgrep(binary, root, rg):
     env.pop("RIPGREP_CONFIG_PATH", None)
     store = Artifacts(root / "ripgrep-artifacts")
 
-    def run(pattern):
-        result = subprocess.run([rg, "-nH", "--", pattern, fixture.name], cwd=workspace,
+    def run(pattern, *paths):
+        result = subprocess.run([rg, "-nH", "--", pattern, *paths], cwd=workspace,
                                 env=env, capture_output=True, timeout=10)
-        command = f"rg -nH -- {pattern} '{fixture.name}'"
+        command = shlex.join(["rg", "-nH", "--", pattern, *paths])
         shown, state = present(command, result.stdout, exit_code=result.returncode,
                                truncated=False, binary=binary, retain=store.retain)
         return result, shown, state
 
-    matches, shown, state = run("match")
-    no_match, missing, no_match_state = run("absent")
+    matches, shown, state = run("match", fixture.name)
+    no_match, missing, no_match_state = run("absent", fixture.name)
+    second = workspace / "second.txt"
+    second.write_text("match second path final 7a4b91c2\n")
+    multi, multi_shown, multi_state = run("match", fixture.name, second.name)
     reference = shown.split(b"Raw output artifact: ")[-1].strip().decode()
+    multi_reference = multi_shown.split(b"Raw output artifact: ")[-1].strip().decode()
     return {
         "case": "real-ripgrep-presentation",
         "raw_bytes": len(matches.stdout),
@@ -776,6 +780,10 @@ def probe_ripgrep(binary, root, rg):
         and state == "filtered" and len(shown) < len(matches.stdout)
         and "é fixture.txt".encode() in shown and b"match final value 8f2a781a" in shown
         and store.recover(reference) == matches.stdout
+        and multi.returncode == 0 and not multi.stderr and multi_state == "filtered"
+        and b"second.txt:1:match second path final 7a4b91c2" in multi.stdout
+        and multi.stdout.rstrip(b"\n").rsplit(b"\n", 1)[-1] in multi_shown
+        and store.recover(multi_reference) == multi.stdout
         and no_match.returncode == 1 and no_match_state == "raw" and missing == no_match.stdout,
     }
 
