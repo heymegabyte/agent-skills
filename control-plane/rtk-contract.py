@@ -27,8 +27,8 @@ def probe(binary, root):
         "LC_ALL": "C",
     }
 
-    def run(argv, *, cwd=root):
-        return subprocess.run(argv, cwd=cwd, env=env, capture_output=True, timeout=10)
+    def run(argv, *, cwd=root, payload=None):
+        return subprocess.run(argv, cwd=cwd, env=env, input=payload, capture_output=True, timeout=10)
 
     version = run([binary, "--version"])
     if (version.returncode, version.stdout.strip()) != (0, b"rtk 1.2.1"):
@@ -65,6 +65,27 @@ def probe(binary, root):
             "case": name,
             "exit": result.returncode,
             "passed": (result.returncode, result.stdout.strip()) == expected,
+        })
+
+    for name, original, mode, expected in (
+        ("codex-candidate", command, "default", {"command": "rtk git status --short"}),
+        ("codex-redirect", "git status > status.txt", "default", None),
+        ("codex-unknown-mode", command, "unknown", None),
+    ):
+        payload = json.dumps({
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Bash",
+            "permission_mode": mode,
+            "tool_input": {"command": original},
+        }).encode()
+        result = run([binary, "hook", "codex"], payload=payload)
+        hook = json.loads(result.stdout).get("hookSpecificOutput", {}) if result.stdout else {}
+        checks.append({
+            "case": name,
+            "exit": result.returncode,
+            "decision": hook.get("permissionDecision"),
+            "passed": result.returncode == 0 and hook.get("updatedInput") == expected
+            and hook.get("permissionDecision") == ("allow" if expected else None),
         })
 
     repo = root / "repo"

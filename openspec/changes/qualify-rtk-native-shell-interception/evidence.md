@@ -25,3 +25,9 @@ With Codex CLI 0.172.0 and a disposable `CODEX_HOME`, the pinned initializer reg
 ## Scoped accounting probe
 
 The verifier ran 30 isolated command invocations with at most eight concurrent workers. Each used a separate `RTK_DB_PATH` and `rtk gain --all --format json` reported exactly one tracked command from that database. All 30 passed. This verifies database isolation on the pinned macOS arm64 binary. Fleet launcher attribution, recovery retention, and provider usage remain separate checks.
+
+## Model-issued Codex canary and hook trust
+
+Two ChatGPT-subscription Codex 0.172.0 turns each issued one `git status --short` shell tool call in a disposable read-only session. Both commands completed with exit 0. Neither hook invocation marker appeared, including when a wildcard matcher was used. Provider event usage for the initializer and wildcard turns respectively was 35,091 and 34,966 input tokens, 31,232 cached input tokens each, and 44 and 50 output tokens. Both commands ran raw, so these measurements do not establish a filtering benefit.
+
+A separate `hooks/list` query in the disposable initializer profile returned an enabled user PreToolUse Bash hook, no warnings or errors, and `trustStatus: untrusted`. Qualification now requires an approved hook digest and a repeat model-issued canary. A separate synthetic hook payload confirmed that RTK emits a protocol-level allow with updated input for Git status and also offers a rewrite for the NUL-delimited porcelain form. The pinned upstream implementation says native Codex approval evaluates the rewritten command. An exact-output guard and native authorization parity remain activation gates.
