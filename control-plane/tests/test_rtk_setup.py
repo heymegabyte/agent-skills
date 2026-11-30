@@ -12,6 +12,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -245,5 +246,13 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             listed = inspect(str(executable), "hydrogen")
             self.assertEqual(listed["state"], "listed")
             self.assertEqual(listed["automatic_boundary"], "unsupported")
+            version = subprocess.CompletedProcess([str(executable), "--version"], 0, "1.5.20\n")
+            timeout = subprocess.TimeoutExpired([str(executable), "models"], 12)
+            with patch("subprocess.run", side_effect=[version, timeout]):
+                self.assertEqual(inspect(str(executable), "carbon"), {
+                    "state": "unavailable", "reason": "Antigravity catalog query failed",
+                    "requested_model": "carbon", "version": "1.5.20",
+                    "automatic_boundary": "unsupported",
+                })
             executable.write_text(executable.read_text().replace("1.5.20", "1.6.0"))
             self.assertEqual(inspect(str(executable), "hydrogen")["automatic_boundary"], "unqualified")
