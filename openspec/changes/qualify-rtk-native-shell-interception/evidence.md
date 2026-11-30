@@ -347,3 +347,7 @@ A direct Ubuntu Node backend canary from published revision `4d042598` ran in a 
 ### Ubuntu paired OpenCode model run
 
 Two sessions on Ubuntu used the same staged launcher, DeepSeek Flash route, workspace fixture, and prompt, with the kill-switch control first. Both exited 0, issued one Bash call, and reported two provider steps. The control presented the direct ripgrep bytes and had no adapter receipt. The enabled run presented 618 of 14,642 bytes in 92 ms and recorded one eligible command with zero missing receipts. Wall time was 12.99 seconds for the control and 11.90 for the enabled session. Provider-reported input was 134,332 and 125,847 respectively, while cache reads differed (3,328 and 7,168). The pair establishes observed compression and command completion. Differing cache state and a single pair leave provider token and latency effects unresolved.
+
+### Isolated Ubuntu gateway registration
+
+A loopback OpenClaw 2026.9.8 gateway used disposable state, a temporary auth token, an explicit `fleet-cli` allowlist, and the plugin from `4d042598`. Plugin discovery reported `fleet-cli` enabled. The foreground gateway stayed running and an authenticated WebSocket health call returned `ok: true`. The explicit token argument was required for the custom URL in this probe. The canary gateway was stopped and its disposable state removed after the check. This verifies registration and gateway startup separately from the earlier live direct backend turn. A gateway-issued model task and production activation remain outstanding.
