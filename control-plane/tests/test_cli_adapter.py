@@ -15,7 +15,7 @@ ADAPTER = Path(__file__).resolve().parents[1] / 'openclaw-fleet/cli.py'
 class AdapterIntegration(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.home = Path(self.temp.name)
+        self.home = Path(self.temp.name).resolve()
         self.bin = self.home / '.local/bin'
         self.bin.mkdir(parents=True)
         self.workspace = self.home / 'ai/worktrees/test/run'
@@ -27,7 +27,10 @@ class AdapterIntegration(unittest.TestCase):
         self.policy.write_text('Follow the selected shared skills.')
         (self.bin / 'cr').write_text('''#!/usr/bin/env python3
 import json,os,pathlib,subprocess,sys,time
-pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({'args':sys.argv[1:],'input':sys.stdin.read(),'env':dict(os.environ)}))
+payload=sys.stdin.read()
+if os.environ.get('FAKE_ROUTER_FALLBACK') == '1' and '@deepseek' in sys.argv:
+ raise SystemExit(1)
+pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({'args':sys.argv[1:],'input':payload,'envKeys':list(os.environ),'runId':os.environ.get('AI_RUN_ID')}))
 mode=os.environ.get('FAKE_MODE','ok')
 if mode=='sleep':
  subprocess.Popen([sys.executable,'-c',"import time,pathlib;time.sleep(2);pathlib.Path("+repr(os.environ['MARKER'])+").write_text('orphan')"])
@@ -41,6 +44,7 @@ print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':
 print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tokens':1,'bad':'hidden'}}))
 ''')
         (self.bin / 'cr').chmod(0o755)
+        (self.bin / 'codex').symlink_to(self.bin / 'cr')
         self.env = dict(os.environ, HOME=str(self.home), PATH=str(self.bin) + ':' + os.environ['PATH'],
                         CAPTURE=str(self.capture), MARKER=str(self.home / 'orphan'))
 
@@ -70,8 +74,8 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
         captured = json.loads(self.capture.read_text())
         self.assertIn('Follow the selected shared skills.',captured['input'])
         self.assertIn('Do the task.',captured['input'])
-        self.assertTrue(all(name not in captured['env'] for name in forbidden))
-        self.assertEqual(captured['env']['AI_RUN_ID'],'test')
+        self.assertTrue(all(name not in captured['envKeys'] for name in forbidden))
+        self.assertEqual(captured['runId'],'test')
         self.assertFalse((self.home / 'do-not-write').exists())
         trace = self.trace()
         self.assertEqual(trace['events'][-1]['usage'],{'input_tokens':12,'output_tokens':1})
@@ -93,6 +97,7 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
         (root / 'bin').mkdir()
         (root / 'bin/opencode-deepseek.sh').symlink_to(self.bin / 'cr')
         self.env['AI_RUN_LOG_DIR'] = str(self.logs)
+        self.env['FAKE_ROUTER_FALLBACK'] = '1'
         result = subprocess.run([sys.executable,str(adapter),'--provider-model','deepseek',
                                  '--system-prompt-file',str(self.policy)],input='Direct throughput task',
                                 env=self.env,cwd=self.workspace,text=True,capture_output=True,timeout=8)
@@ -132,7 +137,8 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
         self.assertEqual(result.returncode,124,result.stderr)
         time.sleep(2.2)
         self.assertFalse((self.home / 'orphan').exists())
-        self.assertIn('CLI exceeded run deadline',self.trace()['failures'])
+        self.assertTrue(any(entry.endswith(': CLI exceeded run deadline')
+                            for entry in self.trace()['failures']))
 
     def test_expired_deadline_does_not_launch(self):
         result = self.invoke(deadline=time.time()-10)
