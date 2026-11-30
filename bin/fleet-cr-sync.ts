@@ -644,6 +644,7 @@ model = "hybrid-coder"
 
 // 7. Upgrade ~/.openclaw/openclaw.json with claude-1, claude-2, claude-3, codex, gemini, opencode models & specialist account distribution
 const openclawJsonPath = join(home, ".openclaw", "openclaw.json");
+let patchLegacyFleetCaptures = false;
 if (existsSync(openclawJsonPath)) {
   const oc = JSON.parse(readFileSync(openclawJsonPath, "utf8")) as Record<string, any>;
   const extraModels = [
@@ -1098,6 +1099,7 @@ if (existsSync(openclawJsonPath)) {
   }
 
   writeFileSync(openclawJsonPath, JSON.stringify(oc, null, 2), "utf8");
+  patchLegacyFleetCaptures = selectedFleetPath === fleetPluginPath;
   if (existsSync("/home/professormanhattan/.volta/bin/openclaw") || existsSync("/home/professormanhattan/.openclaw/openclaw.json")) {
     try {
       execFileSync("openclaw", ["plugins", "registry", "--refresh"], {
@@ -1308,9 +1310,10 @@ if (existsSync(cliTsPath)) {
     }
   }
 
-  // Also hot-patch any existing OpenClaw plugin capture directories in ~/.openclaw/tmp/plugin-captures
+  // Only legacy checkout deployments can receive checkout bytes in their captures.
+  // A selected immutable bundle must keep the backend that was qualified with it.
   const capturesRoot = join(home, ".openclaw", "tmp", "plugin-captures");
-  if (existsSync(capturesRoot)) {
+  if (patchLegacyFleetCaptures && existsSync(capturesRoot)) {
     try {
       for (const capId of readdirSync(capturesRoot)) {
         const subCaptures = join(capturesRoot, capId, "captures");
