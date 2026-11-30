@@ -15,6 +15,8 @@ triggers:
   - "GitHub sign-in"
   - "social login"
   - "auth provider for users"
+  - "account closure"
+  - "delete account"
 paths:
   - "src/worker/**"
   - "workers/**"
@@ -42,6 +44,12 @@ WHICH sign-in methods a human gets; `[[oauth2-provider-discipline]]` governs how
 
 - [MUST] If an identity is derived from an ID token, validate its signature, issuer, audience and lifetime before mapping user fields or linking accounts. Verify the nonce when the flow issues one. Keep registered provider callbacks on the exact central HTTPS origin.
 - [MUST] Exercise the installed callback runtime through a successful provider fixture, then verify that a correctly signed token for an unrelated audience creates no session. Run the checks in a real consuming runtime against the package candidate before release and verify live credentials separately.
+
+## Authentication diagnostics and account closure
+
+- [MUST] Drop raw authentication library messages and arguments at the log boundary. Use fixed failure codes or bounded messages and safe correlation metadata. Reuse the canonical Theme Tools auth diagnostic policy through a verified package. Drive an installed callback or adapter failure with synthetic identity and token canaries, then verify they are absent from the actual diagnostic output.
+- [MUST] Account closure requires current verified authentication, explicit confirmation and an atomic check that shared workspaces retain a verified owner. Withdraw sessions, invitations and grants. Test callbacks and magic-link confirmations already in flight when closure commits, and verify they cannot recreate access. If a temporary identity hold is required, bound it to the observed proof lifetime and permitted execution delay, store only what is required, and prune it.
+- [MUST] Carry closure through authenticated recovery records using opaque identity IDs. Rehearse a backup from before the deletion and verify replay erases the identity without reviving sessions, credentials or grants. Keep the restored copy isolated when ownership cannot be reconciled. Verify local fixtures, live provider behavior, signed recovery custody and consumer package adoption separately.
 
 ## Magic-link delivery
 
