@@ -83,6 +83,7 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
 import json, os, pathlib, sys
 pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
     'args': sys.argv[1:], 'input': sys.stdin.read(), 'gateway_key_present': bool(os.getenv('LITELLM_API_KEY')),
+    'report_path': os.getenv('AI_FLEET_REPORT'),
 }))
 print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
 """)
@@ -94,6 +95,7 @@ print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
         self.assertIn('litellm/deepseek-v4-pro', captured['args'])
         self.assertIn('Follow the selected shared skills.', captured['input'])
         self.assertTrue(captured['gateway_key_present'])
+        self.assertEqual(captured['report_path'], str(self.logs / 'agent-report.json'))
         self.assertEqual(self.trace()['runtime'], 'opencode')
 
     def test_policy_transport_and_credential_control_file_isolation(self):
