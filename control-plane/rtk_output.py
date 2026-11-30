@@ -23,6 +23,9 @@ DIAGNOSTIC = re.compile(
 )
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 MAX_BYTES = 512 * 1024
+# The post-execution adapter owns interception and does not use rtk init.
+# The pinned CLI emits this notice once for a fresh profile.
+NATIVE_HOOK_NOTICE = b"[rtk] /!\\ No hook installed \xe2\x80\x94 run `rtk init -g` for automatic token savings\n"
 ARTIFACT_LABEL = b"\n\nRaw output artifact: "
 
 
@@ -63,7 +66,7 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
         )
         if result.returncode:
             return degraded("filter-exit")
-        if result.stderr:
+        if result.stderr not in {b"", NATIVE_HOOK_NOTICE}:
             return degraded("filter-stderr")
         result.stdout.decode("utf-8")
         if (

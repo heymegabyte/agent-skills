@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -205,6 +206,28 @@ def probe_presentation(binary, root):
         and present("pnpm exec vitest run", raw, **dict(options, binary=root / "missing"))
         == (raw, "degraded"),
     }
+
+
+def probe_filter_stderr(binary, root):
+    raw = vitest_fixture()
+    store = Artifacts(root / "notice-artifacts")
+    shim = root / "rtk-notice"
+    notice = "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings"
+
+    def run(extra):
+        lines = ["#!/bin/sh", f"printf '%s\\n' {shlex.quote(notice)} >&2"]
+        if extra:
+            lines.append("printf '%s\\n' 'unexpected warning' >&2")
+        lines.append(f"exec {shlex.quote(str(binary))} \"$@\"")
+        shim.write_text("\n".join(lines) + "\n")
+        shim.chmod(0o700)
+        return present("pnpm exec vitest run", raw, exit_code=0, truncated=False,
+                       binary=shim, retain=store.retain)
+
+    output, status = run(False)
+    warning = run(True)
+    return {"case": "filter-stderr-notice", "passed": status == "filtered"
+            and len(output) < len(raw) and warning == (raw, "degraded")}
 
 
 def probe_claude_presentation(binary, root):
@@ -471,6 +494,7 @@ def main():
             checks = probe(binary, root)
             checks.append(probe_accounting(binary, root))
             checks.append(probe_presentation(binary, root))
+            checks.append(probe_filter_stderr(binary, root))
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))
             checks.append(probe_custom_filter(binary, root))
