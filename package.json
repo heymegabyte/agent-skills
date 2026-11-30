@@ -55,6 +55,7 @@
     "lint:fix": "npx --yes markdownlint-cli2@^0.18.1 --fix '**/*.md' && npx --yes prettier@3 --config .prettierrc.json --write '**/*.{json,jsonc,yml,yaml}' && shfmt -i 2 -ci -bn -w bin/*.sh bin/lib/*.sh scripts/*.sh",
     "rtk:verify": "python3 control-plane/rtk-contract.py",
     "rtk:setup": "python3 bootstrap/install-rtk.py",
+    "rtk:recover": "python3 control-plane/rtk-recover.py",
     "rtk:rollback": "python3 bootstrap/install-rtk.py --remove",
     "validate": "bash scripts/validate-skills.sh && node scripts/validate-packs.mjs && python3 scripts/check-platform-policy.py && node bin/check-theme-tools-skill-integration.mjs",
     "check:platform-policy": "python3 scripts/check-platform-policy.py",
