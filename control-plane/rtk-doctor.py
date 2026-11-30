@@ -6,12 +6,14 @@ import hashlib
 import json
 import os
 import platform
+import re
 import runpy
 import shutil
 import stat
 import subprocess
 import tarfile
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = runpy.run_path(str(ROOT / "bootstrap/install-rtk.py"))
@@ -51,18 +53,54 @@ def inspect_binary(binary, archive):
         return receipt | {"reason": "version or provenance probe failed"}
 
 
-def inspect_opencode(config):
+def inspect_opencode_activation(config_dir):
+    activation = config_dir / "plugins/emdash-rtk-profile.js"
+    if not activation.exists() and not activation.is_symlink():
+        return {"state": "absent"}
     try:
-        with config.open("rb") as source:
-            data = source.read(1024 * 1024 + 1)
-        if len(data) > 1024 * 1024:
-            raise ValueError("profile exceeds probe limit")
-        plugins = json.loads(data).get("plugin", [])
-        adapter = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()
-        configured = any(entry == adapter or (isinstance(entry, list) and entry and entry[0] == adapter)
-                         for entry in plugins)
-    except (OSError, ValueError, AttributeError, TypeError):
-        return {"state": "degraded", "reason": "profile JSON unavailable or unsupported"}
+        with activation.open("rb") as source:
+            declaration = source.read(4097)
+        match = re.fullmatch(rb'export \{ default \} from "(file://[^"\r\n]+)";\s*', declaration)
+        if len(declaration) > 4096 or not match:
+            raise ValueError("unsupported activation")
+        uri = urlsplit(match[1].decode("utf-8"))
+        target = Path(unquote(uri.path))
+        revision = target.parent.name
+        bundle_root = Path.home() / ".local/share/emdash-rtk-opencode-profile"
+        if (uri.netloc or uri.query or uri.fragment
+                or target != bundle_root / revision / "rtk-opencode-profile.mjs"
+                or not re.fullmatch("[0-9a-f]{40}", revision)
+                or not target.is_file()):
+            raise ValueError("missing or unsupported bundle")
+        return {"state": "configured", "declared_bundle_revision": revision}
+    except (OSError, ValueError):
+        return {"state": "degraded", "reason": "managed activation or bundle unavailable"}
+
+
+def inspect_opencode(config):
+    activation = inspect_opencode_activation(config.parent)
+    declaration = "absent"
+    if config.exists() or config.is_symlink():
+        try:
+            with config.open("rb") as source:
+                data = source.read(1024 * 1024 + 1)
+            if len(data) > 1024 * 1024:
+                raise ValueError("profile exceeds probe limit")
+            plugins = json.loads(data).get("plugin", [])
+            if not isinstance(plugins, list):
+                raise ValueError("unsupported plugin declaration")
+            adapter = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()
+            configured = any(entry == adapter or (isinstance(entry, list) and entry and entry[0] == adapter)
+                             for entry in plugins)
+            declaration = "configured" if configured else "unconfigured"
+        except (OSError, ValueError, AttributeError, TypeError):
+            declaration = "degraded"
+
+    state = "unconfigured"
+    if "degraded" in (declaration, activation["state"]):
+        state = "degraded"
+    elif "configured" in (declaration, activation["state"]):
+        state = "configured"
 
     store = os.environ.get("EMDASH_RTK_STORE")
     private = False
@@ -74,7 +112,9 @@ def inspect_opencode(config):
         except OSError:
             pass
     return {
-        "state": "configured" if configured else "unconfigured",
+        "state": state,
+        "json_declaration": declaration,
+        "managed_activation": activation,
         "private_store_observed": private,
         "disabled_in_probe_environment": os.environ.get("RTK_DISABLED") == "1",
         "effective_configuration": "unobserved",
