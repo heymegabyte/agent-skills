@@ -287,3 +287,7 @@ A live Claude subscription session used the default user settings and no RTK opt
 ### Owner Mac and Ubuntu default OpenCode activation attempts
 
 Both hosts staged the same verified profile bundle used on Legion and OMEN. On the Mac the adapter created a private run store, but the approved provider returned `err_2117b5d7` before any shell call. Ubuntu did not complete its launch within the 50-second observation bound. The timed-out subprocess was stopped by the bounded probe. Both dedicated activation files were removed and their absence verified. The staged bundles remain unactivated. The local RTK suite passed all 25 checks with ripgrep, mise, and TypeScript selected.
+
+### Fleet OpenCode run evidence wiring
+
+The TypeScript OpenClaw fleet backend now connects opted-in, revision-bound OpenCode attempts to the approved launcher's run-owned storage and receipt collection. It writes the bounded exporter input as a mode-0600 private transcript under the existing run log directory, and saves the sanitized RTK metrics next to that transcript when export succeeds. Collection failures leave the subprocess result intact. Route selection and retry policy were preserved. The Node runtime artifact was regenerated, syntax checked and the existing OpenClaw/OpenCode routing tests passed. The deployed Ubuntu gateway has not been switched to this revision. Actual scheduled-job receipts and Langfuse ingestion remain open.

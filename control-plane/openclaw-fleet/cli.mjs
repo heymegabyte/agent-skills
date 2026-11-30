@@ -18,6 +18,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   statSync,
@@ -1343,6 +1344,12 @@ async function main()                  {
         stdinPayload = "";
       }
 
+      const useRtk = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
+        runEnv.RTK_DISABLED !== "1" && runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh"));
+      if (useRtk) {
+        runEnv.EMDASH_RTK_STORE_ROOT ||= join(logdir, "rtk-recovery");
+        runEnv.EMDASH_RTK_RECEIPTS = "1";
+      }
       const stderrFile = join(logdir, `cli-${Date.now()}.stderr`);
       const perAttemptTimeout = Math.min(timeout, escalation.timeoutSeconds);
       const procRes = await runSubprocessWithTimeout(
@@ -1353,6 +1360,25 @@ async function main()                  {
         perAttemptTimeout,
         stderrFile,
       );
+      if (useRtk) {
+        try {
+          const receiptDir = mkdtempSync(join(logdir, "rtk-open-code-"));
+          const transcript = join(receiptDir, "events.jsonl");
+          writeFileSync(transcript, procRes.stdout, { mode: 0o600, flag: "wx" });
+          const report = spawnSync("python3", [
+            join(skillsRoot, "control-plane", "rtk-metrics.py"), "--opencode-events", transcript,
+            "--run", runEnv.AI_RUN_ID || "fleet-run", "--profile", "fleet-open-code",
+            "--harness", "opencode", "--model-route", runCmd[5] || candidateModel,
+            "--project", runEnv.FLEET_PROJECT || "unknown",
+          ], { encoding: "utf8", timeout: 8000, maxBuffer: 65536, env: runEnv                      });
+          if (report.status === 0) {
+            JSON.parse(report.stdout);
+            writeFileSync(join(receiptDir, "rtk-metrics.json"), report.stdout, { mode: 0o600, flag: "wx" });
+          }
+        } catch {
+          // Receipt collection must not change the command result or retry the command.
+        }
+      }
       code = procRes.code;
 
       if (code === 124) {
