@@ -711,7 +711,7 @@ def probe_eslint(binary, root, eslint):
             "passed": not retained and all(row["passed"] for row in results)}
 
 
-def probe_native_recall(binary, root):
+def probe_native_recall(binary, root, expected_version):
     workspace = root / "native-recall"
     workspace.mkdir()
     fixture = workspace / "fixture.txt"
@@ -724,6 +724,8 @@ def probe_native_recall(binary, root):
         "RTK_RECALL_DB": str(workspace / "recall.db"),
     }
 
+    Path(env["RTK_DB_PATH"]).touch(mode=0o600)
+
     def invoke(*args):
         return subprocess.run([binary, *args], cwd=workspace, env=env, capture_output=True, timeout=10)
 
@@ -733,8 +735,27 @@ def probe_native_recall(binary, root):
     fixture.unlink()
     recalled = invoke("recall", match[1].decode(), "--full") if match else None
     missing = invoke("recall", "ffffffffffffffff")
+    metrics = Path(__file__).with_name("rtk-metrics.py")
+    exported = subprocess.run(
+        [sys.executable, metrics, "--rtk", binary, "--database", env["RTK_DB_PATH"],
+         "--run", "fixture", "--profile", "local", "--harness", "shell",
+         "--model-route", "none", "--project", "fixture", "--native-recall-accounting"],
+        env=env, capture_output=True, timeout=15,
+    )
+    accounting = "failed"
+    if exported.returncode == 0:
+        accounting = json.loads(exported.stdout).get("native_recall_accounting", "missing")
+    expected_accounting = None
+    if recalled is not None and tuple(map(int, expected_version.split("."))) >= (1, 3, 0):
+        expected_accounting = {
+            "recall_events": 1,
+            "unattributed_recall_events": 1,
+            "retrieved_output_tokens": (len(recalled.stdout) + 3) // 4,
+            "measurement_complete": False,
+        }
     return {
         "case": "native-recall",
+        "aggregate_export_verified": accounting == expected_accounting,
         "presented_bytes": len(filtered.stdout),
         "recalled_bytes": len(recalled.stdout) if recalled else None,
         "passed": setup.returncode == filtered.returncode == 0
@@ -743,7 +764,11 @@ def probe_native_recall(binary, root):
         and b"match fixture line 0249" in recalled.stdout
         and len(recalled.stdout.splitlines()) == 250
         and b"match fixture line 0249" not in filtered.stdout
-        and missing.returncode != 0 and not missing.stdout,
+        and missing.returncode != 0 and not missing.stdout
+        and accounting == expected_accounting and not exported.stderr
+        and b"match fixture line" not in exported.stdout
+        and str(workspace).encode() not in exported.stdout
+        and match[1] not in exported.stdout,
     }
 
 
@@ -848,7 +873,7 @@ def main():
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))
             checks.append(probe_custom_filter(binary, root))
-            checks.append(probe_native_recall(binary, root))
+            checks.append(probe_native_recall(binary, root, args.expected_version))
             checks.append(probe_git_conflict(binary, root))
             checks.append(probe_interruption(binary, root))
             checks.append(probe_missing_executable(binary, root))
