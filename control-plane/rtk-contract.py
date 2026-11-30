@@ -489,6 +489,30 @@ def probe_interruption(binary, root):
             "passed": not retained and all(run["passed"] for run in runs)}
 
 
+def probe_missing_executable(binary, root):
+    empty_path = root / "empty-path"
+    empty_path.mkdir()
+    command = "rg -nH -- NEEDLE fixture.txt"
+    result = subprocess.run(
+        ["/bin/sh", "-c", command], cwd=root,
+        env={"PATH": str(empty_path), "LC_ALL": "C"},
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=5,
+    )
+    retained = []
+    presented, classification = present(
+        command, result.stdout, exit_code=result.returncode, truncated=False,
+        binary=binary, retain=retained.append,
+    )
+    return {
+        "case": "missing-executable",
+        "exit": result.returncode,
+        "diagnostic_bytes": len(result.stdout),
+        "passed": result.returncode == 127
+        and b"rg" in result.stdout and b"not found" in result.stdout
+        and presented == result.stdout and classification == "raw" and not retained,
+    }
+
+
 def probe_typecheck(binary, root, tsc):
     workspace = root / "typecheck"
     workspace.mkdir()
@@ -677,6 +701,7 @@ def main():
             checks.append(probe_native_recall(binary, root))
             checks.append(probe_git_conflict(binary, root))
             checks.append(probe_interruption(binary, root))
+            checks.append(probe_missing_executable(binary, root))
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:
