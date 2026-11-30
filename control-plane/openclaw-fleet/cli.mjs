@@ -413,10 +413,14 @@ const RTK_OBSERVATION_FIELDS = [
   "raw_bytes_observed", "presented_bytes_observed", "presentation_ms_observed",
 ]         ;
 
-function rtkObservationCounters(value         )                         {
+const RTK_PROVIDER_USAGE_FIELDS = [
+  "observed_steps", "steps_missing_usage", "input", "output", "reasoning", "total", "cache_read", "cache_write",
+]         ;
+
+function traceCounters(value         , fields                   )                         {
   if (!value || typeof value !== "object") return {};
   const data = value                           ;
-  return Object.fromEntries(RTK_OBSERVATION_FIELDS.flatMap((field) => {
+  return Object.fromEntries(fields.flatMap((field) => {
     const number = data[field];
     return typeof number === "number" && Number.isSafeInteger(number) && number >= 0
       ? [[field, number]] : [];
@@ -547,14 +551,16 @@ async function emitLangfuseTraceSafe(
                         { key: "gen_ai.agent.id", value: { stringValue: String(env.PAPERCLIP_AGENT_ID ?? payload.requestedRuntime ?? "openclaw") } },
                         { key: "gen_ai.agent.name", value: { stringValue: String(payload.requestedRuntime ?? "openclaw") } },
                         { key: "gen_ai.conversation.id", value: { stringValue: String(payload.session ?? payload.runId ?? traceId) } },
-                        { key: "gen_ai.usage.input_tokens", value: { intValue: String(inputTokensEst) } },
-                        { key: "gen_ai.usage.output_tokens", value: { intValue: "256" } },
+                        { key: "fleet.prompt.input_tokens_estimate", value: { intValue: String(inputTokensEst) } },
                         { key: "paperclip.escalation_tier", value: { stringValue: String(payload.escalationTier ?? "standard") } },
                         { key: "paperclip.task_tier", value: { stringValue: String(payload.taskTier ?? "frontier") } },
                         { key: "deepseek.is_off_peak_utc", value: { boolValue: isDeepSeekOffPeakUtc } },
                         { key: "deepseek.discount_pct", value: { intValue: isDeepSeekOffPeakUtc ? "50" : "0" } },
-                        ...Object.entries(rtkObservationCounters(payload.rtkObservations)).map(([key, value]) => ({
+                        ...Object.entries(traceCounters(payload.rtkObservations, RTK_OBSERVATION_FIELDS)).map(([key, value]) => ({
                           key: `rtk.${key}`, value: { intValue: String(value) },
+                        })),
+                        ...Object.entries(traceCounters(payload.rtkProviderUsage, RTK_PROVIDER_USAGE_FIELDS)).map(([key, value]) => ({
+                          key: `rtk.provider_usage.${key}`, value: { intValue: String(value) },
                         })),
                       ],
                       status: payload.exitCode === 0 ? { code: 1 } : { code: 2, message: "turn_failed" },
@@ -1322,10 +1328,11 @@ async function main()                  {
   let activeModel = providerModel;
   const startedMs = performance.now();
   const rtkObservations                         = {};
-  function addRtkObservations(value         ) {
-    for (const [field, number] of Object.entries(rtkObservationCounters(value))) {
-      const next = (rtkObservations[field] ?? 0) + number;
-      if (Number.isSafeInteger(next)) rtkObservations[field] = next;
+  const rtkProviderUsage                         = {};
+  function addCounters(target                        , value         , fields                   ) {
+    for (const [field, number] of Object.entries(traceCounters(value, fields))) {
+      const next = (target[field] ?? 0) + number;
+      if (Number.isSafeInteger(next)) target[field] = next;
     }
   }
 
@@ -1429,7 +1436,8 @@ async function main()                  {
           if (report.status === 0) {
             const metrics = JSON.parse(report.stdout);
             writeFileSync(join(receiptDir, "rtk-metrics.json"), report.stdout, { mode: 0o600, flag: "wx" });
-            addRtkObservations(metrics.adapter_observations);
+            addCounters(rtkObservations, metrics.adapter_observations, RTK_OBSERVATION_FIELDS);
+            addCounters(rtkProviderUsage, metrics.actual_provider_usage, RTK_PROVIDER_USAGE_FIELDS);
           }
         } catch {
           // Receipt collection must not change the command result or retry the command.
@@ -1551,7 +1559,7 @@ async function main()                  {
         const result = spawnSync("python3", [collector, logdir], {
           encoding: "utf8", timeout: 2500, maxBuffer: 8192, env: env                     ,
         });
-        if (result.status === 0) addRtkObservations(JSON.parse(result.stdout));
+        if (result.status === 0) addCounters(rtkObservations, JSON.parse(result.stdout), RTK_OBSERVATION_FIELDS);
       } catch {
         // A missing or invalid receipt must not affect the run.
       }
@@ -1574,6 +1582,7 @@ async function main()                  {
       failures,
       systemPromptTransport: systemPromptFile ? "file" : "none",
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
+      ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),
     };
     writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
     chmodSync(traceFile, 0o600);
