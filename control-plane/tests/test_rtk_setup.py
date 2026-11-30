@@ -167,9 +167,16 @@ class RtkSetupTests(unittest.TestCase):
                 target = root / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT))
+                mode = subprocess.check_output(["git", "ls-tree", revision, "--", path], cwd=ROOT).split()[0]
+                target.chmod(0o700 if mode == b"100755" else 0o600)
             verify = doctor["verify_bundle"]
             self.assertEqual(verify("openclaw_runtime", revision, root)["state"], "verified")
-            (root / "control-plane/openclaw-fleet/cli.mjs").unlink()
+            launcher = root / "control-plane/openclaw-fleet/cli.mjs"
+            launcher.chmod(0o600)
+            self.assertEqual(verify("openclaw_runtime", revision, root), {
+                "state": "drift", "files": 14, "mismatches": ["control-plane/openclaw-fleet/cli.mjs"],
+            })
+            launcher.unlink()
             (root / "policies/operational-prompt-hydration.md").write_bytes(b"changed")
             self.assertEqual(verify("openclaw_runtime", revision, root), {
                 "state": "drift", "files": 14,

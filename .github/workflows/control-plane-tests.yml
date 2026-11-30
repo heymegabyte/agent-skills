@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Run authored control-plane test modules
         working-directory: control-plane
-        run: python3 -m unittest tests.test_fleet tests.test_cost tests.test_preview tests.test_cli_adapter -v
+        run: python3 -m unittest tests.test_fleet tests.test_cost tests.test_preview tests.test_cli_adapter tests.test_rtk_setup -v
 
   rtk:
     name: pinned RTK command-output contract

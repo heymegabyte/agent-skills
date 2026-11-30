@@ -213,9 +213,28 @@ BUNDLE_FILES = {
 def verify_bundle(kind, revision, directory):
     if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
         return {"state": "unavailable", "reason": "No managed revision declared"}
+    files = {
+        name: name if kind == "openclaw_runtime" else f"control-plane/{name}"
+        for name in BUNDLE_FILES[kind]
+    }
+    unavailable = {"state": "unavailable", "reason": "Declared revision or bundle file absent from checkout"}
+    try:
+        tree = subprocess.check_output(
+            ["git", "ls-tree", "-z", revision, "--", *files.values()],
+            cwd=ROOT, stderr=subprocess.PIPE, timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return unavailable
+    modes = {}
+    for entry in tree.split(b"\0"):
+        if entry:
+            meta, path = entry.split(b"\t", 1)
+            modes[os.fsdecode(path)] = meta.split(b" ", 1)[0]
+    if any(modes.get(path) not in {b"100644", b"100755"} for path in files.values()):
+        return unavailable
+
     mismatches = []
-    for name in BUNDLE_FILES[kind]:
-        source_path = name if kind == "openclaw_runtime" else f"control-plane/{name}"
+    for name, source_path in files.items():
         try:
             source = subprocess.run(
                 ["git", "show", f"{revision}:{source_path}"], cwd=ROOT,
@@ -224,12 +243,15 @@ def verify_bundle(kind, revision, directory):
         except (OSError, subprocess.SubprocessError):
             return {"state": "unavailable", "reason": "Unable to read committed bundle"}
         if source.returncode != 0:
-            return {"state": "unavailable", "reason": "Declared revision or bundle file absent from checkout"}
+            return unavailable
         try:
             flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
             with os.fdopen(os.open(directory / name, flags), "rb") as installed:
                 info = os.fstat(installed.fileno())
-                if stat.S_ISREG(info.st_mode) and installed.read(len(source.stdout) + 1) == source.stdout:
+                expected_executable = modes[source_path] == b"100755"
+                if (stat.S_ISREG(info.st_mode)
+                        and bool(info.st_mode & stat.S_IXUSR) == expected_executable
+                        and installed.read(len(source.stdout) + 1) == source.stdout):
                     continue
         except OSError:
             pass
