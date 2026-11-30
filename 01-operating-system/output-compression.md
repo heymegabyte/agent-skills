@@ -30,6 +30,7 @@ version directories until the live canary completes.
 | --- | --- | --- |
 | `rg -nH -- pattern path` with literal arguments | RTK groups matches and retains complete raw output for recovery | No matches, errors, structured flags, and pipeline consumers |
 | `git status` on a qualified adapter | Built-in RTK Git status filter | Porcelain, NUL, patches, conflicts needed for decisions |
+| `git show` for Git objects | Use direct Git or `rtk bypass git show <object>` for byte fidelity | Wrapped tree peeling added a byte in OSS 1.2.1 and 1.3.0. A bare binary blob also changed under 1.2.1. |
 | `tsc --noEmit` and `pnpm exec tsc --noEmit` | Filter only completed eligible output. The local TypeScript fixture preserved TS2322 on failure | Failure diagnostics and output consumed by later commands |
 | `pnpm exec vitest run` | Shell resolution stays with the harness. The live fixture exercised RTK filtering and byte-for-byte recovery | JSON or JUnit reporters, warnings, failures and truncated results |
 | `openspec validate --all --strict --no-interactive --report findings` | OpenSpec 1.15.0 supplies a compact human report. Local full and findings runs both exited 1 with the same totals | Use `--json` for machine consumers and keep complete release evidence |
