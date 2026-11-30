@@ -198,5 +198,10 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             executable.chmod(0o700)
             self.assertEqual(inspect(str(executable), "carbon"), {
                 "state": "model-missing", "requested_model": "carbon", "version": "1.5.20",
+                "automatic_boundary": "unsupported",
             })
-            self.assertEqual(inspect(str(executable), "hydrogen")["state"], "listed")
+            listed = inspect(str(executable), "hydrogen")
+            self.assertEqual(listed["state"], "listed")
+            self.assertEqual(listed["automatic_boundary"], "unsupported")
+            executable.write_text(executable.read_text().replace("1.5.20", "1.6.0"))
+            self.assertEqual(inspect(str(executable), "hydrogen")["automatic_boundary"], "unqualified")

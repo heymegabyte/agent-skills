@@ -12,3 +12,5 @@ The RTK integration owner can reopen automatic qualification when a supported co
 - Verify that a completed event carries authoritative exit status, untouched payload bytes, and any native truncation or diagnostic information needed for safe presentation.
 - Verify actual model-visible replacement, exact-output exemptions, byte-for-byte recovery, and one interception owner.
 - Promote only after the live acceptance checks pass. Preserve the current model route, credentials, permissions, and settings throughout qualification.
+
+The coverage doctor now reports Antigravity 1.5.20's unsupported automatic boundary separately from the model catalog state. The regression verifies that both a listed and missing model produce the same boundary result, and an unfamiliar release stays unqualified. A read-only Ubuntu check against the registered Gemini launcher reported Antigravity 1.5.20, the approved Carbon model missing, and the automatic boundary unsupported. The OSS installation check passed.

@@ -301,10 +301,13 @@ def inspect_antigravity(executable, model):
         catalog = subprocess.run([binary, "models"], capture_output=True, text=True, timeout=12)
     except (OSError, UnicodeError, subprocess.SubprocessError):
         return {"state": "unavailable", "reason": "Antigravity catalog query failed"}
-    result = {"requested_model": model}
+    result = {"requested_model": model, "automatic_boundary": "unqualified"}
     banner = version.stdout.strip()
     if version.returncode == 0 and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", banner):
         result["version"] = banner
+        if banner == "1.5.20":
+            # Its PostToolUse event has no completed output or replacement field.
+            result["automatic_boundary"] = "unsupported"
     if catalog.returncode != 0:
         return result | {"state": "unavailable", "reason": "Antigravity catalog query failed"}
     identifiers = {line.partition("\t")[0] for line in catalog.stdout.splitlines() if "\t" in line}
