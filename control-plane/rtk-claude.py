@@ -2,6 +2,7 @@
 """Project completed Claude Bash stdout through the shared RTK filter."""
 
 import argparse
+from contextlib import contextmanager
 import fcntl
 import json
 import os
@@ -47,6 +48,32 @@ SESSION_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 PERSISTENCE_FIELDS = {"persistedOutputPath", "persistedOutputSize"}
 
 
+@contextmanager
+def open_native_artifact(path, private_tree):
+    """Open a regular file below a user-controlled tree without following symlinks."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    fd = os.open("/", flags | os.O_DIRECTORY)
+    private = False
+    try:
+        for depth, part in enumerate(path.parts[1:-1], start=1):
+            child = os.open(part, flags | os.O_DIRECTORY, dir_fd=fd)
+            os.close(fd)
+            fd = child
+            if depth >= len(private_tree.parts) - 1:
+                info = os.fstat(fd)
+                if info.st_uid != os.getuid() or info.st_mode & 0o022:
+                    raise PermissionError("Claude artifact directory is writable by other users")
+                private |= not bool(info.st_mode & 0o077)
+        with os.fdopen(os.open(path.name, flags, dir_fd=fd), "rb") as source:
+            info = os.fstat(source.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o022 or (info.st_mode & 0o077 and not private)):
+                raise PermissionError("Claude artifact is not a private regular file")
+            yield source, info
+    finally:
+        os.close(fd)
+
+
 def read_persisted_stdout(event, result, prefix):
     """Read only a bounded, private native tool result belonging to this session."""
     session = event.get("session_id")
@@ -67,27 +94,31 @@ def read_persisted_stdout(event, result, prefix):
             or Path(transcript) != projects / relative.parts[0] / (session + ".jsonl")):
         return None
 
-    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-    fd = os.open("/", flags | os.O_DIRECTORY)
-    try:
-        for depth, part in enumerate(artifact.parts[1:-1], start=1):
-            child = os.open(part, flags | os.O_DIRECTORY, dir_fd=fd)
-            os.close(fd)
-            fd = child
-            if depth >= len(projects.parts) - 1:
-                info = os.fstat(fd)
-                if info.st_uid != os.getuid() or info.st_mode & 0o022:
-                    return None
-        with os.fdopen(os.open(artifact.name, flags, dir_fd=fd), "rb") as source:
-            info = os.fstat(source.fileno())
-            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                    or info.st_mode & 0o077 or info.st_nlink != 1 or info.st_size != size):
-                return None
-            raw = source.read(size + 1)
-        if len(raw) == size and raw.startswith(prefix):
+    def read(source, info, links):
+        if info.st_size != size:
+            return None
+        raw = source.read(size + 1)
+        after = os.fstat(source.fileno())
+        if (after.st_nlink == links and after.st_size == size
+                and after.st_mtime_ns == info.st_mtime_ns
+                and len(raw) == size and raw.startswith(prefix)):
             return raw
-    finally:
-        os.close(fd)
+        return None
+
+    with open_native_artifact(artifact, projects) as (source, info):
+        if info.st_nlink == 1 and not info.st_mode & 0o077:
+            return read(source, info, 1)
+        if sys.platform != "darwin" or info.st_nlink != 2:
+            return None
+        # Claude Code on macOS hard-links the task output into tool-results.
+        task_root = Path("/private/tmp") / f"claude-{os.getuid()}"
+        task = task_root / relative.parts[0] / session / "tasks" / (artifact.stem + ".output")
+        with open_native_artifact(task, task_root) as (original, task_info):
+            if task_info.st_nlink != 2 or not os.path.samestat(info, task_info):
+                return None
+            raw = read(source, info, 2)
+            if os.fstat(original.fileno()).st_nlink == 2:
+                return raw
     return None
 
 

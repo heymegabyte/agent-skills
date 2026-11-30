@@ -200,6 +200,9 @@ class RtkReceiptTests(unittest.TestCase):
             output.rename(real_output)
             output.symlink_to(real_output)
             self.assertEqual(invoke(), '')
+            output.unlink()
+            os.link(real_output, output)
+            self.assertEqual(invoke(), '')
 
     def test_only_matching_run_counters_are_exported(self):
         with tempfile.TemporaryDirectory() as d:
