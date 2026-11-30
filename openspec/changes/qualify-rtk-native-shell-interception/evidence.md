@@ -101,3 +101,9 @@ The pinned source rewrites command parameters before OpenClaw exec authorization
 Antigravity 1.5.20 on Ubuntu returned HTTP 429 `RESOURCE_EXHAUSTED` for a sandboxed readiness turn with no tools requested. The response reported zero tokens and a quota reset approximately 117 hours away. No live hook execution could be verified from that turn.
 
 OpenCode was 1.18.35 on Ubuntu and 1.19.5 on both Legion and OMEN. A 45-second bounded LiteLLM DeepSeek Flash readiness launch on Ubuntu produced no completion or error event in the observed JSON stream. This check did not preserve the remote exit status and does not identify the cause. Local OpenCode 1.19.4 remains the observed adapter-loading canary.
+
+### Model-issued OpenCode interceptions on Legion and OMEN
+
+OpenCode 1.19.5 on both hosts completed one model-issued `pnpm exec vitest run` against a deterministic synthetic Vitest executable using the approved LiteLLM DeepSeek Flash route. The adapter and helpers came from published revision `0a5242ac69e226373a4cace273356d2859a40ace`. Both shell calls exited 0. Their persisted tool event receipts reported 3,889 raw bytes, 89 presented bytes, and 48 ms (Legion) or 46 ms (OMEN) presentation latency. Each disposable private store contained one 3,889-byte artifact.
+
+The intended OMEN disabled control had a misnamed switch in the probe, so both runs were enabled. Neither run is a control for comparing provider usage. The provider reported step totals 47,579 and 47,632 on each host, with second-step cache reads differing between the hosts. No savings inference was made. The Ubuntu readiness rerun preserved exit 124 and emitted no completion event before its 30-second timeout. No persistent profile was modified.

@@ -33,7 +33,7 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | Codex | Two raw live tool calls. Disposable profile listed the hook as enabled and untrusted | Trust approval and a model-issued filtered command with permission parity |
 | Claude 1, 2, 3 | Ubuntu profile directories reached. Each reports logged out and has no declared RTK PreToolUse command | Restore direct subscription readiness and run separate model-issued canaries |
 | Gemini | Ubuntu alias routes to Antigravity 1.5.20. An isolated native install appeared in the real plugin list | Readiness hit subscription quota. Verify model-issued interception, native authorization, and exact-output behavior |
-| OpenCode 1.19.4 | Opt-in handler loaded in one disposable local profile | Model tool call. Latest approved LiteLLM DeepSeek Flash readiness probe failed with `err_163214b2` |
+| OpenCode | Local 1.19.4 handler loaded. Legion and OMEN 1.19.5 each completed one filtered model-issued command on the approved route | Permission corpus, paired disabled control, persistent configuration and remaining profiles. Ubuntu readiness timed out |
 | Thirty DeepSeek workers | Isolated database fixture covered 30 invocations | Runtime coverage and observed eligible commands per registered lane |
 | Isolated swarm worker | Shell denied by current launcher permissions | Preserve the existing permission scope |
 | OpenClaw | Pinned upstream plugin loaded in an isolated Ubuntu runtime with one typed hook | Verify original-command authorization, raw exemptions, and model-issued shell behavior |
