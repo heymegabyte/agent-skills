@@ -1,6 +1,6 @@
 # RTK rollout acceptance
 
-This audit includes repository evidence through `1d327cc8` and the Ubuntu Claude profile recheck. See the [qualification log](evidence.md) and [provisioning log](../provision-pinned-rtk-oss/evidence.md) for observed commands and fixture scope.
+This audit includes repository evidence through `ac02dfd5` and the production exact-output canary. See the [qualification log](evidence.md) and [provisioning log](../provision-pinned-rtk-oss/evidence.md) for observed commands and fixture scope.
 
 | Requirement | Implementation and evidence | Remaining acceptance |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ This audit includes repository evidence through `1d327cc8` and the Ubuntu Claude
 | OpenCode | Local 1.19.4 handler loaded. Legion and OMEN 1.19.5 each completed one filtered model-issued command on the approved route | Repeated pairs, default worker integration and remaining profiles. Legion disabled control, scoped Bash allow and deny, and one-time approval passed. Both hosts have verified default-profile activation and retain their opt-in canary entry points. Ubuntu readiness timed out |
 | Thirty DeepSeek workers | Isolated database fixture covered 30 invocations. Three local runner registrations verified separately. Paperclip and organization inventory access unavailable | Gateway registry identified eight DeepSeek-primary agent profiles. Resolve the separate 30 OpenCode lanes and verify each registered lane |
 | Isolated swarm worker | Shell denied by current launcher permissions | Preserve the existing permission scope |
-| OpenClaw | Pinned upstream plugin loaded in an isolated Ubuntu runtime with one typed hook | Qualify model-facing replacement or native rewrite permission parity. Persistence hook alone does not establish interception |
+| OpenClaw | Isolated live OpenCode receipt verified. Production gateway 1.0.1 dispatched the pinned backend and verified model-issued Claude DeepSeek recovery after reconciliation | Verify remaining gateway routes, worker profiles and recurring dispatch |
 | OpenCode subagents | Live isolated Legion child filtered exact ripgrep output and recovered raw bytes | Verify remaining registered child paths |
 | Paperclip and scheduled jobs | Runtime interception unverified. Three Ubuntu runner registrations have process PATH evidence | Resolve actual launch paths and check inheritance |
 | Legion, OMEN and Ubuntu Proxmox | Verified host binary, SSH PATH, and repeated CLI contract. Ubuntu runner, OpenClaw, and Paperclip main-process PATH resolves RTK | Check child job and profile interception |
