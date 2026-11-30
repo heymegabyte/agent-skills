@@ -299,3 +299,5 @@ The shipped Node backend at `99759ca5` passed an isolated paired run with a loca
 ### Doctor coverage for default OpenCode profiles
 
 The doctor at `a31325ec` ran against the live default configuration on Legion and OMEN. Each reported official RTK OSS 1.2.1 matched to the pinned archive, no JSON plugin declaration, and a configured managed activation declaring bundle revision `f49ccad1b6cb413936c2f17d7d49d5b1de68a962`. The doctor reports declaration and bundle presence. The model-issued checks above supply separate runtime interception evidence.
+
+The same doctor now accepts an explicit Claude settings file. Its owner Mac probe matched RTK OSS 1.2.1 to the pinned archive and found the default Bash PostToolUse declaration and its executable dependencies at bundle revision `63c46a501398359a1b9122c28a95fe4361934293`. Temporary settings verified the absent and invalid declaration states and the disabled environment flag. This read-only check leaves runtime loading and shell interception unobserved.

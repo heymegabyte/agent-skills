@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import runpy
 import shutil
 import stat
@@ -123,6 +124,44 @@ def inspect_opencode(config):
     }
 
 
+def inspect_claude(settings):
+    report = {
+        "state": "unconfigured",
+        "runtime_loading": "unobserved",
+        "shell_interception": "unobserved",
+        "disabled_in_probe_environment": os.environ.get("RTK_DISABLED") == "1",
+    }
+    try:
+        with settings.open("rb") as source:
+            data = source.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024:
+            raise ValueError("profile exceeds probe limit")
+        groups = json.loads(data).get("hooks", {}).get("PostToolUse", [])
+        bundle_root = Path.home() / ".local/share/emdash-rtk-claude-profile"
+        for group in groups:
+            if group.get("matcher") != "Bash":
+                continue
+            for hook in group.get("hooks", []):
+                command = hook.get("command", "")
+                if hook.get("type") != "command" or "emdash-rtk-claude-profile" not in command:
+                    continue
+                args = shlex.split(command)
+                if len(args) != 6 or args[2::2] != ["--rtk", "--store-root"]:
+                    raise ValueError("unsupported hook declaration")
+                python, target, binary, store = map(Path, (args[0], args[1], args[3], args[5]))
+                revision = target.parent.name
+                if (not re.fullmatch("[0-9a-f]{40}", revision)
+                        or target != bundle_root / revision / "rtk-claude.py" or not target.is_file()
+                        or not store.is_absolute()
+                        or not all(path.is_absolute() and path.is_file() and os.access(path, os.X_OK)
+                                   for path in (python, binary))):
+                    raise ValueError("missing or unsupported hook dependency")
+                return report | {"state": "configured", "declared_bundle_revision": revision}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return report | {"state": "degraded", "reason": "settings or managed hook dependencies unavailable"}
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
@@ -133,6 +172,7 @@ def main():
         const=Path.home() / ".cache" / "emdash-rtk" / PIN["VERSION"],
     )
     parser.add_argument("--opencode-config", type=Path)
+    parser.add_argument("--claude-settings", type=Path)
     args = parser.parse_args()
     archive = args.archive
     target = PIN["ARTIFACTS"].get((platform.system(), platform.machine()))
@@ -144,6 +184,8 @@ def main():
     }
     if args.opencode_config:
         receipt["opencode"] = inspect_opencode(args.opencode_config)
+    if args.claude_settings:
+        receipt["claude"] = inspect_claude(args.claude_settings)
     print(json.dumps(receipt, indent=2))
     return 0 if receipt["binary"]["state"] == "installed" else 1
 
