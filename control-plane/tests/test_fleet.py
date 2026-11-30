@@ -87,7 +87,13 @@ class RtkReceiptTests(unittest.TestCase):
             command = [sys.executable, str(metrics)]
             for index, receipts in enumerate(cases):
                 record = Path(directory) / f'{index}.json'
-                record.write_text(json.dumps({'runId': str(index), 'rtkReceipts': receipts}))
+                record.write_text(json.dumps({
+                    'runId': str(index), 'rtkReceipts': receipts,
+                    'compute': [{'rtkObservations': {
+                        'observed_completed_bash_payloads': 36,
+                        'confirmed_eligible_commands': 0 if index != 1 else 37,
+                    }}],
+                }))
                 command.extend(['--fleet-record', str(record)])
             result = json.loads(subprocess.check_output(command))
 
@@ -97,6 +103,9 @@ class RtkReceiptTests(unittest.TestCase):
             'runs_with_zero_observed_bash_events': 1,
             'runs_with_unknown_bash_coverage': 4,
             'runs_with_partial_bash_coverage': 1,
+            'backend_only_observations': {
+                'runs': 1, 'completed_bash_payloads': 36, 'confirmed_eligible_commands': 0,
+            },
             'runs_with_classified_output': 2,
             'observed_missing_receipts': 1,
             'confirmed_eligible_commands': 1,
