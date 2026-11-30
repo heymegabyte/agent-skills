@@ -62,6 +62,12 @@ test('projects completed OpenCode output and retains exact original', {
     const matchReference = search.output.match(/Raw output artifact: ([a-f0-9]{32})/)?.[1];
     assert.ok(matchReference);
     assert.equal(await readFile(join(process.env.EMDASH_RTK_STORE, matchReference), 'utf8'), matches);
+    const mixedOutput = 'shell startup: line 12: fixture cache: No such file or directory\n' + matches;
+    const mixedSearch = { output: mixedOutput, metadata };
+    await hook({ tool: 'bash', args: { command: 'rg -nH -- NEEDLE fixture.txt' } }, mixedSearch);
+    assert.equal(mixedSearch.metadata.emdashRtk.classification, 'raw');
+    assert.equal(mixedSearch.output, mixedOutput);
+
     const priorBinary = process.env.EMDASH_RTK_BIN;
     process.env.EMDASH_RTK_BIN = join(root, 'missing-rtk');
     try {

@@ -22,6 +22,7 @@ DIAGNOSTIC = re.compile(
     r"(?im)^\s*(?:(?:warning|error|fatal|notice)\b|(?:npm|pnpm)\s+(?:warn|error)\b"
     r"|[!(]node:\d+\)?[^\n]*warning\b|stderr:)"
 )
+RG_MATCH_LINE = re.compile(r"[^:\r\n]+:[0-9]+:.*")
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 MAX_BYTES = 512 * 1024
 # The post-execution adapter owns interception and does not use rtk init.
@@ -80,6 +81,10 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
         if text.lstrip().startswith(("{", "[", "<?xml")):
             return raw, "exact"
         if DIAGNOSTIC.search(text):
+            return raw, "raw"
+        # OpenCode may combine shell diagnostics with an otherwise successful search.
+        # The indexed ripgrep filter only understands filename:line:match records.
+        if filter_name == "rg" and any(not RG_MATCH_LINE.fullmatch(line) for line in text.splitlines()):
             return raw, "raw"
     except UnicodeError:
         return degraded("invalid-utf8")
