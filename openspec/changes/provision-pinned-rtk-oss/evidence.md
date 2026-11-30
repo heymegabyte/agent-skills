@@ -17,3 +17,5 @@ Legion, OMEN, and Ubuntu Proxmox each passed the isolated Linux CLI contract on 
 ### Explicit-revision Linux verification
 
 Legion, OMEN, and Ubuntu Proxmox fetched published revision `73afb4720b778862ff96c91091555a1dbb296dce`. The existing main checkouts had local changes, so each host verified the exact fetched revision in a temporary detached worktree. All 18 baseline RTK checks passed on each host. The worktrees were removed through Git. The broad fleet-sync command also rewrites MCP and SSH configuration and was excluded from this RTK-only verification. Managed live profile synchronization remains pending.
+
+The runner-readiness command from published revision `d05180e5ffa9862ad19534019af59dc6e4810c59` passed on Ubuntu using the workflow's PATH and default verified cache. It reported RTK OSS 1.2.1 and the policy digest. The detached verification checkout was removed. This was an SSH reproduction of the job step. No GitHub Actions job was dispatched. The owner Mac also verified the pinned archive after it was copied from the canary cache to the managed default cache.
