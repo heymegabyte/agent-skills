@@ -1263,6 +1263,7 @@ async function main()                  {
     skillsRoot = join(home, "ai", "repos", "agent-skills");
   }
 
+  const cliAttemptOutcomes = { deadline: 0, rateLimited: 0, rejectedReply: 0, acceptedReply: 0 };
   const logRoot = env.AI_RUN_LOG_DIR || join(home, "ai", "logs", "manual");
   mkdirSync(logRoot, { recursive: true, mode: 0o700 });
 
@@ -1514,6 +1515,7 @@ async function main()                  {
       code = procRes.code;
 
       if (code === 124) {
+        cliAttemptOutcomes.deadline++;
         failures.push(`${candidateModel}: CLI exceeded run deadline`);
         continue;
       }
@@ -1533,6 +1535,7 @@ async function main()                  {
         lastNonEmpty.length > 0 && upstreamErrRe.test(lastNonEmpty[lastNonEmpty.length - 1] );
 
       if (validParts.length > 0 && !lastIsUpstreamErr) {
+        cliAttemptOutcomes.acceptedReply++;
         events = parsed.events;
         parts = validParts;
         postCommandParts = cPostParts.filter(
@@ -1545,7 +1548,10 @@ async function main()                  {
         break;
       } else {
         if (parsed.hitRateLimit) {
+          cliAttemptOutcomes.rateLimited++;
           recordCircuitOutcome(home, candidateModel, false, "429_or_quota_exhausted");
+        } else {
+          cliAttemptOutcomes.rejectedReply++;
         }
         failures.push(
           ...(parsed.failures.length > 0
@@ -1655,6 +1661,7 @@ async function main()                  {
       durationSeconds,
       events,
       failures,
+      cliAttemptOutcomes,
       systemPromptTransport: systemPromptFile ? "file" : "none",
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),

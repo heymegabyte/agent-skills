@@ -308,10 +308,17 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
         for javascript in (False, True):
             with self.subTest(javascript=javascript):
                 attempts.unlink(missing_ok=True)
+                for trace in self.logs.glob('compute-*.json'):
+                    trace.unlink()
                 self.env['FAKE_PRIMARY_FAILURE'] = '1'
                 result = self.invoke(deadline=time.time() + 4, javascript=javascript)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(attempts.read_text().splitlines(), ['codex', 'claude'])
+                if javascript:
+                    self.assertEqual(self.trace()['cliAttemptOutcomes'], {
+                        'deadline': 0, 'rateLimited': 0, 'rejectedReply': 1, 'acceptedReply': 1,
+                    })
+                    self.assertEqual(self.trace()['failures'], [])
 
     def test_expired_deadline_does_not_launch(self):
         result = self.invoke(deadline=time.time()-10)
