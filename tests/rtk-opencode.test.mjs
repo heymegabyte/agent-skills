@@ -33,6 +33,16 @@ test('projects completed OpenCode output and retains exact original', {
     const exact = { output: raw, metadata };
     await hook({ tool: 'bash', args: { command: 'pnpm exec vitest run --reporter=json' } }, exact);
     assert.equal(exact.output, raw);
+    const disabledBefore = process.env.RTK_DISABLED;
+    process.env.RTK_DISABLED = '1';
+    try {
+      const disabled = { output: raw, metadata };
+      await hook(input, disabled);
+      assert.equal(disabled.output, raw);
+    } finally {
+      if (disabledBefore === undefined) delete process.env.RTK_DISABLED;
+      else process.env.RTK_DISABLED = disabledBefore;
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -183,9 +183,38 @@ def probe_presentation(binary, root):
     }
 
 
+def probe_typecheck(binary, root, tsc):
+    workspace = root / "typecheck"
+    workspace.mkdir()
+    (workspace / "tsconfig.json").write_text(json.dumps({
+        "compilerOptions": {"strict": True, "pretty": False},
+        "files": ["fixture.ts"],
+    }))
+    source = workspace / "fixture.ts"
+    store = Artifacts(root / "typecheck-artifacts")
+    results = []
+    for succeeds, code in ((True, "export const value: string = 'ok';"),
+                           (False, "export const value: string = 42;")):
+        source.write_text(code)
+        result = subprocess.run([tsc, "--noEmit"], cwd=workspace, capture_output=True, timeout=15)
+        presented, state = present(
+            "tsc --noEmit", result.stdout, exit_code=result.returncode,
+            truncated=False, binary=binary, retain=store.retain,
+        )
+        results.append({
+            "exit": result.returncode,
+            "presentation": state,
+            "passed": ((result.returncode == 0) == succeeds and presented == result.stdout
+                       and (succeeds or b"TS2322" in result.stdout + result.stderr)),
+        })
+    return {"case": "real-typescript", "runs": results,
+            "passed": all(result["passed"] for result in results)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
+    parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
     args = parser.parse_args()
     binary = shutil.which(args.rtk)
     if not binary:
@@ -197,6 +226,11 @@ def main():
             checks = probe(binary, root)
             checks.append(probe_accounting(binary, root))
             checks.append(probe_presentation(binary, root))
+            if args.tsc:
+                tsc = shutil.which(args.tsc)
+                if not tsc:
+                    raise ValueError("requested TypeScript executable unavailable")
+                checks.append(probe_typecheck(binary, root, Path(tsc).absolute()))
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.exit(1, f"RTK contract probe failed: {error}\n")
     passed = all(check["passed"] for check in checks)

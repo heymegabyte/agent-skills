@@ -53,3 +53,9 @@ A live run through the approved LiteLLM DeepSeek Flash launcher returned server 
 ### Read-only readiness receipt
 
 `pnpm rtk:doctor --rtk <binary> --archive <cache-archive> --opencode-config <profile-json>` binds the local executable to the pinned OSS archive and includes the policy digest. The OpenCode probe reports an explicitly selected JSON profile and the observed private store permissions. Its effective configuration, runtime loading, and shell interception fields remain unobserved. Checks on macOS arm64 verified provenance, missing-archive degradation, JSON profile detection, private store detection, and omission of provider configuration values from output.
+
+### Real TypeScript and worker permission checks
+
+The verifier's optional `--tsc` fixture ran the installed TypeScript 7.0.2 in a disposable workspace. The passing case exited 0. The intentional type mismatch exited 1 and preserved TS2322 in the original diagnostics. The OpenCode callback test also verified the process-level kill switch.
+
+The existing isolated swarm worker starts from a wildcard deny and grants only reads and scoped edits. It does not authorize shell commands. The worker's permissions were preserved. Its launch path cannot provide an eligible shell canary with that policy.
