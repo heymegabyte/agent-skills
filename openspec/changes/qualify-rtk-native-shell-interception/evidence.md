@@ -329,3 +329,7 @@ The fleet wrapper now adds matching per-run OpenCode RTK measurements to the can
 The fleet integration test now exercises receipt publication through finalization on a controlled OpenClaw failure. The uploaded-record copy retains runtime exit 17 and matching numeric RTK observations. The raw transcript remains in the private run directory and is absent from the publication directory. The run-finalization and receipt-isolation tests both passed.
 
 The canonical fleet receipt now preserves the fixed classification counts and ranks known unqualified command families by observed raw bytes. The export accepts only the adapter’s predefined family labels and nonnegative counters. A fixture verified sorting and exclusion of arbitrary labels alongside the existing failed-run publication check. Fleet-wide adoption still requires live receipts from the registered workers.
+
+### Ubuntu gateway deployment boundary
+
+A read-only check found one same-owner Ubuntu OpenClaw gateway process. Its environment had neither the RTK enable flag nor the kill switch. The gateway settings enable `fleet-cli` and the configured backend file is present, but its bytes lack the per-run receipt writer introduced in `99759ca5`. Effective runner shell opt-in alone cannot prove gateway receipt collection because the backend is registered and spawned by the gateway service. Live promotion requires both a qualified backend revision and gateway-side opt-in. The probe left gateway configuration and service state intact.
