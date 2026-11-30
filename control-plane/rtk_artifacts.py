@@ -71,3 +71,54 @@ class Artifacts:
             if len(data) > MAX_TOTAL_BYTES:
                 raise OSError("RTK artifact exceeds recovery limit")
             return data
+
+
+def create_run(directory, pid):
+    import tempfile
+
+    root = Artifacts(directory)
+    store = Path(tempfile.mkdtemp(prefix="run-", dir=root.directory))
+    (store / ".owner-pid").write_text(f"{pid}\n", encoding="ascii")
+    return store
+
+
+def prune_runs(directory):
+    root = Artifacts(directory)
+    cutoff = time.time() - LIFETIME_SECONDS
+    removed = 0
+    for candidate in root.directory.iterdir():
+        if not re.fullmatch(r"run-[a-z0-9_]{8}", candidate.name):
+            continue
+        try:
+            info = candidate.lstat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+                continue
+            marker = candidate / ".owner-pid"
+            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            with os.fdopen(os.open(marker, flags), "rb") as owner:
+                if not stat.S_ISREG(os.fstat(owner.fileno()).st_mode):
+                    continue
+                encoded_pid = owner.read(32).strip()
+            if not re.fullmatch(rb"[1-9][0-9]{0,8}", encoded_pid):
+                continue
+            try:
+                os.kill(int(encoded_pid), 0)
+            except ProcessLookupError:
+                pass
+            else:
+                continue
+            entries = list(candidate.iterdir())
+            if any(
+                (entry.name not in {".owner-pid", ".lock"} and not ARTIFACT.fullmatch(entry.name))
+                or not stat.S_ISREG(entry.lstat().st_mode)
+                or entry.lstat().st_mtime > cutoff
+                for entry in entries
+            ):
+                continue
+            for entry in entries:
+                entry.unlink()
+            candidate.rmdir()
+            removed += 1
+        except (OSError, OverflowError):
+            continue
+    return removed

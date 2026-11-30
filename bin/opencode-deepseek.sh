@@ -68,12 +68,11 @@ if [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 ]]; then
   rtk_binary="$(command -v rtk || true)"
   if [[ -z "${OPENCODE_CONFIG_CONTENT:-}" && -z "${EMDASH_RTK_STORE:-}" && "${EMDASH_RTK_STORE_ROOT:-}" == /* && -n "$rtk_root" && "$rtk_python" == /* && "$rtk_binary" == /* ]]; then
     EMDASH_RTK_STORE="$(PYTHONPATH="$rtk_root" "$rtk_python" -c '
-import sys, tempfile
-from rtk_artifacts import Artifacts
+import sys
+from rtk_artifacts import create_run
 
-root = Artifacts(sys.argv[1])
-print(tempfile.mkdtemp(prefix="run-", dir=root.directory))
-' "$EMDASH_RTK_STORE_ROOT" 2>/dev/null || true)"
+print(create_run(sys.argv[1], int(sys.argv[2])))
+' "$EMDASH_RTK_STORE_ROOT" "$$" 2>/dev/null || true)"
     if [[ -n "$EMDASH_RTK_STORE" ]]; then
       export EMDASH_RTK_STORE
       printf 'opencode-deepseek.sh: RTK recovery store %s\n' "$EMDASH_RTK_STORE" >&2
