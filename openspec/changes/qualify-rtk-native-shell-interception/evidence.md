@@ -169,3 +169,9 @@ Claude Code 2.1.197 on the owner Mac reported a Claude subscription login. A dis
 A disposable Bash-only Claude session loaded a settings overlay denying the original command via `Bash(git status --short)`. The scoped guard called the pinned Claude hook for that exact command. RTK emitted a candidate and Claude returned a successful tool result containing the fixture filename despite the original deny. This fails authorization parity for the overlay profile. The native rewrite path must remain limited to qualification until the original decision can be preserved or output can be filtered after execution. No persistent hook was registered.
 
 A separate model turn requested `git status --porcelain=v1 -z`. The guard passed it through without offering a rewrite. Claude rejected that raw invocation in the noninteractive session, so the canary verifies guard routing and does not establish live NUL output parity on Claude.
+
+### Claude post-execution alternative
+
+A paired owner Mac run confirmed the native pre-execution mismatch. With the same original-command deny, a no-op hook yielded a permission error and the pinned rewrite yielded a successful result. The replacement adapter in `control-plane/rtk-claude.py` uses `PostToolUse.updatedToolOutput` and never changes the shell request or its authorization. It preserves unrecognized response shapes and results with stderr, interruption, or image data. [Claude hook protocol](https://code.claude.com/docs/en/hooks#posttooluse-decision-control)
+
+Claude 2.1.197 first exposed the additional `noOutputExpected` response field during an isolated live check. After qualifying that field, a new live subscription turn ran the deterministic Vitest fixture. The model-facing result included the recovery reference and the store retained 3,888 bytes from the harness response. No persistent settings changed. The post-execution adapter's wider parity and isolated profile rollout remain open.
