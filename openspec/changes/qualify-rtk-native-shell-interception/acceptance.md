@@ -30,7 +30,7 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | Target | Observed state | Outstanding check |
 | --- | --- | --- |
 | Local macOS arm64 | Artifact provenance, user installation, and local shell PATH verified | Active profile loading and service PATH |
-| Codex | Two raw live tool calls. Disposable profile listed the hook as enabled and untrusted | Trust approval and a model-issued filtered command with permission parity |
+| Codex | Two raw live calls. PreToolUse hook untrusted in the canary. Installed PostToolUse outcome cannot replace tool output | Qualify a supported output boundary with original-command authorization |
 | Owner Mac Claude | Native pre-execution deny parity failed. Post-execution adapter passed a live subscription fixture | Verify wider post-execution parity and isolated profile rollout |
 | Claude 1, 2, 3 | Ubuntu profile directories reached. Each reports logged out and has no declared RTK PreToolUse command | Restore direct subscription readiness and run separate model-issued canaries |
 | Gemini | Ubuntu alias routes to Antigravity 1.5.20. An isolated native install appeared in the real plugin list | Readiness hit subscription quota. Verify model-issued interception, native authorization, and exact-output behavior |

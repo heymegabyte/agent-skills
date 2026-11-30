@@ -187,3 +187,7 @@ The opt-in Claude launcher `python3 control-plane/rtk-claude-launch.py` supplies
 ### Persistent Claude canary entry points
 
 The owner Mac and Ubuntu now have a separate `~/.local/bin/claude-rtk-canary` activation link for revision `db8f0c36948091b94756176c5d9dfdc0a43e94b0`. Managed files were checked against the published Git objects. Native Claude reported 2.1.197 on macOS and 2.1.292 on Ubuntu. The owner Mac's live subscription turn through the persistent link exited 0 and emitted a recovery reference backed by an owner-marked 3,888-byte artifact in the private state directory. On Ubuntu, each registered account still reported logged out when selected separately through its existing configuration directory. The Ubuntu installation is a staged entry point. No logged-out profile was activated or represented as verified.
+
+### Codex 0.172.0 post-execution boundary
+
+Codex 0.172.0 recognizes the PostToolUse event, but its release's `PostToolUseOutcome` carries hook events, a block flag, additional context, and feedback. It has no replacement result field. The release tests explicitly reject MCP output replacement on this event. Porting the Claude output hook would therefore add context or leave the result unchanged, depending on the response. This closes the candidate path for this version. Automatic Codex filtering still needs a supported output boundary that preserves original-command authorization. [Code at the installed release](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/hooks/src/events/post_tool_use.rs)
