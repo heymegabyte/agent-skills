@@ -365,3 +365,7 @@ The production gateway supervisor is the enabled user unit `openclaw-gateway.ser
 ### Effective gateway model inventory
 
 The authenticated production `agents.list` RPC returned 35 effective agent registrations. Eight use `fleet-cli/deepseek-v4-pro` as primary: `a11y`, `finops`, `hr`, `router`, `seo-auditor`, `summarizer`, `support`, and `swarm-dispatcher`. The other primary routes are Codex (13), Claude (9), Ollama (3), and Gemini (2). All 35 include a DeepSeek-labelled route somewhere in their configured chain. This identifies gateway profiles and configured routing only. It leaves the separate inventory and execution coverage of 30 OpenCode worker lanes unresolved.
+
+### OpenCode lane inventory boundary
+
+The canonical swarm kernel allocates transient executions from a task graph with an eight-slot default and independently configurable per-provider limits. Its isolated OpenCode profile denies shell commands and allows only read and owned-path edits. The approved launcher OpenSpec change describes future cohort scaling and does not contain 30 registered worker identities. Ubuntu user unit inspection found no dedicated OpenCode or DeepSeek worker units. These checks locate a real worker launch path with a shell-scope blocker and distinguish its configurable capacity from the production gateway registry. The 30-lane inventory and live coverage remain unverified.
