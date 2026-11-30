@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Project captured shell output for a harness that already completed execution."""
+
+import argparse
+import sys
+
+from rtk_artifacts import Artifacts
+from rtk_output import MAX_BYTES, present
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rtk", required=True)
+    parser.add_argument("--store", required=True)
+    parser.add_argument("command")
+    args = parser.parse_args()
+    raw = sys.stdin.buffer.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        return 1
+
+    def retain(data):
+        return Artifacts(args.store).retain(data)
+
+    output, status = present(
+        args.command, raw, exit_code=0, truncated=False, binary=args.rtk, retain=retain
+    )
+    if status != "filtered":
+        return 1
+    sys.stdout.buffer.write(output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

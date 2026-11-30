@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import plugin from '../control-plane/rtk-opencode.mjs';
+
+test('projects completed OpenCode output and retains exact original', {
+  skip: !process.env.EMDASH_RTK_BIN || !process.env.EMDASH_RTK_PYTHON,
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), 'rtk-opencode-'));
+  try {
+    process.env.EMDASH_RTK_STORE = join(root, 'artifacts');
+    process.env.EMDASH_RTK_PRESENT = fileURLToPath(new URL('../control-plane/rtk-present.py', import.meta.url));
+    const hook = (await plugin.server())['tool.execute.after'];
+    const raw = '\n RUN  v3.2.0 /repo\n'
+      + Array.from({ length: 100 }, (_, index) => ` ✓ src/test-${index}.test.ts (1 test) 4ms\n`).join('')
+      + '\n Test Files  100 passed (100)\n      Tests  100 passed (100)\n   Duration  1.05s\n';
+    const input = { tool: 'bash', args: { command: 'pnpm exec vitest run' } };
+    const metadata = { exit: 0, truncated: false };
+    const result = { output: raw, metadata, title: 'Vitest' };
+    await hook(input, result);
+    assert.ok(result.output.length < raw.length);
+    const reference = result.output.match(/Raw output artifact: ([a-f0-9]{32})/)?.[1];
+    assert.ok(reference);
+    assert.equal(await readFile(join(process.env.EMDASH_RTK_STORE, reference), 'utf8'), raw);
+    assert.equal(result.metadata, metadata);
+    assert.equal(result.title, 'Vitest');
+    const failed = { output: raw, metadata: { exit: 1, truncated: false } };
+    await hook(input, failed);
+    assert.equal(failed.output, raw);
+    const exact = { output: raw, metadata };
+    await hook({ tool: 'bash', args: { command: 'pnpm exec vitest run --reporter=json' } }, exact);
+    assert.equal(exact.output, raw);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
