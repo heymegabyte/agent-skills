@@ -69,9 +69,13 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
         if result.stderr not in {b"", NATIVE_HOOK_NOTICE}:
             return degraded("filter-stderr")
         result.stdout.decode("utf-8")
+        preview = result.stdout.rstrip(b"\n")
+        if filter_name == "rg":
+            # The upstream filter may show only the first matches.
+            preview += b"\n\nFinal raw match:\n" + raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]
         if (
             not result.stdout.strip()
-            or len(result.stdout) + len(ARTIFACT_LABEL) + 129 >= len(raw)
+            or len(preview) + len(ARTIFACT_LABEL) + 129 >= len(raw)
         ):
             return raw, "unchanged"
     except subprocess.TimeoutExpired:
@@ -86,4 +90,4 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
         return degraded("storage-unavailable")
     if not isinstance(reference, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{8,128}", reference):
         return degraded("invalid-reference")
-    return result.stdout.rstrip(b"\n") + ARTIFACT_LABEL + reference.encode() + b"\n", "filtered"
+    return preview + ARTIFACT_LABEL + reference.encode() + b"\n", "filtered"

@@ -494,7 +494,8 @@ def probe_ripgrep(binary, root, rg):
     workspace = root / "ripgrep"
     workspace.mkdir()
     fixture = workspace / "é fixture.txt"
-    fixture.write_text("".join(f"match fixture line {index:04d}\n" for index in range(250)))
+    fixture.write_text("".join(f"match fixture line {index:04d}\n" for index in range(249))
+                       + "match final value 8f2a781a\n")
     env = dict(os.environ)
     env.pop("RIPGREP_CONFIG_PATH", None)
     store = Artifacts(root / "ripgrep-artifacts")
@@ -516,7 +517,8 @@ def probe_ripgrep(binary, root, rg):
         "presented_bytes": len(shown),
         "passed": matches.returncode == 0 and not matches.stderr
         and state == "filtered" and len(shown) < len(matches.stdout)
-        and "é fixture.txt".encode() in shown and store.recover(reference) == matches.stdout
+        and "é fixture.txt".encode() in shown and b"match final value 8f2a781a" in shown
+        and store.recover(reference) == matches.stdout
         and no_match.returncode == 1 and no_match_state == "raw" and missing == no_match.stdout,
     }
 
