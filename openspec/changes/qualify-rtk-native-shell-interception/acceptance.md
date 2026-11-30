@@ -1,6 +1,6 @@
 # RTK rollout acceptance
 
-This audit includes repository evidence through `ac02dfd5` and the production exact-output canary. See the [qualification log](evidence.md) and [provisioning log](../provision-pinned-rtk-oss/evidence.md) for observed commands and fixture scope.
+This audit includes repository evidence through `6359b9e3` and the subsequent host recheck. See the [qualification log](evidence.md) and [provisioning log](../provision-pinned-rtk-oss/evidence.md) for observed commands and fixture scope.
 
 | Requirement | Implementation and evidence | Remaining acceptance |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ This audit includes repository evidence through `ac02dfd5` and the production ex
 | 3. Native integration | Pinned initializer probes, installed OpenCode 1.x handler registration, Codex trust query | Verified native or equivalent runtime paths for each target harness |
 | 4. Execution adapter | `control-plane/rtk-opencode.mjs` uses completed results. `rtk-contract.py` verifies rewrite statuses and stdout/stderr boundaries | Legion live Bash allow, deny, rejected ask and one-time approval passed. Qualify remaining adapters |
 | 5. Coverage doctor | `control-plane/rtk-doctor.py` reports binary provenance and managed OpenCode and Claude declarations. Read-only probes ran on Legion, OMEN, owner Mac, and the three Ubuntu Claude profiles | Effective settings, trust, loaded handlers, harmless tool calls, inheritance and remote coverage |
-| 6. Stack recipes | `rtk_output.py` defines exact Git, TypeScript and Vitest command forms. Real TypeScript and synthetic Vitest fixtures passed | Package-manager and workspace fixture coverage, remaining stack and unsupported forms |
+| 6. Stack recipes | `rtk_output.py` defines exact Git, TypeScript and Vitest command forms. Real TypeScript, Vitest, and conflicting Git fixtures passed | Package-manager and workspace fixture coverage, remaining stack and unsupported forms |
 | 7. Custom filters | No reviewed custom filter in this change | Establish recurring output volume and qualify justified filters, fixtures and trust |
 | 8. Exact output | Canonical policy, narrow completed-output eligibility, raw NUL/JSON tests, and live NUL Git byte parity | Broader live byte-sensitive consumers and full corpus |
 | 9. Recall | Canonical recall-first rule, verified RTK bypass and `rtk:recover` for retained output | Live Legion child recovered exact bytes. Verify further profiles and recall-first workflow adoption |
@@ -18,8 +18,8 @@ This audit includes repository evidence through `ac02dfd5` and the production ex
 | 12. Reduce work | On-demand Output Compression guidance covers bounded reads and native symbols | Verify adoption in relevant workflows and cache/task graphs |
 | 13. Instruction footprint | Canonical core grew by 243 UTF-8 bytes. Detailed procedures stay on demand | Measure loaded context across harnesses and task types |
 | 14. Worker handoffs | Existing repository handoff and private-artifact workflows | Bind RTK evidence to actual handoffs and verify approved provider dispatch |
-| 15. CI evidence | Canonical rule and adapter preserve structured invocations and failure metadata | Audit owned model-facing scripts and representative CI reports |
-| 16. Observability | Local receipt includes artifact provenance and policy digest. A live Legion export reported bytes, latency, and provider usage | OpenClaw backend fixture produced a private per-run metrics export. Verify live fleet and Langfuse reporting |
+| 15. CI evidence | Canonical rule and adapter preserve structured invocations and failure metadata | Registered runner verified readiness and a live production RTK summary. Audit other scripts and resolve scheduled caller pins and GitHub artifact quota |
+| 16. Observability | Local receipt includes artifact provenance and policy digest. A live Legion export reported bytes, latency, and provider usage | Production Claude receipts reached a registered runner’s Actions summary. Verify Langfuse reporting and remaining routes |
 | 17. Denominator | Pinned `gain --all --format json` validated for isolated histories. Live OpenCode export counted one eligible command with no missing receipts | Validate remaining history support and rank uncovered volume |
 | 18. Parity and benefit | `rtk:verify` plus OpenCode callback tests. Presentation fixture measured 3,890 to 89 bytes | Complete Golden Paths, verify permission scopes and run repeated paired model tasks |
 | 19. Rollout and rollback | Installer activation removal checked. Explicit-revision source preflight passed earlier | Default activation verified on Legion and OMEN OpenCode and owner Mac Claude. Mac and Ubuntu OpenCode staged activations rolled back after readiness failures. Complete per-profile rollout |
@@ -37,9 +37,9 @@ This audit includes repository evidence through `ac02dfd5` and the production ex
 | OpenCode | Local 1.19.4 handler loaded. Legion and OMEN 1.19.5 each completed one filtered model-issued command on the approved route | Repeated pairs, default worker integration and remaining profiles. Legion disabled control, scoped Bash allow and deny, and one-time approval passed. Both hosts have verified default-profile activation and retain their opt-in canary entry points. Ubuntu readiness timed out |
 | Thirty DeepSeek workers | Isolated database fixture covered 30 invocations. Three local runner registrations verified separately. Paperclip and organization inventory access unavailable | Gateway registry identified eight DeepSeek-primary agent profiles. Resolve the separate 30 OpenCode lanes and verify each registered lane |
 | Isolated swarm worker | Shell denied by current launcher permissions | Preserve the existing permission scope |
-| OpenClaw | Isolated live OpenCode receipt verified. Production gateway 1.0.1 dispatched the pinned backend and verified model-issued Claude DeepSeek recovery after reconciliation | Verify remaining gateway routes, worker profiles and recurring dispatch |
+| OpenClaw | Isolated live OpenCode receipt verified. Production 1.0.2 verified model-issued Claude DeepSeek recovery and CI counters after alignment of the legacy backend source | Verify remaining gateway routes, worker profiles and recurring dispatch |
 | OpenCode subagents | Live isolated Legion child filtered exact ripgrep output and recovered raw bytes | Verify remaining registered child paths |
-| Paperclip and scheduled jobs | Runtime interception unverified. Three Ubuntu runner registrations have process PATH evidence | Resolve actual launch paths and check inheritance |
+| Paperclip and scheduled jobs | Runtime interception unverified. Registered Ubuntu jobs verified readiness and production-gateway RTK summary publication. Scheduled callers retain their older pin | Resolve actual launch paths and check inheritance |
 | Legion, OMEN and Ubuntu Proxmox | Verified host binary, SSH PATH, and repeated CLI contract. Ubuntu runner, OpenClaw, and Paperclip main-process PATH resolves RTK | Check child job and profile interception |
-| Zen and self-hosted runners | Zen timed out during SSH banner exchange. Three Ubuntu runner processes resolve RTK | Revalidate Zen access and verify interception in an actual runner job |
+| Zen and self-hosted runners | Zen still times out during SSH banner exchange. Registered Ubuntu jobs verified RTK 1.2.1 and live gateway counters | Revalidate Zen access and verify remaining runner profiles and artifact delivery |
 | Daytona and E2B | Image/profile registration and runtime unverified | Resolve approved registered targets before rollout |
