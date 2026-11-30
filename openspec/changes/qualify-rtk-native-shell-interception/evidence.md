@@ -309,3 +309,7 @@ A later owner Mac doctor run verified that the Claude hook resolves to the same 
 ### Git conflict and real Vitest parity
 
 The isolated contract suite passed 23 checks including a real conflicting merge, visible conflict detail, and byte-exact NUL-delimited Git status. Separately, a temporary Vitest 3.2.0 installation produced 16 passing test files. Feeding its actual stdout to the completed-output adapter with RTK 1.2.1 reduced 881 bytes to 88, preserved the passing count, and recovered all original bytes. Changing one assertion resulted in exit 1 and 992 unchanged stdout bytes, with the failing assertion in 475 bytes of stderr. The test executed Vitest directly and exercised presentation separately from the harness.
+
+### Interrupted shell output
+
+The isolated contract suite passed 24 checks. A fixture executed as `tsc --noEmit` emitted a partial diagnostic before terminating on SIGTERM in one run and exceeding a one-second timeout in a second run. The subprocess reported -15 for SIGTERM and the fixture mapped its timeout to 124. The presentation adapter passed through the exact partial bytes and created no recovery artifact in either case. This verifies the completed-output adapter with real subprocess interruption. Harness-specific cancellation delivery remains unverified by this fixture.

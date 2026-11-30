@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -397,6 +398,34 @@ def probe_git_conflict(binary, root):
     }
 
 
+def probe_interruption(binary, root):
+    fixture = root / "tsc"
+    retained = []
+    scenarios = (
+        ("signal", 'kill -TERM "$$"', signal.SIGTERM, False),
+        ("timeout", "exec sleep 10", None, True),
+    )
+    runs = []
+    for name, action, expected_signal, truncated in scenarios:
+        fixture.write_text("#!/bin/sh\nprintf 'partial diagnostic\\n'\n" + action + "\n")
+        fixture.chmod(0o700)
+        try:
+            result = subprocess.run([fixture, "--noEmit"], capture_output=True, timeout=1)
+            raw, exit_code = result.stdout, result.returncode
+            observed = expected_signal is not None and exit_code == -expected_signal
+        except subprocess.TimeoutExpired as error:
+            raw, exit_code = error.stdout, 124
+            observed = truncated
+        presented = present(
+            "tsc --noEmit", raw or b"", exit_code=exit_code, truncated=truncated,
+            binary=binary, retain=retained.append,
+        )
+        runs.append({"scenario": name, "exit": exit_code,
+                     "passed": observed and raw == b"partial diagnostic\n" and presented == (raw, "raw")})
+    return {"case": "shell-interruption", "runs": runs,
+            "passed": not retained and all(run["passed"] for run in runs)}
+
+
 def probe_typecheck(binary, root, tsc):
     workspace = root / "typecheck"
     workspace.mkdir()
@@ -543,6 +572,7 @@ def main():
             checks.append(probe_custom_filter(binary, root))
             checks.append(probe_native_recall(binary, root))
             checks.append(probe_git_conflict(binary, root))
+            checks.append(probe_interruption(binary, root))
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:
