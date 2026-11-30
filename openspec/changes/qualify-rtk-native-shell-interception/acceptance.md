@@ -11,7 +11,7 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | 5. Coverage doctor | `control-plane/rtk-doctor.py` reports locally observed binary provenance and OpenCode profile readiness | Effective settings, trust, loaded handlers, harmless tool calls, inheritance and remote coverage |
 | 6. Stack recipes | `rtk_output.py` defines exact Git, TypeScript and Vitest command forms. Real TypeScript and synthetic Vitest fixtures passed | Package-manager and workspace fixture coverage, remaining stack and unsupported forms |
 | 7. Custom filters | No reviewed custom filter in this change | Establish recurring output volume and qualify justified filters, fixtures and trust |
-| 8. Exact output | Canonical policy, narrow completed-output eligibility and raw NUL/JSON tests | Full corpus and live byte-sensitive consumer checks |
+| 8. Exact output | Canonical policy, narrow completed-output eligibility, raw NUL/JSON tests, and live NUL Git byte parity | Broader live byte-sensitive consumers and full corpus |
 | 9. Recall | Canonical recall-first rule, verified RTK bypass and `rtk:recover` for retained output | Harness-level retention and real recall workflow |
 | 10. Fallback and disable | Post-execution adapter has no original-command executor. Tests cover missing RTK and disabled output | Live timeout, storage, and exactly-once execution fixtures |
 | 11. Parallel accounting | 30 isolated histories reported one invocation each, private artifact cap verified | Bind storage and accounting to actual worker and scheduler run ownership |
