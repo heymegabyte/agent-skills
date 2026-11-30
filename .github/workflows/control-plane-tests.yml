@@ -36,6 +36,10 @@ on:
           - ubuntu-latest
           - ubuntu-24.04-arm
           - macos-15-intel
+      rtk_candidate:
+        description: Also verify the digest-pinned RTK OSS 1.3.0 candidate
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -84,4 +88,37 @@ jobs:
           python3 control-plane/rtk-contract.py --rtk "$prefix/bin/rtk" \
             --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" --rg rg
           EMDASH_RTK_BIN="$prefix/bin/rtk" EMDASH_RTK_PYTHON="$(command -v python3)" \
+            node --test tests/rtk-opencode.test.mjs
+      - name: Verify the optional RTK OSS candidate
+        if: ${{ inputs.rtk_candidate }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS:$RUNNER_ARCH" in
+            Linux:ARM64)
+              target=aarch64-unknown-linux-musl
+              digest=432098dc93120f5645c6e69c7b2b5bbd50f754fd0139fcac4faa35dcdd71b68e
+              ;;
+            Linux:X64)
+              target=x86_64-unknown-linux-musl
+              digest=e24a74d05cc66fe7e4eaa31421198314bbb68ad434570141808c58ee2bf4035a
+              ;;
+            macOS:X64)
+              target=x86_64-apple-darwin
+              digest=ba587b28643cdb883985b9546a8c919ca115f443c18d423549276f3211ae9fcb
+              ;;
+            *) exit 1 ;;
+          esac
+          candidate="$RUNNER_TEMP/rtk-candidate"
+          tools="$RUNNER_TEMP/rtk-contract-tools"
+          mkdir -p "$candidate"
+          archive="$candidate/rtk-oss-$target.tar.gz"
+          curl --fail --silent --show-error --location --max-time 90 \
+            "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-oss-$target.tar.gz" --output "$archive"
+          printf '%s  %s\n' "$digest" "$archive" | shasum -a 256 -c
+          tar -xzf "$archive" -C "$candidate" rtk
+          test -f "$candidate/rtk" && test ! -L "$candidate/rtk" && test -x "$candidate/rtk"
+          python3 control-plane/rtk-contract.py --rtk "$candidate/rtk" --expected-version 1.3.0 \
+            --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" --rg rg
+          EMDASH_RTK_BIN="$candidate/rtk" EMDASH_RTK_PYTHON="$(command -v python3)" \
             node --test tests/rtk-opencode.test.mjs

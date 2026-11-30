@@ -19,7 +19,7 @@ from rtk_artifacts import Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, create_run
 from rtk_output import present
 
 
-def probe(binary, root):
+def probe(binary, root, expected_version):
     profile = root / "claude"
     profile.mkdir()
     settings = profile / "settings.json"
@@ -39,8 +39,8 @@ def probe(binary, root):
         return subprocess.run(argv, cwd=cwd, env=env, input=payload, capture_output=True, timeout=10)
 
     version = run([binary, "--version"])
-    if (version.returncode, version.stdout.strip()) != (0, b"rtk 1.2.1"):
-        raise ValueError("expected pinned RTK 1.2.1")
+    if (version.returncode, version.stdout.strip()) != (0, f"rtk {expected_version}".encode()):
+        raise ValueError(f"expected RTK {expected_version}")
 
     command = "git status --short"
     candidate = b"rtk git status --short"
@@ -819,6 +819,8 @@ def probe_mise(binary, root, mise):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
+    parser.add_argument("--expected-version", default="1.2.1",
+                        help="Expected version of the independently verified executable")
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
     parser.add_argument("--pnpm", help="Run workspace typechecks through pnpm with --tsc")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
@@ -834,7 +836,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="emdash-rtk-contract-") as directory:
             root = Path(directory)
             binary = Path(binary).absolute()
-            checks = probe(binary, root)
+            checks = probe(binary, root, args.expected_version)
             checks.append(probe_accounting(binary, root))
             checks.append(probe_parallel_recovery(binary, root))
             checks.append(probe_adapter_recovery_ownership(binary, root))
