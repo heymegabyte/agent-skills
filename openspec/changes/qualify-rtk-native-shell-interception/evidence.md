@@ -81,3 +81,11 @@ Ten isolated adapter cases preserved original bytes without retaining an artifac
 ### Opt-in OpenCode adapter counters
 
 With `EMDASH_RTK_RECEIPTS=1`, the adapter adds an `emdashRtk` object to Bash tool result metadata with its classification, raw and presented byte counts, and presentation latency. The focused callback test verified filtered, raw failure and unqualified results, and exact byte counts for the filtered fixture. No command, output text, or provider secret is included in the counters. Runtime persistence and collection remain unverified. The unqualified bucket includes explicit command forms outside the adapter allowlist.
+
+### Actual Ubuntu Gemini-alias harness
+
+The Ubuntu `gemini --help` entry point identifies itself as `agy`, and the fleet launcher prefers the Antigravity executable. The earlier 1.5.20 version observation was Antigravity, so the Gemini CLI hook protocol checks do not establish compatibility for the registered route.
+
+The pinned RTK `init --global --agent antigravity` generated an RTK plugin under a disposable home. Ubuntu Antigravity 1.5.20 returned that plugin from `agy plugin list --json` with exit 0. The generated hook matches `run_command`. Its installer notes that authorization checks run after the rewrite. Production activation requires original-command permission parity and a live eligible tool call. No permission grants or live configuration were added.
+
+The approved direct DeepSeek fallback failed readiness locally because its broker did not supply `DEEPSEEK_API_KEY`. The primary LiteLLM route remains configured.
