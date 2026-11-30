@@ -92,6 +92,10 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             self.assertEqual(inspect(str(executable)), {
                 "state": "resolved", "bash_rule": "allow", "rtk_plugin_referenced": True,
             })
+            executable.write_text("#!/bin/sh\necho '{}'\n")
+            self.assertEqual(inspect(str(executable)), {
+                "state": "resolved", "bash_rule": "undeclared", "rtk_plugin_referenced": False,
+            })
 
     def test_antigravity_catalog_distinguishes_missing_and_unavailable(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_antigravity"]

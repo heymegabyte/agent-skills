@@ -222,7 +222,7 @@ def inspect_opencode_runtime(executable):
         permission = config.get("permission")
         if isinstance(permission, dict):
             permission = permission.get("bash", permission.get("*"))
-        bash = "unknown"
+        bash = "undeclared" if permission is None else "unknown"
         if isinstance(permission, dict):
             bash = "scoped"
         elif permission in ("allow", "ask", "deny"):
