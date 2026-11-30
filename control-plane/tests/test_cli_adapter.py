@@ -56,7 +56,7 @@ if mode=='sleep':
  pathlib.Path(os.environ['MARKER'] + '.spawned').touch()
  time.sleep(10)
 if mode=='empty': raise SystemExit(0)
-if mode=='claude_error': print(json.dumps({'type':'result','is_error':True,'result':'Stopped'}));raise SystemExit(0)
+if mode=='claude_error': print(json.dumps({'type':'result','is_error':True,'result':os.environ.get('FAKE_FAILURE_TEXT','Stopped')}));raise SystemExit(0)
 if mode=='fail': print(json.dumps({'type':'turn.failed','error':{'message':'failure'}}));raise SystemExit(0)
 print(json.dumps({'type':'thread.started','thread_id':'fake-thread'}))
 print(json.dumps({'type':'item.completed','item':{'type':'command_execution','command':'secret=hidden','exit_code':0}}))
@@ -166,6 +166,20 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 self.assertNotIn('events', telemetry)
                 self.assertNotIn('private-tool-title-fixture', json.dumps(telemetry))
                 self.assertEqual(telemetry['rtkObservations']['bash_tool_events'], 1)
+
+    def test_javascript_failure_diagnostics_stay_out_of_private_telemetry_spool(self):
+        marker = 'private-provider-diagnostic-fixture'
+        self.env.update(FAKE_MODE='claude_error', FAKE_FAILURE_TEXT=marker)
+        result = self.invoke(provider='claude-deepseek', javascript=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(marker, json.dumps(self.trace()['failures']))
+        spool = self.home / '.agentskills/logs/langfuse-spool.jsonl'
+        self.assertEqual(spool.stat().st_mode & 0o777, 0o600)
+        telemetry = json.loads(spool.read_text())
+        self.assertNotIn('failures', telemetry)
+        self.assertNotIn(marker, json.dumps(telemetry))
+        self.assertGreater(telemetry['cliAttemptOutcomes']['rejectedReply'], 0)
+        self.assertEqual(spool.with_name('telemetry-8pillar-spool.jsonl').stat().st_mode & 0o777, 0o600)
 
     def test_javascript_ordinary_claude_deepseek_rtk_isolated_and_attributed(self):
         bundle = self.home / 'runtime-bundle'

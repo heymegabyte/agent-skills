@@ -445,9 +445,10 @@ async function emitLangfuseTraceSafe(
   env                                    ,
   rawPayload                         ,
 )                                                                              {
-  // Tool events can include command titles and are retained in the private compute record.
+  // Tool events and free-form failures stay in the private compute record.
   const telemetryPayload = { ...rawPayload };
   delete telemetryPayload.events;
+  delete telemetryPayload.failures;
   const payload = scrubTracePayload(telemetryPayload)                           ;
   const traceId = createHash("sha256")
     .update(`${payload.runId ?? ""}-${Date.now()}-${Math.random()}`)
@@ -473,7 +474,7 @@ async function emitLangfuseTraceSafe(
     writeFileSync(
       spoolFile,
       `${JSON.stringify({ timestamp: new Date().toISOString(), ...enrichedPayload })}\n`,
-      { encoding: "utf8", flag: "a" },
+      { encoding: "utf8", flag: "a", mode: 0o600 },
     );
     writeFileSync(
       eightPillarSpoolFile,
@@ -510,7 +511,7 @@ async function emitLangfuseTraceSafe(
               : null,
         },
       })}\n`,
-      { encoding: "utf8", flag: "a" },
+      { encoding: "utf8", flag: "a", mode: 0o600 },
     );
   } catch {
     // ignore spool write error
