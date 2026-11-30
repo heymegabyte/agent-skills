@@ -12,6 +12,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 
@@ -40,6 +41,25 @@ def fixture_release(root, version):
 
 
 class RtkSetupTests(unittest.TestCase):
+    def test_expired_release_redirect_retries_once_and_verifies_the_archive(self):
+        archive_for = runpy.run_path(str(INSTALLER))["archive_for"]
+        payload = b"release fixture"
+        digest = hashlib.sha256(payload).hexdigest()
+        name = "rtk-oss-fixture.tar.gz"
+        expired = HTTPError("https://github.com/", 618, "jwt:expired", None, None)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch("urllib.request.urlopen", side_effect=[expired, io.BytesIO(payload)]) as download:
+                path = archive_for(root / "verified", name, digest, False)
+                self.assertEqual(path.read_bytes(), payload)
+                first, second = (call.args[0] for call in download.call_args_list)
+                self.assertTrue(second.startswith(first + "?rtk_retry="))
+            with patch("urllib.request.urlopen", side_effect=[expired, io.BytesIO(b"wrong")]) as download:
+                with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                    archive_for(root / "unverified", name, digest, False)
+                self.assertEqual(download.call_count, 2)
+                self.assertFalse((root / "unverified" / name).exists())
+
     def test_filter_trust_probe_compares_the_selected_path_and_current_digest(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_filter_trust"]
         with tempfile.TemporaryDirectory() as directory:

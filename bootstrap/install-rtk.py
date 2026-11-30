@@ -12,7 +12,9 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 VERSION = "1.2.1"
@@ -60,7 +62,14 @@ def archive_for(cache, name, digest, offline):
     with tempfile.TemporaryDirectory(dir=cache) as work:
         candidate = Path(work) / name
         url = f"https://github.com/rtk-ai/rtk/releases/download/v{VERSION}/{name}"
-        with urllib.request.urlopen(url, timeout=30) as response, candidate.open("wb") as output:
+        try:
+            response = urllib.request.urlopen(url, timeout=30)
+        except urllib.error.HTTPError as error:
+            if error.code != 618:
+                raise
+            error.close()
+            response = urllib.request.urlopen(f"{url}?rtk_retry={uuid.uuid4().hex}", timeout=30)
+        with response, candidate.open("wb") as output:
             shutil.copyfileobj(response, output)
         verify_archive(candidate, digest)
         candidate.replace(archive)
