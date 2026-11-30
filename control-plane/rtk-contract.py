@@ -331,11 +331,12 @@ def probe_recovery_cli(root):
     script = Path(__file__).with_name("rtk-recover.py")
     missing = root / "missing-recovery"
     store = Artifacts(root / "recover-cli-store")
-    raw = b"exact raw output\x00\xff\n"
+    selected = b"exact raw output\x00\xff\r\nexact trailing output"
+    raw = b"unrelated line\n" + selected
     reference = store.retain(raw)
 
-    def recover(directory):
-        return subprocess.run([sys.executable, script, "--store", str(directory), reference],
+    def recover(directory, *options):
+        return subprocess.run([sys.executable, script, "--store", str(directory), *options, reference],
                               capture_output=True, timeout=5)
 
     def stats(directory):
@@ -347,12 +348,17 @@ def probe_recovery_cli(root):
     untouched = not missing.exists()
     intact = recover(store.directory)
     repeated = recover(store.directory)
+    subset = recover(store.directory, "--contains", "exact")
+    empty = recover(store.directory, "--contains", "absent")
+    invalid = recover(store.directory, "--contains", "")
+    totals = {"observed_retrievals": 4, "observed_returned_bytes": len(raw) * 2 + len(selected)}
     stale = time.time() - LIFETIME_SECONDS - 60
     os.utime(store.directory / reference, (stale, stale))
     expired = recover(store.directory)
     observed = stats(store.directory)
     journal = store.directory / RECOVERY_JOURNAL
-    private_journal = journal.stat().st_mode & 0o777 == 0o600 and journal.read_bytes() == f"{len(raw)}\n".encode() * 2
+    expected_journal = f"{len(raw)}\n{len(raw)}\n{len(selected)}\n0\n".encode()
+    private_journal = journal.stat().st_mode & 0o777 == 0o600 and journal.read_bytes() == expected_journal
     metrics = Path(__file__).with_name("rtk-metrics.py")
     other = Artifacts(root / "unobserved-cli-store").directory
     aggregate_args = [sys.executable, metrics, "--adapter-recovery-store", str(store.directory)]
@@ -376,13 +382,14 @@ def probe_recovery_cli(root):
         and unknown.returncode == 0 and json.loads(unknown.stdout) is None
         and all(result.returncode == 0 and result.stdout == raw and not result.stderr
                 for result in (intact, repeated))
-        and observed.returncode == 0 and json.loads(observed.stdout) == {
-            "observed_retrievals": 2, "observed_returned_bytes": len(raw) * 2,
-        }
+        and subset.returncode == 0 and subset.stdout == selected and not subset.stderr
+        and empty.returncode == 0 and not empty.stdout and not empty.stderr
+        and invalid.returncode == 2 and not invalid.stdout
+        and observed.returncode == 0 and json.loads(observed.stdout) == totals
         and aggregate.returncode == 0 and json.loads(aggregate.stdout) == {
             "schema_version": 1, "source": "observed-adapter-recovery",
             "stores_observed": 1, "stores_unknown": 1,
-            "retrieval_totals": {"observed_retrievals": 2, "observed_returned_bytes": len(raw) * 2},
+            "retrieval_totals": totals,
         }
         and duplicate.returncode == 1 and not duplicate.stdout
         and private_journal and public_stats.returncode == 1 and not public_stats.stdout

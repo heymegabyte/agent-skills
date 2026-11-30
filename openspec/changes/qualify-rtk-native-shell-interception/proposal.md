@@ -20,3 +20,7 @@ The existing recovery CLI returns private artifact bytes without recording compl
 ### Aggregate retained adapter recovery
 
 Extend the existing RTK metrics CLI to total explicitly selected private adapter recovery stores. Verify store ownership through the recovery reader, reject duplicate physical stores, and expose observed and unknown store counts alongside retrieval totals. Publish aggregate counts only. Keep this source separate from native RTK accounting and model usage.
+
+### Target adapter recovery to a known marker
+
+The live full-recovery canary presented more total tool bytes than the original search. Extend the existing adapter recovery command with an optional literal line selector for known markers. Preserve matching line bytes and order, leave complete recovery as the default, and record the bytes actually returned. Verify duplicate matches, CRLF and non-UTF-8 preservation, zero matches, and no scope change to the private store.
