@@ -38,7 +38,10 @@ version directories until the live canary completes.
 
 Run the local fixtures with `pnpm rtk:verify`. For supported agent paths, use
 `pnpm rtk:doctor --cache` for binary provenance and `pnpm rtk:metrics` for
-observed run metrics. For a post-execution recovery reference, use the displayed store and artifact ID
+observed run metrics. Add `--opencode-runtime <launcher>` to query the selected
+OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current
+working directory. Confirm interception with a real tool invocation. For a
+post-execution recovery reference, use the displayed store and artifact ID
 with `pnpm rtk:recover --store <private-run-directory> <reference>`.
 
 ## Core Technique: Caveman-Style Output
