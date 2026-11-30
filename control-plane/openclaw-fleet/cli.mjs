@@ -1260,12 +1260,6 @@ async function main()                  {
 
   const logRoot = env.AI_RUN_LOG_DIR || join(home, "ai", "logs", "manual");
   mkdirSync(logRoot, { recursive: true, mode: 0o700 });
-  const manualOpenCodeRtk = !fleetRunMatch && providerModel === "opencode" &&
-    env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
-  const logdir = manualOpenCodeRtk ? mkdtempSync(join(logRoot, "rtk-manual-")) : logRoot;
-  const receiptRunId = manualOpenCodeRtk ? basename(logdir) : env.AI_RUN_ID;
-  const nowNs = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
-  const traceFile = join(logdir, `compute-${nowNs}.json`);
 
   const taskTier = escalation.taskTier;
   let rawCandidates           = [];
@@ -1324,6 +1318,15 @@ async function main()                  {
   const deduped = Array.from(new Set(rawCandidates));
   const healthyCandidates = deduped.filter((c) => !isAccountCircuitOpen(home, c));
   const candidates = (healthyCandidates.length >= 2 ? healthyCandidates : deduped).slice(0, 5);
+  const ordinaryRtk = !fleetRunMatch && env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
+  const manualOpenCodeRtk = ordinaryRtk && providerModel === "opencode";
+  const manualClaudeRtk = ordinaryRtk && candidates.includes("claude-deepseek");
+  const privateLog = manualOpenCodeRtk || manualClaudeRtk;
+  const logdir = privateLog ? mkdtempSync(join(logRoot, "rtk-manual-")) : logRoot;
+  const receiptRunId = env.AI_RUN_ID || env.PAPERCLIP_RUN_ID || (privateLog ? basename(logdir) : undefined);
+  const nowNs = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
+  const traceFile = join(logdir, `compute-${nowNs}.json`);
+
 
   if (systemPromptFile && existsSync(systemPromptFile)) {
     try {
@@ -1414,7 +1417,8 @@ async function main()                  {
         runEnv.RTK_DISABLED !== "1");
       const usesOpenCodeLauncher = runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh");
       const useRtk = (rtkEnabled || manualOpenCodeRtk) && usesOpenCodeLauncher;
-      if (rtkEnabled && candidateModel === "claude-deepseek" && !runEnv.EMDASH_RTK_STORE) {
+      if ((rtkEnabled || manualClaudeRtk) && candidateModel === "claude-deepseek" &&
+          !runEnv.EMDASH_RTK_STORE && !runEnv.EMDASH_RTK_CLAUDE_RECOVERY) {
         const hook = join(bundledRtkRoot, "control-plane", "rtk-claude.py");
         if (existsSync(hook)) {
           const result = spawnSync("which", ["rtk"], {
@@ -1637,7 +1641,7 @@ async function main()                  {
       adapterRevision: revision,
       adapterSha256: createHash("sha256").update(readFileSync(selfFile)).digest("hex"),
       inputCharacters: rawPrompt.length,
-      runId: receiptRunId ?? env.PAPERCLIP_RUN_ID ?? null,
+      runId: receiptRunId ?? null,
       runtime: activeModel,
       requestedRuntime: providerModel,
       taskTier,

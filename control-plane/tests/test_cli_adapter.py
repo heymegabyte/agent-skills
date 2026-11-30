@@ -1,4 +1,5 @@
 """Real adapter process tests; fake official CLI, isolated HOME, no network/auth."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import shutil
@@ -35,6 +36,13 @@ if os.environ.get('FAKE_PRIMARY_FAILURE') == '1' and 'exec' in sys.argv:
 if os.environ.get('FAKE_ROUTER_FALLBACK') == '1' and '@deepseek' in sys.argv:
  raise SystemExit(1)
 pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({'args':sys.argv[1:],'input':payload,'envKeys':list(os.environ),'runId':os.environ.get('AI_RUN_ID')}))
+if os.environ.get('FAKE_CLAUDE_RTK') == '1' and '--settings' in sys.argv:
+ path=pathlib.Path(os.environ['EMDASH_RTK_CLAUDE_RECOVERY'])
+ path.mkdir(mode=0o700)
+ observations=path / 'observations.jsonl'
+ observations.write_text(json.dumps({'classification':'filtered','raw_bytes':500,'presented_bytes':50,
+                                     'presentation_ms':3,'persisted':True}))
+ observations.chmod(0o600)
 mode=os.environ.get('FAKE_MODE','ok')
 if mode=='sleep':
  print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'Partial reply'}}),flush=True)
@@ -124,7 +132,8 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
 """)
         self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
                         LITELLM_API_KEY='fixture-gateway')
-        result = subprocess.run(['node', str(ADAPTER.with_suffix('.mjs')), '--provider-model', 'opencode'],
+        node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
+        result = subprocess.run([node, str(ADAPTER.with_suffix('.mjs')), '--provider-model', 'opencode'],
                                 input='Do the task.', env=self.env, text=True, capture_output=True, timeout=8)
         self.assertEqual(result.returncode, 0, result.stderr)
         manual = self.home / 'ai/logs/manual'
@@ -135,6 +144,54 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
         self.assertEqual(trace['runId'], directory.name)
         self.assertEqual(receipt['run'], directory.name)
         self.assertEqual(trace['rtkObservations']['bash_tool_events'], 1)
+
+    def test_javascript_ordinary_claude_deepseek_rtk_isolated_and_attributed(self):
+        bundle = self.home / 'runtime-bundle'
+        control = bundle / 'control-plane'
+        control.mkdir(parents=True)
+        for name in ('rtk-claude.py', 'rtk_claude_observations.py', 'rtk_output.py'):
+            shutil.copyfile(ADAPTER.parents[1] / name, control / name)
+        binary = self.bin / 'rtk'
+        binary.write_text("#!/bin/sh\necho 'rtk 1.2.1'\n")
+        binary.chmod(0o700)
+        self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
+                        FAKE_CLAUDE_RTK='1')
+        node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
+        command = [node, str(ADAPTER.with_suffix('.mjs')), '--provider-model', 'claude-deepseek']
+        def invoke(identity):
+            capture = self.home / f'{identity}.json'
+            env = self.env | {'PAPERCLIP_RUN_ID': identity, 'CAPTURE': str(capture)}
+            result = subprocess.run(command, input='Do the task.', env=env,
+                                    text=True, capture_output=True, timeout=8)
+            return result, capture
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            runs = list(pool.map(invoke, ('heartbeat-one', 'heartbeat-two')))
+        for run, capture in runs:
+            self.assertEqual(run.returncode, 0, run.stderr)
+            args = json.loads(capture.read_text())['args']
+            self.assertIn('@deepseek', args)
+            settings = json.loads(args[args.index('--settings') + 1])
+            self.assertEqual(settings['hooks']['PostToolUse'][0]['matcher'], 'Bash')
+            self.assertNotIn('permissions', settings)
+
+        manual = self.home / 'ai/logs/manual'
+        directories = list(manual.glob('rtk-manual-*'))
+        self.assertEqual(len(directories), 2)
+        ids = set()
+        for directory in directories:
+            self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+            trace = json.loads(next(directory.glob('compute-*.json')).read_text())
+            ids.add(trace['runId'])
+            self.assertEqual(trace['runtime'], 'claude-deepseek')
+            self.assertEqual(trace['rtkObservations']['persisted_filtered_payloads'], 1)
+        self.assertEqual(ids, {'heartbeat-one', 'heartbeat-two'})
+
+        for override in ({'RTK_DISABLED': '1'}, {'EMDASH_RTK_STORE': '/owned/recovery'}):
+            run = subprocess.run(command, input='Do the task.', env=self.env | override,
+                                 text=True, capture_output=True, timeout=8)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertNotIn('--settings', json.loads(self.capture.read_text())['args'])
 
     def test_policy_transport_and_credential_control_file_isolation(self):
         forbidden = ['GITHUB_ENV','GITHUB_PATH','GITHUB_OUTPUT','GITHUB_STEP_SUMMARY','GITHUB_STATE',
