@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -176,12 +177,16 @@ def probe_accounting(binary, root):
     }
 
 
-def probe_presentation(binary, root):
-    raw = (
+def vitest_fixture():
+    return (
         "\n RUN  v3.2.0 /repo\n"
         + "".join(f" ✓ src/test-{i}.test.ts (1 test) 4ms\n" for i in range(100))
         + "\n Test Files  100 passed (100)\n      Tests  100 passed (100)\n   Duration  1.05s\n"
     ).encode()
+
+
+def probe_presentation(binary, root):
+    raw = vitest_fixture()
     store = Artifacts(root / "artifacts")
     options = {"exit_code": 0, "truncated": False, "binary": binary, "retain": store.retain}
     output, status = present("pnpm exec vitest run", raw, **options)
@@ -198,6 +203,41 @@ def probe_presentation(binary, root):
         and present("pnpm exec vitest run", raw, **dict(options, truncated=True)) == (raw, "raw")
         and present("pnpm exec vitest run", raw, **dict(options, binary=root / "missing"))
         == (raw, "degraded"),
+    }
+
+
+def probe_claude_presentation(binary, root):
+    raw = vitest_fixture()
+    directory = root / "claude-artifacts"
+    adapter = Path(__file__).with_name("rtk-claude.py")
+    env = dict(os.environ, EMDASH_RTK_BIN=str(binary), EMDASH_RTK_STORE=str(directory))
+    env.pop("RTK_DISABLED", None)
+    response = {"stdout": raw.decode(), "stderr": "", "interrupted": False,
+                "isImage": False, "noOutputExpected": False}
+
+    def invoke(command, tool_response, event="PostToolUse"):
+        payload = json.dumps({
+            "hook_event_name": event, "tool_name": "Bash",
+            "tool_input": {"command": command}, "tool_response": tool_response,
+        }).encode()
+        return subprocess.check_output([sys.executable, adapter], input=payload, env=env, timeout=8)
+
+    command = "pnpm exec vitest run"
+    output = invoke(command, response)
+    hook = json.loads(output).get("hookSpecificOutput", {}) if output else {}
+    updated = hook.get("updatedToolOutput", {})
+    shown = updated.get("stdout", "")
+    reference = shown.split("Raw output artifact: ")[-1].strip()
+    return {
+        "case": "claude-post-execution-presentation",
+        "passed": hook.get("hookEventName") == "PostToolUse"
+        and shown.startswith("PASS (100)")
+        and Artifacts(directory).recover(reference) == raw
+        and updated == {**response, "stdout": shown}
+        and not invoke(command, dict(response, stderr="critical diagnostic"))
+        and not invoke(command, dict(response, interrupted=True))
+        and not invoke(command, response, event="PostToolUseFailure")
+        and not invoke(command + " --reporter=json", response),
     }
 
 
@@ -274,6 +314,7 @@ def main():
             checks = probe(binary, root)
             checks.append(probe_accounting(binary, root))
             checks.append(probe_presentation(binary, root))
+            checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))
             if args.tsc:
                 tsc = shutil.which(args.tsc)

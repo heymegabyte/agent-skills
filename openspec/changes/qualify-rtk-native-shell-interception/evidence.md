@@ -175,3 +175,9 @@ A separate model turn requested `git status --porcelain=v1 -z`. The guard passed
 A paired owner Mac run confirmed the native pre-execution mismatch. With the same original-command deny, a no-op hook yielded a permission error and the pinned rewrite yielded a successful result. The replacement adapter in `control-plane/rtk-claude.py` uses `PostToolUse.updatedToolOutput` and never changes the shell request or its authorization. It preserves unrecognized response shapes and results with stderr, interruption, or image data. [Claude hook protocol](https://code.claude.com/docs/en/hooks#posttooluse-decision-control)
 
 Claude 2.1.197 first exposed the additional `noOutputExpected` response field during an isolated live check. After qualifying that field, a new live subscription turn ran the deterministic Vitest fixture. The model-facing result included the recovery reference and the store retained 3,888 bytes from the harness response. No persistent settings changed. The post-execution adapter's wider parity and isolated profile rollout remain open.
+
+### Claude post-execution parity
+
+An owner Mac Claude subscription canary issued three scoped Bash calls with the installed post-execution adapter. The approved porcelain command retained its NUL delimiter and fixture name. The approved failing Git command retained its diagnostic. The denied original Git status command returned a permission error. None produced a recovery artifact, as expected for exact output, failure, and denial. This checks the post-execution alternative against the earlier native pre-execution deny mismatch.
+
+The 20-check `rtk:verify` suite includes a Claude hook fixture for the observed success shape, raw recovery, and pass-through for stderr, interruption, failure events, and a JSON reporter.
