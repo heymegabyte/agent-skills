@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from rtk_output import present
+
 
 def probe(binary, root):
     profile = root / "claude"
@@ -156,6 +158,34 @@ def probe_accounting(binary, root):
     }
 
 
+def probe_presentation(binary, root):
+    raw = (
+        "\n RUN  v3.2.0 /repo\n"
+        + "".join(f" ✓ src/test-{i}.test.ts (1 test) 4ms\n" for i in range(100))
+        + "\n Test Files  100 passed (100)\n      Tests  100 passed (100)\n   Duration  1.05s\n"
+    ).encode()
+    artifact = root / "test-output.txt"
+
+    def retain(data):
+        artifact.write_bytes(data)
+        return "fixture_run_123"
+
+    options = {"exit_code": 0, "truncated": False, "binary": binary, "retain": retain}
+    output, status = present("pnpm exec vitest run", raw, **options)
+    return {
+        "case": "post-execution-presentation",
+        "raw_bytes": len(raw),
+        "presented_bytes": len(output),
+        "passed": status == "filtered" and artifact.read_bytes() == raw
+        and b"fixture_run_123" in output and b"PASS (100)" in output and len(output) < len(raw)
+        and present("pnpm exec vitest run --reporter=json", raw, **options) == (raw, "unqualified")
+        and present("pnpm exec vitest run", raw, **dict(options, exit_code=1)) == (raw, "raw")
+        and present("pnpm exec vitest run", raw, **dict(options, truncated=True)) == (raw, "raw")
+        and present("pnpm exec vitest run", raw, **dict(options, binary=root / "missing"))
+        == (raw, "degraded"),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
@@ -169,6 +199,7 @@ def main():
             binary = Path(binary).absolute()
             checks = probe(binary, root)
             checks.append(probe_accounting(binary, root))
+            checks.append(probe_presentation(binary, root))
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.exit(1, f"RTK contract probe failed: {error}\n")
     passed = all(check["passed"] for check in checks)
