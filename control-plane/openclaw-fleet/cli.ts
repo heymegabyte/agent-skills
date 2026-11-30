@@ -757,25 +757,14 @@ function buildCommand(
     return { cmd, usesPromptFileFlag: false, runEnv };
   }
 
-  if (providerModel === "deepseek-v4-pro") {
-    const hasLitellm = Boolean(resolveSecret("LITELLM_API_KEY", runEnv, home));
-    const target = hasLitellm ? "litellm/deepseek-v4-pro" : "deepseek/deepseek-chat";
-    const cmd = [opencodeWrapper, "run", "--format", "json", "-m", target];
-    return { cmd, usesPromptFileFlag: false, runEnv };
-  }
-
-  if (providerModel === "deepseek-flash") {
-    const hasLitellm = Boolean(resolveSecret("LITELLM_API_KEY", runEnv, home));
-    const target = hasLitellm ? "litellm/deepseek-flash" : "deepseek/deepseek-chat";
-    const cmd = [opencodeWrapper, "run", "--format", "json", "-m", target];
-    return { cmd, usesPromptFileFlag: false, runEnv };
-  }
-
-  // Default throughput / opencode model
-  const defaultModel =
-    opencodeVariant === "deep" && resolveSecret("LITELLM_API_KEY", runEnv, home)
-      ? "litellm/deepseek-v4-pro"
-      : "deepseek/deepseek-chat";
+  const namedTier = providerModel === "deepseek-v4-pro" || providerModel === "deepseek-flash";
+  const gatewayKey = namedTier || opencodeVariant === "deep"
+    ? resolveSecret("LITELLM_API_KEY", runEnv, home)
+    : "";
+  if (gatewayKey) runEnv.LITELLM_API_KEY = gatewayKey;
+  const defaultModel = gatewayKey
+    ? `litellm/${namedTier ? providerModel : "deepseek-v4-pro"}`
+    : "deepseek/deepseek-chat";
   const cmd = [opencodeWrapper, "run", "--format", "json", "-m", defaultModel];
   return { cmd, usesPromptFileFlag: false, runEnv };
 }
