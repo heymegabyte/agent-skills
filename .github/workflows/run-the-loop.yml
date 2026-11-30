@@ -56,9 +56,16 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
-          python3 shared-fleet/control-plane/rtk-doctor.py --cache \
-            > "$FLEET_OUTPUT/rtk-readiness.json" ||
+          readiness="$FLEET_OUTPUT/rtk-readiness.json"
+          status=0
+          python3 shared-fleet/control-plane/rtk-doctor.py --cache > "$readiness" || status=$?
+          if ! python3 -c 'import json, sys; sys.exit(not isinstance(json.load(sys.stdin)["binary"]["state"], str))' < "$readiness"; then
+            printf '{"binary":{"state":"degraded","reason":"doctor produced no valid receipt"},"doctor_exit":%d}\n' "$status" > "$readiness"
+            status=1
+          fi
+          if (( status != 0 )); then
             printf '%s\n' 'RTK readiness degraded. See the readiness artifact.'
+          fi
       - name: Execute repository-owned loop through OpenClaw
         shell: bash
         run: |

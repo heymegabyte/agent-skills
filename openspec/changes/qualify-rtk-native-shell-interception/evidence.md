@@ -313,3 +313,7 @@ The isolated contract suite passed 23 checks including a real conflicting merge,
 ### Interrupted shell output
 
 The isolated contract suite passed 24 checks. A fixture executed as `tsc --noEmit` emitted a partial diagnostic before terminating on SIGTERM in one run and exceeding a one-second timeout in a second run. The subprocess reported -15 for SIGTERM and the fixture mapped its timeout to 124. The presentation adapter passed through the exact partial bytes and created no recovery artifact in either case. This verifies the completed-output adapter with real subprocess interruption. Harness-specific cancellation delivery remains unverified by this fixture.
+
+### Runner readiness artifact integrity
+
+The reusable runner workflow now preserves a valid RTK doctor receipt and writes a structured degraded receipt with the doctor exit status when output is empty or invalid. The actual readiness shell step passed local cases for installed, degraded, malformed, and missing doctor output. Readiness remains advisory and independent of the agent step exit status. A registered runner job invoking this workflow revision remains unverified.
