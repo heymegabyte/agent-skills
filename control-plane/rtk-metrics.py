@@ -359,6 +359,9 @@ def summarize_fleet_records(paths):
     native_truncated = 0
     claude_usage = {}
     opencode_usage = Counter()
+    cli_attempt_fields = ("acceptedReply", "rejectedReply", "deadline", "rateLimited")
+    cli_attempt_outcomes = Counter(dict.fromkeys(cli_attempt_fields, 0))
+    runs_with_cli_attempt_counts = http_fallback_runs_with_cli_attempt_counts = 0
     for path in paths:
         if not path.is_file():
             raise ValueError("fleet record is not a regular file")
@@ -373,6 +376,18 @@ def summarize_fleet_records(paths):
         if run in runs:
             raise ValueError("duplicate fleet run identity")
         runs.add(run)
+        compute = record.get("compute")
+        matching_compute = [
+            entry for entry in compute
+            if isinstance(entry, dict) and entry.get("runId") == run
+        ] if isinstance(compute, list) else []
+        if len(matching_compute) == 1:
+            entry = matching_compute[0]
+            attempt_counts = counters_from(entry.get("cliAttemptOutcomes"), cli_attempt_fields)
+            if attempt_counts is not None:
+                runs_with_cli_attempt_counts += 1
+                http_fallback_runs_with_cli_attempt_counts += int(entry.get("runtime") == "deepseek-http-fallback")
+                cli_attempt_outcomes.update(dict(zip(cli_attempt_fields, attempt_counts)))
         observed_usage = fleet_claude_usage(record, run)
         if observed_usage is not None:
             runtime, usage = observed_usage
@@ -454,6 +469,12 @@ def summarize_fleet_records(paths):
         "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
         "opencode_provider_usage": dict(opencode_usage) if opencode_usage else None,
         "runs": len(runs),
+        "cli_attempt_observations": {
+            "runs_observed": runs_with_cli_attempt_counts,
+            "runs_unknown": len(runs) - runs_with_cli_attempt_counts,
+            "observed_http_fallback_runs": http_fallback_runs_with_cli_attempt_counts,
+            "outcomes": dict(cli_attempt_outcomes) if runs_with_cli_attempt_counts else None,
+        },
         "runs_with_adapter_receipts": len(received),
         "runs_without_adapter_receipts": len(runs - received),
         "runs_with_zero_observed_bash_events": len(zero_bash),

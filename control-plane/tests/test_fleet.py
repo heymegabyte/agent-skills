@@ -167,6 +167,29 @@ class RtkReceiptTests(unittest.TestCase):
             subprocess.run(command, env=env, check=True)
             self.assertEqual(step_summary.read_text(), summary)
 
+    def test_fleet_metrics_attribute_cli_attempt_counts_only_to_unique_matching_runs(self):
+        zero = {'acceptedReply': 0, 'rejectedReply': 0, 'deadline': 0, 'rateLimited': 0}
+        fallback = zero | {'rejectedReply': 2, 'deadline': 1}
+        cases = [
+            [{'runId': '0', 'cliAttemptOutcomes': zero}],
+            [{'runId': '1', 'runtime': 'deepseek-http-fallback', 'cliAttemptOutcomes': fallback}],
+            [{'runId': 'different', 'cliAttemptOutcomes': fallback}],
+            [{'runId': '3', 'cliAttemptOutcomes': fallback}, {'runId': '3'}],
+            [{'runId': '4'}],
+            [{'runId': '5', 'cliAttemptOutcomes': fallback | {'rateLimited': True}}],
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            command = [sys.executable, str(Path(fleet.__file__).with_name('rtk-metrics.py'))]
+            for index, compute in enumerate(cases):
+                path = Path(directory) / f'{index}.json'
+                path.write_text(json.dumps({'runId': str(index), 'compute': compute}))
+                command.extend(['--fleet-record', str(path)])
+            observed = json.loads(subprocess.check_output(command))['cli_attempt_observations']
+        self.assertEqual(observed, {
+            'runs_observed': 2, 'runs_unknown': 4, 'observed_http_fallback_runs': 1,
+            'outcomes': fallback,
+        })
+
     def test_fleet_metrics_distinguish_unknown_coverage_from_observed_zero(self):
         def adapter(**fields):
             return {'adapterObservations': fields}
