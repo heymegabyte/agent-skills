@@ -2,14 +2,38 @@
 """Project completed Claude Bash stdout through the shared RTK filter."""
 
 import argparse
+import fcntl
 import json
 import os
 import re
+import stat
 import sys
+import time
 from pathlib import Path
 
 from rtk_artifacts import Artifacts
 from rtk_output import MAX_BYTES, present
+
+
+def record_observation(root, classification, raw_bytes, presented_bytes, elapsed_ms):
+    """Record counters in the run's existing private recovery directory."""
+    try:
+        path = Artifacts(root).directory / "observations.jsonl"
+        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+        with os.fdopen(os.open(path, flags, 0o600), "ab") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            info = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077 or info.st_size >= 65536):
+                return
+            stream.write((json.dumps({
+                "classification": classification,
+                "raw_bytes": raw_bytes,
+                "presented_bytes": presented_bytes,
+                "presentation_ms": elapsed_ms,
+            }) + "\n").encode())
+    except OSError:
+        pass
 
 
 def main():
@@ -56,15 +80,21 @@ def main():
         def retain(data):
             return Artifacts(directory).retain(data)
 
+        start = time.monotonic_ns()
+        raw = stdout.encode()
         output, status = present(
-            command, stdout.encode(), exit_code=0, truncated=False,
+            command, raw, exit_code=0, truncated=False,
             binary=binary, retain=retain,
         )
         if status == "filtered":
             if session:
                 output += f"Recovery session: {session}\n".encode()
-                if len(output) >= len(stdout.encode()):
-                    return
+                if len(output) >= len(raw):
+                    output, status = raw, "unchanged"
+        if args.store_root and os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") == "1":
+            record_observation(args.store_root, status, len(raw), len(output),
+                               (time.monotonic_ns() - start) // 1_000_000)
+        if status == "filtered":
             print(json.dumps({
                 "hookSpecificOutput": {
                     "hookEventName": "PostToolUse",

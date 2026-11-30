@@ -1350,6 +1350,7 @@ async function main()                  {
           });
           const binary = result.status === 0 ? result.stdout.trim() : "";
           if (isAbsolute(binary)) {
+            runEnv.EMDASH_RTK_CLAUDE_RECEIPTS = "1";
             runEnv.EMDASH_RTK_CLAUDE_HOOK = hook;
             runEnv.EMDASH_RTK_CLAUDE_BIN = binary;
             runEnv.EMDASH_RTK_CLAUDE_RECOVERY = join(logdir, "rtk-claude-recovery");
