@@ -197,6 +197,8 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
         cases = [
             ({"bash": "allow", "*": "deny"}, "deny"),
             ({"*": "deny", "b?sh": "allow"}, "allow"),
+            ({"*": "deny", "bash *": "ask"}, "ask"),
+            ({"bash": "allow", "bash *": "deny"}, "deny"),
             ({"bash": {"*": "deny", "private command": "ask"}}, "scoped"),
             ({"bash": {"private command": "ask", "*": "deny"}}, "deny"),
             ({"*": "deny", "bash": {}}, "deny"),

@@ -229,9 +229,15 @@ def opencode_bash_rule(permission):
     if not isinstance(permission, dict):
         return permission if permission in actions else "unknown"
     for tool, rule in reversed(permission.items()):
-        # OpenCode tool patterns use * and ?, with other characters literal.
-        pattern = re.escape(tool).replace(r"\*", ".*").replace(r"\?", ".")
-        if not re.fullmatch(pattern, "bash", re.IGNORECASE if os.name == "nt" else 0):
+        # Match the OpenCode wildcard rule for an optional trailing argument.
+        tool = tool.replace("\\", "/")
+        optional_suffix = tool.endswith(" *")
+        prefix = tool[:-2] if optional_suffix else tool
+        pattern = re.escape(prefix).replace(r"\*", ".*").replace(r"\?", ".")
+        if optional_suffix:
+            pattern += "( .*)?"
+        flags = re.DOTALL | (re.IGNORECASE if os.name == "nt" else 0)
+        if not re.fullmatch(pattern, "bash", flags):
             continue
         if isinstance(rule, dict):
             if not rule:
