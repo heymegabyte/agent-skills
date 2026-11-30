@@ -201,6 +201,36 @@ def probe_presentation(binary, root):
     }
 
 
+def probe_exact_output(binary):
+    retained = []
+
+    def retain(raw):
+        retained.append(raw)
+        return "fixture_123456"
+
+    cases = (
+        ("git status --porcelain=v1 -z", b"?? note.txt\0", "raw"),
+        ("git diff --binary", b"diff --git a/file b/file\n", "unqualified"),
+        ("pnpm exec vitest run --reporter=json", b'{"passed":1}\n', "unqualified"),
+        ("git status | wc -l", b"1\n", "unqualified"),
+        ("git status > status.txt", b"status\n", "unqualified"),
+        ("git status && printf done", b"done\n", "unqualified"),
+        ("git status", b'{"status":"fixture"}\n', "raw"),
+        ("pnpm exec vitest run", b"\x1b[33mWarning:\x1b[0m deprecated setting\n", "raw"),
+        ("tsc --noEmit", b"npm WARN inherited setting\n", "raw"),
+        ("git status", b"invalid utf-8: \xff", "degraded"),
+    )
+    results = []
+    for command, raw, expected in cases:
+        actual, state = present(
+            command, raw, exit_code=0, truncated=False, binary=binary, retain=retain
+        )
+        results.append({"command": command, "classification": state,
+                        "passed": actual == raw and state == expected})
+    return {"case": "exact-output-corpus", "scenarios": results,
+            "passed": not retained and all(result["passed"] for result in results)}
+
+
 def probe_typecheck(binary, root, tsc):
     workspace = root / "typecheck"
     workspace.mkdir()
@@ -244,6 +274,7 @@ def main():
             checks = probe(binary, root)
             checks.append(probe_accounting(binary, root))
             checks.append(probe_presentation(binary, root))
+            checks.append(probe_exact_output(binary))
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:

@@ -10,6 +10,11 @@ PATTERNS = (
     (re.compile(r"(?:pnpm exec )?tsc --noEmit"), "tsc"),
     (re.compile(r"(?:pnpm exec )?vitest run"), "vitest"),
 )
+DIAGNOSTIC = re.compile(
+    r"(?im)^\s*(?:(?:warning|error|fatal|notice)\b|(?:npm|pnpm)\s+(?:warn|error)\b"
+    r"|[!(]node:\d+\)?[^\n]*warning\b|stderr:)"
+)
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 MAX_BYTES = 512 * 1024
 ARTIFACT_LABEL = b"\n\nRaw output artifact: "
 
@@ -28,7 +33,9 @@ def present(command, raw, *, exit_code, truncated, binary, retain):
     if filter_name is None:
         return raw, "unqualified"
     try:
-        raw.decode("utf-8")
+        text = ANSI.sub("", raw.decode("utf-8"))
+        if text.lstrip().startswith(("{", "[", "<?xml")) or DIAGNOSTIC.search(text):
+            return raw, "raw"
         result = subprocess.run(
             [binary, "pipe", "--filter", filter_name],
             input=raw,
