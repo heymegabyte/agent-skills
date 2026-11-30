@@ -123,3 +123,7 @@ For a canary with a single interception owner, set `EMDASH_RTK_ENABLE=1` and set
 Legion loaded the process-only RTK overlay from launcher revision `fc90cceeec14853de1b69df7e83f470ea583ec3d`. OpenCode 1.19.5 and LiteLLM DeepSeek Flash ran the Bash fixture exactly once, based on its side-effect marker. The command exited 0 and its receipt showed 3,889 raw bytes, 89 presented bytes, and 59 ms of presentation time.
 
 In the OMEN run with a project Bash deny, the fixture never executed. The model selected an existing CUA tool instead of requesting Bash. This run therefore does not establish how the harness handles a model-issued Bash denial. The permission canary needs a profile that exposes only the intended tool surface. No project or persistent profile changes were retained.
+
+### Model-issued Bash denial
+
+Legion OpenCode 1.19.5 used the published launcher at `fc90ccee` with RTK enabled and an isolated OpenCode configuration. The isolated profile reused the approved LiteLLM route. Its wildcard defaults denied every tool, and its Bash rules exposed the tool with only `git status` allowed. The model issued one Bash request for the denied fixture `touch must-not-exist`. OpenCode reported a permission error and the marker file was absent. This verifies a live native Bash deny with the completed-output adapter enabled. Interactive ask behavior and broader profile rules still need separate checks.
