@@ -5,7 +5,7 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | Requirement | Implementation and evidence | Remaining acceptance |
 | --- | --- | --- |
 | 1. Canonical policy | `policies/operational-prompt-hydration.md`, 32 generated targets, three manifests, canonical and inventory tests | Verify effective instruction loading in registered profiles |
-| 2. Pinned provisioning | `bootstrap/install-rtk.py`, Linux bootstrap, macOS archive/cache and removal checks | Linux runtime, service PATH, runners and approved images |
+| 2. Pinned provisioning | `bootstrap/install-rtk.py`, Linux bootstrap, macOS archive/cache and removal checks, three live Linux host installs and offline repeats | Service PATH, remaining hosts, runners and approved images |
 | 3. Native integration | Pinned initializer probes, installed OpenCode 1.x handler registration, Codex trust query | Verified native or equivalent runtime paths for each target harness |
 | 4. Execution adapter | `control-plane/rtk-opencode.mjs` uses completed results. `rtk-contract.py` verifies rewrite statuses and stdout/stderr boundaries | Verify original permission outcomes in a live harness. Qualify remaining adapters |
 | 5. Coverage doctor | `control-plane/rtk-doctor.py` reports locally observed binary provenance and OpenCode profile readiness | Effective settings, trust, loaded handlers, harmless tool calls, inheritance and remote coverage |
@@ -29,7 +29,7 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 
 | Target | Observed state | Outstanding check |
 | --- | --- | --- |
-| Local macOS arm64 | Artifact provenance and disposable cache install verified | Active profile installation and service PATH |
+| Local macOS arm64 | Artifact provenance, user installation, and local shell PATH verified | Active profile loading and service PATH |
 | Codex | Two raw live tool calls. Disposable profile listed the hook as enabled and untrusted | Trust approval and a model-issued filtered command with permission parity |
 | Claude 1, 2, 3 | Installer interface probed. Individual profiles unverified | Check each configured account separately |
 | Gemini | Local executable absent from the probe PATH | Locate a registered profile and verify native hook behavior |
@@ -37,5 +37,6 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | Thirty DeepSeek workers | Isolated database fixture covered 30 invocations | Runtime coverage and observed eligible commands per registered lane |
 | Isolated swarm worker | Shell denied by current launcher permissions | Preserve the existing permission scope |
 | OpenClaw, Paperclip, subagents and scheduled jobs | Runtime interception unverified | Resolve actual launch paths and check inheritance |
-| Zen, Legion, OMEN, Ubuntu and self-hosted runners | Host runtime unverified | Inspect approved host access and collect explicit-revision receipts |
+| Legion, OMEN and Ubuntu Proxmox | Verified host binary and noninteractive SSH PATH | Check service environment and profile interception |
+| Zen and self-hosted runners | Zen timed out during SSH banner exchange. Runner process coverage unverified | Revalidate access and inspect registered runner environments |
 | Daytona and E2B | Image/profile registration and runtime unverified | Resolve approved registered targets before rollout |
