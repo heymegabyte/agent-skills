@@ -38,7 +38,8 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | Thirty DeepSeek workers | Isolated database fixture covered 30 invocations. Three local runner registrations verified separately. Paperclip and organization inventory access unavailable | Resolve lane identities, then verify execution per registered lane |
 | Isolated swarm worker | Shell denied by current launcher permissions | Preserve the existing permission scope |
 | OpenClaw | Pinned upstream plugin loaded in an isolated Ubuntu runtime with one typed hook | Qualify model-facing replacement or native rewrite permission parity. Persistence hook alone does not establish interception |
-| Paperclip, subagents and scheduled jobs | Runtime interception unverified | Resolve actual launch paths and check inheritance |
+| OpenCode subagents | Live isolated Legion child filtered exact ripgrep output and recovered raw bytes | Verify remaining registered child paths |
+| Paperclip and scheduled jobs | Runtime interception unverified | Resolve actual launch paths and check inheritance |
 | Legion, OMEN and Ubuntu Proxmox | Verified host binary, SSH PATH, and repeated CLI contract. Ubuntu runner, OpenClaw, and Paperclip main-process PATH resolves RTK | Check child job and profile interception |
 | Zen and self-hosted runners | Zen timed out during SSH banner exchange. Runner process coverage unverified | Revalidate access and inspect registered runner environments |
 | Daytona and E2B | Image/profile registration and runtime unverified | Resolve approved registered targets before rollout |
