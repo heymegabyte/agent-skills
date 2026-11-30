@@ -48,6 +48,18 @@ test('projects completed OpenCode output and retains exact original', {
     assert.equal(measured.metadata.emdashRtk.classification, 'filtered');
     assert.equal(measured.metadata.emdashRtk.rawBytes, Buffer.byteLength(raw));
     assert.equal(measured.metadata.emdashRtk.presentedBytes, Buffer.byteLength(measured.output));
+    const finalValue = 'NEEDLE VALUE=fixture-final-value';
+    const matches = Array.from({ length: 249 }, (_, index) =>
+      `fixture.txt:${index + 1}:NEEDLE line ${index}\n`
+    ).join('') + `fixture.txt:250:${finalValue}\n`;
+    const search = { output: matches, metadata };
+    await hook({ tool: 'bash', args: { command: 'rg -nH -- NEEDLE fixture.txt' } }, search);
+    assert.equal(search.metadata.emdashRtk.classification, 'filtered');
+    assert.ok(search.output.includes(finalValue));
+    assert.ok(Buffer.byteLength(search.output) < Buffer.byteLength(matches));
+    const matchReference = search.output.match(/Raw output artifact: ([a-f0-9]{32})/)?.[1];
+    assert.ok(matchReference);
+    assert.equal(await readFile(join(process.env.EMDASH_RTK_STORE, matchReference), 'utf8'), matches);
     const priorBinary = process.env.EMDASH_RTK_BIN;
     process.env.EMDASH_RTK_BIN = join(root, 'missing-rtk');
     try {
