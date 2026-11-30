@@ -55,6 +55,7 @@ test('projects completed OpenCode output and retains exact original', {
     const search = { output: matches, metadata };
     await hook({ tool: 'bash', args: { command: 'rg -nH -- NEEDLE fixture.txt' } }, search);
     assert.equal(search.metadata.emdashRtk.classification, 'filtered');
+    assert.equal(search.metadata.emdashRtk.commandFamily, 'rg');
     assert.ok(search.output.includes(finalValue));
     assert.ok(Buffer.byteLength(search.output) < Buffer.byteLength(matches));
     const matchReference = search.output.match(/Raw output artifact: ([a-f0-9]{32})/)?.[1];

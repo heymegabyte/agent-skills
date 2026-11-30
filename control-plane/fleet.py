@@ -33,7 +33,7 @@ def collect_rtk_receipts(logdir, run_id):
     # Only the fixed labels produced by rtk-metrics.py may leave the private run.
     classifications = ('filtered', 'unchanged', 'exact', 'unqualified', 'raw', 'disabled', 'degraded')
     families = ('wrangler', 'nx', 'storybook', 'openspec', 'mise', 'git', 'gh', 'pnpm',
-                'npm', 'tsc', 'eslint', 'vitest', 'jest', 'playwright', 'other')
+                'npm', 'tsc', 'eslint', 'vitest', 'jest', 'playwright', 'rg', 'other')
     usage_fields = ('observed_steps', 'steps_missing_usage', 'input', 'output',
                     'reasoning', 'total', 'cache_read', 'cache_write')
 

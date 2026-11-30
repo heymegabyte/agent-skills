@@ -12,7 +12,7 @@ const PASS_THROUGH = new Map([[10, 'unqualified'], [11, 'raw'], [12, 'unchanged'
 
 function commandFamily(command) {
   if (typeof command !== 'string' || /[|;&<>\n]/.test(command)) return 'other';
-  const match = /^(?:(?:pnpm exec|npx|bunx|mise exec --) )?(wrangler|nx|storybook|openspec|mise|git|gh|pnpm|npm|tsc|eslint|vitest|jest|playwright)(?= |$)/.exec(command);
+  const match = /^(?:(?:pnpm exec|npx|bunx|mise exec --) )?(wrangler|nx|storybook|openspec|mise|git|gh|pnpm|npm|tsc|eslint|vitest|jest|playwright|rg)(?= |$)/.exec(command);
   return match?.[1] ?? 'other';
 }
 

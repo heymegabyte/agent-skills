@@ -37,6 +37,8 @@ class RtkReceiptTests(unittest.TestCase):
                      classifications={'filtered': 1, 'exact': 1},
                      unqualified_by_raw_bytes=1)],
             [adapter(bash_tool_events=2**53)],
+            [adapter(bash_tool_events=1, classifications={'unqualified': 1},
+                     unqualified_by_raw_bytes=[{'family': 'rg', 'commands': 1, 'raw_bytes': 80}])],
         ]
         with tempfile.TemporaryDirectory() as directory:
             metrics = Path(__file__).resolve().parents[1] / 'rtk-metrics.py'
@@ -48,13 +50,14 @@ class RtkReceiptTests(unittest.TestCase):
             result = json.loads(subprocess.check_output(command))
 
         expected = {
-            'runs': 7,
+            'runs': 8,
             'runs_without_adapter_receipts': 2,
             'runs_with_zero_observed_bash_events': 1,
             'runs_with_unknown_bash_coverage': 4,
-            'runs_with_classified_output': 1,
+            'runs_with_classified_output': 2,
             'observed_missing_receipts': 1,
             'confirmed_eligible_commands': 1,
+            'unqualified_by_raw_bytes': [{'family': 'rg', 'commands': 1, 'raw_bytes': 80}],
         }
         self.assertEqual({key: result[key] for key in expected}, expected)
 
@@ -94,6 +97,7 @@ class RtkReceiptTests(unittest.TestCase):
                                          'unqualified_by_raw_bytes': [
                                              {'family': 'nx', 'raw_bytes': 20, 'commands': 1},
                                              {'family': 'git', 'raw_bytes': 50, 'commands': 2},
+                                             {'family': 'rg', 'raw_bytes': 30, 'commands': 1},
                                              {'family': 'private', 'raw_bytes': 99, 'commands': 1},
                                          ]},
                 'actual_provider_usage': {'input': 42, 'total': 60, 'output': -1},
@@ -112,6 +116,7 @@ class RtkReceiptTests(unittest.TestCase):
                     'classifications': {'filtered': 1},
                     'unqualified_by_raw_bytes': [
                         {'family': 'git', 'raw_bytes': 50, 'commands': 2},
+                        {'family': 'rg', 'raw_bytes': 30, 'commands': 1},
                         {'family': 'nx', 'raw_bytes': 20, 'commands': 1},
                     ],
                 },
