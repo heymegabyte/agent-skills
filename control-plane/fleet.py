@@ -334,6 +334,11 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
             report['files'] = command(['git', 'diff', '--name-only', base, 'HEAD'], work).splitlines()
             dirty = command(['git', 'status', '--porcelain'], work)
             if code:
+                matching_compute = [item for item in report['compute']
+                                    if isinstance(item, dict) and item.get('runId') == run_id]
+                if len(matching_compute) == 1 and matching_compute[0].get('exitCode') == 124:
+                    raise RuntimeError(f'OpenClaw backend exceeded the turn deadline; '
+                                       f'outer exit {code}; private diagnostics retained in {logdir}')
                 raise RuntimeError(f'OpenClaw failed with exit {code}; private diagnostics retained in {logdir}')
             if not result_file.exists():
                 raise RuntimeError('Missing agent completion evidence; execution is incomplete')

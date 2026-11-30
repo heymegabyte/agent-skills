@@ -263,6 +263,11 @@ class FleetIntegration(unittest.TestCase):
 import json,os,pathlib,subprocess,time
 p=pathlib.Path(os.environ['AI_RUN_WORKSPACE']);log=pathlib.Path(os.environ['AI_RUN_LOG_DIR'])
 start=time.time()
+if os.environ.get('FLEET_TEST_TIMEOUT'):
+ (log/'compute-controlled.json').write_text(json.dumps({
+  'runId':os.environ['AI_RUN_ID'],'exitCode':124,'runtime':'claude-deepseek',
+ }))
+ raise SystemExit(1)
 if os.environ.get('FLEET_TEST_NOOP'):
  pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions':[],'tests':[],'warnings':[],'nextActions':[]}))
  (log/'test-agent-interval.json').write_text(json.dumps([start,time.time()]))
@@ -304,7 +309,7 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
     def tearDown(self):
         fleet.AI = self.old_ai
         os.environ['PATH'] = self.old_path
-        for key in ('FLEET_TEST_FAIL','FLEET_TEST_BAD_CHECK','FLEET_TEST_ORPHAN','FLEET_TEST_NOOP'):
+        for key in ('FLEET_TEST_FAIL','FLEET_TEST_BAD_CHECK','FLEET_TEST_ORPHAN','FLEET_TEST_NOOP','FLEET_TEST_TIMEOUT'):
             os.environ.pop(key, None)
         self.temp.cleanup()
 
@@ -320,6 +325,18 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         self.assertEqual(record['files'], ['agent-change.txt'])
         self.assertEqual(record['status'], 'success')
         self.assertFalse(list((fleet.AI / 'worktrees' / local.name).iterdir()))
+
+    def test_backend_deadline_is_reported_when_outer_cli_returns_generic_failure(self):
+        os.environ['FLEET_TEST_TIMEOUT'] = '1'
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(fleet.run(self.projects[0], timeout=15), 1)
+        record_path = next((fleet.AI / 'logs').glob('*/run.json'))
+        record = json.loads(record_path.read_text())
+        self.assertEqual(record['status'], 'failure')
+        self.assertEqual(record['failureCategory'], 'timeout')
+        self.assertEqual(record['runtimeExitCode'], 1)
+        self.assertEqual(record['compute'][0]['exitCode'], 124)
+        self.assertIn('exceeded the turn deadline', record_path.with_name('summary.md').read_text())
 
     def test_failed_agent_preserves_work_and_writes_failure_receipt(self):
         os.environ['FLEET_TEST_FAIL'] = '1'
