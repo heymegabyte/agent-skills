@@ -163,3 +163,9 @@ An isolated password-protected loopback OpenCode server launched through Legion'
 ### Owner Mac Claude-native canary
 
 Claude Code 2.1.197 on the owner Mac reported a Claude subscription login. A disposable Bash-only print session used an explicit PreToolUse settings overlay and strict MCP configuration. Its guard delegated only the exact read-only fixture `git status --short` to the pinned native hook. One turn recorded the candidate and a successful tool result. A second successful turn wrote a private isolated RTK history whose gain summary contained exactly one tracked command. Neither changed the live Claude settings. This verifies a native shell path on the owner Mac. It does not establish coverage for the three registered Ubuntu accounts or authorize deploying the upstream hook for a broader command set.
+
+### Claude native permission mismatch
+
+A disposable Bash-only Claude session loaded a settings overlay denying the original command via `Bash(git status --short)`. The scoped guard called the pinned Claude hook for that exact command. RTK emitted a candidate and Claude returned a successful tool result containing the fixture filename despite the original deny. This fails authorization parity for the overlay profile. The native rewrite path must remain limited to qualification until the original decision can be preserved or output can be filtered after execution. No persistent hook was registered.
+
+A separate model turn requested `git status --porcelain=v1 -z`. The guard passed it through without offering a rewrite. Claude rejected that raw invocation in the noninteractive session, so the canary verifies guard routing and does not establish live NUL output parity on Claude.
