@@ -19,8 +19,8 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | 13. Instruction footprint | Canonical core grew by 243 UTF-8 bytes. Detailed procedures stay on demand | Measure loaded context across harnesses and task types |
 | 14. Worker handoffs | Existing repository handoff and private-artifact workflows | Bind RTK evidence to actual handoffs and verify approved provider dispatch |
 | 15. CI evidence | Canonical rule and adapter preserve structured invocations and failure metadata | Audit owned model-facing scripts and representative CI reports |
-| 16. Observability | Local receipt includes artifact provenance and policy digest. Two Codex raw runs reported provider usage | Integrate sanitized run receipts with fleet and Langfuse reporting |
-| 17. Denominator | Pinned `gain --all --format json` validated for isolated histories | Add eligible-command accounting, validate history support and rank uncovered volume |
+| 16. Observability | Local receipt includes artifact provenance and policy digest. A live Legion export reported bytes, latency, and provider usage | Integrate sanitized run receipts with fleet and Langfuse reporting |
+| 17. Denominator | Pinned `gain --all --format json` validated for isolated histories. Live OpenCode export counted one eligible command with no missing receipts | Validate remaining history support and rank uncovered volume |
 | 18. Parity and benefit | `rtk:verify` plus OpenCode callback tests. Presentation fixture measured 3,890 to 89 bytes | Complete Golden Paths, verify permission scopes and run repeated paired model tasks |
 | 19. Rollout and rollback | Installer activation removal checked. Explicit-revision source preflight passed earlier | Approved canaries, per-profile acknowledgement, configuration rollback and fleet synchronization |
 | 20. Maintenance | Existing run-the-loop scheduling and OpenSpec qualification follow-ups | Connect release, compatibility and regression evidence to the existing maintenance loop |
