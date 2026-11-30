@@ -1,6 +1,6 @@
 # RTK rollout acceptance
 
-This audit includes repository evidence through `03c7365e`. See the [qualification log](evidence.md) and [provisioning log](../provision-pinned-rtk-oss/evidence.md) for observed commands and fixture scope.
+This audit includes repository evidence through `1d327cc8` and the Ubuntu Claude profile recheck. See the [qualification log](evidence.md) and [provisioning log](../provision-pinned-rtk-oss/evidence.md) for observed commands and fixture scope.
 
 | Requirement | Implementation and evidence | Remaining acceptance |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ This audit includes repository evidence through `03c7365e`. See the [qualificati
 | 2. Pinned provisioning | `bootstrap/install-rtk.py`, Linux bootstrap, macOS archive/cache and removal checks, three live Linux host installs and offline repeats | Remaining host and child-job environments, runners and approved images |
 | 3. Native integration | Pinned initializer probes, installed OpenCode 1.x handler registration, Codex trust query | Verified native or equivalent runtime paths for each target harness |
 | 4. Execution adapter | `control-plane/rtk-opencode.mjs` uses completed results. `rtk-contract.py` verifies rewrite statuses and stdout/stderr boundaries | Legion live Bash allow, deny, rejected ask and one-time approval passed. Qualify remaining adapters |
-| 5. Coverage doctor | `control-plane/rtk-doctor.py` reports locally observed binary provenance and OpenCode profile readiness | Effective settings, trust, loaded handlers, harmless tool calls, inheritance and remote coverage |
+| 5. Coverage doctor | `control-plane/rtk-doctor.py` reports binary provenance and managed OpenCode and Claude declarations. Read-only probes ran on Legion, OMEN, owner Mac, and the three Ubuntu Claude profiles | Effective settings, trust, loaded handlers, harmless tool calls, inheritance and remote coverage |
 | 6. Stack recipes | `rtk_output.py` defines exact Git, TypeScript and Vitest command forms. Real TypeScript and synthetic Vitest fixtures passed | Package-manager and workspace fixture coverage, remaining stack and unsupported forms |
 | 7. Custom filters | No reviewed custom filter in this change | Establish recurring output volume and qualify justified filters, fixtures and trust |
 | 8. Exact output | Canonical policy, narrow completed-output eligibility, raw NUL/JSON tests, and live NUL Git byte parity | Broader live byte-sensitive consumers and full corpus |
@@ -32,7 +32,7 @@ This audit includes repository evidence through `03c7365e`. See the [qualificati
 | Local macOS arm64 | Artifact provenance, user installation, and local shell PATH verified | Owner Claude live profile loading verified. Check other profile and service PATH coverage |
 | Codex | Two raw live calls. PreToolUse hook untrusted in the canary. Installed PostToolUse outcome cannot replace tool output | Qualify a supported output boundary with original-command authorization |
 | Owner Mac Claude | Native pre-execution deny parity failed. Post-execution adapter passed a live subscription fixture | Verify wider post-execution parity and isolated profile rollout |
-| Claude 1, 2, 3 | Ubuntu profile directories reached. Each reports logged out and has no declared RTK PreToolUse command | Restore direct subscription readiness and run separate model-issued canaries |
+| Claude 1, 2, 3 | Ubuntu profile directories reached. Each reports logged out, with verified RTK OSS installed and the managed post-execution hook unconfigured | Restore direct subscription readiness and run separate model-issued canaries |
 | Gemini | Ubuntu alias routes to Antigravity 1.5.20. An isolated native install appeared in the real plugin list | Readiness hit subscription quota. Verify model-issued interception, native authorization, and exact-output behavior |
 | OpenCode | Local 1.19.4 handler loaded. Legion and OMEN 1.19.5 each completed one filtered model-issued command on the approved route | Repeated pairs, default worker integration and remaining profiles. Legion disabled control, scoped Bash allow and deny, and one-time approval passed. Both hosts have verified default-profile activation and retain their opt-in canary entry points. Ubuntu readiness timed out |
 | Thirty DeepSeek workers | Isolated database fixture covered 30 invocations. Three local runner registrations verified separately. Paperclip and organization inventory access unavailable | Resolve lane identities, then verify execution per registered lane |
