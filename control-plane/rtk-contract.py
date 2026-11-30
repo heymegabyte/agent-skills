@@ -358,10 +358,39 @@ def probe_typecheck(binary, root, tsc):
             "passed": all(result["passed"] for result in results)}
 
 
+def probe_mise(binary, root, mise):
+    workspace = (root / "mise-workspace").resolve()
+    workspace.mkdir()
+    (workspace / "mise.toml").write_text(
+        "[tasks.fixture-ok]\nrun = \"pwd\"\n"
+        "[tasks.fixture-fail]\nrun = \"echo 'fixture diagnostic' >&2; exit 7\"\n"
+    )
+    env = dict(os.environ, MISE_TRUSTED_CONFIG_PATHS=str(workspace),
+               RTK_DB_PATH=str(root / "mise.db"))
+    env["PATH"] = str(mise.parent) + os.pathsep + env.get("PATH", os.defpath)
+    cases = []
+    for target, expected, marker in (
+        ("fixture-ok", 0, str(workspace).encode()),
+        ("fixture-fail", 7, b"fixture diagnostic"),
+    ):
+        raw, filtered = [
+            subprocess.run(prefix + [command, "run", target], cwd=workspace, env=env,
+                           capture_output=True, timeout=15)
+            for prefix, command in (([], mise), ([binary], "mise"))
+        ]
+        cases.append({
+            "target": target, "raw_exit": raw.returncode, "filtered_exit": filtered.returncode,
+            "passed": raw.returncode == filtered.returncode == expected
+            and all(marker in result.stdout + result.stderr for result in (raw, filtered)),
+        })
+    return {"case": "real-mise-task", "runs": cases, "passed": all(case["passed"] for case in cases)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
+    parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
     args = parser.parse_args()
     binary = shutil.which(args.rtk)
     if not binary:
@@ -381,6 +410,11 @@ def main():
                 if not tsc:
                     raise ValueError("requested TypeScript executable unavailable")
                 checks.append(probe_typecheck(binary, root, Path(tsc).absolute()))
+            if args.mise:
+                mise = shutil.which(args.mise)
+                if not mise:
+                    raise ValueError("requested mise executable unavailable")
+                checks.append(probe_mise(binary, root, Path(mise).absolute()))
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.exit(1, f"RTK contract probe failed: {error}\n")
     passed = all(check["passed"] for check in checks)

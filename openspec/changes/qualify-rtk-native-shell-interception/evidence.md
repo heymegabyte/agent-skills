@@ -219,3 +219,7 @@ The pinned RTK source includes core TOML filters for mise and Nx. The mise examp
 ### Core filter trust qualification
 
 The repeatable `custom-filter-trust` fixture uses a disposable home and a synthetic project filter. The same output measured 2,121 bytes before trust, 31 after trust, and 2,121 again after a comment changed the digest. The trusted filter retained a warning, an unfamiliar line, the failure diagnostic on stderr, and exit 7. It uses `rtk <fixture-command>`, which applied the filter in this probe. The separate `rtk run -- <fixture-command>` invocation passed output through. An untrusted `rtk verify --require-all` probe returned 0 while skipping project fixtures, so the contract requires an explicit passing inline-test count after trust. No production filter was trusted or installed.
+
+The exact published revision `9fcb1d5712ccf964606bf9ad9f343bb8c62698db` passed all 20 baseline checks from detached worktrees on Legion, OMEN, and Ubuntu Proxmox. Each Linux run reproduced the 2,121 → 31 → 2,121 byte trust transition. Zen again timed out during SSH banner exchange.
+
+On the owner Mac, the native mise 2026.10.4 task runner kept its actual workspace directory for success, and kept its diagnostic and exit 7 on failure under the built-in RTK filter. This is now reproducible via `rtk:verify --mise mise`. The Nx built-in inline suite passed 2/2. Real Nx workspace execution remains unverified.
