@@ -369,3 +369,7 @@ The authenticated production `agents.list` RPC returned 35 effective agent regis
 ### OpenCode lane inventory boundary
 
 The canonical swarm kernel allocates transient executions from a task graph with an eight-slot default and independently configurable per-provider limits. Its isolated OpenCode profile denies shell commands and allows only read and owned-path edits. The approved launcher OpenSpec change describes future cohort scaling and does not contain 30 registered worker identities. Ubuntu user unit inspection found no dedicated OpenCode or DeepSeek worker units. These checks locate a real worker launch path with a shell-scope blocker and distinguish its configurable capacity from the production gateway registry. The 30-lane inventory and live coverage remain unverified.
+
+### Production Ubuntu activation and rollback
+
+Production health reported zero pending agents before a guarded restart using the qualified plugin path and a dedicated RTK systemd drop-in. The candidate did not recover authenticated health within the initial gate. Automatic rollback removed the drop-in, restored the exact prior configuration bytes, and restarted the original service. The original gateway took longer than the initial gate to bind, then authenticated health returned `ok: true` with all 35 agents. The private rollback copy remains under `gateway-rollback-sfd7scwa`. The candidate remains staged and inactive. This attempt did not establish a candidate-specific failure because the unchanged service also exceeded the initial health window.
