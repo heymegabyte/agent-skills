@@ -10,6 +10,11 @@ PATTERNS = (
     (re.compile(r"(?:pnpm exec )?tsc --noEmit"), "tsc"),
     (re.compile(r"(?:pnpm exec )?vitest run"), "vitest"),
 )
+EXACT_INVOCATION = re.compile(
+    r"(?:^|\s)(?:--porcelain(?:=\S+)?|--print0|--null|-z|--json(?:=\S+)?"
+    r"|--reporter(?:=|\s+)(?:json|junit|csv)|--format(?:=|\s+)(?:json|csv)"
+    r"|--binary)(?=\s|$)|^git (?:diff|format-patch)(?:\s|$)|[|<>]"
+)
 DIAGNOSTIC = re.compile(
     r"(?im)^\s*(?:(?:warning|error|fatal|notice)\b|(?:npm|pnpm)\s+(?:warn|error)\b"
     r"|[!(]node:\d+\)?[^\n]*warning\b|stderr:)"
@@ -27,14 +32,18 @@ def present(command, raw, *, exit_code, truncated, binary, retain):
     """
     if os.environ.get("RTK_DISABLED") == "1":
         return raw, "disabled"
-    if exit_code != 0 or truncated or not raw or len(raw) > MAX_BYTES or b"\0" in raw:
+    if EXACT_INVOCATION.search(command) or b"\0" in raw:
+        return raw, "exact"
+    if exit_code != 0 or truncated or not raw or len(raw) > MAX_BYTES:
         return raw, "raw"
     filter_name = next((name for pattern, name in PATTERNS if pattern.fullmatch(command)), None)
     if filter_name is None:
         return raw, "unqualified"
     try:
         text = ANSI.sub("", raw.decode("utf-8"))
-        if text.lstrip().startswith(("{", "[", "<?xml")) or DIAGNOSTIC.search(text):
+        if text.lstrip().startswith(("{", "[", "<?xml")):
+            return raw, "exact"
+        if DIAGNOSTIC.search(text):
             return raw, "raw"
         result = subprocess.run(
             [binary, "pipe", "--filter", filter_name],

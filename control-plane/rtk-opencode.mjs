@@ -4,7 +4,7 @@ import { isAbsolute } from 'node:path';
 // Opt-in OpenCode 1.x adapter. OpenCode already executed and authorized the
 // command when this hook runs. Keep the rest of its result object intact.
 const MAX_BYTES = 512 * 1024;
-const PASS_THROUGH = new Map([[10, 'unqualified'], [11, 'raw'], [12, 'unchanged'], [13, 'disabled']]);
+const PASS_THROUGH = new Map([[10, 'unqualified'], [11, 'raw'], [12, 'unchanged'], [13, 'disabled'], [14, 'exact']]);
 
 function project({ python, script, binary, store }, command, raw) {
   return new Promise((resolve) => {

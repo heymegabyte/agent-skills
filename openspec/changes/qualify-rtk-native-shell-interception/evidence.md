@@ -127,3 +127,5 @@ In the OMEN run with a project Bash deny, the fixture never executed. The model 
 ### Model-issued Bash denial
 
 Legion OpenCode 1.19.5 used the published launcher at `fc90ccee` with RTK enabled and an isolated OpenCode configuration. The isolated profile reused the approved LiteLLM route. Its wildcard defaults denied every tool, and its Bash rules exposed the tool with only `git status` allowed. The model issued one Bash request for the denied fixture `touch must-not-exist`. OpenCode reported a permission error and the marker file was absent. This verifies a live native Bash deny with the completed-output adapter enabled. Interactive ask behavior and broader profile rules still need separate checks.
+
+OpenCode receipts now distinguish recognized exact-output exemptions from unqualified command forms. The exact bucket covers common structured flags, Git patch commands, pipe/redirection boundaries, NUL bytes, and structured output recognized on an eligible invocation. Unqualified commands still pass through unchanged. The 19-check contract suite and OpenCode callback test passed with the revised classification. Fleet denominator aggregation remains open.

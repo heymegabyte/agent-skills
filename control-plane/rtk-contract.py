@@ -193,7 +193,7 @@ def probe_presentation(binary, root):
         "presented_bytes": len(output),
         "passed": status == "filtered" and store.recover(reference) == raw
         and (store.directory / reference).stat().st_mode & 0o777 == 0o600 and b"PASS (100)" in output and len(output) < len(raw)
-        and present("pnpm exec vitest run --reporter=json", raw, **options) == (raw, "unqualified")
+        and present("pnpm exec vitest run --reporter=json", raw, **options) == (raw, "exact")
         and present("pnpm exec vitest run", raw, **dict(options, exit_code=1)) == (raw, "raw")
         and present("pnpm exec vitest run", raw, **dict(options, truncated=True)) == (raw, "raw")
         and present("pnpm exec vitest run", raw, **dict(options, binary=root / "missing"))
@@ -209,13 +209,13 @@ def probe_exact_output(binary):
         return "fixture_123456"
 
     cases = (
-        ("git status --porcelain=v1 -z", b"?? note.txt\0", "raw"),
-        ("git diff --binary", b"diff --git a/file b/file\n", "unqualified"),
-        ("pnpm exec vitest run --reporter=json", b'{"passed":1}\n', "unqualified"),
-        ("git status | wc -l", b"1\n", "unqualified"),
-        ("git status > status.txt", b"status\n", "unqualified"),
+        ("git status --porcelain=v1 -z", b"?? note.txt\0", "exact"),
+        ("git diff --binary", b"diff --git a/file b/file\n", "exact"),
+        ("pnpm exec vitest run --reporter=json", b'{"passed":1}\n', "exact"),
+        ("git status | wc -l", b"1\n", "exact"),
+        ("git status > status.txt", b"status\n", "exact"),
         ("git status && printf done", b"done\n", "unqualified"),
-        ("git status", b'{"status":"fixture"}\n', "raw"),
+        ("git status", b'{"status":"fixture"}\n', "exact"),
         ("pnpm exec vitest run", b"\x1b[33mWarning:\x1b[0m deprecated setting\n", "raw"),
         ("tsc --noEmit", b"npm WARN inherited setting\n", "raw"),
         ("git status", b"invalid utf-8: \xff", "degraded"),

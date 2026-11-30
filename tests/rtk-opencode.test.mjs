@@ -35,7 +35,10 @@ test('projects completed OpenCode output and retains exact original', {
     const exact = { output: raw, metadata };
     await hook({ tool: 'bash', args: { command: 'pnpm exec vitest run --reporter=json' } }, exact);
     assert.equal(exact.output, raw);
-    assert.equal(exact.metadata.emdashRtk.classification, 'unqualified');
+    assert.equal(exact.metadata.emdashRtk.classification, 'exact');
+    const unsupported = { output: raw, metadata };
+    await hook({ tool: 'bash', args: { command: 'printf fixture' } }, unsupported);
+    assert.equal(unsupported.metadata.emdashRtk.classification, 'unqualified');
     const measured = { output: raw, metadata };
     await hook(input, measured);
     assert.equal(measured.metadata.emdashRtk.classification, 'filtered');
