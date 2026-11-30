@@ -477,10 +477,9 @@ A one-read orientation guide for new agents and contributors.
 
 ## Hooks
 
-25 hooks wired in `~/.claude/hooks/`.
+24 hooks wired in `~/.claude/hooks/`.
 
 - `agentskills-stop-gate.sh` — Reads stdin, checks LEDGER.md. EXITS 0 always (fail-open)
-- `ask-to-megabyte-space.sh` — PreToolUse hook — matcher: AskUserQuestion
 - `build-gates.sh` — Source gum helpers, display a compact gate-result table
 - `config-protection.py` — Config files that should not be silently mutated by agents
 - `deepseek-apikey-helper.sh` — (no description)
