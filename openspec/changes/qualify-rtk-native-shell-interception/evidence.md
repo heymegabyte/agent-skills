@@ -151,3 +151,7 @@ Both model-issued runs through the persistent link exited 0 and compacted 3,889 
 ### Live exact-output and failure parity
 
 The persistent Legion launcher ran two separate model-issued Bash calls against a disposable Git repository. For `git status --porcelain=v1 -z`, OpenCode emitted the `exact` classification, preserved all 20 bytes including NUL, and kept exit 0. For `git show missing-rtk-fixture-revision`, it emitted `raw`, preserved all 209 diagnostic bytes, and kept exit 128. Both tool outputs were compared to a direct shell invocation in the same repository. The launcher exited 0 after the model completed the turn, independently of the failing tool result.
+
+### Live unapproved Bash request
+
+Legion's persistent canary used an isolated OpenCode profile whose Bash policy marked the exact fixture command `touch approval-fixture` as `ask`. The model requested that Bash command once. The CLI reported that permission was rejected, and the marker file remained absent. The launcher allocated a private RTK store, confirming the adapter launch path was active. No interactive approval was supplied. The positive interactive approve case remains unverified.
