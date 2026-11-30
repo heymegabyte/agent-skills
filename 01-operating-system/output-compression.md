@@ -37,6 +37,7 @@ version directories until the live canary completes.
 | GitHub CLI | The explicit RTK OSS 1.2.1 wrapper preserved all identifiers in bounded pull-request and workflow-run listings | Use native structured output for lookups and evidence, including the workflow conclusion and check status |
 | Playwright | RTK OSS 1.2.1 offers an explicit command wrapper, while its completed-output pipe has no Playwright filter. Real Playwright 1.63.0 runner checks preserved pass and failure counts, the failing assertion and status | Keep automatic presentation raw and preserve JSON reports, traces and screenshots |
 | `cargo test --offline` | The tested 1.2.1 explicit wrapper preserved test totals and exit codes but omitted a compiler warning. The 1.2.1 and 1.3.0 Cargo pipe filters omitted the warning and successful test totals | Keep Cargo test output raw for diagnostics and test evidence |
+| `pytest -v` | RTK OSS 1.2.1 compressed a 60-test success and preserved the failing assertion, but omitted warning text and deselection counts | Keep pytest output raw when collecting warnings, deselection evidence, or CI results |
 | Wrangler and Storybook | No qualified fleet filter yet | Deployment evidence, warnings and unfamiliar output |
 
 Run the local fixtures with `pnpm rtk:verify`. Add `--tsc tsc --pnpm pnpm` to exercise local TypeScript resolution through `pnpm exec` and a filtered workspace script. For supported agent paths, use
