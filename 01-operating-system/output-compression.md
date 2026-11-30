@@ -53,7 +53,9 @@ with `--openclaw-pid <gateway-main-pid>` to check the configured plugin revision
 against the running service pin. Use `--cache --runtime-pid <pid>` to check
 whether a Linux runner process resolves the archive-verified executable through
 its PATH. Use `--recovery-root <existing-private-root>` to verify a write and
-recovery round trip in a disposable child store as the current user. Confirm
+recovery round trip in a disposable child store as the current user. Use
+`--cache --filter-project <project>` to compare that project’s current filter
+digest with the pinned CLI’s trust listing. Confirm
 interception with a real tool invocation. For a
 post-execution recovery reference, use the displayed store and artifact ID
 with `pnpm rtk:recover --store <private-run-directory> <reference>`.

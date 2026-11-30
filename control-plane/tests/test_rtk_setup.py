@@ -39,6 +39,29 @@ def fixture_release(root, version):
 
 
 class RtkSetupTests(unittest.TestCase):
+    def test_filter_trust_probe_compares_the_selected_path_and_current_digest(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_filter_trust"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            binary = root / "rtk"
+            listing = root / "listing"
+            binary.write_text('#!/bin/sh\n[ "$*" = "trust --list" ] && cat listing\n')
+            binary.chmod(0o700)
+            self.assertEqual(inspect(root, str(binary))["state"], "absent")
+            source = root / ".rtk/filters.toml"
+            source.parent.mkdir()
+            source.write_text("schema_version = 1\n")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            entry = f" (trusted 2026-11-30)\n    sha256:{digest}\n"
+            listing.write_text(f"Trusted filters:\n  {source}.other{entry}")
+            self.assertEqual(inspect(root, str(binary))["state"], "untrusted")
+            listing.write_text(f"Trusted filters:\n  {source}{entry}")
+            self.assertEqual(inspect(root, str(binary)), {"state": "trusted", "sha256": digest})
+            source.write_text("schema_version = 1\n# edit\n")
+            self.assertEqual(inspect(root, str(binary))["state"], "drifted")
+            listing.write_text("Unknown listing format\n")
+            self.assertEqual(inspect(root, str(binary))["state"], "degraded")
+
     def test_recovery_root_probe_preserves_existing_data_and_rejects_nonprivate_roots(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_recovery_root"]
         with tempfile.TemporaryDirectory() as directory:

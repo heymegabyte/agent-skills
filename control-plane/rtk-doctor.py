@@ -374,6 +374,37 @@ def inspect_openclaw(config, environ):
         return {"state": "unavailable", "reason": "gateway configuration or process environment unavailable"}
 
 
+def inspect_filter_trust(project, binary):
+    if binary is None:
+        return {"state": "degraded", "reason": "archive-verified RTK required"}
+    try:
+        project = project.resolve(strict=True)
+        source = project / ".rtk" / "filters.toml"
+        if not source.exists():
+            return {"state": "absent"}
+        if not stat.S_ISREG(source.lstat().st_mode):
+            raise ValueError("filter file must be regular")
+        with source.open("rb") as filters:
+            contents = filters.read(1024 * 1024 + 1)
+        if len(contents) > 1024 * 1024:
+            raise ValueError("filter file exceeds probe limit")
+        result = subprocess.run([binary, "trust", "--list"], cwd=project,
+                                capture_output=True, timeout=5)
+        if result.returncode or len(result.stdout) > 1024 * 1024:
+            raise ValueError("trust listing unavailable")
+        listing = result.stdout.decode("utf-8")
+        if listing != "No trusted filters.\n" and not listing.startswith("Trusted filters:\n"):
+            raise ValueError("trust listing format unknown")
+        entry = re.search(r"(?m)^  " + re.escape(str(source))
+                          + r" \(trusted [^\r\n]+\)\n    sha256:([0-9a-f]{64})$", listing)
+        digest = hashlib.sha256(contents).hexdigest()
+        if entry is None:
+            return {"state": "untrusted", "sha256": digest}
+        return {"state": "trusted" if entry[1] == digest else "drifted", "sha256": digest}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {"state": "degraded", "reason": "filter file or trust listing unavailable"}
+
+
 def inspect_recovery_root(directory):
     try:
         root = Artifacts(directory, create=False)
@@ -400,6 +431,8 @@ def main():
         "--cache", type=Path, nargs="?",
         const=Path.home() / ".cache" / "emdash-rtk" / PIN["VERSION"],
     )
+    parser.add_argument("--filter-project", type=Path,
+                        help="Compare the project-local filter digest with the pinned RTK trust listing")
     parser.add_argument("--recovery-root", type=Path,
                         help="Verify a private recovery root using an isolated temporary child store")
     parser.add_argument("--opencode-config", type=Path)
@@ -434,6 +467,10 @@ def main():
         "binary": inspect_binary(args.rtk, archive),
         "policy_sha256": hashlib.sha256((ROOT / "policies/operational-prompt-hydration.md").read_bytes()).hexdigest(),
     }
+    if args.filter_project:
+        binary = receipt["binary"]
+        verified = binary["path"] if binary["state"] == "installed" else None
+        receipt["filter_trust"] = inspect_filter_trust(args.filter_project, verified)
     if args.recovery_root:
         receipt["recovery_storage"] = inspect_recovery_root(args.recovery_root)
     if args.runtime_pid:
@@ -466,6 +503,8 @@ def main():
             directory = Path.home() / f".local/share/emdash-rtk-{kind}-profile" / (revision or "")
             profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
+    if args.filter_project and receipt["filter_trust"]["state"] not in ("absent", "trusted"):
+        return 1
     if args.recovery_root and receipt["recovery_storage"]["state"] != "verified":
         return 1
     if args.runtime_pid and receipt["runtime_binary"]["state"] != "verified":
