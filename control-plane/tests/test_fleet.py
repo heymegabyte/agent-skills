@@ -273,6 +273,8 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         prompt = next((fleet.AI / 'logs').glob('*/prompt.md'))
         report_path = prompt.with_name('agent-report.json')
         self.assertIn(f'Make repository changes only in {work}', prompt.read_text())
+        self.assertIn('Follow emitted `rtk recall <hash>` before rerunning', prompt.read_text())
+        self.assertIn('Keep structured, byte-sensitive, and decision-critical evidence raw', prompt.read_text())
         self.assertIn(f'The required completion report at {report_path} is the sole run-output write',
                       prompt.read_text())
         self.assertIn(f'Before sending the final reply, write a non-secret JSON report to {report_path}',
