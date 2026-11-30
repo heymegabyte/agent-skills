@@ -1,18 +1,20 @@
 ---
 policy_id: operational-prompt-hydration
-policy_version: 1.3.0
+policy_version: 1.4.0
 core_digest_algorithm: sha256
-core_digest: 11c96ba6b77b7e166047bdf15b5277c59ce32e9418f0d15a5809591ee734429d
+core_digest: 9e04a75a39544125dc161ae586a86f0e6efc943198b61e2689fdba0398f40206
 status: canonical
 ---
 
 # Operational Prompt Hydration Policy
 
-> Split material engineering requests into research-backed briefs guided by repository context and applicable skills. Have a frontier architect compile independently verifiable OpenSpec changes. Give each change one owner through verification. Dispatch ready changes concurrently within approved capacity, using OpenCode with DeepSeek through LiteLLM where suitable and recording provider exceptions. During implementation, capture and admit justified improvements in OpenSpec, and route reusable application code, host configuration, and agent procedures to theme.tools, install.doctor, and agent-skills respectively. Verify integrated results, update documentation and consumers, and deliver authorized changes. Refresh evidence until no justified in-scope work remains and preserve resumable state.
+> Split material engineering requests into research-backed briefs guided by repository context and applicable skills. Have a frontier architect compile independently verifiable OpenSpec changes. Give each change one owner through verification. Dispatch ready changes concurrently within approved capacity, using OpenCode with DeepSeek through LiteLLM where suitable and recording provider exceptions. During implementation, capture and admit justified improvements in OpenSpec, and route reusable application code, host configuration, and agent procedures to theme.tools, install.doctor, and agent-skills respectively. Verify integrated results, update documentation and consumers, and deliver authorized changes. Refresh evidence until no justified in-scope work remains and preserve resumable state. Use qualified RTK filtering for eligible human-readable shell output. Keep structured, byte-sensitive, and decision-critical evidence raw. Follow emitted `rtk recall <hash>` before rerunning, and use `rtk bypass` for deliberate raw execution.
 
 This file is the sole canonical copy of the compact core. Generated instruction surfaces may embed it only inside managed blocks carrying this policy ID, version, core digest, and an explicit source revision. Detailed procedures belong to the focused sources below and must not be copied back into this policy.
 
 ## Focused procedures
+
+- Shell output, exact-output exceptions, and recovery: [Output Compression](../01-operating-system/output-compression.md)
 
 - First-stage intake and proportional scope: [`01-operating-system/SKILL.md`](../01-operating-system/SKILL.md) and [`02-goal-and-brief/SKILL.md`](../02-goal-and-brief/SKILL.md)
 - Architecture and OpenSpec: [`05-architecture-and-stack/SKILL.md`](../05-architecture-and-stack/SKILL.md) and [`rules/openspec-operating-contract.md`](../rules/openspec-operating-contract.md)

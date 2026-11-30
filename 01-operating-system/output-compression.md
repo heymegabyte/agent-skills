@@ -7,6 +7,16 @@ updated: "2026-04-23"
 
 # Output Compression
 
+## Shell output
+
+The compact shell rule is generated from the [operational prompt policy](../policies/operational-prompt-hydration.md). A qualified harness may apply the pinned Apache-only RTK at the model-facing shell boundary. Use targeted searches, bounded reads, and native symbol tools first. Preserve the working directory, executable resolution, exit status, and authorization.
+
+Keep JSON, CSV, porcelain, NUL-delimited filenames, patches, protocol streams, lockfiles, and byte comparisons raw. Retain complete evidence for security findings, destructive changes, migrations, and releases. Filtered output cannot establish absence. Keep structured CI evidence and full private artifacts independently.
+
+Follow the emitted `rtk recall <hash>` reference before repeating work. Use `rtk bypass <command>` for raw execution when appropriate. `rtk proxy` is its older alias. If recovery evidence is unavailable, report the gap and consult preserved artifacts before considering a rerun.
+
+Use `pnpm rtk:setup` to provision the pinned binary and `pnpm rtk:rollback` to remove its managed activation. Provisioning alone establishes installation. See the [native interception qualification](../openspec/changes/qualify-rtk-native-shell-interception/evidence.md) for measured capabilities and limits. Assess coverage over eligible shell commands and keep raw exceptions and unknowns separate. RTK estimates do not measure provider billing or subscription usage.
+
 ## Core Technique: Caveman-Style Output
 
 - Strip articles, prepositions, filler words from technical output

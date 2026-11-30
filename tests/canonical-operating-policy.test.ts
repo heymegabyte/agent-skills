@@ -6,8 +6,8 @@ import test from 'node:test';
 
 const root = join(import.meta.dirname, '..');
 const policyPath = join(root, 'policies', 'operational-prompt-hydration.md');
-const compactCore = 'Split material engineering requests into research-backed briefs guided by repository context and applicable skills. Have a frontier architect compile independently verifiable OpenSpec changes. Give each change one owner through verification. Dispatch ready changes concurrently within approved capacity, using OpenCode with DeepSeek through LiteLLM where suitable and recording provider exceptions. During implementation, capture and admit justified improvements in OpenSpec, and route reusable application code, host configuration, and agent procedures to theme.tools, install.doctor, and agent-skills respectively. Verify integrated results, update documentation and consumers, and deliver authorized changes. Refresh evidence until no justified in-scope work remains and preserve resumable state.';
-const expectedDigest = '11c96ba6b77b7e166047bdf15b5277c59ce32e9418f0d15a5809591ee734429d';
+const compactCore = 'Split material engineering requests into research-backed briefs guided by repository context and applicable skills. Have a frontier architect compile independently verifiable OpenSpec changes. Give each change one owner through verification. Dispatch ready changes concurrently within approved capacity, using OpenCode with DeepSeek through LiteLLM where suitable and recording provider exceptions. During implementation, capture and admit justified improvements in OpenSpec, and route reusable application code, host configuration, and agent procedures to theme.tools, install.doctor, and agent-skills respectively. Verify integrated results, update documentation and consumers, and deliver authorized changes. Refresh evidence until no justified in-scope work remains and preserve resumable state. Use qualified RTK filtering for eligible human-readable shell output. Keep structured, byte-sensitive, and decision-critical evidence raw. Follow emitted `rtk recall <hash>` before rerunning, and use `rtk bypass` for deliberate raw execution.';
+const expectedDigest = '9e04a75a39544125dc161ae586a86f0e6efc943198b61e2689fdba0398f40206';
 
 function markdownFiles(directory: string): string[] {
   const files: string[] = [];
@@ -24,7 +24,7 @@ test('canonical compact core is verbatim and digest-addressed', () => {
   const policy = readFileSync(policyPath, 'utf8');
   assert.ok(policy.includes(`> ${compactCore}`));
   assert.match(policy, /^policy_id: operational-prompt-hydration$/m);
-  assert.match(policy, /^policy_version: 1\.3\.0$/m);
+  assert.match(policy, /^policy_version: 1\.4\.0$/m);
   assert.match(policy, new RegExp(`^core_digest: ${expectedDigest}$`, 'm'));
   assert.equal(createHash('sha256').update(compactCore).digest('hex'), expectedDigest);
 });

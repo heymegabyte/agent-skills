@@ -8,7 +8,7 @@
       "class": "canonical",
       "targetPath": "policies/operational-prompt-hydration.md",
       "mode": "canonical-digest",
-      "expectedDigest": "sha256:ab50d27fdd31042024a610e9572536725d7c35a68d38872202863bc5b3342cc9"
+      "expectedDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21"
     },
     {
       "id": "generated-agents",
