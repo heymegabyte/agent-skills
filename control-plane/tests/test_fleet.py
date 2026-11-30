@@ -39,6 +39,31 @@ class RtkReceiptTests(unittest.TestCase):
         self.assertIn('| Claude | 31 | 0 | 0 | Unknown | Unknown | 184,455 | 184,455 |', summary)
         self.assertIn('| OpenCode | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |', summary)
 
+    def test_finalizer_restores_summary_from_saved_rtk_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            step_summary = output / 'step-summary.md'
+            record = {'runId': 'test', 'project': 'owner/repo', 'status': 'failure',
+                      'objective': 'Check RTK', 'machine': 'fixture', 'runner': 'test',
+                      'startedAt': '2026-11-30T00:00:00Z', 'rtkReceipts': [
+                          {'harness': 'claude', 'adapterObservations': {
+                              'observed_completed_bash_payloads': 1,
+                              'confirmed_eligible_commands': 1,
+                              'classifications': {'filtered': 1},
+                          }},
+                      ]}
+            run_file = output / 'run.json'
+            run_file.write_text(json.dumps(record))
+            env = os.environ | {'FLEET_OUTPUT': directory, 'GITHUB_STEP_SUMMARY': str(step_summary)}
+            command = [sys.executable, str(Path(fleet.__file__).with_name('finalize.py'))]
+            subprocess.run(command, env=env, check=True)
+            summary = (output / 'summary.md').read_text()
+            self.assertIn('| Claude | 1 | 1 | 1 |', summary)
+            self.assertEqual(step_summary.read_text(), summary)
+            self.assertEqual(json.loads(run_file.read_text()), record)
+            subprocess.run(command, env=env, check=True)
+            self.assertEqual(step_summary.read_text(), summary)
+
     def test_fleet_metrics_distinguish_unknown_coverage_from_observed_zero(self):
         def adapter(**fields):
             return {'adapterObservations': fields}
