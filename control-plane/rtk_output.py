@@ -16,7 +16,8 @@ PATTERNS = (
 EXACT_INVOCATION = re.compile(
     r"(?:^|\s)(?:--porcelain(?:=\S+)?|--print0|--null|-z|--json(?:=\S+)?"
     r"|--reporter(?:=|\s+)(?:json|junit|csv)|--format(?:=|\s+)(?:json|csv)"
-    r"|--binary)(?=\s|$)|^git (?:diff|format-patch)(?:\s|$)|[|<>]"
+    r"|--binary)(?=\s|$)|^git (?:diff|format-patch|show)(?:\s|$)"
+    r"|^(?:tofu|terraform) (?:plan|show)(?:\s|$)|[|<>]"
 )
 DIAGNOSTIC = re.compile(
     r"(?im)^\s*(?:(?:warning|error|fatal|notice)\b|(?:npm|pnpm)\s+(?:warn|error)\b"

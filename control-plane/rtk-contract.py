@@ -452,6 +452,10 @@ def probe_exact_output(binary):
     cases = (
         ("git status --porcelain=v1 -z", b"?? note.txt\0", "exact"),
         ("git diff --binary", b"diff --git a/file b/file\n", "exact"),
+        ("git show 'HEAD^{tree}'", b"tree HEAD^{tree}\n\nfixture\n", "exact"),
+        ("tofu plan -no-color -detailed-exitcode", b"Plan: 16 to add.\n", "exact"),
+        ("tofu plan -json", b'{"type":"planned_change"}\n', "exact"),
+        ("terraform show -json fixture.plan", b'{"resource_changes":[]}\n', "exact"),
         ("pnpm exec vitest run --reporter=json", b'{"passed":1}\n', "exact"),
         ("git status | wc -l", b"1\n", "exact"),
         ("git status > status.txt", b"status\n", "exact"),
