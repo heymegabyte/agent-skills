@@ -54,6 +54,13 @@ class RtkReceiptTests(unittest.TestCase):
                     'unfinished', 'child', None,
                     json.dumps({'type': 'tool', 'tool': 'bash', 'state': {'status': 'running'}}),
                 ))
+                for status in ('error', 'completed'):
+                    db.execute('INSERT INTO part VALUES (?, ?, ?, ?)', (
+                        status, 'child', None, json.dumps({
+                            'type': 'tool', 'tool': 'bash',
+                            'state': {'status': status, 'metadata': None},
+                        }),
+                    ))
                 for sid, model in (('parent', 'primary'), ('child', 'secondary'), ('unrelated', 'outside')):
                     db.execute('INSERT INTO message VALUES (?, ?, ?)', (
                         sid, sid, json.dumps({'providerID': 'provider', 'modelID': model}),
@@ -74,7 +81,7 @@ class RtkReceiptTests(unittest.TestCase):
         result = json.loads(output)
         self.assertEqual(result['source'], 'opencode-native-session-tree')
         observations = result['adapter_observations']
-        self.assertEqual(observations['bash_tool_events'], 2)
+        self.assertEqual(observations['bash_tool_events'], 4)
         self.assertEqual(observations['confirmed_eligible_commands'], 2)
         self.assertEqual(observations['raw_bytes_observed'], 200)
         self.assertEqual(observations['observed_model_routes'], [
@@ -84,7 +91,9 @@ class RtkReceiptTests(unittest.TestCase):
         self.assertEqual(observations['steps_missing_model_route'], 0)
         self.assertEqual(observations['unfinished_bash_parts'], 1)
         self.assertEqual(observations['native_bash_exit_counts'], {'17': 1})
-        self.assertEqual(observations['bash_events_missing_native_exit'], 1)
+        self.assertEqual(observations['bash_events_missing_native_exit'], 3)
+        self.assertEqual(observations['native_bash_errors_without_receipt'], 1)
+        self.assertEqual(observations['missing_receipts'], 1)
 
 
     def test_summary_shows_receipt_coverage_without_conflating_zero_and_unknown(self):

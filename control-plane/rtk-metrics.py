@@ -142,7 +142,7 @@ def collect_events(events, *, include_children=False):
     seen = set()
     sessions = set()
     raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
-    native_truncated = unfinished_bash = missing_native_exits = 0
+    native_truncated = unfinished_bash = missing_native_exits = native_errors_without_receipt = 0
     for event in events:
         event_type = event.get("type")
         if event_type not in ("tool_use", "step_finish") and not (
@@ -185,7 +185,10 @@ def collect_events(events, *, include_children=False):
         if part.get("tool") != "bash":
             continue
         observations += 1
-        metadata = part.get("state", {}).get("metadata", {})
+        state = part.get("state", {})
+        metadata = state.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
         native_truncated += metadata.get("truncated") is True
         native_exit = metadata.get("exit")
         if type(native_exit) is int and -255 <= native_exit <= 255:
@@ -193,6 +196,9 @@ def collect_events(events, *, include_children=False):
         else:
             missing_native_exits += 1
         receipt = metadata.get("emdashRtk")
+        if state.get("status") == "error" and receipt is None:
+            native_errors_without_receipt += 1
+            continue
         values = counters_from(receipt, ("rawBytes", "presentedBytes", "presentationMs"))
         classification = receipt.get("classification") if values is not None else None
         if classification not in CLASSES or values[1] > values[0]:
@@ -222,6 +228,7 @@ def collect_events(events, *, include_children=False):
         "native_truncated_bash_events": native_truncated,
         "native_bash_exit_counts": dict(sorted(native_exits.items())),
         "bash_events_missing_native_exit": missing_native_exits,
+        "native_bash_errors_without_receipt": native_errors_without_receipt,
         "missing_receipts": missing,
         "classifications": {name: classes[name] for name in CLASSES},
         "confirmed_eligible_commands": eligible_observed,

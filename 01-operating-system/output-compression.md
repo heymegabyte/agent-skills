@@ -45,7 +45,8 @@ observed run metrics. For a completed OpenCode parent and its descendants, suppl
 with the usual run labels. The read-only report contains counters and usage,
 including native Bash exit counts and the number of events without a numeric
 status. Use those counts to distinguish a shell failure from the outer
-OpenCode process status. For
+OpenCode process status. Terminal native tool errors without a receipt are
+counted separately from missing receipts on completed calls. For
 a Claude gateway run with retained hook observations, supply
 `--claude-run-dir <private-run-directory>` and the verified run labels. This works
 even if cancellation prevented the final trace from being written. Add
