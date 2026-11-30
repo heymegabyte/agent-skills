@@ -1203,7 +1203,8 @@ async function main(): Promise<number> {
   }
 
   const selfFile = fileURLToPath(import.meta.url);
-  let skillsRoot = resolve(dirname(selfFile), "..", "..");
+  const backendRoot = resolve(dirname(selfFile), "..", "..");
+  let skillsRoot = backendRoot;
   const identityPath = join(home, ".config", "agent-fleet", "machine.json");
   if (existsSync(identityPath)) {
     try {
@@ -1346,7 +1347,12 @@ async function main(): Promise<number> {
 
       const useRtk = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
         runEnv.RTK_DISABLED !== "1" && runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh"));
+      // Prefer the launcher and adapters shipped with this backend on opted-in runs.
+      // The machine profile still supplies the standard launcher for all other runs.
+      const receiptRoot = useRtk && existsSync(join(backendRoot, "bin", "opencode-deepseek.sh")) &&
+        existsSync(join(backendRoot, "control-plane", "rtk-metrics.py")) ? backendRoot : skillsRoot;
       if (useRtk) {
+        runCmd[0] = join(receiptRoot, "bin", "opencode-deepseek.sh");
         runEnv.EMDASH_RTK_STORE_ROOT ||= join(logdir, "rtk-recovery");
         runEnv.EMDASH_RTK_RECEIPTS = "1";
       }
@@ -1366,7 +1372,7 @@ async function main(): Promise<number> {
           const transcript = join(receiptDir, "events.jsonl");
           writeFileSync(transcript, procRes.stdout, { mode: 0o600, flag: "wx" });
           const report = spawnSync("python3", [
-            join(skillsRoot, "control-plane", "rtk-metrics.py"), "--opencode-events", transcript,
+            join(receiptRoot, "control-plane", "rtk-metrics.py"), "--opencode-events", transcript,
             "--run", runEnv.AI_RUN_ID || "fleet-run", "--profile", "fleet-open-code",
             "--harness", "opencode", "--model-route", runCmd[5] || candidateModel,
             "--project", runEnv.FLEET_PROJECT || "unknown",
