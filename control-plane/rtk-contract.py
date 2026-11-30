@@ -2,6 +2,7 @@
 """Probe the pinned RTK CLI in disposable settings and report observed behavior."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import shutil
@@ -97,6 +98,43 @@ def probe(binary, root):
     return checks
 
 
+def probe_accounting(binary, root):
+    """Check independent gain totals for overlapping invocations."""
+    repo = root / "repo"
+
+    def lane(index):
+        profile = root / f"lane-{index}"
+        profile.mkdir(mode=0o700)
+        database = profile / "rtk.db"
+        env = {
+            "HOME": str(profile),
+            "XDG_CONFIG_HOME": str(profile / "config"),
+            "RTK_DB_PATH": str(database),
+            "PATH": os.defpath,
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "LC_ALL": "C",
+        }
+
+        def invoke(*args):
+            return subprocess.run(
+                [binary, *args], cwd=repo, env=env, capture_output=True, timeout=10, check=True
+            )
+
+        invoke("git", "status")
+        gain = json.loads(invoke("gain", "--all", "--format", "json").stdout)
+        return database.is_file() and gain.get("summary", {}).get("total_commands") == 1
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        verified = sum(executor.map(lane, range(30)))
+    return {
+        "case": "independent-accounting",
+        "lanes": 30,
+        "max_concurrent": 8,
+        "verified": verified,
+        "passed": verified == 30,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
@@ -106,7 +144,10 @@ def main():
         parser.exit(1, "RTK executable unavailable\n")
     try:
         with tempfile.TemporaryDirectory(prefix="emdash-rtk-contract-") as directory:
-            checks = probe(Path(binary).absolute(), Path(directory))
+            root = Path(directory)
+            binary = Path(binary).absolute()
+            checks = probe(binary, root)
+            checks.append(probe_accounting(binary, root))
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.exit(1, f"RTK contract probe failed: {error}\n")
     passed = all(check["passed"] for check in checks)

@@ -17,3 +17,11 @@ A disposable Git repository with an untracked Unicode filename produced identica
 Run `pnpm rtk:verify --rtk /absolute/path/to/rtk` against the verified artifact. The disposable profile and Git repository do not use live harness settings. On Darwin arm64 all ten checks passed. For the same command, the pinned binary emitted a candidate at exit 0 under allow and exit 3 under ask or unconfigured permissions. Deny returned 2 without a candidate. Redirect, disabled command prefix, and an unsupported command returned 1 without a candidate. Bypass preserved Unicode/NUL bytes, no-match exit 1, and Git failure exit 128 with identical stderr.
 
 A separate direct rewrite probe still emitted a candidate with process-level `RTK_DISABLED=1`. Interception owners must check the process switch before invoking the rewrite CLI. The isolated CLI results do not establish live harness authorization or interception.
+
+## Codex app-server shell probe
+
+With Codex CLI 0.172.0 and a disposable `CODEX_HOME`, the pinned initializer registered a global Bash PreToolUse hook. A local app-server ephemeral thread accepted `thread/shellCommand` for `git status --short` and reported command exit 0. The instrumented hook never wrote its invocation marker. This manual shell endpoint is not a valid canary for the model-issued shell tool. The app-server schema describes this manual endpoint as unsandboxed. Use a model-issued tool call to establish native interception and permission behavior.
+
+## Scoped accounting probe
+
+The verifier ran 30 isolated command invocations with at most eight concurrent workers. Each used a separate `RTK_DB_PATH` and `rtk gain --all --format json` reported exactly one tracked command from that database. All 30 passed. This verifies database isolation on the pinned macOS arm64 binary. Fleet launcher attribution, recovery retention, and provider usage remain separate checks.
