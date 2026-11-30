@@ -89,7 +89,17 @@ print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
 """)
         executable.chmod(0o755)
         self.env['LITELLM_API_KEY'] = 'fixture-gateway'
+        bundle = self.home / 'runtime-bundle'
+        launcher = bundle / 'bin/opencode-deepseek.sh'
+        launcher.parent.mkdir(parents=True)
+        (bundle / 'control-plane').mkdir()
+        (bundle / 'control-plane/rtk-metrics.py').touch()
+        source_launcher = ADAPTER.parents[2] / 'bin/opencode-deepseek.sh'
+        launcher.write_text('#!/bin/sh\ntouch "$MARKER"\nexec "$BUNDLED_TEST_LAUNCHER" "$@"\n')
+        launcher.chmod(0o755)
+        self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), BUNDLED_TEST_LAUNCHER=str(source_launcher))
         result = self.invoke(provider='opencode', javascript=True)
+        self.assertTrue((self.home / 'orphan').is_file())
         self.assertEqual(result.returncode, 0, result.stderr)
         captured = json.loads(self.capture.read_text())
         self.assertIn('litellm/deepseek-v4-pro', captured['args'])

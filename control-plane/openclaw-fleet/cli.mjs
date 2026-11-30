@@ -1408,7 +1408,8 @@ async function main()                  {
 
       const rtkEnabled = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
         runEnv.RTK_DISABLED !== "1");
-      const useRtk = rtkEnabled && runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh");
+      const usesOpenCodeLauncher = runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh");
+      const useRtk = rtkEnabled && usesOpenCodeLauncher;
       if (rtkEnabled && candidateModel === "claude-deepseek" && !runEnv.EMDASH_RTK_STORE) {
         const hook = join(bundledRtkRoot, "control-plane", "rtk-claude.py");
         if (existsSync(hook)) {
@@ -1447,12 +1448,15 @@ async function main()                  {
           }
         }
       }
-      // Prefer the launcher and adapters shipped with this backend on opted-in runs.
-      // The machine profile still supplies the standard launcher for all other runs.
-      const receiptRoot = useRtk && existsSync(join(bundledRtkRoot, "bin", "opencode-deepseek.sh")) &&
+      // Keep the launcher and receipt reader on the same immutable release.
+      const bundledLauncher = join(bundledRtkRoot, "bin", "opencode-deepseek.sh");
+      const receiptRoot = usesOpenCodeLauncher && existsSync(bundledLauncher) &&
         existsSync(join(bundledRtkRoot, "control-plane", "rtk-metrics.py")) ? bundledRtkRoot : skillsRoot;
-      if (useRtk) {
+      if (usesOpenCodeLauncher) {
         runCmd[0] = join(receiptRoot, "bin", "opencode-deepseek.sh");
+        if (!useRtk && receiptRoot === bundledRtkRoot) runEnv.EMDASH_RTK_ENABLE = "0";
+      }
+      if (useRtk) {
         runEnv.EMDASH_RTK_STORE_ROOT ||= join(logdir, "rtk-recovery");
         runEnv.EMDASH_RTK_RECEIPTS = "1";
       }
