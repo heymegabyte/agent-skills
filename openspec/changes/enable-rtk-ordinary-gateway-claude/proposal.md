@@ -18,3 +18,11 @@ The OpenClaw integration owner extends the existing opt-in to eligible completed
 - A same-run exact-output and deny control preserves native results. The kill switch disables classification without altering the turn.
 - Private storage stays isolated across concurrent runs. An existing interception owner prevents a second hook. Receipts expose only allowlisted observations and retain an exact link to the originating heartbeat or gateway run where available.
 - Deploy and verify the candidate through the established guarded OpenClaw workflow. A Paperclip-owned canary remains a distinct acceptance item.
+
+## Implementation and live verification
+
+Bundle 1.0.13 at `a48db952792d9cca4ba4045ccd9792fe682f5f8d` enables the existing completed-output hook on the opted-in ordinary Claude DeepSeek route. The JavaScript process fixture verifies concurrent private stores, exact heartbeat IDs in traces, unchanged route arguments, kill-switch behavior, and refusal to inject a second hook when a recovery owner is declared. All 16 adapter and routing tests, 27 repository checks, and hosted control-plane run `46463174767` passed.
+
+Ubuntu staged all fourteen files and checked them against Git. Guarded activation verified zero gateway work, empty write custody, and no queued or running Paperclip heartbeats. Health readback found all 35 prior agent IDs and no degraded plugins. The bridge retained the previous configuration in `gateway-rollback-66958jyq`.
+
+Ordinary gateway run `rtk-manual-dtsG5C` completed on Claude DeepSeek with the deployed adapter digest. Two Bash results were observed, one eligible ripgrep and one exact Git porcelain. The hook received 23,129 ripgrep bytes and presented 940. The private artifact recovered all 23,129 hook bytes. Independent ripgrep produced 23,130 bytes and differed only by the trailing newline that Claude omitted before passing stdout to the hook. The model returned the correct final token. Git porcelain kept its 28 observed bytes. The initial comparison used full independent stdout and the wrong recovery-directory depth. The follow-up validated the session-scoped artifact through the CLI. A live Paperclip-owned turn and the remaining registered routes are still separate acceptance.
