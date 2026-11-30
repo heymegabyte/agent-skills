@@ -33,7 +33,7 @@ import {
 } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const home = homedir();
@@ -885,8 +885,20 @@ if (existsSync(openclawJsonPath)) {
   const existingLoadPaths = Array.isArray(oc.plugins.load.paths) ? oc.plugins.load.paths : [];
   const fleetPluginPath = join(skillsRoot, "control-plane", "openclaw-fleet");
   const voicekitPluginPath = join(skillsRoot, "control-plane", "openclaw-voicekit");
-  const loadPathSet = new Set<string>(existingLoadPaths);
-  loadPathSet.add(fleetPluginPath);
+  const bundleDirectory = join(home, ".local", "share", "emdash-rtk-openclaw");
+  const managedBundle = (path: unknown) => {
+    if (typeof path !== "string") return false;
+    const root = dirname(dirname(path));
+    return dirname(root) === bundleDirectory && /^[0-9a-f]{40}$/.test(basename(root))
+      && path === join(root, "control-plane", "openclaw-fleet");
+  };
+  const selectedFleetPath = existingLoadPaths.find((path: string) =>
+    managedBundle(path) && existsSync(join(path, "openclaw.plugin.json")) && existsSync(join(path, "cli.mjs"))
+  ) ?? fleetPluginPath;
+  const loadPathSet = new Set<string>(existingLoadPaths.filter((path: string) =>
+    path === selectedFleetPath || (path !== fleetPluginPath && !managedBundle(path))
+  ));
+  loadPathSet.add(selectedFleetPath);
   if (existsSync(voicekitPluginPath)) {
     loadPathSet.add(voicekitPluginPath);
   }
