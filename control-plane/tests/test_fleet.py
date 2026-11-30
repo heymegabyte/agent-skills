@@ -224,6 +224,30 @@ class RtkReceiptTests(unittest.TestCase):
         })
         self.assertEqual(result['confirmed_eligible_commands'], 0)
 
+    def test_fleet_metrics_attributes_only_unambiguous_same_run_opencode_usage(self):
+        usage = {'observed_steps': 2, 'steps_missing_usage': 0, 'input': 30,
+                 'output': 4, 'reasoning': 0, 'total': 40, 'cache_read': 6, 'cache_write': 0}
+
+        def compute(run, values, runtime='opencode'):
+            return {'runId': run, 'runtime': runtime, 'rtkProviderUsage': values}
+
+        with tempfile.TemporaryDirectory() as directory:
+            metrics = Path(fleet.__file__).with_name('rtk-metrics.py')
+            command = [sys.executable, str(metrics)]
+            for name, entries in (
+                ('success', [compute('success', usage), compute('foreign', usage)]),
+                ('mismatch', [compute('different', usage)]),
+                ('duplicate', [compute('duplicate', usage)] * 2),
+                ('invalid', [compute('invalid', dict(usage, cache_read=True))]),
+                ('other', [compute('other', usage, 'claude-deepseek')]),
+            ):
+                path = Path(directory) / f'{name}.json'
+                path.write_text(json.dumps({'runId': name, 'compute': entries}))
+                command.extend(['--fleet-record', str(path)])
+            result = json.loads(subprocess.check_output(command))
+        self.assertEqual(result['opencode_provider_usage'], {'runs': 1, **usage})
+        self.assertEqual(result['confirmed_eligible_commands'], 0)
+
     def test_fleet_metrics_count_claude_failures_once_across_receipt_and_compute_sources(self):
         failure = {'bash_tool_events': 1, 'observed_completed_bash_payloads': 0,
                    'observed_native_bash_failures': 1, 'confirmed_eligible_commands': 0}

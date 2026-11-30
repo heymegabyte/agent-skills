@@ -301,6 +301,24 @@ def fleet_claude_usage(record, run):
     return entry["runtime"], dict(zip(CLAUDE_USAGE_FIELDS, values))
 
 
+OPENCODE_USAGE_FIELDS = ("observed_steps", "steps_missing_usage", "input", "output",
+                         "reasoning", "total", "cache_read", "cache_write")
+
+
+def fleet_opencode_usage(record, run):
+    compute = record.get("compute")
+    if not isinstance(compute, list):
+        return None
+    matches = [entry for entry in compute if isinstance(entry, dict) and entry.get("runId") == run
+               and entry.get("runtime") == "opencode"]
+    if len(matches) != 1:
+        return None
+    values = counters_from(matches[0].get("rtkProviderUsage"), OPENCODE_USAGE_FIELDS)
+    if values is None or values[0] == 0:
+        return None
+    return dict(zip(OPENCODE_USAGE_FIELDS, values))
+
+
 def observed_claude_failures(observation):
     fields = ("bash_tool_events", "observed_completed_bash_payloads", "observed_native_bash_failures")
     counts = counters_from(observation, fields)
@@ -327,6 +345,7 @@ def summarize_fleet_records(paths):
     backend_only_runs = backend_only_bash = backend_only_eligible = backend_only_failures = 0
     native_truncated = 0
     claude_usage = {}
+    opencode_usage = Counter()
     for path in paths:
         if not path.is_file():
             raise ValueError("fleet record is not a regular file")
@@ -345,6 +364,9 @@ def summarize_fleet_records(paths):
         if observed_usage is not None:
             runtime, usage = observed_usage
             claude_usage.setdefault(runtime, Counter()).update({"runs": 1, **usage})
+        observed_usage = fleet_opencode_usage(record, run)
+        if observed_usage is not None:
+            opencode_usage.update({"runs": 1, **observed_usage})
         receipts = record.get("rtkReceipts", [])
         if not isinstance(receipts, list):
             raise ValueError("invalid fleet receipts")
@@ -417,6 +439,7 @@ def summarize_fleet_records(paths):
         "schema_version": 1,
         "source": "observed-fleet-records",
         "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
+        "opencode_provider_usage": dict(opencode_usage) if opencode_usage else None,
         "runs": len(runs),
         "runs_with_adapter_receipts": len(received),
         "runs_without_adapter_receipts": len(runs - received),
