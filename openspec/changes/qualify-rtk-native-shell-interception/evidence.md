@@ -199,3 +199,9 @@ The pinned CLI describes `discover` and `session` as Claude Code history command
 The upstream discover adoption fields reported zero despite the session overview showing RTK entries. The export preserves the upstream values as observations and leaves eligible-shell and uncovered-byte denominators unknown. Frequency alone does not establish a high-volume custom filter candidate.
 
 A bounded owner Mac history inspection found that mentions of Wrangler and OpenSpec were predominantly in commands beginning with `cd`. It did not establish isolated output volume for a specific eligible operation. The OpenCode adapter now emits an allowlisted command-family label for simple forms, and the metrics exporter ranks unqualified calls by observed raw bytes. Compound forms and arbitrary labels aggregate under `other`. The callback and exporter fixtures confirmed the family mapping and that arbitrary labels are omitted. Custom filter selection still needs actual field observations and diagnostic fixtures.
+
+### Worker inventory reconciliation
+
+The Ubuntu host exposes three active runner service units. Each unit's effective working directory has local GitHub runner registration metadata with an agent ID and name. The repository fleet manifest also declares three runner instances. Their service PATH was verified previously. This evidence covers runner instances and does not enumerate the target pool of 30 OpenCode model-worker lanes.
+
+GitHub rejected the organization runner inventory request with HTTP 403 under the current authorization. Paperclip's fleet-status connector attempted a stopped local Docker backend, and the active Ubuntu Paperclip loopback API rejected an unauthenticated inventory read with HTTP 403. Worker identities and approved launch configurations remain unresolved. No GitHub scopes or Paperclip settings were changed.

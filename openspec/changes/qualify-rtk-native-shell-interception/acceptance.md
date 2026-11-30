@@ -35,7 +35,7 @@ This audit uses repository revision `80a69efb` and includes the latest provider 
 | Claude 1, 2, 3 | Ubuntu profile directories reached. Each reports logged out and has no declared RTK PreToolUse command | Restore direct subscription readiness and run separate model-issued canaries |
 | Gemini | Ubuntu alias routes to Antigravity 1.5.20. An isolated native install appeared in the real plugin list | Readiness hit subscription quota. Verify model-issued interception, native authorization, and exact-output behavior |
 | OpenCode | Local 1.19.4 handler loaded. Legion and OMEN 1.19.5 each completed one filtered model-issued command on the approved route | Repeated pairs, default worker integration and remaining profiles. Legion disabled control, scoped Bash allow and deny, and one-time approval passed. Both hosts have verified persistent opt-in canary entry points. Ubuntu readiness timed out |
-| Thirty DeepSeek workers | Isolated database fixture covered 30 invocations | Runtime coverage and observed eligible commands per registered lane |
+| Thirty DeepSeek workers | Isolated database fixture covered 30 invocations. Three local runner registrations verified separately. Paperclip and organization inventory access unavailable | Resolve lane identities, then verify execution per registered lane |
 | Isolated swarm worker | Shell denied by current launcher permissions | Preserve the existing permission scope |
 | OpenClaw | Pinned upstream plugin loaded in an isolated Ubuntu runtime with one typed hook | Verify original-command authorization, raw exemptions, and model-issued shell behavior |
 | Paperclip, subagents and scheduled jobs | Runtime interception unverified | Resolve actual launch paths and check inheritance |
