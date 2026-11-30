@@ -11,3 +11,9 @@ The Codex integrator owns this change. Review priority is high because the relea
 - Repeat live allow, ask, deny, exact-output, and recovery canaries on the affected profile types before promoting the pin.
 
 The first isolated macOS arm64 check verified SHA-256 `a6c8188d84e0f412418748febb2fe9ae819bf79974d7822384b072a7f9de10fc`. The existing CLI contract passed with its expected version changed in memory to 1.3.0. It covered rewrite outcomes, exact-output preservation, recall, isolated accounting, and interruption. The fleet pin remains at 1.2.1 pending the remaining gates.
+
+## Ubuntu x86_64 comparison
+
+At repository revision `7c904b3f`, both isolated Linux OSS archives matched their published SHA-256 digests. The current pin passed all 25 contract checks. The 1.3.0 candidate passed 24 of 25, with 28 of 30 lanes producing recoverable presentations in the parallel recovery fixture. Three focused repeats with sanitized degradation diagnostics verified 26, 27, and 27 lanes. Each unverified lane hit the adapter's existing three-second filter timeout and fell back to raw output. All runs created 30 distinct stores. The aggregate isolation assertion also fails when a neighboring lane lacks a reference, so this result provides no evidence of a cross-run read.
+
+Keep the current pin while isolating the source of timeouts under eight concurrent filters. Before promotion, require repeated 30-of-30 recovery at the same concurrency and the existing timeout, followed by live profile canaries.
