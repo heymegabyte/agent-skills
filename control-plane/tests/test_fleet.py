@@ -23,6 +23,41 @@ def invoke(repo, queue, ai, path):
 
 
 class RtkReceiptTests(unittest.TestCase):
+    def test_fleet_metrics_distinguish_unknown_coverage_from_observed_zero(self):
+        def adapter(**fields):
+            return {'adapterObservations': fields}
+
+        cases = [
+            [],
+            [{'adapterObservations': {}, 'actualProviderUsage': {'input': 40}}],
+            [adapter(bash_tool_events=0)],
+            [adapter(bash_tool_events=0), None],
+            [dict(adapter(observed_completed_bash_payloads=2), harness='claude')],
+            [adapter(bash_tool_events=3, missing_receipts=1,
+                     classifications={'filtered': 1, 'exact': 1},
+                     unqualified_by_raw_bytes=1)],
+            [adapter(bash_tool_events=2**53)],
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            metrics = Path(__file__).resolve().parents[1] / 'rtk-metrics.py'
+            command = [sys.executable, str(metrics)]
+            for index, receipts in enumerate(cases):
+                record = Path(directory) / f'{index}.json'
+                record.write_text(json.dumps({'runId': str(index), 'rtkReceipts': receipts}))
+                command.extend(['--fleet-record', str(record)])
+            result = json.loads(subprocess.check_output(command))
+
+        expected = {
+            'runs': 7,
+            'runs_without_adapter_receipts': 2,
+            'runs_with_zero_observed_bash_events': 1,
+            'runs_with_unknown_bash_coverage': 4,
+            'runs_with_classified_output': 1,
+            'observed_missing_receipts': 1,
+            'confirmed_eligible_commands': 1,
+        }
+        self.assertEqual({key: result[key] for key in expected}, expected)
+
     def test_claude_receipts_publish_only_valid_counters(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
