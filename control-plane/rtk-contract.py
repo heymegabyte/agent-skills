@@ -517,6 +517,42 @@ def probe_typecheck(binary, root, tsc):
             "passed": all(result["passed"] for result in results)}
 
 
+def probe_eslint(binary, root, eslint):
+    workspace = root / "eslint"
+    workspace.mkdir()
+    (workspace / "eslint.config.mjs").write_text(
+        "export default [{ rules: { 'no-unused-vars': 'warn' } }];\n"
+    )
+    (workspace / "fixture.js").write_text("const unused = 1;\n")
+    retained = []
+    cases = (
+        ("warning", (), 0, "unqualified"),
+        ("warning-budget", ("--max-warnings", "0"), 1, "raw"),
+        ("json", ("--format", "json"), 0, "exact"),
+    )
+    results = []
+    for name, arguments, expected_exit, expected_state in cases:
+        result = subprocess.run([eslint, "fixture.js", *arguments], cwd=workspace,
+                                capture_output=True, timeout=15)
+        presented, state = present(
+            shlex.join(("eslint", "fixture.js", *arguments)),
+            result.stdout, exit_code=result.returncode, truncated=False,
+            binary=binary, retain=retained.append,
+        )
+        diagnostic = b"no-unused-vars" in result.stdout
+        if name == "json" and diagnostic:
+            messages = json.loads(presented)[0]["messages"]
+            diagnostic = any(row["ruleId"] == "no-unused-vars" and row["severity"] == 1
+                             for row in messages)
+        if name == "warning-budget":
+            diagnostic = diagnostic and b"maximum" in result.stderr.lower()
+        results.append({"scenario": name, "exit": result.returncode, "presentation": state,
+                        "passed": result.returncode == expected_exit and state == expected_state
+                        and presented == result.stdout and diagnostic})
+    return {"case": "real-eslint", "runs": results,
+            "passed": not retained and all(row["passed"] for row in results)}
+
+
 def probe_native_recall(binary, root):
     workspace = root / "native-recall"
     workspace.mkdir()
@@ -619,6 +655,7 @@ def main():
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
+    parser.add_argument("--eslint", help="Optional ESLint executable for real warning and JSON checks")
     parser.add_argument("--rg", help="Optional ripgrep executable for real shell output fixtures")
     args = parser.parse_args()
     binary = shutil.which(args.rtk)
@@ -650,6 +687,11 @@ def main():
                 if not mise:
                     raise ValueError("requested mise executable unavailable")
                 checks.append(probe_mise(binary, root, Path(mise).absolute()))
+            if args.eslint:
+                eslint = shutil.which(args.eslint)
+                if not eslint:
+                    raise ValueError("requested ESLint executable unavailable")
+                checks.append(probe_eslint(binary, root, Path(eslint).absolute()))
             if args.rg:
                 rg = shutil.which(args.rg)
                 if not rg:
