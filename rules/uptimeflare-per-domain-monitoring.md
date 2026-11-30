@@ -16,18 +16,25 @@ triggers:
   - "is it up"
 ---
 
-# UptimeFlare — Per-Domain Uptime on `uptime.*` (Estate Status Monitoring)
+# UptimeFlare — Per-Domain Uptime on `status.*` (Estate Status Monitoring)
+
+> **RENAMED 2026-11-30: the public status surface is `status.*`, not `uptime.*`** (Brian: "make the
+> current `uptime.*` be `status.*` for all the domains"). Read every `uptime.<domain>` below as
+> `status.<domain>`; the hub is **`status.megabyte.space`**; **`uptime.megabyte.space` is reserved for
+> the internal Uptime Kuma dashboard** (Kuma's relocation off `status.megabyte.space` is pending a
+> write-scoped Coolify token — the repo's `docs/SECRETS.md` has the exact 4-step completion). The repo
+> is still named `uptime.megabyte.space` (folder/GitHub name unchanged).
 
 **UptimeFlare (`github.com/lyc8503/UptimeFlare`) is THE estate's public uptime/status tool.** It is
 vendored + configured in the `uptime.megabyte.space` repo, and **every estate domain gets its own
-public status page at `uptime.<domain>`** (e.g. `uptime.projectsites.dev`, `uptime.theme.tools`,
-`uptime.voice.build`). Keep UptimeFlare on `uptime.*` — never move it, never swap the tool.
-(Brian directive 2026-11-29.)
+public status page at `status.<domain>`** (e.g. `status.projectsites.dev`, `status.theme.tools`,
+`status.voice.build`). Keep UptimeFlare on `status.*` — never move it, never swap the tool.
+(Brian directive 2026-11-29; subdomain renamed uptime→status 2026-11-30.)
 
 ## The invariant (what MUST stay true)
 
-- **Keep UptimeFlare on `uptime.*`.** The status surface for the estate lives at `uptime.<domain>`,
-  one per product. The hub (master status page showing EVERYTHING) is `uptime.megabyte.space`.
+- **Keep UptimeFlare on `status.*`.** The status surface for the estate lives at `status.<domain>`,
+  one per product. The hub (master status page showing EVERYTHING) is `status.megabyte.space`.
 - **Every domain monitors MULTIPLE relevant customer URLs — never just the apex.** For each product
   monitor its homepage **plus** `/api/health` (where it returns 200) **plus** every live subdomain /
   customer surface in its ecosystem. Example: `uptime.projectsites.dev` monitors `projectsites.dev/` +
@@ -107,9 +114,10 @@ public status page at `uptime.<domain>`** (e.g. `uptime.projectsites.dev`, `upti
 
 ## Division of labor (don't confuse the three monitoring surfaces)
 
-- **UptimeFlare → `uptime.<domain>`** — the PUBLIC per-product status pages (customer-facing). Canonical
+- **UptimeFlare → `status.<domain>`** — the PUBLIC per-product status pages (customer-facing). Canonical
   public status surface. THIS rule.
-- **Uptime Kuma → `status.megabyte.space`** (`uptime-kuma-register` skill) — internal aggregate dashboard.
+- **Uptime Kuma → `uptime.megabyte.space`** (`uptime-kuma-register` skill) — internal aggregate dashboard
+  (was `status.megabyte.space`; relocating per the 2026-11-30 swap once a write-scoped Coolify token exists).
 - **Healthchecks → `health.megabyte.space`** (`healthchecks-monitor` skill) — cron/job dead-man's-switch.
 - Launching a domain should touch all relevant ones; UptimeFlare per-domain is the public-status default.
 
@@ -121,6 +129,22 @@ families, client sites, internal infra), host-filter patch so each `uptime.<doma
 ecosystem, and `provision-uptime-domains.mjs` (43/44 zones in-account; `njsk.org` external → manual
 CNAME). Brian: "every domain has the appropriate uptime.* domain configured for itself … multiple
 uptimes monitored." Lesson = this rule.
+
+## Reference incident (2026-11-30 — `uptime.*` → `status.*` rename)
+
+Brian: "Make status.megabyte.space uptime.megabyte.space. Then, make the current `uptime.*` be `status.*`
+for all the domains." = a full SWAP (UptimeFlare → `status.*` everywhere; Uptime Kuma → `uptime.megabyte.space`).
+Shipped: flipped the host-filter (`status.` prefix, hub `status.megabyte.space`, `uptime.*` still accepted
+during transition), the provisioner (`status.<domain>` + a `SKIP_STATUS_DOMAINS` guard), the footer/docs,
+and provisioned 42 `status.<domain>` Pages custom domains + the Project-Sites/Browse-Company no-script
+route carve-outs — all verified live. **Blocked last step:** moving Kuma off `status.megabyte.space`
+needs Coolify write access and the stored `COOLIFY_API_TOKEN` is **read-only** (`403 Missing required
+permissions: write`) — so Kuma was LEFT LIVE on `status.megabyte.space` (never stranded) and the hub
+kept answering at `uptime.megabyte.space`, with the exact completion recipe handed to Brian.
+**Lessons:** (1) a cross-tool subdomain swap is safe only if you never strand the displaced service —
+give it its new home BEFORE repointing the old host; (2) verify the actual write scope of a management
+token (Coolify/CF) before planning a mutation — a read-only token is a hard blocker you escalate, not
+force; (3) `status.*` is the public status surface going forward, `uptime.megabyte.space` is Kuma.
 
 ## Cross-links
 
