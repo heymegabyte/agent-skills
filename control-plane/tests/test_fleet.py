@@ -29,7 +29,13 @@ class RtkReceiptTests(unittest.TestCase):
             item = {
                 'schema_version': 1, 'run': 'job', 'source': 'opencode-tool-events',
                 'adapter_observations': {'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
-                                         'missing_receipts': True, 'private': 'raw text'},
+                                         'missing_receipts': True, 'private': 'raw text',
+                                         'classifications': {'filtered': 1, 'private': 9},
+                                         'unqualified_by_raw_bytes': [
+                                             {'family': 'nx', 'raw_bytes': 20, 'commands': 1},
+                                             {'family': 'git', 'raw_bytes': 50, 'commands': 2},
+                                             {'family': 'private', 'raw_bytes': 99, 'commands': 1},
+                                         ]},
                 'actual_provider_usage': {'input': 42, 'total': 60, 'output': -1},
             }
             for name, content in (
@@ -41,7 +47,14 @@ class RtkReceiptTests(unittest.TestCase):
                 folder.mkdir()
                 (folder / 'rtk-metrics.json').write_text(content)
             self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [{
-                'adapterObservations': {'raw_bytes_observed': 200, 'presented_bytes_observed': 30},
+                'adapterObservations': {
+                    'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
+                    'classifications': {'filtered': 1},
+                    'unqualified_by_raw_bytes': [
+                        {'family': 'git', 'raw_bytes': 50, 'commands': 2},
+                        {'family': 'nx', 'raw_bytes': 20, 'commands': 1},
+                    ],
+                },
                 'actualProviderUsage': {'input': 42, 'total': 60},
             }])
 

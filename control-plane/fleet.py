@@ -24,11 +24,15 @@ CONFIG = ROOT / 'control-plane/fleet.json'
 
 
 def collect_rtk_receipts(logdir, run_id):
-    """Export only numeric measurements from the run's private RTK receipts."""
+    """Export counters and fixed category labels from private RTK receipts."""
     adapter_fields = (
         'bash_tool_events', 'missing_receipts', 'confirmed_eligible_commands',
         'raw_bytes_observed', 'presented_bytes_observed', 'presentation_ms_observed',
     )
+    # Only the fixed labels produced by rtk-metrics.py may leave the private run.
+    classifications = ('filtered', 'unchanged', 'exact', 'unqualified', 'raw', 'disabled', 'degraded')
+    families = ('wrangler', 'nx', 'storybook', 'openspec', 'mise', 'git', 'gh', 'pnpm',
+                'npm', 'tsc', 'eslint', 'vitest', 'jest', 'playwright', 'other')
     usage_fields = ('observed_steps', 'steps_missing_usage', 'input', 'output',
                     'reasoning', 'total', 'cache_read', 'cache_write')
 
@@ -53,7 +57,26 @@ def collect_rtk_receipts(logdir, run_id):
                 continue
             if item.get('run') != run_id or item.get('source') != 'opencode-tool-events':
                 continue
-            adapter = counters(item.get('adapter_observations'), adapter_fields)
+            observations = item.get('adapter_observations')
+            adapter = counters(observations, adapter_fields)
+            if isinstance(observations, dict):
+                classes = counters(observations.get('classifications'), classifications)
+                if classes:
+                    adapter['classifications'] = classes
+                rows = observations.get('unqualified_by_raw_bytes')
+                uncovered = {}
+                if isinstance(rows, list):
+                    for row in rows:
+                        values = counters(row, ('raw_bytes', 'commands'))
+                        if len(values) == 2 and row.get('family') in families:
+                            uncovered[row['family']] = values
+                if uncovered:
+                    adapter['unqualified_by_raw_bytes'] = [
+                        {'family': family, **values}
+                        for family, values in sorted(
+                            uncovered.items(), key=lambda item: (-item[1]['raw_bytes'], item[0])
+                        )
+                    ]
             usage = counters(item.get('actual_provider_usage'), usage_fields)
             if adapter or usage:
                 receipts.append({'adapterObservations': adapter, 'actualProviderUsage': usage or None})
