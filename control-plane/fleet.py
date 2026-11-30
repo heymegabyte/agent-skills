@@ -23,6 +23,45 @@ AI = Path(os.environ.get('AI_HOME', HOME / 'ai'))
 CONFIG = ROOT / 'control-plane/fleet.json'
 
 
+def collect_rtk_receipts(logdir, run_id):
+    """Export only numeric measurements from the run's private RTK receipts."""
+    adapter_fields = (
+        'bash_tool_events', 'missing_receipts', 'confirmed_eligible_commands',
+        'raw_bytes_observed', 'presented_bytes_observed', 'presentation_ms_observed',
+    )
+    usage_fields = ('observed_steps', 'steps_missing_usage', 'input', 'output',
+                    'reasoning', 'total', 'cache_read', 'cache_write')
+
+    def counters(data, fields):
+        if not isinstance(data, dict):
+            return {}
+        return {key: data[key] for key in fields
+                if type(data.get(key)) is int and 0 <= data[key] <= 2**53 - 1}
+
+    receipts = []
+    for directory in sorted(logdir.glob('rtk-open-code-*'))[:20]:
+        path = directory / 'rtk-metrics.json'
+        try:
+            if directory.is_symlink() or path.is_symlink() or not path.is_file():
+                continue
+            with path.open('rb') as source:
+                data = source.read(65537)
+            if len(data) > 65536:
+                continue
+            item = json.loads(data)
+            if not isinstance(item, dict) or item.get('schema_version') != 1:
+                continue
+            if item.get('run') != run_id or item.get('source') != 'opencode-tool-events':
+                continue
+            adapter = counters(item.get('adapter_observations'), adapter_fields)
+            usage = counters(item.get('actual_provider_usage'), usage_fields)
+            if adapter or usage:
+                receipts.append({'adapterObservations': adapter, 'actualProviderUsage': usage or None})
+        except (OSError, ValueError):
+            continue
+    return receipts
+
+
 def manifest():
     return json.loads(CONFIG.read_text())
 
@@ -279,6 +318,9 @@ Write a non-secret JSON report to {result_file} with majorActions (string array)
         report['nextActions'].append('Inspect actual git/worktree state and this run before continuing; no queued execution state is required.')
         event('Run failed; retained evidence and any unfinished worktree')
     finally:
+        receipts = collect_rtk_receipts(logdir, run_id)
+        if receipts:
+            report['rtkReceipts'] = receipts
         report['endedAt'] = now()
         report['durationSeconds'] = round(time.monotonic() - started, 2)
         atomic_json(logdir / 'run.json', report)

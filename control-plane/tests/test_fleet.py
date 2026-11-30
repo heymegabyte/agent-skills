@@ -22,6 +22,30 @@ def invoke(repo, queue, ai, path):
         queue.put(fleet.run(repo, timeout=15))
 
 
+class RtkReceiptTests(unittest.TestCase):
+    def test_only_matching_run_counters_are_exported(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            item = {
+                'schema_version': 1, 'run': 'job', 'source': 'opencode-tool-events',
+                'adapter_observations': {'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
+                                         'missing_receipts': True, 'private': 'raw text'},
+                'actual_provider_usage': {'input': 42, 'total': 60, 'output': -1},
+            }
+            for name, content in (
+                ('matched', json.dumps(item)),
+                ('foreign', json.dumps(dict(item, run='other'))),
+                ('malformed', 'invalid'),
+            ):
+                folder = root / ('rtk-open-code-' + name)
+                folder.mkdir()
+                (folder / 'rtk-metrics.json').write_text(content)
+            self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [{
+                'adapterObservations': {'raw_bytes_observed': 200, 'presented_bytes_observed': 30},
+                'actualProviderUsage': {'input': 42, 'total': 60},
+            }])
+
+
 class FleetIntegration(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
