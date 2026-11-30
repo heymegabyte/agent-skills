@@ -1,5 +1,6 @@
 """Apply RTK to completed shell output without invoking the original command."""
 
+import json
 import os
 import re
 import subprocess
@@ -54,7 +55,7 @@ def receipt_provenance(record):
     return provenance
 
 
-def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None):
+def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None, recovery_store=None):
     """Return presentation bytes and a classification.
 
     The caller keeps authority over the process result. The retain callback
@@ -102,6 +103,9 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
         if filter_name == "rg":
             # The upstream filter may show only the first matches.
             preview += b"\n\nFinal raw match:\n" + raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]
+        if recovery_store is not None:
+            location = json.dumps(str(recovery_store)).encode()
+            preview += b"\n\nRecovery store: " + location
         if (
             not result.stdout.strip()
             or len(preview) + len(ARTIFACT_LABEL) + 129 >= len(raw)

@@ -3,6 +3,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 from rtk_artifacts import Artifacts
 from rtk_output import MAX_BYTES, present
@@ -23,7 +24,9 @@ def main():
 
     reasons = []
     output, status = present(
-        args.command, raw, exit_code=0, truncated=False, binary=args.rtk, retain=retain, diagnose=reasons.append
+        args.command, raw, exit_code=0, truncated=False,
+        binary=args.rtk, retain=retain, diagnose=reasons.append,
+        recovery_store=Path(args.store).absolute(),
     )
     if reasons:
         return {

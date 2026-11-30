@@ -404,6 +404,7 @@ def probe_claude_presentation(binary, root):
         "case": "claude-post-execution-presentation",
         "passed": hook.get("hookEventName") == "PostToolUse"
         and shown.startswith("PASS (100)")
+        and f"Recovery store: {json.dumps(str(directory))}" in shown
         and Artifacts(directory).recover(reference) == raw
         and updated == {**response, "stdout": shown}
         and not invoke(command, dict(response, stderr="critical diagnostic"))

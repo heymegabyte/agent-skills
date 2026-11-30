@@ -22,6 +22,7 @@ test('projects completed OpenCode output and retains exact original', {
     const result = { output: raw, metadata, title: 'Vitest' };
     await hook(input, result);
     assert.ok(result.output.length < raw.length);
+    assert.ok(result.output.includes("Recovery store: " + JSON.stringify(process.env.EMDASH_RTK_STORE)));
     const reference = result.output.match(/Raw output artifact: ([a-f0-9]{32})/)?.[1];
     assert.ok(reference);
     assert.equal(await readFile(join(process.env.EMDASH_RTK_STORE, reference), 'utf8'), raw);

@@ -90,7 +90,7 @@ def main():
         raw = stdout.encode()
         output, status = present(
             command, raw, exit_code=0, truncated=False,
-            binary=binary, retain=retain,
+            binary=binary, retain=retain, recovery_store=directory,
         )
         if status == "filtered":
             if session:
