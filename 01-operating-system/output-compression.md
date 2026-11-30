@@ -36,7 +36,7 @@ version directories until the live canary completes.
 | Nx and mise | RTK OSS 1.2.1 has command-wrapper filters, but neither is accepted by `rtk pipe`. Disposable Nx 22.0.0 and mise task fixtures preserved exit behavior and diagnostics through the command wrappers. Nx preserved the structured project list byte for byte | Keep the current completed-output path raw. Preserve affected project lists, structured output, and CI artifacts |
 | Wrangler and Storybook | No qualified fleet filter yet | Deployment evidence, warnings and unfamiliar output |
 
-Run the local fixtures with `pnpm rtk:verify`. For supported agent paths, use
+Run the local fixtures with `pnpm rtk:verify`. Add `--tsc tsc --pnpm pnpm` to exercise local TypeScript resolution through `pnpm exec` and a filtered workspace script. For supported agent paths, use
 `pnpm rtk:doctor --cache` for binary provenance and `pnpm rtk:metrics` for
 observed run metrics. Add `--opencode-runtime <launcher>` to query the selected
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current

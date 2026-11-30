@@ -598,9 +598,27 @@ def probe_missing_executable(binary, root):
     }
 
 
-def probe_typecheck(binary, root, tsc):
-    workspace = root / "typecheck"
-    workspace.mkdir()
+def probe_typecheck(binary, root, tsc, pnpm=None):
+    workspace_root = root / "typecheck"
+    workspace = workspace_root / "packages" / "unicode-é"
+    workspace.mkdir(parents=True)
+    commands = [(workspace, [tsc, "--noEmit"], "tsc --noEmit")]
+    if pnpm:
+        (workspace_root / "pnpm-workspace.yaml").write_text("packages:\n  - 'packages/*'\n")
+        (workspace_root / "package.json").write_text('{"name":"rtk-fixture","private":true}')
+        (workspace / "package.json").write_text(json.dumps({
+            "name": "rtk-typecheck-fixture",
+            "private": True,
+            "scripts": {"verify": "tsc --noEmit"},
+        }))
+        bin_dir = workspace / "node_modules" / ".bin"
+        bin_dir.mkdir(parents=True)
+        (bin_dir / "tsc").symlink_to(tsc)
+        for cwd, arguments in (
+            (workspace, ["exec", "tsc", "--noEmit"]),
+            (workspace_root, ["--filter", "rtk-typecheck-fixture", "run", "verify"]),
+        ):
+            commands.append((cwd, [pnpm, *arguments], shlex.join(["pnpm", *arguments])))
     (workspace / "tsconfig.json").write_text(json.dumps({
         "compilerOptions": {"strict": True, "pretty": False},
         "files": ["fixture.ts"],
@@ -611,17 +629,20 @@ def probe_typecheck(binary, root, tsc):
     for succeeds, code in ((True, "export const value: string = 'ok';"),
                            (False, "export const value: string = 42;")):
         source.write_text(code)
-        result = subprocess.run([tsc, "--noEmit"], cwd=workspace, capture_output=True, timeout=15)
-        presented, state = present(
-            "tsc --noEmit", result.stdout, exit_code=result.returncode,
-            truncated=False, binary=binary, retain=store.retain,
-        )
-        results.append({
-            "exit": result.returncode,
-            "presentation": state,
-            "passed": ((result.returncode == 0) == succeeds and presented == result.stdout
-                       and (succeeds or b"TS2322" in result.stdout + result.stderr)),
-        })
+        for cwd, argv, command in commands:
+            result = subprocess.run(
+                argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30,
+            )
+            presented, state = present(
+                command, result.stdout, exit_code=result.returncode,
+                truncated=False, binary=binary, retain=store.retain,
+            )
+            results.append({
+                "command": command, "exit": result.returncode, "presentation": state,
+                "passed": result.returncode == (0 if succeeds else 1)
+                and presented == result.stdout
+                and (succeeds or b"TS2322" in result.stdout),
+            })
     return {"case": "real-typescript", "runs": results,
             "passed": all(result["passed"] for result in results)}
 
@@ -763,10 +784,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
+    parser.add_argument("--pnpm", help="Run workspace typechecks through pnpm with --tsc")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
     parser.add_argument("--eslint", help="Optional ESLint executable for real warning and JSON checks")
     parser.add_argument("--rg", help="Optional ripgrep executable for real shell output fixtures")
     args = parser.parse_args()
+    if args.pnpm and not args.tsc:
+        parser.error("--pnpm requires --tsc")
     binary = shutil.which(args.rtk)
     if not binary:
         parser.exit(1, "RTK executable unavailable\n")
@@ -794,7 +818,10 @@ def main():
                 tsc = shutil.which(args.tsc)
                 if not tsc:
                     raise ValueError("requested TypeScript executable unavailable")
-                checks.append(probe_typecheck(binary, root, Path(tsc).absolute()))
+                pnpm = shutil.which(args.pnpm) if args.pnpm else None
+                if args.pnpm and not pnpm:
+                    raise ValueError("requested pnpm executable unavailable")
+                checks.append(probe_typecheck(binary, root, Path(tsc).absolute(), pnpm))
             if args.mise:
                 mise = shutil.which(args.mise)
                 if not mise:
