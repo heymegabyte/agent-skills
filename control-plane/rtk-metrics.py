@@ -185,16 +185,89 @@ def collect_discovery(binary):
     }
 
 
+def summarize_fleet_records(paths):
+    """Count observed receipts without inferring an estate-wide denominator."""
+    classes = Counter()
+    families = Counter()
+    family_bytes = Counter()
+    covered = set()
+    runs = set()
+    missing = 0
+    for path in paths:
+        if not path.is_file():
+            raise ValueError("fleet record is not a regular file")
+        with path.open("rb") as source:
+            raw = source.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            raise ValueError("fleet record exceeds size limit")
+        record = json.loads(raw)
+        run = record.get("runId")
+        if not isinstance(run, str) or not run:
+            raise ValueError("fleet record has no run identity")
+        if run in runs:
+            raise ValueError("duplicate fleet run identity")
+        runs.add(run)
+        receipts = record.get("rtkReceipts") or []
+        if not isinstance(receipts, list):
+            raise ValueError("invalid fleet receipts")
+        for receipt in receipts:
+            adapter = receipt.get("adapterObservations")
+            if not isinstance(adapter, dict):
+                continue
+            observed = adapter.get("classifications")
+            if not isinstance(observed, dict):
+                continue
+            counters = {name: number for name, number in observed.items()
+                        if name in CLASSES and type(number) is int and 0 <= number <= 2**53 - 1}
+            if sum(counters.values()):
+                covered.add(run)
+            classes.update(counters)
+            count = counters_from(adapter, ("missing_receipts",))
+            if count:
+                missing += count[0]
+            for row in adapter.get("unqualified_by_raw_bytes") or []:
+                values = counters_from(row, ("commands", "raw_bytes"))
+                if values is not None and row.get("family") in (*DISCOVERY_FAMILIES, "other"):
+                    families[row["family"]] += values[0]
+                    family_bytes[row["family"]] += values[1]
+    return {
+        "schema_version": 1,
+        "source": "observed-fleet-records",
+        "runs": len(runs),
+        "runs_with_classified_output": len(covered),
+        "runs_without_classified_output": len(runs - covered),
+        "confirmed_eligible_commands": classes["filtered"] + classes["unchanged"],
+        "filtered_commands": classes["filtered"],
+        "observed_missing_receipts": missing,
+        "classifications": {name: classes[name] for name in CLASSES},
+        "unqualified_by_raw_bytes": [
+            {"family": name, "raw_bytes": size, "commands": families[name]}
+            for name, size in sorted(family_bytes.items(), key=lambda row: (-row[1], row[0]))
+        ],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
     source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--fleet-record", type=Path, action="append")
     source.add_argument("--database", type=Path)
     source.add_argument("--opencode-events", type=Path)
     source.add_argument("--claude-discover", action="store_true")
-    for field in ("run", "profile", "harness", "model-route", "project"):
-        parser.add_argument(f"--{field}", required=True, type=label)
+    labels = ("run", "profile", "harness", "model-route", "project")
+    for field in labels:
+        parser.add_argument(f"--{field}", type=label)
     args = parser.parse_args()
+    if args.fleet_record:
+        try:
+            print(json.dumps(summarize_fleet_records(args.fleet_record), indent=2))
+        except (OSError, ValueError, AttributeError, TypeError, RecursionError):
+            parser.exit(1, "RTK metrics unavailable for the supplied fleet records\n")
+        return 0
+    for field in labels:
+        if getattr(args, field.replace("-", "_")) is None:
+            parser.error(f"--{field} is required for a single-run source")
     binary = shutil.which(args.rtk)
     if not binary:
         parser.exit(1, "RTK executable unavailable\n")
