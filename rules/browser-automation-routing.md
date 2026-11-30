@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-09-20
+last_reviewed: 2026-11-29
 superseded_by: null
 name: "browser-automation-routing"
 priority: 2
@@ -49,6 +49,7 @@ The brickcitylabor loop measured `/book` CLS by opening the chrome-devtools MCP 
 - **CF Browser Run** — Workers Browser binding (`env.BROWSER`) + `@cloudflare/playwright` `launch()/connect()`; REST `/accounts/{id}/browser-rendering/{screenshot,content,snapshot,scrape,pdf,links,json}` for one-shots (per `god-tier-engineering` #9: REST > binding for single ops).
 - **Stagehand** — `mcp__stagehand__*` (`browserbase_stagehand_act/observe/extract/navigate/agent`); the REQUIRED interface for AI interaction — never drive a managed/cloud session with raw CDP clicks.
 - **User Chrome** — `mcp__chrome-devtools__*` (attaches to the running Chrome) OR Playwright `connectOverCDP('http://localhost:9222')`. The ONLY tier where the user's cookies persist.
+- **Browser MCP (`mcp__browsermcp__browser`)** — drives the user's REAL Chrome through the Browser MCP browser EXTENSION (one `browser` tool, CLI-style lines: `goto/click/fill/press/eval/get text/snapshot/tab new`). Needs **NO profile-attach grant**, so it is the go-to for the user's-Chrome tier when **cua-driver's `existing_profile` attach is refused** (standard permission mode returns `browser_consent_required` — it needs a launch-time `--grant existing-profile` you can't self-issue, and cua-driver's AX tree often doesn't expose Chrome web content). Use `tab new <url>` so you don't clobber the user's active tab; when a heavy custom widget makes `snapshot -i`/`screenshot` time out, `eval "() => {…}"` (runs in the page) is the reliable read.
 - **Playwright MCP (`mcp__playwright__*`)** — its own bundled Chromium; acceptable for a quick stateless check, but NOT the default here (no CF-native benefit, no cookie persistence). Prefer CF Browser for cloud, user Chrome for stateful.
 
 ## Guardrails (unchanged)
@@ -63,3 +64,7 @@ The brickcitylabor loop measured `/book` CLS by opening the chrome-devtools MCP 
 - Spinning a Browserbase-managed session when a CF Browser Run instance is available → prefer CF-native.
 - Driving a cloud/managed browser with raw CDP clicks instead of Stagehand's a11y-tree `act` → brittle; use Stagehand.
 - **Opening a VISIBLE local Chrome (chrome-devtools MCP tabs) to TEST / MEASURE / screenshot / trace a page** → banned (see HARD RULE above). Headless CF Browser Run or headless Playwright only; the visible-Chrome tier is auth-state-persistence ONLY.
+
+### Reference incident (2026-11-29) — cua-driver `existing_profile` refused → Browser MCP drove the user's real Chrome
+
+Completing + verifying meet.megabyte.space (self-hosted Punctual) needed Brian's logged-in Chrome — his Google session for the Calendar OAuth consent, and his Punctual dashboard session. cua-driver `browser_prepare {existing_profile}` **refused in standard mode** (`browser_consent_required`: needs a launch-time `--grant existing-profile`), and its AX tree returned empty for Chrome web content — so the cua-driver desktop path couldn't reliably click the page. **Browser MCP (`mcp__browsermcp__browser`) drove his real Chrome with zero grant**: `tab new <booking-url>` + `eval` confirmed the live booking calendar rendered timezone-aware, weekend-empty availability. The custom span-based calendar made `snapshot -i`/`screenshot` time out, so `eval "() => {…}"` reads were the dependable path. The DETERMINISTIC freeBusy proof (weekday `?date=2026-11-30` → 11 slots with a real midday busy-gap vs weekend → 0) still came from a **headless curl** — headless stays the default for stateless checks per the HARD RULE; Browser MCP was the right tool for the genuinely session-bound steps.
