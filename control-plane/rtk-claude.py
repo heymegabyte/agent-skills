@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from rtk_artifacts import Artifacts
-from rtk_output import MAX_BYTES, command_family, present
+from rtk_output import MAX_BYTES, command_family, present, receipt_provenance
 
 
 def record_observation(root, classification, family, raw_bytes, presented_bytes, elapsed_ms):
@@ -26,7 +26,12 @@ def record_observation(root, classification, family, raw_bytes, presented_bytes,
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
                     or info.st_mode & 0o077 or info.st_size >= 65536):
                 return
+            provenance = receipt_provenance({
+                "policy_sha256": os.environ.get("EMDASH_RTK_POLICY_SHA256"),
+                "rtk_version": os.environ.get("EMDASH_RTK_VERSION"),
+            })
             stream.write((json.dumps({
+                **provenance,
                 "classification": classification,
                 "command_family": family,
                 "raw_bytes": raw_bytes,

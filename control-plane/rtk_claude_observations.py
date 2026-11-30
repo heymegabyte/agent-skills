@@ -7,7 +7,7 @@ from pathlib import Path
 import stat
 import sys
 
-from rtk_output import COMMAND_FAMILIES
+from rtk_output import COMMAND_FAMILIES, receipt_provenance
 
 
 CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded")
@@ -31,6 +31,7 @@ def collect_claude_observations(logdir):
 
     counts = Counter()
     totals = Counter()
+    provenance = None
     uncovered_counts = Counter()
     uncovered_bytes = Counter()
     fields = ('raw_bytes', 'presented_bytes', 'presentation_ms')
@@ -46,6 +47,10 @@ def collect_claude_observations(logdir):
             continue
         if values[1] > values[0]:
             continue
+        observed_provenance = receipt_provenance(row)
+        provenance = observed_provenance if provenance is None else {
+            key: value for key, value in provenance.items() if observed_provenance.get(key) == value
+        }
         counts[row['classification']] += 1
         totals.update(dict(zip(fields, values)))
         family = row.get('command_family')
@@ -60,6 +65,7 @@ def collect_claude_observations(logdir):
     ]
     return {
         'harness': 'claude',
+        **({'provenance': provenance} if provenance else {}),
         'adapterObservations': {
             'observed_completed_bash_payloads': sum(counts.values()),
             'confirmed_eligible_commands': counts['filtered'] + counts['unchanged'],

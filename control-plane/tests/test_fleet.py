@@ -110,7 +110,8 @@ class RtkReceiptTests(unittest.TestCase):
             env = os.environ.copy()
             env.pop('EMDASH_RTK_STORE', None)
             env.pop('RTK_DISABLED', None)
-            env['EMDASH_RTK_CLAUDE_RECEIPTS'] = '1'
+            env.update(EMDASH_RTK_CLAUDE_RECEIPTS='1', EMDASH_RTK_POLICY_SHA256='a' * 64,
+                       EMDASH_RTK_VERSION='1.2.1')
             for command, output in [('rg --count private-argument fixture', 'abc'),
                                     ('pnpm exec wrangler private-argument', 'abcdef')]:
                 payload = {
@@ -131,6 +132,16 @@ class RtkReceiptTests(unittest.TestCase):
             ])
             self.assertNotIn('private-argument', (recovery / 'observations.jsonl').read_text())
             self.assertNotIn('private-argument', json.dumps(receipt))
+
+            self.assertEqual(receipt['provenance'], {'policy_sha256': 'a' * 64, 'rtk_version': '1.2.1'})
+            observations = recovery / 'observations.jsonl'
+            row = json.loads(observations.read_text().splitlines()[0])
+            row['rtk_version'] = '1.3.0'
+            with observations.open('a') as stream:
+                stream.write(json.dumps(row) + '\n')
+            mixed = fleet.collect_rtk_receipts(root, 'job')[0]
+            self.assertEqual(mixed['provenance'], {'policy_sha256': 'a' * 64})
+            self.assertEqual(mixed['adapterObservations']['observed_completed_bash_payloads'], 3)
 
     def test_only_matching_run_counters_are_exported(self):
         with tempfile.TemporaryDirectory() as d:

@@ -1389,6 +1389,19 @@ async function main(): Promise<number> {
             runEnv.EMDASH_RTK_CLAUDE_RECEIPTS = "1";
             runEnv.EMDASH_RTK_CLAUDE_HOOK = hook;
             runEnv.EMDASH_RTK_CLAUDE_BIN = binary;
+            const stamp = spawnSync(binary, ["--version"], {
+              encoding: "utf8", timeout: 1000, maxBuffer: 8192, env: runEnv as NodeJS.ProcessEnv,
+            });
+            runEnv.EMDASH_RTK_VERSION = stamp.status === 0
+              ? /^rtk ([0-9]+\.[0-9]+\.[0-9]+)$/.exec(stamp.stdout.trim())?.[1] || ""
+              : "";
+            runEnv.EMDASH_RTK_POLICY_SHA256 = "";
+            try {
+              const policy = readFileSync(join(bundledRtkRoot, "policies", "operational-prompt-hydration.md"));
+              runEnv.EMDASH_RTK_POLICY_SHA256 = createHash("sha256").update(policy).digest("hex");
+            } catch {
+              // The missing policy digest does not affect presentation.
+            }
             runEnv.EMDASH_RTK_CLAUDE_RECOVERY = join(logdir, "rtk-claude-recovery");
             runCmd.push("--settings", JSON.stringify({
               hooks: { PostToolUse: [{

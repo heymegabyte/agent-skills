@@ -44,6 +44,16 @@ def command_family(command):
     return match[1] if match else "other"
 
 
+def receipt_provenance(record):
+    provenance = {}
+    for field, pattern in (("policy_sha256", r"[0-9a-f]{64}"),
+                           ("rtk_version", r"[0-9]+\.[0-9]+\.[0-9]+")):
+        value = record.get(field)
+        if isinstance(value, str) and len(value) <= 64 and re.fullmatch(pattern, value):
+            provenance[field] = value
+    return provenance
+
+
 def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None):
     """Return presentation bytes and a classification.
 
