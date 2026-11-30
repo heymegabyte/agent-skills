@@ -38,7 +38,10 @@ version directories until the live canary completes.
 
 Run the local fixtures with `pnpm rtk:verify`. Add `--tsc tsc --pnpm pnpm` to exercise local TypeScript resolution through `pnpm exec` and a filtered workspace script. For supported agent paths, use
 `pnpm rtk:doctor --cache` for binary provenance and `pnpm rtk:metrics` for
-observed run metrics. Add `--opencode-runtime <launcher>` to query the selected
+observed run metrics. For a completed OpenCode parent and its descendants, supply
+`--opencode-session-db <opencode.db> --opencode-root-session <session-id>`
+with the usual run labels. The read-only report contains counters and usage. Add
+`--opencode-runtime <launcher>` to query the selected
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current
 working directory. Confirm interception with a real tool invocation. For a
 post-execution recovery reference, use the displayed store and artifact ID

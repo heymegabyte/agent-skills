@@ -6,6 +6,7 @@ import multiprocessing
 import os
 from pathlib import Path
 import subprocess
+import sqlite3
 import sys
 import tempfile
 import time
@@ -23,6 +24,48 @@ def invoke(repo, queue, ai, path):
 
 
 class RtkReceiptTests(unittest.TestCase):
+    def test_native_opencode_metrics_include_only_selected_session_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / 'rtk'
+            binary.write_text('#!/bin/sh\nprintf "rtk 1.2.1\\n"\n')
+            binary.chmod(0o700)
+            database = root / 'opencode.db'
+            with contextlib.closing(sqlite3.connect(database)) as db:
+                db.executescript("""
+                    CREATE TABLE session(id TEXT PRIMARY KEY, parent_id TEXT);
+                    CREATE TABLE part(id TEXT, session_id TEXT, data TEXT);
+                    INSERT INTO session VALUES ('parent', NULL), ('child', 'parent'),
+                        ('grandchild', 'child'), ('unrelated', NULL);
+                """)
+                state = {
+                    'status': 'completed', 'output': 'private-fixture',
+                    'metadata': {'emdashRtk': {'classification': 'filtered',
+                                              'rawBytes': 100, 'presentedBytes': 10,
+                                              'presentationMs': 1}},
+                }
+                for sid in ('child', 'grandchild', 'unrelated'):
+                    db.execute('INSERT INTO part VALUES (?, ?, ?)', (
+                        sid, sid, json.dumps({'type': 'tool', 'tool': 'bash', 'state': state}),
+                    ))
+                db.commit()
+            metrics = Path(fleet.__file__).with_name('rtk-metrics.py')
+            command = [sys.executable, str(metrics), '--rtk', str(binary),
+                       '--run', 'test', '--profile', 'default', '--harness', 'opencode',
+                       '--model-route', 'example', '--project', 'fixture',
+                       '--opencode-session-db', str(database), '--opencode-root-session']
+            output = subprocess.check_output([*command, 'parent'], text=True)
+            missing = subprocess.run([*command, 'missing'], capture_output=True, text=True)
+        self.assertEqual(missing.returncode, 1)
+        self.assertNotIn('private-fixture', output)
+        result = json.loads(output)
+        self.assertEqual(result['source'], 'opencode-native-session-tree')
+        observations = result['adapter_observations']
+        self.assertEqual(observations['bash_tool_events'], 2)
+        self.assertEqual(observations['confirmed_eligible_commands'], 2)
+        self.assertEqual(observations['raw_bytes_observed'], 200)
+
+
     def test_summary_shows_receipt_coverage_without_conflating_zero_and_unknown(self):
         report = {'project': 'owner/repo', 'status': 'failure', 'objective': 'Verify receipts',
                   'runId': 'job', 'machine': 'host', 'runner': 'local', 'startedAt': '2026-11-30'}

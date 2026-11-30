@@ -3,12 +3,14 @@
 
 import argparse
 from collections import Counter
+from contextlib import closing
 import hashlib
 import json
 import os
 import platform
 import re
 import shutil
+import sqlite3
 import stat
 import subprocess
 from pathlib import Path
@@ -75,8 +77,53 @@ def counters_from(value, keys):
     return values
 
 
-def collect_events(path):
+def read_events(path):
     require_private(path)
+    with path.open("rb") as stream:
+        for line in iter(lambda: stream.readline(1024 * 1024 + 1), b""):
+            if len(line) > 1024 * 1024:
+                raise ValueError("event exceeds size bound")
+            yield json.loads(line)
+
+
+def read_opencode_tree(database, root_session):
+    info = database.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+        raise ValueError("OpenCode database must be an owned regular file")
+    with closing(sqlite3.connect(database.absolute().as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+        db.execute("BEGIN")
+        sessions = db.execute("""
+            WITH RECURSIVE tree(id) AS (
+                SELECT id FROM session WHERE id = ?
+                UNION
+                SELECT session.id FROM session JOIN tree ON session.parent_id = tree.id
+                LIMIT 257
+            )
+            SELECT id FROM tree
+        """, (root_session,)).fetchall()
+        if not 1 <= len(sessions) <= 256:
+            raise ValueError("OpenCode session tree unavailable or exceeds bound")
+        count = 0
+        for (session_id,) in sessions:
+            rows = db.execute("""
+                SELECT id, CASE WHEN length(CAST(data AS BLOB)) <= 1048576 THEN data END
+                FROM part WHERE session_id = ?
+            """, (session_id,))
+            for part_id, encoded in rows:
+                count += 1
+                if count > 100_000:
+                    raise ValueError("OpenCode part count exceeds bound")
+                if encoded is None:
+                    raise ValueError("OpenCode part exceeds size bound")
+                part = json.loads(encoded)
+                event_type = {"tool": "tool_use", "step-finish": "step_finish"}.get(part.get("type"))
+                if event_type:
+                    if event_type == "tool_use" and part.get("state", {}).get("status") not in ("completed", "error"):
+                        continue
+                    yield {"type": event_type, "part": {**part, "id": part_id, "sessionID": session_id}}
+
+
+def collect_events(events, *, include_children=False):
     classes = Counter()
     uncovered_bytes = Counter()
     uncovered_commands = Counter()
@@ -85,56 +132,52 @@ def collect_events(path):
     sessions = set()
     raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
     native_truncated = 0
-    with path.open("rb") as stream:
-        for line in iter(lambda: stream.readline(1024 * 1024 + 1), b""):
-            if len(line) > 1024 * 1024:
-                raise ValueError("event exceeds size bound")
-            event = json.loads(line)
-            if event.get("type") not in ("tool_use", "step_finish"):
+    for event in events:
+        if event.get("type") not in ("tool_use", "step_finish"):
+            continue
+        part = event.get("part", {})
+        key = (part.get("sessionID"), part.get("id"))
+        if not all(isinstance(item, str) and item for item in key):
+            raise ValueError("event lacks stable identity")
+        sessions.add(key[0])
+        if not include_children and len(sessions) != 1:
+            raise ValueError("expected one completed run")
+        if key in seen:
+            continue
+        if len(seen) >= 100_000:
+            raise ValueError("event count exceeds bound")
+        seen.add(key)
+        if event["type"] == "step_finish":
+            tokens = part.get("tokens", {})
+            fields = ("input", "output", "reasoning", "total")
+            base = counters_from(tokens, fields)
+            cache = counters_from(tokens.get("cache"), ("read", "write")) if base else None
+            if base is None or cache is None:
+                incomplete_steps += 1
                 continue
-            part = event.get("part", {})
-            key = (part.get("sessionID"), part.get("id"))
-            if not all(isinstance(item, str) and item for item in key):
-                raise ValueError("event lacks stable identity")
-            sessions.add(key[0])
-            if len(sessions) != 1:
-                raise ValueError("expected one completed run")
-            if key in seen:
-                continue
-            if len(seen) >= 100_000:
-                raise ValueError("event count exceeds bound")
-            seen.add(key)
-            if event["type"] == "step_finish":
-                tokens = part.get("tokens", {})
-                fields = ("input", "output", "reasoning", "total")
-                base = counters_from(tokens, fields)
-                cache = counters_from(tokens.get("cache"), ("read", "write")) if base else None
-                if base is None or cache is None:
-                    incomplete_steps += 1
-                    continue
-                usage.update(dict(zip(fields + ("cache_read", "cache_write"), base + cache)))
-                steps += 1
-                continue
-            if part.get("tool") != "bash":
-                continue
-            observations += 1
-            metadata = part.get("state", {}).get("metadata", {})
-            native_truncated += metadata.get("truncated") is True
-            receipt = metadata.get("emdashRtk")
-            values = counters_from(receipt, ("rawBytes", "presentedBytes", "presentationMs"))
-            classification = receipt.get("classification") if values is not None else None
-            if classification not in CLASSES or values[1] > values[0]:
-                missing += 1
-                continue
-            classes[classification] += 1
-            if classification == "unqualified":
-                family = receipt.get("commandFamily")
-                family = family if family in DISCOVERY_FAMILIES else "other"
-                uncovered_bytes[family] += values[0]
-                uncovered_commands[family] += 1
-            raw_bytes += values[0]
-            presented_bytes += values[1]
-            duration += values[2]
+            usage.update(dict(zip(fields + ("cache_read", "cache_write"), base + cache)))
+            steps += 1
+            continue
+        if part.get("tool") != "bash":
+            continue
+        observations += 1
+        metadata = part.get("state", {}).get("metadata", {})
+        native_truncated += metadata.get("truncated") is True
+        receipt = metadata.get("emdashRtk")
+        values = counters_from(receipt, ("rawBytes", "presentedBytes", "presentationMs"))
+        classification = receipt.get("classification") if values is not None else None
+        if classification not in CLASSES or values[1] > values[0]:
+            missing += 1
+            continue
+        classes[classification] += 1
+        if classification == "unqualified":
+            family = receipt.get("commandFamily")
+            family = family if family in DISCOVERY_FAMILIES else "other"
+            uncovered_bytes[family] += values[0]
+            uncovered_commands[family] += 1
+        raw_bytes += values[0]
+        presented_bytes += values[1]
+        duration += values[2]
     eligible_observed = classes["filtered"] + classes["unchanged"]
     return ({
         "bash_tool_events": observations,
@@ -344,11 +387,15 @@ def main():
     source.add_argument("--fleet-record", type=Path, action="append")
     source.add_argument("--database", type=Path)
     source.add_argument("--opencode-events", type=Path)
+    source.add_argument("--opencode-session-db", type=Path)
+    parser.add_argument("--opencode-root-session", type=label)
     source.add_argument("--claude-discover", action="store_true")
     labels = ("run", "profile", "harness", "model-route", "project")
     for field in labels:
         parser.add_argument(f"--{field}", type=label)
     args = parser.parse_args()
+    if bool(args.opencode_session_db) != bool(args.opencode_root_session):
+        parser.error("--opencode-session-db and --opencode-root-session must be supplied together")
     if args.fleet_record:
         try:
             print(json.dumps(summarize_fleet_records(args.fleet_record), indent=2))
@@ -364,11 +411,20 @@ def main():
     try:
         version = version_of(binary)
         counters = collect(binary, args.database) if args.database else None
-        adapter, usage = collect_events(args.opencode_events) if args.opencode_events else (None, None)
+        adapter, usage = None, None
+        if args.opencode_events:
+            adapter, usage = collect_events(read_events(args.opencode_events))
+        elif args.opencode_session_db:
+            adapter, usage = collect_events(
+                read_opencode_tree(args.opencode_session_db, args.opencode_root_session),
+                include_children=True,
+            )
         discovery = collect_discovery(binary) if args.claude_discover else None
-    except (OSError, ValueError, TypeError, AttributeError, subprocess.SubprocessError):
+    except (OSError, ValueError, TypeError, AttributeError, sqlite3.Error, subprocess.SubprocessError):
         parser.exit(1, "RTK metrics unavailable for the supplied private history\n")
     source_name = "rtk-gain-isolated-history" if args.database else "opencode-tool-events"
+    if args.opencode_session_db:
+        source_name = "opencode-native-session-tree"
     if args.claude_discover:
         source_name = "rtk-claude-discover"
     print(json.dumps({
