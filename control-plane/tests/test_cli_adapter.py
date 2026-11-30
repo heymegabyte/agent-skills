@@ -46,7 +46,14 @@ if os.environ.get('FAKE_CLAUDE_RTK') == '1' and '--settings' in sys.argv:
 mode=os.environ.get('FAKE_MODE','ok')
 if mode=='sleep':
  print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'Partial reply'}}),flush=True)
- subprocess.Popen([sys.executable,'-c',"import time,pathlib;time.sleep(4.5);pathlib.Path("+repr(os.environ['MARKER'])+").write_text('orphan')"])
+ child = (
+     "import os,time,pathlib; "
+     "delay = float(os.environ['FAKE_ORPHAN_AFTER']) - time.time(); "
+     "time.sleep(max(0, delay)); "
+     "pathlib.Path(os.environ['MARKER']).write_text('orphan')"
+ )
+ subprocess.Popen([sys.executable,'-c',child])
+ pathlib.Path(os.environ['MARKER'] + '.spawned').touch()
  time.sleep(10)
 if mode=='empty': raise SystemExit(0)
 if mode=='claude_error': print(json.dumps({'type':'result','is_error':True,'result':'Stopped'}));raise SystemExit(0)
@@ -277,14 +284,19 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
 
     def test_deadline_stops_fallback_and_kills_child_process_group(self):
         attempts = self.home / 'attempts.log'
+        spawned = self.home / 'orphan.spawned'
         for javascript in (False, True):
             with self.subTest(javascript=javascript):
                 attempts.unlink(missing_ok=True)
                 for trace in self.logs.glob('compute-*.json'):
                     trace.unlink()
+                spawned.unlink(missing_ok=True)
                 self.env['FAKE_MODE'] = 'sleep'
-                result = self.invoke(deadline=time.time() + 3, javascript=javascript)
+                deadline = time.time() + 5
+                self.env['FAKE_ORPHAN_AFTER'] = str(deadline + 1)
+                result = self.invoke(deadline=deadline, javascript=javascript)
                 self.assertEqual(result.returncode, 124, result.stderr)
+                self.assertTrue(spawned.is_file(), 'fixture child must start before the deadline')
                 self.assertEqual(attempts.read_text().splitlines(), ['codex'])
                 self.assertTrue(any(entry.endswith(': CLI exceeded run deadline')
                                     for entry in self.trace()['failures']))
