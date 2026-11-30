@@ -13,7 +13,7 @@ This audit tracks observed coverage and remaining acceptance across the register
 | 7. Custom filters | No reviewed custom filter in this change | Establish recurring output volume and qualify justified filters, fixtures and trust |
 | 8. Exact output | Canonical policy, narrow completed-output eligibility, raw NUL/JSON tests, and live NUL Git byte parity | Broader live byte-sensitive consumers and full corpus |
 | 9. Recall | Canonical recall-first rule, verified RTK bypass and `rtk:recover` for retained output | Live Legion child recovered exact bytes. Verify further profiles and recall-first workflow adoption |
-| 10. Fallback and disable | Post-execution adapter has no original-command executor. Tests cover missing RTK and disabled output | Live Legion, OMEN, and Ubuntu disabled controls passed. Verify remaining failure paths and profiles |
+| 10. Fallback and disable | Post-execution adapter has no original-command executor. Tests cover missing RTK and disabled output | Live Legion, OMEN, and Ubuntu disabled controls passed. Mac OpenCode preserved exact output and one execution after a process-scoped filter failure. Verify remaining paths and profiles |
 | 11. Parallel accounting | 30 isolated histories reported one invocation each, private artifact cap verified | The opt-in OpenClaw backend passed an isolated per-job receipt and kill-switch fixture. Verify actual worker and scheduler run ownership |
 | 12. Reduce work | On-demand Output Compression guidance covers bounded reads and native symbols | Verify adoption in relevant workflows and cache/task graphs |
 | 13. Instruction footprint | Canonical core grew by 243 UTF-8 bytes. Detailed procedures stay on demand | Measure loaded context across harnesses and task types |
