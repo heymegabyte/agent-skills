@@ -253,3 +253,7 @@ The fixed revision `bdb66ec1975e16fa5a87400fe0e9b51b7d429a58` passed a fresh iso
 ### Paperclip instruction projection gap
 
 The Ubuntu Paperclip instance had 67 on-disk agent instruction entry files. None contained the canonical managed policy block or the RTK rule. These are instruction artifacts and do not identify 67 live workers or the 30 target OpenCode lanes. The owning Paperclip/OpenClaw generator now projects the canonical block before hashing and writing the same instruction content to Paperclip revisions and OpenClaw workspaces. Syntax and idempotent projection checks passed. The generator also modifies adapter and workspace state. A scoped live revision deployment was not performed, so the observed on-disk profiles remain out of date.
+
+### Scoped OpenClaw workspace instruction rollout
+
+The active Ubuntu gateway configuration used 35 `agents.entries` records with workspace paths. Those records and the default resolved to 29 distinct regular `AGENTS.md` files under the managed OpenClaw root. All 29 lacked the canonical policy. Using the existing managed-block tool at `faaf2a356c933ebc03ce7d5a7763f78ecab5cc6b`, the rollout rendered and preflighted every file, saved original bytes in the private backup `~/.openclaw/rtk-policy-gvhgkzc9`, and applied the blocks with per-file atomic replacement. A fresh check passed for all 29 and the gateway configuration was byte-identical. Paperclip instruction heads and project-owned paths were outside this scoped write. Effective instruction loading and eligible shell interception remain separate checks.
