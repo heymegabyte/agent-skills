@@ -1,0 +1,23 @@
+# Promote the Megabyte RTK workflow caller
+
+## Problem and evidence
+
+Megabyte main `afa4861dac9b1ba14f6c1dd2285eaabb9a23a551` pins the older shared caller `1b470770`. The corrected shared workflow at `710b94f1` has verified completion and real filtered outcomes on three other callers. Megabyte's workflow is an independent change because production is served by its multi-Worker Cloudflare router and requires a separate verification and publication.
+
+An isolated checkout resolved the tracked cloudflare-os submodule at `c3973908df0a7e6f0533497fcfa61f885e47f67a`. The configured package mirror returned HTTP 502 for exact public platform tarballs. The public npm origin returned HTTP 200 for the two sampled failures. The candidate uses the same frozen lock and verifies the build against those authorized public sources.
+
+## Outcome and ownership
+
+The Megabyte change owner updates both immutable workflow references and preserves the existing schedule, runner, permissions, and provider selection. Verify the exact candidate with the production deployment preflight, push main, publish the live router and its required dependencies through the established deployment workflow, purge the required URLs, and capture live edge and hosted runtime evidence.
+
+## Acceptance
+
+- Frozen dependencies, the pinned submodule, production build, repository check deployment, and workflow lint succeed.
+- The intended production deployment is active, and the custom-domain URLs return the expected status and media types following cache purge.
+- A real canary records the actual runtime and expected tool-output classification. Hosted artifact delivery and scheduled dispatch are evidenced separately.
+
+The frozen public-registry install passed using pnpm 11.17.0, and all nine build targets succeeded. The production preflight reached the test matrix and failed because the fork's inherited Vite+ task adds Vitest 5's `--no-fsModuleCache` argument to the error-reporting suite, while the outer workspace deliberately pins Vitest 4 for the Cloudflare test pool. Use the error-reporting package's existing `test:run` script from the outer test matrix and keep the other tests in the cached Vite+ task.
+
+The production baseline serves the public router health route at `/health` and the Apple icon at `/icons/apple-touch-icon.png`. The estate's required aliases `/api/health`, `/og.png`, and `/apple-touch-icon.png` currently return 404 or the SPA HTML fallback. That edge contract gap has its own proposal because it predates the caller promotion.
+
+The local exact candidate is `bff3b5c8eedcb8d30173f0894829a6365c791a87`. It passed actionlint, 260 repository tests, the three Vite+ test targets, and the 23 existing error-reporting tests. The deployment preflight then built the separate locked fork workspace and failed at the Workshop frontend typecheck with 169 diagnostics. Examples include missing `AdminSettingsView` and `InputCapsule`, and incompatible `AiGatewayInfo` test fixtures. The same fork revision is still the default branch tip. Recent preview runs at this revision were skipped. Wrangler dry-run was never reached. The candidate and proof logs are retained in `rtk-megabyte-candidate.rbTNOkOAQy`. Nothing was pushed or deployed.
