@@ -1,0 +1,16 @@
+# Restore the RTK Langfuse ingestion route
+
+## Evidence
+
+The public homepage, health endpoint, and OTLP path at `langfuse.megabyte.space` returned HTTP 503 on November 30, 2026. The public health response was dynamic and titled “Site not available.” Querying the known Coolify proxy locally with the Langfuse Host header produced the same status and title as an unallocated control hostname. The read-only Coolify registry queries found no matching application or service, and Docker reported no Langfuse container on that host. The local Langfuse connector had no configured credentials. This is evidence of a missing application route on the inspected proxy, while the intended service host and persistence location remain unverified.
+
+## Scope and ownership
+
+The Codex integrator owns identifying the existing Langfuse origin and restoring the approved route for the RTK rollout. This is high priority because the candidate gateway’s telemetry is ready for remote verification. Depend on the authoritative deployment inventory, existing credentials broker, and the intended persistent service configuration before any route or deployment change.
+
+## Acceptance
+
+- Resolve the intended owner, origin, deployment record, and existing data custody before making a mutation.
+- Verify the approved origin directly and through the configured public health route. Keep exporter credentials in the existing broker.
+- Send one synthetic RTK canary and read its trace back from Langfuse with the run identity and allowlisted counters. Confirm raw output and command arguments are absent.
+- Verify the gateway remains healthy and can complete work when ingestion is unavailable. Record the exact deployment and rollback evidence.
