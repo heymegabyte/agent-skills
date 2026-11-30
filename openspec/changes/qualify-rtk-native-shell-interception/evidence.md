@@ -379,3 +379,7 @@ The guarded production activation was retried with a 150-second authenticated st
 ### Production canary route outcome
 
 A fresh read-only `a11y` session on the production gateway exited 0 and returned the requested canary reply. The backend compute receipt for `rtk-canary-5e350f6b38` records requested runtime `deepseek-v4-pro` and actual runtime `claude-deepseek`. The production system-prompt fallback selected that route before OpenCode, so this turn emitted no OpenCode RTK receipt. This is a production dispatch success and a coverage gap for the actual Claude-routed turn, with routing preserved. The isolated gateway remains the verified model-issued OpenCode receipt path.
+
+### Live Claude DeepSeek post-tool parity
+
+The existing Ubuntu Claw Router `cr @deepseek --provider claude` accepted a process-local Claude settings overlay with the qualified Bash PostToolUse hook. A live Bash-only canary used that already-configured provider route and returned the expected reply. The Claude stream surfaced a recovery reference, and the retained bytes matched direct ripgrep after accounting for Claude trimming the trailing newline. The temporary overlay and store were removed. This qualifies the actual production fallback route for a process-scoped hook without replacing provider routing or writing account settings. Gateway integration of the overlay remains outstanding.
