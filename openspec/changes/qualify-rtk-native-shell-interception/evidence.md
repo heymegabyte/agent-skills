@@ -63,3 +63,9 @@ The existing isolated swarm worker starts from a wildcard deny and grants only r
 ### Ubuntu Claude subscription profiles
 
 Read-only probes reached the three registered Claw Router configuration directories on Ubuntu Proxmox. For each of `claude-1`, `claude-2`, and `claude-3`, the selected `settings.json` had no RTK PreToolUse command and the installed Claude CLI reported `loggedIn: false` with that profile selected through `CLAUDE_CONFIG_DIR`. The probe reported only the alias and booleans. Direct Claude model-issued canaries on these isolated profiles require a working subscription session. Claw Router routing and credentials were preserved.
+
+### Gemini discovery and protocol qualification
+
+Gemini 1.5.20 is available on Ubuntu Proxmox. Gemini was absent from the observed SSH PATH on Legion and OMEN. Zen continued to time out. On Ubuntu the pinned initializer still proposed changing the default `~/.gemini` location when `GEMINI_CLI_HOME` was overridden. A real initializer run under a disposable synthetic home generated the hook script there and required manual settings registration with `--no-patch`.
+
+The isolated CLI protocol test returned `ask_user` with a candidate for human Git status and `ask_user` without a candidate for a file redirect. A separate probe confirmed that native RTK also proposes a candidate for NUL-delimited porcelain. The fleet Gemini profile remains unverified for loading, original-command permission parity, and model-issued shell interception.

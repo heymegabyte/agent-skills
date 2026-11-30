@@ -91,6 +91,23 @@ def probe(binary, root):
             and hook.get("permissionDecision") == ("allow" if expected else None),
         })
 
+    for name, original, expected in (
+        ("gemini-candidate", command, {"tool_input": {"command": "rtk git status --short"}}),
+        ("gemini-redirect", "git status > status.txt", None),
+    ):
+        payload = json.dumps({
+            "tool_name": "run_shell_command", "tool_input": {"command": original},
+        }).encode()
+        result = run([binary, "hook", "gemini"], payload=payload)
+        hook = json.loads(result.stdout)
+        checks.append({
+            "case": name,
+            "exit": result.returncode,
+            "decision": hook.get("decision"),
+            "passed": result.returncode == 0 and hook.get("decision") == "ask_user"
+            and hook.get("hookSpecificOutput") == expected,
+        })
+
     repo = root / "repo"
     repo.mkdir()
     if run(["git", "init", "-q"], cwd=repo).returncode:
