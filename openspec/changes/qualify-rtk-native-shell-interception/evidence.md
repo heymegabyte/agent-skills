@@ -209,3 +209,9 @@ GitHub rejected the organization runner inventory request with HTTP 403 under th
 ### OpenClaw post-execution boundary
 
 The installed Ubuntu OpenClaw 2026.9.8 SDK exposes an asynchronous `after_tool_call` event with original params and a result, but its registration type declares no result override. It also exposes a synchronous `tool_result_persist` event that can replace an agent message. The installed worker wires that event to its transcript recorder, and the persistence event does not expose the original command parameters. Neither observation establishes model-facing replacement of a completed exec result. A persistence-only adapter could also alter an authoritative transcript, so the live gateway remains unchanged. Qualify a genuine model-facing boundary before activating automatic filtering on this route.
+
+### OpenSpec output and upstream filter review
+
+In the current checkout, OpenSpec 1.15.0 validated 70 items with 67 passed and three failed. Both the full and native findings reports exited 1 with those totals. The findings option reduced stdout from 3,108 to 136 bytes and retained the detail command. Stderr was 3,396 bytes for full and 3,348 bytes for findings. This repository already has unrelated strict-validation failures. The results support reusing the native findings report for human scanning rather than adding an OpenSpec custom filter.
+
+The pinned RTK source includes core TOML filters for mise and Nx. The mise example identifies exact line patterns, limits, and inline success/error tests. The on-demand capability map links the verified Git, TypeScript, Vitest and OpenSpec forms to the correct raw exceptions. Wrangler and Storybook remain unqualified for a custom filter.

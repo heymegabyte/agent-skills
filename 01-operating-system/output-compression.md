@@ -17,6 +17,22 @@ Follow the emitted `rtk recall <hash>` reference before repeating work. Use `rtk
 
 Use `pnpm rtk:setup` to provision the pinned binary and `pnpm rtk:rollback` to remove its managed activation. Provisioning alone establishes installation. See the [native interception qualification](../openspec/changes/qualify-rtk-native-shell-interception/evidence.md) for measured capabilities and limits. Assess coverage over eligible shell commands and keep raw exceptions and unknowns separate. RTK estimates do not measure provider billing or subscription usage.
 
+## Command capability map
+
+| Command form | Verified presentation | Keep raw |
+| --- | --- | --- |
+| `git status` on a qualified adapter | Built-in RTK Git status filter | Porcelain, NUL, patches, conflicts needed for decisions |
+| `tsc --noEmit` and `pnpm exec tsc --noEmit` | Filter only completed eligible output. The local TypeScript fixture preserved TS2322 on failure | Failure diagnostics and output consumed by later commands |
+| `pnpm exec vitest run` | Shell resolution stays with the harness. The live fixture exercised RTK filtering and byte-for-byte recovery | JSON or JUnit reporters, warnings, failures and truncated results |
+| `openspec validate --all --strict --no-interactive --report findings` | OpenSpec 1.15.0 supplies a compact human report. Local full and findings runs both exited 1 with the same totals | Use `--json` for machine consumers and keep complete release evidence |
+| Nx and mise | The RTK 1.2.1 source includes built-in filters. Fleet workspace argument and failure parity remain to be verified | Affected project lists, generated JSON and canonical CI artifacts |
+| Wrangler and Storybook | No qualified fleet filter yet | Deployment evidence, warnings and unfamiliar output |
+
+Run the local fixtures with `pnpm rtk:verify`. For supported agent paths, use
+`pnpm rtk:doctor --cache` for binary provenance and `pnpm rtk:metrics` for
+observed run metrics. For a post-execution recovery reference, use
+`pnpm rtk:recover --store <private-run-directory> <reference>`.
+
 ## Core Technique: Caveman-Style Output
 
 - Strip articles, prepositions, filler words from technical output
