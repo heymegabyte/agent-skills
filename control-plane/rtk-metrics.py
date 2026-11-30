@@ -45,11 +45,14 @@ def version_of(binary):
     return version.removeprefix("rtk ")
 
 
-def collect(binary, database):
+def collect(binary, database, *, recall_accounting=False):
     require_private(database)
     env = dict(os.environ, RTK_DB_PATH=str(database.absolute()))
+    command = [binary, "gain", "--all", "--format", "json"]
+    if recall_accounting:
+        command.append("--history")
     result = subprocess.run(
-        [binary, "gain", "--all", "--format", "json"],
+        command,
         env=env, capture_output=True, check=True, timeout=10,
     )
     report = json.loads(result.stdout)
@@ -62,7 +65,17 @@ def collect(binary, database):
         if type(value) is not int or value < 0:
             raise ValueError(f"invalid RTK counter {source}")
         counters[target] = value
-    return counters
+    accounting = report.get("output_accounting") if recall_accounting else None
+    if accounting is None:
+        return counters, None
+    keys = ("recall_events", "unattributed_recall_events", "retrieved_output_tokens")
+    values = counters_from(accounting, keys)
+    if values is None or values[1] > values[0] or type(accounting.get("measurement_complete")) is not bool:
+        raise ValueError("invalid RTK recall accounting")
+    return counters, {
+        **dict(zip(keys, values)),
+        "measurement_complete": accounting["measurement_complete"],
+    }
 
 
 CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded")
@@ -480,6 +493,8 @@ def main():
     source.add_argument("--database", type=Path)
     source.add_argument("--opencode-events", type=Path)
     source.add_argument("--opencode-session-db", type=Path)
+    parser.add_argument("--native-recall-accounting", action="store_true",
+                        help="Export aggregate native recall observations from --database when supported")
     parser.add_argument("--opencode-root-session", type=label)
     source.add_argument("--claude-discover", action="store_true")
     source.add_argument("--claude-run-dir", type=Path, help="Read retained Claude RTK observations")
@@ -487,6 +502,8 @@ def main():
     for field in labels:
         parser.add_argument(f"--{field}", type=label)
     args = parser.parse_args()
+    if args.native_recall_accounting and args.database is None:
+        parser.error("--native-recall-accounting requires --database")
     if bool(args.opencode_session_db) != bool(args.opencode_root_session):
         parser.error("--opencode-session-db and --opencode-root-session must be supplied together")
     if args.fleet_record:
@@ -503,7 +520,9 @@ def main():
         parser.exit(1, "RTK executable unavailable\n")
     try:
         version = version_of(binary)
-        counters = collect(binary, args.database) if args.database else None
+        counters, native_recalls = (None, None)
+        if args.database:
+            counters, native_recalls = collect(binary, args.database, recall_accounting=args.native_recall_accounting)
         adapter, usage = None, None
         observed_provenance = None
         if args.opencode_events:
@@ -546,6 +565,7 @@ def main():
         "rtk_version": version,
         **({"observed_provenance": observed_provenance} if observed_provenance else {}),
         "rtk_estimates": counters,
+        **({"native_recall_accounting": native_recalls} if args.native_recall_accounting else {}),
         "eligible_shell_commands": None,
         "adapter_observations": adapter,
         "discovery_observations": discovery,
