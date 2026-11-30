@@ -36,8 +36,8 @@ class RtkReceiptTests(unittest.TestCase):
             {'adapterObservations': {}, 'actualProviderUsage': {'input': 42}},
         ]
         summary = fleet.markdown(report)
-        self.assertIn('| Claude | 31 | 0 | 0 | 184,455 | 184,455 |', summary)
-        self.assertIn('| OpenCode | Unknown | Unknown | Unknown | Unknown | Unknown |', summary)
+        self.assertIn('| Claude | 31 | 0 | 0 | Unknown | Unknown | 184,455 | 184,455 |', summary)
+        self.assertIn('| OpenCode | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |', summary)
 
     def test_fleet_metrics_distinguish_unknown_coverage_from_observed_zero(self):
         def adapter(**fields):
