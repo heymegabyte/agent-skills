@@ -98,14 +98,25 @@ def probe(binary, root, expected_version):
             and hook.get("permissionDecision") == ("allow" if expected else None),
         })
 
-    for name, original, expected in (
-        ("gemini-candidate", command, {"tool_input": {"command": "rtk git status --short"}}),
-        ("gemini-redirect", "git status > status.txt", None),
+    project = root / "gemini-project"
+    project_settings = project / ".gemini/settings.json"
+    project_settings.parent.mkdir(parents=True)
+    project_settings.write_text(json.dumps({"tools": {"allowed": ["run_shell_command(git status)"]}}))
+    global_settings = root / ".gemini/settings.json"
+    global_settings.parent.mkdir()
+    gemini_candidate = {"tool_input": {"command": candidate.decode()}}
+    for name, original, expected, settings_text in (
+        ("gemini-candidate", command, gemini_candidate, None),
+        ("gemini-redirect", "git status > status.txt", None, None),
+        ("gemini-untrusted-project", command, gemini_candidate, '{"security":{"folderTrust":{"enabled":true}}}'),
+        ("gemini-malformed-global-settings", command, gemini_candidate, '{"security":'),
     ):
+        if settings_text is not None:
+            global_settings.write_text(settings_text)
         payload = json.dumps({
             "tool_name": "run_shell_command", "tool_input": {"command": original},
         }).encode()
-        result = run([binary, "hook", "gemini"], payload=payload)
+        result = run([binary, "hook", "gemini"], cwd=project if settings_text is not None else root, payload=payload)
         hook = json.loads(result.stdout)
         checks.append({
             "case": name,
