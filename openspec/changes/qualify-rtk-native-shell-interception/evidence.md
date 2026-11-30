@@ -317,3 +317,7 @@ The isolated contract suite passed 24 checks. A fixture executed as `tsc --noEmi
 ### Runner readiness artifact integrity
 
 The reusable runner workflow now preserves a valid RTK doctor receipt and writes a structured degraded receipt with the doctor exit status when output is empty or invalid. The actual readiness shell step passed local cases for installed, degraded, malformed, and missing doctor output. Readiness remains advisory and independent of the agent step exit status. A registered runner job invoking this workflow revision remains unverified.
+
+### Scheduled workflow pin and runner evidence
+
+The five project repositories in `control-plane/fleet.json` each use `1b470770b58a8dcafbb7a46b802e85bef914590d` for both the reusable workflow and its shared implementation. The latest scheduled run for each project at the time of inspection had completed with failure. In the megabyte.space run `46336151177`, GitHub reported runner `ubuntu-proxmox-primary-02`, a failed OpenClaw execution step, and a successful canonical artifact upload. Downloading that artifact confirmed the structured failure record and the absence of an RTK readiness receipt on the old pin. Organization-wide runner inventory returned HTTP 403 again. The scheduled caller pins and schedules were preserved.
