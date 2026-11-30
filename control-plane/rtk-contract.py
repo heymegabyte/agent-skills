@@ -2,6 +2,7 @@
 """Probe the pinned RTK CLI in disposable settings and report observed behavior."""
 
 import argparse
+import itertools
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -203,24 +204,24 @@ def probe_parallel_recovery(binary, root):
     with ThreadPoolExecutor(max_workers=8) as executor:
         lanes = list(executor.map(lane, range(30)))
     attempted = denied = 0
-    for index, (store, _, _, _) in enumerate(lanes):
-        neighbor = lanes[(index + 1) % len(lanes)][1]
-        if neighbor is None:
+    for (store, _, _, _), (_, foreign_reference, _, _) in itertools.permutations(lanes, 2):
+        if foreign_reference is None:
             continue
         attempted += 1
         try:
-            store.recover(neighbor)
+            store.recover(foreign_reference)
         except FileNotFoundError:
             denied += 1
     verified = sum(passed for _, _, passed, _ in lanes)
     distinct = len({store.directory for store, _, _, _ in lanes})
+    expected_checks = len(lanes) * (len(lanes) - 1)
     isolated = denied == attempted if attempted else None
     degradation_reasons = Counter(reason for _, _, _, diagnostics in lanes for reason in diagnostics)
     return {"case": "parallel-recovery", "lanes": len(lanes), "max_concurrent": 8,
             "verified": verified, "distinct_stores": distinct, "cross_run_isolated": isolated,
             "cross_run_checks_attempted": attempted, "cross_run_checks_denied": denied,
             "degradation_reasons": degradation_reasons,
-            "passed": verified == distinct == attempted == denied == len(lanes)}
+            "passed": verified == distinct == len(lanes) and attempted == denied == expected_checks}
 
 
 def probe_adapter_recovery_ownership(binary, root):
