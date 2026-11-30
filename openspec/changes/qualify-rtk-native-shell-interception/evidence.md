@@ -59,3 +59,7 @@ A live run through the approved LiteLLM DeepSeek Flash launcher returned server 
 The verifier's optional `--tsc` fixture ran the installed TypeScript 7.0.2 in a disposable workspace. The passing case exited 0. The intentional type mismatch exited 1 and preserved TS2322 in the original diagnostics. The OpenCode callback test also verified the process-level kill switch.
 
 The existing isolated swarm worker starts from a wildcard deny and grants only reads and scoped edits. It does not authorize shell commands. The worker's permissions were preserved. Its launch path cannot provide an eligible shell canary with that policy.
+
+### Ubuntu Claude subscription profiles
+
+Read-only probes reached the three registered Claw Router configuration directories on Ubuntu Proxmox. For each of `claude-1`, `claude-2`, and `claude-3`, the selected `settings.json` had no RTK PreToolUse command and the installed Claude CLI reported `loggedIn: false` with that profile selected through `CLAUDE_CONFIG_DIR`. The probe reported only the alias and booleans. Direct Claude model-issued canaries on these isolated profiles require a working subscription session. Claw Router routing and credentials were preserved.
