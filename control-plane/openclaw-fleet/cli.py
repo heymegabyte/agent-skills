@@ -12,6 +12,8 @@ via Claw Router (`cr`) and the LiteLLM Gateway (`https://llm.megabyte.space`), w
 Frontier subscriptions (`claude`, `codex`, `gemini`) for OpenSpec authoring (`proposal.md`,
 `design.md`, `tasks.md`, `specs/`), deep architecture, security review, and final judgment.
 """
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
