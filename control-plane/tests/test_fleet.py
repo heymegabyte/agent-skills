@@ -74,11 +74,12 @@ class RtkReceiptTests(unittest.TestCase):
             [adapter(bash_tool_events=0)],
             [adapter(bash_tool_events=0), None],
             [dict(adapter(observed_completed_bash_payloads=2), harness='claude')],
-            [adapter(bash_tool_events=3, missing_receipts=1,
+            [adapter(bash_tool_events=3, missing_receipts=1, native_truncated_bash_events=2,
                      classifications={'filtered': 1, 'exact': 1},
                      unqualified_by_raw_bytes=1)],
             [adapter(bash_tool_events=2**53)],
-            [adapter(bash_tool_events=1, classifications={'unqualified': 1},
+            [adapter(bash_tool_events=1, native_truncated_bash_events=2,
+                     classifications={'unqualified': 1},
                      unqualified_by_raw_bytes=[{'family': 'rg', 'commands': 1, 'raw_bytes': 80}]),
              {'actualProviderUsage': {'input': 40}}],
         ]
@@ -109,6 +110,7 @@ class RtkReceiptTests(unittest.TestCase):
             },
             'runs_with_classified_output': 2,
             'observed_missing_receipts': 1,
+            'native_truncated_bash_events': 2,
             'confirmed_eligible_commands': 1,
             'unqualified_by_raw_bytes': [{'family': 'rg', 'commands': 1, 'raw_bytes': 80}],
         }
