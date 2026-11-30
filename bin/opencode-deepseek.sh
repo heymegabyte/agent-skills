@@ -78,8 +78,8 @@ print(create_run(sys.argv[1], int(sys.argv[2])))
       printf 'opencode-deepseek.sh: RTK recovery store %s\n' "$EMDASH_RTK_STORE" >&2
     fi
   fi
-  if [[ -z "${OPENCODE_CONFIG_CONTENT:-}" && -r "$rtk_root/rtk-opencode.mjs" && "$rtk_python" == /* && "$rtk_binary" == /* && "${EMDASH_RTK_STORE:-}" == /* ]] &&
-    rtk_config="$(PYTHONPATH="$rtk_root" "$rtk_python" -c '
+  if [[ -z "${OPENCODE_CONFIG_CONTENT:-}" && -r "$rtk_root/rtk-opencode.mjs" && "$rtk_python" == /* && "$rtk_binary" == /* && "${EMDASH_RTK_STORE:-}" == /* ]] \
+    && rtk_config="$(PYTHONPATH="$rtk_root" "$rtk_python" -c '
 import json, sys
 from pathlib import Path
 from rtk_artifacts import Artifacts
