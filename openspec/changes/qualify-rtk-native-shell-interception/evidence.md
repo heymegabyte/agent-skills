@@ -43,3 +43,9 @@ The completed-output fixture now uses the private artifact store. The raw Vitest
 The opt-in OpenCode 1.x adapter exports a `tool.execute.after` hook with the installed version's documented arguments and result metadata. Specify the adapter's absolute file URL in the isolated canary profile's `plugin` array. Set `EMDASH_RTK_PYTHON`, `EMDASH_RTK_PRESENT`, `EMDASH_RTK_BIN`, and `EMDASH_RTK_STORE` to absolute paths for Python, `control-plane/rtk-present.py`, the verified RTK binary, and a private run-owned store. Enable only one RTK hook on the canary path. Set `RTK_DISABLED=1` to disable presentation. Recover retained bytes with `python3 control-plane/rtk-recover.py --store <run-store> <reference>`.
 
 The pinned binary and the adapter callback passed the focused Node contract. A Vitest result compacted and recovered byte-for-byte while exit metadata and title stayed intact. Failures and structured invocations remained raw. This verifies the callback and subprocess bridge. Actual runtime loading and a model-issued tool call still require a canary.
+
+### OpenCode 1.19.4 runtime canary
+
+An isolated project's resolved configuration listed the adapter file URL. In a separate startup run, the installed OpenCode runtime invoked an instrumented adapter's `server` method, which returned the real `tool.execute.after` handler. The startup run intentionally selected a nonexistent model to observe registration without a provider request.
+
+A live run through the approved LiteLLM DeepSeek Flash launcher returned server error `err_ac0bc63f` before emitting a tool call. The private artifact store remained empty. Coverage for this canary is **loaded**. A model-issued shell result and effective permission parity remain unverified.
