@@ -181,6 +181,7 @@ class RtkReceiptTests(unittest.TestCase):
             'runs_with_partial_bash_coverage': 1,
             'backend_only_observations': {
                 'runs': 1, 'completed_bash_payloads': 36, 'confirmed_eligible_commands': 0,
+                'observed_native_bash_failures': 0,
             },
             'runs_with_classified_output': 2,
             'observed_missing_receipts': 1,
@@ -221,6 +222,27 @@ class RtkReceiptTests(unittest.TestCase):
             'claude': {'runs': 1, **usage},
             'claude-deepseek': {'runs': 2, **{name: count * 2 for name, count in usage.items()}},
         })
+        self.assertEqual(result['confirmed_eligible_commands'], 0)
+
+    def test_fleet_metrics_count_claude_failures_once_across_receipt_and_compute_sources(self):
+        failure = {'bash_tool_events': 1, 'observed_completed_bash_payloads': 0,
+                   'observed_native_bash_failures': 1, 'confirmed_eligible_commands': 0}
+        with tempfile.TemporaryDirectory() as directory:
+            metrics = Path(fleet.__file__).with_name('rtk-metrics.py')
+            command = [sys.executable, str(metrics)]
+            for name, receipts, observation in (
+                ('both', [{'harness': 'claude', 'adapterObservations': failure}], failure),
+                ('compute', [], failure),
+                ('invalid', [], dict(failure, observed_native_bash_failures=2)),
+            ):
+                path = Path(directory) / f'{name}.json'
+                path.write_text(json.dumps({'runId': name, 'rtkReceipts': receipts,
+                                            'compute': [{'rtkObservations': observation}]}))
+                command.extend(['--fleet-record', str(path)])
+            result = json.loads(subprocess.check_output(command))
+        self.assertEqual(result['observed_claude_native_bash_failures'], 1)
+        self.assertEqual(result['backend_only_observations']['observed_native_bash_failures'], 1)
+        self.assertEqual(result['runs_with_zero_observed_bash_events'], 0)
         self.assertEqual(result['confirmed_eligible_commands'], 0)
 
     def test_fleet_metrics_counts_native_persistence_without_inflating_eligibility(self):

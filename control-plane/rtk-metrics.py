@@ -301,6 +301,15 @@ def fleet_claude_usage(record, run):
     return entry["runtime"], dict(zip(CLAUDE_USAGE_FIELDS, values))
 
 
+def observed_claude_failures(observation):
+    fields = ("bash_tool_events", "observed_completed_bash_payloads", "observed_native_bash_failures")
+    counts = counters_from(observation, fields)
+    if counts is None:
+        return 0
+    events, completed, failures = counts
+    return failures if completed + failures <= events else 0
+
+
 def summarize_fleet_records(paths):
     """Count observed receipts without inferring an estate-wide denominator."""
     classes = Counter()
@@ -312,10 +321,10 @@ def summarize_fleet_records(paths):
     unknown_bash = set()
     partial_bash = set()
     runs = set()
-    missing = native_errors = 0
+    missing = native_errors = claude_failures = 0
     runs_with_native_error_counts = set()
     persisted_filtered = 0
-    backend_only_runs = backend_only_bash = backend_only_eligible = 0
+    backend_only_runs = backend_only_bash = backend_only_eligible = backend_only_failures = 0
     native_truncated = 0
     claude_usage = {}
     for path in paths:
@@ -347,8 +356,11 @@ def summarize_fleet_records(paths):
                 continue
             received.add(run)
             count = counters_from(adapter, ("bash_tool_events",))
-            if count is None and receipt.get("harness") == "claude":
-                count = counters_from(adapter, ("observed_completed_bash_payloads",))
+            claude = receipt.get("harness") == "claude"
+            if claude:
+                claude_failures += observed_claude_failures(adapter)
+                if count is None:
+                    count = counters_from(adapter, ("observed_completed_bash_payloads",))
             bash_counts.append(count[0] if count is not None else None)
             truncated = counters_from(adapter, ("native_truncated_bash_events",))
             if truncated is not None and count is not None and truncated[0] <= count[0]:
@@ -364,7 +376,6 @@ def summarize_fleet_records(paths):
             observed = adapter.get("classifications")
             if not isinstance(observed, dict):
                 continue
-            claude = receipt.get("harness") == "claude"
             valid_classes = (*CLASSES, "native_persisted") if claude else CLASSES
             counters = {name: number for name, number in observed.items()
                         if name in valid_classes and type(number) is int and 0 <= number <= 2**53 - 1}
@@ -393,6 +404,7 @@ def summarize_fleet_records(paths):
                     observed_backend = True
                     backend_only_bash += counts[0]
                     backend_only_eligible += counts[1]
+                    backend_only_failures += observed_claude_failures(backend)
             backend_only_runs += int(observed_backend)
         if bash_counts and all(count == 0 for count in bash_counts) and run not in covered:
             zero_bash.add(run)
@@ -416,6 +428,7 @@ def summarize_fleet_records(paths):
             "runs": backend_only_runs,
             "completed_bash_payloads": backend_only_bash,
             "confirmed_eligible_commands": backend_only_eligible,
+            "observed_native_bash_failures": backend_only_failures,
         },
         "runs_with_classified_output": len(covered),
         "runs_without_classified_output": len(runs - covered),
@@ -423,6 +436,7 @@ def summarize_fleet_records(paths):
         "filtered_commands": classes["filtered"],
         "observed_missing_receipts": missing,
         "observed_native_bash_errors_without_receipt": native_errors,
+        "observed_claude_native_bash_failures": claude_failures,
         "runs_with_native_bash_error_counts": len(runs_with_native_error_counts),
         "native_truncated_bash_events": native_truncated,
         "native_persisted_payloads": classes["native_persisted"],
