@@ -39,6 +39,20 @@ def fixture_release(root, version):
 
 
 class RtkSetupTests(unittest.TestCase):
+    def test_runtime_path_checks_the_verified_binary_without_exporting_environment(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_runtime_binary"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            rtk = root / "rtk"
+            rtk.write_text("#!/bin/sh\nexit 0\n")
+            rtk.chmod(0o700)
+            environ = root / "environ"
+            environ.write_bytes(b"PRIVATE_VALUE=sentinel\0PATH=" + os.fsencode(root) + b"\0")
+            self.assertEqual(inspect(environ, str(rtk)), {"state": "verified"})
+            self.assertEqual(inspect(environ, str(root / "another-rtk")), {"state": "drifted"})
+            environ.write_bytes(b"PATH=relative:/bin\0")
+            self.assertEqual(inspect(environ, str(rtk))["state"], "unqualified")
+
     def test_gateway_runtime_pin_reports_drift_without_environment_values(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_openclaw"]
         base = Path.home() / ".local/share/emdash-rtk-openclaw"

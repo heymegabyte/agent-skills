@@ -313,6 +313,33 @@ def inspect_antigravity(executable, model):
     return result | {"state": "listed" if model in identifiers else "model-missing"}
 
 
+def process_environment_value(environ, name):
+    with environ.open("rb") as stream:
+        data = stream.read(1024 * 1024 + 1)
+    if len(data) > 1024 * 1024:
+        raise ValueError("service environment exceeds bound")
+    key = name.encode() + b"="
+    values = [os.fsdecode(entry[len(key):]) for entry in data.split(b"\0") if entry.startswith(key)]
+    return values[0] if len(values) == 1 else None
+
+
+def inspect_runtime_binary(environ, verified_binary):
+    try:
+        path = process_environment_value(environ, "PATH")
+        if not path:
+            return {"state": "unqualified", "reason": "process PATH unavailable"}
+        if any(not Path(entry).is_absolute() for entry in path.split(os.pathsep)):
+            return {"state": "unqualified", "reason": "process PATH contains relative entries"}
+        selected = shutil.which("rtk", path=path)
+        if not selected:
+            return {"state": "unconfigured", "reason": "process PATH does not resolve RTK"}
+        if verified_binary is None:
+            return {"state": "unqualified", "reason": "verified RTK binary unavailable"}
+        return {"state": "verified" if Path(selected).resolve() == Path(verified_binary) else "drifted"}
+    except (OSError, ValueError):
+        return {"state": "unavailable", "reason": "process environment unavailable"}
+
+
 def inspect_openclaw(config, environ):
     """Compare the managed plugin path and a running gateway's RTK pin."""
     try:
@@ -329,16 +356,11 @@ def inspect_openclaw(config, environ):
         revision, *suffix = plugin.relative_to(base).parts
         if suffix != ["control-plane", "openclaw-fleet"] or not re.fullmatch(r"[a-f0-9]{40}", revision):
             return {"state": "unqualified", "reason": "unknown managed gateway plugin layout"}
-        with environ.open("rb") as stream:
-            data = stream.read(1024 * 1024 + 1)
-        if len(data) > 1024 * 1024:
-            raise ValueError("service environment exceeds bound")
-        key = b"EMDASH_RTK_RUNTIME_ROOT="
-        pins = [os.fsdecode(entry[len(key):]) for entry in data.split(b"\0") if entry.startswith(key)]
+        pin = process_environment_value(environ, "EMDASH_RTK_RUNTIME_ROOT")
         report = {"plugin_revision": revision}
-        if len(pins) != 1:
+        if not pin:
             return report | {"state": "unqualified", "reason": "expected one running RTK bundle pin"}
-        runtime = Path(pins[0])
+        runtime = Path(pin)
         if runtime.parent != base or not re.fullmatch(r"[a-f0-9]{40}", runtime.name):
             return report | {"state": "unqualified", "reason": "running RTK pin is outside the managed bundle layout"}
         return report | {"state": "aligned" if runtime == base / revision else "drifted",
@@ -364,6 +386,7 @@ def main():
     parser.add_argument("--claude-settings", type=Path)
     parser.add_argument("--openclaw-config", type=Path)
     parser.add_argument("--openclaw-pid", type=int, help="Current Linux gateway main PID")
+    parser.add_argument("--runtime-pid", type=int, help="Check the selected Linux process PATH for pinned RTK")
     parser.add_argument("--antigravity", default="agy", help="Antigravity CLI for an optional catalog check")
     parser.add_argument("--gemini-model", help="Check whether this exact model is in the Antigravity catalog")
     parser.add_argument("--require-declarations", action="store_true",
@@ -371,6 +394,8 @@ def main():
     parser.add_argument("--verify-bundles", action="store_true",
                         help="Compare selected managed profile files with the declared local Git revision")
     args = parser.parse_args()
+    if args.runtime_pid is not None and args.runtime_pid < 1:
+        parser.error("--runtime-pid requires a positive process ID")
     if bool(args.openclaw_config) != bool(args.openclaw_pid) or (args.openclaw_pid is not None and args.openclaw_pid < 1):
         parser.error("--openclaw-config requires a positive --openclaw-pid and vice versa")
     if (args.require_declarations or args.verify_bundles) and not (args.opencode_config or args.claude_settings):
@@ -385,6 +410,10 @@ def main():
         "binary": inspect_binary(args.rtk, archive),
         "policy_sha256": hashlib.sha256((ROOT / "policies/operational-prompt-hydration.md").read_bytes()).hexdigest(),
     }
+    if args.runtime_pid:
+        binary = receipt["binary"]
+        verified = binary["path"] if binary["state"] == "installed" else None
+        receipt["runtime_binary"] = inspect_runtime_binary(Path(f"/proc/{args.runtime_pid}/environ"), verified)
     if args.openclaw_config:
         receipt["openclaw_runtime"] = inspect_openclaw(
             args.openclaw_config, Path(f"/proc/{args.openclaw_pid}/environ"),
@@ -411,6 +440,8 @@ def main():
             directory = Path.home() / f".local/share/emdash-rtk-{kind}-profile" / (revision or "")
             profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
+    if args.runtime_pid and receipt["runtime_binary"]["state"] != "verified":
+        return 1
     if args.openclaw_config and receipt["openclaw_runtime"]["state"] != "aligned":
         return 1
     if args.codex_runtime and receipt["codex_runtime"]["state"] != "version-detected":
