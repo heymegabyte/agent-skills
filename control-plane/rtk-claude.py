@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from rtk_artifacts import Artifacts
-from rtk_output import MAX_BYTES, command_family, present, receipt_provenance
+from rtk_output import MAX_BYTES, PATTERNS, command_family, present, receipt_provenance
 
 
 def record_observation(root, classification, family, raw_bytes, presented_bytes, elapsed_ms):
@@ -42,6 +42,54 @@ def record_observation(root, classification, family, raw_bytes, presented_bytes,
         pass
 
 
+SESSION_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+PERSISTENCE_FIELDS = {"persistedOutputPath", "persistedOutputSize"}
+
+
+def read_persisted_stdout(event, result, prefix):
+    """Read only a bounded, private native tool result belonging to this session."""
+    session = event.get("session_id")
+    transcript = event.get("transcript_path")
+    filename = result.get("persistedOutputPath")
+    size = result.get("persistedOutputSize")
+    if (not isinstance(session, str) or not SESSION_ID.fullmatch(session)
+            or not isinstance(transcript, str) or not isinstance(filename, str)
+            or type(size) is not int or not len(prefix) < size <= MAX_BYTES):
+        return None
+    projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    artifact = Path(filename)
+    relative = artifact.relative_to(projects)
+    if (not projects.is_absolute() or len(relative.parts) != 4
+            or any(part == ".." for part in artifact.parts)
+            or relative.parts[1:3] != (session, "tool-results")
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}\.txt", artifact.name)
+            or Path(transcript) != projects / relative.parts[0] / (session + ".jsonl")):
+        return None
+
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    fd = os.open("/", flags | os.O_DIRECTORY)
+    try:
+        for depth, part in enumerate(artifact.parts[1:-1], start=1):
+            child = os.open(part, flags | os.O_DIRECTORY, dir_fd=fd)
+            os.close(fd)
+            fd = child
+            if depth >= len(projects.parts) - 1:
+                info = os.fstat(fd)
+                if info.st_uid != os.getuid() or info.st_mode & 0o022:
+                    return None
+        with os.fdopen(os.open(artifact.name, flags, dir_fd=fd), "rb") as source:
+            info = os.fstat(source.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077 or info.st_nlink != 1 or info.st_size != size):
+                return None
+            raw = source.read(size + 1)
+        if len(raw) == size and raw.startswith(prefix):
+            return raw
+    finally:
+        os.close(fd)
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store-root", type=Path)
@@ -67,7 +115,7 @@ def main():
             not isinstance(stdout, str) or result.get("stderr") != ""
             or result.get("interrupted") is not False or result.get("isImage") is not False
             or result.get("noOutputExpected", False) is not False
-            or any(key not in {"stdout", "stderr", "interrupted", "isImage", "noOutputExpected"}
+            or any(key not in ({"stdout", "stderr", "interrupted", "isImage", "noOutputExpected"} | PERSISTENCE_FIELDS)
                    for key in result)
         ):
             return
@@ -77,7 +125,7 @@ def main():
         if args.store_root:
             session = event.get("session_id")
             if (not args.store_root.is_absolute() or not isinstance(session, str)
-                or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", session)):
+                or not SESSION_ID.fullmatch(session)):
                 return
             directory = Artifacts(args.store_root).directory / session
         if not binary.is_absolute() or not directory.is_absolute():
@@ -88,15 +136,26 @@ def main():
 
         start = time.monotonic_ns()
         raw = stdout.encode()
+        persisted = bool(PERSISTENCE_FIELDS & result.keys())
+        if persisted:
+            if not raw or not any(pattern.fullmatch(command) for pattern, _ in PATTERNS):
+                return
+            raw = read_persisted_stdout(event, result, raw)
+            if raw is None:
+                return
         output, status = present(
             command, raw, exit_code=0, truncated=False,
             binary=binary, retain=retain, recovery_store=directory,
+            preview_limit=1900 if persisted else None,
         )
         if status == "filtered":
             if session:
                 output += f"Recovery session: {session}\n".encode()
                 if len(output) >= len(raw):
                     output, status = raw, "unchanged"
+        # Claude already sends a bounded native preview for persisted output.
+        if persisted and (status != "filtered" or len(output) >= 2048):
+            return
         if args.store_root and os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") == "1":
             record_observation(args.store_root, status, command_family(command), len(raw), len(output),
                                (time.monotonic_ns() - start) // 1_000_000)
@@ -104,7 +163,10 @@ def main():
             print(json.dumps({
                 "hookSpecificOutput": {
                     "hookEventName": "PostToolUse",
-                    "updatedToolOutput": {**result, "stdout": output.decode()},
+                    "updatedToolOutput": {
+                        **{key: value for key, value in result.items() if key not in PERSISTENCE_FIELDS},
+                        "stdout": output.decode(),
+                    },
                 },
             }))
     except (OSError, ValueError, AttributeError, UnicodeError):

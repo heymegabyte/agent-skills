@@ -143,6 +143,57 @@ class RtkReceiptTests(unittest.TestCase):
             self.assertEqual(mixed['provenance'], {'policy_sha256': 'a' * 64})
             self.assertEqual(mixed['adapterObservations']['observed_completed_bash_payloads'], 3)
 
+    def test_claude_persisted_result_requires_private_matching_session_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            session = '00000000-0000-0000-0000-000000000001'
+            project = root / 'config/projects/project'
+            native = project / session / 'tool-results'
+            native.mkdir(parents=True)
+            output = native / 'fixture.txt'
+            raw = b'fixture:1:needle ' + b'x' * 37000 + b'\nfixture:2:needle\n'
+            output.write_bytes(raw)
+            output.chmod(0o600)
+            fake_rtk = root / 'rtk'
+            fake_rtk.write_text('#!/bin/sh\ncat >/dev/null\nprintf "short preview"\n')
+            fake_rtk.chmod(0o700)
+            adapter = Path(fleet.__file__).with_name('rtk-claude.py')
+            recovery = root / 'recovery'
+            env = os.environ | {'CLAUDE_CONFIG_DIR': str(root / 'config')}
+            env.pop('EMDASH_RTK_STORE', None)
+            env.pop('RTK_DISABLED', None)
+            response = {'stdout': raw[:30000].decode(), 'stderr': '', 'interrupted': False,
+                        'isImage': False, 'persistedOutputPath': str(output),
+                        'persistedOutputSize': len(raw)}
+            event = {'hook_event_name': 'PostToolUse', 'tool_name': 'Bash', 'session_id': session,
+                     'transcript_path': str(project / (session + '.jsonl')),
+                     'tool_input': {'command': 'rg -nH -- needle fixture'}, 'tool_response': response}
+
+            def invoke():
+                return subprocess.run(
+                    [sys.executable, str(adapter), '--rtk', str(fake_rtk), '--store-root', str(recovery)],
+                    input=json.dumps(event), text=True, capture_output=True, env=env, check=True,
+                ).stdout
+
+            updated = json.loads(invoke())['hookSpecificOutput']['updatedToolOutput']
+            self.assertIn('short preview', updated['stdout'])
+            self.assertNotIn('persistedOutputPath', updated)
+            self.assertTrue(any(f.is_file() and f.read_bytes() == raw for f in recovery.rglob('*')))
+            self.assertEqual(output.read_bytes(), raw)
+            event['tool_input']['command'] = 'git status --porcelain'
+            self.assertEqual(invoke(), '')
+            event['tool_input']['command'] = 'rg -nH -- needle fixture'
+            event['transcript_path'] = str(project / 'different.jsonl')
+            self.assertEqual(invoke(), '')
+            event['transcript_path'] = str(project / (session + '.jsonl'))
+            output.chmod(0o644)
+            self.assertEqual(invoke(), '')
+            output.chmod(0o600)
+            real_output = output.with_name('original.txt')
+            output.rename(real_output)
+            output.symlink_to(real_output)
+            self.assertEqual(invoke(), '')
+
     def test_only_matching_run_counters_are_exported(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

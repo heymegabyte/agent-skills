@@ -55,7 +55,7 @@ def receipt_provenance(record):
     return provenance
 
 
-def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None, recovery_store=None):
+def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None, recovery_store=None, preview_limit=None):
     """Return presentation bytes and a classification.
 
     The caller keeps authority over the process result. The retain callback
@@ -100,12 +100,22 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
             return degraded("filter-stderr")
         result.stdout.decode("utf-8")
         preview = result.stdout.rstrip(b"\n")
+        suffix = b""
         if filter_name == "rg":
             # The upstream filter may show only the first matches.
-            preview += b"\n\nFinal raw match:\n" + raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]
+            suffix += b"\n\nFinal raw match:\n" + raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]
         if recovery_store is not None:
             location = json.dumps(str(recovery_store)).encode()
-            preview += b"\n\nRecovery store: " + location
+            suffix += b"\n\nRecovery store: " + location
+        if preview_limit is not None:
+            omission = b"\n[Additional preview lines omitted]"
+            available = preview_limit - len(suffix) - len(ARTIFACT_LABEL) - 129
+            if len(preview) > available:
+                cutoff = preview.rfind(b"\n", 0, max(0, available - len(omission)))
+                if cutoff <= 0:
+                    return raw, "unchanged"
+                preview = preview[:cutoff] + omission
+        preview += suffix
         if (
             not result.stdout.strip()
             or len(preview) + len(ARTIFACT_LABEL) + 129 >= len(raw)
