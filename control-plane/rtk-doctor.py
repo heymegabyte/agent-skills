@@ -124,7 +124,7 @@ def inspect_opencode(config):
     }
 
 
-def inspect_claude(settings):
+def inspect_claude(settings, verified_binary):
     report = {
         "state": "unconfigured",
         "runtime_loading": "unobserved",
@@ -156,7 +156,12 @@ def inspect_claude(settings):
                         or not all(path.is_absolute() and path.is_file() and os.access(path, os.X_OK)
                                    for path in (python, binary))):
                     raise ValueError("missing or unsupported hook dependency")
-                return report | {"state": "configured", "declared_bundle_revision": revision}
+                report["declared_bundle_revision"] = revision
+                if verified_binary is None:
+                    return report | {"state": "degraded", "reason": "RTK binary provenance unavailable"}
+                if binary.resolve() != Path(verified_binary):
+                    return report | {"state": "degraded", "reason": "hook selects a different RTK executable"}
+                return report | {"state": "configured", "hook_binary_matches_pin": True}
     except (OSError, ValueError, AttributeError, TypeError):
         return report | {"state": "degraded", "reason": "settings or managed hook dependencies unavailable"}
     return report
@@ -185,7 +190,9 @@ def main():
     if args.opencode_config:
         receipt["opencode"] = inspect_opencode(args.opencode_config)
     if args.claude_settings:
-        receipt["claude"] = inspect_claude(args.claude_settings)
+        binary = receipt["binary"]
+        verified_binary = binary["path"] if binary["state"] == "installed" else None
+        receipt["claude"] = inspect_claude(args.claude_settings, verified_binary)
     print(json.dumps(receipt, indent=2))
     return 0 if receipt["binary"]["state"] == "installed" else 1
 
