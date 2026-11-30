@@ -159,6 +159,9 @@ def inspect_claude(settings, verified_binary):
                 if hook.get("type") != "command" or "emdash-rtk-claude-profile" not in command:
                     continue
                 args = shlex.split(command)
+                yield_to_gateway = args[-1:] == ["--yield-to-gateway"]
+                if yield_to_gateway:
+                    args.pop()
                 if len(args) != 6 or args[2::2] != ["--rtk", "--store-root"]:
                     raise ValueError("unsupported hook declaration")
                 python, target, binary, store = map(Path, (args[0], args[1], args[3], args[5]))
@@ -170,6 +173,8 @@ def inspect_claude(settings, verified_binary):
                                    for path in (python, binary))):
                     raise ValueError("missing or unsupported hook dependency")
                 report["declared_bundle_revision"] = revision
+                if yield_to_gateway:
+                    report["yields_to_gateway"] = True
                 if verified_binary is None:
                     return report | {"state": "degraded", "reason": "RTK binary provenance unavailable"}
                 if binary.resolve() != Path(verified_binary):

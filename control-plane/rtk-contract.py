@@ -396,6 +396,33 @@ def probe_claude_presentation(binary, root):
 
     command = "pnpm exec vitest run"
     output = invoke(command, response)
+    gateway = root / "gateway" / adapter.name
+    gateway.parent.mkdir()
+    for name in (adapter.name, "rtk_artifacts.py", "rtk_output.py"):
+        shutil.copyfile(adapter.with_name(name), gateway.with_name(name))
+    ownership = dict(
+        env,
+        EMDASH_RTK_CLAUDE_RECEIPTS="1",
+        EMDASH_RTK_CLAUDE_HOOK=str(gateway),
+        EMDASH_RTK_CLAUDE_BIN=str(binary),
+        EMDASH_RTK_CLAUDE_RECOVERY=str(root / "gateway-recovery"),
+    )
+    ownership.pop("EMDASH_RTK_STORE", None)
+    payload = json.dumps({
+        "hook_event_name": "PostToolUse", "tool_name": "Bash",
+        "session_id": "00000000-0000-4000-8000-000000000001",
+        "tool_input": {"command": command}, "tool_response": response,
+    }).encode()
+    profile = [sys.executable, adapter, "--rtk", binary, "--store-root", root / "profile-recovery",
+               "--yield-to-gateway"]
+    profile_yielded = not subprocess.check_output(profile, input=payload, env=ownership, timeout=8)
+    profile_kept = subprocess.check_output(
+        profile, input=payload, env=dict(ownership, EMDASH_RTK_CLAUDE_RECOVERY=""), timeout=8,
+    )
+    gateway_result = subprocess.check_output(
+        [sys.executable, gateway, "--rtk", binary, "--store-root", root / "gateway-recovery"],
+        input=payload, env=ownership, timeout=8,
+    )
     hook = json.loads(output).get("hookSpecificOutput", {}) if output else {}
     updated = hook.get("updatedToolOutput", {})
     shown = updated.get("stdout", "")
@@ -403,6 +430,7 @@ def probe_claude_presentation(binary, root):
     return {
         "case": "claude-post-execution-presentation",
         "passed": hook.get("hookEventName") == "PostToolUse"
+        and profile_yielded and bool(profile_kept) and bool(gateway_result)
         and shown.startswith("PASS (100)")
         and f"Recovery store: {json.dumps(str(directory))}" in shown
         and Artifacts(directory).recover(reference) == raw

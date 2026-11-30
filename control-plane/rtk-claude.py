@@ -122,16 +122,34 @@ def read_persisted_stdout(event, result, prefix):
     return None
 
 
+def gateway_owns_hook():
+    if os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") != "1":
+        return False
+    hook, binary, recovery = (
+        Path(os.environ.get(name, "")) for name in (
+            "EMDASH_RTK_CLAUDE_HOOK", "EMDASH_RTK_CLAUDE_BIN", "EMDASH_RTK_CLAUDE_RECOVERY",
+        )
+    )
+    return (
+        hook.is_absolute() and hook.is_file() and hook.resolve() != Path(__file__).resolve()
+        and binary.is_absolute() and binary.is_file() and os.access(binary, os.X_OK)
+        and recovery.is_absolute()
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store-root", type=Path)
     parser.add_argument("--rtk", type=Path)
+    parser.add_argument("--yield-to-gateway", action="store_true")
     args = parser.parse_args()
     if os.environ.get("RTK_DISABLED") == "1":
         return
     if args.store_root and os.environ.get("EMDASH_RTK_STORE"):
         return  # Process-scoped launcher owns this hook.
     try:
+        if args.yield_to_gateway and gateway_owns_hook():
+            return
         payload = sys.stdin.buffer.read(2 * MAX_BYTES + 1)
         if len(payload) > 2 * MAX_BYTES:
             return
