@@ -137,11 +137,12 @@ def collect_events(events, *, include_children=False):
     uncovered_commands = Counter()
     usage = Counter()
     observed_routes = Counter()
+    native_exits = Counter()
     unknown_route_steps = 0
     seen = set()
     sessions = set()
     raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
-    native_truncated = unfinished_bash = 0
+    native_truncated = unfinished_bash = missing_native_exits = 0
     for event in events:
         event_type = event.get("type")
         if event_type not in ("tool_use", "step_finish") and not (
@@ -186,6 +187,11 @@ def collect_events(events, *, include_children=False):
         observations += 1
         metadata = part.get("state", {}).get("metadata", {})
         native_truncated += metadata.get("truncated") is True
+        native_exit = metadata.get("exit")
+        if type(native_exit) is int and -255 <= native_exit <= 255:
+            native_exits[native_exit] += 1
+        else:
+            missing_native_exits += 1
         receipt = metadata.get("emdashRtk")
         values = counters_from(receipt, ("rawBytes", "presentedBytes", "presentationMs"))
         classification = receipt.get("classification") if values is not None else None
@@ -214,6 +220,8 @@ def collect_events(events, *, include_children=False):
         **routes,
         "bash_tool_events": observations,
         "native_truncated_bash_events": native_truncated,
+        "native_bash_exit_counts": dict(sorted(native_exits.items())),
+        "bash_events_missing_native_exit": missing_native_exits,
         "missing_receipts": missing,
         "classifications": {name: classes[name] for name in CLASSES},
         "confirmed_eligible_commands": eligible_observed,

@@ -42,7 +42,10 @@ Run the local fixtures with `pnpm rtk:verify`. Add `--tsc tsc --pnpm pnpm` to ex
 `pnpm rtk:doctor --cache` for binary provenance and `pnpm rtk:metrics` for
 observed run metrics. For a completed OpenCode parent and its descendants, supply
 `--opencode-session-db <opencode.db> --opencode-root-session <session-id>`
-with the usual run labels. The read-only report contains counters and usage. For
+with the usual run labels. The read-only report contains counters and usage,
+including native Bash exit counts and the number of events without a numeric
+status. Use those counts to distinguish a shell failure from the outer
+OpenCode process status. For
 a Claude gateway run with retained hook observations, supply
 `--claude-run-dir <private-run-directory>` and the verified run labels. This works
 even if cancellation prevented the final trace from being written. Add

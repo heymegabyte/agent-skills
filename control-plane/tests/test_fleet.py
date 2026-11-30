@@ -46,6 +46,7 @@ class RtkReceiptTests(unittest.TestCase):
                                               'presentationMs': 1}},
                 }
                 for sid in ('child', 'grandchild', 'unrelated'):
+                    state['metadata']['exit'] = {'child': 17, 'grandchild': True, 'unrelated': 0}[sid]
                     db.execute('INSERT INTO part VALUES (?, ?, ?, ?)', (
                         sid, sid, None, json.dumps({'type': 'tool', 'tool': 'bash', 'state': state}),
                     ))
@@ -82,6 +83,8 @@ class RtkReceiptTests(unittest.TestCase):
         ])
         self.assertEqual(observations['steps_missing_model_route'], 0)
         self.assertEqual(observations['unfinished_bash_parts'], 1)
+        self.assertEqual(observations['native_bash_exit_counts'], {'17': 1})
+        self.assertEqual(observations['bash_events_missing_native_exit'], 1)
 
 
     def test_summary_shows_receipt_coverage_without_conflating_zero_and_unknown(self):
