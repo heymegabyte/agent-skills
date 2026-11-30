@@ -79,4 +79,6 @@ def collect_claude_observations(logdir):
 
 if __name__ == "__main__":
     receipt = collect_claude_observations(Path(sys.argv[1]))
-    print(json.dumps(receipt["adapterObservations"] if receipt else {}))
+    if receipt and sys.argv[2:] != ["--receipt"]:
+        receipt = receipt["adapterObservations"]
+    print(json.dumps(receipt or {}))

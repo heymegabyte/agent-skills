@@ -427,6 +427,16 @@ function traceCounters(value: unknown, fields: readonly string[]): Record<string
   }));
 }
 
+function traceRtkProvenance(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  const data = value as Record<string, unknown>;
+  const fields = [["policy_sha256", /^[a-f0-9]{64}$/], ["rtk_version", /^[0-9]+\.[0-9]+\.[0-9]+$/]] as const;
+  return Object.fromEntries(fields.flatMap(([field, format]) => {
+    const item = data[field];
+    return typeof item === "string" && item.length <= 64 && format.test(item) ? [[field, item]] : [];
+  }));
+}
+
 async function emitLangfuseTraceSafe(
   home: string,
   env: Record<string, string | undefined>,
@@ -558,6 +568,9 @@ async function emitLangfuseTraceSafe(
                         { key: "deepseek.discount_pct", value: { intValue: isDeepSeekOffPeakUtc ? "50" : "0" } },
                         ...Object.entries(traceCounters(payload.rtkObservations, RTK_OBSERVATION_FIELDS)).map(([key, value]) => ({
                           key: `rtk.${key}`, value: { intValue: String(value) },
+                        })),
+                        ...Object.entries(traceRtkProvenance(payload.rtkProvenance)).map(([key, value]) => ({
+                          key: `rtk.${key}`, value: { stringValue: value },
                         })),
                         ...Object.entries(traceCounters(payload.rtkProviderUsage, RTK_PROVIDER_USAGE_FIELDS)).map(([key, value]) => ({
                           key: `rtk.provider_usage.${key}`, value: { intValue: String(value) },
@@ -1329,6 +1342,15 @@ async function main(): Promise<number> {
   const startedMs = performance.now();
   const rtkObservations: Record<string, number> = {};
   const rtkProviderUsage: Record<string, number> = {};
+  let rtkProvenance: Record<string, string> | undefined;
+  function addRtkObservation(value: unknown, receipt: unknown) {
+    const counts = traceCounters(value, RTK_OBSERVATION_FIELDS);
+    if (!Object.keys(counts).length) return;
+    const stamp = traceRtkProvenance(receipt);
+    rtkProvenance = rtkProvenance === undefined ? stamp :
+      Object.fromEntries(Object.entries(rtkProvenance).filter(([field, prior]) => stamp[field] === prior));
+    addCounters(rtkObservations, counts, RTK_OBSERVATION_FIELDS);
+  }
   function addCounters(target: Record<string, number>, value: unknown, fields: readonly string[]) {
     for (const [field, number] of Object.entries(traceCounters(value, fields))) {
       const next = (target[field] ?? 0) + number;
@@ -1449,7 +1471,7 @@ async function main(): Promise<number> {
           if (report.status === 0) {
             const metrics = JSON.parse(report.stdout);
             writeFileSync(join(receiptDir, "rtk-metrics.json"), report.stdout, { mode: 0o600, flag: "wx" });
-            addCounters(rtkObservations, metrics.adapter_observations, RTK_OBSERVATION_FIELDS);
+            addRtkObservation(metrics.adapter_observations, metrics);
             addCounters(rtkProviderUsage, metrics.actual_provider_usage, RTK_PROVIDER_USAGE_FIELDS);
           }
         } catch {
@@ -1569,10 +1591,13 @@ async function main(): Promise<number> {
     if (existsSync(join(logdir, "rtk-claude-recovery", "observations.jsonl"))) {
       const collector = join(bundledRtkRoot, "control-plane", "rtk_claude_observations.py");
       try {
-        const result = spawnSync("python3", [collector, logdir], {
+        const result = spawnSync("python3", [collector, logdir, "--receipt"], {
           encoding: "utf8", timeout: 2500, maxBuffer: 8192, env: env as NodeJS.ProcessEnv,
         });
-        if (result.status === 0) addCounters(rtkObservations, JSON.parse(result.stdout), RTK_OBSERVATION_FIELDS);
+        if (result.status === 0) {
+          const receipt = JSON.parse(result.stdout);
+          addRtkObservation(receipt.adapterObservations ?? receipt, receipt.provenance);
+        }
       } catch {
         // A missing or invalid receipt must not affect the run.
       }
@@ -1596,6 +1621,7 @@ async function main(): Promise<number> {
       systemPromptTransport: systemPromptFile ? "file" : "none",
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),
+      ...(rtkProvenance && Object.keys(rtkProvenance).length ? { rtkProvenance } : {}),
     };
     writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
     chmodSync(traceFile, 0o600);
