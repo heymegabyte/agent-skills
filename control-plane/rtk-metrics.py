@@ -196,6 +196,7 @@ def summarize_fleet_records(paths):
     unknown_bash = set()
     runs = set()
     missing = 0
+    persisted_filtered = 0
     for path in paths:
         if not path.is_file():
             raise ValueError("fleet record is not a regular file")
@@ -230,8 +231,14 @@ def summarize_fleet_records(paths):
             observed = adapter.get("classifications")
             if not isinstance(observed, dict):
                 continue
+            claude = receipt.get("harness") == "claude"
+            valid_classes = (*CLASSES, "native_persisted") if claude else CLASSES
             counters = {name: number for name, number in observed.items()
-                        if name in CLASSES and type(number) is int and 0 <= number <= 2**53 - 1}
+                        if name in valid_classes and type(number) is int and 0 <= number <= 2**53 - 1}
+            if claude:
+                persisted = counters_from(adapter, ("persisted_filtered_payloads",))
+                if persisted is not None and persisted[0] <= counters.get("filtered", 0):
+                    persisted_filtered += persisted[0]
             if sum(counters.values()):
                 covered.add(run)
             classes.update(counters)
@@ -260,7 +267,9 @@ def summarize_fleet_records(paths):
         "confirmed_eligible_commands": classes["filtered"] + classes["unchanged"],
         "filtered_commands": classes["filtered"],
         "observed_missing_receipts": missing,
-        "classifications": {name: classes[name] for name in CLASSES},
+        "native_persisted_payloads": classes["native_persisted"],
+        "persisted_filtered_payloads": persisted_filtered,
+        "classifications": {name: classes[name] for name in (*CLASSES, "native_persisted")},
         "unqualified_by_raw_bytes": [
             {"family": name, "raw_bytes": size, "commands": families[name]}
             for name, size in sorted(family_bytes.items(), key=lambda row: (-row[1], row[0]))

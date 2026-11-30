@@ -77,6 +77,28 @@ class RtkReceiptTests(unittest.TestCase):
         }
         self.assertEqual({key: result[key] for key in expected}, expected)
 
+    def test_fleet_metrics_counts_native_persistence_without_inflating_eligibility(self):
+        with tempfile.TemporaryDirectory() as directory:
+            record = Path(directory) / 'run.json'
+            record.write_text(json.dumps({'runId': 'test', 'rtkReceipts': [
+                {'harness': 'claude', 'adapterObservations': {
+                    'observed_completed_bash_payloads': 2,
+                    'classifications': {'native_persisted': 1, 'filtered': 1},
+                    'persisted_filtered_payloads': 1,
+                }},
+                {'harness': 'opencode', 'adapterObservations': {
+                    'classifications': {'native_persisted': 9}, 'persisted_filtered_payloads': 9,
+                }},
+            ]}))
+            metrics = Path(fleet.__file__).with_name('rtk-metrics.py')
+            output = json.loads(subprocess.check_output(
+                [sys.executable, str(metrics), '--fleet-record', str(record)],
+            ))
+        self.assertEqual(output['runs_with_classified_output'], 1)
+        self.assertEqual(output['native_persisted_payloads'], 1)
+        self.assertEqual(output['persisted_filtered_payloads'], 1)
+        self.assertEqual(output['confirmed_eligible_commands'], 1)
+
     def test_claude_receipts_publish_only_valid_counters(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
