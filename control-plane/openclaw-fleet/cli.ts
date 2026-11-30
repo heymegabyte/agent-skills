@@ -443,7 +443,10 @@ async function emitLangfuseTraceSafe(
   env: Record<string, string | undefined>,
   rawPayload: Record<string, unknown>,
 ): Promise<{ traceId: string; httpStatus: number | null; attempted: boolean }> {
-  const payload = scrubTracePayload(rawPayload) as Record<string, unknown>;
+  // Tool events can include command titles and are retained in the private compute record.
+  const telemetryPayload = { ...rawPayload };
+  delete telemetryPayload.events;
+  const payload = scrubTracePayload(telemetryPayload) as Record<string, unknown>;
   const traceId = createHash("sha256")
     .update(`${payload.runId ?? ""}-${Date.now()}-${Math.random()}`)
     .digest("hex")

@@ -122,6 +122,7 @@ print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
         launcher.parent.mkdir(parents=True)
         launcher.write_text("""#!/bin/sh
 printf '%s\n' "$*" > "$CAPTURE"
+printf '%s\n' '{"type":"tool_use","part":{"tool":"bash","state":{"title":"private-tool-title-fixture"}}}'
 printf '%s\n' '{"type":"text","part":{"type":"text","text":"OK"}}'
 """)
         launcher.chmod(0o755)
@@ -151,6 +152,13 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 self.assertEqual(trace['runId'], directory.name)
                 self.assertEqual(receipt['run'], directory.name)
                 self.assertEqual(trace['rtkObservations']['bash_tool_events'], 1)
+                self.assertIn('private-tool-title-fixture', json.dumps(trace['events']))
+                spool = self.home / '.agentskills/logs/langfuse-spool.jsonl'
+                telemetry = next(json.loads(line) for line in spool.read_text().splitlines()
+                                 if json.loads(line).get('runId') == directory.name)
+                self.assertNotIn('events', telemetry)
+                self.assertNotIn('private-tool-title-fixture', json.dumps(telemetry))
+                self.assertEqual(telemetry['rtkObservations']['bash_tool_events'], 1)
 
     def test_javascript_ordinary_claude_deepseek_rtk_isolated_and_attributed(self):
         bundle = self.home / 'runtime-bundle'
