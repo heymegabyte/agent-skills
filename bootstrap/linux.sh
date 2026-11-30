@@ -43,6 +43,7 @@ if test -z "$(git -C "$shared" status --porcelain)"; then
   git -C "$shared" checkout main
   git -C "$shared" merge --ff-only origin/main
 fi
+python3 "$shared/bootstrap/install-rtk.py"
 if ! command -v codex >/dev/null; then npm install -g @openai/codex@latest; fi
 if ! codex login status >/dev/null 2>&1; then codex login; fi
 if ! command -v claude >/dev/null; then

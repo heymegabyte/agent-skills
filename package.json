@@ -53,6 +53,8 @@
     "check:doc-counts:json": "bash bin/check-doc-counts.sh --json",
     "health": "bash bin/lint-all.sh && bash bin/check-ci-status.sh",
     "lint:fix": "npx --yes markdownlint-cli2@^0.18.1 --fix '**/*.md' && npx --yes prettier@3 --config .prettierrc.json --write '**/*.{json,jsonc,yml,yaml}' && shfmt -i 2 -ci -bn -w bin/*.sh bin/lib/*.sh scripts/*.sh",
+    "rtk:setup": "python3 bootstrap/install-rtk.py",
+    "rtk:rollback": "python3 bootstrap/install-rtk.py --remove",
     "validate": "bash scripts/validate-skills.sh && node scripts/validate-packs.mjs && python3 scripts/check-platform-policy.py && node bin/check-theme-tools-skill-integration.mjs",
     "check:platform-policy": "python3 scripts/check-platform-policy.py",
     "test:platform-policy": "python3 -m unittest discover -s scripts -p 'test_platform_policy.py'",
