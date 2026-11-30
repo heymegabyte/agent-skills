@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Persistent fleet operations. GitHub/git/files are canonical, indexes are derived."""
 import argparse
-from collections import Counter
 import datetime as dt
 import fcntl
 import hashlib
@@ -12,64 +11,17 @@ import re
 import shutil
 import signal
 import sqlite3
-import stat
 import subprocess
 import sys
 import time
 import uuid
+from rtk_claude_observations import collect_claude_observations
 from run_context import child_environment, validate_report, packet, category
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = Path.home()
 AI = Path(os.environ.get('AI_HOME', HOME / 'ai'))
 CONFIG = ROOT / 'control-plane/fleet.json'
-
-
-def collect_claude_observations(logdir, classifications):
-    root = logdir / 'rtk-claude-recovery'
-    try:
-        if root.is_symlink() or not root.is_dir():
-            return None
-        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-        with os.fdopen(os.open(root / 'observations.jsonl', flags), 'rb') as source:
-            info = os.fstat(source.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-                return None
-            data = source.read(66561)
-        if len(data) > 66560:
-            return None
-    except OSError:
-        return None
-
-    counts = Counter()
-    totals = Counter()
-    fields = ('raw_bytes', 'presented_bytes', 'presentation_ms')
-    for line in data.splitlines():
-        try:
-            row = json.loads(line)
-        except (ValueError, RecursionError):
-            continue
-        if not isinstance(row, dict) or row.get('classification') not in classifications:
-            continue
-        values = [row.get(key) for key in fields]
-        if any(type(value) is not int or not 0 <= value <= 2**31 - 1 for value in values):
-            continue
-        if values[1] > values[0]:
-            continue
-        counts[row['classification']] += 1
-        totals.update(dict(zip(fields, values)))
-    if not counts:
-        return None
-    return {
-        'harness': 'claude',
-        'adapterObservations': {
-            'observed_completed_bash_payloads': counts.total(),
-            'confirmed_eligible_commands': counts['filtered'] + counts['unchanged'],
-            'classifications': dict(counts),
-            **{key + '_observed': totals[key] for key in fields},
-        },
-        'actualProviderUsage': None,
-    }
 
 
 def collect_rtk_receipts(logdir, run_id):
@@ -131,7 +83,7 @@ def collect_rtk_receipts(logdir, run_id):
                 receipts.append({'adapterObservations': adapter, 'actualProviderUsage': usage or None})
         except (OSError, ValueError):
             continue
-    claude = collect_claude_observations(logdir, classifications)
+    claude = collect_claude_observations(logdir)
     if claude:
         receipts.append(claude)
     return receipts

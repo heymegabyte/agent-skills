@@ -1,0 +1,63 @@
+"""Read sanitized per-run counters from Claude's private RTK observations."""
+
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+
+
+CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded")
+
+
+def collect_claude_observations(logdir):
+    root = logdir / 'rtk-claude-recovery'
+    try:
+        if root.is_symlink() or not root.is_dir():
+            return None
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        with os.fdopen(os.open(root / 'observations.jsonl', flags), 'rb') as source:
+            info = os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+                return None
+            data = source.read(66561)
+        if len(data) > 66560:
+            return None
+    except OSError:
+        return None
+
+    counts = Counter()
+    totals = Counter()
+    fields = ('raw_bytes', 'presented_bytes', 'presentation_ms')
+    for line in data.splitlines():
+        try:
+            row = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(row, dict) or row.get('classification') not in CLASSES:
+            continue
+        values = [row.get(key) for key in fields]
+        if any(type(value) is not int or not 0 <= value <= 2**31 - 1 for value in values):
+            continue
+        if values[1] > values[0]:
+            continue
+        counts[row['classification']] += 1
+        totals.update(dict(zip(fields, values)))
+    if not counts:
+        return None
+    return {
+        'harness': 'claude',
+        'adapterObservations': {
+            'observed_completed_bash_payloads': counts.total(),
+            'confirmed_eligible_commands': counts['filtered'] + counts['unchanged'],
+            'classifications': dict(counts),
+            **{key + '_observed': totals[key] for key in fields},
+        },
+        'actualProviderUsage': None,
+    }
+
+
+if __name__ == "__main__":
+    receipt = collect_claude_observations(Path(sys.argv[1]))
+    print(json.dumps(receipt["adapterObservations"] if receipt else {}))

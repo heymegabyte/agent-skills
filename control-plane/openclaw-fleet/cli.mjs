@@ -409,7 +409,7 @@ function scrubTracePayload(val         , depth = 0)          {
 }
 
 const RTK_OBSERVATION_FIELDS = [
-  "bash_tool_events", "missing_receipts", "confirmed_eligible_commands",
+  "bash_tool_events", "observed_completed_bash_payloads", "missing_receipts", "confirmed_eligible_commands",
   "raw_bytes_observed", "presented_bytes_observed", "presentation_ms_observed",
 ]         ;
 
@@ -1322,6 +1322,12 @@ async function main()                  {
   let activeModel = providerModel;
   const startedMs = performance.now();
   const rtkObservations                         = {};
+  function addRtkObservations(value         ) {
+    for (const [field, number] of Object.entries(rtkObservationCounters(value))) {
+      const next = (rtkObservations[field] ?? 0) + number;
+      if (Number.isSafeInteger(next)) rtkObservations[field] = next;
+    }
+  }
 
   try {
     if (timeout <= 0) {
@@ -1423,10 +1429,7 @@ async function main()                  {
           if (report.status === 0) {
             const metrics = JSON.parse(report.stdout);
             writeFileSync(join(receiptDir, "rtk-metrics.json"), report.stdout, { mode: 0o600, flag: "wx" });
-            for (const [field, number] of Object.entries(rtkObservationCounters(metrics.adapter_observations))) {
-              const next = (rtkObservations[field] ?? 0) + number;
-              if (Number.isSafeInteger(next)) rtkObservations[field] = next;
-            }
+            addRtkObservations(metrics.adapter_observations);
           }
         } catch {
           // Receipt collection must not change the command result or retry the command.
@@ -1542,6 +1545,18 @@ async function main()                  {
     }
 
     const durationSeconds = Number(((performance.now() - startedMs) / 1000).toFixed(3));
+    if (existsSync(join(logdir, "rtk-claude-recovery", "observations.jsonl"))) {
+      const collector = join(bundledRtkRoot, "control-plane", "rtk_claude_observations.py");
+      try {
+        const result = spawnSync("python3", [collector, logdir], {
+          encoding: "utf8", timeout: 2500, maxBuffer: 8192, env: env                     ,
+        });
+        if (result.status === 0) addRtkObservations(JSON.parse(result.stdout));
+      } catch {
+        // A missing or invalid receipt must not affect the run.
+      }
+    }
+
     const tracePayload = {
       adapterRevision: revision,
       adapterSha256: createHash("sha256").update(readFileSync(selfFile)).digest("hex"),
