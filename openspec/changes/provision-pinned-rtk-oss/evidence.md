@@ -7,3 +7,9 @@ The approved OpenCode launcher reached both LiteLLM model routes but each readin
 ## Reachable host provisioning
 
 Using the installer from revision `14320e14`, the owner Mac installed the verified cached macOS arm64 archive. Legion, OMEN, and Ubuntu Proxmox each installed the pinned Linux x86_64 musl archive with SHA-256 `44aa460c4827d206d11405c652832c9f7082edccfbc3a9f15a69a851e8a9e8b4`. All three remote hosts passed a second install with `--offline`, then resolved `rtk` on noninteractive SSH PATH and returned `rtk 1.2.1`. The owner Mac resolved the same version on its local shell PATH. Zen timed out during SSH banner exchange. No live harness configuration was changed. The SSH environment observations do not establish service environment or hook coverage.
+
+## Live service PATH and Linux CLI contracts
+
+On Ubuntu Proxmox, the running user services `agent-runner-01`, `agent-runner-02`, `agent-runner-03`, `openclaw-gateway`, and `paperclipai` each resolved the managed executable using the PATH read from their active main process. The resolved binary reported 1.2.1. The probe emitted only the unit, PID, resolved executable, and version. This establishes service PATH reachability. Child login, hook and scheduled shell execution remain separate checks.
+
+Legion, OMEN, and Ubuntu Proxmox each passed the isolated Linux CLI contract on a repeated run, including 30 independent accounting histories and 3,890 to 89 bytes in the completed-output fixture. Their first parallel invocation returned raw output for that fixture, and the cause was not established. The verifier now includes the presentation classification to help diagnose recurrence. No harness was activated during these checks.

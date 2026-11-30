@@ -171,6 +171,7 @@ def probe_presentation(binary, root):
     reference = output.split(b"Raw output artifact: ")[-1].strip().decode()
     return {
         "case": "post-execution-presentation",
+        "classification": status,
         "raw_bytes": len(raw),
         "presented_bytes": len(output),
         "passed": status == "filtered" and store.recover(reference) == raw
