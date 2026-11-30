@@ -24,3 +24,7 @@ Extend the existing RTK metrics CLI to total explicitly selected private adapter
 ### Target adapter recovery to a known marker
 
 The live full-recovery canary presented more total tool bytes than the original search. Extend the existing adapter recovery command with an optional literal line selector for known markers. Preserve matching line bytes and order, leave complete recovery as the default, and record the bytes actually returned. Verify duplicate matches, CRLF and non-UTF-8 preservation, zero matches, and no scope change to the private store.
+
+### Scheduled fallback denominator
+
+The three retained scheduled records all identify DeepSeek HTTP fallback, while only one contains native CLI attempt counters. Preserve the existing counter-cohort metric and add a separate runtime observation for all uniquely matched compute entries. Verify older records contribute to the runtime count, ambiguous and foreign records do not, and missing Bash receipts remain unknown. Priority is medium for diagnosing scheduled coverage with mixed backend revisions.

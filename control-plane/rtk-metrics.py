@@ -361,6 +361,7 @@ def summarize_fleet_records(paths):
     opencode_usage = Counter()
     cli_attempt_fields = ("acceptedReply", "rejectedReply", "deadline", "rateLimited")
     cli_attempt_outcomes = Counter(dict.fromkeys(cli_attempt_fields, 0))
+    runs_with_runtime = http_fallback_runs = 0
     runs_with_cli_attempt_counts = http_fallback_runs_with_cli_attempt_counts = 0
     for path in paths:
         if not path.is_file():
@@ -383,10 +384,14 @@ def summarize_fleet_records(paths):
         ] if isinstance(compute, list) else []
         if len(matching_compute) == 1:
             entry = matching_compute[0]
+            runtime = entry.get("runtime")
+            is_http_fallback = runtime == "deepseek-http-fallback"
+            runs_with_runtime += int(isinstance(runtime, str) and bool(runtime.strip()))
+            http_fallback_runs += int(is_http_fallback)
             attempt_counts = counters_from(entry.get("cliAttemptOutcomes"), cli_attempt_fields)
             if attempt_counts is not None:
                 runs_with_cli_attempt_counts += 1
-                http_fallback_runs_with_cli_attempt_counts += int(entry.get("runtime") == "deepseek-http-fallback")
+                http_fallback_runs_with_cli_attempt_counts += int(is_http_fallback)
                 cli_attempt_outcomes.update(dict(zip(cli_attempt_fields, attempt_counts)))
         observed_usage = fleet_claude_usage(record, run)
         if observed_usage is not None:
@@ -469,6 +474,11 @@ def summarize_fleet_records(paths):
         "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
         "opencode_provider_usage": dict(opencode_usage) if opencode_usage else None,
         "runs": len(runs),
+        "backend_runtime_observations": {
+            "runs_observed": runs_with_runtime,
+            "runs_unknown": len(runs) - runs_with_runtime,
+            "observed_http_fallback_runs": http_fallback_runs,
+        },
         "cli_attempt_observations": {
             "runs_observed": runs_with_cli_attempt_counts,
             "runs_unknown": len(runs) - runs_with_cli_attempt_counts,

@@ -174,9 +174,9 @@ class RtkReceiptTests(unittest.TestCase):
         cases = [
             [{'runId': '0', 'cliAttemptOutcomes': zero}],
             [{'runId': '1', 'runtime': 'deepseek-http-fallback', 'cliAttemptOutcomes': fallback}],
-            [{'runId': 'different', 'cliAttemptOutcomes': fallback}],
-            [{'runId': '3', 'cliAttemptOutcomes': fallback}, {'runId': '3'}],
-            [{'runId': '4'}],
+            [{'runId': 'different', 'runtime': 'deepseek-http-fallback', 'cliAttemptOutcomes': fallback}],
+            [{'runId': '3', 'runtime': 'deepseek-http-fallback', 'cliAttemptOutcomes': fallback}, {'runId': '3'}],
+            [{'runId': '4', 'runtime': 'deepseek-http-fallback'}],
             [{'runId': '5', 'cliAttemptOutcomes': fallback | {'rateLimited': True}}],
         ]
         with tempfile.TemporaryDirectory() as directory:
@@ -185,8 +185,11 @@ class RtkReceiptTests(unittest.TestCase):
                 path = Path(directory) / f'{index}.json'
                 path.write_text(json.dumps({'runId': str(index), 'compute': compute}))
                 command.extend(['--fleet-record', str(path)])
-            observed = json.loads(subprocess.check_output(command))['cli_attempt_observations']
-        self.assertEqual(observed, {
+            report = json.loads(subprocess.check_output(command))
+        self.assertEqual(report['backend_runtime_observations'], {
+            'runs_observed': 2, 'runs_unknown': 4, 'observed_http_fallback_runs': 2,
+        })
+        self.assertEqual(report['cli_attempt_observations'], {
             'runs_observed': 2, 'runs_unknown': 4, 'observed_http_fallback_runs': 1,
             'outcomes': fallback,
         })
