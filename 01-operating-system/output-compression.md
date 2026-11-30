@@ -21,6 +21,7 @@ Use `pnpm rtk:setup` to provision the pinned binary and `pnpm rtk:rollback` to r
 
 | Command form | Verified presentation | Keep raw |
 | --- | --- | --- |
+| `rg -nH -- pattern path` with literal arguments | RTK groups matches and retains complete raw output for recovery | No matches, errors, structured flags, and pipeline consumers |
 | `git status` on a qualified adapter | Built-in RTK Git status filter | Porcelain, NUL, patches, conflicts needed for decisions |
 | `tsc --noEmit` and `pnpm exec tsc --noEmit` | Filter only completed eligible output. The local TypeScript fixture preserved TS2322 on failure | Failure diagnostics and output consumed by later commands |
 | `pnpm exec vitest run` | Shell resolution stays with the harness. The live fixture exercised RTK filtering and byte-for-byte recovery | JSON or JUnit reporters, warnings, failures and truncated results |

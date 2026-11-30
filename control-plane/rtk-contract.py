@@ -395,6 +395,37 @@ def probe_native_recall(binary, root):
     }
 
 
+def probe_ripgrep(binary, root, rg):
+    workspace = root / "ripgrep"
+    workspace.mkdir()
+    fixture = workspace / "é fixture.txt"
+    fixture.write_text("".join(f"match fixture line {index:04d}\n" for index in range(250)))
+    env = dict(os.environ)
+    env.pop("RIPGREP_CONFIG_PATH", None)
+    store = Artifacts(root / "ripgrep-artifacts")
+
+    def run(pattern):
+        result = subprocess.run([rg, "-nH", "--", pattern, fixture.name], cwd=workspace,
+                                env=env, capture_output=True, timeout=10)
+        command = f"rg -nH -- {pattern} '{fixture.name}'"
+        shown, state = present(command, result.stdout, exit_code=result.returncode,
+                               truncated=False, binary=binary, retain=store.retain)
+        return result, shown, state
+
+    matches, shown, state = run("match")
+    no_match, missing, no_match_state = run("absent")
+    reference = shown.split(b"Raw output artifact: ")[-1].strip().decode()
+    return {
+        "case": "real-ripgrep-presentation",
+        "raw_bytes": len(matches.stdout),
+        "presented_bytes": len(shown),
+        "passed": matches.returncode == 0 and not matches.stderr
+        and state == "filtered" and len(shown) < len(matches.stdout)
+        and "é fixture.txt".encode() in shown and store.recover(reference) == matches.stdout
+        and no_match.returncode == 1 and no_match_state == "raw" and missing == no_match.stdout,
+    }
+
+
 def probe_mise(binary, root, mise):
     workspace = (root / "mise-workspace").resolve()
     workspace.mkdir()
@@ -428,6 +459,7 @@ def main():
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
+    parser.add_argument("--rg", help="Optional ripgrep executable for real shell output fixtures")
     args = parser.parse_args()
     binary = shutil.which(args.rtk)
     if not binary:
@@ -453,6 +485,11 @@ def main():
                 if not mise:
                     raise ValueError("requested mise executable unavailable")
                 checks.append(probe_mise(binary, root, Path(mise).absolute()))
+            if args.rg:
+                rg = shutil.which(args.rg)
+                if not rg:
+                    raise ValueError("requested ripgrep executable unavailable")
+                checks.append(probe_ripgrep(binary, root, Path(rg).absolute()))
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.exit(1, f"RTK contract probe failed: {error}\n")
     passed = all(check["passed"] for check in checks)
