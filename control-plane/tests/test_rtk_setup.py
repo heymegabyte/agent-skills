@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import platform
@@ -96,6 +97,27 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             self.assertEqual(inspect(str(executable)), {
                 "state": "resolved", "bash_rule": "undeclared", "rtk_plugin_referenced": False,
             })
+
+    def test_opencode_runtime_respects_last_matching_tool_and_command_rule(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_opencode_runtime"]
+        cases = [
+            ({"bash": "allow", "*": "deny"}, "deny"),
+            ({"*": "deny", "b?sh": "allow"}, "allow"),
+            ({"bash": {"*": "deny", "private command": "ask"}}, "scoped"),
+            ({"bash": {"private command": "ask", "*": "deny"}}, "deny"),
+            ({"*": "deny", "bash": {}}, "deny"),
+            ({"read": "allow"}, "undeclared"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "opencode"
+            for permission, expected in cases:
+                with self.subTest(permission=permission):
+                    config = json.dumps({"permission": permission})
+                    executable.write_text(f"#!/bin/sh\ncat <<'JSON'\n{config}\nJSON\n")
+                    executable.chmod(0o700)
+                    self.assertEqual(inspect(str(executable)), {
+                        "state": "resolved", "bash_rule": expected, "rtk_plugin_referenced": False,
+                    })
 
     def test_codex_runtime_distinguishes_known_boundary_from_unqualified_version(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_codex"]

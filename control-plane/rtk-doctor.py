@@ -202,6 +202,29 @@ def verify_bundle(kind, revision, directory):
             "files": len(BUNDLE_FILES[kind]), "mismatches": mismatches}
 
 
+def opencode_bash_rule(permission):
+    """Summarize the last applicable declaration without disclosing command patterns."""
+    actions = ("allow", "ask", "deny")
+    if permission is None:
+        return "undeclared"
+    if not isinstance(permission, dict):
+        return permission if permission in actions else "unknown"
+    for tool, rule in reversed(permission.items()):
+        # OpenCode tool patterns use * and ?, with other characters literal.
+        pattern = re.escape(tool).replace(r"\*", ".*").replace(r"\?", ".")
+        if not re.fullmatch(pattern, "bash", re.IGNORECASE if os.name == "nt" else 0):
+            continue
+        if isinstance(rule, dict):
+            if not rule:
+                continue
+            command, action = next(reversed(rule.items()))
+            if action not in actions:
+                return "unknown"
+            return action if command == "*" else "scoped"
+        return rule if rule in actions else "unknown"
+    return "undeclared"
+
+
 def inspect_opencode_runtime(executable):
     """Read only resolved configuration from the selected launcher and working directory."""
     binary = shutil.which(executable)
@@ -219,14 +242,7 @@ def inspect_opencode_runtime(executable):
         if len(raw) > limit:
             raise ValueError("resolved configuration exceeds probe limit")
         config = json.loads(raw)
-        permission = config.get("permission")
-        if isinstance(permission, dict):
-            permission = permission.get("bash", permission.get("*"))
-        bash = "undeclared" if permission is None else "unknown"
-        if isinstance(permission, dict):
-            bash = "scoped"
-        elif permission in ("allow", "ask", "deny"):
-            bash = permission
+        bash = opencode_bash_rule(config.get("permission"))
         plugins = config.get("plugin", [])
         if not isinstance(plugins, list):
             raise ValueError("unexpected plugin configuration")
