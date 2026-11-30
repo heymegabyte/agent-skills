@@ -57,7 +57,8 @@ even if cancellation prevented the final trace from being written. Add
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current
 working directory. For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
 with `--openclaw-pid <gateway-main-pid>` to check the configured plugin revision
-against the running service pin. Use `--cache --runtime-pid <pid>` to check
+against the running service pin. Add `--verify-bundles` to compare the
+managed gateway files with their committed revision. Use `--cache --runtime-pid <pid>` to check
 whether a Linux runner process resolves the archive-verified executable through
 its PATH. Use `--recovery-root <existing-private-root>` to verify a write and
 recovery round trip in a disposable child store as the current user. Use

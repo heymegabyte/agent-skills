@@ -191,6 +191,22 @@ BUNDLE_FILES = {
     "claude": ("rtk-claude.py", "rtk_artifacts.py", "rtk_output.py"),
     "opencode": ("rtk-opencode-profile.mjs", "rtk-opencode.mjs", "rtk-present.py",
                  "rtk-recover.py", "rtk_artifacts.py", "rtk_output.py"),
+    "openclaw_runtime": (
+        "bin/opencode-deepseek.sh",
+        "control-plane/openclaw-fleet/cli.mjs",
+        "control-plane/openclaw-fleet/index.js",
+        "control-plane/openclaw-fleet/openclaw.plugin.json",
+        "control-plane/openclaw-fleet/package.json",
+        "control-plane/rtk-claude.py",
+        "control-plane/rtk-metrics.py",
+        "control-plane/rtk-opencode.mjs",
+        "control-plane/rtk-present.py",
+        "control-plane/rtk-recover.py",
+        "control-plane/rtk_artifacts.py",
+        "control-plane/rtk_claude_observations.py",
+        "control-plane/rtk_output.py",
+        "policies/operational-prompt-hydration.md",
+    ),
 }
 
 
@@ -199,9 +215,10 @@ def verify_bundle(kind, revision, directory):
         return {"state": "unavailable", "reason": "No managed revision declared"}
     mismatches = []
     for name in BUNDLE_FILES[kind]:
+        source_path = name if kind == "openclaw_runtime" else f"control-plane/{name}"
         try:
             source = subprocess.run(
-                ["git", "show", f"{revision}:control-plane/{name}"], cwd=ROOT,
+                ["git", "show", f"{revision}:{source_path}"], cwd=ROOT,
                 capture_output=True, timeout=5,
             )
         except (OSError, subprocess.SubprocessError):
@@ -464,8 +481,11 @@ def main():
         parser.error("--runtime-pid requires a positive process ID")
     if bool(args.openclaw_config) != bool(args.openclaw_pid) or (args.openclaw_pid is not None and args.openclaw_pid < 1):
         parser.error("--openclaw-config requires a positive --openclaw-pid and vice versa")
-    if (args.require_declarations or args.verify_bundles) and not (args.opencode_config or args.claude_settings):
-        parser.error("--require-declarations and --verify-bundles require a selected profile")
+    native_profile = args.opencode_config or args.claude_settings
+    if args.require_declarations and not native_profile:
+        parser.error("--require-declarations requires a selected Claude or OpenCode profile")
+    if args.verify_bundles and not (native_profile or args.openclaw_config):
+        parser.error("--verify-bundles requires a selected profile or OpenClaw gateway")
     if args.gemini_model and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}", args.gemini_model):
         parser.error("--gemini-model must be a model identifier")
     archive = args.archive
@@ -507,9 +527,14 @@ def main():
             if kind not in receipt:
                 continue
             profile = receipt[kind]
-            declaration = profile["managed_activation"] if kind == "opencode" else profile
-            revision = declaration.get("declared_bundle_revision")
-            directory = Path.home() / f".local/share/emdash-rtk-{kind}-profile" / (revision or "")
+            if kind == "openclaw_runtime":
+                revision = profile.get("plugin_revision")
+                root = Path.home() / ".local/share/emdash-rtk-openclaw"
+            else:
+                declaration = profile["managed_activation"] if kind == "opencode" else profile
+                revision = declaration.get("declared_bundle_revision")
+                root = Path.home() / f".local/share/emdash-rtk-{kind}-profile"
+            directory = root / (revision or "")
             profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
     if args.filter_project and receipt["filter_trust"]["state"] not in ("absent", "trusted"):

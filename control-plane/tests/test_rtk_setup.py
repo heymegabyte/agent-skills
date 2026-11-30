@@ -157,6 +157,25 @@ class RtkSetupTests(unittest.TestCase):
                 "state": "drift", "files": 3, "mismatches": ["rtk_output.py"],
             })
 
+    def test_gateway_bundle_integrity_includes_nested_and_shared_files(self):
+        doctor = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        files = doctor["BUNDLE_FILES"]["openclaw_runtime"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path in files:
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT))
+            verify = doctor["verify_bundle"]
+            self.assertEqual(verify("openclaw_runtime", revision, root)["state"], "verified")
+            (root / "control-plane/openclaw-fleet/cli.mjs").unlink()
+            (root / "policies/operational-prompt-hydration.md").write_bytes(b"changed")
+            self.assertEqual(verify("openclaw_runtime", revision, root), {
+                "state": "drift", "files": 14,
+                "mismatches": ["control-plane/openclaw-fleet/cli.mjs", "policies/operational-prompt-hydration.md"],
+            })
+
     def test_opencode_jsonc_profile_preserves_strings_and_recognizes_plugin(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_opencode"]
         uri = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()
