@@ -18,6 +18,10 @@ on:
       objective:
         type: string
         default: ""
+      readiness-only:
+        description: Verify RTK on the selected runner without executing an agent turn
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,6 +33,7 @@ jobs:
     runs-on: ${{ fromJSON(inputs.runner-labels) }}
     timeout-minutes: 75
     env:
+      FLEET_READINESS_ONLY: ${{ inputs.readiness-only }}
       FLEET_PROJECT: ${{ inputs.project }}
       FLEET_REVISION: ${{ inputs.shared-revision }}
       FLEET_RUNTIME: ${{ inputs.runtime }}
@@ -78,7 +83,11 @@ jobs:
           print(f"### RTK readiness\n\n{detail}\n")
           PY
           fi
+          if [[ "$FLEET_READINESS_ONLY" == true ]]; then
+            exit "$status"
+          fi
       - name: Execute repository-owned loop through OpenClaw
+        if: ${{ !inputs.readiness-only }}
         shell: bash
         run: |
           set -euo pipefail
@@ -91,7 +100,7 @@ jobs:
             --output "$FLEET_OUTPUT" \
             --message "$FLEET_OBJECTIVE"
       - name: Ensure every run has a summary and structured record
-        if: always()
+        if: ${{ always() && !inputs.readiness-only }}
         shell: bash
         env:
           JOB_RESULT: ${{ job.status }}
@@ -112,7 +121,7 @@ jobs:
           PY
           fi
       - name: Append per-project cost rollup to the run summary
-        if: always()
+        if: ${{ always() && !inputs.readiness-only }}
         shell: bash
         run: |
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
@@ -124,7 +133,7 @@ jobs:
           # cost.py prints the markdown rollup to STDERR + JSON to stdout — capture the markdown.
           python3 shared-fleet/control-plane/cost.py --logs "$RUNNER_TEMP/cost-logs" 2>>"$GITHUB_STEP_SUMMARY" 1>/dev/null || true
       - name: Upload canonical GitHub run record
-        if: always()
+        if: ${{ always() && !inputs.readiness-only }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: "fleet-run-${{ github.run_id }}-${{ github.run_attempt }}"
