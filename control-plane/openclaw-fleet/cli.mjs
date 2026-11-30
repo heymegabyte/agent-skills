@@ -26,7 +26,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
                                                                                     
@@ -1258,8 +1258,12 @@ async function main()                  {
     skillsRoot = join(home, "ai", "repos", "agent-skills");
   }
 
-  const logdir = env.AI_RUN_LOG_DIR || join(home, "ai", "logs", "manual");
-  mkdirSync(logdir, { recursive: true, mode: 0o700 });
+  const logRoot = env.AI_RUN_LOG_DIR || join(home, "ai", "logs", "manual");
+  mkdirSync(logRoot, { recursive: true, mode: 0o700 });
+  const manualOpenCodeRtk = !fleetRunMatch && providerModel === "opencode" &&
+    env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
+  const logdir = manualOpenCodeRtk ? mkdtempSync(join(logRoot, "rtk-manual-")) : logRoot;
+  const receiptRunId = manualOpenCodeRtk ? basename(logdir) : env.AI_RUN_ID;
   const nowNs = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
   const traceFile = join(logdir, `compute-${nowNs}.json`);
 
@@ -1409,7 +1413,7 @@ async function main()                  {
       const rtkEnabled = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
         runEnv.RTK_DISABLED !== "1");
       const usesOpenCodeLauncher = runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh");
-      const useRtk = rtkEnabled && usesOpenCodeLauncher;
+      const useRtk = (rtkEnabled || manualOpenCodeRtk) && usesOpenCodeLauncher;
       if (rtkEnabled && candidateModel === "claude-deepseek" && !runEnv.EMDASH_RTK_STORE) {
         const hook = join(bundledRtkRoot, "control-plane", "rtk-claude.py");
         if (existsSync(hook)) {
@@ -1457,7 +1461,12 @@ async function main()                  {
         if (!useRtk && receiptRoot === bundledRtkRoot) runEnv.EMDASH_RTK_ENABLE = "0";
       }
       if (useRtk) {
-        runEnv.EMDASH_RTK_STORE_ROOT ||= join(logdir, "rtk-recovery");
+        if (manualOpenCodeRtk) {
+          delete runEnv.EMDASH_RTK_STORE;
+          runEnv.EMDASH_RTK_STORE_ROOT = join(logdir, "rtk-recovery");
+        } else {
+          runEnv.EMDASH_RTK_STORE_ROOT ||= join(logdir, "rtk-recovery");
+        }
         runEnv.EMDASH_RTK_RECEIPTS = "1";
       }
       const stderrFile = join(logdir, `cli-${Date.now()}.stderr`);
@@ -1481,7 +1490,7 @@ async function main()                  {
           writeFileSync(transcript, procRes.stdout, { mode: 0o600, flag: "wx" });
           const report = spawnSync("python3", [
             join(receiptRoot, "control-plane", "rtk-metrics.py"), "--opencode-events", transcript,
-            "--run", runEnv.AI_RUN_ID || "fleet-run", "--profile", "fleet-open-code",
+            "--run", receiptRunId || "fleet-run", "--profile", "fleet-open-code",
             "--harness", "opencode", "--model-route", runCmd[5] || candidateModel,
             "--project", runEnv.FLEET_PROJECT || "unknown",
           ], { encoding: "utf8", timeout: 8000, maxBuffer: 65536, env: runEnv                      });
@@ -1628,7 +1637,7 @@ async function main()                  {
       adapterRevision: revision,
       adapterSha256: createHash("sha256").update(readFileSync(selfFile)).digest("hex"),
       inputCharacters: rawPrompt.length,
-      runId: env.AI_RUN_ID ?? env.PAPERCLIP_RUN_ID ?? null,
+      runId: receiptRunId ?? env.PAPERCLIP_RUN_ID ?? null,
       runtime: activeModel,
       requestedRuntime: providerModel,
       taskTier,

@@ -108,6 +108,34 @@ print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
         self.assertEqual(captured['report_path'], str(self.logs / 'agent-report.json'))
         self.assertEqual(self.trace()['runtime'], 'opencode')
 
+    def test_javascript_manual_opencode_rtk_has_private_run_identity(self):
+        bundle = self.home / 'runtime-bundle'
+        launcher = bundle / 'bin/opencode-deepseek.sh'
+        launcher.parent.mkdir(parents=True)
+        launcher.write_text("""#!/bin/sh
+printf '%s\n' '{"type":"text","part":{"type":"text","text":"OK"}}'
+""")
+        launcher.chmod(0o755)
+        metrics = bundle / 'control-plane/rtk-metrics.py'
+        metrics.parent.mkdir()
+        metrics.write_text("""import json, sys
+print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
+                  'adapter_observations': {'bash_tool_events': 1}}))
+""")
+        self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
+                        LITELLM_API_KEY='fixture-gateway')
+        result = subprocess.run(['node', str(ADAPTER.with_suffix('.mjs')), '--provider-model', 'opencode'],
+                                input='Do the task.', env=self.env, text=True, capture_output=True, timeout=8)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manual = self.home / 'ai/logs/manual'
+        directory, = manual.glob('rtk-manual-*')
+        self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+        trace = json.loads(next(directory.glob('compute-*.json')).read_text())
+        receipt = json.loads(next(directory.glob('rtk-open-code-*/rtk-metrics.json')).read_text())
+        self.assertEqual(trace['runId'], directory.name)
+        self.assertEqual(receipt['run'], directory.name)
+        self.assertEqual(trace['rtkObservations']['bash_tool_events'], 1)
+
     def test_policy_transport_and_credential_control_file_isolation(self):
         forbidden = ['GITHUB_ENV','GITHUB_PATH','GITHUB_OUTPUT','GITHUB_STEP_SUMMARY','GITHUB_STATE',
                      'GITHUB_TOKEN','GH_TOKEN','ACTIONS_RUNTIME_TOKEN','GITHUB_ACTIONS','OPENAI_API_KEY','ANTHROPIC_API_KEY']
