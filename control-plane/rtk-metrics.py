@@ -137,12 +137,50 @@ def collect_events(path):
     }, {"observed_steps": steps, "steps_missing_usage": incomplete_steps, **usage} if steps else None)
 
 
+DISCOVERY_FAMILIES = ("wrangler", "nx", "storybook", "openspec", "mise", "git", "gh",
+                      "pnpm", "npm", "tsc", "eslint", "vitest", "jest", "playwright")
+
+
+def collect_discovery(binary):
+    probe = subprocess.run(
+        [binary, "discover", "--all", "--since", "7", "--format", "json"],
+        capture_output=True, check=True, timeout=25,
+    )
+    report = json.loads(probe.stdout)
+    fields = ("sessions_scanned", "total_commands", "already_rtk", "already_rtk_estimated",
+              "parse_errors", "rtk_disabled_count")
+    counters = counters_from(report, fields)
+    if counters is None:
+        raise ValueError("unsupported Claude discovery summary")
+    families = Counter()
+    for row in report.get("unsupported", []):
+        counts = counters_from(row, ("count",))
+        base = row.get("base_command") if counts is not None else None
+        if not isinstance(base, str):
+            raise ValueError("unsupported Claude discovery command family")
+        prefix = base.split()
+        family = prefix[0] if prefix and prefix[0] in DISCOVERY_FAMILIES else "other"
+        families[family] += counts[0]
+    return {
+        "scope": "local-claude-history-all-projects",
+        "lookback_days": 7,
+        "upstream_counts": dict(zip(fields, counters)),
+        "unsupported_families_by_frequency": [
+            {"family": family, "observed_commands": count}
+            for family, count in families.most_common()
+        ],
+        "uncovered_output_bytes": None,
+        "eligible_shell_commands": None,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--database", type=Path)
     source.add_argument("--opencode-events", type=Path)
+    source.add_argument("--claude-discover", action="store_true")
     for field in ("run", "profile", "harness", "model-route", "project"):
         parser.add_argument(f"--{field}", required=True, type=label)
     args = parser.parse_args()
@@ -153,11 +191,15 @@ def main():
         version = version_of(binary)
         counters = collect(binary, args.database) if args.database else None
         adapter, usage = collect_events(args.opencode_events) if args.opencode_events else (None, None)
+        discovery = collect_discovery(binary) if args.claude_discover else None
     except (OSError, ValueError, TypeError, AttributeError, subprocess.SubprocessError):
         parser.exit(1, "RTK metrics unavailable for the supplied private history\n")
+    source_name = "rtk-gain-isolated-history" if args.database else "opencode-tool-events"
+    if args.claude_discover:
+        source_name = "rtk-claude-discover"
     print(json.dumps({
         "schema_version": 1,
-        "source": "rtk-gain-isolated-history" if args.database else "opencode-tool-events",
+        "source": source_name,
         "run": args.run,
         "host": platform.node(),
         "profile": args.profile,
@@ -171,6 +213,7 @@ def main():
         "rtk_estimates": counters,
         "eligible_shell_commands": None,
         "adapter_observations": adapter,
+        "discovery_observations": discovery,
         "actual_provider_usage": usage,
     }, indent=2))
     return 0

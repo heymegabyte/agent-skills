@@ -191,3 +191,9 @@ The owner Mac and Ubuntu now have a separate `~/.local/bin/claude-rtk-canary` ac
 ### Codex 0.172.0 post-execution boundary
 
 Codex 0.172.0 recognizes the PostToolUse event, but its release's `PostToolUseOutcome` carries hook events, a block flag, additional context, and feedback. It has no replacement result field. The release tests explicitly reject MCP output replacement on this event. Porting the Claude output hook would therefore add context or leave the result unchanged, depending on the response. This closes the candidate path for this version. Automatic Codex filtering still needs a supported output boundary that preserves original-command authorization. [Code at the installed release](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/hooks/src/events/post_tool_use.rs)
+
+### Claude missed-opportunity export
+
+The pinned CLI describes `discover` and `session` as Claude Code history commands. The project-scoped discover returned zero sessions for the selected checkout. The opt-in seven-day `rtk:metrics --claude-discover` cross-project export observed 132 sessions and 9,068 commands. Among the allowlisted unsupported families, Git surfaced 84 calls, npm 7, Wrangler 6, pnpm 4, and OpenSpec and GitHub CLI 3 each. The report contains aggregate counts and no command examples, paths, or session identifiers.
+
+The upstream discover adoption fields reported zero despite the session overview showing RTK entries. The export preserves the upstream values as observations and leaves eligible-shell and uncovered-byte denominators unknown. Frequency alone does not establish a high-volume custom filter candidate.
