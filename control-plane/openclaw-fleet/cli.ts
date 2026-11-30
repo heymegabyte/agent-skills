@@ -408,6 +408,21 @@ function scrubTracePayload(val: unknown, depth = 0): unknown {
   return out;
 }
 
+const RTK_OBSERVATION_FIELDS = [
+  "bash_tool_events", "missing_receipts", "confirmed_eligible_commands",
+  "raw_bytes_observed", "presented_bytes_observed", "presentation_ms_observed",
+] as const;
+
+function rtkObservationCounters(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object") return {};
+  const data = value as Record<string, unknown>;
+  return Object.fromEntries(RTK_OBSERVATION_FIELDS.flatMap((field) => {
+    const number = data[field];
+    return typeof number === "number" && Number.isSafeInteger(number) && number >= 0
+      ? [[field, number]] : [];
+  }));
+}
+
 async function emitLangfuseTraceSafe(
   home: string,
   env: Record<string, string | undefined>,
@@ -536,6 +551,9 @@ async function emitLangfuseTraceSafe(
                         { key: "paperclip.task_tier", value: { stringValue: String(payload.taskTier ?? "frontier") } },
                         { key: "deepseek.is_off_peak_utc", value: { boolValue: isDeepSeekOffPeakUtc } },
                         { key: "deepseek.discount_pct", value: { intValue: isDeepSeekOffPeakUtc ? "50" : "0" } },
+                        ...Object.entries(rtkObservationCounters(payload.rtkObservations)).map(([key, value]) => ({
+                          key: `rtk.${key}`, value: { intValue: String(value) },
+                        })),
                       ],
                       status: payload.exitCode === 0 ? { code: 1 } : { code: 2, message: "turn_failed" },
                     },
@@ -1299,6 +1317,7 @@ async function main(): Promise<number> {
   let code = 1;
   let activeModel = providerModel;
   const startedMs = performance.now();
+  const rtkObservations: Record<string, number> = {};
 
   try {
     if (timeout <= 0) {
@@ -1398,8 +1417,12 @@ async function main(): Promise<number> {
             "--project", runEnv.FLEET_PROJECT || "unknown",
           ], { encoding: "utf8", timeout: 8000, maxBuffer: 65536, env: runEnv as NodeJS.ProcessEnv });
           if (report.status === 0) {
-            JSON.parse(report.stdout);
+            const metrics = JSON.parse(report.stdout);
             writeFileSync(join(receiptDir, "rtk-metrics.json"), report.stdout, { mode: 0o600, flag: "wx" });
+            for (const [field, number] of Object.entries(rtkObservationCounters(metrics.adapter_observations))) {
+              const next = (rtkObservations[field] ?? 0) + number;
+              if (Number.isSafeInteger(next)) rtkObservations[field] = next;
+            }
           }
         } catch {
           // Receipt collection must not change the command result or retry the command.
@@ -1531,6 +1554,7 @@ async function main(): Promise<number> {
       events,
       failures,
       systemPromptTransport: systemPromptFile ? "file" : "none",
+      ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
     };
     writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
     chmodSync(traceFile, 0o600);
