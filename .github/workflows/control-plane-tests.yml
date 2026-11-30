@@ -61,6 +61,6 @@ jobs:
           python3 bootstrap/install-rtk.py --prefix "$prefix" --cache "$cache"
           python3 control-plane/rtk-doctor.py --rtk "$prefix/bin/rtk" --cache "$cache"
           python3 control-plane/rtk-contract.py --rtk "$prefix/bin/rtk" \
-            --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" --rg rg
+            --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm"
           EMDASH_RTK_BIN="$prefix/bin/rtk" EMDASH_RTK_PYTHON="$(command -v python3)" \
             node --test tests/rtk-opencode.test.mjs
