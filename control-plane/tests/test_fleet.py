@@ -417,6 +417,8 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
                       prompt.read_text())
         self.assertIn(f'Before sending the final reply, write a non-secret JSON report to {report_path}',
                       prompt.read_text())
+        self.assertIn('Use this absolute path or the AI_FLEET_REPORT environment variable.', prompt.read_text())
+        self.assertIn('Verify the file exists at the required absolute path', prompt.read_text())
         self.assertTrue(receipt['failures'])
         self.assertEqual(receipt['rtkReceipts'], [{
             'adapterObservations': {'raw_bytes_observed': 400, 'presented_bytes_observed': 40},
