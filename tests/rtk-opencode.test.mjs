@@ -39,6 +39,10 @@ test('projects completed OpenCode output and retains exact original', {
     const unsupported = { output: raw, metadata };
     await hook({ tool: 'bash', args: { command: 'printf fixture' } }, unsupported);
     assert.equal(unsupported.metadata.emdashRtk.classification, 'unqualified');
+    assert.equal(unsupported.metadata.emdashRtk.commandFamily, 'other');
+    const uncovered = { output: raw, metadata };
+    await hook({ tool: 'bash', args: { command: 'pnpm exec wrangler whoami' } }, uncovered);
+    assert.equal(uncovered.metadata.emdashRtk.commandFamily, 'wrangler');
     const measured = { output: raw, metadata };
     await hook(input, measured);
     assert.equal(measured.metadata.emdashRtk.classification, 'filtered');

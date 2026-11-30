@@ -78,6 +78,8 @@ def counters_from(value, keys):
 def collect_events(path):
     require_private(path)
     classes = Counter()
+    uncovered_bytes = Counter()
+    uncovered_commands = Counter()
     usage = Counter()
     seen = set()
     sessions = set()
@@ -122,6 +124,11 @@ def collect_events(path):
                 missing += 1
                 continue
             classes[classification] += 1
+            if classification == "unqualified":
+                family = receipt.get("commandFamily")
+                family = family if family in DISCOVERY_FAMILIES else "other"
+                uncovered_bytes[family] += values[0]
+                uncovered_commands[family] += 1
             raw_bytes += values[0]
             presented_bytes += values[1]
             duration += values[2]
@@ -131,6 +138,10 @@ def collect_events(path):
         "missing_receipts": missing,
         "classifications": {name: classes[name] for name in CLASSES},
         "confirmed_eligible_commands": eligible_observed,
+        "unqualified_by_raw_bytes": [
+            {"family": family, "raw_bytes": size, "commands": uncovered_commands[family]}
+            for family, size in uncovered_bytes.most_common()
+        ],
         "raw_bytes_observed": raw_bytes,
         "presented_bytes_observed": presented_bytes,
         "presentation_ms_observed": duration,

@@ -6,6 +6,12 @@ import { isAbsolute } from 'node:path';
 const MAX_BYTES = 512 * 1024;
 const PASS_THROUGH = new Map([[10, 'unqualified'], [11, 'raw'], [12, 'unchanged'], [13, 'disabled'], [14, 'exact']]);
 
+function commandFamily(command) {
+  if (typeof command !== 'string' || /[|;&<>\n]/.test(command)) return 'other';
+  const match = /^(?:(?:pnpm exec|npx|bunx|mise exec --) )?(wrangler|nx|storybook|openspec|mise|git|gh|pnpm|npm|tsc|eslint|vitest|jest|playwright)(?= |$)/.exec(command);
+  return match?.[1] ?? 'other';
+}
+
 function project({ python, script, binary, store }, command, raw) {
   return new Promise((resolve) => {
     const child = spawn(python, [script, '--rtk', binary, '--store', store, '--', command], {
@@ -44,6 +50,7 @@ export default {
     return {
       'tool.execute.after': async (input, output) => {
         if (input.tool !== 'bash' || typeof output.output !== 'string') return;
+        const command = input.args?.command;
         const rawBytes = Buffer.byteLength(output.output);
         const started = performance.now();
         const record = (classification) => {
@@ -52,6 +59,7 @@ export default {
             ...output.metadata,
             emdashRtk: {
               classification,
+              commandFamily: commandFamily(command),
               rawBytes,
               presentedBytes: Buffer.byteLength(output.output),
               presentationMs: Math.round(performance.now() - started),
@@ -62,7 +70,6 @@ export default {
         if (output.metadata?.exit !== 0 || output.metadata.truncated !== false || rawBytes > MAX_BYTES) {
           return record('raw');
         }
-        const command = input.args?.command;
         if (typeof command !== 'string' || command.length > 4096 || command.includes('\0')) {
           return record('unqualified');
         }
