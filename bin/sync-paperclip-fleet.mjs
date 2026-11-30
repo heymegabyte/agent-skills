@@ -14,6 +14,13 @@ import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { execSync } from 'node:child_process';
+import { canonicalSourceRevision, projectManagedPolicy } from './manage-policy-blocks.ts';
+
+const operationalPolicy = readFileSync(
+  new URL('../policies/operational-prompt-hydration.md', import.meta.url),
+  'utf8',
+);
+const operationalPolicyRevision = canonicalSourceRevision(operationalPolicy);
 
 const COMPANY_ID = '72408921-0094-4ffb-b4f4-f24db9026191';
 const OPENCLAW_AUTH_TOKEN = '31874e59f79ca4a35bd3c4c5275db3d2646e6d5db5ede1d8';
@@ -1178,7 +1185,10 @@ for (const agent of CANONICAL_FLEET) {
     /\n*## Paperclip \(`swarml\.ink`\) Autonomous Issue[\s\S]*$/,
     '',
   );
-  const content = `${strippedContent.trimEnd()}\n${AUTONOMOUS_MAIN_MERGE_CONTRACT_MD}`;
+  const generatedInstructions = `${strippedContent.trimEnd()}\n${AUTONOMOUS_MAIN_MERGE_CONTRACT_MD}`;
+  const { content } = projectManagedPolicy(
+    generatedInstructions, operationalPolicy, operationalPolicyRevision,
+  );
   const contentBase64 = Buffer.from(content, 'utf8').toString('base64');
   const contentHash = createHash('sha256').update(content, 'utf8').digest('hex');
   const byteLength = Buffer.byteLength(content, 'utf8');
