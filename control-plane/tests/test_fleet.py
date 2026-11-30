@@ -473,6 +473,9 @@ class RtkReceiptTests(unittest.TestCase):
                 'policy_sha256': 'a' * 64, 'rtk_version': '1.2.1',
                 'unrecognized_provenance': 'private-label',
                 'adapter_observations': {'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
+                                         'bash_tool_events': 2, 'native_bash_exit_counts': {'17': 1},
+                                         'bash_events_missing_native_exit': 1,
+                                         'native_bash_errors_without_receipt': 1,
                                          'missing_receipts': True, 'private': 'raw text',
                                          'classifications': {'filtered': 1, 'private': 9},
                                          'unqualified_by_raw_bytes': [
@@ -494,6 +497,8 @@ class RtkReceiptTests(unittest.TestCase):
             self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [{
                 'adapterObservations': {
                     'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
+                    'bash_tool_events': 2, 'native_bash_exit_counts': {'17': 1},
+                    'bash_events_missing_native_exit': 1, 'native_bash_errors_without_receipt': 1,
                     'classifications': {'filtered': 1},
                     'unqualified_by_raw_bytes': [
                         {'family': 'git', 'raw_bytes': 50, 'commands': 2},
@@ -508,6 +513,13 @@ class RtkReceiptTests(unittest.TestCase):
             matched = root / 'rtk-open-code-matched' / 'rtk-metrics.json'
             matched.write_text(json.dumps(dict(item, policy_sha256='private-label', rtk_version='rtk 1.2.1')))
             self.assertNotIn('provenance', fleet.collect_rtk_receipts(root, 'job')[0])
+            for exits in ({'private': 1}, {'17': True}, {'256': 1}, {'17': 2}):
+                bad = dict(item['adapter_observations'], native_bash_exit_counts=exits)
+                matched.write_text(json.dumps(dict(item, adapter_observations=bad)))
+                adapter = fleet.collect_rtk_receipts(root, 'job')[0]['adapterObservations']
+                self.assertNotIn('native_bash_exit_counts', adapter)
+                self.assertEqual(adapter['native_bash_errors_without_receipt'], 1)
+
 
 
 class FleetIntegration(unittest.TestCase):

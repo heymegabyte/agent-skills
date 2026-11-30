@@ -63,6 +63,21 @@ def collect_rtk_receipts(logdir, run_id):
             observations = item.get('adapter_observations')
             adapter = counters(observations, adapter_fields)
             if isinstance(observations, dict):
+                bash_events = adapter.get('bash_tool_events')
+                if bash_events is not None:
+                    native = counters(observations, (
+                        'bash_events_missing_native_exit', 'native_bash_errors_without_receipt',
+                    ))
+                    adapter.update({key: value for key, value in native.items() if value <= bash_events})
+                    exits = observations.get('native_bash_exit_counts')
+                    if isinstance(exits, dict) and all(
+                        re.fullmatch(r'0|-?[1-9][0-9]{0,2}', code) and abs(int(code)) <= 255
+                        and type(count) is int and 0 < count <= bash_events
+                        for code, count in exits.items()
+                    ):
+                        unknown = adapter.get('bash_events_missing_native_exit', 0)
+                        if sum(exits.values()) + unknown <= bash_events:
+                            adapter['native_bash_exit_counts'] = exits
                 classes = counters(observations.get('classifications'), classifications)
                 if classes:
                     adapter['classifications'] = classes
