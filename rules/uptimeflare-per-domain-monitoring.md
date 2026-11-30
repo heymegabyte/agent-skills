@@ -58,6 +58,18 @@ public status page at `uptime.<domain>`** (e.g. `uptime.projectsites.dev`, `upti
 4. This is a REQUIRED companion step of launching a domain — fold it into `[[domain-named-project-dns]]`
    and the `uptime-kuma-register` flow so a new product is monitored the same turn it goes live.
 
+## Visual standard — the status page is a CINEMATIC surface (not a re-skin)
+
+- The status page must hit the `[[cinematic-hud-standard]]` + `[[gorgeous-by-default]]` bar FIRST pass:
+  black `#060610` + cyan `#00E5FF`, a **glowing hero status ring** (tone-colored, pulsing aura, % center),
+  a dramatic gradient headline, glowing stat chips, **gradient-border glass cards** with glow + hover, a
+  **living drifting aurora** background, cyan response charts, and the per-domain **brand wordmark lockup
+  replacing the URL** (each `uptime.<domain>` shows its own domain as a cyan→violet gradient wordmark).
+  Reference impl: this repo's `styles/globals.css` + `OverallStatus.tsx` (hero ring) + `BrandMark.tsx`.
+- A mere cyan re-skin of stock UptimeFlare is **under-delivery** — re-prompted 2026-11-30 ("make everything
+  a lot more beautiful + gorgeous") after a first pass only themed the Mantine defaults. Converge on beauty
+  with live CF-Browser-Rendering screenshots (hub + a per-domain) + AI-vision critique before DONE.
+
 ## Monitor-design rules (keep the status page honest)
 
 - **Homepage (`/`) always.** Add `/api/health` ONLY where it currently returns 200 (a 404/401 health
