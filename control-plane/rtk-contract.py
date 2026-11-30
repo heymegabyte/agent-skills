@@ -12,9 +12,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
-from rtk_artifacts import Artifacts, create_run
+from rtk_artifacts import Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, create_run
 from rtk_output import present
 
 
@@ -249,6 +250,43 @@ def vitest_fixture():
         + "".join(f" ✓ src/test-{i}.test.ts (1 test) 4ms\n" for i in range(100))
         + "\n Test Files  100 passed (100)\n      Tests  100 passed (100)\n   Duration  1.05s\n"
     ).encode()
+
+
+def probe_recovery_retention_limit(binary, root):
+    store = Artifacts(root / "full-recovery-store")
+    names = [f"{index:032x}" for index in range(MAX_ARTIFACTS)]
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+    for name in names:
+        with os.fdopen(os.open(store.directory / name, flags, 0o600), "wb") as artifact:
+            artifact.write(b"prior output")
+    raw = vitest_fixture()
+    diagnostics = []
+    options = {"exit_code": 0, "truncated": False, "binary": binary,
+               "retain": store.retain, "diagnose": diagnostics.append}
+    command = "pnpm exec vitest run"
+    full = present(command, raw, **options)
+    count_unchanged = sum(path.is_file() for path in store.directory.iterdir()
+                          if path.name != ".lock") == MAX_ARTIFACTS
+    expired = store.directory / names[0]
+    stale = time.time() - LIFETIME_SECONDS - 60
+    os.utime(expired, (stale, stale))
+    try:
+        store.recover(names[0])
+    except OSError as error:
+        expiry_detected = "expired" in str(error)
+    else:
+        expiry_detected = False
+    output, status = present(command, raw, **options)
+    reference = re.search(rb"Raw output artifact: ([a-f0-9]{32})", output)
+    return {
+        "case": "recovery-retention-limit",
+        "cap": MAX_ARTIFACTS,
+        "expiry_detected": expiry_detected,
+        "passed": full == (raw, "degraded") and count_unchanged and expiry_detected
+        and diagnostics == ["storage-unavailable"] and not expired.exists()
+        and status == "filtered" and reference is not None
+        and store.recover(reference[1].decode()) == raw,
+    }
 
 
 def probe_presentation(binary, root):
@@ -694,6 +732,7 @@ def main():
             checks.append(probe_parallel_recovery(binary, root))
             checks.append(probe_adapter_recovery_ownership(binary, root))
             checks.append(probe_presentation(binary, root))
+            checks.append(probe_recovery_retention_limit(binary, root))
             checks.append(probe_filter_stderr(binary, root))
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))
