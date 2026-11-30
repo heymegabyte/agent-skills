@@ -57,12 +57,16 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
             return raw, "raw"
     except UnicodeError:
         return degraded("invalid-utf8")
+    # This filter receives already completed output. Recovery belongs to the
+    # caller's bounded artifact store, so avoid a second host-wide copy.
+    filter_env = dict(os.environ, RTK_RECALL="0", RTK_TEE="0")
     try:
         result = subprocess.run(
             [binary, "pipe", "--filter", filter_name],
             input=raw,
             capture_output=True,
             timeout=3,
+            env=filter_env,
         )
         if result.returncode:
             return degraded("filter-exit")

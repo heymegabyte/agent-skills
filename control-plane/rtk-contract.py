@@ -218,6 +218,31 @@ def probe_parallel_recovery(binary, root):
             "passed": verified == distinct == len(lanes) and isolated}
 
 
+def probe_adapter_recovery_ownership(binary, root):
+    store = Artifacts(root / "adapter-owned-recovery")
+    recall_db = root / "unexpected-native-recall.db"
+    tee_dir = root / "unexpected-native-tee"
+    shim = root / "rtk-recovery-probe"
+    shim.write_text("#!/bin/sh\n"
+                    f"export RTK_RECALL_DB={shlex.quote(str(recall_db))}\n"
+                    f"export RTK_TEE_DIR={shlex.quote(str(tee_dir))}\n"
+                    f"exec {shlex.quote(str(binary))} \"$@\"\n")
+    shim.chmod(0o700)
+    raw = "".join(f"fixture.txt:{line + 1}:NEEDLE match {line}\n"
+                  for line in range(250)).encode()
+    output, classification = present(
+        "rg -nH -- NEEDLE fixture.txt", raw, exit_code=0, truncated=False,
+        binary=shim, retain=store.retain,
+    )
+    reference = re.search(rb"Raw output artifact: ([a-f0-9]{32})", output)
+    return {"case": "adapter-recovery-ownership", "passed": (
+        classification == "filtered" and reference is not None
+        and store.recover(reference[1].decode()) == raw
+        and b"rtk recall " not in output and not recall_db.exists()
+        and (not tee_dir.exists() or not any(tee_dir.iterdir()))
+    )}
+
+
 def vitest_fixture():
     return (
         "\n RUN  v3.2.0 /repo\n"
@@ -606,6 +631,7 @@ def main():
             checks = probe(binary, root)
             checks.append(probe_accounting(binary, root))
             checks.append(probe_parallel_recovery(binary, root))
+            checks.append(probe_adapter_recovery_ownership(binary, root))
             checks.append(probe_presentation(binary, root))
             checks.append(probe_filter_stderr(binary, root))
             checks.append(probe_claude_presentation(binary, root))
