@@ -41,7 +41,7 @@ Design operational visibility and analytics when scaffolding a Worker. Assign ea
 - **GA4 / GTM** own acquisition attribution through one consent-aware pageview mechanism.
 - **Sentry** uses `@sentry/cloudflare` for eligible server-side exceptions with request and trace context scrubbed at the exporter. Verify the installed SDK's data collection and trace propagation options. Do not add the browser SDK as a default.
 - **Langfuse** owns permitted model telemetry. Use allowlisted model route, token, timing, cost and evaluation summaries. Raw prompts and answers require their own explicit approved purpose and privacy controls. Use the supported shared fail-open wrapper with a 2500ms timeout and three-strike breaker, and spool only sanitized data where the runtime supports it.
-- **Cloudflare AI Gateway** owns model routing. Verify gateway logging and caching settings before sending private input.
+- **Cloudflare AI Gateway** owns model routing. Verify gateway logging, caching, Logpush and downstream provider retention separately before sending private input.
 
 ## Release checks
 

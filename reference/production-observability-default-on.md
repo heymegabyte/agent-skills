@@ -26,6 +26,10 @@ Use an explicit, bounded schema with static names and enumerated outcomes. A Clo
 
 Before adding structured logs, choose fixed classifications and fields. Avoid extra attribute maps, exception strings, resolved destinations, user identifiers, provider payloads and customer URLs. Span names should use static operation names. Verify inbound and outbound trace context independently of event redaction.
 
+## Cloudflare AI Gateway payload verification
+
+Apply the shared request-header controls for the selected route. With caching and payload collection disabled, verify the deployed gateway and its exporter configuration using a non-sensitive synthetic request. The collect-log and collect-log-payload headers govern gateway storage. AI Gateway Logpush can still export encrypted request and response bodies, independently of those headers. Keep payload export disabled for sensitive routes unless the destination, purpose and retention have explicit approval. Verify the downstream provider's retention separately. An unavailable gateway settings read leaves the live route unverified. [Cloudflare logging](https://developers.cloudflare.com/ai-gateway/observability/logging/) · [AI Gateway Logpush](https://developers.cloudflare.com/ai-gateway/observability/logging/logpush/)
+
 ## Destination verification
 
 Create a scoped, non-sensitive synthetic event on the deployed release. Check whether each intended destination can actually query the released event. Record the release, dataset or project, timestamp window and accepted fields. Check denial, withdrawal, logs, exceptions and buffered delivery independently. Use the [Workers Logs documentation](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and [Analytics Engine SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) for current platform behavior.
