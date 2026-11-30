@@ -173,6 +173,23 @@ def markdown(report):
         lines.append(f'| {esc(compute.get("runtime", "unknown"))} | {compute.get("exitCode", "unknown")} | {esc(json.dumps(usage))}; {sum("command" in e for e in events)} commands |')
     if not report.get('compute'):
         lines.append('| No runtime observed | — | No claims made |')
+    lines += ['', '## RTK observations', '']
+    receipts = report.get('rtkReceipts') or []
+    if receipts:
+        lines += ['| Harness | Observed Bash events or payloads | Confirmed eligible | Filtered | Raw bytes | Presented bytes |',
+                  '| --- | --- | --- | --- | --- | --- |']
+        for receipt in receipts:
+            observations = receipt.get('adapterObservations') or {}
+            claude = receipt.get('harness') == 'claude'
+            bash_key = 'observed_completed_bash_payloads' if claude else 'bash_tool_events'
+            classifications = observations.get('classifications') or {}
+            counts = (observations.get(bash_key), observations.get('confirmed_eligible_commands'),
+                      classifications.get('filtered', 0) if classifications else None,
+                      observations.get('raw_bytes_observed'), observations.get('presented_bytes_observed'))
+            cells = [f'{value:,}' if type(value) is int else 'Unknown' for value in counts]
+            lines.append('| ' + ' | '.join(['Claude' if claude else 'OpenCode', *cells]) + ' |')
+    else:
+        lines.append('No RTK adapter receipt was recorded. Bash coverage is unknown.')
     lines += ['', '## Verification & deployment', '', '| Check / target | Result | Evidence |', '| --- | --- | --- |']
     for test in report.get('tests', []):
         lines.append(f'| {esc(test.get("command", "reported check"))} | {esc(test.get("status", "unknown"))} | {esc(test.get("evidence", "Agent-reported; inspect execution details"))} |')

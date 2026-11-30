@@ -23,6 +23,22 @@ def invoke(repo, queue, ai, path):
 
 
 class RtkReceiptTests(unittest.TestCase):
+    def test_summary_shows_receipt_coverage_without_conflating_zero_and_unknown(self):
+        report = {'project': 'owner/repo', 'status': 'failure', 'objective': 'Verify receipts',
+                  'runId': 'job', 'machine': 'host', 'runner': 'local', 'startedAt': '2026-11-30'}
+        self.assertIn('Bash coverage is unknown', fleet.markdown(report))
+        report['rtkReceipts'] = [
+            {'harness': 'claude', 'adapterObservations': {
+                'observed_completed_bash_payloads': 31, 'confirmed_eligible_commands': 0,
+                'classifications': {'exact': 17, 'unqualified': 14},
+                'raw_bytes_observed': 184455, 'presented_bytes_observed': 184455,
+            }},
+            {'adapterObservations': {}, 'actualProviderUsage': {'input': 42}},
+        ]
+        summary = fleet.markdown(report)
+        self.assertIn('| Claude | 31 | 0 | 0 | 184,455 | 184,455 |', summary)
+        self.assertIn('| OpenCode | Unknown | Unknown | Unknown | Unknown | Unknown |', summary)
+
     def test_fleet_metrics_distinguish_unknown_coverage_from_observed_zero(self):
         def adapter(**fields):
             return {'adapterObservations': fields}
