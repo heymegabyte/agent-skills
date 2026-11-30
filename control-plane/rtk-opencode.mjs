@@ -4,6 +4,7 @@ import { isAbsolute } from 'node:path';
 // Opt-in OpenCode 1.x adapter. OpenCode already executed and authorized the
 // command when this hook runs. Keep the rest of its result object intact.
 const MAX_BYTES = 512 * 1024;
+const PASS_THROUGH = new Map([[10, 'unqualified'], [11, 'raw'], [12, 'unchanged'], [13, 'disabled']]);
 
 function project({ python, script, binary, store }, command, raw) {
   return new Promise((resolve) => {
@@ -20,8 +21,12 @@ function project({ python, script, binary, store }, command, raw) {
       else chunks.push(chunk);
     });
     child.stdin.on('error', () => {});
-    child.on('error', () => resolve(null));
-    child.on('close', (code) => resolve(code === 0 && size <= MAX_BYTES ? Buffer.concat(chunks).toString('utf8') : null));
+    child.on('error', () => resolve({ classification: 'degraded' }));
+    child.on('close', (code) => resolve(
+      code === 0 && size <= MAX_BYTES
+        ? { classification: 'filtered', output: Buffer.concat(chunks).toString('utf8') }
+        : { classification: PASS_THROUGH.get(code) ?? 'degraded' },
+    ));
     child.stdin.end(raw);
   });
 }
@@ -38,16 +43,38 @@ export default {
     if (!Object.values(paths).every((path) => path && isAbsolute(path))) return {};
     return {
       'tool.execute.after': async (input, output) => {
-        if (process.env.RTK_DISABLED === '1' || input.tool !== 'bash') return;
-        if (output.metadata?.exit !== 0 || output.metadata.truncated !== false) return;
+        if (input.tool !== 'bash' || typeof output.output !== 'string') return;
+        const rawBytes = Buffer.byteLength(output.output);
+        const started = performance.now();
+        const record = (classification) => {
+          if (process.env.EMDASH_RTK_RECEIPTS !== '1') return;
+          output.metadata = {
+            ...output.metadata,
+            emdashRtk: {
+              classification,
+              rawBytes,
+              presentedBytes: Buffer.byteLength(output.output),
+              presentationMs: Math.round(performance.now() - started),
+            },
+          };
+        };
+        if (process.env.RTK_DISABLED === '1') return record('disabled');
+        if (output.metadata?.exit !== 0 || output.metadata.truncated !== false || rawBytes > MAX_BYTES) {
+          return record('raw');
+        }
         const command = input.args?.command;
-        if (typeof command !== 'string' || command.length > 4096 || command.includes('\0')) return;
-        if (typeof output.output !== 'string' || Buffer.byteLength(output.output) > MAX_BYTES) return;
+        if (typeof command !== 'string' || command.length > 4096 || command.includes('\0')) {
+          return record('unqualified');
+        }
         try {
-          const compact = await project(paths, command, output.output);
-          if (compact && Buffer.byteLength(compact) < Buffer.byteLength(output.output)) output.output = compact;
+          const result = await project(paths, command, output.output);
+          if (result.classification === 'filtered') {
+            if (!result.output || Buffer.byteLength(result.output) >= rawBytes) return record('degraded');
+            output.output = result.output;
+          }
+          record(result.classification);
         } catch {
-          // Keep the completed shell result when presentation fails.
+          record('degraded');
         }
       },
     };

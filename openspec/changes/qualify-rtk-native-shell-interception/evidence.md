@@ -77,3 +77,7 @@ Ten isolated adapter cases preserved original bytes without retaining an artifac
 ### Isolated metrics export
 
 `pnpm rtk:metrics` reads an explicitly selected private completed-run database with `rtk gain --all --format json`. The receipt carries run, host, profile, harness, model route, project, policy digest and RTK version, plus allowlisted numeric estimates. A real one-command history returned one tracked command. The receipt omitted history paths and raw command text, and the exporter rejected a database with group/world permissions. Eligible shell totals and provider usage remain unknown in this export. Fleet launcher wiring, the OpenCode post-output counters and Langfuse ingestion remain open.
+
+### Opt-in OpenCode adapter counters
+
+With `EMDASH_RTK_RECEIPTS=1`, the adapter adds an `emdashRtk` object to Bash tool result metadata with its classification, raw and presented byte counts, and presentation latency. The focused callback test verified filtered, raw failure and unqualified results, and exact byte counts for the filtered fixture. No command, output text, or provider secret is included in the counters. Runtime persistence and collection remain unverified. The unqualified bucket includes explicit command forms outside the adapter allowlist.

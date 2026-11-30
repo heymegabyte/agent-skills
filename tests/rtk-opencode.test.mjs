@@ -27,12 +27,20 @@ test('projects completed OpenCode output and retains exact original', {
     assert.equal(await readFile(join(process.env.EMDASH_RTK_STORE, reference), 'utf8'), raw);
     assert.equal(result.metadata, metadata);
     assert.equal(result.title, 'Vitest');
+    process.env.EMDASH_RTK_RECEIPTS = '1';
     const failed = { output: raw, metadata: { exit: 1, truncated: false } };
     await hook(input, failed);
     assert.equal(failed.output, raw);
+    assert.equal(failed.metadata.emdashRtk.classification, 'raw');
     const exact = { output: raw, metadata };
     await hook({ tool: 'bash', args: { command: 'pnpm exec vitest run --reporter=json' } }, exact);
     assert.equal(exact.output, raw);
+    assert.equal(exact.metadata.emdashRtk.classification, 'unqualified');
+    const measured = { output: raw, metadata };
+    await hook(input, measured);
+    assert.equal(measured.metadata.emdashRtk.classification, 'filtered');
+    assert.equal(measured.metadata.emdashRtk.rawBytes, Buffer.byteLength(raw));
+    assert.equal(measured.metadata.emdashRtk.presentedBytes, Buffer.byteLength(measured.output));
     const disabledBefore = process.env.RTK_DISABLED;
     process.env.RTK_DISABLED = '1';
     try {
@@ -44,6 +52,7 @@ test('projects completed OpenCode output and retains exact original', {
       else process.env.RTK_DISABLED = disabledBefore;
     }
   } finally {
+    delete process.env.EMDASH_RTK_RECEIPTS;
     await rm(root, { recursive: true, force: true });
   }
 });

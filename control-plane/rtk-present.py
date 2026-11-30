@@ -25,7 +25,7 @@ def main():
         args.command, raw, exit_code=0, truncated=False, binary=args.rtk, retain=retain
     )
     if status != "filtered":
-        return 1
+        return {"unqualified": 10, "raw": 11, "unchanged": 12, "disabled": 13}.get(status, 1)
     sys.stdout.buffer.write(output)
     return 0
 
