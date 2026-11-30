@@ -605,6 +605,11 @@ if os.environ.get('FLEET_TEST_FAIL'):
  raw=receipt/'events.jsonl'
  raw.write_text('private-transcript-marker')
  raw.chmod(0o600)
+ (log/'compute-controlled.json').write_text(json.dumps({
+  'runId':os.environ['AI_RUN_ID'],'exitCode':17,'runtime':'opencode',
+  'failures':['private-compute-diagnostic'],
+  'events':[{'command':'private-compute-command','exitCode':17},{'usage':{'input_tokens':12}}],
+ }))
  (receipt/'rtk-metrics.json').write_text(json.dumps({
   'schema_version':1,'source':'opencode-tool-events','run':os.environ['AI_RUN_ID'],
   'adapter_observations':{'raw_bytes_observed':400,'presented_bytes_observed':40},
@@ -694,6 +699,15 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         published = (output / 'run.json').read_text()
         self.assertEqual(json.loads(published), receipt)
         self.assertNotIn('private-transcript-marker', published)
+        self.assertNotIn('private-compute-diagnostic', published)
+        self.assertNotIn('private-compute-command', published)
+        self.assertEqual(receipt['compute'][0]['failureCount'], 1)
+        self.assertEqual(receipt['compute'][0]['events'], [
+            {'command': '[private tool invocation]', 'exitCode': 17}, {'usage': {'input_tokens': 12}},
+        ])
+        compute = next((fleet.AI / 'logs').glob('*/compute-controlled.json')).read_text()
+        self.assertIn('private-compute-diagnostic', compute)
+        self.assertIn('private-compute-command', compute)
         self.assertFalse(list(output.rglob('events.jsonl')))
         private = list((fleet.AI / 'logs').glob('*/rtk-open-code-*/events.jsonl'))
         self.assertEqual(len(private), 1)
@@ -702,6 +716,8 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         self.assertIn('No passing-test claim', summary)
         self.assertIn('rtkReceipts', summary)
         self.assertNotIn('private-transcript-marker', summary)
+        self.assertNotIn('private-compute-diagnostic', summary)
+        self.assertNotIn('private-compute-command', summary)
 
     def parallel(self, repositories):
         queue = multiprocessing.Queue()

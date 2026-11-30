@@ -154,6 +154,19 @@ def safe_json(value):
     return json.loads(scrub(json.dumps(value)))
 
 
+def public_compute(trace):
+    """Keep terminal evidence while leaving tool labels and diagnostics in the source trace."""
+    failures = trace.pop('failures', None)
+    if isinstance(failures, list):
+        trace['failureCount'] = len(failures)
+    events = trace.get('events')
+    if isinstance(events, list):
+        for event in events:
+            if isinstance(event, dict) and 'command' in event:
+                event['command'] = '[private tool invocation]'
+    return safe_json(trace)
+
+
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
 
@@ -361,7 +374,7 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
             report['runtimeExitCode'] = code
             event(f'OpenClaw turn finished with exit {code}')
             for trace in logdir.glob('compute-*.json'):
-                report['compute'].append(safe_json(json.loads(trace.read_text())))
+                report['compute'].append(public_compute(json.loads(trace.read_text())))
             if result_file.exists():
                 if result_file.stat().st_size > 200000:
                     raise ValueError('Completion evidence exceeds size limit')
