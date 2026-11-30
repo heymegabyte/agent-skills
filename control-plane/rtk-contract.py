@@ -5,6 +5,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -358,6 +359,42 @@ def probe_typecheck(binary, root, tsc):
             "passed": all(result["passed"] for result in results)}
 
 
+def probe_native_recall(binary, root):
+    workspace = root / "native-recall"
+    workspace.mkdir()
+    fixture = workspace / "fixture.txt"
+    fixture.write_text("".join(f"match fixture line {index:04d}\n" for index in range(250)))
+    env = {
+        "HOME": str(workspace), "PATH": os.defpath,
+        "XDG_CONFIG_HOME": str(workspace / "config"),
+        "XDG_DATA_HOME": str(workspace / "data"),
+        "RTK_DB_PATH": str(workspace / "history.db"),
+        "RTK_RECALL_DB": str(workspace / "recall.db"),
+    }
+
+    def invoke(*args):
+        return subprocess.run([binary, *args], cwd=workspace, env=env, capture_output=True, timeout=10)
+
+    setup = invoke("config", "recall", "sqlite")
+    filtered = invoke("grep", "-n", "match", fixture.name)
+    match = re.search(rb"rtk recall ([a-f0-9]{16})", filtered.stdout + filtered.stderr)
+    fixture.unlink()
+    recalled = invoke("recall", match[1].decode(), "--full") if match else None
+    missing = invoke("recall", "ffffffffffffffff")
+    return {
+        "case": "native-recall",
+        "presented_bytes": len(filtered.stdout),
+        "recalled_bytes": len(recalled.stdout) if recalled else None,
+        "passed": setup.returncode == filtered.returncode == 0
+        and recalled is not None and recalled.returncode == 0
+        and b"match fixture line 0000" in recalled.stdout
+        and b"match fixture line 0249" in recalled.stdout
+        and len(recalled.stdout.splitlines()) == 250
+        and b"match fixture line 0249" not in filtered.stdout
+        and missing.returncode != 0 and not missing.stdout,
+    }
+
+
 def probe_mise(binary, root, mise):
     workspace = (root / "mise-workspace").resolve()
     workspace.mkdir()
@@ -405,6 +442,7 @@ def main():
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))
             checks.append(probe_custom_filter(binary, root))
+            checks.append(probe_native_recall(binary, root))
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:

@@ -223,3 +223,7 @@ The repeatable `custom-filter-trust` fixture uses a disposable home and a synthe
 The exact published revision `9fcb1d5712ccf964606bf9ad9f343bb8c62698db` passed all 20 baseline checks from detached worktrees on Legion, OMEN, and Ubuntu Proxmox. Each Linux run reproduced the 2,121 → 31 → 2,121 byte trust transition. Zen again timed out during SSH banner exchange.
 
 On the owner Mac, the native mise 2026.10.4 task runner kept its actual workspace directory for success, and kept its diagnostic and exit 7 on failure under the built-in RTK filter. This is now reproducible via `rtk:verify --mise mise`. The Nx built-in inline suite passed 2/2. Real Nx workspace execution remains unverified.
+
+### Native recall without rerunning the source command
+
+The pinned SQLite-mode test used separate history and recall databases through `RTK_DB_PATH` and `RTK_RECALL_DB`. A 250-match grep presented 761 bytes and emitted a recall reference. The original fixture was removed before recall. The emitted reference returned all 250 stored lines, including the elided tail, and an unknown hash returned a nonzero status with no stdout. The recalled 9,892 bytes are the RTK stored representation. Byte-sensitive artifacts remain on the raw path. The 23-check suite with local TypeScript and mise passed.
