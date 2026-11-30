@@ -29,6 +29,21 @@ NATIVE_HOOK_NOTICE = b"[rtk] /!\\ No hook installed \xe2\x80\x94 run `rtk init -
 ARTIFACT_LABEL = b"\n\nRaw output artifact: "
 
 
+COMMAND_FAMILIES = ("wrangler", "nx", "storybook", "openspec", "mise", "git", "gh", "pnpm",
+                    "npm", "tsc", "eslint", "vitest", "jest", "playwright", "rg", "other")
+FAMILY_PREFIX = re.compile(
+    r"^(?:(?:pnpm exec|npx|bunx|mise exec --) )?("
+    + "|".join(COMMAND_FAMILIES[:-1]) + r")(?= |$)"
+)
+
+
+def command_family(command):
+    if re.search(r"[|;&<>\n]", command):
+        return "other"
+    match = FAMILY_PREFIX.match(command)
+    return match[1] if match else "other"
+
+
 def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None):
     """Return presentation bytes and a classification.
 

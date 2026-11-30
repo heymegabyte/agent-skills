@@ -12,10 +12,10 @@ import time
 from pathlib import Path
 
 from rtk_artifacts import Artifacts
-from rtk_output import MAX_BYTES, present
+from rtk_output import MAX_BYTES, command_family, present
 
 
-def record_observation(root, classification, raw_bytes, presented_bytes, elapsed_ms):
+def record_observation(root, classification, family, raw_bytes, presented_bytes, elapsed_ms):
     """Record counters in the run's existing private recovery directory."""
     try:
         path = Artifacts(root).directory / "observations.jsonl"
@@ -28,6 +28,7 @@ def record_observation(root, classification, raw_bytes, presented_bytes, elapsed
                 return
             stream.write((json.dumps({
                 "classification": classification,
+                "command_family": family,
                 "raw_bytes": raw_bytes,
                 "presented_bytes": presented_bytes,
                 "presentation_ms": elapsed_ms,
@@ -92,7 +93,7 @@ def main():
                 if len(output) >= len(raw):
                     output, status = raw, "unchanged"
         if args.store_root and os.environ.get("EMDASH_RTK_CLAUDE_RECEIPTS") == "1":
-            record_observation(args.store_root, status, len(raw), len(output),
+            record_observation(args.store_root, status, command_family(command), len(raw), len(output),
                                (time.monotonic_ns() - start) // 1_000_000)
         if status == "filtered":
             print(json.dumps({

@@ -102,6 +102,36 @@ class RtkReceiptTests(unittest.TestCase):
             path.chmod(0o644)
             self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [])
 
+    def test_claude_hook_ranks_unqualified_families_without_exporting_arguments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recovery = root / 'rtk-claude-recovery'
+            adapter = Path(fleet.__file__).with_name('rtk-claude.py')
+            env = os.environ.copy()
+            env.pop('EMDASH_RTK_STORE', None)
+            env.pop('RTK_DISABLED', None)
+            env['EMDASH_RTK_CLAUDE_RECEIPTS'] = '1'
+            for command, output in [('rg --count private-argument fixture', 'abc'),
+                                    ('pnpm exec wrangler private-argument', 'abcdef')]:
+                payload = {
+                    'hook_event_name': 'PostToolUse', 'tool_name': 'Bash',
+                    'session_id': '00000000-0000-0000-0000-000000000000',
+                    'tool_input': {'command': command},
+                    'tool_response': {'stdout': output, 'stderr': '', 'interrupted': False, 'isImage': False},
+                }
+                result = subprocess.run(
+                    [sys.executable, str(adapter), '--rtk', '/unused/rtk', '--store-root', str(recovery)],
+                    input=json.dumps(payload), text=True, capture_output=True, env=env, check=True,
+                )
+                self.assertEqual(result.stdout, '')
+            receipt = fleet.collect_rtk_receipts(root, 'job')[0]
+            self.assertEqual(receipt['adapterObservations']['unqualified_by_raw_bytes'], [
+                {'family': 'wrangler', 'commands': 1, 'raw_bytes': 6},
+                {'family': 'rg', 'commands': 1, 'raw_bytes': 3},
+            ])
+            self.assertNotIn('private-argument', (recovery / 'observations.jsonl').read_text())
+            self.assertNotIn('private-argument', json.dumps(receipt))
+
     def test_only_matching_run_counters_are_exported(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

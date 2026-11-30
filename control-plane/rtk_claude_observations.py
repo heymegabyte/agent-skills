@@ -7,6 +7,8 @@ from pathlib import Path
 import stat
 import sys
 
+from rtk_output import COMMAND_FAMILIES
+
 
 CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded")
 
@@ -29,6 +31,8 @@ def collect_claude_observations(logdir):
 
     counts = Counter()
     totals = Counter()
+    uncovered_counts = Counter()
+    uncovered_bytes = Counter()
     fields = ('raw_bytes', 'presented_bytes', 'presentation_ms')
     for line in data.splitlines():
         try:
@@ -44,14 +48,23 @@ def collect_claude_observations(logdir):
             continue
         counts[row['classification']] += 1
         totals.update(dict(zip(fields, values)))
+        family = row.get('command_family')
+        if row['classification'] == 'unqualified' and family in COMMAND_FAMILIES:
+            uncovered_counts[family] += 1
+            uncovered_bytes[family] += values[0]
     if not counts:
         return None
+    ranked_families = [
+        {'family': family, 'commands': uncovered_counts[family], 'raw_bytes': size}
+        for family, size in sorted(uncovered_bytes.items(), key=lambda item: (-item[1], item[0]))
+    ]
     return {
         'harness': 'claude',
         'adapterObservations': {
             'observed_completed_bash_payloads': sum(counts.values()),
             'confirmed_eligible_commands': counts['filtered'] + counts['unchanged'],
             'classifications': dict(counts),
+            **({'unqualified_by_raw_bytes': ranked_families} if ranked_families else {}),
             **{key + '_observed': totals[key] for key in fields},
         },
         'actualProviderUsage': None,
