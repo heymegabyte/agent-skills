@@ -427,7 +427,7 @@ async function emitLangfuseTraceSafe(
   home        ,
   env                                    ,
   rawPayload                         ,
-)                {
+)                                                                              {
   const payload = scrubTracePayload(rawPayload)                           ;
   const traceId = createHash("sha256")
     .update(`${payload.runId ?? ""}-${Date.now()}-${Math.random()}`)
@@ -506,10 +506,12 @@ async function emitLangfuseTraceSafe(
   const nowUtcDate = new Date();
   const utcMins = nowUtcDate.getUTCHours() * 60 + nowUtcDate.getUTCMinutes();
   const isDeepSeekOffPeakUtc = utcMins >= 990 || utcMins < 30;
-  if (publicKey && secretKey) {
+  const attempted = Boolean(publicKey && secretKey);
+  let httpStatus                = null;
+  if (attempted) {
     try {
       const auth = Buffer.from(`${publicKey}:${secretKey}`).toString("base64");
-      await fetch(`${host.replace(/\/$/, "")}/api/public/otel/v1/traces`, {
+      const response = await fetch(`${host.replace(/\/$/, "")}/api/public/otel/v1/traces`, {
         method: "POST",
         headers: {
           Authorization: `Basic ${auth}`,
@@ -565,6 +567,7 @@ async function emitLangfuseTraceSafe(
         }),
         signal: AbortSignal.timeout(2_500),
       });
+      httpStatus = response.status;
     } catch {
       // 2500ms fail-open contract: never block execution on Langfuse timeout
     }
@@ -631,6 +634,7 @@ async function emitLangfuseTraceSafe(
       // 2500ms fail-open
     }
   }
+  return { traceId, httpStatus, attempted };
 }
 
 function buildCommand(
@@ -1559,7 +1563,16 @@ async function main()                  {
     writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
     chmodSync(traceFile, 0o600);
 
-    await emitLangfuseTraceSafe(home, env, tracePayload);
+    const delivery = await emitLangfuseTraceSafe(home, env, tracePayload);
+    if (Object.keys(rtkObservations).length) {
+      try {
+        writeFileSync(join(logdir, `langfuse-delivery-${nowNs}.json`), JSON.stringify(delivery), {
+          mode: 0o600, flag: "wx",
+        });
+      } catch {
+        // Telemetry evidence must not change the result.
+      }
+    }
   }
 
   if (code !== 0 || !parts.some((pt) => pt.trim().length > 0)) {
