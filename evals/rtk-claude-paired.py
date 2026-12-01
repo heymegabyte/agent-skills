@@ -109,4 +109,9 @@ if __name__ == "__main__":
     try:
         print(json.dumps(evaluate()))
     except (KeyError, OSError, ValueError, subprocess.SubprocessError):
-        raise SystemExit("Claude paired evaluation could not collect a complete native receipt.") from None
+        if len(sys.argv) == 4:
+            # Promptfoo retries a failing provider process. A terminal receipt
+            # lets its assertion fail without replaying live subscription work.
+            print(json.dumps({"case": CASE, "error": "incomplete-native-receipt", "passed": False}))
+        else:
+            raise SystemExit("Claude paired evaluation could not collect a complete native receipt.") from None
