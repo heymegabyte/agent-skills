@@ -1132,3 +1132,5 @@ The retained native step events for the four default-launcher canaries each supp
 | Ubuntu | `deepseek/deepseek-chat` | 64,989 | 67,968 | 64 | 0 | 133,021 |
 | Legion | `litellm/deepseek-flash` | 94,259 | 3,328 | 69 | 203 | 97,859 |
 | OMEN | `litellm/deepseek-flash` | 92,802 | 3,328 | 67 | 143 | 96,340 |
+
+Two matched Mac default-launcher pairs ran through LiteLLM DeepSeek Flash in filtered/raw then raw/filtered order. Each pair reused identical fixture bytes and prompts with separate disposable workspaces. The raw control set `RTK_DISABLED=1` for its process and emitted no adapter receipt. All four turns issued exactly one requested Bash search, returned the random marker, and exited 0 with empty stderr. RTK presented 954 versus 19,125 tool bytes in each pair. The two filtered native token totals were 184,229 and 184,281, compared with 189,164 and 189,171 raw. Elapsed times were 11.80 versus 11.21 seconds and 14.36 versus 11.46 seconds. The retained native records show about 2.6% lower reported total tokens and slower completion in these two pairs. This small, single-fixture comparison does not establish billed savings or a general latency effect.
