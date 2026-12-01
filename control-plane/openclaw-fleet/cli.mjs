@@ -27,7 +27,7 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
                                                                                     
 
@@ -442,6 +442,7 @@ function traceRtkProvenance(value         )                         {
 
 async function emitLangfuseTraceSafe(
   home        ,
+  runtimeRoot        ,
   env                                    ,
   rawPayload                         ,
 )                                                                              {
@@ -467,52 +468,56 @@ async function emitLangfuseTraceSafe(
   };
 
   const spoolDir = join(home, ".agentskills", "logs");
-  const spoolFile = join(spoolDir, "langfuse-spool.jsonl");
-  const eightPillarSpoolFile = join(spoolDir, "telemetry-8pillar-spool.jsonl");
+  let localStored = false;
   try {
     mkdirSync(spoolDir, { recursive: true });
-    writeFileSync(
-      spoolFile,
-      `${JSON.stringify({ timestamp: new Date().toISOString(), ...enrichedPayload })}\n`,
-      { encoding: "utf8", flag: "a", mode: 0o600 },
-    );
-    writeFileSync(
-      eightPillarSpoolFile,
-      `${JSON.stringify({
-        timestamp: new Date().toISOString(),
-        traceId,
-        traceparent,
-        pillars: {
-          posthog: {
-            event: "$ai_generation",
-            $ai_model: payload.runtime,
-            $ai_latency: payload.durationSeconds,
-            $ai_input_tokens: Math.ceil(Number(payload.inputCharacters ?? 0) / 4),
-            $ai_is_error: payload.exitCode !== 0,
-          },
-          ga4: {
-            event: payload.exitCode === 0 ? "agent_turn_completed" : "agent_turn_failed",
-            runtime: payload.runtime,
-            escalation_tier: payload.escalationTier,
-          },
-          gtm: {
-            event: "tt_agent_turn",
-            consent_mode_v2: {
-              ad_storage: "denied",
-              analytics_storage: "granted",
-              ad_user_data: "denied",
-              ad_personalization: "denied",
-              security_storage: "granted",
-            },
-          },
-          sentry:
-            payload.exitCode !== 0
-              ? { level: "error", fingerprint: ["openclaw-fleet", String(payload.runtime ?? "default")] }
-              : null,
+    const langfuseReceipt = { timestamp: new Date().toISOString(), ...enrichedPayload };
+    const eightPillarReceipt = {
+      timestamp: new Date().toISOString(),
+      traceId,
+      traceparent,
+      pillars: {
+        posthog: {
+          event: "$ai_generation",
+          $ai_model: payload.runtime,
+          $ai_latency: payload.durationSeconds,
+          $ai_input_tokens: Math.ceil(Number(payload.inputCharacters ?? 0) / 4),
+          $ai_is_error: payload.exitCode !== 0,
         },
-      })}\n`,
-      { encoding: "utf8", flag: "a", mode: 0o600 },
-    );
+        ga4: {
+          event: payload.exitCode === 0 ? "agent_turn_completed" : "agent_turn_failed",
+          runtime: payload.runtime,
+          escalation_tier: payload.escalationTier,
+        },
+        gtm: {
+          event: "tt_agent_turn",
+          consent_mode_v2: {
+            ad_storage: "denied",
+            analytics_storage: "granted",
+            ad_user_data: "denied",
+            ad_personalization: "denied",
+            security_storage: "granted",
+          },
+        },
+        sentry:
+          payload.exitCode !== 0
+            ? { level: "error", fingerprint: ["openclaw-fleet", String(payload.runtime ?? "default")] }
+            : null,
+      },
+    };
+    if (env.EMDASH_RTK_TELEMETRY_JOURNAL === "1") {
+      const journalUrl = pathToFileURL(join(runtimeRoot, "control-plane", "rtk-telemetry-journal.mjs"));
+      const { appendTelemetryReceipts } = await import(journalUrl.href);
+      appendTelemetryReceipts(spoolDir, [
+        { stream: "langfuse", receipt: langfuseReceipt },
+        { stream: "eight-pillar", receipt: eightPillarReceipt },
+      ]);
+    } else {
+      const options = { flag: "a", mode: 0o600 };
+      writeFileSync(join(spoolDir, "langfuse-spool.jsonl"), JSON.stringify(langfuseReceipt) + "\n", options);
+      writeFileSync(join(spoolDir, "telemetry-8pillar-spool.jsonl"), JSON.stringify(eightPillarReceipt) + "\n", options);
+    }
+    localStored = true;
   } catch {
     // ignore spool write error
   }
@@ -660,7 +665,7 @@ async function emitLangfuseTraceSafe(
       // 2500ms fail-open
     }
   }
-  return { traceId, httpStatus, attempted };
+  return { traceId, httpStatus, attempted, localStored };
 }
 
 function buildCommand(
@@ -1676,7 +1681,7 @@ async function main()                  {
     writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
     chmodSync(traceFile, 0o600);
 
-    const delivery = await emitLangfuseTraceSafe(home, env, tracePayload);
+    const delivery = await emitLangfuseTraceSafe(home, bundledRtkRoot, env, tracePayload);
     if (Object.keys(rtkObservations).length) {
       try {
         writeFileSync(join(logdir, `langfuse-delivery-${nowNs}.json`), JSON.stringify(delivery), {

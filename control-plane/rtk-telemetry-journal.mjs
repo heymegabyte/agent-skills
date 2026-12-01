@@ -33,11 +33,16 @@ function openJournal(logsDirectory) {
 }
 
 export function appendTelemetryReceipt(logsDirectory, stream, receipt) {
-  const payload = JSON.stringify(receipt);
+  appendTelemetryReceipts(logsDirectory, [{ stream, receipt }]);
+}
+
+export function appendTelemetryReceipts(logsDirectory, receipts) {
+  const rows = receipts.map(({ stream, receipt }) => [stream, JSON.stringify(receipt)]);
   const database = openJournal(logsDirectory);
   try {
     database.exec("BEGIN IMMEDIATE");
-    database.prepare("INSERT INTO receipts (stream, payload) VALUES (?, ?)").run(stream, payload);
+    const insert = database.prepare("INSERT INTO receipts (stream, payload) VALUES (?, ?)");
+    for (const row of rows) insert.run(...row);
     database.prepare(
       "DELETE FROM receipts WHERE sequence <= (SELECT MAX(sequence) FROM receipts) - ?",
     ).run(RETAINED_RECEIPTS);

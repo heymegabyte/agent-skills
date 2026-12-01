@@ -261,6 +261,32 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
         self.assertGreater(telemetry['cliAttemptOutcomes']['rejectedReply'], 0)
         self.assertEqual(spool.with_name('telemetry-8pillar-spool.jsonl').stat().st_mode & 0o777, 0o600)
 
+    def test_javascript_gateway_writes_atomic_telemetry_pair(self):
+        runtime_root = self.home / 'runtime bundle'
+        module = runtime_root / 'control-plane/rtk-telemetry-journal.mjs'
+        module.parent.mkdir(parents=True)
+        shutil.copyfile(ADAPTER.parents[1] / module.name, module)
+        marker = 'private-provider-diagnostic-journal-fixture'
+        self.env.update(EMDASH_RTK_TELEMETRY_JOURNAL='1',
+                        EMDASH_RTK_RUNTIME_ROOT=str(runtime_root),
+                        FAKE_MODE='claude_error', FAKE_FAILURE_TEXT=marker)
+        result = self.invoke(provider='claude-deepseek', javascript=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(marker, json.dumps(self.trace()['failures']))
+        logs = self.home / '.agentskills/logs'
+        journal = logs / 'rtk-telemetry.sqlite'
+        self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(list(logs.glob('*.jsonl')), [])
+        with sqlite3.connect(journal) as db:
+            rows = {stream: json.loads(payload) for stream, payload in db.execute(
+                "SELECT stream, payload FROM receipts"
+            )}
+        self.assertEqual(set(rows), {'langfuse', 'eight-pillar'})
+        self.assertEqual(rows['langfuse']['traceId'], rows['eight-pillar']['traceId'])
+        self.assertNotIn('events', rows['langfuse'])
+        self.assertNotIn('failures', rows['langfuse'])
+        self.assertNotIn(marker, json.dumps(rows))
+
     def test_javascript_ordinary_claude_deepseek_rtk_isolated_and_attributed(self):
         bundle = self.home / 'runtime-bundle'
         control = bundle / 'control-plane'
