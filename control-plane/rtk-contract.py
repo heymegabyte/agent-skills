@@ -932,6 +932,10 @@ def probe_pnpm_stdout_failure(binary, root, expected_version):
                        capture_output=True, timeout=10)
         for command in ([pnpm], [binary, "pnpm"])
     ]
+    restored, classification = present(
+        "pnpm install", raw.stdout, exit_code=raw.returncode, truncated=False,
+        binary=binary, retain=lambda _: None,
+    )
     # Record the active pin's known limitation so future pins are expected to fix it.
     expected_stdout = b"" if expected_version == "1.2.1" else diagnostic
     return {
@@ -941,10 +945,12 @@ def probe_pnpm_stdout_failure(binary, root, expected_version):
         "raw_stdout_bytes": len(raw.stdout),
         "filtered_stdout_bytes": len(filtered.stdout),
         "filtered_preserved_diagnostic": diagnostic in filtered.stdout,
+        "adapter_classification": classification,
         "passed": raw.returncode == filtered.returncode == 17
         and raw.stdout == progress + diagnostic
         and filtered.stdout == expected_stdout
-        and raw.stderr == filtered.stderr == b"",
+        and raw.stderr == filtered.stderr == b""
+        and (restored, classification) == (raw.stdout, "raw"),
     }
 
 
