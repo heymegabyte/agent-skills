@@ -27,6 +27,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -35,6 +36,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { flushAndArchiveTelemetrySpools } from "./lib/sovereign-8-pillar-agent-telemetry.ts";
 
 const home = homedir();
 const skillsRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1112,21 +1114,6 @@ if (existsSync(openclawJsonPath)) {
   }
 }
 
-// 7a-spool: Compact local Langfuse & 8-pillar JSONL telemetry spools (<= 500 recent lines)
-for (const spoolName of ["langfuse-spool.jsonl", "telemetry-8pillar-spool.jsonl"]) {
-  const sf = join(home, ".agentskills", "logs", spoolName);
-  if (existsSync(sf)) {
-    try {
-      const lines = readFileSync(sf, "utf8").trim().split("\n").filter(Boolean);
-      if (lines.length > 500) {
-        writeFileSync(sf, lines.slice(-500).join("\n") + "\n", "utf8");
-      }
-    } catch {
-      // ignore
-    }
-  }
-}
-
 // 7b. Re-point ~/ai/repos/agent-skills/skills/<slug> directly to live top-level agent-skills directories
 // instead of frozen Paperclip __versions__ snapshots so any skill edit is immediately live in OpenClaw & Paperclip
 const skillsCatalogDir = join(skillsRoot, "skills");
@@ -1348,34 +1335,21 @@ if (existsSync(cliTsPath)) {
 }
 
 // 9. Hourly Paperclip operational telemetry & orphan pruning + tool_connections health enforcement
-// Also flush/archive spooled telemetry lines and repair ~/.local/bin/fleet-openclaw-sqlite-healer.sh PATH + WAL checkpointing
+// Rotate each physical logs directory once, even when checkout paths are aliases.
+const rotatedLogsDirs = new Set<string>();
 for (const candidateLogsDir of [
   join(skillsRoot, "logs"),
   join(home, ".agentskills", "logs"),
   join(home, "ai", "repos", "agent-skills", "logs"),
 ]) {
-  if (existsSync(candidateLogsDir)) {
-    try {
-      const lfSpool = join(candidateLogsDir, "langfuse-spool.jsonl");
-      const epSpool = join(candidateLogsDir, "telemetry-8pillar-spool.jsonl");
-      const archivePath = join(candidateLogsDir, "telemetry-spool-archive.jsonl");
-      const readLines = (p: string) =>
-        existsSync(p)
-          ? readFileSync(p, "utf8")
-              .split(/\r?\n/)
-              .filter((l) => l.trim().length > 0)
-          : [];
-      const lfLines = readLines(lfSpool);
-      const epLines = readLines(epSpool);
-      if (lfLines.length > 0 || epLines.length > 0) {
-        const merged = [...readLines(archivePath), ...lfLines, ...epLines].slice(-500);
-        writeFileSync(archivePath, merged.join("\n") + "\n", { encoding: "utf8", mode: 0o600 });
-        if (existsSync(lfSpool)) writeFileSync(lfSpool, "", { encoding: "utf8", mode: 0o600 });
-        if (existsSync(epSpool)) writeFileSync(epSpool, "", { encoding: "utf8", mode: 0o600 });
-      }
-    } catch {
-      // ignore spool rotation error
-    }
+  if (!existsSync(candidateLogsDir)) continue;
+  try {
+    const logsDir = realpathSync(candidateLogsDir);
+    if (rotatedLogsDirs.has(logsDir)) continue;
+    rotatedLogsDirs.add(logsDir);
+    flushAndArchiveTelemetrySpools(logsDir);
+  } catch {
+    // Telemetry should not interrupt fleet reconciliation.
   }
 }
 

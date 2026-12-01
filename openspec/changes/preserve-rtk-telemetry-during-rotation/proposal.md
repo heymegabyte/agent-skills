@@ -17,3 +17,7 @@ High priority for rollout evidence. One owner will cover both rotators and their
 - A failure between snapshot and archive publication leaves the snapshot recoverable. A retry does not duplicate already committed records.
 - Captured output and command text remain absent from telemetry. New files retain mode 0600 under a permissive umask.
 - Verify both callers and active producer behavior on a disposable host fixture before guarded production rollout. Preserve a compatible rollback and verify a fresh same-trace receipt afterward.
+
+The writer inventory confirms that the deployed OpenClaw CLI and the Paperclip Langfuse, Sentry, and PostHog handlers open the shared files for synchronous append. A file descriptor opened before an atomic rename can still append to the old inode. A complete fix must coordinate all active producers and both readers of the archive during cutover. Legacy rotators must be retired before introducing a new storage protocol.
+
+The first source change removes fleet reconciliation's redundant live-spool compaction and routes archive rotation through the shared function. It resolves directory aliases before rotation so one invocation rotates each physical spool only once. A disposable fixture with three paths pointing to one directory and 505 receipts invoked the rotator once and retained rows 5 through 504 in a mode-0600 archive. This removes two competing code paths from reconciliation. Cross-process append safety and production synchronization remain open.
