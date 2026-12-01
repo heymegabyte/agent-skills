@@ -55,7 +55,7 @@ for (const relative of stalePolicyFiles) {
 }
 
 const contract = readFileSync(join(root, "rules/theme-tools-skill-integration.md"), "utf8");
-for (const term of ["@theme.tools/telemetry", "Sentry", "PostHog", "GA4", "GTM", "Langfuse", "ui.theme.tools", "thin configuration", "explicit approval of the current Figma artifact", "Without current Figma approval", "record the visual layer as blocked"]) {
+for (const term of ["@theme.tools/telemetry", "Sentry", "PostHog", "GA4", "GTM", "Langfuse", "ui.theme.tools", "thin configuration", "browser at representative desktop and mobile widths", "Fix observed issues and recheck before release"]) {
   if (!contract.includes(term)) failures.push(`shared contract: missing ${term}`);
 }
 

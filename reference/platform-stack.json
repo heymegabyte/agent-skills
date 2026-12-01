@@ -100,7 +100,7 @@
     "Promptfoo"
   ],
   "requiredGates": [
-    "explicit-figma-approval",
+    "browser-visual-verification",
     "server-side-authorization",
     "tenant-isolation",
     "license-review",
