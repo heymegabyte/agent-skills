@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PIN = runpy.run_path(str(ROOT / "bootstrap/install-rtk.py"))
 
 
-def inspect_binary(binary, archive):
+def inspect_binary(binary, archive, release=None):
+    version, source_revision, artifacts = release or (PIN["VERSION"], PIN["SOURCE_REVISION"], PIN["ARTIFACTS"])
     executable = shutil.which(binary)
     if not executable:
         return {"state": "degraded", "reason": "executable unavailable"}
@@ -32,7 +33,7 @@ def inspect_binary(binary, archive):
     try:
         if archive is None:
             return receipt | {"reason": "no archive supplied for edition provenance"}
-        target = PIN["ARTIFACTS"].get((platform.system(), platform.machine()))
+        target = artifacts.get((platform.system(), platform.machine()))
         if not target:
             return receipt | {"reason": "platform missing from artifact pins"}
         _, digest = target
@@ -45,14 +46,14 @@ def inspect_binary(binary, archive):
                 if PIN["sha256_stream"](expected) != PIN["sha256_stream"](actual):
                     return receipt | {"reason": "binary differs from verified archive"}
         result = subprocess.run([executable, "--version"], capture_output=True, timeout=5)
-        if result.returncode or result.stdout.strip() != f"rtk {PIN['VERSION']}".encode():
+        if result.returncode or result.stdout.strip() != f"rtk {version}".encode():
             return receipt | {"reason": "unexpected executable version"}
-        receipt["version"] = PIN["VERSION"]
+        receipt["version"] = version
         return receipt | {
             "state": "installed",
             "edition": "rtk-oss",
             "archive_sha256": digest,
-            "source_revision": PIN["SOURCE_REVISION"],
+            "source_revision": source_revision,
         }
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError):
         return receipt | {"reason": "version or provenance probe failed"}
@@ -525,12 +526,14 @@ def inspect_recovery_root(directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rtk", default="rtk")
+    parser.add_argument("--rtk")
+    parser.add_argument("--candidate", action="store_true",
+                        help="Verify the staged release candidate instead of the active pin")
     provenance = parser.add_mutually_exclusive_group()
     provenance.add_argument("--archive", type=Path)
     provenance.add_argument(
         "--cache", type=Path, nargs="?",
-        const=Path.home() / ".cache" / "emdash-rtk" / PIN["VERSION"],
+        const=True,
     )
     parser.add_argument("--filter-project", type=Path,
                         help="Compare the project-local filter digest with the pinned RTK trust listing")
@@ -567,12 +570,21 @@ def main():
         parser.error("--verify-bundles requires a selected profile or OpenClaw gateway")
     if args.gemini_model and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}", args.gemini_model):
         parser.error("--gemini-model must be a model identifier")
+    pinned_release = (PIN["VERSION"], PIN["SOURCE_REVISION"], PIN["ARTIFACTS"])
+    release = PIN["CANDIDATE"] if args.candidate else pinned_release
+    version, _, artifacts = release
+    target = artifacts.get((platform.system(), platform.machine()))
+    if args.candidate and target is None:
+        parser.error("no staged candidate for this platform and architecture")
+    binary = args.rtk or "rtk"
+    if args.candidate and args.rtk is None:
+        binary = str(Path.home() / ".local/share/emdash-rtk" / f"{version}-{target[1]}" / "rtk")
     archive = args.archive
-    target = PIN["ARTIFACTS"].get((platform.system(), platform.machine()))
     if args.cache and target:
-        archive = args.cache / f"rtk-oss-{target[0]}.tar.gz"
+        cache = Path.home() / ".cache" / "emdash-rtk" / version if args.cache is True else args.cache
+        archive = cache / f"rtk-oss-{target[0]}.tar.gz"
     receipt = {
-        "binary": inspect_binary(args.rtk, archive),
+        "binary": inspect_binary(binary, archive, release),
         "policy_sha256": hashlib.sha256((ROOT / "policies/operational-prompt-hydration.md").read_bytes()).hexdigest(),
     }
     if args.filter_project:

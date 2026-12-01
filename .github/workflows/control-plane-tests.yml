@@ -121,6 +121,8 @@ jobs:
           candidate_binary="${versions[0]}"
           test -x "$candidate_binary"
           test ! -e "$candidate/bin/rtk"
+          python3 control-plane/rtk-doctor.py --candidate --rtk "$candidate_binary" \
+            --cache "$RUNNER_TEMP/rtk-candidate-cache"
           python3 control-plane/rtk-contract.py --rtk "$candidate_binary" --expected-version 1.3.0 \
             --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" \
             --jest "$tools/node_modules/.bin/jest" --rg rg
