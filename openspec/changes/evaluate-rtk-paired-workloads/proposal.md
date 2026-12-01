@@ -65,3 +65,12 @@ model-facing tool results and exact output parity in all four turns. The first
 filtered turn failed the exact-answer check. The other three passed. Receipts
 now classify final answers as exact, missing, containing extra text, or
 missing the marker, while preserving the exact-answer grading rule.
+
+A fresh direct evaluation at `748da8a7` passed all four turns with the new
+answer classifications. Both filtered turns presented 1,371 bytes and
+recovered the original output. Both raw turns presented 27,149 bytes. The
+filtered turns took 11.733 and 14.429 seconds, and the raw turns took 11.960 and
+10.806 seconds. Counting the four recorded runs of the corrected fixture,
+6 of 8 filtered turns and 8 of 8 raw turns passed the exact-answer check.
+Output parity passed in all 16 turns. The sample is too small to establish
+the cause of the answer failures or a performance advantage.
