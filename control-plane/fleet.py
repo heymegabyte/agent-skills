@@ -16,7 +16,7 @@ import sys
 import time
 import uuid
 from rtk_claude_observations import collect_claude_observations
-from rtk_output import receipt_provenance
+from rtk_output import COMMAND_FAMILIES, receipt_provenance
 from run_context import child_environment, validate_report, packet, category, shell_output_guidance
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,8 +34,6 @@ def collect_rtk_receipts(logdir, run_id):
     )
     # Only the fixed labels produced by rtk-metrics.py may leave the private run.
     classifications = ('filtered', 'unchanged', 'exact', 'unqualified', 'raw', 'disabled', 'degraded')
-    families = ('wrangler', 'nx', 'storybook', 'openspec', 'mise', 'git', 'gh', 'pnpm',
-                'npm', 'tsc', 'eslint', 'vitest', 'jest', 'playwright', 'rg', 'other')
     usage_fields = ('observed_steps', 'steps_missing_usage', 'input', 'output',
                     'reasoning', 'total', 'cache_read', 'cache_write')
 
@@ -86,7 +84,7 @@ def collect_rtk_receipts(logdir, run_id):
                 if isinstance(rows, list):
                     for row in rows:
                         values = counters(row, ('raw_bytes', 'commands'))
-                        if len(values) == 2 and row.get('family') in families:
+                        if len(values) == 2 and row.get('family') in COMMAND_FAMILIES:
                             uncovered[row['family']] = values
                 if uncovered:
                     adapter['unqualified_by_raw_bytes'] = [

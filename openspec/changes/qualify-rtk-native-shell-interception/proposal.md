@@ -46,3 +46,5 @@ The Markdown finalizer also renders backend-only observations from nested comput
 ### Prefer focused source reads in scheduled turns
 
 The retained Megabyte.space schedule issued six unqualified `sed` reads in one iteration. The general RTK guidance reaches the scheduled prompt, but its source-inspection instructions give no concrete efficient read pattern. Put a short source-reading instruction in the scheduled prompt at its repository-inspection entry point. Test the rendered prompt alongside the existing raw-evidence and recall rules. This requires no caller schedule or permission change. Live adoption can be measured after the wrapper is promoted.
+
+The fleet wrapper still had a separate command-family allowlist when exporting OpenCode receipts. Use the shared Python command-family list so the new read-utility counters survive the scheduled report. Verify that fixed labels retain their byte counts and arbitrary labels stay excluded.

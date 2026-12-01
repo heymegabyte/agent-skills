@@ -579,6 +579,7 @@ class RtkReceiptTests(unittest.TestCase):
                                              {'family': 'nx', 'raw_bytes': 20, 'commands': 1},
                                              {'family': 'git', 'raw_bytes': 50, 'commands': 2},
                                              {'family': 'rg', 'raw_bytes': 30, 'commands': 1},
+                                             {'family': 'tail', 'raw_bytes': 25, 'commands': 1},
                                              {'family': 'private', 'raw_bytes': 99, 'commands': 1},
                                          ]},
                 'actual_provider_usage': {'input': 42, 'total': 60, 'output': -1},
@@ -600,6 +601,7 @@ class RtkReceiptTests(unittest.TestCase):
                     'unqualified_by_raw_bytes': [
                         {'family': 'git', 'raw_bytes': 50, 'commands': 2},
                         {'family': 'rg', 'raw_bytes': 30, 'commands': 1},
+                        {'family': 'tail', 'raw_bytes': 25, 'commands': 1},
                         {'family': 'nx', 'raw_bytes': 20, 'commands': 1},
                     ],
                 },
