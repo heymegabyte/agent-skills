@@ -779,6 +779,62 @@ def probe_eslint(binary, root, eslint):
             "passed": not retained and all(row["passed"] for row in results)}
 
 
+def probe_jest(binary, root, jest):
+    workspace = root / "jest"
+    workspace.mkdir()
+    (workspace / "jest.config.cjs").write_text("module.exports = {testEnvironment: 'node'};\n")
+    (workspace / "pass.test.js").write_text("test('pass fixture', () => expect(2 + 2).toBe(4));\n")
+    (workspace / "failure.test.js").write_text(
+        "test('RTK assertion fixture', () => expect('actual-fixture').toBe('expected-fixture'));\n"
+    )
+    env = {
+        "HOME": str(workspace),
+        "PATH": os.pathsep.join((str(jest.parent), os.environ.get("PATH", os.defpath))),
+        "RTK_DB_PATH": str(workspace / "tracking.db"),
+        "XDG_CONFIG_HOME": str(workspace / "config"),
+        "XDG_DATA_HOME": str(workspace / "data"),
+        "XDG_CACHE_HOME": str(workspace / "cache"),
+        "CI": "1",
+    }
+
+    def invoke(arguments):
+        return subprocess.run(arguments, cwd=workspace, env=env, capture_output=True, timeout=20)
+
+    def report_counts(result):
+        try:
+            report = json.loads(result.stdout)
+            return tuple(report[key] for key in ("success", "numPassedTests", "numFailedTests"))
+        except (ValueError, KeyError, TypeError):
+            return None
+
+    runs = []
+    for name, expected_exit in (("pass", 0), ("failure", 1)):
+        arguments = ["--runInBand", "--runTestsByPath", f"{name}.test.js"]
+        raw = invoke([jest, *arguments])
+        wrapped = invoke([binary, "jest", *arguments])
+        native_json = invoke([jest, *arguments, "--json"])
+        bypass_json = invoke([binary, "bypass", "jest", *arguments, "--json"])
+        expected_counts = (expected_exit == 0, 1 - expected_exit, expected_exit)
+        wrapped_output = wrapped.stdout + wrapped.stderr
+        json_parity = report_counts(native_json) == report_counts(bypass_json) == expected_counts
+        diagnostic_preserved = name == "pass" or all(
+            marker in wrapped_output for marker in
+            (b"RTK assertion fixture", b"actual-fixture", b"expected-fixture")
+        )
+        runs.append({
+            "scenario": name,
+            "exit": wrapped.returncode,
+            "raw_bytes": len(raw.stdout) + len(raw.stderr),
+            "wrapped_bytes": len(wrapped_output),
+            "diagnostic_preserved": diagnostic_preserved,
+            "json_bypass_parity": json_parity,
+            "passed": raw.returncode == wrapped.returncode == native_json.returncode
+            == bypass_json.returncode == expected_exit
+            and diagnostic_preserved and json_parity,
+        })
+    return {"case": "real-jest", "runs": runs, "passed": all(run["passed"] for run in runs)}
+
+
 def probe_native_recall(binary, root, expected_version):
     workspace = root / "native-recall"
     workspace.mkdir()
@@ -1111,6 +1167,7 @@ def main():
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
     parser.add_argument("--pnpm", help="Run workspace typechecks through pnpm with --tsc")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
+    parser.add_argument("--jest", help="Optional Jest executable for test and JSON bypass parity")
     parser.add_argument("--eslint", help="Optional ESLint executable for real warning and JSON checks")
     parser.add_argument("--rg", help="Optional ripgrep executable for real shell output fixtures")
     args = parser.parse_args()
@@ -1161,6 +1218,11 @@ def main():
                 if not eslint:
                     raise ValueError("requested ESLint executable unavailable")
                 checks.append(probe_eslint(binary, root, Path(eslint).absolute()))
+            if args.jest:
+                jest = shutil.which(args.jest)
+                if not jest:
+                    raise ValueError("requested Jest executable unavailable")
+                checks.append(probe_jest(binary, root, Path(jest).absolute()))
             if args.rg:
                 rg = shutil.which(args.rg)
                 if not rg:
