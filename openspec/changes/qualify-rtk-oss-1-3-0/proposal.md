@@ -198,3 +198,11 @@ enabled, the model-facing result matched 768 of 769 source bytes exactly,
 with Claude removing the final newline at its native boundary. All JSON
 timing fields matched. The turn made one Bash call, exited 0, answered
 exactly, and created no recovery artifact.
+
+A live no-match Sonnet pair also used the staged arm64 candidate. The enabled
+turn invoked the exact search once and a disposable shim recorded exit 1
+with empty stdout and stderr from real ripgrep. The disabled turn matched an
+independent raw exit-1 baseline. Each model-facing result was “(Bash completed
+with no output)” and each model returned the expected no-match answer. The
+enabled turn created no recovery artifact. Claude's default rendering omitted
+the numeric exit code in both modes.
