@@ -338,14 +338,14 @@ export function flushAndArchiveTelemetrySpools(
   const epSpool = path.join(logsDir, "telemetry-8pillar-spool.jsonl");
   const archivePath = path.join(logsDir, "telemetry-spool-archive.jsonl");
 
-  const readLines = (p: string): string[] => {
-    if (!fs.existsSync(p)) return [];
+  const readLines = (file: string): string[] => {
     try {
-      return fs.readFileSync(p, "utf8")
+      return fs.readFileSync(file, "utf8")
         .split(/\r?\n/)
-        .filter((l) => l.trim().length > 0);
-    } catch {
-      return [];
+        .filter((line) => line.trim().length > 0);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
     }
   };
 
@@ -354,7 +354,18 @@ export function flushAndArchiveTelemetrySpools(
   if (lfLines.length > 0 || epLines.length > 0) {
     const existingArchive = readLines(archivePath);
     const combined = [...existingArchive, ...lfLines, ...epLines].slice(-maxArchiveLines);
-    fs.writeFileSync(archivePath, combined.join("\n") + (combined.length > 0 ? "\n" : ""), { encoding: "utf8", mode: 0o600 });
+    const stagingDir = fs.mkdtempSync(path.join(logsDir, ".telemetry-archive-"));
+    try {
+      const stagedArchive = path.join(stagingDir, "archive.jsonl");
+      fs.writeFileSync(stagedArchive, combined.join("\n") + "\n", {
+        encoding: "utf8",
+        mode: 0o600,
+        flush: true,
+      });
+      fs.renameSync(stagedArchive, archivePath);
+    } finally {
+      fs.rmSync(stagingDir, { recursive: true, force: true });
+    }
     if (fs.existsSync(lfSpool)) fs.writeFileSync(lfSpool, "", { encoding: "utf8", mode: 0o600 });
     if (fs.existsSync(epSpool)) fs.writeFileSync(epSpool, "", { encoding: "utf8", mode: 0o600 });
   }
