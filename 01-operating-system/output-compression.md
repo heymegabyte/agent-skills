@@ -24,6 +24,12 @@ current managed pin. Roll back from the previously verified checkout with
 the same command, supplying the exact pin being replaced. Keep both verified
 version directories until the live canary completes.
 
+Keep managed profiles on the repository's harness settings. Run upstream
+`rtk init` qualification in a disposable configuration home. The Gemini
+initializer overwrote an existing `GEMINI.md` even after the settings patch
+was declined. The OpenCode initializer also updates Claude instructions
+when invoked with `--no-patch`.
+
 ## Command capability map
 
 | Command form | Verified presentation | Keep raw |
