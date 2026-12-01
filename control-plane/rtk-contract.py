@@ -849,6 +849,57 @@ def probe_native_recall(binary, root, expected_version):
     }
 
 
+def probe_codex_init(binary, root):
+    workspace = root / "codex-init"
+    workspace.mkdir()
+    profile = workspace / "profile"
+    profile.mkdir(mode=0o700)
+    config = profile / "config.toml"
+    instructions = profile / "AGENTS.md"
+    hooks = profile / "hooks.json"
+    config_bytes = b'model = "fixture-model"\n'
+    instruction = "Keep this existing fixture instruction."
+    unrelated_hook = {"matcher": "Read", "hooks": [{"type": "command", "command": "echo keep-fixture"}]}
+    fixtures = {
+        config: config_bytes,
+        instructions: (instruction + "\n").encode(),
+        hooks: json.dumps({"hooks": {"PostToolUse": [unrelated_hook]}}).encode(),
+    }
+    for path, content in fixtures.items():
+        path.write_bytes(content)
+        path.chmod(0o600)
+
+    env = {
+        "HOME": str(workspace), "PATH": os.defpath, "CODEX_HOME": str(profile),
+        "XDG_CONFIG_HOME": str(workspace / "config"),
+        "XDG_DATA_HOME": str(workspace / "data"),
+    }
+    attempts = []
+    for _ in range(2):
+        result = subprocess.run(
+            [binary, "init", "--global", "--codex"], cwd=workspace, env=env,
+            input=b"", capture_output=True, timeout=10, umask=0o022,
+        )
+        registry = json.loads(hooks.read_bytes())["hooks"]
+        bash_hooks = [entry for entry in registry.get("PreToolUse", []) if entry.get("matcher") == "Bash"]
+        attempts.append({
+            "exit": result.returncode,
+            "private_modes_preserved": all(path.stat().st_mode & 0o7777 == 0o600 for path in fixtures),
+            "config_preserved": config.read_bytes() == config_bytes,
+            "instructions_preserved": instruction in instructions.read_text(),
+            "unrelated_hook_preserved": registry.get("PostToolUse") == [unrelated_hook],
+            "bash_registration": len(bash_hooks) == 1 and "rtk" in json.dumps(bash_hooks),
+            "rtk_instructions_present": (profile / "RTK.md").is_file(),
+        })
+    return {
+        "case": "codex-init-private-files",
+        "attempts": attempts,
+        "passed": all(attempt["exit"] == 0 and all(
+            value for key, value in attempt.items() if key != "exit"
+        ) for attempt in attempts),
+    }
+
+
 def probe_ripgrep(binary, root, rg):
     workspace = root / "ripgrep"
     workspace.mkdir()
@@ -1085,6 +1136,7 @@ def main():
             checks.append(probe_exact_output(binary))
             checks.append(probe_custom_filter(binary, root))
             checks.append(probe_native_recall(binary, root, args.expected_version))
+            checks.append(probe_codex_init(binary, root))
             checks.append(probe_git_conflict(binary, root))
             checks.append(probe_git_branch_inventory(binary, root, args.expected_version))
             checks.append(probe_git_status_clean_phrase(binary, root, args.expected_version))
