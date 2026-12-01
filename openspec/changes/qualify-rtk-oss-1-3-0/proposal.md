@@ -190,3 +190,11 @@ after excluding ripgrep's per-run elapsed fields matched the independent
 baseline in both modes. The result verifies structured-data parity across
 invocations. A same-invocation capture would be needed to establish exact
 callback-byte parity for this particular live fixture.
+
+A same-invocation Sonnet canary closed the byte comparison gap. A disposable
+PATH shim called the real ripgrep once, captured its stdout, and forwarded
+stdout, stderr, and exit status. With the archive-verified arm64 1.3.0 hook
+enabled, the model-facing result matched 768 of 769 source bytes exactly,
+with Claude removing the final newline at its native boundary. All JSON
+timing fields matched. The turn made one Bash call, exited 0, answered
+exactly, and created no recovery artifact.
