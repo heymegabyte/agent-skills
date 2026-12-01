@@ -7,7 +7,7 @@ from pathlib import Path
 import stat
 import sys
 
-from rtk_output import COMMAND_FAMILIES, receipt_provenance
+from rtk_output import COMMAND_FAMILIES, receipt_provenance, run_binding
 
 
 CLASSES = ("filtered", "unchanged", "exact", "unqualified", "raw", "disabled", "degraded", "native_persisted")
@@ -32,6 +32,7 @@ def collect_claude_observations(logdir):
     counts = Counter()
     totals = Counter()
     provenance = None
+    observed_binding = None
     persisted_filtered = failures = interruptions = unknown_interrupts = 0
     uncovered_counts = Counter()
     uncovered_bytes = Counter()
@@ -57,6 +58,8 @@ def collect_claude_observations(logdir):
                 continue
             if values[1] > values[0]:
                 continue
+        binding = run_binding(row.get("launcher_run_id"), row.get("launcher_run_source"))
+        observed_binding = binding if observed_binding is None or observed_binding == binding else {}
         observed_provenance = receipt_provenance(row)
         provenance = observed_provenance if provenance is None else {
             key: value for key, value in provenance.items() if observed_provenance.get(key) == value
@@ -81,6 +84,7 @@ def collect_claude_observations(logdir):
     return {
         'harness': 'claude',
         **({'provenance': provenance} if provenance else {}),
+        **({'runBinding': observed_binding} if observed_binding else {}),
         'adapterObservations': {
             'observed_completed_bash_payloads': sum(counts.values()),
             **({

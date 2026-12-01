@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from rtk_artifacts import Artifacts
-from rtk_output import MAX_BYTES, PATTERNS, command_family, present, receipt_provenance
+from rtk_output import MAX_BYTES, PATTERNS, command_family, present, receipt_provenance, run_binding
 
 
 def append_observation(root, row):
@@ -31,7 +31,8 @@ def append_observation(root, row):
                 "policy_sha256": os.environ.get("EMDASH_RTK_POLICY_SHA256"),
                 "rtk_version": os.environ.get("EMDASH_RTK_VERSION"),
             })
-            stream.write((json.dumps({**provenance, **row}) + "\n").encode())
+            binding = run_binding(os.environ.get("EMDASH_RTK_RUN_ID"), os.environ.get("EMDASH_RTK_RUN_SOURCE"))
+            stream.write((json.dumps({**provenance, **binding, **row}) + "\n").encode())
     except OSError:
         pass
 

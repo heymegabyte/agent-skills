@@ -473,7 +473,9 @@ class RtkReceiptTests(unittest.TestCase):
             env.pop('EMDASH_RTK_STORE', None)
             env.pop('RTK_DISABLED', None)
             env.update(EMDASH_RTK_CLAUDE_RECEIPTS='1', EMDASH_RTK_POLICY_SHA256='a' * 64,
-                       EMDASH_RTK_VERSION='1.2.1')
+                       EMDASH_RTK_VERSION='1.2.1',
+                       EMDASH_RTK_RUN_ID='12345678-1234-1234-1234-123456789abc',
+                       EMDASH_RTK_RUN_SOURCE='paperclip-process')
             for command, output in [('rg --count private-argument fixture', 'abc'),
                                     ('pnpm exec wrangler private-argument', 'abcdef'),
                                     ('sed -n private-argument fixture', 'abcd')]:
@@ -498,13 +500,17 @@ class RtkReceiptTests(unittest.TestCase):
             self.assertNotIn('private-argument', json.dumps(receipt))
 
             self.assertEqual(receipt['provenance'], {'policy_sha256': 'a' * 64, 'rtk_version': '1.2.1'})
+            self.assertEqual(receipt['runBinding'], {'launcher_run_id': env['EMDASH_RTK_RUN_ID'],
+                                                     'launcher_run_source': 'paperclip-process'})
             observations = recovery / 'observations.jsonl'
             row = json.loads(observations.read_text().splitlines()[0])
             row['rtk_version'] = '1.3.0'
+            row['launcher_run_id'] = '12345678-1234-1234-1234-123456789def'
             with observations.open('a') as stream:
                 stream.write(json.dumps(row) + '\n')
             mixed = fleet.collect_rtk_receipts(root, 'job')[0]
             self.assertEqual(mixed['provenance'], {'policy_sha256': 'a' * 64})
+            self.assertNotIn('runBinding', mixed)
             self.assertEqual(mixed['adapterObservations']['observed_completed_bash_payloads'], 4)
 
     def test_claude_native_failures_are_observed_without_diagnostics_or_eligibility(self):

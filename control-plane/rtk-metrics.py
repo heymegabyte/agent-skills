@@ -685,6 +685,7 @@ def main():
             counters, native_recalls = collect(binary, args.database, recall_accounting=args.native_recall_accounting)
         adapter, usage = None, None
         observed_provenance = None
+        observed_run_binding = None
         if args.opencode_events:
             adapter, usage = collect_events(read_events(args.opencode_events))
         elif args.opencode_session_db:
@@ -700,6 +701,7 @@ def main():
                 raise ValueError("no retained Claude observations")
             adapter = receipt["adapterObservations"]
             observed_provenance = receipt.get("provenance")
+            observed_run_binding = receipt.get("runBinding")
             if args.claude_transcript:
                 usage = retained_claude_usage(args.claude_run_dir, args.claude_transcript)
         discovery = collect_discovery(binary) if args.claude_discover else None
@@ -726,6 +728,7 @@ def main():
         ).hexdigest(),
         "rtk_version": version,
         **({"observed_provenance": observed_provenance} if observed_provenance else {}),
+        **({"observed_run_binding": observed_run_binding} if observed_run_binding else {}),
         "rtk_estimates": counters,
         **({"native_recall_accounting": native_recalls} if args.native_recall_accounting else {}),
         "eligible_shell_commands": None,

@@ -1448,6 +1448,10 @@ async function main()                  {
               // The missing policy digest does not affect presentation.
             }
             runEnv.EMDASH_RTK_CLAUDE_RECOVERY = join(logdir, "rtk-claude-recovery");
+            runEnv.EMDASH_RTK_RUN_ID = receiptRunId || "";
+            runEnv.EMDASH_RTK_RUN_SOURCE = receiptRunId && receiptRunId === env.PAPERCLIP_RUN_ID
+              ? "paperclip-process"
+              : env.AI_RUN_ID ? "fleet-request" : "gateway-local";
             const observationHook = [{
               matcher: "Bash",
               hooks: [{
