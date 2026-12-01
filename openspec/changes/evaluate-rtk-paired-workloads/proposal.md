@@ -30,3 +30,32 @@ active managed hook, and read-only native stream parsing.
   out of evaluation summaries.
 - Verify the case with the existing signed-in profile. Keep the live case
   explicit and outside routine CI so it uses only the authorized run capacity.
+
+## Execution
+
+From the repository's `evals` directory, run the opt-in case with the current
+Claude subscription and pinned RTK binary on PATH.
+
+```sh
+PROMPTFOO_DISABLE_TELEMETRY=1 EMDASH_RTK_LIVE_EVAL=1 \
+  npx --yes promptfoo@0.126.0 eval -c rtk-claude.promptfoo.yaml --no-cache
+```
+
+The provider uses the repository's process-scoped Claude hook overlay so each
+turn gets an isolated recovery store. Both modes use the same existing Claude
+profile and receive only the synthetic fixture. The receipt counts launcher
+retries and leaves provider-internal retry counts unknown.
+
+The first live run confirmed that all four turns completed, but its `rg -n`
+command was outside the adapter's literal allowlist. The corrected `rg -nH --`
+case passed all four turns on `claude-sonnet-5`. Filtered tool output was 1,371
+bytes in both turns, compared with 27,149 raw bytes. Both filtered artifacts
+matched the independent baseline at the native trailing-newline boundary.
+
+The Promptfoo run `eval-Iwz-2026-12-01T07:26:52` completed and correctly
+failed the assertion. All four turns used the same model and passed output
+parity. The last filtered turn issued one Bash call and exited 0, but failed
+the exact-answer check. It ran for 31.275 seconds, versus 8.734 seconds for the
+preceding raw turn. The direct run and Promptfoo run therefore show different
+task outcomes under the same fixture design. This is evidence of workload
+variance, with no conclusion about the cause of the final-answer difference.
