@@ -1,5 +1,6 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -131,6 +132,79 @@ test("fleet telemetry status reports both backends without disclosing payloads",
     fs.chmodSync(journal, 0o644);
     assert.deepEqual(telemetryJournalStatus(logs), { state: "unavailable" });
   } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("journal retains concurrent pairs and rolls back a killed writer", { timeout: 15000 }, async () => {
+  const moduleURL = new URL("../control-plane/rtk-telemetry-journal.mjs", import.meta.url).href;
+  const { appendTelemetryReceipts, readTelemetryReceipts } = await import(moduleURL);
+  const directory = fs.mkdtempSync(join(tmpdir(), "rtk-telemetry-concurrency-"));
+  const children = new Set();
+
+  function start(script, ...args) {
+    const child = spawn(process.execPath, ["--input-type=module", "-e", script, ...args], {
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    children.add(child);
+    child.once("close", () => children.delete(child));
+    return child;
+  }
+
+  try {
+    const appendPair = `
+      import { appendTelemetryReceipts } from ${JSON.stringify(moduleURL)};
+      const [directory, id] = process.argv.slice(1);
+      appendTelemetryReceipts(directory, [
+        { stream: "langfuse", receipt: { id } },
+        { stream: "eight-pillar", receipt: { id } },
+      ]);
+    `;
+    const outcomes = await Promise.all(
+      Array.from({ length: 30 }, (_, id) => once(start(appendPair, directory, String(id)), "close")),
+    );
+    assert.deepEqual(outcomes, Array.from({ length: 30 }, () => [0, null]));
+    const initial = readTelemetryReceipts(directory);
+    assert.equal(initial.length, 60);
+    const ids = new Set();
+    for (let index = 0; index < initial.length; index += 2) {
+      const [first, second] = initial.slice(index, index + 2);
+      assert.equal(first.stream, "langfuse");
+      assert.equal(second.stream, "eight-pillar");
+      assert.equal(first.payload, second.payload);
+      ids.add(JSON.parse(first.payload).id);
+    }
+    assert.equal(ids.size, 30);
+
+    const interruptibleWriter = start(`
+      import { DatabaseSync } from "node:sqlite";
+      const db = new DatabaseSync(process.argv[1]);
+      db.exec("BEGIN IMMEDIATE");
+      db.prepare("INSERT INTO receipts (stream, payload) VALUES (?, ?)").run("langfuse", '{"id":"interrupted"}');
+      db.exec("DELETE FROM receipts WHERE sequence = 1");
+      process.stdout.write("ready");
+      setInterval(() => {}, 1000);
+    `, join(directory, "rtk-telemetry.sqlite"));
+    const closed = once(interruptibleWriter, "close");
+    const ready = await Promise.race([
+      once(interruptibleWriter.stdout, "data").then(([data]) => data.toString()),
+      closed.then(() => "exited before starting transaction"),
+    ]);
+    assert.equal(ready, "ready");
+    interruptibleWriter.kill("SIGKILL");
+    assert.deepEqual(await closed, [null, "SIGKILL"]);
+    assert.deepEqual(readTelemetryReceipts(directory), initial);
+    appendTelemetryReceipts(directory, Array.from({ length: 510 }, (_, id) => ({
+      stream: "langfuse", receipt: { id },
+    })));
+    assert.deepEqual(readTelemetryReceipts(directory).map(({ payload }) => JSON.parse(payload).id),
+      Array.from({ length: 500 }, (_, id) => id + 10));
+  } finally {
+    await Promise.all([...children].map((child) => {
+      const stopped = once(child, "close");
+      child.kill("SIGKILL");
+      return stopped;
+    }));
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
