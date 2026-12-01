@@ -70,8 +70,19 @@ recovery round trip in a disposable child store as the current user. Use
 `--cache --filter-project <project>` to compare that project’s current filter
 digest with the pinned CLI’s trust listing. Confirm
 interception with a real tool invocation. Add `--codex-runtime codex --codex-prompt-check` to check local prompt rendering with the current Codex profile. The bounded probe keeps prompt content private and does not establish model or shell execution. For a
-post-execution recovery reference, use the displayed store and artifact ID
-with `pnpm rtk:recover --store <private-run-directory> <reference>`.
+post-execution recovery reference, use the displayed `Recovery store` path
+and `Raw output artifact` ID. Run the task from the agent-skills checkout,
+even when the tool ran in another repository.
+
+```sh
+pnpm --dir "$agent_skills_checkout" rtk:recover --store "$recovery_store" "$artifact_id"
+```
+
+Use `--contains "$marker"` before the artifact ID to return only matching
+lines. Keep the store from the same run as the artifact ID. For Claude,
+complete recovery reproduces the native tool callback, which can omit the
+final newline from shell stdout. For an emitted `rtk recall` hash, use the
+native recall command described above.
 
 ## Core Technique: Caveman-Style Output
 
