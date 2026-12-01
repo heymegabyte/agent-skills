@@ -11,3 +11,7 @@ The Codex integrator owns this high-priority qualification change. Restoring nor
 - Verify the default collection alias and collection property respond within four seconds on the existing user bus. Check metadata only.
 - Through the unmodified installed launcher and existing subscription, execute a read-only Nuxt MCP call and a model-issued RTK search with matching raw recovery. Retain sanitized receipts and independent parity evidence.
 - Verify existing credential consumers after any session-level repair. A process-only file store is diagnostic evidence and does not establish default acceptance.
+
+## Owning session readback
+
+Ubuntu reports one active local Wayland user session for the credential-service owner, with `LockedHint=no`. The user bus reports acquired owners for Secret Service, GNOME Shell, and both GNOME keyring prompter names. The keyring daemon has user-bus and runtime-directory environment variables but lacks both display variables. These metadata observations rule out an absent user session or unregistered prompter as a sufficient explanation. They do not prove that a keyring collection is unlocked or that a prompt is visible. Session-level intervention remains gated on preserving other credential consumers.
