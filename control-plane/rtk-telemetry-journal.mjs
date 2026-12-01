@@ -68,6 +68,33 @@ export function readTelemetryReceipts(logsDirectory) {
   }
 }
 
+export function telemetryJournalStatus(logsDirectory) {
+  const filename = join(logsDirectory, "rtk-telemetry.sqlite");
+  const counts = { langfuse: 0, "eight-pillar": 0 };
+  let database;
+  try {
+    const info = lstatSync(filename, { throwIfNoEntry: false });
+    if (!info) return { state: "absent", counts, legacySnapshotImported: false };
+    if (!info.isFile() || (info.mode & 0o777) !== 0o600) return { state: "unavailable" };
+    database = new DatabaseSync(filename, { readOnly: true });
+    database.exec("PRAGMA busy_timeout = 500; BEGIN");
+    for (const { stream, count } of database.prepare(
+      "SELECT stream, COUNT(*) AS count FROM receipts GROUP BY stream",
+    ).all()) counts[stream] = count;
+    const hasMigrations = database.prepare(
+      "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'migrations'",
+    ).get();
+    const legacySnapshotImported = Boolean(hasMigrations && database.prepare(
+      "SELECT 1 FROM migrations WHERE source = 'legacy-jsonl'",
+    ).get());
+    return { state: "available", counts, legacySnapshotImported };
+  } catch {
+    return { state: "unavailable" };
+  } finally {
+    database?.close();
+  }
+}
+
 const LEGACY_SOURCES = [
   ["telemetry-spool-archive.jsonl", null],
   ["langfuse-spool.jsonl", "langfuse"],

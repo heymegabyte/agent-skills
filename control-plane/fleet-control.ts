@@ -80,8 +80,10 @@ if (cmd === "status" || cmd === "health") {
   });
   process.stdout.write(out);
 } else if (cmd === "telemetry-status") {
-  const lfSpool = path.join(home, ".agentskills", "logs", "langfuse-spool.jsonl");
-  const pillarSpool = path.join(home, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
+  const logsDir = path.join(home, ".agentskills", "logs");
+  const lfSpool = path.join(logsDir, "langfuse-spool.jsonl");
+  const pillarSpool = path.join(logsDir, "telemetry-8pillar-spool.jsonl");
+  const { telemetryJournalStatus } = await import("./rtk-telemetry-journal.mjs");
   const countLines = (f: string) =>
     fs.existsSync(f) ? fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean).length : 0;
   process.stdout.write(
@@ -93,6 +95,7 @@ if (cmd === "status" || cmd === "health") {
         circuitBreakerStrikes: 3,
         langfuseSpooledTraces: countLines(lfSpool),
         eightPillarSpooledEvents: countLines(pillarSpool),
+        telemetryJournal: telemetryJournalStatus(logsDir),
         themeToolsCanonicalPackages: 28,
         libraries: CANONICAL_28_THEME_TOOLS_LIBRARIES,
         promptfooEval: runPromptfooSyntheticFleetEval(),

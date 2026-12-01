@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
@@ -98,6 +99,37 @@ test("legacy telemetry import preserves source evidence and is idempotent", asyn
     fs.appendFileSync(spool, '{"id":"changed"}\n');
     assert.throws(() => importLegacyTelemetrySnapshot(destination, snapshot), /differs/);
     assert.deepEqual(readTelemetryReceipts(destination), records);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("fleet telemetry status reports both backends without disclosing payloads", async () => {
+  const { appendTelemetryReceipt, telemetryJournalStatus } =
+    await import("../control-plane/rtk-telemetry-journal.mjs");
+  const directory = fs.mkdtempSync(join(tmpdir(), "rtk-telemetry-status-"));
+  const logs = join(directory, ".agentskills", "logs");
+  const journal = join(logs, "rtk-telemetry.sqlite");
+  try {
+    fs.mkdirSync(logs, { recursive: true, mode: 0o700 });
+    assert.equal(telemetryJournalStatus(logs).state, "absent");
+    assert.equal(fs.existsSync(journal), false);
+    fs.writeFileSync(join(logs, "langfuse-spool.jsonl"), '{"trace":"private-legacy"}\n');
+    appendTelemetryReceipt(logs, "langfuse", { trace: "private-journal" });
+    appendTelemetryReceipt(logs, "eight-pillar", { trace: "private-journal" });
+    const result = execFileSync(process.execPath, [
+      "--experimental-strip-types", "control-plane/fleet-control.ts", "telemetry-status",
+    ], { env: { ...process.env, HOME: directory }, encoding: "utf8" });
+    assert.doesNotMatch(result, /private-(legacy|journal)/);
+    const status = JSON.parse(result);
+    assert.equal(status.langfuseSpooledTraces, 1);
+    assert.equal(status.eightPillarSpooledEvents, 0);
+    assert.deepEqual(status.telemetryJournal, {
+      state: "available", counts: { langfuse: 1, "eight-pillar": 1 }, legacySnapshotImported: false,
+    });
+    fs.chmodSync(journal, 0o644);
+    assert.deepEqual(telemetryJournalStatus(logs), { state: "unavailable" });
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
