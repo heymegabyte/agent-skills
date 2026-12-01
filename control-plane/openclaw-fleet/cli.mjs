@@ -1189,7 +1189,9 @@ async function main()                  {
   }
 
   let workspace = env.AI_RUN_WORKSPACE || process.cwd();
-  for (const match of rawPrompt.matchAll(/^(PAPERCLIP_[A-Z0-9_]+)=([^\r\n]+)$/gm)) {
+  // Strict workers receive Paperclip identity and credentials from the executor.
+  const legacyPaperclipPrompt = strictOpenCode ? "" : rawPrompt;
+  for (const match of legacyPaperclipPrompt.matchAll(/^(PAPERCLIP_[A-Z0-9_]+)=([^\r\n]+)$/gm)) {
     const pcKey = match[1] ;
     const pcVal = match[2] .trim();
     if (pcKey !== "PAPERCLIP_API_KEY" && pcVal && !pcVal.startsWith("<")) {
@@ -1197,7 +1199,7 @@ async function main()                  {
     }
   }
 
-  if (env.PAPERCLIP_RUN_ID) {
+  if (!strictOpenCode && env.PAPERCLIP_RUN_ID) {
     if (!env.PAPERCLIP_API_URL || env.PAPERCLIP_API_URL.includes("swarml.ink")) {
       env.PAPERCLIP_API_URL = "http://127.0.0.1:3100";
     }

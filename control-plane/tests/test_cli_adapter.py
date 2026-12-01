@@ -75,7 +75,7 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
     def tearDown(self):
         self.temp.cleanup()
 
-    def invoke(self, provider='codex', deadline=None, policy=True, javascript=False):
+    def invoke(self, provider='codex', deadline=None, policy=True, javascript=False, task='Do the task.'):
         context = {'runId':'test','workspace':str(self.workspace),'logdir':str(self.logs)}
         if deadline is not None:
             context['deadlineEpoch'] = deadline
@@ -87,7 +87,7 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
         args = [*launcher, '--provider-model', provider]
         if policy:
             args += ['--system-prompt-file',str(self.policy)]
-        return subprocess.run(args,input='<fleet-run>'+json.dumps(context)+'</fleet-run>\nDo the task.',
+        return subprocess.run(args,input='<fleet-run>'+json.dumps(context)+'</fleet-run>\n'+task,
                               env=self.env,text=True,capture_output=True,timeout=8)
 
     def trace(self):
@@ -136,6 +136,8 @@ pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
     'direct_key_present': 'DEEPSEEK_API_KEY' in os.environ,
     'source_key_present': 'FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY' in os.environ,
     'managed_config': os.environ.get('OPENCODE_CONFIG'),
+    'paperclip_run': os.environ.get('PAPERCLIP_RUN_ID'),
+    'paperclip_url': os.environ.get('PAPERCLIP_API_URL'),
     'disable_project_config': os.environ.get('OPENCODE_DISABLE_PROJECT_CONFIG'),
     'ambient_config_present': 'OPENCODE_CONFIG_CONTENT' in os.environ or 'OPENCODE_CONFIG_DIR' in os.environ,
 }))
@@ -183,6 +185,18 @@ globalThis.fetch = async () => {
         self.assertEqual(trace['requestedRuntime'], 'opencode-deepseek')
         self.assertEqual(trace['modelRoute'], 'litellm/deepseek-v4-pro')
         self.assertFalse(trace['router'])
+
+    def test_javascript_strict_opencode_preserves_executor_paperclip_context(self):
+        self._write_strict_opencode_fixture()
+        self.env.update(FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY='fixture-scoped',
+                        PAPERCLIP_RUN_ID='executor-run', PAPERCLIP_API_URL='https://swarml.ink')
+        result = self.invoke(provider='opencode-deepseek', javascript=True,
+                             task='PAPERCLIP_RUN_ID=quoted-run\nPAPERCLIP_API_URL=https://example.test')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        captured = json.loads(self.capture.read_text())
+        self.assertEqual(captured['paperclip_run'], 'executor-run')
+        self.assertEqual(captured['paperclip_url'], 'https://swarml.ink')
+        self.assertIn('PAPERCLIP_RUN_ID=quoted-run', captured['input'])
 
     def test_javascript_strict_opencode_rejects_ambient_only_credentials(self):
         self._write_strict_opencode_fixture()
