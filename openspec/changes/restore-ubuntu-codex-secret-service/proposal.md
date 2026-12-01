@@ -15,3 +15,5 @@ The Codex integrator owns this high-priority qualification change. Restoring nor
 ## Owning session readback
 
 Ubuntu reports one active local Wayland user session for the credential-service owner, with `LockedHint=no`. The user bus reports acquired owners for Secret Service, GNOME Shell, and both GNOME keyring prompter names. The keyring daemon has user-bus and runtime-directory environment variables but lacks both display variables. These metadata observations rule out an absent user session or unregistered prompter as a sufficient explanation. They do not prove that a keyring collection is unlocked or that a prompt is visible. Session-level intervention remains gated on preserving other credential consumers.
+
+The published RTK doctor now provides a bounded local readback through `--codex-runtime codex --codex-prompt-check`. At `4e964b96`, it rendered with the installed Mac profile. On Ubuntu it verified the RTK archive and detected Codex 0.160.1, then returned degraded and exit 1 for the prompt timeout. No process carrying the probe marker remained. [Hosted control-plane verification](https://github.com/heymegabyte/agent-skills/actions/runs/46571738098)
