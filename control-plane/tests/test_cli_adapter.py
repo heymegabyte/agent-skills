@@ -124,6 +124,108 @@ print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'OK'}}))
         self.assertEqual(captured['report_path'], str(self.logs / 'agent-report.json'))
         self.assertEqual(self.trace()['runtime'], 'opencode')
 
+    def _write_strict_opencode_fixture(self):
+        executable = self.bin / 'opencode'
+        executable.write_text('''#!/usr/bin/env python3
+import json, os, pathlib, sys
+with (pathlib.Path(os.environ['HOME']) / 'attempts.log').open('a') as attempts:
+    attempts.write('opencode' + chr(10))
+pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
+    'args': sys.argv[1:], 'input': sys.stdin.read(),
+    'scoped_key': os.environ.get('LITELLM_API_KEY') == 'fixture-scoped',
+    'direct_key_present': 'DEEPSEEK_API_KEY' in os.environ,
+    'source_key_present': 'FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY' in os.environ,
+    'managed_config': os.environ.get('OPENCODE_CONFIG'),
+    'disable_project_config': os.environ.get('OPENCODE_DISABLE_PROJECT_CONFIG'),
+    'ambient_config_present': 'OPENCODE_CONFIG_CONTENT' in os.environ or 'OPENCODE_CONFIG_DIR' in os.environ,
+}))
+print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'fixture reply'}}))
+raise SystemExit(int(os.getenv('FAKE_OPENCODE_EXIT', '0')))
+''')
+        executable.chmod(0o755)
+        # No HTTP or broker traffic can be mistaken for a successful fallback.
+        network_guard = self.home / 'no-fetch.mjs'
+        network_guard.write_text('''import { appendFileSync } from 'node:fs';
+globalThis.fetch = async () => {
+  appendFileSync(process.env.MARKER, 'fetch');
+  throw new Error('Fixture network request');
+};
+''')
+        profile = self.home / 'managed-opencode.json'
+        profile.write_text('{}')
+        self.env.update(NODE_OPTIONS=f'--import={network_guard}',
+                        LITELLM_API_KEY='fixture-ambient',
+                        FLEET_OPENCODE_DEEPSEEK_EXECUTABLE=str(executable.resolve()),
+                        FLEET_OPENCODE_DEEPSEEK_CONFIG=str(profile.resolve()),
+                        OPENCODE_CONFIG_CONTENT='{}', OPENCODE_CONFIG_DIR=str(self.home))
+
+    def test_javascript_strict_opencode_pins_model_and_scoped_credential(self):
+        self._write_strict_opencode_fixture()
+        self.env['FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY'] = 'fixture-scoped'
+        self.env['DEEPSEEK_API_KEY'] = 'fixture-direct'
+        result = self.invoke(provider='opencode-deepseek', javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['result'], 'fixture reply')
+        captured = json.loads(self.capture.read_text())
+        self.assertEqual(captured['args'], ['run', '--format', 'json', '-m', 'litellm/deepseek-v4-pro'])
+        self.assertIn('Follow the selected shared skills.', captured['input'])
+        self.assertTrue(captured['scoped_key'])
+        self.assertFalse(captured['direct_key_present'])
+        self.assertFalse(captured['source_key_present'])
+        self.assertEqual(captured['managed_config'], str((self.home / 'managed-opencode.json').resolve()))
+        self.assertEqual(captured['disable_project_config'], 'true')
+        self.assertFalse(captured['ambient_config_present'])
+        self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['opencode'])
+        trace = self.trace()
+        self.assertEqual(trace['runtime'], 'opencode')
+        self.assertEqual(trace['requestedRuntime'], 'opencode-deepseek')
+        self.assertEqual(trace['modelRoute'], 'litellm/deepseek-v4-pro')
+        self.assertFalse(trace['router'])
+
+    def test_javascript_strict_opencode_rejects_ambient_only_credentials(self):
+        self._write_strict_opencode_fixture()
+        self.env['DEEPSEEK_API_KEY'] = 'fixture-direct'
+        result = self.invoke(provider='opencode-deepseek', javascript=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, '')
+        self.assertFalse((self.home / 'attempts.log').exists())
+        self.assertFalse((self.home / 'orphan').exists())
+        self.assertIsNone(self.trace()['runtime'])
+        self.assertIn('OpenCode scoped LiteLLM credential is unavailable', self.trace()['failures'])
+
+    def test_javascript_strict_opencode_refuses_failed_launch_with_partial_text(self):
+        self._write_strict_opencode_fixture()
+        self.env.update(FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY='fixture-scoped',
+                        DEEPSEEK_API_KEY='fixture-direct', FAKE_OPENCODE_EXIT='23')
+        result = self.invoke(provider='opencode-deepseek', javascript=True)
+        self.assertEqual(result.returncode, 23, result.stderr)
+        self.assertEqual(result.stdout, '')
+        self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['opencode'])
+        self.assertFalse((self.home / 'orphan').exists())
+        self.assertEqual(self.trace()['runtime'], 'opencode')
+
+    def test_javascript_strict_opencode_requires_operator_profile_and_binary_pins(self):
+        self._write_strict_opencode_fixture()
+        self.env['FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY'] = 'fixture-scoped'
+        del self.env['FLEET_OPENCODE_DEEPSEEK_EXECUTABLE']
+        result = self.invoke(provider='opencode-deepseek', javascript=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.home / 'attempts.log').exists())
+        self.assertIsNone(self.trace()['runtime'])
+        self.assertIn('OpenCode executable or provider profile pin is unavailable', self.trace()['failures'])
+
+    def test_javascript_strict_opencode_does_not_fall_back_to_a_development_launcher(self):
+        self._write_strict_opencode_fixture()
+        bundle = self.home / 'empty-bundle'
+        bundle.mkdir()
+        self.env.update(FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY='fixture-scoped',
+                        EMDASH_RTK_RUNTIME_ROOT=str(bundle))
+        result = self.invoke(provider='opencode-deepseek', javascript=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.home / 'attempts.log').exists())
+        self.assertIsNone(self.trace()['runtime'])
+        self.assertIn('OpenCode bundled launcher is unavailable', self.trace()['failures'])
+
     def test_javascript_manual_opencode_rtk_has_private_run_identity(self):
         bundle = self.home / 'runtime-bundle'
         launcher = bundle / 'bin/opencode-deepseek.sh'

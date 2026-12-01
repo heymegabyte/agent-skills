@@ -19,7 +19,14 @@ set -euo pipefail
 # OpenCode owns config discovery. Keep the account's files intact.
 
 # Resolve the opencode binary so we can exec it directly under `env`.
-if ! OPENCODE_BIN="$(command -v opencode 2>/dev/null)"; then
+if [[ -n "${FLEET_PINNED_OPENCODE_BIN:-}" ]]; then
+  OPENCODE_BIN="$FLEET_PINNED_OPENCODE_BIN"
+  unset FLEET_PINNED_OPENCODE_BIN
+  if [[ "$OPENCODE_BIN" != /* || ! -f "$OPENCODE_BIN" || ! -x "$OPENCODE_BIN" ]]; then
+    printf 'opencode-deepseek.sh: error: invalid pinned executable\n' >&2
+    exit 127
+  fi
+elif ! OPENCODE_BIN="$(command -v opencode 2>/dev/null)"; then
   printf 'opencode-deepseek.sh: error: opencode not found on PATH\n' >&2
   exit 127
 fi
