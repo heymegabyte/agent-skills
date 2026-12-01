@@ -174,3 +174,9 @@ and 1. Each explicit trust operation targeted a disposable Git repository
 from an isolated home. The probe covered filter-file trust readback and
 drift detection, while runtime filter behavior remains covered by the
 command contract.
+
+Ubuntu Proxmox, Legion, and OMEN independently exercised the staged Linux
+OSS 1.3.0 trust listing in disposable Git repositories and isolated homes.
+Each listing started empty, recorded the exact SHA-256 after explicit trust,
+and kept the old digest after the filter changed. This independently
+verifies the Linux candidate's native listing behavior used by the doctor.
