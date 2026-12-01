@@ -28,13 +28,19 @@ class RtkReceiptTests(unittest.TestCase):
     def test_telemetry_journal_counts_only_unique_gateway_pairs(self):
         with tempfile.TemporaryDirectory() as directory:
             journal = Path(directory) / 'telemetry.sqlite'
+            usage = {'observed_steps': 1, 'steps_missing_usage': 0, 'input': 100,
+                     'output': 9, 'reasoning': 0, 'total': 109, 'cache_read': 12, 'cache_write': 0}
             with contextlib.closing(sqlite3.connect(journal)) as db:
                 db.execute("CREATE TABLE receipts (sequence INTEGER PRIMARY KEY, stream TEXT, payload TEXT)")
                 for group, extra in (
-                    ('a', {'rtkObservations': {'confirmed_eligible_commands': 2,
+                    ('a', {'runtime': 'opencode', 'runId': 'fixture-a', 'rtkProviderUsage': usage,
+                           'rtkObservations': {'confirmed_eligible_commands': 2,
                                                'raw_bytes_observed': 900, 'presented_bytes_observed': 80}}),
-                    ('b', {'rtkObservations': {'confirmed_eligible_commands': 0}}),
-                    ('c', {'rtkObservations': {'confirmed_eligible_commands': 8}}),
+                    ('b', {'runtime': 'opencode', 'runId': 'fixture-b',
+                           'rtkProviderUsage': usage | {'steps_missing_usage': 2},
+                           'rtkObservations': {'confirmed_eligible_commands': 0}}),
+                    ('c', {'runtime': 'opencode', 'runId': 'fixture-c', 'rtkProviderUsage': usage,
+                           'rtkObservations': {'confirmed_eligible_commands': 8}}),
                 ):
                     first = {'traceId': group * 32, 'adapterSha256': 'd' * 64,
                              'name': 'private-journal-marker'} | extra
@@ -59,7 +65,19 @@ class RtkReceiptTests(unittest.TestCase):
                 'gateway_traces_without_unique_pair': 1, 'traces_with_eligible_observations': 2,
                 'confirmed_eligible_commands': 2, 'traces_with_byte_observations': 1,
                 'observed_bytes': {'raw_bytes_observed': 900, 'presented_bytes_observed': 80},
+                'opencode_provider_usage': {'runs_observed': 1, 'totals': usage},
             })
+            with contextlib.closing(sqlite3.connect(journal)) as db:
+                for trace in ('f' * 32, '1' * 32):
+                    row = {'traceId': trace, 'adapterSha256': 'd' * 64, 'runtime': 'opencode',
+                           'runId': 'duplicate-run', 'rtkProviderUsage': usage}
+                    db.execute("INSERT INTO receipts (stream,payload) VALUES (?,?)", ('langfuse', json.dumps(row)))
+                    db.execute("INSERT INTO receipts (stream,payload) VALUES (?,?)",
+                               ('eight-pillar', json.dumps({'traceId': trace})))
+                db.commit()
+            result = json.loads(subprocess.check_output(command, text=True))
+            self.assertEqual(result['paired_gateway_traces'], 4)
+            self.assertEqual(result['opencode_provider_usage'], {'runs_observed': 1, 'totals': usage})
             journal.chmod(0o644)
             self.assertEqual(subprocess.run(command, capture_output=True).returncode, 1)
 

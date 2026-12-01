@@ -370,6 +370,15 @@ OPENCODE_USAGE_FIELDS = ("observed_steps", "steps_missing_usage", "input", "outp
                          "reasoning", "total", "cache_read", "cache_write")
 
 
+def validated_opencode_usage(entry):
+    if entry.get("runtime") != "opencode":
+        return None
+    values = counters_from(entry.get("rtkProviderUsage"), OPENCODE_USAGE_FIELDS)
+    if values is None or values[0] == 0 or values[1] > values[0]:
+        return None
+    return dict(zip(OPENCODE_USAGE_FIELDS, values))
+
+
 def fleet_opencode_usage(record, run):
     compute = record.get("compute")
     if not isinstance(compute, list):
@@ -378,10 +387,7 @@ def fleet_opencode_usage(record, run):
                and entry.get("runtime") == "opencode"]
     if len(matches) != 1:
         return None
-    values = counters_from(matches[0].get("rtkProviderUsage"), OPENCODE_USAGE_FIELDS)
-    if values is None or values[0] == 0:
-        return None
-    return dict(zip(OPENCODE_USAGE_FIELDS, values))
+    return validated_opencode_usage(matches[0])
 
 
 HTTP_FALLBACK_USAGE_FIELDS = (
@@ -631,17 +637,26 @@ def summarize_telemetry_journal(path):
             adapter_hash = row.get("adapterSha256")
             if stream == "langfuse" and isinstance(adapter_hash, str) and re.fullmatch(r"[a-f0-9]{64}", adapter_hash):
                 observations = row.get("rtkObservations")
+                run = row.get("runId")
                 gateway[trace] = (
                     counters_from(observations, ("confirmed_eligible_commands",)),
                     counters_from(observations, byte_fields),
+                    run if isinstance(run, str) and 0 < len(run) <= 128 else None,
+                    validated_opencode_usage(row),
                 )
 
     coverage = Counter()
     sizes = Counter()
-    for trace, (eligible, byte_counts) in gateway.items():
+    paired_runs = Counter()
+    reported_usage = {}
+    for trace, (eligible, byte_counts, run, usage) in gateway.items():
         if streams[trace] != {"langfuse": 1, "eight-pillar": 1}:
             continue
         coverage["paired_gateway_traces"] += 1
+        if run is not None:
+            paired_runs[run] += 1
+            if usage is not None:
+                reported_usage[run] = usage
         if eligible is None:
             continue
         coverage["traces_with_eligible_observations"] += 1
@@ -649,6 +664,12 @@ def summarize_telemetry_journal(path):
         if byte_counts is not None and byte_counts[1] <= byte_counts[0]:
             coverage["traces_with_byte_observations"] += 1
             sizes.update(dict(zip(byte_fields, byte_counts)))
+    totals = Counter()
+    usage_runs = 0
+    for run, usage in reported_usage.items():
+        if paired_runs[run] == 1:
+            totals.update(usage)
+            usage_runs += 1
     paired = coverage["paired_gateway_traces"]
     return {
         "schema_version": 1,
@@ -661,6 +682,10 @@ def summarize_telemetry_journal(path):
         "confirmed_eligible_commands": coverage["confirmed_eligible_commands"],
         "traces_with_byte_observations": coverage["traces_with_byte_observations"],
         "observed_bytes": dict(sizes) if coverage["traces_with_byte_observations"] else None,
+        "opencode_provider_usage": {
+            "runs_observed": usage_runs,
+            "totals": dict(totals) if usage_runs else None,
+        },
     }
 
 
