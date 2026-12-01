@@ -274,6 +274,21 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
                     "state": "version-detected", "version": version, "automatic_boundary": boundary,
                 })
 
+    def test_codex_prompt_check_exports_only_startup_classification(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_codex_prompt"]
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "codex"
+            self.assertEqual(inspect(str(executable))["state"], "unavailable")
+            executable.write_text(
+                '#!/bin/sh\ntest "$1 $2" = "debug prompt-input" || exit 1\n'
+                'test -d .git && test -n "$CODEX_SQLITE_HOME" || exit 1\n'
+                'printf \'["private prompt", "%s"]\\n\' "$3"\n'
+            )
+            executable.chmod(0o700)
+            self.assertEqual(inspect(str(executable)), {"state": "rendered", "scope": "local-prompt"})
+            executable.write_text('#!/bin/sh\necho "private invalid output"\n')
+            self.assertEqual(inspect(str(executable))["state"], "unavailable")
+
     def test_antigravity_catalog_distinguishes_missing_and_unavailable(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_antigravity"]
         with tempfile.TemporaryDirectory() as directory:
