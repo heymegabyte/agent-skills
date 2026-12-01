@@ -909,6 +909,45 @@ def probe_mise(binary, root, mise):
     return {"case": "real-mise-task", "runs": cases, "passed": all(case["passed"] for case in cases)}
 
 
+def probe_pnpm_stdout_failure(binary, root, expected_version):
+    fixture = root / "pnpm-stdout-failure"
+    fixture.mkdir()
+    pnpm = fixture / "pnpm"
+    progress = b"Progress: resolved 1\n"
+    diagnostic = b"ERR_PNPM_FIXTURE stdout-only reason\n"
+    pnpm.write_bytes(
+        b"#!/bin/sh\nprintf '%s\\n' '" + progress.rstrip(b"\n")
+        + b"' '" + diagnostic.rstrip(b"\n") + b"'\nexit 17\n"
+    )
+    pnpm.chmod(0o700)
+    env = {
+        "HOME": str(fixture),
+        "XDG_DATA_HOME": str(fixture / "data"),
+        "XDG_CONFIG_HOME": str(fixture / "config"),
+        "RTK_DB_PATH": str(fixture / "tracking.db"),
+        "PATH": str(fixture) + os.pathsep + os.defpath,
+    }
+    raw, filtered = [
+        subprocess.run(command + ["install"], cwd=fixture, env=env,
+                       capture_output=True, timeout=10)
+        for command in ([pnpm], [binary, "pnpm"])
+    ]
+    # Record the active pin's known limitation so future pins are expected to fix it.
+    expected_stdout = b"" if expected_version == "1.2.1" else diagnostic
+    return {
+        "case": "pnpm-install-stdout-failure",
+        "raw_exit": raw.returncode,
+        "filtered_exit": filtered.returncode,
+        "raw_stdout_bytes": len(raw.stdout),
+        "filtered_stdout_bytes": len(filtered.stdout),
+        "filtered_preserved_diagnostic": diagnostic in filtered.stdout,
+        "passed": raw.returncode == filtered.returncode == 17
+        and raw.stdout == progress + diagnostic
+        and filtered.stdout == expected_stdout
+        and raw.stderr == filtered.stderr == b"",
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
@@ -945,6 +984,7 @@ def main():
             checks.append(probe_git_conflict(binary, root))
             checks.append(probe_interruption(binary, root))
             checks.append(probe_missing_executable(binary, root))
+            checks.append(probe_pnpm_stdout_failure(binary, root, args.expected_version))
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:
