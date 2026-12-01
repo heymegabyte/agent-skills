@@ -960,6 +960,44 @@ def probe_git_branch_inventory(binary, root, expected_version):
             "passed": all(case["passed"] for case in checks)}
 
 
+def probe_git_status_clean_phrase(binary, root, expected_version):
+    repository = root / "status-clean-phrase"
+    repository.mkdir()
+    subprocess.run(["git", "init", "-qb", "fixture"], cwd=repository, check=True,
+                   capture_output=True, timeout=10)
+    (repository / "nothing to commit, working tree clean").touch()
+    later = b"zz-after.txt"
+    (repository / later.decode()).touch()
+    args = ["git", "status", "--long"]
+    env = dict(os.environ, RTK_DB_PATH=str(root / "status-clean-phrase.db"),
+               RTK_RECALL="0", RTK_TEE="0", GIT_CONFIG_GLOBAL=os.devnull,
+               GIT_CONFIG_NOSYSTEM="1", LC_ALL="C")
+    raw, wrapped = [
+        subprocess.run(prefix + args, cwd=repository, env=env, capture_output=True, timeout=10)
+        for prefix in ([], [binary])
+    ]
+    retained = []
+
+    def retain(payload):
+        retained.append(payload)
+        return "fixture-status-clean-phrase"
+
+    presented, classification = present(
+        "git status --long", raw.stdout, exit_code=raw.returncode, truncated=False,
+        binary=binary, retain=retain,
+    )
+    return {
+        "case": "git-status-clean-phrase-filename",
+        "wrapped_preserved_later_entry": later in wrapped.stdout,
+        "adapter_preserved_later_entry": later in presented,
+        "passed": raw.returncode == wrapped.returncode == 0
+        and later in raw.stdout and later in presented
+        and (later in wrapped.stdout) == (expected_version != "1.2.1")
+        and classification in {"filtered", "unchanged"}
+        and (presented == raw.stdout or retained == [raw.stdout]),
+    }
+
+
 def probe_pnpm_stdout_failure(binary, root, expected_version):
     fixture = root / "pnpm-stdout-failure"
     fixture.mkdir()
@@ -1040,6 +1078,7 @@ def main():
             checks.append(probe_native_recall(binary, root, args.expected_version))
             checks.append(probe_git_conflict(binary, root))
             checks.append(probe_git_branch_inventory(binary, root, args.expected_version))
+            checks.append(probe_git_status_clean_phrase(binary, root, args.expected_version))
             checks.append(probe_interruption(binary, root))
             checks.append(probe_missing_executable(binary, root))
             checks.append(probe_pnpm_stdout_failure(binary, root, args.expected_version))
