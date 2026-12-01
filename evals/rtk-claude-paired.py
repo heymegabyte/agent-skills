@@ -18,8 +18,9 @@ COMMAND = "rg -nH -- RTK_EVAL_ROW index.txt"
 CASE = "claude-rtk-marker"
 
 
-def run_turn(workspace, store, marker, baseline, filtered):
-    env = dict(os.environ, EMDASH_RTK_STORE=str(store))
+def run_turn(workspace, store, marker, baseline, filtered, rtk_path):
+    path = os.pathsep.join((str(rtk_path.parent), os.environ.get("PATH", os.defpath)))
+    env = dict(os.environ, EMDASH_RTK_STORE=str(store), PATH=path)
     if filtered:
         env.pop("RTK_DISABLED", None)
     else:
@@ -69,7 +70,7 @@ def verify_rtk():
     binary = receipt["binary"]
     if binary["state"] != "installed" or binary["edition"] != "rtk-oss":
         raise ValueError("RTK evaluation requires the archive-verified active OSS release")
-    return {
+    return Path(binary["path"]), {
         "version": binary["version"],
         "edition": binary["edition"],
         "archive_sha256": binary["archive_sha256"],
@@ -78,7 +79,7 @@ def verify_rtk():
 
 
 def evaluate():
-    binary = verify_rtk()
+    rtk_path, binary = verify_rtk()
     marker = secrets.token_hex(8)
     with tempfile.TemporaryDirectory(prefix="rtk-claude-eval-") as root:
         workspace = Path(root) / "workspace"
@@ -91,7 +92,7 @@ def evaluate():
         for index, filtered in enumerate((True, False, False, True)):
             store = Path(root) / f"store-{index}"
             store.mkdir(mode=0o700)
-            turns.append(run_turn(workspace, store, marker, baseline, filtered))
+            turns.append(run_turn(workspace, store, marker, baseline, filtered, rtk_path))
     same_model = len({turn["model"] for turn in turns}) == 1
     return {
         "case": CASE,
