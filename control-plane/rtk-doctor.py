@@ -211,6 +211,9 @@ BUNDLE_FILES = {
 }
 
 
+GATEWAY_JOURNAL = "control-plane/rtk-telemetry-journal.mjs"
+
+
 def verify_bundle(kind, revision, directory):
     if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
         return {"state": "unavailable", "reason": "No managed revision declared"}
@@ -218,10 +221,13 @@ def verify_bundle(kind, revision, directory):
         name: name if kind == "openclaw_runtime" else f"control-plane/{name}"
         for name in BUNDLE_FILES[kind]
     }
+    candidate_files = list(files.values())
+    if kind == "openclaw_runtime":
+        candidate_files.append(GATEWAY_JOURNAL)
     unavailable = {"state": "unavailable", "reason": "Declared revision or bundle file absent from checkout"}
     try:
         tree = subprocess.check_output(
-            ["git", "ls-tree", "-z", revision, "--", *files.values()],
+            ["git", "ls-tree", "-z", revision, "--", *candidate_files],
             cwd=ROOT, stderr=subprocess.PIPE, timeout=5,
         )
     except (OSError, subprocess.SubprocessError):
@@ -231,6 +237,8 @@ def verify_bundle(kind, revision, directory):
         if entry:
             meta, path = entry.split(b"\t", 1)
             modes[os.fsdecode(path)] = meta.split(b" ", 1)[0]
+    if kind == "openclaw_runtime" and GATEWAY_JOURNAL in modes:
+        files[GATEWAY_JOURNAL] = GATEWAY_JOURNAL
     if any(modes.get(path) not in {b"100644", b"100755"} for path in files.values()):
         return unavailable
 
@@ -258,7 +266,7 @@ def verify_bundle(kind, revision, directory):
             pass
         mismatches.append(name)
     return {"state": "drift" if mismatches else "verified",
-            "files": len(BUNDLE_FILES[kind]), "mismatches": mismatches}
+            "files": len(files), "mismatches": mismatches}
 
 
 def opencode_bash_rule(permission):

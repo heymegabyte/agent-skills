@@ -180,7 +180,8 @@ class RtkSetupTests(unittest.TestCase):
     def test_gateway_bundle_integrity_includes_nested_and_shared_files(self):
         doctor = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        files = doctor["BUNDLE_FILES"]["openclaw_runtime"]
+        journal = doctor["GATEWAY_JOURNAL"]
+        files = (*doctor["BUNDLE_FILES"]["openclaw_runtime"], journal)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for path in files:
@@ -191,15 +192,22 @@ class RtkSetupTests(unittest.TestCase):
                 target.chmod(0o700 if mode == b"100755" else 0o600)
             verify = doctor["verify_bundle"]
             self.assertEqual(verify("openclaw_runtime", revision, root)["state"], "verified")
+            journal_path = root / journal
+            journal_bytes = journal_path.read_bytes()
+            journal_path.unlink()
+            self.assertEqual(verify("openclaw_runtime", revision, root), {
+                "state": "drift", "files": len(files), "mismatches": [journal],
+            })
+            journal_path.write_bytes(journal_bytes)
             launcher = root / "control-plane/openclaw-fleet/cli.mjs"
             launcher.chmod(0o600)
             self.assertEqual(verify("openclaw_runtime", revision, root), {
-                "state": "drift", "files": 14, "mismatches": ["control-plane/openclaw-fleet/cli.mjs"],
+                "state": "drift", "files": len(files), "mismatches": ["control-plane/openclaw-fleet/cli.mjs"],
             })
             launcher.unlink()
             (root / "policies/operational-prompt-hydration.md").write_bytes(b"changed")
             self.assertEqual(verify("openclaw_runtime", revision, root), {
-                "state": "drift", "files": 14,
+                "state": "drift", "files": len(files),
                 "mismatches": ["control-plane/openclaw-fleet/cli.mjs", "policies/operational-prompt-hydration.md"],
             })
 
