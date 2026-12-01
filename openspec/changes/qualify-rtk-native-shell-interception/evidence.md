@@ -1148,3 +1148,14 @@ Ubuntu, Legion, and OMEN verified current native OpenCode child inheritance thro
 Canonical revision `d312cecfcbba02231efcbf74cad0737a2797b439` updated the Paperclip skill registration and harness manifest generator after the native child checks. On that revision the publication instruction check verified all 32 targets, all three generated-instruction publication tests passed, and the installed RTK OSS 1.2.1 passed all 39 isolated CLI contract checks with local TypeScript, pnpm, mise, ESLint, and ripgrep. The hosted Validate & Publish Skills run `46572510823` also succeeded. This verifies the merge at the source and CLI contract boundaries. Default-profile child receipts above still refer to the installed `2dac904b` bundle.
 
 A read-only check classified the three most recent legacy `opencode_local` heartbeats in the sampled window as the paused Disposable Daytona artifact launcher, configured with `openai/gpt-5.2-codex`. The system-triggered records ended succeeded, failed with `adapter_failed`, and cancelled. None recorded a runner instance, a runner provider, or a native session ID. Both finalized local logs matched their stored byte count and SHA-256, and their reconstructed streams contained plain text without native JSON events. The cancelled record had no finalized log. These records supply launch bookkeeping and leave both approved Daytona RTK execution and registered DeepSeek heartbeat filtering unverified. Hosted publication run `46572956520` for the preceding evidence revision completed successfully, including validation and cross-platform synchronization.
+
+The owner Mac Claude subscription ran an on/off/off/on Sonnet sequence through the installed `2dac904b` hook. All four runs used identical prompts, working directory, and 250-line disposable fixture. Each exited 0, issued exactly one identical indexed Bash search, and returned the correct random first-row marker. Only the two raw turns set the existing process-local `RTK_DISABLED=1` switch. Claude's stream reported 22,658 raw bytes and 1,218 filtered bytes in both comparisons, a 94.6% reduction in the tool payload. The filtered hook journal reported 1,219 presented bytes before Claude's trailing-newline normalization. Each run's native token counters and wall time were:
+
+| Mode | Input | Cache creation | Cache read | Output | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Filtered | 3,966 | 552,567 | 0 | 351 | 14.10 |
+| Raw | 3,966 | 197,446 | 373,840 | 296 | 10.68 |
+| Raw | 3,966 | 197,370 | 373,840 | 220 | 9.80 |
+| Filtered | 3,966 | 178,605 | 373,840 | 224 | 12.81 |
+
+Both filtered runs reported lower sums of the native token counters and longer elapsed time. The first turn had a cold cache, while the final pair had identical cache-read counts. This measures a bounded marker task and supports no claim about subscription quota or billed savings. Hosted validation of the preceding Daytona audit revision passed as run `46573199008`.
