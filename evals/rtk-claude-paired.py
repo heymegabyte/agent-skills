@@ -109,12 +109,16 @@ def evaluate():
 if __name__ == "__main__":
     if sys.argv[1:2] != [CASE] or os.environ.get("EMDASH_RTK_LIVE_EVAL") != "1":
         raise SystemExit("Select the paired case and set EMDASH_RTK_LIVE_EVAL=1.")
+    provider = len(sys.argv) == 4
     try:
-        print(json.dumps(evaluate()))
+        receipt = evaluate()
     except (KeyError, OSError, ValueError, subprocess.SubprocessError):
-        if len(sys.argv) == 4:
+        if provider:
             # Promptfoo retries a failing provider process. A terminal receipt
             # lets its assertion fail without replaying live subscription work.
-            print(json.dumps({"case": CASE, "error": "incomplete-native-receipt", "passed": False}))
+            receipt = {"case": CASE, "error": "incomplete-native-receipt", "passed": False}
         else:
             raise SystemExit("Claude paired evaluation could not collect a complete native receipt.") from None
+    print(json.dumps(receipt))
+    if not provider and not receipt["passed"]:
+        raise SystemExit(1)
