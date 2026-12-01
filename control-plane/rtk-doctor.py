@@ -539,7 +539,8 @@ def main():
                         help="Compare the project-local filter digest with the pinned RTK trust listing")
     parser.add_argument("--recovery-root", type=Path,
                         help="Verify a private recovery root using an isolated temporary child store")
-    parser.add_argument("--opencode-config", type=Path)
+    parser.add_argument("--opencode-config", type=Path, metavar="FILE",
+                        help="Inspect this OpenCode JSON or JSONC file and its sibling plugin directory")
     parser.add_argument("--opencode-runtime", metavar="EXECUTABLE",
                         help="Query resolved OpenCode configuration through this launcher in the current directory")
     parser.add_argument("--codex-runtime", metavar="EXECUTABLE",
