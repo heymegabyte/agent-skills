@@ -180,3 +180,13 @@ OSS 1.3.0 trust listing in disposable Git repositories and isolated homes.
 Each listing started empty, recorded the exact SHA-256 after explicit trust,
 and kept the old digest after the filter changed. This independently
 verifies the Linux candidate's native listing behavior used by the doctor.
+
+A live Sonnet pair exercised `rg --json -nH -- RTK_EVAL_ROW index.txt`
+with the archive-verified arm64 candidate selected and the invocation-local
+hook enabled and disabled. Each turn made one Bash call, exited 0, answered
+exactly, and returned 768 tool-output bytes with no recovery artifact.
+An initial cross-invocation byte comparison failed. Comparing parsed JSON
+after excluding ripgrep's per-run elapsed fields matched the independent
+baseline in both modes. The result verifies structured-data parity across
+invocations. A same-invocation capture would be needed to establish exact
+callback-byte parity for this particular live fixture.
