@@ -1123,3 +1123,12 @@ Legion and OMEN repeated the Mac canary through their installed checkout launche
 Ubuntu completed the same fixture through its installed checkout launcher and existing direct DeepSeek Chat route with default `2dac904b` activation. Session `ses_dd04e7cc9ffeQjhZA0rE9OMIlR` issued exactly one requested search, returned a filtered receipt of 19,125 to 966 bytes, and returned the random marker. Both Bash and the launcher exited 0 with empty stderr. This completes fresh default-path evidence on the four reachable native OpenCode hosts alongside the recent Mac, Legion, and OMEN canaries. No inline plugin or permission override was used. The four checked profiles are separate from the registered Paperclip worker pool.
 
 All four recent default-launcher OpenCode canaries also passed byte-exact recovery from their private adapter stores. Each retained session contained one Bash receipt with a recovery reference. Independent ripgrep on a newly constructed copy of each deterministic fixture produced the same 250 lines and 19,125 bytes as the artifact. The workstation and Ubuntu readbacks used the installed immutable `2dac904b` recovery module after the checkout import was unavailable. This verifies exact recovery on the four default launch paths without repeating model work or exporting raw output.
+
+The retained native step events for the four default-launcher canaries each supplied two complete provider usage records. Read-only joins confirmed the actual route and native counters below. These are the harness's reported fields, with its own definition of total. The runs were filtering canaries without raw control turns, so their usage does not estimate savings.
+
+| Host | Observed provider/model | Input | Cache read | Output | Reasoning | Native total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Mac | `litellm/deepseek-flash` | 90,533 | 93,568 | 69 | 78 | 184,248 |
+| Ubuntu | `deepseek/deepseek-chat` | 64,989 | 67,968 | 64 | 0 | 133,021 |
+| Legion | `litellm/deepseek-flash` | 94,259 | 3,328 | 69 | 203 | 97,859 |
+| OMEN | `litellm/deepseek-flash` | 92,802 | 3,328 | 67 | 143 | 96,340 |
