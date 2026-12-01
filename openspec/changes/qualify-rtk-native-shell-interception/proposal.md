@@ -42,3 +42,7 @@ The scheduled Claude replay matched eight unqualified results to `sed`, `tail`, 
 The fleet metrics counts nested shell observations without checking their run identity. Reuse the identity check already applied to backend attempt counters so foreign or duplicate compute entries cannot inflate shell coverage. The inspected retained Ubuntu reports with backend observations all have a matching compute identity. Keep receipt precedence and test mixed, foreign, duplicate, and missing identities.
 
 The Markdown finalizer also renders backend-only observations from nested compute entries. Apply the same unique canonical run-ID check there, preserving the original adapter receipt display and overall runtime diagnostics. Replay the retained scheduled report to confirm valid backend evidence still appears.
+
+### Prefer focused source reads in scheduled turns
+
+The retained Megabyte.space schedule issued six unqualified `sed` reads in one iteration. The general RTK guidance reaches the scheduled prompt, but its source-inspection instructions give no concrete efficient read pattern. Put a short source-reading instruction in the scheduled prompt at its repository-inspection entry point. Test the rendered prompt alongside the existing raw-evidence and recall rules. This requires no caller schedule or permission change. Live adoption can be measured after the wrapper is promoted.
