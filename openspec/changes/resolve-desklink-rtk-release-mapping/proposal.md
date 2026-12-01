@@ -13,3 +13,5 @@ Identify the authorized release target for the remote-main caller before changin
 - Record the canonical repository, branch, exact build command, and release target for each surface.
 - Verify the caller pin change from a clean checkout of the authorized branch. Preserve the ongoing local work and the Electron release schedule.
 - Run the authorized publication and verify the matching live surface. Collect a real scheduled or manually admitted tool receipt with the actual runtime route and artifact outcome.
+
+Mac Wrangler readback reconfirmed version `7dde21ed-5d24-43b8-bc1a-a2abe21442a5` at 100% for `deskl-ink-api`. Its version metadata identifies a Wrangler upload and has no source-commit field. Three live assets, `/og.png`, `/favicon.svg`, and `/apple-touch-icon.png`, matched the corresponding Git blobs at foundation tip `b153658a22bd35a08b9748199c18cfc76629b976` by SHA-256. This links the website assets to that branch and leaves the exact Worker source unproven. The public `/api/health` still returns HTTP 404. The Electron main tip remains `6dce41fa`, and the latest scheduled run used it.
