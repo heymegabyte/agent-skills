@@ -46,18 +46,23 @@ class RtkSetupTests(unittest.TestCase):
         payload = b"release fixture"
         digest = hashlib.sha256(payload).hexdigest()
         name = "rtk-oss-fixture.tar.gz"
-        expired = HTTPError("https://github.com/", 618, "jwt:expired", None, None)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            expired_body = io.BytesIO(b"expired release redirect")
+            expired = HTTPError("https://github.com/", 618, "jwt:expired", None, expired_body)
             with patch("urllib.request.urlopen", side_effect=[expired, io.BytesIO(payload)]) as download:
                 path = archive_for(root / "verified", name, digest, False)
                 self.assertEqual(path.read_bytes(), payload)
                 first, second = (call.args[0] for call in download.call_args_list)
                 self.assertTrue(second.startswith(first + "?rtk_retry="))
+                self.assertTrue(expired_body.closed)
+            expired_body = io.BytesIO(b"expired release redirect")
+            expired = HTTPError("https://github.com/", 618, "jwt:expired", None, expired_body)
             with patch("urllib.request.urlopen", side_effect=[expired, io.BytesIO(b"wrong")]) as download:
                 with self.assertRaisesRegex(ValueError, "checksum mismatch"):
                     archive_for(root / "unverified", name, digest, False)
                 self.assertEqual(download.call_count, 2)
+                self.assertTrue(expired_body.closed)
                 self.assertFalse((root / "unverified" / name).exists())
 
     def test_filter_trust_probe_compares_the_selected_path_and_current_digest(self):
