@@ -779,7 +779,7 @@ def probe_eslint(binary, root, eslint):
             "passed": not retained and all(row["passed"] for row in results)}
 
 
-def probe_jest(binary, root, jest):
+def probe_jest(binary, root, jest, pnpm=None):
     workspace = root / "jest"
     workspace.mkdir()
     (workspace / "jest.config.cjs").write_text("module.exports = {testEnvironment: 'node'};\n")
@@ -797,8 +797,8 @@ def probe_jest(binary, root, jest):
         "CI": "1",
     }
 
-    def invoke(arguments):
-        return subprocess.run(arguments, cwd=workspace, env=env, capture_output=True, timeout=20)
+    def invoke(arguments, environment=env):
+        return subprocess.run(arguments, cwd=workspace, env=environment, capture_output=True, timeout=20)
 
     def report_counts(result):
         try:
@@ -832,6 +832,37 @@ def probe_jest(binary, root, jest):
             == bypass_json.returncode == expected_exit
             and diagnostic_preserved and json_parity,
         })
+    if pnpm:
+        node = shutil.which("node")
+        if not node:
+            raise ValueError("requested Jest package-manager fixture requires Node")
+        workspace_bin = workspace / "node_modules" / ".bin"
+        workspace_bin.mkdir(parents=True)
+        (workspace_bin / "jest").symlink_to(jest.resolve())
+        (workspace / "package.json").write_text(json.dumps({
+            "name": "rtk-jest-fixture",
+            "private": True,
+            "scripts": {"verify": "jest --runInBand --runTestsByPath"},
+        }))
+        workspace_env = env | {"PATH": os.pathsep.join((str(Path(node).parent), os.defpath))}
+        if shutil.which("jest", path=workspace_env["PATH"]):
+            raise ValueError("Jest fixture requires an isolated parent PATH with no Jest")
+        for form, prefix in (
+            ("pnpm-exec", ["exec", "jest", "--runInBand", "--runTestsByPath"]),
+            ("pnpm-script", ["run", "--silent", "verify"]),
+        ):
+            for name, expected_exit in (("pass", 0), ("failure", 1)):
+                arguments = [pnpm, *prefix, f"{name}.test.js", "--json"]
+                native = invoke(arguments, workspace_env)
+                bypass = invoke([binary, "bypass", *arguments], workspace_env)
+                expected_counts = (expected_exit == 0, 1 - expected_exit, expected_exit)
+                json_parity = report_counts(native) == report_counts(bypass) == expected_counts
+                runs.append({
+                    "scenario": f"{form}-{name}",
+                    "exit": bypass.returncode,
+                    "json_bypass_parity": json_parity,
+                    "passed": native.returncode == bypass.returncode == expected_exit and json_parity,
+                })
     return {"case": "real-jest", "runs": runs, "passed": all(run["passed"] for run in runs)}
 
 
@@ -1200,6 +1231,7 @@ def main():
             checks.append(probe_interruption(binary, root))
             checks.append(probe_missing_executable(binary, root))
             checks.append(probe_pnpm_stdout_failure(binary, root, args.expected_version))
+            pnpm = None
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:
@@ -1222,7 +1254,7 @@ def main():
                 jest = shutil.which(args.jest)
                 if not jest:
                     raise ValueError("requested Jest executable unavailable")
-                checks.append(probe_jest(binary, root, Path(jest).absolute()))
+                checks.append(probe_jest(binary, root, Path(jest).absolute(), pnpm))
             if args.rg:
                 rg = shutil.which(args.rg)
                 if not rg:
