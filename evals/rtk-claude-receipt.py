@@ -43,12 +43,17 @@ def parse_turn(stream, command, expected_answer, exit_code, wall_seconds):
     )
     output = responses[0]["content"].encode() if matched else None
     usage = result.get("usage") or {}
+    answer = result.get("result")
+    correct_answer = isinstance(answer, str) and answer.strip() == expected_answer
+    marker_visible = output is not None and expected_answer.encode() in output
     return {
         "model": initial[0]["model"],
         "exit": exit_code,
         "wall_seconds": wall_seconds,
         "tool_calls": len(calls),
         "tool_bytes": len(output) if output is not None else None,
+        "expected_answer_visible": marker_visible,
+        "exact_answer": correct_answer,
         "usage": {
             key: usage[key] if type(usage.get(key)) is int and usage[key] >= 0 else None
             for key in USAGE_FIELDS
@@ -56,6 +61,6 @@ def parse_turn(stream, command, expected_answer, exit_code, wall_seconds):
         "task_passed": (
             matched and exit_code == 0 and result.get("is_error") is False
             and result.get("subtype") == "success"
-            and result.get("result", "").strip() == expected_answer
+            and marker_visible and correct_answer
         ),
     }, output
