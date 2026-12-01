@@ -44,7 +44,16 @@ def parse_turn(stream, command, expected_answer, exit_code, wall_seconds):
     output = responses[0]["content"].encode() if matched else None
     usage = result.get("usage") or {}
     answer = result.get("result")
-    correct_answer = isinstance(answer, str) and answer.strip() == expected_answer
+    normalized = answer.strip() if isinstance(answer, str) else ""
+    if not normalized:
+        answer_state = "missing"
+    elif normalized == expected_answer:
+        answer_state = "exact"
+    elif expected_answer in normalized:
+        answer_state = "extra-text"
+    else:
+        answer_state = "marker-absent"
+    correct_answer = answer_state == "exact"
     marker_visible = output is not None and expected_answer.encode() in output
     return {
         "model": initial[0]["model"],
@@ -54,6 +63,7 @@ def parse_turn(stream, command, expected_answer, exit_code, wall_seconds):
         "tool_bytes": len(output) if output is not None else None,
         "expected_answer_visible": marker_visible,
         "exact_answer": correct_answer,
+        "answer_state": answer_state,
         "usage": {
             key: usage[key] if type(usage.get(key)) is int and usage[key] >= 0 else None
             for key in USAGE_FIELDS

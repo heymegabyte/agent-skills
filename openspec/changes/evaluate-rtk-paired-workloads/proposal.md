@@ -59,3 +59,9 @@ the exact-answer check. It ran for 31.275 seconds, versus 8.734 seconds for the
 preceding raw turn. The direct run and Promptfoo run therefore show different
 task outcomes under the same fixture design. This is evidence of workload
 variance, with no conclusion about the cause of the final-answer difference.
+
+Run `eval-nwU-2026-12-01T07:29:05` confirmed marker visibility in all four
+model-facing tool results and exact output parity in all four turns. The first
+filtered turn failed the exact-answer check. The other three passed. Receipts
+now classify final answers as exact, missing, containing extra text, or
+missing the marker, while preserving the exact-answer grading rule.
