@@ -476,18 +476,14 @@ def summarize_fleet_records(paths):
                 if values is not None and row.get("family") in (*DISCOVERY_FAMILIES, "other"):
                     families[row["family"]] += values[0]
                     family_bytes[row["family"]] += values[1]
-        if run not in received:
-            compute = record.get("compute")
-            observed_backend = False
-            for entry in compute if isinstance(compute, list) else []:
-                backend = entry.get("rtkObservations") if isinstance(entry, dict) else None
-                counts = counters_from(backend, ("observed_completed_bash_payloads", "confirmed_eligible_commands"))
-                if counts is not None and counts[1] <= counts[0]:
-                    observed_backend = True
-                    backend_only_bash += counts[0]
-                    backend_only_eligible += counts[1]
-                    backend_only_failures += observed_claude_failures(backend)
-            backend_only_runs += int(observed_backend)
+        if run not in received and len(matching_compute) == 1:
+            backend = matching_compute[0].get("rtkObservations")
+            counts = counters_from(backend, ("observed_completed_bash_payloads", "confirmed_eligible_commands"))
+            if counts is not None and counts[1] <= counts[0]:
+                backend_only_runs += 1
+                backend_only_bash += counts[0]
+                backend_only_eligible += counts[1]
+                backend_only_failures += observed_claude_failures(backend)
         if bash_counts and all(count == 0 for count in bash_counts) and run not in covered:
             zero_bash.add(run)
         positive_bash = any(count is not None and count > 0 for count in bash_counts)

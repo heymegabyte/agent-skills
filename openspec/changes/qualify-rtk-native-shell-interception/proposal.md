@@ -36,3 +36,7 @@ All three retained scheduled records report DeepSeek HTTP prompt, completion, an
 ### Attribute observed read utilities
 
 The scheduled Claude replay matched eight unqualified results to `sed`, `tail`, and `wc`, but live receipts group these under `other`. Add those fixed family names to the Claude and OpenCode observation paths and metrics allowlist. Preserve raw presentation, compound-command handling, and the exclusion of private arguments. Acceptance is family-specific volume in numeric receipts with no eligibility change.
+
+### Attribute backend-only observations to their run
+
+The fleet metrics counts nested shell observations without checking their run identity. Reuse the identity check already applied to backend attempt counters so foreign or duplicate compute entries cannot inflate shell coverage. The inspected retained Ubuntu reports with backend observations all have a matching compute identity. Keep receipt precedence and test mixed, foreign, duplicate, and missing identities.

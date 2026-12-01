@@ -246,7 +246,7 @@ class RtkReceiptTests(unittest.TestCase):
                 record = Path(directory) / f'{index}.json'
                 record.write_text(json.dumps({
                     'runId': str(index), 'rtkReceipts': receipts,
-                    'compute': [{'rtkObservations': {
+                    'compute': [{'runId': str(index), 'rtkObservations': {
                         'observed_completed_bash_payloads': 36,
                         'confirmed_eligible_commands': 0 if index != 1 else 37,
                     }}],
@@ -340,14 +340,21 @@ class RtkReceiptTests(unittest.TestCase):
                 ('both', [{'harness': 'claude', 'adapterObservations': failure}], failure),
                 ('compute', [], failure),
                 ('invalid', [], dict(failure, observed_native_bash_failures=2)),
+                ('foreign', [], failure),
+                ('duplicate', [], failure),
+                ('missing', [], failure),
             ):
                 path = Path(directory) / f'{name}.json'
+                entry = {'rtkObservations': observation}
+                if name != 'missing':
+                    entry['runId'] = 'unrelated' if name == 'foreign' else name
                 path.write_text(json.dumps({'runId': name, 'rtkReceipts': receipts,
-                                            'compute': [{'rtkObservations': observation}]}))
+                                            'compute': [entry] * (2 if name == 'duplicate' else 1)}))
                 command.extend(['--fleet-record', str(path)])
             result = json.loads(subprocess.check_output(command))
         self.assertEqual(result['observed_claude_native_bash_failures'], 1)
         self.assertEqual(result['backend_only_observations']['observed_native_bash_failures'], 1)
+        self.assertEqual(result['backend_only_observations']['runs'], 2)
         self.assertEqual(result['runs_with_zero_observed_bash_events'], 0)
         self.assertEqual(result['confirmed_eligible_commands'], 0)
 
