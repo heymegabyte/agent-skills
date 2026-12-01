@@ -333,10 +333,19 @@ class RtkReceiptTests(unittest.TestCase):
                 ('other', [compute('other', usage, 'claude-deepseek')]),
             ):
                 path = Path(directory) / f'{name}.json'
-                path.write_text(json.dumps({'runId': name, 'compute': entries}))
+                coverage = {'provider_step_events': 3, 'provider_steps_missing_usage': 3}
+                receipts = [{'adapterObservations': coverage}] if name == 'mismatch' else []
+                if name == 'duplicate':
+                    receipts = [{'adapterObservations': coverage}] * 2
+                if name == 'invalid':
+                    receipts = [{'adapterObservations': dict(coverage, provider_steps_missing_usage=4)}]
+                path.write_text(json.dumps({'runId': name, 'compute': entries, 'rtkReceipts': receipts}))
                 command.extend(['--fleet-record', str(path)])
             result = json.loads(subprocess.check_output(command))
         self.assertEqual(result['opencode_provider_usage'], {'runs': 1, **usage})
+        self.assertEqual(result['opencode_provider_step_coverage'], {
+            'runs_observed': 1, 'steps': 3, 'steps_missing_usage': 3,
+        })
         self.assertEqual(result['confirmed_eligible_commands'], 0)
 
     def test_fleet_metrics_count_claude_failures_once_across_receipt_and_compute_sources(self):
@@ -574,6 +583,7 @@ class RtkReceiptTests(unittest.TestCase):
                 'unrecognized_provenance': 'private-label',
                 'adapter_observations': {'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
                                          'bash_tool_events': 2, 'native_bash_exit_counts': {'17': 1},
+                                         'provider_step_events': 2, 'provider_steps_missing_usage': 2,
                                          'bash_events_missing_native_exit': 1,
                                          'native_bash_errors_without_receipt': 1,
                                          'missing_receipts': True, 'private': 'raw text',
@@ -599,6 +609,7 @@ class RtkReceiptTests(unittest.TestCase):
                 'adapterObservations': {
                     'raw_bytes_observed': 200, 'presented_bytes_observed': 30,
                     'bash_tool_events': 2, 'native_bash_exit_counts': {'17': 1},
+                    'provider_step_events': 2, 'provider_steps_missing_usage': 2,
                     'bash_events_missing_native_exit': 1, 'native_bash_errors_without_receipt': 1,
                     'classifications': {'filtered': 1},
                     'unqualified_by_raw_bytes': [

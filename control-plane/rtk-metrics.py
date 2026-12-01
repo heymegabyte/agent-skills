@@ -383,6 +383,7 @@ def summarize_fleet_records(paths):
     native_truncated = 0
     claude_usage = {}
     opencode_usage = Counter()
+    opencode_step_coverage = Counter()
     fallback_usage = Counter()
     cli_attempt_fields = ("acceptedReply", "rejectedReply", "deadline", "rateLimited")
     cli_attempt_outcomes = Counter(dict.fromkeys(cli_attempt_fields, 0))
@@ -433,12 +434,17 @@ def summarize_fleet_records(paths):
         if not isinstance(receipts, list):
             raise ValueError("invalid fleet receipts")
         bash_counts = []
+        opencode_step_counts = []
         for receipt in receipts:
             adapter = receipt.get("adapterObservations") if isinstance(receipt, dict) else None
             if not isinstance(adapter, dict) or not adapter:
                 bash_counts.append(None)
                 continue
             received.add(run)
+            if "provider_step_events" in adapter or "provider_steps_missing_usage" in adapter:
+                opencode_step_counts.append(counters_from(
+                    adapter, ("provider_step_events", "provider_steps_missing_usage")
+                ))
             count = counters_from(adapter, ("bash_tool_events",))
             claude = receipt.get("harness") == "claude"
             if claude:
@@ -486,6 +492,10 @@ def summarize_fleet_records(paths):
                 backend_only_bash += counts[0]
                 backend_only_eligible += counts[1]
                 backend_only_failures += observed_claude_failures(backend)
+        if len(opencode_step_counts) == 1 and opencode_step_counts[0] is not None:
+            steps, absent = opencode_step_counts[0]
+            if absent <= steps:
+                opencode_step_coverage.update({"runs_observed": 1, "steps": steps, "steps_missing_usage": absent})
         if bash_counts and all(count == 0 for count in bash_counts) and run not in covered:
             zero_bash.add(run)
         positive_bash = any(count is not None and count > 0 for count in bash_counts)
@@ -498,6 +508,7 @@ def summarize_fleet_records(paths):
         "source": "observed-fleet-records",
         "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
         "opencode_provider_usage": dict(opencode_usage) if opencode_usage else None,
+        "opencode_provider_step_coverage": dict(opencode_step_coverage) if opencode_step_coverage else None,
         "http_fallback_provider_usage": {
             "runs_observed": fallback_usage["runs_observed"],
             "runs_unknown": http_fallback_runs - fallback_usage["runs_observed"],

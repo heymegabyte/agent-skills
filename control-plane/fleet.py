@@ -61,6 +61,9 @@ def collect_rtk_receipts(logdir, run_id):
             observations = item.get('adapter_observations')
             adapter = counters(observations, adapter_fields)
             if isinstance(observations, dict):
+                steps = counters(observations, ('provider_step_events', 'provider_steps_missing_usage'))
+                if len(steps) == 2 and steps['provider_steps_missing_usage'] <= steps['provider_step_events']:
+                    adapter.update(steps)
                 bash_events = adapter.get('bash_tool_events')
                 if bash_events is not None:
                     native = counters(observations, (
