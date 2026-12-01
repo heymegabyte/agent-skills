@@ -41,7 +41,7 @@ PROMPTFOO_DISABLE_TELEMETRY=1 EMDASH_RTK_LIVE_EVAL=1 \
   npx --yes promptfoo@0.126.0 eval -c rtk-claude.promptfoo.yaml --no-cache
 ```
 
-From the repository root, `EMDASH_RTK_LIVE_EVAL=1 pnpm rtk:eval` runs the same
+From the repository root, `EMDASH_RTK_LIVE_EVAL=1 npm run rtk:eval` runs the same
 provider and prints its sanitized JSON receipt for inspection. Promptfoo
 applies the pass/fail assertion and records the evaluation.
 
@@ -78,3 +78,11 @@ filtered turns took 11.733 and 14.429 seconds, and the raw turns took 11.960 and
 6 of 8 filtered turns and 8 of 8 raw turns passed the exact-answer check.
 Output parity passed in all 16 turns. The sample is too small to establish
 the cause of the answer failures or a performance advantage.
+
+The published `pnpm rtk:eval` task passed end to end at `64de6581` on
+`claude-sonnet-5`. Its receipt carried the verified OSS 1.2.1 archive digest
+and canonical policy digest. All four turns answered exactly, used one Bash
+call, and passed output parity. Filtered turns again presented 1,371 bytes
+and raw turns 27,149 bytes. The corrected fixture has now passed output
+parity in all 20 turns and exact answers in 8 of 10 filtered and 10 of 10
+raw turns.
