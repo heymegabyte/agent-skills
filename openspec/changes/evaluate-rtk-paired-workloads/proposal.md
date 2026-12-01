@@ -95,3 +95,11 @@ fixture now has 24 of 24 output-parity passes and exact answers in 10 of 12
 filtered and 12 of 12 raw turns. A separate disposable HOME with the correct
 binary and no cached archive exited 1 before invoking Claude and emitted no
 evaluation receipt.
+
+Candidate mode at `3f0fe869` verified the staged arm64 OSS 1.3.0 archive and
+ran four Sonnet turns. All four passed output parity. The filtered turns
+presented 1,371 bytes versus 27,149 bytes raw. Both raw turns and the first
+filtered turn answered exactly. The last filtered turn contained the marker
+with extra text and failed the strict answer assertion. Filtered wall time
+was 20.729 and 21.083 seconds, and raw wall time was 14.726 and 14.047 seconds.
+The active symlink still selected OSS 1.2.1.
