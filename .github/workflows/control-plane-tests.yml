@@ -19,6 +19,8 @@ on:
       - "control-plane/**"
       - "bootstrap/install-rtk.py"
       - "tests/rtk-opencode.test.mjs"
+      - "tests/opencode-deepseek-launcher.test.ts"
+      - "bin/opencode-deepseek.sh"
       - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
       - ".github/workflows/control-plane-tests.yml"
   pull_request:
@@ -26,6 +28,8 @@ on:
       - "control-plane/**"
       - "bootstrap/install-rtk.py"
       - "tests/rtk-opencode.test.mjs"
+      - "tests/opencode-deepseek-launcher.test.ts"
+      - "bin/opencode-deepseek.sh"
       - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
       - ".github/workflows/control-plane-tests.yml"
   workflow_dispatch:
@@ -91,6 +95,8 @@ jobs:
             --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" --rg rg
           EMDASH_RTK_BIN="$prefix/bin/rtk" EMDASH_RTK_PYTHON="$(command -v python3)" \
             node --test tests/rtk-opencode.test.mjs
+      - name: Verify OpenCode launcher provider selection
+        run: node --experimental-strip-types --test tests/opencode-deepseek-launcher.test.ts
       - name: Verify the optional RTK OSS candidate
         if: ${{ inputs.rtk_candidate }}
         shell: bash

@@ -20,6 +20,7 @@ test('the launcher resolves the selected provider and never substitutes credenti
   writeFileSync(join(directory, 'opencode'), [
     '#!/bin/sh',
     'if [ "$1" = "--help" ]; then printf "help\\n"; exit 0; fi',
+    'if [ "$1" = debug ]; then printf "%s\\n" "${FIXTURE_CONFIG:-}"; exit 0; fi',
     'printf "%s|%s\\n" "${LITELLM_API_KEY:-unset}" "${DEEPSEEK_API_KEY:-unset}"',
     'printf "%s\\n" "$@"',
     'if [ -n "${OPENCODE_CONFIG_CONTENT:-}" ]; then printf "%s\\n" "$OPENCODE_CONFIG_CONTENT"; fi',
@@ -37,6 +38,17 @@ test('the launcher resolves the selected provider and never substitutes credenti
   const direct = run(['run', '--model=deepseek/deepseek-chat', 'reply OK'], { FIXTURE_PROVIDER: 'DEEPSEEK_API_KEY' });
   assert.equal(direct.status, 0);
   assert.match(direct.stdout, /^unset\|fixture-broker-key\n/);
+
+  const configuredDirect = run(['run', 'reply OK'], {
+    FIXTURE_PROVIDER: 'DEEPSEEK_API_KEY',
+    FIXTURE_CONFIG: '{"model":"deepseek/deepseek-chat"}',
+  });
+  assert.equal(configuredDirect.status, 0);
+  assert.equal(configuredDirect.stdout, 'unset|fixture-broker-key\nrun\nreply OK\n');
+
+  const catalog = run(['models', 'deepseek'], { FIXTURE_PROVIDER: 'DEEPSEEK_API_KEY' });
+  assert.equal(catalog.status, 0);
+  assert.match(catalog.stdout, /^unset\|fixture-broker-key\n/);
 
   const wrongGatewayCredential = run(['run', '-m', 'litellm/deepseek-v4-pro'], { DEEPSEEK_API_KEY: 'fixture-direct-key' });
   assert.equal(wrongGatewayCredential.status, 4);

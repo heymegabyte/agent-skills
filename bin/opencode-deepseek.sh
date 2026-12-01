@@ -25,6 +25,7 @@ if ! OPENCODE_BIN="$(command -v opencode 2>/dev/null)"; then
 fi
 
 model=""
+config_directory="."
 args=("$@")
 for ((index = 0; index < $#; index++)); do
   arg="${args[index]}"
@@ -36,8 +37,37 @@ for ((index = 0; index < $#; index++)); do
       model="${args[index]:-}"
       ;;
     --model=*) model="${arg#--model=}" ;;
+    --dir)
+      index=$((index + 1))
+      config_directory="${args[index]:-.}"
+      ;;
+    --dir=*) config_directory="${arg#--dir=}" ;;
   esac
 done
+
+if [[ -z "$model" ]]; then
+  if [[ "${1:-}" == models && "${2:-}" == deepseek ]]; then
+    model="deepseek/catalog"
+  elif command -v python3 >/dev/null 2>&1; then
+    # Read the effective model only. Do not print the resolved config.
+    model="$(
+      python3 - "$OPENCODE_BIN" "$config_directory" <<'PYTHON' || true
+import json
+import subprocess
+import sys
+
+try:
+    result = subprocess.run([sys.argv[1], "debug", "config"], cwd=sys.argv[2], check=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
+    model = json.loads(result.stdout).get("model")
+    if isinstance(model, str) and model.startswith(("deepseek/", "litellm/")):
+        print(model)
+except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+    pass
+PYTHON
+    )"
+  fi
+fi
 
 case "${model}" in
   "" | litellm/*) credential_name=LITELLM_API_KEY ;;
