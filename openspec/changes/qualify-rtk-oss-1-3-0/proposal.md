@@ -156,3 +156,13 @@ Hosted candidate staging, doctor provenance, and pinned-versus-candidate contrac
 All three live Ubuntu Proxmox runner listeners passed the OSS 1.3.0 contract under their actual UID and PATH in disposable runner workspaces. The candidate was verified against the cached Linux x64 archive before explicit invocation. On each listener, real ripgrep output went from 10,645 to 495 bytes. This qualifies runner-local candidate execution while the scheduled callers still await post-promotion events.
 
 The hosted workflow at `ea709279` now pins ESLint 10.15.0 and runs the real warning, warning-budget failure, and JSON fixtures for both releases. Both verification steps logged the ESLint fixture and passed on [Ubuntu x64](https://github.com/heymegabyte/agent-skills/actions/runs/46597079392), [Ubuntu ARM64](https://github.com/heymegabyte/agent-skills/actions/runs/46597079386), and [Intel macOS](https://github.com/heymegabyte/agent-skills/actions/runs/46597079487). The ordinary [push gate](https://github.com/heymegabyte/agent-skills/actions/runs/46597067090) also passed with 1.2.1. These runs add a durable cross-platform ESLint check without switching the active pin.
+
+The staged 1.3.0 candidate ran the four-turn Sonnet evaluation without
+switching the active 1.2.1 pin. All four turns passed output parity and
+three answered exactly. One filtered turn returned the marker with extra
+text. An offline replay of the same 250-row command fixture supplied
+identical raw callback bytes, recovery path, and artifact reference to
+the post-execution adapter for both releases. Both produced the same
+1,351-byte preview byte for byte and retained all 27,149 callback bytes.
+This rules out a version-specific difference in preview bytes for that
+fixed fixture. See the [paired workload evidence](../evaluate-rtk-paired-workloads/proposal.md).
