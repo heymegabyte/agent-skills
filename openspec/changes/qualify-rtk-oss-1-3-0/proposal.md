@@ -166,3 +166,11 @@ the post-execution adapter for both releases. Both produced the same
 1,351-byte preview byte for byte and retained all 27,149 callback bytes.
 This rules out a version-specific difference in preview bytes for that
 fixed fixture. See the [paired workload evidence](../evaluate-rtk-paired-workloads/proposal.md).
+
+The macOS arm64 doctor verified archive provenance while checking the same
+synthetic project-local filter on OSS 1.2.1 and staged OSS 1.3.0. Both reported
+absent, untrusted, trusted, then drifted after an edit, with exits 0, 1, 0,
+and 1. Each explicit trust operation targeted a disposable Git repository
+from an isolated home. The probe covered filter-file trust readback and
+drift detection, while runtime filter behavior remains covered by the
+command contract.
