@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { flushAndArchiveTelemetrySpools } from "../bin/lib/sovereign-8-pillar-agent-telemetry.ts";
+import { compactTelemetrySpools, flushAndArchiveTelemetrySpools } from "../bin/lib/sovereign-8-pillar-agent-telemetry.ts";
 
 const archived = '{"run":1}\n';
 const pending = '{"run":2}\n';
@@ -205,6 +205,30 @@ test("journal retains concurrent pairs and rolls back a killed writer", { timeou
       child.kill("SIGKILL");
       return stopped;
     }));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("legacy rotation preserves a late append after journal publication", async () => {
+  const { appendTelemetryReceipt } = await import("../control-plane/rtk-telemetry-journal.mjs");
+  const directory = fs.mkdtempSync(join(tmpdir(), "rtk-telemetry-cutover-"));
+  const logs = join(directory, ".agentskills", "logs");
+  const archive = join(logs, "telemetry-spool-archive.jsonl");
+  const active = join(logs, "langfuse-spool.jsonl");
+  try {
+    fs.mkdirSync(logs, { recursive: true });
+    fs.writeFileSync(archive, archived, { mode: 0o600 });
+    appendTelemetryReceipt(logs, "langfuse", { run: "journal" });
+    fs.writeFileSync(active, pending + pending, { mode: 0o600 });
+    fs.utimesSync(active, 1, 1);
+    fs.utimesSync(archive, 1, 1);
+    assert.equal(flushAndArchiveTelemetrySpools(logs).flushedLangfuseLines, 0);
+    assert.equal(compactTelemetrySpools(directory, 1).langfuseLinesAfter, 2);
+    assert.equal(fs.statSync(active).mtimeMs, 1000);
+    assert.equal(fs.statSync(archive).mtimeMs, 1000);
+    assert.equal(fs.readFileSync(active, "utf8"), pending + pending);
+    assert.equal(fs.readFileSync(archive, "utf8"), archived);
+  } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });

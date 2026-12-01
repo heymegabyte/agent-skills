@@ -338,6 +338,12 @@ export function flushAndArchiveTelemetrySpools(
   const epSpool = path.join(logsDir, "telemetry-8pillar-spool.jsonl");
   const archivePath = path.join(logsDir, "telemetry-spool-archive.jsonl");
 
+  // Once the journal is published, keep late legacy appends and the source archive intact.
+  if (fs.existsSync(path.join(logsDir, "rtk-telemetry.sqlite"))) {
+    return { flushedLangfuseLines: 0, flushedEightPillarLines: 0, archivePath };
+  }
+
+
   const readLines = (file: string): string[] => {
     try {
       return fs.readFileSync(file, "utf8")
@@ -1028,6 +1034,7 @@ export function compactTelemetrySpools(homeDir = os.homedir(), maxLines = 500): 
   readonly eightPillarLinesAfter: number;
 } {
   const logsDir = path.join(homeDir, ".agentskills", "logs");
+  const preserveLegacy = fs.existsSync(path.join(logsDir, "rtk-telemetry.sqlite"));
   const files = [
     path.join(logsDir, "langfuse-spool.jsonl"),
     path.join(logsDir, "telemetry-8pillar-spool.jsonl"),
@@ -1037,9 +1044,9 @@ export function compactTelemetrySpools(homeDir = os.homedir(), maxLines = 500): 
     if (!fs.existsSync(f)) return;
     try {
       const lines = fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean);
-      const kept = lines.slice(-maxLines);
+      const kept = preserveLegacy ? lines : lines.slice(-maxLines);
       counts[idx] = kept.length;
-      if (lines.length > maxLines) {
+      if (lines.length > kept.length) {
         fs.writeFileSync(f, kept.join("\n") + (kept.length > 0 ? "\n" : ""), "utf8");
       }
     } catch {
