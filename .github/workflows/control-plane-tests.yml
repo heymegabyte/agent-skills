@@ -19,6 +19,8 @@ on:
       - "control-plane/**"
       - "bootstrap/install-rtk.py"
       - "tests/rtk-opencode.test.mjs"
+      - "tests/rtk-telemetry-rotation.test.mjs"
+      - "bin/lib/sovereign-8-pillar-agent-telemetry.ts"
       - "tests/opencode-deepseek-launcher.test.ts"
       - "bin/opencode-deepseek.sh"
       - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
@@ -28,6 +30,8 @@ on:
       - "control-plane/**"
       - "bootstrap/install-rtk.py"
       - "tests/rtk-opencode.test.mjs"
+      - "tests/rtk-telemetry-rotation.test.mjs"
+      - "bin/lib/sovereign-8-pillar-agent-telemetry.ts"
       - "tests/opencode-deepseek-launcher.test.ts"
       - "bin/opencode-deepseek.sh"
       - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
@@ -95,6 +99,8 @@ jobs:
             --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" --rg rg
           EMDASH_RTK_BIN="$prefix/bin/rtk" EMDASH_RTK_PYTHON="$(command -v python3)" \
             node --test tests/rtk-opencode.test.mjs
+      - name: Verify interruption recovery for RTK telemetry rotation
+        run: node --experimental-strip-types --test tests/rtk-telemetry-rotation.test.mjs
       - name: Verify OpenCode launcher provider selection
         run: node --experimental-strip-types --test tests/opencode-deepseek-launcher.test.ts
       - name: Verify the optional RTK OSS candidate
