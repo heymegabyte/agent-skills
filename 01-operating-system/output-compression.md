@@ -58,7 +58,12 @@ records with no count remain distinguishable from observed zero. For
 a Claude gateway run with retained hook observations, supply
 `--claude-run-dir <private-run-directory>` and the verified run labels. This works
 even if cancellation prevented the final trace from being written. Add
-`--opencode-runtime <launcher>` to query the selected
+`--claude-transcript <private-session.jsonl>` when you have independently
+matched the transcript to that run. The receipt labels the join as caller
+supplied and reports missing or conflicting counters. Keep the transcript
+private and use the exported aggregate for reporting.
+
+Add `--opencode-runtime <launcher>` to query the selected
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current
 working directory. For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
 with `--openclaw-pid <gateway-main-pid>` to check the configured plugin revision
