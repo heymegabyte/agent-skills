@@ -878,7 +878,7 @@ SELECT
   CASE p.plugin_key
     WHEN 'paperclip.cloudflare-sandbox-provider' THEN '{"bridgeBaseUrl":"http://127.0.0.1:8788","bridgeAuthToken":"paperclip-local-bridge","keepAlive":true,"reuseLease":true,"sleepAfter":"1h","normalizeId":true,"requestedCwd":"/workspace/paperclip","sessionStrategy":"named","sessionId":"paperclip","timeoutMs":300000,"bridgeRequestTimeoutMs":300000,"previewHostname":"preview.swarml.ink"}'::jsonb
     WHEN 'paperclip.daytona-sandbox-provider' THEN '{"apiUrl":"https://app.daytona.io/api","target":"us","defaultWorkspaceCwd":"/workspace/paperclip","timeoutMs":300000}'::jsonb
-    WHEN 'paperclip.fleet-usage-observatory' THEN '{"defaultWindow":"24h","langfuseEndpoint":"https://langfuse.megabyte.space/api/public/otel/v1/traces","deepseekOffPeakWindowUtc":"16:30-00:30","voicekitCreditsUsd":17000,"enableParetoMatrix":true,"enableAnomalySentinel":true}'::jsonb
+    WHEN 'paperclip.fleet-usage-observatory' THEN '{"defaultWindow":"24h","langfuseEndpoint":"https://us.cloud.langfuse.com/api/public/otel/v1/traces","deepseekOffPeakWindowUtc":"16:30-00:30","voicekitCreditsUsd":17000,"enableParetoMatrix":true,"enableAnomalySentinel":true}'::jsonb
     WHEN 'paperclip.workspace-diff' THEN '{"maxDiffBytes":524288,"contextLines":3,"ignoreWhitespace":false,"syntaxHighlighting":true}'::jsonb
     WHEN 'agent-pixels.camera' THEN '{"defaultRoom":"Office","fpsLimit":30,"showIdleAgents":true,"theme":"dark-cyber"}'::jsonb
     ELSE '{}'::jsonb

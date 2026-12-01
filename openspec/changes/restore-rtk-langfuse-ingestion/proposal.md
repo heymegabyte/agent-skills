@@ -58,3 +58,15 @@ Applied only the published `4b4e7c55` telemetry hunks to the installed Ubuntu ch
 Fresh Ubuntu Node processes exercised the installed Paperclip runner's Langfuse, Sentry, and PostHog JSON-RPC append handlers. Each used a disposable source copy with only its home path redirected. This isolated the spool and skipped existing service credentials. Under umask 000, each handler wrote exactly one synthetic record and created its spool at mode 0600. The test verified the new-process writer behavior without restarting active production processes. It exercised local spooling and did not establish remote delivery.
 
 The spool creation check is now part of the existing control-plane CI. Hosted run `46547824800` for `50dce3bc` passed the control-plane unit suite and pinned RTK contract. The job log confirms the new Paperclip writer test ran in the 61-test suite. A fresh read of the configured public Langfuse health endpoint still returned HTTP 503.
+
+## Langfuse Cloud destination
+
+The rollout owner confirmed that Langfuse Cloud is the intended destination.
+The existing Ubuntu broker credential pair authenticated to the US Cloud
+project endpoint with HTTP 200. The EU endpoint returned 401 using the same
+pair. Use the US Cloud origin for the gateway and Paperclip defaults, retain
+explicit host overrides, and leave the broker keys and local journal in place.
+A synthetic OTLP span sent from Ubuntu returned HTTP 200 with no rejected
+spans. Qualify the live gateway route and exact observation readback before
+closing the rollout. The retired domain's origin mapping is unnecessary for
+this Cloud path.

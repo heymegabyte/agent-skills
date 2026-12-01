@@ -1611,7 +1611,7 @@ function runLangfuseMcpServer() {
   ];
 
   runBuiltInMcpServer("langfuse-mcp", tools, async (name, args) => {
-    const host = (process.env.LANGFUSE_HOST || "https://langfuse.megabyte.space").replace(/\/+$/, "");
+    const host = (process.env.LANGFUSE_HOST || "https://us.cloud.langfuse.com").replace(/\/+$/, "");
     const pubKey = process.env.LANGFUSE_PUBLIC_KEY || "";
     const secKey = process.env.LANGFUSE_SECRET_KEY || "";
     const spoolLines = name === "langfuse_health" || name === "langfuse_spool_status"

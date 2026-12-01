@@ -533,7 +533,7 @@ async function emitLangfuseTraceSafe(
 
   const publicKey = resolveSecret("LANGFUSE_PUBLIC_KEY", env, home);
   const secretKey = resolveSecret("LANGFUSE_SECRET_KEY", env, home);
-  const host = env.LANGFUSE_HOST || "https://langfuse.megabyte.space";
+  const host = env.LANGFUSE_HOST || "https://us.cloud.langfuse.com";
   const inputTokensEst = Math.ceil(Number(payload.inputCharacters ?? 0) / 4);
   const durationMs = Math.max(1, Math.round(Number(payload.durationSeconds ?? 0) * 1000));
   const endNano = (BigInt(Date.now()) * 1_000_000n).toString(10);

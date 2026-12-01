@@ -1248,7 +1248,7 @@ export function runPromptfooSyntheticFleetEval(): {
     startTimeMs: Date.now() - 500,
     endTimeMs: Date.now(),
   });
-  const otlpAudit = auditLangfuseV4Endpoint("https://langfuse.megabyte.space/api/public/otel/v1/traces");
+  const otlpAudit = auditLangfuseV4Endpoint("https://us.cloud.langfuse.com/api/public/otel/v1/traces");
   const otlpPassed =
     !otlpAudit.usesLegacyPath &&
     Array.isArray((otlpPayload as { resourceSpans?: unknown[] }).resourceSpans) &&
