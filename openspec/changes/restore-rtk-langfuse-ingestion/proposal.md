@@ -70,3 +70,10 @@ A synthetic OTLP span sent from Ubuntu returned HTTP 200 with no rejected
 spans. Qualify the live gateway route and exact observation readback before
 closing the rollout. The retired domain's origin mapping is unnecessary for
 this Cloud path.
+
+Ubuntu's authenticated Observations v2 query read back exactly one span
+with trace ID `43696c5aabbd57b3a059e7ab59520267` and span ID
+`f9cc280cdc0a3692`. This proves synthetic Cloud delivery and readback
+with the existing keys. Gateway PID `3570042` still selected the earlier
+runtime bundle when inspected. Production service activation and a
+gateway-generated eligible RTK trace remain pending.

@@ -1235,3 +1235,12 @@ The staged OSS 1.3.0 candidate passed the command contract from `7a8b0f3c` in di
 The owner Mac passed the 38-case command contract with real ripgrep and ESLint 10.15.0 for both the installed OSS 1.2.1 pin and the staged OSS 1.3.0 candidate. Both releases produced the same presentation classifications for ESLint: warning-only output remained unqualified, the warning-budget failure stayed raw with exit 1, and JSON stayed exact with exit 0. This extends the candidate's command coverage to the installed ESLint release.
 
 The strict-route draft says its synthetic wire evidence is attached to Paperclip `MEG-1366`. The authenticated operator connector resolves that identifier to “Verify automatic Daytona return after confined Git ownership correction.” The separate Mac control-plane connector cannot reach its local Docker daemon. The cited issue therefore remains unresolved as evidence for the strict route. The PR still requires a DeepSeek-only executor credential and a live Paperclip placement canary.
+
+GitHub delivered post-promotion schedule events for ProjectSites
+`46625729719`, Brick Labor `46631777776`, and GitLink `46644453214`.
+Each retained run artifact identifies wrapper `941069bc`. The jobs ran on
+Ubuntu self-hosted runners 03, 03, and 01 respectively. Each requested
+Codex, recorded runtime exit 0, and failed overall with the
+`completion-evidence` category because agent completion evidence was
+missing. This verifies scheduled wrapper selection, while successful
+scheduled completion and eligible Bash interception remain open.
