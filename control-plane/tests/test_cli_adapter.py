@@ -167,7 +167,9 @@ globalThis.fetch = async () => {
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)['result'], 'fixture reply')
         captured = json.loads(self.capture.read_text())
-        self.assertEqual(captured['args'], ['run', '--format', 'json', '-m', 'litellm/deepseek-v4-pro'])
+        self.assertEqual(captured['args'], [
+            'run', '--format', 'json', '-m', 'litellm/deepseek-v4-pro', '--title', 'Paperclip task',
+        ])
         self.assertIn('Follow the selected shared skills.', captured['input'])
         self.assertTrue(captured['scoped_key'])
         self.assertFalse(captured['direct_key_present'])

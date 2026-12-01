@@ -1435,7 +1435,11 @@ async function main(): Promise<number> {
       activeModel = candidateModel;
       const { cmd, usesPromptFileFlag, runEnv } = scopedGatewayKey
         ? {
-            cmd: [strictLauncher, "run", "--format", "json", "-m", PAPERCLIP_OPENCODE_MODEL],
+            // A fixed title avoids a separate inference call and keeps task text out of session titles.
+            cmd: [
+              strictLauncher, "run", "--format", "json", "-m", PAPERCLIP_OPENCODE_MODEL,
+              "--title", "Paperclip task",
+            ],
             usesPromptFileFlag: false,
             runEnv: {
               ...env,
