@@ -61,7 +61,24 @@ def run_turn(workspace, store, marker, baseline, filtered):
     return receipt
 
 
+def verify_rtk():
+    receipt = json.loads(subprocess.check_output(
+        [sys.executable, str(CONTROL / "rtk-doctor.py"), "--cache"],
+        stderr=subprocess.PIPE, timeout=15,
+    ))
+    binary = receipt["binary"]
+    if binary["state"] != "installed" or binary["edition"] != "rtk-oss":
+        raise ValueError("RTK evaluation requires the archive-verified active OSS release")
+    return {
+        "version": binary["version"],
+        "edition": binary["edition"],
+        "archive_sha256": binary["archive_sha256"],
+        "policy_sha256": receipt["policy_sha256"],
+    }
+
+
 def evaluate():
+    binary = verify_rtk()
     marker = secrets.token_hex(8)
     with tempfile.TemporaryDirectory(prefix="rtk-claude-eval-") as root:
         workspace = Path(root) / "workspace"
@@ -78,6 +95,7 @@ def evaluate():
     same_model = len({turn["model"] for turn in turns}) == 1
     return {
         "case": CASE,
+        "rtk": binary,
         "baseline_bytes": len(baseline),
         "turns": turns,
         "passed": same_model and all(turn["task_passed"] and turn["exact_output_parity"] for turn in turns),
