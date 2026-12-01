@@ -69,7 +69,7 @@ its PATH. Use `--recovery-root <existing-private-root>` to verify a write and
 recovery round trip in a disposable child store as the current user. Use
 `--cache --filter-project <project>` to compare that project’s current filter
 digest with the pinned CLI’s trust listing. Confirm
-interception with a real tool invocation. For a
+interception with a real tool invocation. Add `--codex-runtime codex --codex-prompt-check` to check local prompt rendering with the current Codex profile. The bounded probe keeps prompt content private and does not establish model or shell execution. For a
 post-execution recovery reference, use the displayed store and artifact ID
 with `pnpm rtk:recover --store <private-run-directory> <reference>`.
 

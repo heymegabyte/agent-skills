@@ -10,6 +10,7 @@ import re
 import shlex
 import runpy
 import shutil
+import signal
 import stat
 import subprocess
 import tarfile
@@ -339,6 +340,45 @@ def inspect_codex(executable):
     return {"state": "version-detected", "version": version, "automatic_boundary": boundary}
 
 
+def inspect_codex_prompt(executable):
+    binary = shutil.which(executable)
+    if not binary:
+        return {"state": "unavailable", "reason": "Codex executable unavailable"}
+    marker = "EMDASH_RTK_DOCTOR_PROMPT"
+    try:
+        with tempfile.TemporaryDirectory(prefix="emdash-rtk-codex-doctor-") as directory:
+            root = Path(directory)
+            workspace = root / "workspace"
+            workspace.mkdir()
+            subprocess.run(["git", "init", "-q", str(workspace)], check=True,
+                           capture_output=True, timeout=5)
+            env = dict(os.environ, CODEX_SQLITE_HOME=str(root / "sqlite"))
+            with tempfile.TemporaryFile() as output:
+                with subprocess.Popen(
+                    [binary, "debug", "prompt-input", marker], cwd=workspace, env=env,
+                    stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                ) as probe:
+                    try:
+                        code = probe.wait(timeout=12)
+                    except subprocess.TimeoutExpired:
+                        try:
+                            os.killpg(probe.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                        probe.wait()
+                        return {"state": "degraded", "reason": "Codex prompt startup timed out"}
+                output.seek(0)
+                payload = output.read(1024 * 1024 + 1)
+            if code == 0 and len(payload) <= 1024 * 1024:
+                result = json.loads(payload)
+                if isinstance(result, list) and marker.encode() in payload:
+                    return {"state": "rendered", "scope": "local-prompt"}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return {"state": "unavailable", "reason": "Codex prompt probe did not return a valid result"}
+
+
 def inspect_antigravity(executable, model):
     binary = shutil.which(executable)
     if not binary:
@@ -488,6 +528,8 @@ def main():
                         help="Query resolved OpenCode configuration through this launcher in the current directory")
     parser.add_argument("--codex-runtime", metavar="EXECUTABLE",
                         help="Report whether the installed Codex version has a qualified automatic RTK boundary")
+    parser.add_argument("--codex-prompt-check", action="store_true",
+                        help="Check local prompt startup through --codex-runtime without a model turn")
     parser.add_argument("--claude-settings", type=Path)
     parser.add_argument("--openclaw-config", type=Path)
     parser.add_argument("--openclaw-pid", type=int, help="Current Linux gateway main PID")
@@ -499,6 +541,8 @@ def main():
     parser.add_argument("--verify-bundles", action="store_true",
                         help="Compare selected managed profile files with the declared local Git revision")
     args = parser.parse_args()
+    if args.codex_prompt_check and not args.codex_runtime:
+        parser.error("--codex-prompt-check requires --codex-runtime")
     if args.runtime_pid is not None and args.runtime_pid < 1:
         parser.error("--runtime-pid requires a positive process ID")
     if bool(args.openclaw_config) != bool(args.openclaw_pid) or (args.openclaw_pid is not None and args.openclaw_pid < 1):
@@ -538,6 +582,8 @@ def main():
         receipt["opencode_runtime"] = inspect_opencode_runtime(args.opencode_runtime)
     if args.codex_runtime:
         receipt["codex_runtime"] = inspect_codex(args.codex_runtime)
+    if args.codex_prompt_check:
+        receipt["codex_prompt_startup"] = inspect_codex_prompt(args.codex_runtime)
     if args.claude_settings:
         binary = receipt["binary"]
         verified_binary = binary["path"] if binary["state"] == "installed" else None
@@ -568,6 +614,8 @@ def main():
     if args.openclaw_config and receipt["openclaw_runtime"]["state"] != "aligned":
         return 1
     if args.codex_runtime and receipt["codex_runtime"]["state"] != "version-detected":
+        return 1
+    if args.codex_prompt_check and receipt["codex_prompt_startup"]["state"] != "rendered":
         return 1
     if args.opencode_runtime and receipt["opencode_runtime"]["state"] != "resolved":
         return 1
