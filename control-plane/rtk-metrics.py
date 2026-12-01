@@ -332,6 +332,28 @@ def fleet_opencode_usage(record, run):
     return dict(zip(OPENCODE_USAGE_FIELDS, values))
 
 
+HTTP_FALLBACK_USAGE_FIELDS = (
+    "prompt_tokens", "completion_tokens", "total_tokens",
+    "prompt_cache_hit_tokens", "prompt_cache_miss_tokens",
+)
+
+
+def http_fallback_usage(entry):
+    events = entry.get("events")
+    if not isinstance(events, list):
+        return None
+    usage_events = [event["usage"] for event in events if isinstance(event, dict) and "usage" in event]
+    if len(usage_events) != 1:
+        return None
+    values = counters_from(usage_events[0], HTTP_FALLBACK_USAGE_FIELDS)
+    if values is None:
+        return None
+    prompt, completion, total, cache_hit, cache_miss = values
+    if total != prompt + completion or cache_hit + cache_miss != prompt:
+        return None
+    return dict(zip(HTTP_FALLBACK_USAGE_FIELDS, values))
+
+
 def observed_claude_failures(observation):
     fields = ("bash_tool_events", "observed_completed_bash_payloads", "observed_native_bash_failures")
     counts = counters_from(observation, fields)
@@ -359,6 +381,7 @@ def summarize_fleet_records(paths):
     native_truncated = 0
     claude_usage = {}
     opencode_usage = Counter()
+    fallback_usage = Counter()
     cli_attempt_fields = ("acceptedReply", "rejectedReply", "deadline", "rateLimited")
     cli_attempt_outcomes = Counter(dict.fromkeys(cli_attempt_fields, 0))
     runs_with_runtime = http_fallback_runs = 0
@@ -387,7 +410,11 @@ def summarize_fleet_records(paths):
             runtime = entry.get("runtime")
             is_http_fallback = runtime == "deepseek-http-fallback"
             runs_with_runtime += int(isinstance(runtime, str) and bool(runtime.strip()))
-            http_fallback_runs += int(is_http_fallback)
+            if is_http_fallback:
+                http_fallback_runs += 1
+                usage = http_fallback_usage(entry)
+                if usage is not None:
+                    fallback_usage.update({"runs_observed": 1, **usage})
             attempt_counts = counters_from(entry.get("cliAttemptOutcomes"), cli_attempt_fields)
             if attempt_counts is not None:
                 runs_with_cli_attempt_counts += 1
@@ -473,6 +500,12 @@ def summarize_fleet_records(paths):
         "source": "observed-fleet-records",
         "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
         "opencode_provider_usage": dict(opencode_usage) if opencode_usage else None,
+        "http_fallback_provider_usage": {
+            "runs_observed": fallback_usage["runs_observed"],
+            "runs_unknown": http_fallback_runs - fallback_usage["runs_observed"],
+            "totals": {field: fallback_usage[field] for field in HTTP_FALLBACK_USAGE_FIELDS}
+            if fallback_usage["runs_observed"] else None,
+        },
         "runs": len(runs),
         "backend_runtime_observations": {
             "runs_observed": runs_with_runtime,

@@ -28,3 +28,7 @@ The live full-recovery canary presented more total tool bytes than the original 
 ### Scheduled fallback denominator
 
 The three retained scheduled records all identify DeepSeek HTTP fallback, while only one contains native CLI attempt counters. Preserve the existing counter-cohort metric and add a separate runtime observation for all uniquely matched compute entries. Verify older records contribute to the runtime count, ambiguous and foreign records do not, and missing Bash receipts remain unknown. Priority is medium for diagnosing scheduled coverage with mixed backend revisions.
+
+### Provider usage for scheduled HTTP fallback
+
+All three retained scheduled records report DeepSeek HTTP prompt, completion, and cache usage, yet the fleet metrics export omits it. Add a numeric aggregate for uniquely matched HTTP fallback records with one valid usage event. Keep missing usage explicit and leave shell coverage unknown when no adapter receipt exists. Verify the aggregate against the retained scheduled runs and cover malformed or ambiguous input with a focused test.

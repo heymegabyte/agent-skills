@@ -194,6 +194,31 @@ class RtkReceiptTests(unittest.TestCase):
             'outcomes': fallback,
         })
 
+    def test_fleet_metrics_report_http_fallback_usage_without_bash_coverage(self):
+        usage = {'prompt_tokens': 14, 'completion_tokens': 2, 'total_tokens': 16,
+                 'prompt_cache_hit_tokens': 8, 'prompt_cache_miss_tokens': 6}
+        runtime = 'deepseek-http-fallback'
+        with tempfile.TemporaryDirectory() as directory:
+            command = [sys.executable, str(Path(fleet.__file__).with_name('rtk-metrics.py'))]
+            for index, events in enumerate((
+                [{'usage': usage, 'text': 'private diagnostic'}],
+                [{'usage': usage | {'total_tokens': 17}}],
+                [{'usage': usage}, {'usage': usage}],
+            )):
+                path = Path(directory) / f'fallback-{index}.json'
+                run = str(index)
+                path.write_text(json.dumps({'runId': run, 'compute': [
+                    {'runId': run, 'runtime': runtime, 'events': events},
+                ]}))
+                command.extend(['--fleet-record', str(path)])
+            output = subprocess.check_output(command, text=True)
+        report = json.loads(output)
+        self.assertEqual(report['http_fallback_provider_usage'], {
+            'runs_observed': 1, 'runs_unknown': 2, 'totals': usage,
+        })
+        self.assertEqual(report['runs_with_unknown_bash_coverage'], 3)
+        self.assertNotIn('private diagnostic', output)
+
     def test_fleet_metrics_distinguish_unknown_coverage_from_observed_zero(self):
         def adapter(**fields):
             return {'adapterObservations': fields}
