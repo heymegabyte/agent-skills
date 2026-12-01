@@ -232,3 +232,26 @@ test("legacy rotation preserves a late append after journal publication", async 
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("retention evicts an entire gateway trace pair at the cutoff", async () => {
+  const { appendTelemetryReceipts, readTelemetryReceipts } =
+    await import("../control-plane/rtk-telemetry-journal.mjs");
+  const directory = fs.mkdtempSync(join(tmpdir(), "rtk-telemetry-pair-cutoff-"));
+  try {
+    appendTelemetryReceipts(directory, [
+      { stream: "langfuse", receipt: { traceId: "gateway-pair" } },
+      { stream: "eight-pillar", receipt: { traceId: "gateway-pair" } },
+    ]);
+    appendTelemetryReceipts(directory, Array.from({ length: 498 }, (_, id) => ({
+      stream: "langfuse", receipt: { id },
+    })));
+    assert.equal(readTelemetryReceipts(directory).length, 500);
+    appendTelemetryReceipts(directory, [{ stream: "langfuse", receipt: { id: 498 } }]);
+    assert.deepEqual(
+      readTelemetryReceipts(directory).map(({ payload }) => JSON.parse(payload).id),
+      Array.from({ length: 499 }, (_, id) => id),
+    );
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});

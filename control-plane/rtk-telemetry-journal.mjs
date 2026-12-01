@@ -37,9 +37,22 @@ function openJournal(logsDirectory) {
 function insertRetainedReceipts(database, rows) {
   const insert = database.prepare("INSERT INTO receipts (stream, payload) VALUES (?, ?)");
   for (const row of rows) insert.run(...row);
-  database.prepare(
-    "DELETE FROM receipts WHERE sequence <= (SELECT MAX(sequence) FROM receipts) - ?",
-  ).run(RETAINED_RECEIPTS);
+  // An adjacent Langfuse/eight-pillar trace pair shares one gateway transaction.
+  // If the retention cutoff crosses that pair, evict the remaining row as well.
+  database.prepare(`
+    WITH cutoff AS MATERIALIZED (
+      SELECT MAX(sequence) - ? AS sequence FROM receipts
+    ), split_pair AS MATERIALIZED (
+      SELECT kept.sequence
+      FROM cutoff
+      JOIN receipts dropped ON dropped.sequence = cutoff.sequence
+      JOIN receipts kept ON kept.sequence = cutoff.sequence + 1
+      WHERE dropped.stream = 'langfuse' AND kept.stream = 'eight-pillar'
+        AND json_extract(dropped.payload, '$.traceId') = json_extract(kept.payload, '$.traceId')
+    )
+    DELETE FROM receipts
+    WHERE sequence <= COALESCE((SELECT sequence FROM split_pair), (SELECT sequence FROM cutoff))
+  `).run(RETAINED_RECEIPTS);
 }
 
 export function appendTelemetryReceipt(logsDirectory, stream, receipt) {
