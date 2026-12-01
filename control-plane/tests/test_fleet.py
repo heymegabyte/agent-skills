@@ -132,12 +132,18 @@ class RtkReceiptTests(unittest.TestCase):
                    'observed_native_bash_failures': 1, 'confirmed_eligible_commands': 0}
         report = {'project': 'owner/repo', 'status': 'failure', 'objective': 'Verify failure',
                   'runId': 'job', 'machine': 'host', 'runner': 'local', 'startedAt': '2026-11-30',
-                  'compute': [{'runtime': 'claude-deepseek', 'rtkObservations': failure}]}
+                  'compute': [{'runId': 'job', 'runtime': 'claude-deepseek', 'rtkObservations': failure}]}
         row = '| Claude | 1 | 0 | Unknown | 1 | Unknown | Unknown | Unknown | Unknown |'
         backend = fleet.markdown(report)
         self.assertIn('Backend observations only', backend)
         self.assertIn(row, backend)
         self.assertNotIn('Bash coverage is unknown', backend)
+        matched = report['compute'][0]
+        foreign = dict(matched, runId='unrelated')
+        missing = {key: value for key, value in matched.items() if key != 'runId'}
+        for entries in ([foreign], [missing], [matched, matched]):
+            self.assertIn('Bash coverage is unknown', fleet.markdown(dict(report, compute=entries)))
+        self.assertIn(row, fleet.markdown(dict(report, compute=[foreign, matched])))
         report['rtkReceipts'] = [{'harness': 'claude', 'adapterObservations': failure}]
         summary = fleet.markdown(report)
         self.assertEqual(summary.count(row), 1)

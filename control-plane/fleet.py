@@ -219,11 +219,16 @@ def markdown(report):
     receipts = report.get('rtkReceipts') or []
     backend_only = not receipts
     if backend_only:
+        run_id = report.get('runId')
+        matching_compute = [
+            entry for entry in report.get('compute', [])
+            if isinstance(entry, dict) and entry.get('runId') == run_id
+        ] if isinstance(run_id, str) and run_id else []
         receipts = [
             {'harness': {'claude': 'claude', 'claude-deepseek': 'claude', 'opencode': 'opencode'}.get(
                 entry.get('runtime'), 'backend'), 'adapterObservations': entry['rtkObservations']}
-            for entry in report.get('compute', [])
-            if isinstance(entry.get('rtkObservations'), dict)
+            for entry in matching_compute
+            if len(matching_compute) == 1 and isinstance(entry.get('rtkObservations'), dict)
             and any(type(entry['rtkObservations'].get(key)) is int and entry['rtkObservations'][key] >= 0
                     for key in ('bash_tool_events', 'observed_completed_bash_payloads'))
         ]
