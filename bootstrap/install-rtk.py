@@ -39,6 +39,30 @@ ARTIFACTS = {
 }
 
 
+CANDIDATE = (
+    "1.3.0",
+    "b3693b49c56ce2bf8d6529600a8a586345a6f226",
+    {
+        ("Darwin", "arm64"): (
+            "aarch64-apple-darwin",
+            "a6c8188d84e0f412418748febb2fe9ae819bf79974d7822384b072a7f9de10fc",
+        ),
+        ("Darwin", "x86_64"): (
+            "x86_64-apple-darwin",
+            "ba587b28643cdb883985b9546a8c919ca115f443c18d423549276f3211ae9fcb",
+        ),
+        ("Linux", "aarch64"): (
+            "aarch64-unknown-linux-musl",
+            "432098dc93120f5645c6e69c7b2b5bbd50f754fd0139fcac4faa35dcdd71b68e",
+        ),
+        ("Linux", "x86_64"): (
+            "x86_64-unknown-linux-musl",
+            "e24a74d05cc66fe7e4eaa31421198314bbb68ad434570141808c58ee2bf4035a",
+        ),
+    },
+)
+
+
 def sha256_stream(source):
     checksum = hashlib.sha256()
     for chunk in iter(lambda: source.read(65536), b""):
@@ -53,7 +77,8 @@ def verify_archive(path, digest):
         raise ValueError(f"RTK archive checksum mismatch at {path}")
 
 
-def archive_for(cache, name, digest, offline):
+def archive_for(cache, name, digest, offline, *, version=None):
+    version = version or VERSION
     archive = cache / name
     if archive.exists() or offline:
         verify_archive(archive, digest)
@@ -61,7 +86,7 @@ def archive_for(cache, name, digest, offline):
     cache.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache) as work:
         candidate = Path(work) / name
-        url = f"https://github.com/rtk-ai/rtk/releases/download/v{VERSION}/{name}"
+        url = f"https://github.com/rtk-ai/rtk/releases/download/v{version}/{name}"
         try:
             response = urllib.request.urlopen(url, timeout=30)
         except urllib.error.HTTPError as error:
@@ -104,15 +129,16 @@ def check_activation(active, requested, previous):
     return current
 
 
-def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=None):
-    artifact = ARTIFACTS.get((platform.system(), platform.machine()))
+def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=None, release=None):
+    release_version, source_revision, artifacts = release or (VERSION, SOURCE_REVISION, ARTIFACTS)
+    artifact = artifacts.get((platform.system(), platform.machine()))
     if artifact is None:
         raise ValueError("No pinned RTK artifact for this platform and architecture")
     target, digest = artifact
     name = f"rtk-oss-{target}.tar.gz"
     binary_dir = prefix / "bin"
     active = binary_dir / "rtk"
-    version_dir = prefix / "share" / "emdash-rtk" / f"{VERSION}-{digest}"
+    version_dir = prefix / "share" / "emdash-rtk" / f"{release_version}-{digest}"
     binary = version_dir / "rtk"
     managed_link = os.path.relpath(binary, binary_dir)
     previous = None
@@ -124,7 +150,7 @@ def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=No
     if not stage_only:
         check_activation(active, managed_link, previous)
 
-    archive = archive_for(cache, name, digest, offline)
+    archive = archive_for(cache, name, digest, offline, version=release_version)
     version_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=version_dir) as work:
         candidate = Path(work) / "rtk"
@@ -136,7 +162,7 @@ def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=No
                 shutil.copyfileobj(source, output)
         candidate.chmod(0o755)
         version = subprocess.check_output([candidate, "--version"], text=True, timeout=10)
-        if version.strip() != f"rtk {VERSION}":
+        if version.strip() != f"rtk {release_version}":
             raise ValueError("RTK executable version differs from the pinned release")
         if (
             binary.is_symlink()
@@ -151,7 +177,7 @@ def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=No
             candidate.replace(binary)
 
     if stage_only:
-        print(f"{binary} rtk-oss {VERSION} {SOURCE_REVISION} sha256:{digest}")
+        print(f"{binary} rtk-oss {release_version} {source_revision} sha256:{digest}")
         return
 
     binary_dir.mkdir(parents=True, exist_ok=True)
@@ -164,7 +190,7 @@ def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=No
                 candidate_link = Path(work) / "rtk"
                 candidate_link.symlink_to(managed_link)
                 candidate_link.replace(active)
-    print(f"{active} rtk-oss {VERSION} {SOURCE_REVISION} sha256:{digest}")
+    print(f"{active} rtk-oss {release_version} {source_revision} sha256:{digest}")
 
 
 def remove(prefix):
@@ -187,11 +213,13 @@ def remove(prefix):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", type=Path, default=Path.home() / ".local")
-    parser.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "emdash-rtk" / VERSION)
+    parser.add_argument("--cache", type=Path)
     parser.add_argument("--offline", action="store_true")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--remove", action="store_true", help="Deactivate this pin and keep the verified cache")
     action.add_argument("--stage-only", action="store_true", help="Verify and stage the pin without touching bin/rtk")
+    action.add_argument("--stage-candidate", action="store_true",
+                        help="Verify and stage the qualified candidate without touching bin/rtk")
     action.add_argument("--replace-managed-from", metavar="VERSION-SHA256",
                         help="Atomically activate this pin only from the specified managed pin")
     args = parser.parse_args()
@@ -199,8 +227,11 @@ def main():
         if args.remove:
             remove(args.prefix)
         else:
-            install(args.prefix, args.cache, args.offline, stage_only=args.stage_only,
-                    replace_managed_from=args.replace_managed_from)
+            release = CANDIDATE if args.stage_candidate else None
+            version = release[0] if release else VERSION
+            cache = args.cache or Path.home() / ".cache" / "emdash-rtk" / version
+            install(args.prefix, cache, args.offline, stage_only=args.stage_only or args.stage_candidate,
+                    replace_managed_from=args.replace_managed_from, release=release)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         parser.exit(1, f"RTK setup failed: {error}\n")
 
