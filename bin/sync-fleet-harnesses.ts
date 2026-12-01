@@ -124,11 +124,13 @@ function parseSourceSelection(args: readonly string[]) {
   const targetKeys = new Set<string>();
   let checkSource = false;
   let checkDestinations = false;
+  let stageOnly = false;
   let json = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--check-source") checkSource = true;
     else if (arg === "--check-destinations") checkDestinations = true;
+    else if (arg === "--stage-only") stageOnly = true;
     else if (arg === "--json") json = true;
     else if (arg === "--target") {
       const key = args[++index];
@@ -148,13 +150,16 @@ function parseSourceSelection(args: readonly string[]) {
   if (!sourceRoot || !expectedRevision) {
     throw new FleetSourceError("explicit-source-required", "--source-root and --expected-revision are required");
   }
-  if (checkSource && checkDestinations) {
+  if (Number(checkSource) + Number(checkDestinations) + Number(stageOnly) > 1) {
     throw new FleetSourceError("invalid-arguments", "select one verification mode");
   }
   if (checkSource && targetKeys.size > 0) {
     throw new FleetSourceError("invalid-arguments", "--target does not apply to --check-source");
   }
   const targets = FLEET_TARGETS.filter(({ key }) => targetKeys.size === 0 || targetKeys.has(key));
+  if (stageOnly && (targetKeys.size === 0 || targets.some(({ sshTarget }) => sshTarget === null))) {
+    throw new FleetSourceError("invalid-target", "--stage-only requires explicit remote targets");
+  }
   if (checkDestinations && targets.every(({ sshTarget }) => sshTarget === null)) {
     throw new FleetSourceError("invalid-target", "--check-destinations requires a remote host");
   }
@@ -167,6 +172,7 @@ function parseSourceSelection(args: readonly string[]) {
     },
     checkSource,
     checkDestinations,
+    stageOnly,
     json,
   };
 }
@@ -399,6 +405,90 @@ async function checkFleetDestinations(revision: string, targets: readonly FleetH
   }));
 }
 
+export const RETAIN_FLEET_STAGE = String.raw`
+set -eu
+export GIT_OPTIONAL_LOCKS=0
+base="$HOME"
+if [ "$#" -ge 3 ]; then base="$3"; fi
+repos="$base/ai/repos"
+revisions="$repos/.agent-skills-revisions"
+retained="$revisions/$1"
+verify_checkout() {
+  [ -d "$1" ] && [ ! -L "$1" ] || return 1
+  top=$(git -C "$1" rev-parse --show-toplevel) || return 1
+  [ "$top" -ef "$1" ] || return 1
+  revision=$(git -C "$1" rev-parse --verify HEAD) || return 1
+  [ "$revision" = "$2" ] || return 1
+  changes=$(git -C "$1" status --porcelain=v1 --untracked-files=normal --ignored=matching --ignore-submodules=none) || return 1
+  [ -z "$changes" ]
+}
+[ ! -L "$revisions" ]
+if [ -e "$retained" ] || [ -L "$retained" ]; then
+  verify_checkout "$retained" "$1"
+  printf '%s\n' retained
+  exit
+fi
+if [ "$2" = check ]; then
+  printf '%s\n' absent
+  exit
+fi
+stage_parent="$repos/$2"
+[ ! -L "$stage_parent" ]
+verify_checkout "$stage_parent/checkout" "$1"
+umask 077
+mkdir -p "$revisions"
+mv -T --no-clobber -- "$stage_parent/checkout" "$retained"
+[ ! -e "$stage_parent/checkout" ]
+rmdir -- "$stage_parent"
+printf '%s\n' retained
+`;
+
+async function transferFleetStage(host: string, source: SourceSelectionReceipt): Promise<string> {
+  const revision = source.actualRevision;
+  const staged = await runAsyncCommand("ssh", [host, "bash -s"], FRESH_DESTINATION_STAGE);
+  const name = staged.stdout.trim();
+  if (staged.status !== 0 || !/^\.agent-skills-stage\.[a-zA-Z0-9]{10}$/.test(name)) {
+    throw new FleetSourceError("destination-stage-failed", `${host}: could not create a private staging directory`);
+  }
+  const exportRoot = mkdtempSync(join(tmpdir(), "fleet-sync-export-"));
+  try {
+    const checkout = join(exportRoot, "checkout");
+    const cloned = await runAsyncCommand("git", [
+      "clone", "--no-local", "--no-checkout", "--", source.sourceRoot, checkout,
+    ]);
+    if (cloned.status !== 0) {
+      throw new FleetSourceError("destination-export-failed", `${host}: could not export the selected Git source`);
+    }
+    git(checkout, ["checkout", "--detach", revision]);
+    git(checkout, ["remote", "set-url", "origin", git(source.sourceRoot, ["remote", "get-url", "origin"])]);
+    const transferred = await runAsyncCommand("rsync", [
+      "-az",
+      `${checkout}/`,
+      `${host}:~/ai/repos/${name}/checkout/`,
+    ]);
+    if (transferred.status !== 0) {
+      throw new FleetSourceError("destination-transfer-failed", `${host}: transfer failed, retained stage ${name}`);
+    }
+  } finally {
+    rmSync(exportRoot, { recursive: true });
+  }
+  return name;
+}
+
+async function retainFleetStage(host: string, source: SourceSelectionReceipt): Promise<void> {
+  const revision = source.actualRevision;
+  const inspect = await runAsyncCommand("ssh", [host, `bash -s -- ${revision} check`], RETAIN_FLEET_STAGE);
+  if (inspect.status === 0 && inspect.stdout.trim() === "retained") return;
+  if (inspect.status !== 0 || inspect.stdout.trim() !== "absent") {
+    throw new FleetSourceError("destination-stage-check-failed", `${host}: existing staged revision could not be verified`);
+  }
+  const name = await transferFleetStage(host, source);
+  const retained = await runAsyncCommand("ssh", [host, `bash -s -- ${revision} ${name}`], RETAIN_FLEET_STAGE);
+  if (retained.status !== 0 || retained.stdout.trim() !== "retained") {
+    throw new FleetSourceError("destination-stage-retention-failed", `${host}: could not retain revision, inspect stage ${name}`);
+  }
+}
+
 const REMOTE_KEY_SCRIPT = `
 const fs = require("node:fs");
 const os = require("node:os");
@@ -566,6 +656,16 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
     process.stdout.write(parsed.json ? `${JSON.stringify(sourceReceipt)}\n` : `source verified: ${sourceReceipt.actualRevision}\n`);
     return;
   }
+  if (parsed.stageOnly) {
+    for (const target of parsed.targets) {
+      if (target.sshTarget === null) continue;
+      await retainFleetStage(target.sshTarget, sourceReceipt);
+      process.stdout.write(parsed.json
+        ? `${JSON.stringify({ host: target.key, revision: sourceReceipt.actualRevision, state: "staged" })}\n`
+        : `${target.key}: staged ${sourceReceipt.actualRevision} without activation\n`);
+    }
+    return;
+  }
   const destinations = await checkFleetDestinations(sourceReceipt.actualRevision, parsed.targets);
   const blocked = destinations.filter(({ state }) => state !== "absent" && state !== "clean-selected");
   if (parsed.checkDestinations) {
@@ -629,33 +729,7 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
         process.stdout.write(`agentskills: ${target.key} already at ${revision}\n`);
         return;
       }
-      const staged = await runAsyncCommand("ssh", [host, "bash -s"], FRESH_DESTINATION_STAGE);
-      const name = staged.stdout.trim();
-      if (staged.status !== 0 || !/^\.agent-skills-stage\.[a-zA-Z0-9]{10}$/.test(name)) {
-        throw new FleetSourceError("destination-stage-failed", `${target.key}: could not create a private staging directory`);
-      }
-      const exportRoot = mkdtempSync(join(tmpdir(), "fleet-sync-export-"));
-      try {
-        const checkout = join(exportRoot, "checkout");
-        const cloned = await runAsyncCommand("git", [
-          "clone", "--no-local", "--no-checkout", "--", sourceReceipt.sourceRoot, checkout,
-        ]);
-        if (cloned.status !== 0) {
-          throw new FleetSourceError("destination-export-failed", `${target.key}: could not export the selected Git source`);
-        }
-        git(checkout, ["checkout", "--detach", revision]);
-        git(checkout, ["remote", "set-url", "origin", git(sourceReceipt.sourceRoot, ["remote", "get-url", "origin"])]);
-        const transferred = await runAsyncCommand("rsync", [
-          "-az",
-          `${checkout}/`,
-          `${host}:~/ai/repos/${name}/checkout/`,
-        ]);
-        if (transferred.status !== 0) {
-          throw new FleetSourceError("destination-transfer-failed", `${target.key}: transfer failed, retained stage ${name}`);
-        }
-      } finally {
-        rmSync(exportRoot, { recursive: true });
-      }
+      const name = await transferFleetStage(host, sourceReceipt);
       const activated = await runAsyncCommand("ssh", [host, `bash -s -- ${revision} ${name}`], FRESH_DESTINATION_ACTIVATE);
       if (activated.status !== 0) {
         throw new FleetSourceError("destination-activation-failed", `${target.key}: activation stopped, inspect stage ${name} and installed link`);

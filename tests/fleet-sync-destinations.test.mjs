@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DESTINATION_CHECK, FRESH_DESTINATION_ACTIVATE, FRESH_DESTINATION_STAGE } from "../bin/sync-fleet-harnesses.ts";
+import { DESTINATION_CHECK, FRESH_DESTINATION_ACTIVATE, FRESH_DESTINATION_STAGE, RETAIN_FLEET_STAGE } from "../bin/sync-fleet-harnesses.ts";
 
 test("destination preflight preserves local work and rejects ambiguous paths", (t) => {
   const root = mkdtempSync(join(tmpdir(), "fleet-custody-"));
@@ -92,6 +92,8 @@ test("fleet selection rejects unregistered and inapplicable targets before desti
     [["--target", "unregistered"], "invalid-target"],
     [["--check-source", "--target", "local"], "invalid-arguments"],
     [["--check-destinations", "--target", "local"], "invalid-target"],
+    [["--stage-only"], "invalid-target"],
+    [["--stage-only", "--target", "local"], "invalid-target"],
   ]) {
     const result = spawnSync(process.execPath, [
       "--experimental-strip-types", fileURLToPath(script),
@@ -100,4 +102,42 @@ test("fleet selection rejects unregistered and inapplicable targets before desti
     assert.equal(result.status, 1);
     assert.equal(JSON.parse(result.stderr).classification, classification);
   }
+});
+
+test("Linux stage retention is idempotent and leaves an existing checkout and link in place", {
+  skip: process.platform !== "linux",
+}, (t) => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-retained-stage-"));
+  t.after(() => rmSync(root, { recursive: true }));
+  const repos = join(root, "ai/repos");
+  const active = join(repos, "agent-skills");
+  const installed = join(root, ".agentskills");
+  mkdirSync(active, { recursive: true });
+  symlinkSync(active, installed);
+  const work = join(active, "unpublished");
+  writeFileSync(work, "preserve");
+  const stageName = execFileSync("bash", ["-s", "--", root], {
+    input: FRESH_DESTINATION_STAGE, encoding: "utf8",
+  }).trim();
+  const stage = join(repos, stageName, "checkout");
+  mkdirSync(stage);
+  const git = (...args) => execFileSync("git", ["-C", stage, ...args], { encoding: "utf8" }).trim();
+  git("init", "-q");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--allow-empty", "-qm", "fixture");
+  const revision = git("rev-parse", "HEAD");
+  const retain = (name) => spawnSync("bash", ["-s", "--", revision, name, root], {
+    input: RETAIN_FLEET_STAGE, encoding: "utf8",
+  });
+  assert.equal(retain("check").stdout.trim(), "absent");
+  writeFileSync(join(stage, "unexpected"), "partial transfer");
+  assert.notEqual(retain(stageName).status, 0);
+  rmSync(join(stage, "unexpected"));
+  assert.equal(retain(stageName).stdout.trim(), "retained");
+  assert.equal(retain("check").stdout.trim(), "retained");
+  assert.equal(existsSync(join(repos, stageName)), false);
+  assert.equal(existsSync(work), true);
+  assert.equal(readlinkSync(installed), active);
+  const retained = join(repos, ".agent-skills-revisions", revision);
+  writeFileSync(join(retained, "local"), "local change");
+  assert.notEqual(retain("check").status, 0);
 });
