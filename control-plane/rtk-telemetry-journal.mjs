@@ -116,11 +116,11 @@ const LEGACY_SOURCES = [
   ["telemetry-8pillar-spool.jsonl", "eight-pillar"],
 ];
 
-export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) {
+function readLegacySnapshot(directory) {
   const digest = createHash("sha256");
-  const rows = [];
-  for (const [name, stream] of LEGACY_SOURCES) {
-    const path = join(snapshotDirectory, name);
+  const files = new Map();
+  for (const [name] of LEGACY_SOURCES) {
+    const path = join(directory, name);
     const info = lstatSync(path, { throwIfNoEntry: false });
     if (!info) continue;
     if (!info.isFile() || (info.mode & 0o077) !== 0 || info.size > 16 * 1024 * 1024) {
@@ -128,6 +128,16 @@ export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) 
     }
     const bytes = readFileSync(path);
     digest.update(name + "\0" + bytes.length + "\0").update(bytes);
+    files.set(name, bytes);
+  }
+  return { signature: digest.digest("hex"), files };
+}
+
+function parseLegacyRows(files) {
+  const rows = [];
+  for (const [name, stream] of LEGACY_SOURCES) {
+    const bytes = files.get(name);
+    if (!bytes) continue;
     for (const [index, line] of bytes.toString("utf8").split(/\r?\n/).entries()) {
       if (!line.trim()) continue;
       try {
@@ -145,8 +155,13 @@ export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) 
       }
     }
   }
-  const signature = digest.digest("hex");
-  const retained = rows.sort((a, b) => a.timestamp - b.timestamp).slice(-RETAINED_RECEIPTS);
+  return rows.sort((a, b) => a.timestamp - b.timestamp)
+    .slice(-RETAINED_RECEIPTS).map(({ values }) => values);
+}
+
+export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) {
+  const { signature, files } = readLegacySnapshot(snapshotDirectory);
+  const retained = parseLegacyRows(files);
   const database = openJournal(logsDirectory);
   try {
     const previous = database.prepare("SELECT digest FROM migrations WHERE source = ?").get("legacy-jsonl");
@@ -157,10 +172,57 @@ export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) 
     if (database.prepare("SELECT 1 FROM receipts LIMIT 1").get()) {
       throw new Error("Import legacy telemetry before enabling journal writers");
     }
-    insertRetainedReceipts(database, retained.map(({ values }) => values));
+    insertRetainedReceipts(database, retained);
     database.prepare("INSERT INTO migrations (source, digest) VALUES (?, ?)").run("legacy-jsonl", signature);
     database.exec("COMMIT");
     return { imported: retained.length, alreadyImported: false };
+  } finally {
+    database.close();
+  }
+}
+
+
+// Use an immutable final snapshot after all legacy writers have stopped.
+export function importLegacyTelemetryTail(logsDirectory, baselineDirectory, finalDirectory) {
+  const baseline = readLegacySnapshot(baselineDirectory);
+  const final = readLegacySnapshot(finalDirectory);
+  const additions = new Map();
+  for (const [name, stream] of LEGACY_SOURCES) {
+    const original = baseline.files.get(name);
+    const current = final.files.get(name);
+    if (original && (!current || !current.subarray(0, original.length).equals(original))) {
+      throw new Error(`Legacy telemetry baseline changed: ${name}`);
+    }
+    if (!stream) {
+      if (Boolean(original) !== Boolean(current) || original?.length !== current?.length) {
+        throw new Error("Legacy telemetry archive changed after import");
+      }
+      continue;
+    }
+    const tail = current?.subarray(original?.length ?? 0);
+    if (tail?.length) {
+      if ((original?.length && original.at(-1) !== 10) || tail.at(-1) !== 10) {
+        throw new Error(`Legacy telemetry tail ends at an incomplete line: ${name}`);
+      }
+      additions.set(name, tail);
+    }
+  }
+  const rows = parseLegacyRows(additions);
+  const database = openJournal(logsDirectory);
+  try {
+    const migration = database.prepare("SELECT digest FROM migrations WHERE source = ?");
+    if (migration.get("legacy-jsonl")?.digest !== baseline.signature) {
+      throw new Error("Legacy telemetry baseline does not match the imported snapshot");
+    }
+    const previous = migration.get("legacy-jsonl-tail");
+    if (previous) {
+      if (previous.digest !== final.signature) throw new Error("Legacy telemetry tail was already finalized");
+      return { imported: 0, alreadyImported: true };
+    }
+    insertRetainedReceipts(database, rows);
+    database.prepare("INSERT INTO migrations (source, digest) VALUES (?, ?)").run("legacy-jsonl-tail", final.signature);
+    database.exec("COMMIT");
+    return { imported: rows.length, alreadyImported: false };
   } finally {
     database.close();
   }

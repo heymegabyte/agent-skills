@@ -255,3 +255,42 @@ test("retention evicts an entire gateway trace pair at the cutoff", async () => 
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("final JSONL reconciliation imports only the late append, exactly once", async () => {
+  const { appendTelemetryReceipt, importLegacyTelemetrySnapshot, importLegacyTelemetryTail,
+    readTelemetryReceipts } = await import("../control-plane/rtk-telemetry-journal.mjs");
+  const directory = fs.mkdtempSync(join(tmpdir(), "rtk-telemetry-tail-"));
+  const baseline = join(directory, "initial");
+  const final = join(directory, "final");
+  const logs = join(directory, "logs");
+  const source = "langfuse-spool.jsonl";
+  const archive = "telemetry-spool-archive.jsonl";
+  const late = '{"runId":"late","events":["private"]}\n';
+  try {
+    for (const path of [baseline, final, logs]) fs.mkdirSync(path, { mode: 0o700 });
+    for (const path of [baseline, final]) {
+      fs.writeFileSync(join(path, source), pending, { mode: 0o600 });
+      fs.writeFileSync(join(path, archive), archived, { mode: 0o600 });
+    }
+    assert.equal(importLegacyTelemetrySnapshot(logs, baseline).imported, 2);
+    appendTelemetryReceipt(logs, "langfuse", { runId: "post-cutover" });
+    const before = readTelemetryReceipts(logs);
+    fs.appendFileSync(join(final, source), late.trimEnd());
+    assert.throws(() => importLegacyTelemetryTail(logs, baseline, final), /incomplete line/);
+    fs.writeFileSync(join(final, source), late);
+    assert.throws(() => importLegacyTelemetryTail(logs, baseline, final), /baseline changed/);
+    assert.deepEqual(readTelemetryReceipts(logs), before);
+    fs.writeFileSync(join(final, source), pending + late);
+    assert.deepEqual(importLegacyTelemetryTail(logs, baseline, final), { imported: 1, alreadyImported: false });
+    const after = readTelemetryReceipts(logs);
+    assert.deepEqual(after.slice(0, -1), before);
+    assert.deepEqual(JSON.parse(after.at(-1).payload), { runId: "late" });
+    assert.deepEqual(importLegacyTelemetryTail(logs, baseline, final), { imported: 0, alreadyImported: true });
+    assert.equal(fs.readFileSync(join(final, source), "utf8"), pending + late);
+    fs.appendFileSync(join(final, source), '{"runId":"new"}\n');
+    assert.throws(() => importLegacyTelemetryTail(logs, baseline, final), /already finalized/);
+    assert.deepEqual(readTelemetryReceipts(logs), after);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
