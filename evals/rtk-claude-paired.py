@@ -63,13 +63,16 @@ def run_turn(workspace, store, marker, baseline, filtered, rtk_path):
 
 
 def verify_rtk():
+    doctor = [sys.executable, str(CONTROL / "rtk-doctor.py"), "--cache"]
+    if os.environ.get("EMDASH_RTK_EVAL_CANDIDATE") == "1":
+        doctor.append("--candidate")
     receipt = json.loads(subprocess.check_output(
-        [sys.executable, str(CONTROL / "rtk-doctor.py"), "--cache"],
+        doctor,
         stderr=subprocess.PIPE, timeout=15,
     ))
     binary = receipt["binary"]
     if binary["state"] != "installed" or binary["edition"] != "rtk-oss":
-        raise ValueError("RTK evaluation requires the archive-verified active OSS release")
+        raise ValueError("RTK evaluation requires the archive-verified OSS release")
     return Path(binary["path"]), {
         "version": binary["version"],
         "edition": binary["edition"],

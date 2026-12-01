@@ -43,7 +43,9 @@ PROMPTFOO_DISABLE_TELEMETRY=1 EMDASH_RTK_LIVE_EVAL=1 \
 
 From the repository root, `EMDASH_RTK_LIVE_EVAL=1 npm run rtk:eval` runs the same
 provider and prints its sanitized JSON receipt for inspection. Promptfoo
-applies the pass/fail assertion and records the evaluation.
+applies the pass/fail assertion and records the evaluation. Set
+`EMDASH_RTK_EVAL_CANDIDATE=1` to select the staged, archive-verified OSS
+candidate for either entry point without switching the managed active link.
 
 The provider uses the repository's process-scoped Claude hook overlay so each
 turn gets an isolated recovery store. Both modes use the same existing Claude
