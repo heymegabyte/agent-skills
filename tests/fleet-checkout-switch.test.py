@@ -1,0 +1,64 @@
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+SPEC = importlib.util.spec_from_file_location(
+    "fleet_checkout_switch", Path(__file__).resolve().parents[1] / "bin/fleet-checkout-switch.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def git(checkout, *args):
+    return subprocess.check_output(["git", "-C", checkout, *args], text=True).strip()
+
+
+def fixture(checkout, content):
+    checkout.mkdir()
+    git(checkout, "init", "-q")
+    (checkout / "sample").write_text(content)
+    git(checkout, "add", "sample")
+    git(checkout, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+        "commit", "-qm", "fixture")
+    return git(checkout, "rev-parse", "HEAD")
+
+
+class FleetCheckoutSwitch(unittest.TestCase):
+    def test_atomic_activation_rollback_and_dirty_refusal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            repos = home / "ai/repos"
+            revisions = repos / ".agent-skills-revisions"
+            revisions.mkdir(parents=True, mode=0o700)
+            old = repos / "agent-skills"
+            previous = fixture(old, "old")
+            candidate = revisions / "candidate"
+            revision = fixture(candidate, "new")
+            candidate = candidate.rename(revisions / revision)
+            installed = home / ".agentskills"
+            installed.symlink_to(old)
+            inode = old.stat().st_ino
+            dirty = old / "unpublished"
+            dirty.write_text("preserve")
+            with self.assertRaisesRegex(ValueError, "contains local work"):
+                MODULE.switch(home, revision, previous)
+            self.assertEqual(dirty.read_text(), "preserve")
+            dirty.unlink()
+            receipt = MODULE.switch(home, revision, previous)
+            self.assertEqual(receipt["state"], "activated")
+            self.assertEqual(installed.readlink(), old)
+            self.assertEqual((old / "sample").read_text(), "new")
+            slot = repos / ".agent-skills-rollbacks" / receipt["slot"] / "checkout"
+            self.assertEqual(slot.stat().st_ino, inode)
+            self.assertEqual((slot / "sample").read_text(), "old")
+            self.assertEqual(MODULE.switch(home, previous, revision, receipt["slot"])["state"], "rolled-back")
+            self.assertEqual((old / "sample").read_text(), "old")
+            self.assertEqual(old.stat().st_ino, inode)
+            self.assertEqual((candidate / "sample").read_text(), "new")
+            self.assertEqual(installed.readlink(), old)
+
+
+if __name__ == "__main__":
+    unittest.main()

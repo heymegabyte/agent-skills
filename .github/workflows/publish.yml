@@ -42,7 +42,9 @@ jobs:
         run: node --test tests/generated-instruction-push.test.mjs
 
       - name: Verify fleet sync destination custody
-        run: node --experimental-strip-types --test tests/fleet-sync-destinations.test.mjs
+        run: |
+          node --experimental-strip-types --test tests/fleet-sync-destinations.test.mjs
+          python3 tests/fleet-checkout-switch.test.py
 
       - name: Validate pack cross-link integrity
         run: node scripts/validate-packs.mjs
