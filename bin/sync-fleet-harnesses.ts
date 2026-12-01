@@ -119,13 +119,15 @@ export function verifyFleetSource(selection: SourceSelection): SourceSelectionRe
   };
 }
 
-function parseSourceSelection(args: readonly string[]): { selection: SourceSelection; checkSource: boolean; json: boolean } {
+function parseSourceSelection(args: readonly string[]): { selection: SourceSelection; checkSource: boolean; checkDestinations: boolean; json: boolean } {
   const values = new Map<string, string>();
   let checkSource = false;
+  let checkDestinations = false;
   let json = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--check-source") checkSource = true;
+    else if (arg === "--check-destinations") checkDestinations = true;
     else if (arg === "--json") json = true;
     else if (["--source-root", "--expected-revision", "--installed-link"].includes(arg)) {
       const value = args[++index];
@@ -138,6 +140,9 @@ function parseSourceSelection(args: readonly string[]): { selection: SourceSelec
   if (!sourceRoot || !expectedRevision) {
     throw new FleetSourceError("explicit-source-required", "--source-root and --expected-revision are required");
   }
+  if (checkSource && checkDestinations) {
+    throw new FleetSourceError("invalid-arguments", "select one verification mode");
+  }
   return {
     selection: {
       sourceRoot: resolve(sourceRoot),
@@ -145,6 +150,7 @@ function parseSourceSelection(args: readonly string[]): { selection: SourceSelec
       installedLink: resolve(values.get("--installed-link") ?? join(HOME, ".agentskills")),
     },
     checkSource,
+    checkDestinations,
     json,
   };
 }
@@ -286,6 +292,59 @@ function runAsyncCommand(
       resolve({ status: 1, stdout, stderr: err.message });
     });
   });
+}
+
+// This is a read-only snapshot. It does not reserve the destination for a later transfer.
+export const DESTINATION_CHECK = String.raw`
+set -eu
+export GIT_OPTIONAL_LOCKS=0
+base="$HOME"
+if [ "$#" -ge 2 ]; then base="$2"; fi
+destination="$base/ai/repos/agent-skills"
+installed="$base/.agentskills"
+if [ ! -e "$destination" ] && [ ! -L "$destination" ] &&
+   [ ! -e "$installed" ] && [ ! -L "$installed" ]; then
+  printf '%s\n' absent
+  exit
+fi
+if [ -L "$destination" ] || [ ! -d "$destination" ] || [ ! -L "$installed" ] ||
+   [ ! "$installed" -ef "$destination" ]; then
+  printf '%s\n' ambiguous
+  exit
+fi
+top=$(git -C "$destination" rev-parse --show-toplevel 2>/dev/null) || {
+  printf '%s\n' ambiguous
+  exit
+}
+if [ ! "$top" -ef "$destination" ]; then
+  printf '%s\n' ambiguous
+  exit
+fi
+changes=$(git -C "$destination" status --porcelain=v1 --untracked-files=normal --ignored=matching --ignore-submodules=none)
+if [ -n "$changes" ]; then
+  printf '%s\n' local-work
+  exit
+fi
+revision=$(git -C "$destination" rev-parse --verify HEAD)
+if [ "$revision" = "$1" ]; then
+  printf '%s\n' clean-selected
+else
+  printf '%s\n' different-revision
+fi
+`;
+
+async function checkFleetDestinations(revision: string) {
+  const states = new Set(["absent", "ambiguous", "local-work", "clean-selected", "different-revision"]);
+  return Promise.all(FLEET_TARGETS.flatMap(({ key, sshTarget }) => sshTarget === null ? [] : [{ key, sshTarget }]).map(async (target) => {
+    const result = await runAsyncCommand("ssh", [
+      "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
+      "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2",
+      target.sshTarget, `bash -s -- ${revision}`,
+    ], DESTINATION_CHECK);
+    const output = result.stdout.trim();
+    const state = result.status === 0 && states.has(output) ? output : "unavailable";
+    return { host: target.key, state };
+  }));
 }
 
 const REMOTE_KEY_SCRIPT = `
@@ -453,6 +512,14 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
   const sourceReceipt = verifyFleetSource(parsed.selection);
   if (parsed.checkSource) {
     process.stdout.write(parsed.json ? `${JSON.stringify(sourceReceipt)}\n` : `source verified: ${sourceReceipt.actualRevision}\n`);
+    return;
+  }
+  if (parsed.checkDestinations) {
+    const destinations = await checkFleetDestinations(sourceReceipt.actualRevision);
+    process.stdout.write(parsed.json
+      ? `${JSON.stringify({ revision: sourceReceipt.actualRevision, destinations })}\n`
+      : destinations.map(({ host, state }) => `${host}: ${state}\n`).join(""));
+    if (destinations.some(({ state }) => state !== "absent" && state !== "clean-selected")) process.exitCode = 1;
     return;
   }
   process.stdout.write(`Source verified: ${sourceReceipt.sourceRoot}@${sourceReceipt.actualRevision}\n`);
