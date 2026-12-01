@@ -370,6 +370,15 @@ OPENCODE_USAGE_FIELDS = ("observed_steps", "steps_missing_usage", "input", "outp
                          "reasoning", "total", "cache_read", "cache_write")
 
 
+def validated_opencode_usage(entry):
+    if entry.get("runtime") != "opencode":
+        return None
+    values = counters_from(entry.get("rtkProviderUsage"), OPENCODE_USAGE_FIELDS)
+    if values is None or values[0] == 0 or values[1] > values[0]:
+        return None
+    return dict(zip(OPENCODE_USAGE_FIELDS, values))
+
+
 def fleet_opencode_usage(record, run):
     compute = record.get("compute")
     if not isinstance(compute, list):
@@ -378,10 +387,7 @@ def fleet_opencode_usage(record, run):
                and entry.get("runtime") == "opencode"]
     if len(matches) != 1:
         return None
-    values = counters_from(matches[0].get("rtkProviderUsage"), OPENCODE_USAGE_FIELDS)
-    if values is None or values[0] == 0:
-        return None
-    return dict(zip(OPENCODE_USAGE_FIELDS, values))
+    return validated_opencode_usage(matches[0])
 
 
 HTTP_FALLBACK_USAGE_FIELDS = (
@@ -608,6 +614,81 @@ def summarize_fleet_records(paths):
     }
 
 
+def summarize_telemetry_journal(path):
+    """Measure retained gateway observations without exposing private receipt bodies."""
+    require_private(path)
+    streams = {}
+    gateway = {}
+    retained = 0
+    byte_fields = ("raw_bytes_observed", "presented_bytes_observed")
+    with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
+        rows = db.execute(
+            "SELECT stream, CASE WHEN length(payload) <= 1048576 THEN payload END "
+            "FROM receipts ORDER BY sequence LIMIT 501"
+        )
+        for retained, (stream, body) in enumerate(rows, 1):
+            if retained > 500 or body is None:
+                raise ValueError("telemetry journal exceeds a retained row or size bound")
+            row = json.loads(body)
+            trace = row.get("traceId") if isinstance(row, dict) else None
+            if not isinstance(trace, str) or not re.fullmatch(r"[a-f0-9]{32}", trace):
+                continue
+            streams.setdefault(trace, Counter())[stream] += 1
+            adapter_hash = row.get("adapterSha256")
+            if stream == "langfuse" and isinstance(adapter_hash, str) and re.fullmatch(r"[a-f0-9]{64}", adapter_hash):
+                observations = row.get("rtkObservations")
+                run = row.get("runId")
+                gateway[trace] = (
+                    counters_from(observations, ("confirmed_eligible_commands",)),
+                    counters_from(observations, byte_fields),
+                    run if isinstance(run, str) and 0 < len(run) <= 128 else None,
+                    validated_opencode_usage(row),
+                )
+
+    coverage = Counter()
+    sizes = Counter()
+    paired_runs = Counter()
+    reported_usage = {}
+    for trace, (eligible, byte_counts, run, usage) in gateway.items():
+        if streams[trace] != {"langfuse": 1, "eight-pillar": 1}:
+            continue
+        coverage["paired_gateway_traces"] += 1
+        if run is not None:
+            paired_runs[run] += 1
+            if usage is not None:
+                reported_usage[run] = usage
+        if eligible is None:
+            continue
+        coverage["traces_with_eligible_observations"] += 1
+        coverage["confirmed_eligible_commands"] += eligible[0]
+        if byte_counts is not None and byte_counts[1] <= byte_counts[0]:
+            coverage["traces_with_byte_observations"] += 1
+            sizes.update(dict(zip(byte_fields, byte_counts)))
+    totals = Counter()
+    usage_runs = 0
+    for run, usage in reported_usage.items():
+        if paired_runs[run] == 1:
+            totals.update(usage)
+            usage_runs += 1
+    paired = coverage["paired_gateway_traces"]
+    return {
+        "schema_version": 1,
+        "source": "retained-gateway-telemetry-journal",
+        "retained_rows": retained,
+        "gateway_traces": len(gateway),
+        "paired_gateway_traces": paired,
+        "gateway_traces_without_unique_pair": len(gateway) - paired,
+        "traces_with_eligible_observations": coverage["traces_with_eligible_observations"],
+        "confirmed_eligible_commands": coverage["confirmed_eligible_commands"],
+        "traces_with_byte_observations": coverage["traces_with_byte_observations"],
+        "observed_bytes": dict(sizes) if coverage["traces_with_byte_observations"] else None,
+        "opencode_provider_usage": {
+            "runs_observed": usage_runs,
+            "totals": dict(totals) if usage_runs else None,
+        },
+    }
+
+
 def summarize_recovery_stores(paths):
     from rtk_artifacts import Artifacts
 
@@ -639,6 +720,7 @@ def main():
     parser.add_argument("--rtk", default="rtk")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--fleet-record", type=Path, action="append")
+    source.add_argument("--telemetry-journal", type=Path, help="Summarize retained private gateway telemetry")
     source.add_argument("--adapter-recovery-store", type=Path, action="append")
     source.add_argument("--database", type=Path)
     source.add_argument("--opencode-events", type=Path)
@@ -660,6 +742,12 @@ def main():
         parser.error("--native-recall-accounting requires --database")
     if bool(args.opencode_session_db) != bool(args.opencode_root_session):
         parser.error("--opencode-session-db and --opencode-root-session must be supplied together")
+    if args.telemetry_journal:
+        try:
+            print(json.dumps(summarize_telemetry_journal(args.telemetry_journal), indent=2))
+        except (OSError, ValueError, sqlite3.Error):
+            parser.exit(1, "RTK metrics unavailable for the supplied private telemetry journal\n")
+        return 0
     if args.adapter_recovery_store:
         try:
             print(json.dumps(summarize_recovery_stores(args.adapter_recovery_store), indent=2))

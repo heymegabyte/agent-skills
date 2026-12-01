@@ -56,6 +56,7 @@
     "rtk:metrics": "python3 control-plane/rtk-metrics.py",
     "rtk:doctor": "python3 control-plane/rtk-doctor.py",
     "rtk:verify": "python3 control-plane/rtk-contract.py",
+    "rtk:eval": "python3 evals/rtk-claude-paired.py claude-rtk-marker",
     "rtk:setup": "python3 bootstrap/install-rtk.py",
     "rtk:recover": "python3 control-plane/rtk-recover.py",
     "rtk:rollback": "python3 bootstrap/install-rtk.py --remove",

@@ -152,3 +152,57 @@ Hosted qualification of the canonical staging command passed on [Ubuntu x64](htt
 The fleet doctor at `078e72c7` can verify the managed candidate directly with `python3 control-plane/rtk-doctor.py --candidate --cache`. The default command uses the active pin, and the hosted candidate job verifies provenance before its contracts. Owner Mac, Ubuntu, Legion, and OMEN returned installed OSS 1.2.1 for the default probe and installed OSS 1.3.0 for the managed candidate. An explicit 1.2.1 executable passed to candidate verification was rejected for differing from the verified candidate archive. All 14 setup tests and 27 lint gates passed.
 
 Hosted candidate staging, doctor provenance, and pinned-versus-candidate contracts passed on Ubuntu x64 at `078e72c7` and on Ubuntu ARM64 and Intel macOS at its documentation-only follow-up `29341397`. The hosted jobs exercised the same digest manifest and included the workspace-local Jest JSON bypass cases. [Ubuntu x64](https://github.com/heymegabyte/agent-skills/actions/runs/46593257765) · [Ubuntu ARM64](https://github.com/heymegabyte/agent-skills/actions/runs/46593422957) · [Intel macOS](https://github.com/heymegabyte/agent-skills/actions/runs/46593426535).
+
+All three live Ubuntu Proxmox runner listeners passed the OSS 1.3.0 contract under their actual UID and PATH in disposable runner workspaces. The candidate was verified against the cached Linux x64 archive before explicit invocation. On each listener, real ripgrep output went from 10,645 to 495 bytes. This qualifies runner-local candidate execution while the scheduled callers still await post-promotion events.
+
+The hosted workflow at `ea709279` now pins ESLint 10.15.0 and runs the real warning, warning-budget failure, and JSON fixtures for both releases. Both verification steps logged the ESLint fixture and passed on [Ubuntu x64](https://github.com/heymegabyte/agent-skills/actions/runs/46597079392), [Ubuntu ARM64](https://github.com/heymegabyte/agent-skills/actions/runs/46597079386), and [Intel macOS](https://github.com/heymegabyte/agent-skills/actions/runs/46597079487). The ordinary [push gate](https://github.com/heymegabyte/agent-skills/actions/runs/46597067090) also passed with 1.2.1. These runs add a durable cross-platform ESLint check without switching the active pin.
+
+The staged 1.3.0 candidate ran the four-turn Sonnet evaluation without
+switching the active 1.2.1 pin. All four turns passed output parity and
+three answered exactly. One filtered turn returned the marker with extra
+text. An offline replay of the same 250-row command fixture supplied
+identical raw callback bytes, recovery path, and artifact reference to
+the post-execution adapter for both releases. Both produced the same
+1,351-byte preview byte for byte and retained all 27,149 callback bytes.
+This rules out a version-specific difference in preview bytes for that
+fixed fixture. See the [paired workload evidence](../evaluate-rtk-paired-workloads/proposal.md).
+
+The macOS arm64 doctor verified archive provenance while checking the same
+synthetic project-local filter on OSS 1.2.1 and staged OSS 1.3.0. Both reported
+absent, untrusted, trusted, then drifted after an edit, with exits 0, 1, 0,
+and 1. Each explicit trust operation targeted a disposable Git repository
+from an isolated home. The probe covered filter-file trust readback and
+drift detection, while runtime filter behavior remains covered by the
+command contract.
+
+Ubuntu Proxmox, Legion, and OMEN independently exercised the staged Linux
+OSS 1.3.0 trust listing in disposable Git repositories and isolated homes.
+Each listing started empty, recorded the exact SHA-256 after explicit trust,
+and kept the old digest after the filter changed. This independently
+verifies the Linux candidate's native listing behavior used by the doctor.
+
+A live Sonnet pair exercised `rg --json -nH -- RTK_EVAL_ROW index.txt`
+with the archive-verified arm64 candidate selected and the invocation-local
+hook enabled and disabled. Each turn made one Bash call, exited 0, answered
+exactly, and returned 768 tool-output bytes with no recovery artifact.
+An initial cross-invocation byte comparison failed. Comparing parsed JSON
+after excluding ripgrep's per-run elapsed fields matched the independent
+baseline in both modes. The result verifies structured-data parity across
+invocations. A same-invocation capture would be needed to establish exact
+callback-byte parity for this particular live fixture.
+
+A same-invocation Sonnet canary closed the byte comparison gap. A disposable
+PATH shim called the real ripgrep once, captured its stdout, and forwarded
+stdout, stderr, and exit status. With the archive-verified arm64 1.3.0 hook
+enabled, the model-facing result matched 768 of 769 source bytes exactly,
+with Claude removing the final newline at its native boundary. All JSON
+timing fields matched. The turn made one Bash call, exited 0, answered
+exactly, and created no recovery artifact.
+
+A live no-match Sonnet pair also used the staged arm64 candidate. The enabled
+turn invoked the exact search once and a disposable shim recorded exit 1
+with empty stdout and stderr from real ripgrep. The disabled turn matched an
+independent raw exit-1 baseline. Each model-facing result was “(Bash completed
+with no output)” and each model returned the expected no-match answer. The
+enabled turn created no recovery artifact. Claude's default rendering omitted
+the numeric exit code in both modes.
