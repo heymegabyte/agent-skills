@@ -763,7 +763,7 @@ function runSentryMcpServer() {
         traceId: args.traceId ?? `tr_${Date.now()}`,
         runtime: args.runtime ?? "openclaw-fleet",
       };
-      fs.appendFileSync(spoolFile, JSON.stringify(rec) + "\n", "utf8");
+      fs.appendFileSync(spoolFile, JSON.stringify(rec) + "\n", { encoding: "utf8", mode: 0o600 });
       return { content: [{ type: "text", text: JSON.stringify({ ok: true, envelopeSpooled: rec }) }] };
     }
     if (name === "sentry_list_releases") {
@@ -1611,7 +1611,7 @@ function runLangfuseMcpServer() {
         metadata: args.metadata ?? {},
       };
       fs.mkdirSync(path.dirname(spoolFile), { recursive: true });
-      fs.appendFileSync(spoolFile, JSON.stringify(event) + "\n", "utf8");
+      fs.appendFileSync(spoolFile, JSON.stringify(event) + "\n", { encoding: "utf8", mode: 0o600 });
       return {
         content: [
           {
@@ -1738,7 +1738,7 @@ function runPostHogMcpServer() {
         timestamp: new Date().toISOString(),
         ...args,
       };
-      fs.appendFileSync(spoolFile, JSON.stringify(record) + "\n", "utf8");
+      fs.appendFileSync(spoolFile, JSON.stringify(record) + "\n", { encoding: "utf8", mode: 0o600 });
       return { content: [{ type: "text", text: JSON.stringify({ ok: true, recorded: record }) }] };
     }
     if (name === "posthog_capture_feature_flag_eval") {

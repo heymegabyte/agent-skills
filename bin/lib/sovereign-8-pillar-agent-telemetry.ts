@@ -333,15 +333,15 @@ export function flushAndArchiveTelemetrySpools(
   readonly flushedEightPillarLines: number;
   readonly archivePath: string;
 } {
-  mkdirSync(logsDir, { recursive: true });
-  const lfSpool = join(logsDir, "langfuse-spool.jsonl");
-  const epSpool = join(logsDir, "telemetry-8pillar-spool.jsonl");
-  const archivePath = join(logsDir, "telemetry-spool-archive.jsonl");
+  fs.mkdirSync(logsDir, { recursive: true });
+  const lfSpool = path.join(logsDir, "langfuse-spool.jsonl");
+  const epSpool = path.join(logsDir, "telemetry-8pillar-spool.jsonl");
+  const archivePath = path.join(logsDir, "telemetry-spool-archive.jsonl");
 
   const readLines = (p: string): string[] => {
-    if (!existsSync(p)) return [];
+    if (!fs.existsSync(p)) return [];
     try {
-      return readFileSync(p, "utf8")
+      return fs.readFileSync(p, "utf8")
         .split(/\r?\n/)
         .filter((l) => l.trim().length > 0);
     } catch {
@@ -354,9 +354,9 @@ export function flushAndArchiveTelemetrySpools(
   if (lfLines.length > 0 || epLines.length > 0) {
     const existingArchive = readLines(archivePath);
     const combined = [...existingArchive, ...lfLines, ...epLines].slice(-maxArchiveLines);
-    writeFileSync(archivePath, combined.join("\n") + (combined.length > 0 ? "\n" : ""), "utf8");
-    if (existsSync(lfSpool)) writeFileSync(lfSpool, "", "utf8");
-    if (existsSync(epSpool)) writeFileSync(epSpool, "", "utf8");
+    fs.writeFileSync(archivePath, combined.join("\n") + (combined.length > 0 ? "\n" : ""), { encoding: "utf8", mode: 0o600 });
+    if (fs.existsSync(lfSpool)) fs.writeFileSync(lfSpool, "", { encoding: "utf8", mode: 0o600 });
+    if (fs.existsSync(epSpool)) fs.writeFileSync(epSpool, "", { encoding: "utf8", mode: 0o600 });
   }
   return {
     flushedLangfuseLines: lfLines.length,

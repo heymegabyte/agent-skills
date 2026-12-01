@@ -1369,9 +1369,9 @@ for (const candidateLogsDir of [
       const epLines = readLines(epSpool);
       if (lfLines.length > 0 || epLines.length > 0) {
         const merged = [...readLines(archivePath), ...lfLines, ...epLines].slice(-500);
-        writeFileSync(archivePath, merged.join("\n") + "\n", "utf8");
-        if (existsSync(lfSpool)) writeFileSync(lfSpool, "", "utf8");
-        if (existsSync(epSpool)) writeFileSync(epSpool, "", "utf8");
+        writeFileSync(archivePath, merged.join("\n") + "\n", { encoding: "utf8", mode: 0o600 });
+        if (existsSync(lfSpool)) writeFileSync(lfSpool, "", { encoding: "utf8", mode: 0o600 });
+        if (existsSync(epSpool)) writeFileSync(epSpool, "", { encoding: "utf8", mode: 0o600 });
       }
     } catch {
       // ignore spool rotation error
