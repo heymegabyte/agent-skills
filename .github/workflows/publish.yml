@@ -41,6 +41,9 @@ jobs:
       - name: Verify generated instruction publication outcomes
         run: node --test tests/generated-instruction-push.test.mjs
 
+      - name: Verify fleet sync destination custody
+        run: node --experimental-strip-types --test tests/fleet-sync-destinations.test.mjs
+
       - name: Validate pack cross-link integrity
         run: node scripts/validate-packs.mjs
 

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { DESTINATION_CHECK } from "../bin/sync-fleet-harnesses.ts";
+import { DESTINATION_CHECK, FRESH_DESTINATION_ACTIVATE, FRESH_DESTINATION_STAGE } from "../bin/sync-fleet-harnesses.ts";
 
 test("destination preflight preserves local work and rejects ambiguous paths", (t) => {
   const root = mkdtempSync(join(tmpdir(), "fleet-custody-"));
@@ -42,4 +42,45 @@ test("destination preflight preserves local work and rejects ambiguous paths", (
   git("add", ".gitignore");
   assert.equal(check(revision), "local-work");
   assert.equal(git("diff", "--cached", "--name-only"), ".gitignore");
+});
+
+test("fresh Linux activation preserves an existing destination and validates the stage", {
+  skip: process.platform !== "linux",
+}, (t) => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-fresh-destination-"));
+  t.after(() => rmSync(root, { recursive: true }));
+  const stageName = execFileSync("bash", ["-s", "--", root], {
+    input: FRESH_DESTINATION_STAGE, encoding: "utf8",
+  }).trim();
+  assert.match(stageName, /^\.agent-skills-stage\.[a-zA-Z0-9]{10}$/);
+  const repos = join(root, "ai/repos");
+  const stage = join(repos, stageName, "checkout");
+  const destination = join(repos, "agent-skills");
+  const installed = join(root, ".agentskills");
+  const activate = (revision) => spawnSync("bash", ["-s", "--", revision, stageName, root], {
+    input: FRESH_DESTINATION_ACTIVATE, encoding: "utf8",
+  });
+  assert.notEqual(activate("0".repeat(40)).status, 0);
+  assert.equal(existsSync(installed), false);
+
+  mkdirSync(stage);
+  const git = (...args) => execFileSync("git", ["-C", stage, ...args], { encoding: "utf8" }).trim();
+  git("init", "-q");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--allow-empty", "-qm", "fixture");
+  const revision = git("rev-parse", "HEAD");
+  mkdirSync(destination);
+  const sentinel = join(destination, "local-work");
+  writeFileSync(sentinel, "preserve");
+  assert.notEqual(activate(revision).status, 0);
+  assert.equal(existsSync(stage), true);
+  assert.equal(existsSync(sentinel), true);
+  assert.equal(existsSync(installed), false);
+  rmSync(sentinel);
+  rmSync(destination, { recursive: true });
+
+  assert.equal(activate(revision).status, 0);
+  assert.equal(readlinkSync(installed), destination);
+  assert.equal(existsSync(join(repos, stageName)), false);
+  assert.notEqual(activate(revision).status, 0);
+  assert.equal(readlinkSync(installed), destination);
 });

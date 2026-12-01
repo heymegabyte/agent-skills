@@ -10,8 +10,8 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -333,6 +333,42 @@ else
 fi
 `;
 
+export const FRESH_DESTINATION_STAGE = String.raw`
+set -eu
+base="$HOME"
+if [ "$#" -ge 1 ]; then base="$1"; fi
+repos="$base/ai/repos"
+mkdir -p "$repos"
+umask 077
+stage=$(mktemp -d "$repos/.agent-skills-stage.XXXXXXXXXX")
+basename "$stage"
+`;
+
+export const FRESH_DESTINATION_ACTIVATE = String.raw`
+set -eu
+export GIT_OPTIONAL_LOCKS=0
+base="$HOME"
+if [ "$#" -ge 3 ]; then base="$3"; fi
+repos="$base/ai/repos"
+stage_parent="$repos/$2"
+stage="$stage_parent/checkout"
+destination="$repos/agent-skills"
+installed="$base/.agentskills"
+[ ! -L "$stage_parent" ]
+[ -d "$stage" ]
+[ ! -L "$stage" ]
+top=$(git -C "$stage" rev-parse --show-toplevel)
+[ "$top" -ef "$stage" ]
+[ "$(git -C "$stage" rev-parse --verify HEAD)" = "$1" ]
+changes=$(git -C "$stage" status --porcelain=v1 --untracked-files=normal --ignored=matching --ignore-submodules=none)
+[ -z "$changes" ]
+[ ! -e "$installed" ] && [ ! -L "$installed" ]
+mv -T --no-clobber -- "$stage" "$destination"
+[ ! -e "$stage" ]
+ln -sT -- "$destination" "$installed"
+rmdir -- "$stage_parent"
+`;
+
 async function checkFleetDestinations(revision: string) {
   const states = new Set(["absent", "ambiguous", "local-work", "clean-selected", "different-revision"]);
   return Promise.all(FLEET_TARGETS.flatMap(({ key, sshTarget }) => sshTarget === null ? [] : [{ key, sshTarget }]).map(async (target) => {
@@ -514,13 +550,17 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
     process.stdout.write(parsed.json ? `${JSON.stringify(sourceReceipt)}\n` : `source verified: ${sourceReceipt.actualRevision}\n`);
     return;
   }
+  const destinations = await checkFleetDestinations(sourceReceipt.actualRevision);
+  const blocked = destinations.filter(({ state }) => state !== "absent" && state !== "clean-selected");
   if (parsed.checkDestinations) {
-    const destinations = await checkFleetDestinations(sourceReceipt.actualRevision);
     process.stdout.write(parsed.json
       ? `${JSON.stringify({ revision: sourceReceipt.actualRevision, destinations })}\n`
       : destinations.map(({ host, state }) => `${host}: ${state}\n`).join(""));
-    if (destinations.some(({ state }) => state !== "absent" && state !== "clean-selected")) process.exitCode = 1;
+    if (blocked.length > 0) process.exitCode = 1;
     return;
+  }
+  if (blocked.length > 0) {
+    throw new FleetSourceError("destination-review-required", blocked.map(({ host, state }) => `${host}: ${state}`).join(", "));
   }
   process.stdout.write(`Source verified: ${sourceReceipt.sourceRoot}@${sourceReceipt.actualRevision}\n`);
   const ghToken = runSyncCommand("gh", ["auth", "token"]).stdout.trim();
@@ -562,28 +602,49 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
         process.stdout.write(`agentskills: local linked from ${sourceReceipt.actualRevision}\n`);
         return;
       }
-      const prepScript = `
-        mkdir -p "$HOME/ai/repos/agent-skills"
-        if [ -L "$HOME/.agentskills" ]; then
-          rm -f "$HOME/.agentskills"
-        elif [ -d "$HOME/.agentskills" ] && [ ! -d "$HOME/.agentskills/.git" ]; then
-          cp -rn "$HOME/.agentskills/." "$HOME/ai/repos/agent-skills/" 2>/dev/null || true
-          rm -rf "$HOME/.agentskills"
-        elif [ -d "$HOME/.agentskills/.git" ] && [ ! -L "$HOME/ai/repos/agent-skills" ]; then
-          rm -rf "$HOME/ai/repos/agent-skills"
-          mv "$HOME/.agentskills" "$HOME/ai/repos/agent-skills"
-        fi
-        ln -sfn "$HOME/ai/repos/agent-skills" "$HOME/.agentskills"
-      `;
-      await runAsyncCommand("ssh", [target.sshTarget, prepScript]);
-      await runAsyncCommand("rsync", [
-        "-az",
-        "--delete",
-        "--exclude=.git/objects/pack/*.tmp",
-        `${sourceReceipt.sourceRoot}/`,
-        `${target.sshTarget}:~/ai/repos/agent-skills/`,
-      ]);
-      process.stdout.write(`agentskills: ${target.key} rsynced from ${sourceReceipt.actualRevision}\n`);
+      const revision = sourceReceipt.actualRevision;
+      const host = target.sshTarget;
+      const expected = destinations.find(({ host: key }) => key === target.key)?.state;
+      const checked = await runAsyncCommand("ssh", [host, `bash -s -- ${revision}`], DESTINATION_CHECK);
+      if (checked.status !== 0 || checked.stdout.trim() !== expected) {
+        throw new FleetSourceError("destination-changed", `${target.key}: destination changed after preflight`);
+      }
+      if (expected === "clean-selected") {
+        process.stdout.write(`agentskills: ${target.key} already at ${revision}\n`);
+        return;
+      }
+      const staged = await runAsyncCommand("ssh", [host, "bash -s"], FRESH_DESTINATION_STAGE);
+      const name = staged.stdout.trim();
+      if (staged.status !== 0 || !/^\.agent-skills-stage\.[a-zA-Z0-9]{10}$/.test(name)) {
+        throw new FleetSourceError("destination-stage-failed", `${target.key}: could not create a private staging directory`);
+      }
+      const exportRoot = mkdtempSync(join(tmpdir(), "fleet-sync-export-"));
+      try {
+        const checkout = join(exportRoot, "checkout");
+        const cloned = await runAsyncCommand("git", [
+          "clone", "--no-local", "--no-checkout", "--", sourceReceipt.sourceRoot, checkout,
+        ]);
+        if (cloned.status !== 0) {
+          throw new FleetSourceError("destination-export-failed", `${target.key}: could not export the selected Git source`);
+        }
+        git(checkout, ["checkout", "--detach", revision]);
+        git(checkout, ["remote", "set-url", "origin", git(sourceReceipt.sourceRoot, ["remote", "get-url", "origin"])]);
+        const transferred = await runAsyncCommand("rsync", [
+          "-az",
+          `${checkout}/`,
+          `${host}:~/ai/repos/${name}/checkout/`,
+        ]);
+        if (transferred.status !== 0) {
+          throw new FleetSourceError("destination-transfer-failed", `${target.key}: transfer failed, retained stage ${name}`);
+        }
+      } finally {
+        rmSync(exportRoot, { recursive: true });
+      }
+      const activated = await runAsyncCommand("ssh", [host, `bash -s -- ${revision} ${name}`], FRESH_DESTINATION_ACTIVATE);
+      if (activated.status !== 0) {
+        throw new FleetSourceError("destination-activation-failed", `${target.key}: activation stopped, inspect stage ${name} and installed link`);
+      }
+      process.stdout.write(`agentskills: ${target.key} installed from ${revision}\n`);
     }),
   );
 
