@@ -64,3 +64,41 @@ for (const boundary of ["archive read", "staged write", "publication"]) {
     }
   });
 }
+
+test("legacy telemetry import preserves source evidence and is idempotent", async () => {
+  const { importLegacyTelemetrySnapshot, readTelemetryReceipts } =
+    await import("../control-plane/rtk-telemetry-journal.mjs");
+  const directory = fs.mkdtempSync(join(tmpdir(), "rtk-telemetry-import-"));
+  const snapshot = join(directory, "snapshot");
+  const destination = join(directory, "destination");
+  fs.mkdirSync(snapshot, { mode: 0o700 });
+  fs.mkdirSync(destination, { mode: 0o700 });
+  const archive = join(snapshot, "telemetry-spool-archive.jsonl");
+  const spool = join(snapshot, "telemetry-8pillar-spool.jsonl");
+  const archiveText = [
+    { timestamp: "2026-12-01T01:00:00Z", runId: "fixture", events: ["private"], failures: ["private"] },
+    { timestamp: "2026-12-01T01:02:00Z", pillars: {} },
+  ].map(JSON.stringify).join("\n") + "\n";
+  const spoolText = '{"timestamp":"2026-12-01T01:01:00Z","id":"pending"}\n';
+  try {
+    fs.writeFileSync(archive, archiveText, { mode: 0o600 });
+    fs.writeFileSync(spool, "malformed\n", { mode: 0o600 });
+    assert.throws(() => importLegacyTelemetrySnapshot(destination, snapshot), /Invalid legacy telemetry record/);
+    assert.deepEqual(readTelemetryReceipts(destination), []);
+    fs.writeFileSync(spool, spoolText);
+    assert.deepEqual(importLegacyTelemetrySnapshot(destination, snapshot), { imported: 3, alreadyImported: false });
+    const records = readTelemetryReceipts(destination);
+    assert.deepEqual(records.map(({ stream }) => stream), ["langfuse", "eight-pillar", "eight-pillar"]);
+    assert.equal(JSON.parse(records[1].payload).id, "pending");
+    assert.doesNotMatch(records[0].payload, /private/);
+    assert.deepEqual(importLegacyTelemetrySnapshot(destination, snapshot), { imported: 0, alreadyImported: true });
+    assert.deepEqual(readTelemetryReceipts(destination), records);
+    assert.equal(fs.readFileSync(archive, "utf8"), archiveText);
+    assert.equal(fs.readFileSync(spool, "utf8"), spoolText);
+    fs.appendFileSync(spool, '{"id":"changed"}\n');
+    assert.throws(() => importLegacyTelemetrySnapshot(destination, snapshot), /differs/);
+    assert.deepEqual(readTelemetryReceipts(destination), records);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
