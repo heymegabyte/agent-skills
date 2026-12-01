@@ -30,6 +30,7 @@ version directories until the live canary completes.
 | --- | --- | --- |
 | `rg -nH -- pattern path` with literal arguments | RTK groups matches and retains complete raw output for recovery | No matches, errors, structured flags, and pipeline consumers |
 | `git status` on a qualified adapter | Built-in RTK Git status filter | Porcelain, NUL, patches, conflicts needed for decisions |
+| `git branch` and `git branch --all` | The OSS 1.2.1 wrapper included a remote-only branch in the plain local listing. The 1.3.0 candidate corrected that case | Use native Git for branch inventories. Both tested wrappers omitted the remote HEAD alias from `--all` |
 | `git show` for Git objects | Use direct Git or `rtk bypass git show <object>` for byte fidelity | Wrapped tree peeling added a byte in OSS 1.2.1 and 1.3.0. A bare binary blob also changed under 1.2.1. |
 | `tsc --noEmit` and `pnpm exec tsc --noEmit` | Filter only completed eligible output. The local TypeScript fixture preserved TS2322 on failure | Failure diagnostics and output consumed by later commands |
 | `pnpm install` | Run raw for actionable failure diagnostics. The OSS 1.2.1 wrapper can discard a stdout-only failure reason while preserving the exit status | The 1.3.0 candidate passed the isolated failure case. Keep raw on the active pin |
