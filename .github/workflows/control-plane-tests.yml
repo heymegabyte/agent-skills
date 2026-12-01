@@ -19,12 +19,14 @@ on:
       - "control-plane/**"
       - "bootstrap/install-rtk.py"
       - "tests/rtk-opencode.test.mjs"
+      - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
       - ".github/workflows/control-plane-tests.yml"
   pull_request:
     paths:
       - "control-plane/**"
       - "bootstrap/install-rtk.py"
       - "tests/rtk-opencode.test.mjs"
+      - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
       - ".github/workflows/control-plane-tests.yml"
   workflow_dispatch:
     inputs:

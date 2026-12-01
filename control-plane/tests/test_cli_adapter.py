@@ -167,6 +167,41 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 self.assertNotIn('private-tool-title-fixture', json.dumps(telemetry))
                 self.assertEqual(telemetry['rtkObservations']['bash_tool_events'], 1)
 
+    def test_paperclip_telemetry_writers_create_private_spools(self):
+        source = ADAPTER.parents[2] / 'mcp-servers/paperclip-mcp-stdio-runner.mjs'
+        declaration = (
+            'const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";\n'
+            'process.env.HOME = HOME_DIR;'
+        )
+        text = source.read_text()
+        self.assertEqual(text.count(declaration), 1)
+        cases = (
+            ('langfuse-mcp', 'langfuse_trace_ingest', 'name', 'langfuse-spool.jsonl'),
+            ('sentry-mcp', 'sentry_capture_envelope_v7', 'message', 'telemetry-8pillar-spool.jsonl'),
+            ('posthog-mcp', 'posthog_capture_ai_generation', 'model', 'telemetry-8pillar-spool.jsonl'),
+        )
+        marker = 'synthetic-private-spool-record'
+        for server, tool, field, spool in cases:
+            with self.subTest(server=server), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                runner = root / 'runner.mjs'
+                runner.write_text(text.replace(declaration, f'const HOME_DIR = {json.dumps(directory)};'))
+                request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+                           'params': {'name': tool, 'arguments': {field: marker}}}
+                result = subprocess.run(
+                    ['node', str(runner), server], cwd=root, input=json.dumps(request) + '\n',
+                    capture_output=True, text=True, umask=0, timeout=15,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                reply = next(row for row in map(json.loads, result.stdout.splitlines()) if row.get('id') == 1)
+                self.assertNotIn('error', reply)
+                self.assertFalse(reply['result'].get('isError'))
+                path = root / '.agentskills/logs' / spool
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                rows = path.read_text().splitlines()
+                self.assertEqual(len(rows), 1)
+                self.assertIn(marker, rows[0])
+
     def test_javascript_failure_diagnostics_stay_out_of_private_telemetry_spool(self):
         marker = 'private-provider-diagnostic-fixture'
         self.env.update(FAKE_MODE='claude_error', FAKE_FAILURE_TEXT=marker)
