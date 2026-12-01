@@ -909,6 +909,57 @@ def probe_mise(binary, root, mise):
     return {"case": "real-mise-task", "runs": cases, "passed": all(case["passed"] for case in cases)}
 
 
+def probe_git_branch_inventory(binary, root, expected_version):
+    repository = root / "branch-inventory"
+    repository.mkdir()
+    env = {
+        "HOME": str(repository),
+        "XDG_CONFIG_HOME": str(repository / "config"),
+        "XDG_DATA_HOME": str(repository / "data"),
+        "RTK_DB_PATH": str(repository / "tracking.db"),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+    }
+    for args in (
+        ("init", "-qb", "local-main"),
+        ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+         "commit", "-qm", "seed", "--allow-empty"),
+        ("branch", "local-side"),
+        ("update-ref", "refs/remotes/origin/remote-only", "HEAD"),
+        ("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/remote-only"),
+    ):
+        subprocess.run(["git", *args], cwd=repository, env=env, check=True,
+                       capture_output=True, timeout=10)
+    checks = []
+    for flags, raw_remote, raw_alias in (([], False, False), (["--all"], True, True),
+                                         (["--remotes"], True, True)):
+        raw, filtered = [
+            subprocess.run(prefix + ["git", "branch", *flags], cwd=repository, env=env,
+                           capture_output=True, timeout=10)
+            for prefix in ([], [binary])
+        ]
+        wrapped_remote = b"remote-only" in filtered.stdout
+        wrapped_alias = b"origin/HEAD" in filtered.stdout
+        expected_wrapped_remote = raw_remote or expected_version == "1.2.1"
+        # Both qualified releases collapse the alias in the combined display.
+        expected_wrapped_alias = flags == ["--remotes"]
+        checks.append({
+            "flags": flags,
+            "raw_alias": b"origin/HEAD" in raw.stdout,
+            "wrapped_alias": wrapped_alias,
+            "wrapped_remote": wrapped_remote,
+            "passed": raw.returncode == filtered.returncode == 0
+            and (b"remote-only" in raw.stdout) == raw_remote
+            and (b"origin/HEAD" in raw.stdout) == raw_alias
+            and (b"local-main" in raw.stdout) == (b"local-main" in filtered.stdout) == (flags != ["--remotes"])
+            and wrapped_remote == expected_wrapped_remote
+            and wrapped_alias == expected_wrapped_alias,
+        })
+    return {"case": "git-branch-inventory", "runs": checks,
+            "passed": all(case["passed"] for case in checks)}
+
+
 def probe_pnpm_stdout_failure(binary, root, expected_version):
     fixture = root / "pnpm-stdout-failure"
     fixture.mkdir()
@@ -988,6 +1039,7 @@ def main():
             checks.append(probe_custom_filter(binary, root))
             checks.append(probe_native_recall(binary, root, args.expected_version))
             checks.append(probe_git_conflict(binary, root))
+            checks.append(probe_git_branch_inventory(binary, root, args.expected_version))
             checks.append(probe_interruption(binary, root))
             checks.append(probe_missing_executable(binary, root))
             checks.append(probe_pnpm_stdout_failure(binary, root, args.expected_version))
