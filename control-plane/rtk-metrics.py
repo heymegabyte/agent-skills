@@ -237,6 +237,8 @@ def collect_events(events, *, include_children=False):
     } if include_children else {}
     return ({
         **routes,
+        "provider_step_events": steps + incomplete_steps,
+        "provider_steps_missing_usage": incomplete_steps,
         "bash_tool_events": observations,
         "native_truncated_bash_events": native_truncated,
         "native_bash_exit_counts": dict(sorted(native_exits.items())),

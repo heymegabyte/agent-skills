@@ -82,6 +82,9 @@ class RtkReceiptTests(unittest.TestCase):
         result = json.loads(output)
         self.assertEqual(result['source'], 'opencode-native-session-tree')
         observations = result['adapter_observations']
+        self.assertEqual(observations['provider_step_events'], 2)
+        self.assertEqual(observations['provider_steps_missing_usage'], 2)
+        self.assertIsNone(result['actual_provider_usage'])
         self.assertEqual(observations['bash_tool_events'], 4)
         self.assertEqual(observations['confirmed_eligible_commands'], 2)
         self.assertEqual(observations['raw_bytes_observed'], 200)
