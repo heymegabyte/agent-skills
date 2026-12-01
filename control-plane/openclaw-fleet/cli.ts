@@ -15,6 +15,8 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  accessSync,
+  constants,
   chmodSync,
   existsSync,
   mkdirSync,
@@ -122,7 +124,14 @@ const MAX_RECORD = 2 * 1024 * 1024;
 const MAX_TEXT = 1024 * 1024;
 const CIRCUIT_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes on 429/rate-limit
 
+const PAPERCLIP_OPENCODE_ALIAS = "opencode-deepseek";
+const PAPERCLIP_OPENCODE_MODEL = "litellm/deepseek-v4-pro";
+const PAPERCLIP_OPENCODE_KEY_ENV = "FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY";
+const PAPERCLIP_OPENCODE_EXEC_ENV = "FLEET_OPENCODE_DEEPSEEK_EXECUTABLE";
+const PAPERCLIP_OPENCODE_CONFIG_ENV = "FLEET_OPENCODE_DEEPSEEK_CONFIG";
+
 const ALLOWED_MODELS = new Set([
+  PAPERCLIP_OPENCODE_ALIAS,
   "codex",
   "codex-1",
   "claude",
@@ -1145,6 +1154,20 @@ async function main(): Promise<number> {
     return 2;
   }
 
+  const strictOpenCode = providerModel === PAPERCLIP_OPENCODE_ALIAS;
+  const scopedGatewayKey = strictOpenCode ? process.env[PAPERCLIP_OPENCODE_KEY_ENV]?.trim() : undefined;
+  const strictExecutable = strictOpenCode ? process.env[PAPERCLIP_OPENCODE_EXEC_ENV] ?? "" : "";
+  const strictConfig = strictOpenCode ? process.env[PAPERCLIP_OPENCODE_CONFIG_ENV] ?? "" : "";
+  let strictProfileReady = false;
+  if (strictOpenCode && isAbsolute(strictExecutable) && isAbsolute(strictConfig)) {
+    try {
+      accessSync(strictExecutable, constants.X_OK);
+      accessSync(strictConfig, constants.R_OK);
+      strictProfileReady = statSync(strictExecutable).isFile() && statSync(strictConfig).isFile();
+    } catch {
+      // Missing or inaccessible operator pins must stop the strict route.
+    }
+  }
   const rawPrompt = readFileSync(0, "utf8");
   const inheritedPaperclipRunId = process.env.PAPERCLIP_RUN_ID;
   const home = homedir();
@@ -1157,12 +1180,18 @@ async function main(): Promise<number> {
     env.PATH ?? "/usr/bin:/bin",
   ].join(":");
 
+  delete env[PAPERCLIP_OPENCODE_KEY_ENV];
+  delete env[PAPERCLIP_OPENCODE_EXEC_ENV];
+  delete env[PAPERCLIP_OPENCODE_CONFIG_ENV];
+  delete env.FLEET_PINNED_OPENCODE_BIN;
   for (const key of SCRUB_ENV_KEYS) {
     delete env[key];
   }
 
   let workspace = env.AI_RUN_WORKSPACE || process.cwd();
-  for (const match of rawPrompt.matchAll(/^(PAPERCLIP_[A-Z0-9_]+)=([^\r\n]+)$/gm)) {
+  // Strict workers receive Paperclip identity and credentials from the executor.
+  const legacyPaperclipPrompt = strictOpenCode ? "" : rawPrompt;
+  for (const match of legacyPaperclipPrompt.matchAll(/^(PAPERCLIP_[A-Z0-9_]+)=([^\r\n]+)$/gm)) {
     const pcKey = match[1]!;
     const pcVal = match[2]!.trim();
     if (pcKey !== "PAPERCLIP_API_KEY" && pcVal && !pcVal.startsWith("<")) {
@@ -1170,7 +1199,7 @@ async function main(): Promise<number> {
     }
   }
 
-  if (env.PAPERCLIP_RUN_ID) {
+  if (!strictOpenCode && env.PAPERCLIP_RUN_ID) {
     if (!env.PAPERCLIP_API_URL || env.PAPERCLIP_API_URL.includes("swarml.ink")) {
       env.PAPERCLIP_API_URL = "http://127.0.0.1:3100";
     }
@@ -1266,7 +1295,9 @@ async function main(): Promise<number> {
       // ignore
     }
   }
-  if (!existsSync(join(skillsRoot, "bin", "opencode-deepseek.sh"))) {
+  if (strictOpenCode) {
+    skillsRoot = bundledRtkRoot;
+  } else if (!existsSync(join(skillsRoot, "bin", "opencode-deepseek.sh"))) {
     skillsRoot = join(home, "ai", "repos", "agent-skills");
   }
 
@@ -1276,7 +1307,9 @@ async function main(): Promise<number> {
 
   const taskTier = escalation.taskTier;
   let rawCandidates: string[] = [];
-  if (["ollama", "hybrid-coder", "claude-ollama", "codex-ollama"].includes(providerModel)) {
+  if (strictOpenCode) {
+    rawCandidates = [PAPERCLIP_OPENCODE_ALIAS];
+  } else if (["ollama", "hybrid-coder", "claude-ollama", "codex-ollama"].includes(providerModel)) {
     rawCandidates = [
       providerModel,
       "ollama",
@@ -1330,7 +1363,9 @@ async function main(): Promise<number> {
   // Deduplicate and filter out accounts with open circuit breakers (keeping at least 2 fallbacks)
   const deduped = Array.from(new Set(rawCandidates));
   const healthyCandidates = deduped.filter((c) => !isAccountCircuitOpen(home, c));
-  const candidates = (healthyCandidates.length >= 2 ? healthyCandidates : deduped).slice(0, 5);
+  const candidates = strictOpenCode
+    ? healthyCandidates
+    : (healthyCandidates.length >= 2 ? healthyCandidates : deduped).slice(0, 5);
   const ordinaryRtk = !fleetRunMatch && env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
   const logdir = ordinaryRtk ? mkdtempSync(join(logRoot, "rtk-manual-")) : logRoot;
   const receiptRunId = env.AI_RUN_ID || env.PAPERCLIP_RUN_ID || (ordinaryRtk ? basename(logdir) : undefined);
@@ -1361,6 +1396,7 @@ async function main(): Promise<number> {
   let session: string | null = null;
   let code = 1;
   let activeModel = providerModel;
+  let strictAttempted = false;
   const startedMs = performance.now();
   const rtkObservations: Record<string, number> = {};
   const rtkProviderUsage: Record<string, number> = {};
@@ -1385,13 +1421,37 @@ async function main(): Promise<number> {
       throw new Error("TimeoutError: Run deadline already expired; CLI was not launched");
     }
 
-    for (const candidateModel of candidates) {
+    const strictLauncher = join(bundledRtkRoot, "bin", "opencode-deepseek.sh");
+    if (strictOpenCode && (!scopedGatewayKey || candidates.length === 0 || !existsSync(strictLauncher) || !strictProfileReady)) {
+      failures.push(!scopedGatewayKey ? "OpenCode scoped LiteLLM credential is unavailable"
+        : candidates.length === 0 ? "OpenCode DeepSeek route is cooling down"
+        : !existsSync(strictLauncher) ? "OpenCode bundled launcher is unavailable"
+        : "OpenCode executable or provider profile pin is unavailable");
+    }
+
+    for (const candidateModel of failures.length ? [] : candidates) {
       if (remainingSeconds() <= 0) {
         code = 124;
         break;
       }
       activeModel = candidateModel;
-      const { cmd, usesPromptFileFlag, runEnv } = buildCommand(
+      const { cmd, usesPromptFileFlag, runEnv } = scopedGatewayKey
+        ? {
+            // A fixed title avoids a separate inference call and keeps task text out of session titles.
+            cmd: [
+              strictLauncher, "run", "--format", "json", "-m", PAPERCLIP_OPENCODE_MODEL,
+              "--title", "Paperclip task",
+            ],
+            usesPromptFileFlag: false,
+            runEnv: {
+              ...env,
+              LITELLM_API_KEY: scopedGatewayKey,
+              FLEET_PINNED_OPENCODE_BIN: strictExecutable,
+              OPENCODE_CONFIG: strictConfig,
+              OPENCODE_DISABLE_PROJECT_CONFIG: "true",
+            },
+          }
+        : buildCommand(
         candidateModel,
         home,
         skillsRoot,
@@ -1400,6 +1460,12 @@ async function main(): Promise<number> {
         escalation.maxTurns,
         escalation.opencodeVariant,
       );
+
+      if (strictOpenCode) {
+        delete runEnv.DEEPSEEK_API_KEY;
+        delete runEnv.OPENCODE_CONFIG_CONTENT;
+        delete runEnv.OPENCODE_CONFIG_DIR;
+      }
 
       let prompt = handoffHeader ? `${handoffHeader}${rawPrompt}` : rawPrompt;
       if (systemPromptFile && !usesPromptFileFlag && existsSync(systemPromptFile)) {
@@ -1494,6 +1560,7 @@ async function main(): Promise<number> {
         code = 124;
         break;
       }
+      if (strictOpenCode) strictAttempted = true;
       const procRes = await runSubprocessWithTimeout(
         runCmd,
         existsSync(workspace) ? workspace : home,
@@ -1545,7 +1612,8 @@ async function main(): Promise<number> {
       const lastIsUpstreamErr =
         lastNonEmpty.length > 0 && upstreamErrRe.test(lastNonEmpty[lastNonEmpty.length - 1]!);
 
-      if (validParts.length > 0 && !lastIsUpstreamErr) {
+      if (validParts.length > 0 && !lastIsUpstreamErr &&
+          (!strictOpenCode || (code === 0 && !parsed.hitRateLimit && parsed.failures.length === 0))) {
         cliAttemptOutcomes.acceptedReply++;
         events = parsed.events;
         parts = validParts;
@@ -1574,7 +1642,7 @@ async function main(): Promise<number> {
     }
 
     // Ultimate HTTP fallback to DeepSeek direct API if all CLI candidates fail
-    if (code !== 0 || !parts.some((pt) => pt.trim().length > 0)) {
+    if (!strictOpenCode && (code !== 0 || !parts.some((pt) => pt.trim().length > 0))) {
       const dsKey = remainingSeconds() > 0 ? resolveSecret("DEEPSEEK_API_KEY", env, home) : null;
       const httpBudgetMs = Math.floor(remainingSeconds() * 1000);
       if (httpBudgetMs <= 0) code = 124;
@@ -1662,11 +1730,12 @@ async function main(): Promise<number> {
       adapterSha256: createHash("sha256").update(readFileSync(selfFile)).digest("hex"),
       inputCharacters: rawPrompt.length,
       runId: receiptRunId ?? null,
-      runtime: activeModel,
+      runtime: strictOpenCode ? strictAttempted ? "opencode" : null : activeModel,
+      ...(strictOpenCode ? { modelRoute: PAPERCLIP_OPENCODE_MODEL } : {}),
       requestedRuntime: providerModel,
       taskTier,
       escalationTier: escalation.tier,
-      router: !["deepseek", "ollama", "hybrid-coder", "opencode"].includes(activeModel),
+      router: !strictOpenCode && !["deepseek", "ollama", "hybrid-coder", "opencode"].includes(activeModel),
       session,
       exitCode: code,
       durationSeconds,
@@ -1710,7 +1779,7 @@ async function main(): Promise<number> {
   }
 
   const finalReply = finalParts.join("\n");
-  writeWorkspaceHandoff(home, workspace, activeModel, env.AI_RUN_ID ?? env.PAPERCLIP_RUN_ID ?? null, finalReply);
+  writeWorkspaceHandoff(home, workspace, strictOpenCode ? "opencode" : activeModel, env.AI_RUN_ID ?? env.PAPERCLIP_RUN_ID ?? null, finalReply);
 
   process.stdout.write(`${JSON.stringify({ result: finalReply, session_id: session })}\n`);
   return 0;
