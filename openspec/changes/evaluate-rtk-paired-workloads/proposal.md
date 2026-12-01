@@ -41,6 +41,10 @@ PROMPTFOO_DISABLE_TELEMETRY=1 EMDASH_RTK_LIVE_EVAL=1 \
   npx --yes promptfoo@0.126.0 eval -c rtk-claude.promptfoo.yaml --no-cache
 ```
 
+From the repository root, `EMDASH_RTK_LIVE_EVAL=1 pnpm rtk:eval` runs the same
+provider and prints its sanitized JSON receipt for inspection. Promptfoo
+applies the pass/fail assertion and records the evaluation.
+
 The provider uses the repository's process-scoped Claude hook overlay so each
 turn gets an isolated recovery store. Both modes use the same existing Claude
 profile and receive only the synthetic fixture. The receipt counts launcher
