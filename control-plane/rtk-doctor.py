@@ -400,10 +400,15 @@ def inspect_antigravity(executable, model):
         return result | {"state": "unavailable", "reason": "Antigravity catalog query failed"}
     if catalog.returncode != 0:
         return result | {"state": "unavailable", "reason": "Antigravity catalog query failed"}
-    identifiers = {line.partition("\t")[0] for line in catalog.stdout.splitlines() if "\t" in line}
+    identifiers = {
+        identifier for line in catalog.stdout.splitlines()
+        for identifier, separator, label in [line.partition("\t")]
+        if separator and label.strip() and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}", identifier)
+    }
     if not identifiers:
         return result | {"state": "unavailable", "reason": "Antigravity catalog format unrecognized"}
-    return result | {"state": "listed" if model in identifiers else "model-missing"}
+    return result | {"state": "listed" if model in identifiers else "model-missing",
+                     "catalog_size": len(identifiers)}
 
 
 def process_environment_value(environ, name):

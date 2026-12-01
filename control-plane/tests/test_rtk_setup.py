@@ -297,15 +297,17 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             executable.write_text(
                 "#!/bin/sh\ncase \"$1\" in\n"
                 "--version) echo 1.5.20;;\n"
-                "models) printf 'hydrogen\\tprivate display label\\n';;\nesac\n"
+                "models) printf 'hydrogen\\tprivate display label\\nhydrogen\\tduplicate\\n"
+                "invalid label\\tmetadata\\n\\tempty identifier\\n';;\nesac\n"
             )
             executable.chmod(0o700)
             self.assertEqual(inspect(str(executable), "carbon"), {
                 "state": "model-missing", "requested_model": "carbon", "version": "1.5.20",
-                "automatic_boundary": "unsupported",
+                "automatic_boundary": "unsupported", "catalog_size": 1,
             })
             listed = inspect(str(executable), "hydrogen")
             self.assertEqual(listed["state"], "listed")
+            self.assertEqual(listed["catalog_size"], 1)
             self.assertEqual(listed["automatic_boundary"], "unsupported")
             version = subprocess.CompletedProcess([str(executable), "--version"], 0, "1.5.20\n")
             timeout = subprocess.TimeoutExpired([str(executable), "models"], 12)
