@@ -135,7 +135,7 @@ function readVersion(root) {
 function discoverSkills(root) {
   const entries = readdirSync(root, { withFileTypes: true });
   const skills = [];
-  const approvedNamedSkills = new Set(['openclaw-integration', 'mcp-estate-control-plane']);
+  const approvedNamedSkills = new Set(['openclaw-integration', 'mcp-estate-control-plane', 'paperclip-stage-verdict']);
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
     if (!/^\d{2}-/.test(entry.name) && !approvedNamedSkills.has(entry.name)) continue;

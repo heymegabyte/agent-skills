@@ -110,6 +110,10 @@
     {
       "path": "../openclaw-integration/SKILL.md",
       "id": "openclaw-integration"
+    },
+    {
+      "path": "../paperclip-stage-verdict/SKILL.md",
+      "id": "paperclip-stage-verdict"
     }
   ]
 }

@@ -57,7 +57,7 @@ Every active issue in Paperclip (`todo`, `in_progress`, `in_review`, `blocked`) 
 4. **Watchdog (`issue_watchdogs` table: `watchdog_agent_id`, `instructions`, `status = 'active'`)**:
    - Attach an active watchdog entry in `issue_watchdogs` (`SRE` `4ac23ce6-e37f-473d-834e-48b6bf824f3f` or `Swarm-Dispatcher` `60c08948-5f59-4ffe-bde3-19dc26074404`) on every open issue to audit heartbeat liveness, recover stalled runs, and enforce trunk-based `main` convergence.
 
-When assigned as the active reviewer or approver, load [Paperclip stage verdict](../paperclip-stage-verdict/SKILL.md) before submitting the decision.
+When assigned as the active reviewer or approver, load [Paperclip stage verdict](../../paperclip-stage-verdict/SKILL.md) before submitting the decision.
 
 ---
 
