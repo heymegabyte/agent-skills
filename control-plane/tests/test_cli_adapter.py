@@ -218,12 +218,16 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
             journal_module.parent.mkdir()
             shutil.copyfile(repo / 'control-plane' / journal_module.name, journal_module)
 
-            def call(server, tool, arguments):
+            def call(server, tool, arguments, override=None):
+                env = os.environ.copy()
+                env.pop("EMDASH_RTK_TELEMETRY_JOURNAL", None)
+                if override is not None:
+                    env["EMDASH_RTK_TELEMETRY_JOURNAL"] = override
                 request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                            'params': {'name': tool, 'arguments': arguments}}
                 result = subprocess.run(
                     ['node', str(runner), server], cwd=root, input=json.dumps(request) + '\n',
-                    env=os.environ | {'EMDASH_RTK_TELEMETRY_JOURNAL': '1'},
+                    env=env,
                     capture_output=True, text=True, umask=0, timeout=15, check=True,
                 )
                 reply = next(row for row in map(json.loads, result.stdout.splitlines()) if row.get('id') == 1)
@@ -235,7 +239,13 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
             journal = logs / 'rtk-telemetry.sqlite'
             self.assertEqual(call('langfuse-mcp', 'langfuse_health', {})['spooledTraceCount'], 0)
             self.assertFalse(journal.exists())
-            call('langfuse-mcp', 'langfuse_trace_ingest', {'name': 'synthetic-journal-trace'})
+            call('langfuse-mcp', 'langfuse_trace_ingest', {'name': 'synthetic-journal-trace'}, override='1')
+            marker = root / '.config/emdash/rtk-telemetry-journal'
+            marker.parent.mkdir(parents=True)
+            marker.touch(mode=0o644)
+            self.assertEqual(call('langfuse-mcp', 'langfuse_health', {})['spooledTraceCount'], 0)
+            marker.chmod(0o600)
+            self.assertEqual(call('langfuse-mcp', 'langfuse_health', {}, override='0')['spooledTraceCount'], 0)
             call('sentry-mcp', 'sentry_capture_envelope_v7', {'message': 'synthetic-journal-error'})
             call('posthog-mcp', 'posthog_capture_ai_generation', {'model': 'synthetic-journal-model'})
             status = call('langfuse-mcp', 'langfuse_spool_status', {})

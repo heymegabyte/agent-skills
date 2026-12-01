@@ -24,7 +24,18 @@ if (!SERVER_ID) {
 const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";
 process.env.HOME = HOME_DIR;
 
-const telemetryJournalEnabled = process.env.EMDASH_RTK_TELEMETRY_JOURNAL === "1";
+function isTelemetryJournalEnabled() {
+  const override = process.env.EMDASH_RTK_TELEMETRY_JOURNAL;
+  if (override !== undefined) return override === "1";
+  try {
+    const marker = fs.lstatSync(path.join(HOME_DIR, ".config", "emdash", "rtk-telemetry-journal"));
+    return marker.isFile() && marker.uid === process.getuid?.() && (marker.mode & 0o777) === 0o600;
+  } catch {
+    return false;
+  }
+}
+
+const telemetryJournalEnabled = isTelemetryJournalEnabled();
 
 async function spoolTelemetry(spoolFile, stream, receipt) {
   const logsDir = path.dirname(spoolFile);
