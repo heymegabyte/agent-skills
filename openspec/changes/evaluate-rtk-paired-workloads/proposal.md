@@ -86,3 +86,10 @@ call, and passed output parity. Filtered turns again presented 1,371 bytes
 and raw turns 27,149 bytes. The corrected fixture has now passed output
 parity in all 20 turns and exact answers in 8 of 10 filtered and 10 of 10
 raw turns.
+
+The npm entry point at `67071a6c` passed all four live turns after pinning
+launcher PATH to the archive-verified executable directory. The corrected
+fixture now has 24 of 24 output-parity passes and exact answers in 10 of 12
+filtered and 12 of 12 raw turns. A separate disposable HOME with the correct
+binary and no cached archive exited 1 before invoking Claude and emitted no
+evaluation receipt.
