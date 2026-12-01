@@ -58,7 +58,12 @@ def switch(home, revision, previous, rollback=None):
     canonical = repos / "agent-skills"
     link = home / ".agentskills"
     backups = repos / ".agent-skills-rollbacks"
-    if not link.is_symlink() or not canonical.is_dir() or not link.samefile(canonical):
+    def installed_selects_canonical():
+        return (link.is_symlink() and canonical.is_dir()
+                and Path(os.path.abspath(link.parent / link.readlink())) == canonical
+                and link.samefile(canonical))
+
+    if not installed_selects_canonical():
         raise ValueError("installed link does not select the canonical checkout")
     git_checkout(canonical, previous)
     backups.mkdir(mode=0o700, exist_ok=True)
@@ -66,7 +71,7 @@ def switch(home, revision, previous, rollback=None):
         raise ValueError("rollback directory is not private")
     with os.fdopen(os.open(backups / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if not link.is_symlink() or not link.samefile(canonical):
+        if not installed_selects_canonical():
             raise ValueError("installed link changed before exchange")
         git_checkout(canonical, previous)
         if rollback:

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -43,6 +43,24 @@ test("destination preflight preserves local work and rejects ambiguous paths", (
   git("add", ".gitignore");
   assert.equal(check(revision), "local-work");
   assert.equal(git("diff", "--cached", "--name-only"), ".gitignore");
+  git("restore", "--source=HEAD", "--staged", "--worktree", ".gitignore");
+  const revisions = join(root, "ai/repos/.agent-skills-revisions");
+  mkdirSync(revisions);
+  const unrelated = join(revisions, "unrelated");
+  renameSync(destination, unrelated);
+  symlinkSync(unrelated, destination);
+  assert.equal(check(revision), "ambiguous");
+  rmSync(destination);
+  const retained = join(revisions, revision);
+  renameSync(unrelated, retained);
+  symlinkSync(retained, destination);
+  assert.equal(check(revision), "clean-selected");
+  assert.equal(check(), "different-revision");
+  writeFileSync(join(retained, "local-work"), "preserve");
+  assert.equal(check(revision), "local-work");
+  rmSync(installed);
+  symlinkSync(retained, installed);
+  assert.equal(check(revision), "ambiguous");
 });
 
 test("fresh Linux activation preserves an existing destination and validates the stage", {

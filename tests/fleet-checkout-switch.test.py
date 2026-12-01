@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -46,6 +47,19 @@ class FleetCheckoutSwitch(unittest.TestCase):
                 MODULE.switch(home, revision, previous)
             self.assertEqual(dirty.read_text(), "preserve")
             dirty.unlink()
+            check = MODULE.git_checkout
+
+            def fail_once_after_exchange(path, expected, *, clean=True):
+                if path == old and expected == revision and not clean:
+                    raise ValueError("injected post-exchange validation failure")
+                return check(path, expected, clean=clean)
+
+            with patch.object(MODULE, "git_checkout", side_effect=fail_once_after_exchange):
+                with self.assertRaisesRegex(ValueError, "injected post-exchange"):
+                    MODULE.switch(home, revision, previous)
+            self.assertEqual(old.stat().st_ino, inode)
+            self.assertEqual((old / "sample").read_text(), "old")
+            self.assertEqual(installed.readlink(), old)
             receipt = MODULE.switch(home, revision, previous)
             self.assertEqual(receipt["state"], "activated")
             self.assertEqual(installed.readlink(), old)

@@ -343,8 +343,8 @@ if [ ! -e "$destination" ] && [ ! -L "$destination" ] &&
   printf '%s\n' absent
   exit
 fi
-if [ -L "$destination" ] || [ ! -d "$destination" ] || [ ! -L "$installed" ] ||
-   [ ! "$installed" -ef "$destination" ]; then
+if [ ! -d "$destination" ] || [ ! -L "$installed" ] ||
+   [ "$(readlink "$installed")" != "$destination" ] || [ ! "$installed" -ef "$destination" ]; then
   printf '%s\n' ambiguous
   exit
 fi
@@ -356,12 +356,21 @@ if [ ! "$top" -ef "$destination" ]; then
   printf '%s\n' ambiguous
   exit
 fi
+revision=$(git -C "$destination" rev-parse --verify HEAD)
+if [ -L "$destination" ]; then
+  revisions="$base/ai/repos/.agent-skills-revisions"
+  managed="$revisions/$revision"
+  if [ -L "$revisions" ] || [ -L "$managed" ] ||
+     [ "$(readlink "$destination")" != "$managed" ] || [ ! -d "$managed" ]; then
+    printf '%s\n' ambiguous
+    exit
+  fi
+fi
 changes=$(git -C "$destination" status --porcelain=v1 --untracked-files=normal --ignored=matching --ignore-submodules=none)
 if [ -n "$changes" ]; then
   printf '%s\n' local-work
   exit
 fi
-revision=$(git -C "$destination" rev-parse --verify HEAD)
 if [ "$revision" = "$1" ]; then
   printf '%s\n' clean-selected
 else
