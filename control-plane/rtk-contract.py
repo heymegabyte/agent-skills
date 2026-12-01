@@ -810,9 +810,16 @@ def probe_native_recall(binary, root, expected_version):
          "--model-route", "none", "--project", "fixture", "--native-recall-accounting"],
         env=env, capture_output=True, timeout=15,
     )
-    accounting = "failed"
-    if exported.returncode == 0:
-        accounting = json.loads(exported.stdout).get("native_recall_accounting", "missing")
+    accounting = "missing"
+    export_state = "ok"
+    if exported.returncode != 0:
+        policy = metrics.parent.parent / "policies/operational-prompt-hydration.md"
+        export_state = "helper-failed" if policy.is_file() else "policy-missing"
+    else:
+        try:
+            accounting = json.loads(exported.stdout).get("native_recall_accounting", "missing")
+        except (ValueError, AttributeError):
+            export_state = "invalid-json"
     expected_accounting = None
     if recalled is not None and tuple(map(int, expected_version.split("."))) >= (1, 3, 0):
         expected_accounting = {
@@ -823,7 +830,9 @@ def probe_native_recall(binary, root, expected_version):
         }
     return {
         "case": "native-recall",
-        "aggregate_export_verified": accounting == expected_accounting,
+        "aggregate_export_state": export_state,
+        "aggregate_export_exit": exported.returncode,
+        "aggregate_export_verified": export_state == "ok" and accounting == expected_accounting,
         "presented_bytes": len(filtered.stdout),
         "recalled_bytes": len(recalled.stdout) if recalled else None,
         "passed": setup.returncode == filtered.returncode == 0
@@ -833,7 +842,7 @@ def probe_native_recall(binary, root, expected_version):
         and len(recalled.stdout.splitlines()) == 250
         and b"match fixture line 0249" not in filtered.stdout
         and missing.returncode != 0 and not missing.stdout
-        and accounting == expected_accounting and not exported.stderr
+        and export_state == "ok" and accounting == expected_accounting and not exported.stderr
         and b"match fixture line" not in exported.stdout
         and str(workspace).encode() not in exported.stdout
         and match[1] not in exported.stdout,
