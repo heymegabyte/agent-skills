@@ -1141,6 +1141,7 @@ async function main()                  {
   }
 
   const rawPrompt = readFileSync(0, "utf8");
+  const inheritedPaperclipRunId = process.env.PAPERCLIP_RUN_ID;
   const home = homedir();
   const env                                     = { ...process.env };
   env.PATH = [
@@ -1450,7 +1451,7 @@ async function main()                  {
             runEnv.EMDASH_RTK_CLAUDE_RECOVERY = join(logdir, "rtk-claude-recovery");
             runEnv.EMDASH_RTK_RUN_ID = receiptRunId || "";
             runEnv.EMDASH_RTK_RUN_SOURCE = receiptRunId && receiptRunId === env.PAPERCLIP_RUN_ID
-              ? "paperclip-process"
+              ? receiptRunId === inheritedPaperclipRunId ? "paperclip-process" : "paperclip-prompt"
               : env.AI_RUN_ID ? "fleet-request" : "gateway-local";
             const observationHook = [{
               matcher: "Bash",

@@ -49,11 +49,11 @@ def command_family(command):
 
 def run_binding(identity, source):
     """Accept safe launcher metadata without treating it as authorization."""
-    if source not in ("paperclip-process", "fleet-request", "gateway-local"):
+    if source not in ("paperclip-process", "paperclip-prompt", "fleet-request", "gateway-local"):
         return {}
     if not isinstance(identity, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", identity):
         return {}
-    if source == "paperclip-process" and not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", identity):
+    if source in ("paperclip-process", "paperclip-prompt") and not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", identity):
         return {}
     return {"launcher_run_id": identity, "launcher_run_source": source}
 
