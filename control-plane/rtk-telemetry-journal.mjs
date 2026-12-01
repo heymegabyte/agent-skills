@@ -1,4 +1,4 @@
-import { closeSync, lstatSync, openSync } from "node:fs";
+import { closeSync, existsSync, lstatSync, openSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -48,6 +48,7 @@ export function appendTelemetryReceipt(logsDirectory, stream, receipt) {
 }
 
 export function readTelemetryReceipts(logsDirectory) {
+  if (!existsSync(join(logsDirectory, "rtk-telemetry.sqlite"))) return [];
   const database = openJournal(logsDirectory);
   try {
     return database.prepare("SELECT stream, payload FROM receipts ORDER BY sequence").all();

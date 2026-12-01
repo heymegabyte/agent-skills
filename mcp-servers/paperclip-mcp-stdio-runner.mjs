@@ -23,6 +23,32 @@ if (!SERVER_ID) {
 
 const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";
 process.env.HOME = HOME_DIR;
+
+const telemetryJournalEnabled = process.env.EMDASH_RTK_TELEMETRY_JOURNAL === "1";
+
+async function spoolTelemetry(spoolFile, stream, receipt) {
+  const logsDir = path.dirname(spoolFile);
+  fs.mkdirSync(logsDir, { recursive: true });
+  if (telemetryJournalEnabled) {
+    const { appendTelemetryReceipt } = await import("../control-plane/rtk-telemetry-journal.mjs");
+    appendTelemetryReceipt(logsDir, stream, receipt);
+    return;
+  }
+  fs.appendFileSync(spoolFile, JSON.stringify(receipt) + "\n", { encoding: "utf8", mode: 0o600 });
+}
+
+async function readLangfuseSpool(spoolFile) {
+  if (telemetryJournalEnabled) {
+    const { readTelemetryReceipts } = await import("../control-plane/rtk-telemetry-journal.mjs");
+    return readTelemetryReceipts(path.dirname(spoolFile))
+      .filter(({ stream }) => stream === "langfuse")
+      .map(({ payload }) => payload);
+  }
+  return fs.existsSync(spoolFile)
+    ? fs.readFileSync(spoolFile, "utf8").trim().split("\n").filter(Boolean)
+    : [];
+}
+
 if (!process.env.DISPLAY) {
   process.env.DISPLAY = ":0";
 }
@@ -754,7 +780,6 @@ function runSentryMcpServer() {
     }
     if (name === "sentry_capture_envelope_v7") {
       const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
-      fs.mkdirSync(path.dirname(spoolFile), { recursive: true });
       const rec = {
         sink: "sentry-envelope-v7",
         timestamp: new Date().toISOString(),
@@ -763,7 +788,7 @@ function runSentryMcpServer() {
         traceId: args.traceId ?? `tr_${Date.now()}`,
         runtime: args.runtime ?? "openclaw-fleet",
       };
-      fs.appendFileSync(spoolFile, JSON.stringify(rec) + "\n", { encoding: "utf8", mode: 0o600 });
+      await spoolTelemetry(spoolFile, "eight-pillar", rec);
       return { content: [{ type: "text", text: JSON.stringify({ ok: true, envelopeSpooled: rec }) }] };
     }
     if (name === "sentry_list_releases") {
@@ -1578,8 +1603,8 @@ function runLangfuseMcpServer() {
     const host = (process.env.LANGFUSE_HOST || "https://langfuse.megabyte.space").replace(/\/+$/, "");
     const pubKey = process.env.LANGFUSE_PUBLIC_KEY || "";
     const secKey = process.env.LANGFUSE_SECRET_KEY || "";
-    const spoolLines = fs.existsSync(spoolFile)
-      ? fs.readFileSync(spoolFile, "utf8").trim().split("\n").filter(Boolean)
+    const spoolLines = name === "langfuse_health" || name === "langfuse_spool_status"
+      ? await readLangfuseSpool(spoolFile)
       : [];
 
     if (name === "langfuse_health") {
@@ -1593,7 +1618,9 @@ function runLangfuseMcpServer() {
               credentialsConfigured: Boolean(pubKey && secKey),
               timeoutMs: 2500,
               circuitBreakerStrikes: 3,
-              spoolFile,
+              spoolFile: telemetryJournalEnabled
+                ? path.join(path.dirname(spoolFile), "rtk-telemetry.sqlite")
+                : spoolFile,
               spooledTraceCount: spoolLines.length,
             }),
           },
@@ -1610,8 +1637,7 @@ function runLangfuseMcpServer() {
         output: args.output ?? "",
         metadata: args.metadata ?? {},
       };
-      fs.mkdirSync(path.dirname(spoolFile), { recursive: true });
-      fs.appendFileSync(spoolFile, JSON.stringify(event) + "\n", { encoding: "utf8", mode: 0o600 });
+      await spoolTelemetry(spoolFile, "langfuse", event);
       return {
         content: [
           {
@@ -1731,14 +1757,13 @@ function runPostHogMcpServer() {
     }
     if (name === "posthog_capture_ai_generation") {
       const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
-      fs.mkdirSync(path.dirname(spoolFile), { recursive: true });
       const record = {
         sink: "posthog",
         event: "$ai_generation",
         timestamp: new Date().toISOString(),
         ...args,
       };
-      fs.appendFileSync(spoolFile, JSON.stringify(record) + "\n", { encoding: "utf8", mode: 0o600 });
+      await spoolTelemetry(spoolFile, "eight-pillar", record);
       return { content: [{ type: "text", text: JSON.stringify({ ok: true, recorded: record }) }] };
     }
     if (name === "posthog_capture_feature_flag_eval") {

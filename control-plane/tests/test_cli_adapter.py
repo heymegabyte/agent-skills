@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import shutil
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
@@ -201,6 +202,50 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 rows = path.read_text().splitlines()
                 self.assertEqual(len(rows), 1)
                 self.assertIn(marker, rows[0])
+
+    def test_paperclip_telemetry_journal_opt_in(self):
+        repo = ADAPTER.parents[2]
+        source = repo / 'mcp-servers/paperclip-mcp-stdio-runner.mjs'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runner = root / 'mcp-servers' / source.name
+            runner.parent.mkdir()
+            runner.write_text(source.read_text().replace(
+                'const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";',
+                f'const HOME_DIR = {json.dumps(directory)};',
+            ))
+            journal_module = root / 'control-plane/rtk-telemetry-journal.mjs'
+            journal_module.parent.mkdir()
+            shutil.copyfile(repo / 'control-plane' / journal_module.name, journal_module)
+
+            def call(server, tool, arguments):
+                request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+                           'params': {'name': tool, 'arguments': arguments}}
+                result = subprocess.run(
+                    ['node', str(runner), server], cwd=root, input=json.dumps(request) + '\n',
+                    env=os.environ | {'EMDASH_RTK_TELEMETRY_JOURNAL': '1'},
+                    capture_output=True, text=True, umask=0, timeout=15, check=True,
+                )
+                reply = next(row for row in map(json.loads, result.stdout.splitlines()) if row.get('id') == 1)
+                self.assertNotIn('error', reply)
+                self.assertFalse(reply['result'].get('isError'))
+                return json.loads(reply['result']['content'][0]['text'])
+
+            logs = root / '.agentskills/logs'
+            journal = logs / 'rtk-telemetry.sqlite'
+            self.assertEqual(call('langfuse-mcp', 'langfuse_health', {})['spooledTraceCount'], 0)
+            self.assertFalse(journal.exists())
+            call('langfuse-mcp', 'langfuse_trace_ingest', {'name': 'synthetic-journal-trace'})
+            call('sentry-mcp', 'sentry_capture_envelope_v7', {'message': 'synthetic-journal-error'})
+            call('posthog-mcp', 'posthog_capture_ai_generation', {'model': 'synthetic-journal-model'})
+            status = call('langfuse-mcp', 'langfuse_spool_status', {})
+            self.assertEqual(status['totalSpooled'], 1)
+            self.assertEqual(status['recent'][0]['name'], 'synthetic-journal-trace')
+            self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(list(logs.glob('*.jsonl')), [])
+            with sqlite3.connect(journal) as db:
+                streams = [row[0] for row in db.execute("SELECT stream FROM receipts ORDER BY sequence")]
+            self.assertEqual(streams, ['langfuse', 'eight-pillar', 'eight-pillar'])
 
     def test_javascript_failure_diagnostics_stay_out_of_private_telemetry_spool(self):
         marker = 'private-provider-diagnostic-fixture'
