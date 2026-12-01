@@ -313,7 +313,6 @@ const WAVE_2 = new Set([
   "pdf.kitchen",
   "inbox.vision",
   "fundl.ink",
-  "claimyour.site",
   "open-seo",
   "ghost.claims",
   "bz.rocks",
@@ -453,12 +452,6 @@ export const CURATED_TOPICS: Record<
     title: "AI-Assisted Grant Research and Zero-Friction Donor Checkout for Modern Nonprofits",
     keyphrase: "AI grant research and fundraising",
     summary: "Automated foundation matching, donor conversion recovery, Cloudflare Worker edge routing, and Stripe Link recurring giving.",
-    category: "saas-platform",
-  },
-  "claimyour.site": {
-    title: "Instant Vanity Subdomain Provisioning and Automated TLS Certificate Lifecycle at the Edge",
-    keyphrase: "automated vanity domain provisioning",
-    summary: "Cloudflare for SaaS custom hostnames, DNS verification state machines, and atomic tenant routing.",
     category: "saas-platform",
   },
   "open-seo": {

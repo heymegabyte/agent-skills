@@ -43,7 +43,6 @@ Dark theme FIRST. Purple for cosmic/space only.
 - deskl.ink
 - thebestsites.com
 - install.doctor
-- claimyour.site
 - item.link
 - socia.link
 - onionl.ink

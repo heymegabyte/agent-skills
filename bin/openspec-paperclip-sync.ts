@@ -97,12 +97,6 @@ export const CANONICAL_PROJECT_MAP: Record<string, PaperclipProjectMapping> = {
     defaultBranch: 'main',
     defaultAssigneeAgentId: PAPERCLIP_SPECIALIST_AGENTS.fullStackEngineer,
   },
-  'claimyour.site': {
-    projectId: '00d942b5-e854-4231-b429-e4abcb437358',
-    githubRepo: 'heymegabyte/claimyour.site',
-    defaultBranch: 'main',
-    defaultAssigneeAgentId: PAPERCLIP_SPECIALIST_AGENTS.fullStackEngineer,
-  },
   'cloudflare-os': {
     projectId: 'fb0c0d74-7cf0-4be1-b85d-b7f3377ee873',
     githubRepo: 'heymegabyte/cloudflare-os',
