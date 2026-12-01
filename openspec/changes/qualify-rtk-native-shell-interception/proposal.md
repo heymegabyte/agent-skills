@@ -32,3 +32,7 @@ The three retained scheduled records all identify DeepSeek HTTP fallback, while 
 ### Provider usage for scheduled HTTP fallback
 
 All three retained scheduled records report DeepSeek HTTP prompt, completion, and cache usage, yet the fleet metrics export omits it. Add a numeric aggregate for uniquely matched HTTP fallback records with one valid usage event. Keep missing usage explicit and leave shell coverage unknown when no adapter receipt exists. Verify the aggregate against the retained scheduled runs and cover malformed or ambiguous input with a focused test.
+
+### Attribute observed read utilities
+
+The scheduled Claude replay matched eight unqualified results to `sed`, `tail`, and `wc`, but live receipts group these under `other`. Add those fixed family names to the Claude and OpenCode observation paths and metrics allowlist. Preserve raw presentation, compound-command handling, and the exclusion of private arguments. Acceptance is family-specific volume in numeric receipts with no eligibility change.

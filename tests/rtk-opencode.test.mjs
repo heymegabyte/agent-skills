@@ -44,6 +44,12 @@ test('projects completed OpenCode output and retains exact original', {
     const uncovered = { output: raw, metadata };
     await hook({ tool: 'bash', args: { command: 'pnpm exec wrangler whoami' } }, uncovered);
     assert.equal(uncovered.metadata.emdashRtk.commandFamily, 'wrangler');
+    const read = { output: raw, metadata };
+    await hook({ tool: 'bash', args: { command: 'tail -n 4 private-file' } }, read);
+    assert.equal(read.output, raw);
+    assert.equal(read.metadata.emdashRtk.classification, 'unqualified');
+    assert.equal(read.metadata.emdashRtk.commandFamily, 'tail');
+    assert.ok(!JSON.stringify(read.metadata.emdashRtk).includes('private-file'));
     const measured = { output: raw, metadata };
     await hook(input, measured);
     assert.equal(measured.metadata.emdashRtk.classification, 'filtered');

@@ -33,7 +33,7 @@ ARTIFACT_LABEL = b"\n\nRaw output artifact: "
 
 
 COMMAND_FAMILIES = ("wrangler", "nx", "storybook", "openspec", "mise", "git", "gh", "pnpm",
-                    "npm", "tsc", "eslint", "vitest", "jest", "playwright", "rg", "other")
+                    "npm", "tsc", "eslint", "vitest", "jest", "playwright", "rg", "sed", "tail", "wc", "other")
 FAMILY_PREFIX = re.compile(
     r"^(?:(?:pnpm exec|npx|bunx|mise exec --) )?("
     + "|".join(COMMAND_FAMILIES[:-1]) + r")(?= |$)"

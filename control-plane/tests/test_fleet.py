@@ -425,7 +425,8 @@ class RtkReceiptTests(unittest.TestCase):
             env.update(EMDASH_RTK_CLAUDE_RECEIPTS='1', EMDASH_RTK_POLICY_SHA256='a' * 64,
                        EMDASH_RTK_VERSION='1.2.1')
             for command, output in [('rg --count private-argument fixture', 'abc'),
-                                    ('pnpm exec wrangler private-argument', 'abcdef')]:
+                                    ('pnpm exec wrangler private-argument', 'abcdef'),
+                                    ('sed -n private-argument fixture', 'abcd')]:
                 payload = {
                     'hook_event_name': 'PostToolUse', 'tool_name': 'Bash',
                     'session_id': '00000000-0000-0000-0000-000000000000',
@@ -440,6 +441,7 @@ class RtkReceiptTests(unittest.TestCase):
             receipt = fleet.collect_rtk_receipts(root, 'job')[0]
             self.assertEqual(receipt['adapterObservations']['unqualified_by_raw_bytes'], [
                 {'family': 'wrangler', 'commands': 1, 'raw_bytes': 6},
+                {'family': 'sed', 'commands': 1, 'raw_bytes': 4},
                 {'family': 'rg', 'commands': 1, 'raw_bytes': 3},
             ])
             self.assertNotIn('private-argument', (recovery / 'observations.jsonl').read_text())
@@ -453,7 +455,7 @@ class RtkReceiptTests(unittest.TestCase):
                 stream.write(json.dumps(row) + '\n')
             mixed = fleet.collect_rtk_receipts(root, 'job')[0]
             self.assertEqual(mixed['provenance'], {'policy_sha256': 'a' * 64})
-            self.assertEqual(mixed['adapterObservations']['observed_completed_bash_payloads'], 3)
+            self.assertEqual(mixed['adapterObservations']['observed_completed_bash_payloads'], 4)
 
     def test_claude_native_failures_are_observed_without_diagnostics_or_eligibility(self):
         with tempfile.TemporaryDirectory() as directory:

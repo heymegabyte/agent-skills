@@ -256,7 +256,7 @@ def collect_events(events, *, include_children=False):
 
 
 DISCOVERY_FAMILIES = ("wrangler", "nx", "storybook", "openspec", "mise", "git", "gh",
-                      "pnpm", "npm", "tsc", "eslint", "vitest", "jest", "playwright", "rg")
+                      "pnpm", "npm", "tsc", "eslint", "vitest", "jest", "playwright", "rg", "sed", "tail", "wc")
 
 
 def collect_discovery(binary):
