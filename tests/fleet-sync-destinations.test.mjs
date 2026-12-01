@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { DESTINATION_CHECK, FRESH_DESTINATION_ACTIVATE, FRESH_DESTINATION_STAGE } from "../bin/sync-fleet-harnesses.ts";
 
 test("destination preflight preserves local work and rejects ambiguous paths", (t) => {
@@ -83,4 +84,20 @@ test("fresh Linux activation preserves an existing destination and validates the
   assert.equal(existsSync(join(repos, stageName)), false);
   assert.notEqual(activate(revision).status, 0);
   assert.equal(readlinkSync(installed), destination);
+});
+
+test("fleet selection rejects unregistered and inapplicable targets before destination checks", () => {
+  const script = new URL("../bin/sync-fleet-harnesses.ts", import.meta.url);
+  for (const [args, classification] of [
+    [["--target", "unregistered"], "invalid-target"],
+    [["--check-source", "--target", "local"], "invalid-arguments"],
+    [["--check-destinations", "--target", "local"], "invalid-target"],
+  ]) {
+    const result = spawnSync(process.execPath, [
+      "--experimental-strip-types", fileURLToPath(script),
+      "--source-root", fileURLToPath(script), "--expected-revision", "0".repeat(40), "--json", ...args,
+    ], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.equal(JSON.parse(result.stderr).classification, classification);
+  }
 });

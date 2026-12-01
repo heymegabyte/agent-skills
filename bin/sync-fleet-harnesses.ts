@@ -119,8 +119,9 @@ export function verifyFleetSource(selection: SourceSelection): SourceSelectionRe
   };
 }
 
-function parseSourceSelection(args: readonly string[]): { selection: SourceSelection; checkSource: boolean; checkDestinations: boolean; json: boolean } {
+function parseSourceSelection(args: readonly string[]) {
   const values = new Map<string, string>();
+  const targetKeys = new Set<string>();
   let checkSource = false;
   let checkDestinations = false;
   let json = false;
@@ -129,6 +130,13 @@ function parseSourceSelection(args: readonly string[]): { selection: SourceSelec
     if (arg === "--check-source") checkSource = true;
     else if (arg === "--check-destinations") checkDestinations = true;
     else if (arg === "--json") json = true;
+    else if (arg === "--target") {
+      const key = args[++index];
+      if (!FLEET_TARGETS.some((target) => target.key === key)) {
+        throw new FleetSourceError("invalid-target", "select an exact configured fleet host or local");
+      }
+      targetKeys.add(key);
+    }
     else if (["--source-root", "--expected-revision", "--installed-link"].includes(arg)) {
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new FleetSourceError("invalid-arguments", `${arg} requires a value`);
@@ -143,7 +151,15 @@ function parseSourceSelection(args: readonly string[]): { selection: SourceSelec
   if (checkSource && checkDestinations) {
     throw new FleetSourceError("invalid-arguments", "select one verification mode");
   }
+  if (checkSource && targetKeys.size > 0) {
+    throw new FleetSourceError("invalid-arguments", "--target does not apply to --check-source");
+  }
+  const targets = FLEET_TARGETS.filter(({ key }) => targetKeys.size === 0 || targetKeys.has(key));
+  if (checkDestinations && targets.every(({ sshTarget }) => sshTarget === null)) {
+    throw new FleetSourceError("invalid-target", "--check-destinations requires a remote host");
+  }
   return {
+    targets,
     selection: {
       sourceRoot: resolve(sourceRoot),
       expectedRevision,
@@ -369,9 +385,9 @@ ln -sT -- "$destination" "$installed"
 rmdir -- "$stage_parent"
 `;
 
-async function checkFleetDestinations(revision: string) {
+async function checkFleetDestinations(revision: string, targets: readonly FleetHostTarget[]) {
   const states = new Set(["absent", "ambiguous", "local-work", "clean-selected", "different-revision"]);
-  return Promise.all(FLEET_TARGETS.flatMap(({ key, sshTarget }) => sshTarget === null ? [] : [{ key, sshTarget }]).map(async (target) => {
+  return Promise.all(targets.flatMap(({ key, sshTarget }) => sshTarget === null ? [] : [{ key, sshTarget }]).map(async (target) => {
     const result = await runAsyncCommand("ssh", [
       "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
       "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2",
@@ -550,7 +566,7 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
     process.stdout.write(parsed.json ? `${JSON.stringify(sourceReceipt)}\n` : `source verified: ${sourceReceipt.actualRevision}\n`);
     return;
   }
-  const destinations = await checkFleetDestinations(sourceReceipt.actualRevision);
+  const destinations = await checkFleetDestinations(sourceReceipt.actualRevision, parsed.targets);
   const blocked = destinations.filter(({ state }) => state !== "absent" && state !== "clean-selected");
   if (parsed.checkDestinations) {
     process.stdout.write(parsed.json
@@ -576,7 +592,7 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
   ]).stdout.trim();
 
   const publicKeys: string[] = [];
-  for (const target of FLEET_TARGETS) {
+  for (const target of parsed.targets) {
     const res =
       target.sshTarget === null
         ? runSyncCommand("node", ["-e", REMOTE_KEY_SCRIPT])
@@ -592,7 +608,7 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
   process.stdout.write(`Collected ${publicKeys.length} SSH public keys across fleet\n`);
 
   await Promise.all(
-    FLEET_TARGETS.map(async (target) => {
+    parsed.targets.map(async (target) => {
       if (target.sshTarget === null) {
         const localLink = join(HOME, "ai", "repos", "agent-skills");
         mkdirSync(dirname(localLink), { recursive: true });
@@ -649,7 +665,7 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
   );
 
   const convergeResults = await Promise.all(
-    FLEET_TARGETS.map(async (target) => {
+    parsed.targets.map(async (target) => {
       const payload: RemoteConvergencePayload = {
         machine: target.machine,
         ghToken,
