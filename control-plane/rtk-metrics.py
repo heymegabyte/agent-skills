@@ -298,6 +298,56 @@ CLAUDE_USAGE_FIELDS = ("input_tokens", "output_tokens",
                        "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
+def retained_claude_usage(logdir, transcript):
+    session = transcript.stem
+    if transcript.suffix != ".jsonl" or not re.fullmatch(
+        r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", session
+    ):
+        raise ValueError("invalid Claude transcript name")
+    recovery = logdir / "rtk-claude-recovery" / session
+    info = recovery.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError("transcript session has no private recovery scope")
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    limit = 8 * 1024 * 1024
+    with os.fdopen(os.open(transcript, flags), "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError("transcript must be a private regular file")
+        data = source.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("transcript exceeds size limit")
+
+    snapshots = {}
+    malformed = 0
+    for line in data.splitlines():
+        try:
+            row = json.loads(line)
+        except (ValueError, RecursionError):
+            malformed += 1
+            continue
+        if not isinstance(row, dict) or row.get("type") != "assistant" or row.get("sessionId") != session:
+            continue
+        message = row.get("message")
+        identity = message.get("id") if isinstance(message, dict) else None
+        if not isinstance(identity, str) or not identity or len(identity) > 128:
+            malformed += 1
+            continue
+        values = counters_from(message.get("usage"), CLAUDE_USAGE_FIELDS)
+        # A duplicate with different counters is ambiguous. Keep that message unknown.
+        snapshots[identity] = values if snapshots.get(identity, values) == values else None
+
+    complete = [values for values in snapshots.values() if values is not None]
+    return {
+        "scope": "retained-claude-session",
+        "run_linkage": "caller-supplied",
+        "observed_messages": len(snapshots),
+        "messages_missing_usage": len(snapshots) - len(complete),
+        "malformed_rows": malformed,
+        "totals": dict(zip(CLAUDE_USAGE_FIELDS, map(sum, zip(*complete)))) if complete else None,
+    }
+
+
 def fleet_claude_usage(record, run):
     compute = record.get("compute")
     if not isinstance(compute, list):
@@ -598,10 +648,14 @@ def main():
     parser.add_argument("--opencode-root-session", type=label)
     source.add_argument("--claude-discover", action="store_true")
     source.add_argument("--claude-run-dir", type=Path, help="Read retained Claude RTK observations")
+    parser.add_argument("--claude-transcript", type=Path,
+                        help="Recover counters from a matching private native Claude transcript")
     labels = ("run", "profile", "harness", "model-route", "project")
     for field in labels:
         parser.add_argument(f"--{field}", type=label)
     args = parser.parse_args()
+    if args.claude_transcript and not args.claude_run_dir:
+        parser.error("--claude-transcript requires --claude-run-dir")
     if args.native_recall_accounting and args.database is None:
         parser.error("--native-recall-accounting requires --database")
     if bool(args.opencode_session_db) != bool(args.opencode_root_session):
@@ -646,6 +700,8 @@ def main():
                 raise ValueError("no retained Claude observations")
             adapter = receipt["adapterObservations"]
             observed_provenance = receipt.get("provenance")
+            if args.claude_transcript:
+                usage = retained_claude_usage(args.claude_run_dir, args.claude_transcript)
         discovery = collect_discovery(binary) if args.claude_discover else None
     except (OSError, ValueError, TypeError, AttributeError, sqlite3.Error, subprocess.SubprocessError):
         parser.exit(1, "RTK metrics unavailable for the supplied private history\n")

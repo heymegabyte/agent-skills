@@ -435,6 +435,31 @@ class RtkReceiptTests(unittest.TestCase):
             self.assertEqual(report['source'], 'claude-retained-observations')
             self.assertEqual(report['adapter_observations']['confirmed_eligible_commands'], 1)
             self.assertIsNone(report['actual_provider_usage'])
+            session = '12345678-1234-1234-1234-123456789abc'
+            (recovery / session).mkdir(mode=0o700)
+            transcript = root / f'{session}.jsonl'
+            usage = {'input_tokens': 10, 'output_tokens': 3,
+                     'cache_read_input_tokens': 20, 'cache_creation_input_tokens': 0}
+            def row(identity, counters, session_id=session):
+                return {'type': 'assistant', 'sessionId': session_id,
+                        'message': {'id': identity, 'usage': counters, 'content': 'private transcript marker'}}
+            transcript.write_text('\n'.join([
+                json.dumps(row('message-1', usage)), json.dumps(row('message-1', usage)),
+                json.dumps(row('message-2', usage)), json.dumps(row('message-2', dict(usage, output_tokens=9))),
+                json.dumps(row('message-3', None)), json.dumps(row('foreign', usage, 'other-session')),
+                'malformed',
+            ]))
+            transcript.chmod(0o600)
+            retained_command = [*command, '--claude-transcript', str(transcript)]
+            output = subprocess.check_output(retained_command, text=True)
+            self.assertNotIn('private transcript marker', output)
+            self.assertNotIn('message-1', output)
+            self.assertEqual(json.loads(output)['actual_provider_usage'], {
+                'scope': 'retained-claude-session', 'run_linkage': 'caller-supplied',
+                'observed_messages': 3, 'messages_missing_usage': 2, 'malformed_rows': 1, 'totals': usage,
+            })
+            transcript.chmod(0o644)
+            self.assertEqual(subprocess.run(retained_command, capture_output=True).returncode, 1)
             path.chmod(0o644)
             self.assertEqual(fleet.collect_rtk_receipts(root, 'job'), [])
             self.assertEqual(subprocess.run(command, capture_output=True).returncode, 1)
