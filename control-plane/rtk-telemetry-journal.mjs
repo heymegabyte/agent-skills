@@ -5,21 +5,24 @@ import { DatabaseSync } from "node:sqlite";
 
 const RETAINED_RECEIPTS = 500;
 
-function openJournal(logsDirectory) {
+function openJournal(logsDirectory, { readOnly = false } = {}) {
   const filename = join(logsDirectory, "rtk-telemetry.sqlite");
-  try {
-    closeSync(openSync(filename, "wx", 0o600));
-  } catch (error) {
-    if (error.code !== "EEXIST") throw error;
+  if (!readOnly) {
+    try {
+      closeSync(openSync(filename, "wx", 0o600));
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
   }
   const info = lstatSync(filename);
   if (!info.isFile() || (info.mode & 0o777) !== 0o600) {
     throw new Error("RTK telemetry journal is not a private file");
   }
-  const database = new DatabaseSync(filename);
+  const database = new DatabaseSync(filename, { readOnly, timeout: 2000 });
+  if (readOnly) return database;
   try {
     database.exec(`
-      PRAGMA busy_timeout = 500;
+      BEGIN IMMEDIATE;
       CREATE TABLE IF NOT EXISTS receipts (
         sequence INTEGER PRIMARY KEY,
         stream TEXT NOT NULL CHECK (stream IN ('langfuse', 'eight-pillar')),
@@ -63,7 +66,6 @@ export function appendTelemetryReceipts(logsDirectory, receipts) {
   const rows = receipts.map(({ stream, receipt }) => [stream, JSON.stringify(receipt)]);
   const database = openJournal(logsDirectory);
   try {
-    database.exec("BEGIN IMMEDIATE");
     insertRetainedReceipts(database, rows);
     database.exec("COMMIT");
   } finally {
@@ -73,7 +75,7 @@ export function appendTelemetryReceipts(logsDirectory, receipts) {
 
 export function readTelemetryReceipts(logsDirectory) {
   if (!existsSync(join(logsDirectory, "rtk-telemetry.sqlite"))) return [];
-  const database = openJournal(logsDirectory);
+  const database = openJournal(logsDirectory, { readOnly: true });
   try {
     return database.prepare("SELECT stream, payload FROM receipts ORDER BY sequence").all();
   } finally {
@@ -147,7 +149,6 @@ export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) 
   const retained = rows.sort((a, b) => a.timestamp - b.timestamp).slice(-RETAINED_RECEIPTS);
   const database = openJournal(logsDirectory);
   try {
-    database.exec("BEGIN IMMEDIATE");
     const previous = database.prepare("SELECT digest FROM migrations WHERE source = ?").get("legacy-jsonl");
     if (previous) {
       if (previous.digest !== signature) throw new Error("Legacy telemetry snapshot differs from the imported snapshot");
