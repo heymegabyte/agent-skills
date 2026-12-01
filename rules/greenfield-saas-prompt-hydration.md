@@ -48,7 +48,7 @@ For local Repomix JSON packs, use an exact path allowlist with `--include`, a tr
 
 ## Workflow-resolution OpenSpec
 
-Each workflow specifies actor/permission, entry point, actions, persisted effects, cross-surface effects, failure/retry/recovery, and observable scenarios. Maintain goal → capability → workflow → requirement → scenario → test → verification traceability. Architect assignment and Figma approval rules still apply.
+Each workflow specifies actor/permission, entry point, actions, persisted effects, cross-surface effects, failure/retry/recovery, and observable scenarios. Maintain goal → capability → workflow → requirement → scenario → test → verification traceability. Architect assignment rules still apply.
 
 ## Completion
 

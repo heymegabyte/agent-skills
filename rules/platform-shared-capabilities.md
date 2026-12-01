@@ -39,8 +39,8 @@ Read [agent/UI contracts](platform-agent-ui.md), [knowledge/auth/integrations](p
 - Search the catalog first; reuse, extend variants, or improve the canonical implementation before creating a replacement. Product-specific visual compositions also live in appropriately scoped canonical packages.
 - Version packages, theme tokens, component schemas, fixtures, and renderer adapters together through a compatibility manifest. Consumers pin immutable versions; no production runtime imports from mutable Storybook output.
 - Include responsive, accessible, loading, streaming, waiting-for-content, empty, error, editing, success, cancelled, and stale behavior as applicable. Shared wrappers may implement common states; do not burden every primitive with agent logic.
-- Guide the user through Figma approval by screen or complete design, recording exact revision/snapshot, scope, approver, responsive/state coverage, and component versions. **Do not implement new/materially changed screens before explicit approval.** A general implementation request is not that approval.
-- Already-approved components may be composed by customers without a Figma ceremony for every content edit. Independent backend contracts, tests, and security work may proceed.
+- Verify changed screens in a browser at responsive widths and exercise applicable states.
+- Customers may compose existing components directly.
 - Preserve existing frameworks during migration. React Flow, Plate, Remotion Player, and the React json-render renderer can live in lifecycle-managed, lazy React islands inside the existing Angular shell. Test ownership, unmount, focus, routing, CSS and state bridges; do not invent an Angular package or rewrite the whole app merely to integrate them.
 
 ## Shared packages, not a monolithic platform rewrite

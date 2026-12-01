@@ -12,7 +12,7 @@ Update the canonical skills first when this work produces a reusable decision. K
 
 A person gives OnePrompt a business or idea. Research begins while a theme from theme.tools and approved components from ui.theme.tools produce a valid, visible layout immediately. Content, media and behavior arrive progressively with truthful per-region states. Before registration, the person can select a region by rectangle/lasso or keyboard and request an edit. Apply the smallest semantically sufficient component/stack patch, preserve unrelated content and interaction state, and show precise local progress and undo. Registration atomically claims the private draft without losing work.
 
-Keep the good prototype structure. Improve the large-tab project switcher into an elegant, larger project-management popup; keep the theme ring minimal, restrained and WebGL-enhanced with accessible static/reduced-motion fallbacks. Source all visual work centrally. **Guide the user through explicit Figma approval per screen or all designs before implementing new/materially changed UI.** Record scope and revision; general permission to implement is not visual approval. Customer composition of already-approved components does not require a Figma round trip.
+Keep the good prototype structure. Improve the large-tab project switcher into an elegant, larger project-management popup; keep the theme ring minimal, restrained and WebGL-enhanced with accessible static/reduced-motion fallbacks. Source all visual work centrally. Inspect the implementation at desktop and mobile sizes and fix visible issues before delivery.
 
 ## Shared implementation architecture
 

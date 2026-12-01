@@ -1,6 +1,6 @@
 ---
 name: theme-tools-skill-integration
-description: Required theme.tools package routing, ui.theme.tools reuse, upstream contribution, thin-consumer adoption, approval-gated visual delivery, and shared telemetry contract for every agent skill.
+description: Required theme.tools package routing, ui.theme.tools reuse, upstream contribution, thin-consumer adoption, browser-verified visual delivery, and shared telemetry contract for every agent skill.
 alwaysApply: true
 ---
 
@@ -21,9 +21,8 @@ Do not manufacture a shared abstraction when evidence shows the work is truly pr
 ## Visual work
 
 - Search ui.theme.tools before creating or copying components. Preserve the UniversalSite/editorial authorities and package boundaries.
-- New or materially changed visual UI requires explicit approval of the current Figma artifact before implementation. A previous artifact, inferred approval, or a textual brief is not current approval.
-- Without current Figma approval, complete only nonvisual contracts, backing services, view models, sanitized fixtures, accessibility semantics, and tests; record the visual layer as blocked by the exact missing artifact or approval.
-- After current Figma approval, implement the complete responsive scaffold with typed fixtures and real theme.tools components, templates, tokens, libraries, and interaction states, then verify it in a browser and complete behavior through failing tests and vertical slices.
+- Review new or materially changed UI in a browser at representative desktop and mobile widths. Fix observed issues and recheck before release.
+- Implement the responsive UI with real theme.tools components and verify it with keyboard and browser checks.
 - Reusable UI must include applicable loading, empty, partial, error, denied, reconnect, responsive, keyboard, and reduced-motion states.
 
 ## Shared telemetry and site-specific analytics

@@ -111,7 +111,7 @@ healthy-iteration #4). Two disciplines, in order:
 2. **Once the tail IS drained, HOLD honestly — the cron is an OPERATOR problem, not a prompt to invent work.**
    A standing cron on a drained surface keeps firing; the correct output is a convergence-verify fire
    (fresh evidence from a NEW angle each time — liveness, then standards, then live-data reconcile) + a
-   SHARP surfacing of the specific operator unblock (retire the subsumed cron · grant Figma approval · run
+   SHARP surfacing of the specific operator unblock (retire the subsumed cron · run
    the gated fan-out · supply the vendor secret). Never fabricate a cosmetic change; a no-product-change
    fire is CORRECT here.
 
