@@ -139,7 +139,7 @@ function parseSourceSelection(args: readonly string[]) {
       }
       targetKeys.add(key);
     }
-    else if (["--source-root", "--expected-revision", "--installed-link"].includes(arg)) {
+    else if (["--source-root", "--expected-revision", "--installed-link", "--switch-to", "--previous-revision", "--rollback-slot"].includes(arg)) {
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new FleetSourceError("invalid-arguments", `${arg} requires a value`);
       values.set(arg, value);
@@ -150,13 +150,26 @@ function parseSourceSelection(args: readonly string[]) {
   if (!sourceRoot || !expectedRevision) {
     throw new FleetSourceError("explicit-source-required", "--source-root and --expected-revision are required");
   }
-  if (Number(checkSource) + Number(checkDestinations) + Number(stageOnly) > 1) {
+  const switchTo = values.get("--switch-to");
+  const previousRevision = values.get("--previous-revision");
+  const rollbackSlot = values.get("--rollback-slot");
+  if (switchTo || previousRevision || rollbackSlot) {
+    const sha = /^[a-f0-9]{40}$/;
+    if (!switchTo || !previousRevision || !sha.test(switchTo) || !sha.test(previousRevision)
+        || switchTo === previousRevision || (rollbackSlot && !/^switch-[a-zA-Z0-9_]{8}$/.test(rollbackSlot))) {
+      throw new FleetSourceError("invalid-switch", "supply distinct full --switch-to and --previous-revision values and a valid optional --rollback-slot");
+    }
+  }
+  if (Number(checkSource) + Number(checkDestinations) + Number(stageOnly) + Number(Boolean(switchTo)) > 1) {
     throw new FleetSourceError("invalid-arguments", "select one verification mode");
   }
   if (checkSource && targetKeys.size > 0) {
     throw new FleetSourceError("invalid-arguments", "--target does not apply to --check-source");
   }
   const targets = FLEET_TARGETS.filter(({ key }) => targetKeys.size === 0 || targetKeys.has(key));
+  if (switchTo && (targetKeys.size !== 1 || targets[0].sshTarget === null)) {
+    throw new FleetSourceError("invalid-target", "--switch-to requires exactly one explicit remote target");
+  }
   if (stageOnly && (targetKeys.size === 0 || targets.some(({ sshTarget }) => sshTarget === null))) {
     throw new FleetSourceError("invalid-target", "--stage-only requires explicit remote targets");
   }
@@ -173,6 +186,7 @@ function parseSourceSelection(args: readonly string[]) {
     checkSource,
     checkDestinations,
     stageOnly,
+    checkoutSwitch: switchTo && previousRevision ? { switchTo, previousRevision, rollbackSlot } : undefined,
     json,
   };
 }
@@ -654,6 +668,24 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
   const sourceReceipt = verifyFleetSource(parsed.selection);
   if (parsed.checkSource) {
     process.stdout.write(parsed.json ? `${JSON.stringify(sourceReceipt)}\n` : `source verified: ${sourceReceipt.actualRevision}\n`);
+    return;
+  }
+  if (parsed.checkoutSwitch) {
+    const { key, sshTarget } = parsed.targets[0];
+    if (sshTarget === null) throw new FleetSourceError("invalid-target", "checkout switch requires a remote host");
+    const { switchTo, previousRevision, rollbackSlot } = parsed.checkoutSwitch;
+    const script = git(sourceReceipt.sourceRoot, ["show", `${sourceReceipt.actualRevision}:bin/fleet-checkout-switch.py`]);
+    const argv = ["python3", "-", "--revision", switchTo, "--previous-revision", previousRevision];
+    if (rollbackSlot) argv.push("--rollback-slot", rollbackSlot);
+    const changed = await runAsyncCommand("ssh", [
+      "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
+      "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2", sshTarget, argv.join(" "),
+    ], `${script}\n`);
+    if (changed.status !== 0) {
+      throw new FleetSourceError("destination-switch-failed", `${key}: ${changed.stderr.trim() || "switch refused or unreachable"}`);
+    }
+    const receipt = { host: key, ...JSON.parse(changed.stdout) };
+    process.stdout.write(parsed.json ? `${JSON.stringify(receipt)}\n` : `${key}: ${receipt.state} ${receipt.revision} (slot ${receipt.slot})\n`);
     return;
   }
   if (parsed.stageOnly) {

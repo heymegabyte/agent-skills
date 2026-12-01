@@ -88,12 +88,17 @@ test("fresh Linux activation preserves an existing destination and validates the
 
 test("fleet selection rejects unregistered and inapplicable targets before destination checks", () => {
   const script = new URL("../bin/sync-fleet-harnesses.ts", import.meta.url);
+  const switchArgs = ["--switch-to", "a".repeat(40), "--previous-revision", "b".repeat(40)];
   for (const [args, classification] of [
     [["--target", "unregistered"], "invalid-target"],
     [["--check-source", "--target", "local"], "invalid-arguments"],
     [["--check-destinations", "--target", "local"], "invalid-target"],
     [["--stage-only"], "invalid-target"],
     [["--stage-only", "--target", "local"], "invalid-target"],
+    [["--switch-to", "a".repeat(40)], "invalid-switch"],
+    [[...switchArgs], "invalid-target"],
+    [[...switchArgs, "--target", "local"], "invalid-target"],
+    [[...switchArgs, "--target", "omen.megabyte.space", "--rollback-slot", "bad/slot"], "invalid-switch"],
   ]) {
     const result = spawnSync(process.execPath, [
       "--experimental-strip-types", fileURLToPath(script),
