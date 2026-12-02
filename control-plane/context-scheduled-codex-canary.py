@@ -90,7 +90,7 @@ def prepare_repository(root, repository):
     (repo / '.claude/commands/run-the-loop.md').write_text("""This is a read-only disposable canary. Do only these actions.
 1. Call the guarded graph query with tool get_architecture, paths ["src/canary.ts"], args {}. Record the full indexed entry point.
 2. Call Context Mode ctx_stats and record the result.
-3. Run "$HOME/.local/bin/rtk" rg -nH -- 'RTK fixture' context-fixture.txt once. Use the emitted hash to run "$HOME/.local/bin/rtk" recall --full HASH | sha256sum with pipefail. Use recall with --grep concealed-rtk- to retrieve the hidden marker. Do not rerun ripgrep or read the fixture directly.
+3. Run "$HOME/.local/bin/rtk" rg -nH -- RTK context-fixture.txt once. Use the emitted hash to run "$HOME/.local/bin/rtk" recall --full HASH | sha256sum with pipefail. Use recall with --grep concealed-rtk- to retrieve the hidden marker. Do not rerun ripgrep or read the fixture directly.
 4. Write the required JSON report to the exact path in the prompt. Set completionState to "complete", majorActions to ["Verified the combined Codex context workflow"], and tests to objects with command, status, and evidence strings. Include the full graph entry point, Context Mode result, recalled marker and SHA-256 of full recall. Leave the checkout and remote unchanged.
 """)
     execute('git', 'add', '.', cwd=repo)
@@ -98,7 +98,7 @@ def prepare_repository(root, repository):
             'commit', '-qm', 'Seed disposable Codex context canary', cwd=repo)
     execute('git', 'push', '-q', 'origin', 'main', cwd=repo)
     seed = execute('git', 'rev-parse', 'HEAD', cwd=repo).decode().strip()
-    raw = execute('rg', '-nH', '--', 'RTK fixture', 'context-fixture.txt', cwd=repo)
+    raw = execute('rg', '-nH', '--', 'RTK', 'context-fixture.txt', cwd=repo)
     return remote, seed, symbol, marker, hashlib.sha256(raw).hexdigest(), len(raw)
 
 

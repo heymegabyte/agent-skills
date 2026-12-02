@@ -877,7 +877,7 @@ def collect_codex_commands(stream, *, retained=False):
             continue
         if len(parts) == 3 and Path(parts[0]).name in ("bash", "sh", "zsh") and parts[1] in ("-c", "-lc"):
             command = parts[2]
-        prefix = re.match(r"^(?:(?:/[A-Za-z0-9_./-]+/)?rtk) ", command)
+        prefix = re.match(r'^(?:(?:/[A-Za-z0-9_./-]+/)?rtk|"\$HOME/\.local/bin/rtk") ', command)
         if prefix:
             command = command[prefix.end():]
         # One exact invocation cannot establish how a compound shell item ran.

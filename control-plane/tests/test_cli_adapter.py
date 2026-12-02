@@ -575,6 +575,8 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         stream = "\n".join((
             event("/bin/bash -lc 'rtk rg -nH secret_marker fixture.txt'"),
             event("rg -nH -- secret_marker fixture.txt"),
+            event('"$HOME/.local/bin/rtk" rg -nH -- secret_marker fixture.txt'),
+            event('"$HOME/.local/bin/rtk" rg -nH -- secret_marker fixture.txt | cat'),
             event("rtk bypass rg --json secret_marker fixture.txt"),
             event("git status --porcelain=v1"),
             event("rg -nH -- secret_marker fixture.txt", "failed", 1),
@@ -588,8 +590,8 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         result = subprocess.run([sys.executable, str(metrics), "--codex-events-stdin"],
                                 input=stream, text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), {
-            "completed_command_events": 10, "explicit_rtk_eligible": 1,
-            "raw_eligible": 1, "exact_output": 2, "failed_or_declined": 2, "unknown": 4,
+            "completed_command_events": 12, "explicit_rtk_eligible": 2,
+            "raw_eligible": 1, "exact_output": 2, "failed_or_declined": 2, "unknown": 5,
         })
         self.assertNotIn("secret_marker", result.stdout)
         self.assertNotIn("private fixture data", result.stdout)
