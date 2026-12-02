@@ -1645,7 +1645,7 @@ async function main()                  {
           const receiptDir = mkdtempSync(join(logdir, "rtk-open-code-"));
           const transcript = join(receiptDir, "events.jsonl");
           writeFileSync(transcript, procRes.stdout, { mode: 0o600, flag: "wx" });
-          const report = spawnSync("python3", [
+          const report = spawnSync("python3", ["-B",
             join(receiptRoot, "control-plane", "rtk-metrics.py"), "--opencode-events", transcript,
             "--run", receiptRunId || "fleet-run", "--profile", "fleet-open-code",
             "--harness", "opencode", "--model-route", runCmd[5] || candidateModel,
@@ -1663,7 +1663,7 @@ async function main()                  {
       }
       if (rtkEnabled && subscriptionCodex && existsSync(nativeMetrics)) {
         try {
-          const report = spawnSync("python3", [nativeMetrics, "--codex-events-stdin"], {
+          const report = spawnSync("python3", ["-B", nativeMetrics, "--codex-events-stdin"], {
             input: procRes.stdout, encoding: "utf8", timeout: 8000, maxBuffer: 65536,
             env: runEnv,
           });
@@ -1679,7 +1679,7 @@ async function main()                  {
       }
       if (nativeDatabase) {
         try {
-          const report = spawnSync("python3", [
+          const report = spawnSync("python3", ["-B",
             nativeMetrics, "--database", nativeDatabase,
             "--run", receiptRunId || "fleet-run", "--profile", "fleet-codex",
             "--harness", "codex", "--model-route", candidateModel,
@@ -1823,7 +1823,7 @@ async function main()                  {
     if (existsSync(join(logdir, "rtk-claude-recovery", "observations.jsonl"))) {
       const collector = join(bundledRtkRoot, "control-plane", "rtk_claude_observations.py");
       try {
-        const result = spawnSync("python3", [collector, logdir, "--receipt"], {
+        const result = spawnSync("python3", ["-B", collector, logdir, "--receipt"], {
           encoding: "utf8", timeout: 2500, maxBuffer: 8192, env: env                     ,
         });
         if (result.status === 0) {

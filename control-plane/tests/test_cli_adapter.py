@@ -122,7 +122,10 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
         bundle = self.home / 'metrics-bundle'
         script = bundle / 'control-plane/rtk-metrics.py'
         script.parent.mkdir(parents=True)
+        script.with_name('probe_cache.py').write_text('CACHE_SENTINEL = True\n')
         script.write_text("""import json, os, pathlib, runpy, sys
+import probe_cache
+assert probe_cache.CACHE_SENTINEL
 if '--codex-events-stdin' in sys.argv:
     metrics = pathlib.Path(os.environ['REAL_RTK_METRICS'])
     sys.path.insert(0, str(metrics.parent))
@@ -196,6 +199,7 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         new_trace, = set(self.logs.glob('compute-*.json')) - before
         self.assertNotIn('codexProviderUsage', json.loads(new_trace.read_text()))
         self.assertNotIn('fleet.codex_provider_usage', telemetry.read_text())
+        self.assertFalse(script.with_name('__pycache__').exists())
 
     def test_codex_command_observations_do_not_export_command_text(self):
         def event(command, status="completed", exit_code=0):
