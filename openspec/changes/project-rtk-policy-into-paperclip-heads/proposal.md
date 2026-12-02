@@ -93,3 +93,26 @@ hashes on all 29 entries. Private originals and hashes are in
 `~/.paperclip/backups/rtk-policy-architect-5cjlq0gw`. Two other idle
 OpenCode agents have no legacy heads, one managed and one external.
 Their effective instructions and the fresh-turn canary remain open.
+
+The remaining idle managed OpenCode qualification agent passed the same
+guarded write and independent file readback, bringing the managed total
+to 30. Its original is in
+`~/.paperclip/backups/rtk-policy-opencode-pgmakzn0`. The separate external
+MEG-1415 OpenCode agent has two open assignments and retains its
+task-specific external instructions.
+
+Fresh OpenClaw A11y run `b6256bc7-a6b0-4e8d-8663-65781add0385` used the
+configured Claude DeepSeek fallback. Its retained system prompt carried
+policy 1.5.0 and the reply returned the exact fixture marker and policy
+sentence. Before this run, the Ubuntu Claude project directory mode was
+tightened from 0775 to 0755 because the persisted-output guard rejects
+group-writable artifact ancestors. The mode receipt is in
+`~/.local/state/rtk-claude-project-mode-avazav9l`. The gateway stayed active.
+
+The fresh run recorded one eligible persisted Bash payload in
+`rtk-manual-JIS7ih`. RTK presented 1,819 of 41,959 bytes in 27 ms. All
+41,959 bytes matched independently captured ripgrep output, SHA-256
+`04ee951609036d8eff75bbcac03d5cb1f741704454ffb2a2d4691e512a019eb3`.
+The gateway delivery receipt reported HTTP 200 for Langfuse trace
+`e745c80f93e027dd40ed529e9e65b356`. This is an OpenClaw gateway turn.
+A fresh Paperclip heartbeat remains a separate acceptance check.
