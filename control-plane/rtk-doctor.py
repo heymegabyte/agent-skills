@@ -142,6 +142,12 @@ def inspect_opencode(config):
     }
 
 
+CLAUDE_BUNDLE_LAYOUTS = {
+    "emdash-rtk-claude-profile": (),
+    "emdash-rtk-claude-bundles": ("control-plane",),
+}
+
+
 def inspect_claude(settings, verified_binary):
     report = {
         "state": "unconfigured",
@@ -155,29 +161,33 @@ def inspect_claude(settings, verified_binary):
         if len(data) > 1024 * 1024:
             raise ValueError("profile exceeds probe limit")
         groups = json.loads(data).get("hooks", {}).get("PostToolUse", [])
-        bundle_root = Path.home() / ".local/share/emdash-rtk-claude-profile"
+        bundle_root = Path.home() / ".local/share"
         for group in groups:
             if group.get("matcher") != "Bash":
                 continue
             for hook in group.get("hooks", []):
                 command = hook.get("command", "")
-                if hook.get("type") != "command" or "emdash-rtk-claude-profile" not in command:
+                if hook.get("type") != "command" or not any(name in command for name in CLAUDE_BUNDLE_LAYOUTS):
                     continue
                 args = shlex.split(command)
+                if args[1:2] == ["-B"]:
+                    args.pop(1)
                 yield_to_gateway = args[-1:] == ["--yield-to-gateway"]
                 if yield_to_gateway:
                     args.pop()
                 if len(args) != 6 or args[2::2] != ["--rtk", "--store-root"]:
                     raise ValueError("unsupported hook declaration")
                 python, target, binary, store = map(Path, (args[0], args[1], args[3], args[5]))
-                revision = target.parent.name
-                if (not re.fullmatch("[0-9a-f]{40}", revision)
-                        or target != bundle_root / revision / "rtk-claude.py" or not target.is_file()
+                relative = target.relative_to(bundle_root)
+                layout, revision, *suffix = relative.parts
+                if (layout not in CLAUDE_BUNDLE_LAYOUTS or not re.fullmatch("[0-9a-f]{40}", revision)
+                        or tuple(suffix) != (*CLAUDE_BUNDLE_LAYOUTS[layout], "rtk-claude.py") or not target.is_file()
                         or not store.is_absolute()
                         or not all(path.is_absolute() and path.is_file() and os.access(path, os.X_OK)
                                    for path in (python, binary))):
                     raise ValueError("missing or unsupported hook dependency")
                 report["declared_bundle_revision"] = revision
+                report["bundle_layout"] = layout
                 if yield_to_gateway:
                     report["yields_to_gateway"] = True
                 if verified_binary is None:
@@ -731,6 +741,8 @@ def main():
                 revision = declaration.get("declared_bundle_revision")
                 root = Path.home() / f".local/share/emdash-rtk-{kind}-profile"
             directory = root / (revision or "")
+            if kind == "claude" and (layout := profile.get("bundle_layout")):
+                directory = Path.home().joinpath(".local/share", layout, revision, *CLAUDE_BUNDLE_LAYOUTS[layout])
             profile["bundle_integrity"] = verify_bundle(kind, revision, directory)
     print(json.dumps(receipt, indent=2))
     if args.filter_project and receipt["filter_trust"]["state"] not in ("absent", "trusted"):

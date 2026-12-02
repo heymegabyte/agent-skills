@@ -167,6 +167,30 @@ class RtkSetupTests(unittest.TestCase):
             self.assertEqual(os.readlink(active), original)
             self.assertTrue((prefix / "share/emdash-rtk" / candidate / "rtk").is_file())
 
+    def test_claude_doctor_recognizes_linux_managed_bundle(self):
+        import shlex
+        import sys
+
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_claude"]
+        revision = "a" * 40
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            profile = home / "settings.json"
+            target = home / ".local/share/emdash-rtk-claude-bundles" / revision / "control-plane/rtk-claude.py"
+            target.parent.mkdir(parents=True)
+            target.touch()
+            binary = Path(sys.executable).resolve()
+            command = shlex.join([str(binary), "-B", str(target), "--rtk", str(binary),
+                                  "--store-root", str(home / "recovery")])
+            profile.write_text(json.dumps({"hooks": {"PostToolUse": [{
+                "matcher": "Bash", "hooks": [{"type": "command", "command": command}],
+            }]}}))
+            with patch.object(Path, "home", return_value=home):
+                result = inspect(profile, str(binary))
+            self.assertEqual(result["state"], "configured")
+            self.assertEqual(result["declared_bundle_revision"], revision)
+            self.assertEqual(result["bundle_layout"], "emdash-rtk-claude-bundles")
+
     def test_bundle_integrity_detects_valid_declaration_with_modified_bytes(self):
         doctor = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

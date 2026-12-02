@@ -1264,3 +1264,11 @@ An owner Mac model turn through the installed default OpenCode launcher exercise
 The pinned RTK 1.2.1 direct Git-history comparison preserved all 80 requested commit subjects and the complete 2,640-byte raw stream. A separate real `git status --long` fixture exercised a staged edit, an unstaged edit, a deletion, a rename, and 70 untracked files. The RTK pipe preview preserved every checked entry and reduced 1,789 bytes to 1,785 before recovery metadata, below the adapter's minimum useful savings. Together with the prior live conflict fixture, these checks support retaining the current presentation behavior for these Git forms.
 
 The bounded [GitLink manual canary](https://github.com/heymegabyte/gitl.ink/actions/runs/46795296739) used the caller's default Codex route and the existing immutable shared workflow `941069bc`. The live native Codex process remained active through its 300-second attempt deadline. The final uploaded artifacts verified RTK OSS 1.2.1 readiness, one native deadline, four rate-limited CLI attempts, and zero accepted CLI replies. DeepSeek HTTP fallback exited 0 and reported 5,777 tokens, but the workflow correctly failed with missing completion evidence and zero RTK receipts. This reproduces the scheduled result on a bounded disposable verification task through the same job path. It adds no eligible Bash coverage and does not count as cron execution.
+
+The coverage doctor now recognizes both deployed Claude Bash hook layouts,
+including the nested Linux bundle invoked with Python's `-B` flag. The
+previous detector reported the Legion and OMEN declarations as unconfigured.
+Strict readback on Legion, OMEN, and Ubuntu verified the pinned 1.2.1 archive
+and all three adapter files against revision `2dac904b`. The probe used
+disposable checkouts of the declared source revision and measured installation
+and configuration, with runtime loading and shell interception unobserved.
