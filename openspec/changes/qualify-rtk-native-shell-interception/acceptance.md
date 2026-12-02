@@ -470,3 +470,17 @@ Recall matched all 10,790 bytes of independent ripgrep stdout. The
 registered Claude subscription selectors 1–3 independently returned
 OAuth expiry with automatic refresh disabled. The combined explicit
 RTK run verifies the existing DeepSeek route. See [native Claude evidence](../verify-unified-context-rollout/evidence.md#ubuntu-claude-subscription-recheck-and-combined-deepseek-turn).
+
+### Independent scheduled Claude DeepSeek staging readback
+
+The Ubuntu scheduled Claude graph candidate at `ef789bba` retained
+32 files matching published Git SHA-256 values and one additional
+`SHA256SUMS` manifest. The staged profile's RTK executable matched
+the active verified 1.2.1 executable byte for byte. Independent
+worker and fleet tests both passed the Claude-specific admission
+path. They covered scoped credential staging and the scheduler's
+admission and reconciliation path with fixture providers.
+
+This extends staging evidence for an isolated scheduled Claude
+profile. The staged worker still requires its approved dedicated
+credential binding and a native eligible result. See [scheduled Claude staging](../admit-scheduled-claude-deepseek/evidence.md#ubuntu-staged-profile).
