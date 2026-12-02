@@ -26,3 +26,7 @@ Baseline repository revision `dcf70f321ec68be850e4f708a7b77705e32f7651`. The ori
 | Zen | SSH banner timed out during the Linux release qualification. | Unreachable in that probe. Recheck approved transport. |
 | Primary Proxmox runner services | Three instances specified in [fleet inventory](../../../control-plane/fleet.json). | Configured inventory only. Inspect service environment and loaded tools. |
 | Registered Claude profiles, Gemini and 30-worker OpenCode pool | No per-instance context qualification evidence recorded here. | Unverified. Enumerate actual placements before calculating rollout coverage. |
+
+## Repeatable local contract suite
+
+Run `pnpm context:verify` with absolute paths in `CBM_CANARY_BINARY`, `EMDASH_RTK_BIN`, and `EMDASH_RTK_PYTHON` to include the pinned binary cases. This passed all 14 checks with no skips on Darwin arm64. It covers the real CBM query and stale index, wrong roots, generation changes, Bash presentation ownership, authorization hook propagation, durable resume, artifact integrity, and RTK completed-output presentation. The separately invoked `python3 -B control-plane/rtk-contract.py --rg "$(command -v rg)"` passed all 37 isolated CLI cases. These are local contract results. Provider task comparisons and a fleet-level routing denominator remain outstanding.
