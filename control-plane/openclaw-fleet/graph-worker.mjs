@@ -169,6 +169,8 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         ? ["/bin/sh", "-c", commitBundle, "graph-worker", linkedGit.base, join(logs, "worker.bundle"), ...launcher]
         : launcher;
       const command = relay ? ["/bin/sh", "-c", providerRelay, "graph-provider", ...worker] : worker;
+      const rtkEnabled = model !== "codex"
+        || await access(join(home, ".local/bin/rtk"), constants.X_OK).then(() => true, () => false);
       const args = [
         "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
         "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
@@ -184,10 +186,8 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         "--setenv", "AI_RUN_LOG_DIR", logs,
         "--setenv", "AI_RUN_DEADLINE_EPOCH", String(deadlineEpoch),
         "--setenv", "EMDASH_CONTEXT_GRAPH_SOCKET", "/graph/graph.sock",
-        ...(strictOpenCode || strictClaude ? [
-          "--setenv", "EMDASH_RTK_ENABLE", "1",
-          ...Object.entries(strictProfile).flatMap(([key, value]) => ["--setenv", key, value]),
-        ] : []),
+        ...(rtkEnabled ? ["--setenv", "EMDASH_RTK_ENABLE", "1"] : []),
+        ...Object.entries(strictProfile).flatMap(([key, value]) => ["--setenv", key, value]),
         ...(relay ? [
           "--ro-bind", relay, "/provider-egress.sock",
           "--ro-bind", "/etc/ssl/certs", "/etc/ssl/certs",
