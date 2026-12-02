@@ -61,3 +61,9 @@ pause states still govern execution. The one idle candidate has a
 staged external instruction and existing issue ownership. The 20
 published-byte matches establish persisted policy coverage. Native
 loading and observed eligible execution are still open for this roster.
+
+The nine previously staged entries comprise six external bundles, two unspecified bundle modes, and one managed declaration awaiting path authority. The only idle candidate is among the staged entries. The private mode-0600 join result is `~/.local/state/emdash-context-audit/opencode-policy-join.mm8_n1bn.json`, SHA-256 `36b49120ab3b810bf3c05ac96881b168f88b351e07b19d00150fe1ec45b01452`.
+
+The remaining candidate is the paused direct DeepSeek registration. Its managed instruction file was readable and matched the join's source digest. The pinned projector staged the canonical 1.5.0 block in a private copy, verified the source prefix and exact block, and produced identical output on a second projection. The live source still matched its original digest. The staged candidate and receipt are under `~/.local/state/emdash-context-audit/opencode-direct-stage.8A9NNrV5`. The candidate SHA-256 is `8facf97ebc97ab986345ba42e5e0488bc48b8c3b623e4b5da256fafd0ef883f9`.
+
+All 30 candidate rows now have either a matching publication receipt or a verified staged projection. Cohort authority, approved route placement, and fresh native tool loading remain separate rollout gates.
