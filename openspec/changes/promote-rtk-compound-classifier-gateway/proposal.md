@@ -58,3 +58,13 @@ Private snapshot `gateway-rtk-classifier-rollback-4xxe1sgk` retains the
 paired OpenClaw config and RTK systemd drop-in. Both copies matched the
 current source bytes and the manifest recorded their original modes and
 runtime revision. The live service retained its existing settings.
+
+The paired activation and rollback were rehearsed in a disposable Ubuntu
+directory. The candidate substituted exactly one revision literal in
+`plugins.load.paths[0]` and one in the RTK systemd environment pin.
+OpenClaw's installed configuration validator exited zero against the
+candidate. Reversing the two substitutions reproduced the live bytes.
+Restoring from the private backup also reproduced both live files and
+their original modes in the rehearsal. The live files stayed byte-identical.
+Live status sampled seven and then six active root requests, with zero
+write custody, so the release remained staged.
