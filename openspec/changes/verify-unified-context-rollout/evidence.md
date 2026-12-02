@@ -106,3 +106,9 @@ An OMEN canary using only the active OpenClaw node service's path and home/confi
 ### Ubuntu managed context tool prefix
 
 Both pinned archives passed checksum verification in the canonical Ubuntu SSH user's managed tool prefix. The first staging pass installed the releases under a mode-0700 prefix. The second pass verified the installed contents and permissions against the same archives. A direct stdio probe from disposable homes initialized both servers and enumerated their tools, including Codebase Memory coverage and Context Mode search and resume. Context Mode reported `dev` in its handshake. The verified archive digest identifies release 2.2.4. This verifies installation and startup on the controller. Persistent harness registrations and gateway activation remain open.
+
+### Ubuntu Claude profile and provider canaries
+
+The checksum-verified stager installed the RTK-compatible Claude Context Mode plugin projection in Ubuntu's managed prefix. All three Claw Router subscription profiles resolve their settings to the same shared file, whose PostToolUse matcher is Bash. Each registered account loaded the temporary plugin and reported its Context Mode MCP server connected. Each provider turn failed with an expired OAuth session that could not be refreshed, so the registrations are startup-verified for those accounts and model-facing execution remains blocked on renewed credentials.
+
+The existing Claw Router DeepSeek backend successfully called the projected plugin's `ctx_stats` tool in a native Claude Code 2.1.292 provider turn. The first run consumed trailing shell script text on stdin. The repeat closed stdin and again returned a successful MCP tool receipt. Both checks used an invocation-scoped plugin and denied shell and file tools. Persistent profile settings were untouched.
