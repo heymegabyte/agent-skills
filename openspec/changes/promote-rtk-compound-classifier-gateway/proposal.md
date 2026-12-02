@@ -68,3 +68,12 @@ Restoring from the private backup also reproduced both live files and
 their original modes in the rehearsal. The live files stayed byte-identical.
 Live status sampled seven and then six active root requests, with zero
 write custody, so the release remained staged.
+
+The activation preflight now has an independent Paperclip database
+readback. A statement-time-limited, read-only query against the configured
+local PostgreSQL instance found three queued or running heartbeats, zero
+unexpired execution workspace leases, and three unreleased environment
+leases. OpenClaw separately reported six active roots and zero write
+custody at the initial check. Both sides of the drain gate were closed.
+The paired rollback snapshot still matched the live configuration and
+systemd drop-in byte for byte.
