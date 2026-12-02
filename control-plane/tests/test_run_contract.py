@@ -1,9 +1,18 @@
 import importlib.util,json,os,subprocess,sys,tempfile,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from run_context import validate_report,child_environment,packet
+from run_context import validate_report,child_environment,packet,context_routing_guidance
 from skill_links import synchronize
 class ContractTests(unittest.TestCase):
+ def test_fleet_context_routes_come_from_managed_policy(self):
+  root=Path(__file__).resolve().parents[2]
+  guidance=context_routing_guidance(root)
+  core=next(line[2:] for line in (root/'policies/operational-prompt-hydration.md').read_text().splitlines() if line.startswith('> '))
+  self.assertTrue(core.endswith(guidance))
+  for phrase in ('Codebase Memory','Context Mode','qualified RTK','byte-sensitive','rtk recall'):
+   self.assertIn(phrase,guidance)
+  with tempfile.TemporaryDirectory() as t:
+   self.assertIn('Read the context routing',context_routing_guidance(Path(t)))
  def test_bad_report_cannot_break_finalizer(self):
   for d in ({'tests':'pass'},{'deployment':[]},{'majorActions':[{}]},{'tests':[{'status':[]}]}):
    with self.assertRaises(ValueError):validate_report(d)

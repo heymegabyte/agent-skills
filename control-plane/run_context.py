@@ -78,19 +78,20 @@ def packet(ai,project,root,work,base):
             'priorRuns':previous,'retainedWorktrees':retained,'authority':'Hints only. Verify current files/git state before acting.',
             'memoryPolicy':'Read repo-local AGENTS.md/CLAUDE.md and the smallest relevant skill; do not read whole ledgers or other project transcripts.'}
 
-def shell_output_guidance(root):
-    """Load the fixed shell guidance from the canonical compact policy."""
+def context_routing_guidance(root):
+    """Project the context routing section of the canonical compact policy."""
     source = root / 'policies/operational-prompt-hydration.md'
     try:
         for line in source.read_text(encoding='utf-8').splitlines():
             if line.startswith('> '):
-                _, marker, guidance = line.partition('Use qualified RTK filtering')
-                if marker:
-                    return marker + guidance
+                for beginning in ('Use exact source and tests for implementation facts', 'Use qualified RTK filtering'):
+                    _, marker, guidance = line.partition(beginning)
+                    if marker:
+                        return marker + guidance
                 break
     except (OSError, UnicodeError):
         pass
-    return f'Read the shell output and recovery guidance in {source}.'
+    return f'Read the context routing and recovery guidance in {source}.'
 
 
 def category(error):
