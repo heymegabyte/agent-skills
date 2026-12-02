@@ -94,3 +94,32 @@ matched the runner receipt by SHA-256. Langfuse Cloud observation
 eligible command, six exact commands, and five unknown commands. It also
 matched provider usage and the five-token RTK estimate. The latest scheduled
 run still predates this caller.
+
+## Roll out adapter recovery guidance
+
+GitLink main `6eb45bfbce97dbb599482f66535ab3bc5957f6a4` pins
+`67ce5196` in both workflow fields. Actionlint, the boundary gate, and
+the Nx production build passed. Pages deployment
+`46f19ba2-5ff8-4f6f-b9c6-073d768ebc35` serves the production revision.
+The first five-URL purge request was aborted. The dashboard accepted
+the retry with HTTP 200. The five live checks passed after the purge,
+and all three live images matched the build bytes.
+
+Manual canary [46856433153](https://github.com/heymegabyte/gitl.ink/actions/runs/46856433153)
+used the adapter recovery helper and issued no native RTK recall call.
+The strict first comparison expected a terminal newline. The second
+comparison recovered and verified all 23,391 hook bytes. The completion
+gate correctly failed the run because its first comparison failed.
+Hosted and runner receipts matched and Cloud observation
+`3399b6628efb2ef4` matched the five hook counters.
+
+Follow-up [46857157948](https://github.com/heymegabyte/gitl.ink/actions/runs/46857157948)
+passed all GitHub stages on Ubuntu runner 03 and preserved HEAD.
+The native transcript showed one literal search and two adapter recovery
+calls, with zero native recall calls. The recovered SHA-256 matched an
+independent reconstruction of all 250 lines at the Claude hook boundary.
+The result was 23,391 bytes. Hosted and runner artifact digests matched.
+Langfuse Cloud observation `392c86e8f6b947ea` matched 19 completed
+payloads, one confirmed eligible command, and all hook byte counters.
+This was a manual dispatch. The latest scheduled event still predates
+the new caller.
