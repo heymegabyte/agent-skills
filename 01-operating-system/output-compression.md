@@ -78,7 +78,9 @@ these dry-run reports raw so release checks can verify binding presence,
 warnings, and failure details. These samples cover this Wrangler version
 and this invocation only.
 
-Run the local fixtures with `pnpm rtk:verify`. Add `--tsc tsc --pnpm pnpm` to exercise local TypeScript resolution through `pnpm exec` and a filtered workspace script. For supported agent paths, use
+Run the local fixtures with `pnpm rtk:verify`. Add `--tsc tsc --pnpm pnpm` to exercise local TypeScript resolution through `pnpm exec` and a filtered workspace script. Pass `--playwright <node_modules/.bin/playwright>`
+to check the explicit Playwright Test wrapper and byte-exact JSON output.
+For supported agent paths, use
 `pnpm rtk:doctor --cache` for binary provenance and `pnpm rtk:metrics` for
 observed run metrics. For a completed OpenCode parent and its descendants, supply
 `--opencode-session-db <opencode.db> --opencode-root-session <session-id>`

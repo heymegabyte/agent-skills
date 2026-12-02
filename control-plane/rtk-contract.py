@@ -780,6 +780,61 @@ def probe_eslint(binary, root, eslint):
             "passed": not retained and all(row["passed"] for row in results)}
 
 
+def probe_playwright(binary, root, playwright):
+    workspace = root / "playwright"
+    workspace.mkdir()
+    modules = playwright.parent.parent
+    if not (modules / "@playwright/test/package.json").is_file():
+        raise ValueError("--playwright must point to an npm-installed @playwright/test executable")
+    (workspace / "node_modules").symlink_to(modules, target_is_directory=True)
+    fixture = workspace / "contract.spec.cjs"
+    fixture.write_text(
+        "const { test, expect } = require('@playwright/test');\n"
+        "for (let i = 0; i < 20; i++) test('passing fixture ' + i, () => expect(i).toBe(i));\n"
+    )
+    node = subprocess.check_output(["node", "-p", "process.execPath"], text=True, timeout=10).strip()
+    env = {
+        "HOME": str(workspace),
+        "RTK_DB_PATH": str(workspace / "tracking.db"),
+        "XDG_CONFIG_HOME": str(workspace / "config"),
+        "XDG_DATA_HOME": str(workspace / "data"),
+        "XDG_CACHE_HOME": str(workspace / "cache"),
+        "npm_config_offline": "true",
+        "PATH": os.pathsep.join((str(playwright.parent), str(Path(node).parent), os.environ.get("PATH", os.defpath))),
+    }
+
+    def invoke(executable, reporter):
+        return subprocess.run([*executable, "test", fixture.name, "--workers=1",
+                               "--reporter", reporter], cwd=workspace, env=env,
+                              capture_output=True, timeout=30)
+
+    checks = []
+    for expected_exit in (0, 1):
+        if expected_exit:
+            with fixture.open("a") as stream:
+                stream.write("test('RTK assertion fixture', () => expect('actual').toBe('expected'));\n")
+        raw = invoke((playwright,), "list")
+        wrapped = invoke((binary, "playwright"), "list")
+        output = wrapped.stdout + wrapped.stderr
+        diagnostic = b"PASS (20)" in output and (not expected_exit or all(
+            marker in output for marker in (b"RTK assertion fixture", b"actual", b"expected")
+        ))
+        checks.append({"exit": wrapped.returncode, "passed": raw.returncode == wrapped.returncode
+                       == expected_exit and diagnostic and len(output) < len(raw.stdout + raw.stderr)})
+    structured = invoke((playwright,), "json")
+    retained = []
+    presented, classification = present(
+        f"playwright test {fixture.name} --workers=1 --reporter json",
+        structured.stdout, exit_code=structured.returncode, truncated=False,
+        binary=binary, retain=retained.append,
+    )
+    exact = (structured.returncode == 1 and classification == "exact"
+             and presented == structured.stdout and not retained
+             and json.loads(presented)["stats"]["unexpected"] == 1)
+    return {"case": "real-playwright", "runs": checks, "exact_json": exact,
+            "passed": exact and all(row["passed"] for row in checks)}
+
+
 def probe_jest(binary, root, jest, pnpm=None):
     workspace = root / "jest"
     workspace.mkdir()
@@ -1278,6 +1333,7 @@ def main():
     parser.add_argument("--pnpm", help="Run workspace typechecks through pnpm with --tsc")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
     parser.add_argument("--jest", help="Optional Jest executable for test and JSON bypass parity")
+    parser.add_argument("--playwright", help="Optional npm-installed Playwright Test executable")
     parser.add_argument("--eslint", help="Optional ESLint executable for real warning and JSON checks")
     parser.add_argument("--rg", help="Optional ripgrep executable for real shell output fixtures")
     args = parser.parse_args()
@@ -1329,6 +1385,11 @@ def main():
                 if not mise:
                     raise ValueError("requested mise executable unavailable")
                 checks.append(probe_mise(binary, root, Path(mise).absolute()))
+            if args.playwright:
+                playwright = shutil.which(args.playwright)
+                if not playwright:
+                    raise ValueError("requested Playwright Test executable unavailable")
+                checks.append(probe_playwright(binary, root, Path(playwright).absolute()))
             if args.eslint:
                 eslint = shutil.which(args.eslint)
                 if not eslint:

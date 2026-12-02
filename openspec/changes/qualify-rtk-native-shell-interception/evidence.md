@@ -1380,3 +1380,13 @@ separate audit. The installed Mac CLI remains 0.172.0.
 The hosted control-plane suite `46878003249` passed for `84fb66cd`,
 covering the shared-process fleet log allocation regression and the
 standalone Langfuse RTK transport tests.
+
+### Repeatable Playwright contract
+
+The existing Playwright result is now reproducible through
+`rtk:verify --playwright <node_modules/.bin/playwright>`. The fixture runs a
+real npm-installed Playwright Test runner with 20 passing assertions and
+one intentional failure. It checks native and wrapped exit parity, passing
+counts, failure details, smaller human-readable output, and byte-exact JSON
+with one unexpected result. The fixture needs no browser install and keeps
+RTK tracking in its disposable workspace.
