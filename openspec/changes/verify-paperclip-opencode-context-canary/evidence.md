@@ -45,3 +45,13 @@ turn and measures two costs that share its 120-second outer budget.
 A follow-up needs a fresh admission and enough bounded outer time for
 profiling, provider steps and all three native tools. The rehearsal
 did not wake the worker or modify its permissions.
+
+The timed-out native session recorded a `search_graph` call. The first
+standalone rehearsal instead used `get_architecture`. A follow-up
+replayed the exact saved native search arguments through a fresh
+checkpoint and generated profile. Profile preparation took 17.751
+seconds, MCP initialize 0.169 seconds, and the search 29.729 seconds.
+The response contained the expected full symbol. This isolates the
+registered timeout from a reproducible defect in the search query
+itself. Registered transport and the shared outer budget remain
+unverified for a complete turn. The replay used no provider call.
