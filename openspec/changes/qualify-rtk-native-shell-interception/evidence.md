@@ -1308,3 +1308,11 @@ Both orderings produced the same 95.4% presentation reduction and exact
 answers on DeepSeek V4 Pro. The second pair substantially narrows the cache
 difference but remains one measured latency pair on one workload. These
 results do not establish a fleet-wide token or cost effect.
+
+During the Ubuntu gateway health incident, scheduled DeskLink run
+`46869138535` and Megabyte Space run `46869164473` both completed with
+failure. Their artifacts reported one deadline and four rate limits,
+HTTP fallback, and an uncommitted-work failure. Neither contained a
+filtered RTK receipt. The gateway later returned HTTP 200 without a
+restart. The subsequent A11y Claude DeepSeek canary verified eligible
+filtering, exact recovery, and matching Langfuse US Cloud counters.

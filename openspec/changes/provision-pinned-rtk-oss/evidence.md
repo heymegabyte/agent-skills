@@ -37,7 +37,12 @@ native artifacts under the ordinary launcher and umask 0002. Fresh Bash
 canaries on both hosts recovered 50,103 bytes each and returned the exact
 marker. Disposable probes confirmed ordinary files outside the project
 tree remained mode 0664. Ubuntu's Claude projects root and existing
-gateway workspace passed the same inheritance check. Its live gateway
-canary could not reach the loopback WebSocket during a gateway health
-incident. Provisioning for new Linux Claude projects was published in
+gateway workspace passed the same inheritance check. Its first live
+gateway canary could not reach the loopback WebSocket during a gateway
+health incident. After the same gateway process recovered, fresh A11y
+run `f2cdb51d-33de-4060-b4ee-e2a13dd93754` created a mode-0600 native
+artifact, filtered 43,390 bytes to 1,712, and recovered every byte. It
+returned the exact answer. Langfuse US Cloud observation
+`f695755f7552d67e` matched all six counters. Provisioning for new Linux
+Claude projects was published in
 [Install Doctor](https://github.com/heymegabyte/install.doctor/commit/9212c599).
