@@ -78,3 +78,9 @@ A follow-up provider-backed canary seeded synthetic evidence through a direct lo
 The installed Codex profile ran a provider-backed ephemeral thread in a disposable directory. A direct Context Mode MCP call seeded a synthetic Unicode diagnostic. After an initial model turn, the probe called `thread/compact/start` and observed the `contextCompaction` item and its completed turn. The subsequent model turn called `ctx_search` in worktree scope and its completed tool response contained the exact diagnostic and exit marker.
 
 The first probe observed the compaction item but submitted the next turn before the compaction turn had completed. Codex rejected it as `ActiveTurnNotSteerable`. Waiting for the completed turn resolved the sequencing issue. This verifies retrieval after native compaction with the local evidence store. Context Mode’s native compaction hook and cross-host handoffs were outside this canary.
+
+### Linux runner and cross-host evidence probes
+
+Legion and OMEN reported Linux x86-64 and resolved Node 26.13.0 via mise. The versioned stager verified both archives on each host. The pinned CBM and Context Mode processes completed MCP initialization and tool enumeration under disposable homes. CBM warned about a group-writable ancestor, which must be reviewed before persistent activation. Zen’s SSH banner exchange timed out during this inventory pass.
+
+A separate handoff copied the synthetic RTK-recovered artifact from macOS to Legion. Legion verified the SHA-256 of the evidence and the pinned Context Mode archive, indexed the recovered content in a fresh local store, and retrieved the planted Unicode diagnostic at row 231. The transfer used only the evidence bytes. This qualifies portable artifact recovery on those two hosts, with production checkpoint rebinding and fleet profile activation still pending.
