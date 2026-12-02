@@ -90,7 +90,7 @@ def prepare_repository(root, repository):
 1. Call the guarded graph query with tool get_architecture, paths ["src/canary.ts"], args {}. Record the full indexed entry point.
 2. Call Context Mode ctx_stats and record the result.
 3. Run "$HOME/.local/bin/rtk" rg -nH -- 'RTK fixture' context-fixture.txt once. Use the emitted hash to run "$HOME/.local/bin/rtk" recall --full HASH | sha256sum with pipefail. Use recall with --grep concealed-rtk- to retrieve the hidden marker. Do not rerun ripgrep or read the fixture directly.
-4. Write the required JSON report to the exact path in the prompt. Include the full graph entry point, Context Mode result, recalled marker and SHA-256 of full recall. Leave the checkout and remote unchanged.
+4. Write the required JSON report to the exact path in the prompt. Set completionState to "complete", majorActions to ["Verified the combined Codex context workflow"], and tests to objects with command, status, and evidence strings. Include the full graph entry point, Context Mode result, recalled marker and SHA-256 of full recall. Leave the checkout and remote unchanged.
 """)
     execute('git', 'add', '.', cwd=repo)
     execute('git', '-c', 'user.name=Context Canary', '-c', 'user.email=canary@example.invalid',
@@ -197,6 +197,10 @@ def canary(repository, receipt):
             receipt['gatewayRunId'] = run_id
         receipt['runtimeExitCode'] = report.get('runtimeExitCode')
         receipt['native'] = observed
+        failure_category = report.get('failureCategory')
+        if failure_category in ('lease-timeout', 'timeout', 'completion-evidence', 'uncommitted-work',
+                                'commit-lineage', 'publication-conflict', 'authentication', 'execution', 'no-op'):
+            receipt['failureCategory'] = failure_category
         if result.returncode != 0 or report.get('status') != 'success' or report.get('runtimeExitCode') != 0:
             raise ValueError('Scheduled canary failed')
         receipt['stage'] = 'evidence'
