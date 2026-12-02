@@ -33,3 +33,24 @@ GitLink main advanced from `47233ea` to `f0035476f56dd42f73b61d9dbc8fabc2fd51a35
 The Cloudflare dashboard accepted the exact five-URL purge with HTTP 200 and displayed its success confirmation. The first dashboard request was aborted and the connector and broker API routes rejected authentication. The confirmed dashboard request completed the purge. Post-purge edge checks returned HTTP 200 and the expected media types for `/`, `/api/health`, `/og.png`, `/favicon.svg`, and `/apple-touch-icon.png`. Homepage script references and all three image digests matched the build. Chrome rendered the live GitLink homepage. Read-only manual verification run `46550296900` was admitted on the exact caller revision. The latest observed scheduled run still predates that caller revision.
 
 Manual GitLink run `46550296900` finished successfully with the exact `f0035476` caller and `941069bc` wrapper. Readiness, execution, finalization, cost rollup, and artifact upload all passed. The requested DeepSeek lane used Claude DeepSeek and preserved the base commit. The canonical report recorded four completed Bash payloads, one eligible and filtered, with 6,236 original and 1,780 presented bytes. Its unqualified `tail` receipt retained the 44-byte attribution. The downloaded GitHub `run.json` matched the private runner copy by SHA-256. This verifies the new caller through the hosted manual trigger. The latest cron-triggered run still uses the previous caller revision.
+
+## Verify the Codex command summary in production
+
+GitLink main `1b81d40104fbb72e6ba497715af8d1f6aeb6e477` pins
+`7e21c98530c611fa9d1bc5fcbf870853f1c43c33` in both caller fields. Actionlint,
+the theme.tools boundary check, and the Nx static build passed. Pages
+deployment `98d4908c-7739-41ee-9c7e-c2b549b1086f` published the exact source.
+The dashboard confirmed the five-URL purge. All five URLs returned HTTP 200.
+Live script references and the three image digests matched the build, and
+Chrome rendered the live homepage. The build reported nonfatal style budgets.
+
+Manual Codex run `46831800797` passed all workflow stages and preserved the
+repository commit. The hosted summary and structured report agree on nine
+completed commands: one explicitly filtered eligible command, one raw
+eligible command, and seven exact-output commands. Langfuse Cloud observation
+`96bd45ca3283d000` returned a single matching observation with HTTP 200
+delivery. It matches the nine command classifications, the two native RTK
+tracking invocations, the 4,252 estimated tokens saved, and the provider
+counts of 361,314 input tokens including 330,880 cached, and 2,101 output.
+GitHub's last scheduled event remains `46644453214`, whose artifact reports
+missing agent completion evidence.
