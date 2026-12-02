@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { queryContextGraph } from '../bin/context-graph.ts';
+import { captureContextWorktree } from '../bin/context-worktree.ts';
+
+test('graph guard binds project and rejects wrong roots, stale coverage and generation changes', async (t) => {
+  const checkout = mkdtempSync(join(tmpdir(), 'context-graph-'));
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args]);
+  git('init', '-q');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture');
+  const indexedWorktree = captureContextWorktree('fixture', checkout);
+  const calls: string[] = [];
+  let root = indexedWorktree.worktreeRoot;
+  let freshness = 'metadata_match';
+  let changeGenerationAfterQuery = false;
+  const input: Parameters<typeof queryContextGraph>[0] = {
+    checkout, indexedWorktree, repoId: 'fixture', project: 'selected', generation: 'g1',
+    paths: ['src/a.ts'], tool: 'trace_path', args: { project: 'untrusted', function_name: 'a' },
+    call: async (tool, args) => {
+      calls.push(tool);
+      assert.equal(args.project, 'selected');
+      if (tool === 'index_status') return { structuredContent: { project: 'selected', status: 'ready', root_path: root } };
+      if (tool === 'check_index_coverage') return { structuredContent: {
+        project: 'selected', path_has_more: false,
+        metadata: { generation: changeGenerationAfterQuery && calls.includes('trace_path') ? 'g2' : 'g1', generation_matches: true, hash_records_complete: true },
+        paths: [{ requested_path: 'src/a.ts', status: 'no_recorded_issue', freshness }],
+      } };
+      return { structuredContent: { callers_total: 1 } };
+    },
+  };
+  assert.deepEqual((await queryContextGraph(input)).structuredContent, { callers_total: 1 });
+  assert.deepEqual(calls.splice(0), ['index_status', 'check_index_coverage', 'trace_path', 'check_index_coverage']);
+  root = tmpdir();
+  await assert.rejects(queryContextGraph(input), /project root mismatch/);
+  assert.deepEqual(calls.splice(0), ['index_status']);
+  root = indexedWorktree.worktreeRoot;
+  freshness = 'metadata_changed';
+  await assert.rejects(queryContextGraph(input), /coverage is incomplete or stale/);
+  assert.deepEqual(calls.splice(0), ['index_status', 'check_index_coverage']);
+  freshness = 'metadata_match';
+  changeGenerationAfterQuery = true;
+  await assert.rejects(queryContextGraph(input), /coverage is incomplete or stale/);
+});
