@@ -346,3 +346,17 @@ observed invocation, one unattributed event, and an estimated 5,098
 retrieved output tokens. It reported `measurement_complete: false`.
 The estimate agrees with the checked byte-derived formula, and the
 unattributed event remains outside per-command savings claims.
+
+### Mac Antigravity candidate tool boundary
+
+The installed Mac Antigravity 1.5.22 profile ran the same explicit
+workspace-local candidate search on Hydrogen High with the terminal
+sandbox active and an invocation-only allow. The native terminal event
+presented 2,225 bytes and emitted a recall ID. Host recovery from the
+same isolated database matched all 20,437 independently captured bytes
+with SHA-256
+`455261febd0c59dda1513ff079d86ab7ef3297173a11c4d7608c96c1691c1dc9`.
+
+The model also issued a Git status call. The outer result reported
+`ERROR` and exit 3, so this verifies the candidate terminal and recall
+path only. It does not qualify the complete headless model turn.
