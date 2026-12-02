@@ -34,3 +34,14 @@ operation that updates instruction state only.
   Confirm agent state, routes, and permissions by readback.
 - Verify a scoped native eligible command on an approved active route and
   join its contract evidence to the effective instruction revision.
+
+## Live preflight
+
+A follow-up read-only query verified the SHA-256 and byte length of all
+29 current revision payloads and matched all 29 adapter paths to their
+managed entry locations. All 29 entries are regular files. Twenty-eight
+files match their heads byte for byte. The Architect file differs from its
+head (31,579 on-disk bytes and 30,792 revision bytes). Preserve both copies
+and reconcile that agent separately before choosing a new base. The
+routine rollout can prepare the other 28 from matching pairs. A heartbeat
+was running during this read, so no live files or heads were modified.
