@@ -27,3 +27,11 @@ executed the exact 0188 SQL twice and preserved a synthetic reservation and the
 lease index. The focused Workerd suite stopped before executing any tests
 because its Vitest runtime could not import `assertTypes` from
 `@vitest/utils`. Live reconciliation and end-to-end verification remain open.
+
+The frozen install hoists Vitest 3.2.4's `@vitest/expect` and `@vitest/spy`
+while the Worker pool runs Vitest 4.1.12. In the disposable worktree, resolving
+both packages to the nested 4.1.12 copies already present in the lockfile let
+the three focused Workerd tests pass. They cover concurrent Square, Stripe,
+and Cal.com deliveries at the local Worker HTTP entrypoint. The temporary
+links were removed and the original dependency directories restored. The
+standard frozen-install test path still needs a reproducible resolution fix.
