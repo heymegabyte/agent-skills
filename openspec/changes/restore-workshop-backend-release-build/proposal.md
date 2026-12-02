@@ -40,3 +40,21 @@ A first direct test-script attempt reached a missing typed-storage
 distribution on the clean checkout. The canonical Vite+ backend test
 task builds that dependency, and its suite and the combined outer
 production preflight are running. No production release has occurred.
+
+## Quick-model policy reconciliation
+
+The first canonical backend unit phase passed 3,128 tests and failed
+only three quick-model cases. The two merge parents carried different
+pieces of that contract. The fork rejects invalid model IDs on write.
+Upstream protects Cloudflare usage-limited deployments from overriding
+the deployment's quick model. The candidate now preserves both rules,
+allows clearing a choice, and keeps the deployment fallback when
+a previously valid model becomes unavailable.
+
+All 31 model tests passed on the isolated corrected candidate,
+including the limited deployment and stale-choice fallback cases.
+The separate `model-policy.patch` has SHA-256
+`529139f6e83248558b7b7b67ce1eb9c598b23263751a83291ac3e44006b35108`.
+The full canonical backend test rerun is still active. The outer
+dry-run also remains active and tests the combined tree before this
+additional quick-model patch.
