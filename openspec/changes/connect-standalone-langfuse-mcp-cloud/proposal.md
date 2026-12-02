@@ -68,3 +68,19 @@ Cloud query returned exactly one matching observation
 input, output, title, or path. The opt-in can be rolled back by removing
 the marker and allowing the broker to respawn only the Langfuse child.
 Historical local MCP queues were not replayed.
+
+## Scheduled queue consumer replay
+
+A fresh MCP process used the real US Cloud project keys and the same
+default queue path as the registered Mac LaunchAgent. Its test-only
+transport raised a synthetic error, leaving one owner-only SQLite row
+in a queue that was empty before the canary. The row's event ID hashed
+to the exact MCP trace ID `02315115fdd34d8e5d711a1a55e240ba`.
+
+A non-replacing kickstart of the existing LaunchAgent started run 1269.
+It exited 0, retained its 300-second interval, and drained the queue to
+zero. Cloud returned exactly one observation `d040101d15966d4c` with
+the same trace ID, all five counters, and no input or output. The
+earliest Cloud read found the observation before the full assertion
+passed. Two later reads showed the complete metadata. This canary
+injected a failure only into the disposable producer process.
