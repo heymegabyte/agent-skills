@@ -54,3 +54,23 @@ tracking invocations, the 4,252 estimated tokens saved, and the provider
 counts of 361,314 input tokens including 330,880 cached, and 2,101 output.
 GitHub's last scheduled event remains `46644453214`, whose artifact reports
 missing agent completion evidence.
+
+## Verify structured exit evidence in the live workflow
+
+GitLink main `a3707acc8027d20d40ff73fb3f2bc5657e9da560` pins
+`f5a8c025ba11d9ee9a33a18c0591124fe18787c1` in both caller fields. Actionlint,
+the boundary check, and the production Nx build passed. Pages production
+deployment `3c50e07d-f380-4ee3-91fe-ea89edc515f8` used the exact source.
+Cloudflare confirmed the five-URL purge. All five URLs returned HTTP 200
+with expected media types, frontend script references and image digests
+matched the build, and Chrome rendered the homepage.
+
+Manual Codex canary `46836754530` passed all stages on Ubuntu runner 03.
+The JSON report preserved both observed and expected exit code 1 for the
+no-match check. The summary displayed both values and reported success.
+The hosted report SHA-256 matched the private runner copy. The native
+transcript contained two exact invocations of that read-only command,
+both exit 1 with empty output. Git HEAD was preserved.
+Langfuse Cloud observation `b34fd4a247568329` matched all 12 command
+classifications, 4,252 estimated tokens saved, and actual provider
+usage. The last observed GitLink scheduled event remains `46644453214`.
