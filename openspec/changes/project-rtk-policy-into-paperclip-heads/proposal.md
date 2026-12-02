@@ -154,3 +154,10 @@ The private original and both hashes are in
 `~/.paperclip/backups/rtk-policy-portfolio-slot02-v5gilwf1`.
 Slot 01 was running at the write preflight and did not receive an edit.
 A fresh eligible Bash result remains open for both slots.
+
+Slot 01 subsequently became idle with no live or queued heartbeat.
+Its conditional API update appended the standalone-check sentence
+and preserved its existing canonical block exactly once. Independent
+API and filesystem readback matched, and the adapter configuration
+was identical before and after. The prior bytes and hashes are in
+`~/.paperclip/backups/rtk-policy-portfolio-slot01-3pfknflw`.
