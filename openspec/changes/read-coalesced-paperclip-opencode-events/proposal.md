@@ -18,3 +18,26 @@ previously omitted Bash events. It counted 13 Bash completions, with
 11 exact, one unqualified, one raw, and zero missing receipts.
 Observed and presented bytes were both 10,001. Eligible filtering
 remains unobserved in that run.
+
+## Seven-day cohort replay
+
+A read-only query selected 72 finalized, uncompressed local OpenCode
+heartbeat logs from the preceding seven days. Of those, 67 logs
+across 26 registrations matched the retained sizes and SHA-256
+digests. Both parser versions read the same verified files.
+
+| Observed evidence | Previous parser | Corrected parser |
+| --- | ---: | ---: |
+| Completed tool events | 308 | 311 |
+| Completed Bash events | 266 | 268 |
+| Exact output | 202 | 203 |
+| Unqualified | 51 | 51 |
+| Raw | 13 | 14 |
+| Missing RTK receipts | 0 | 0 |
+| Observed and presented bytes | 709,986 | 711,110 |
+| Confirmed eligible Bash events | 0 | 0 |
+
+Neither parser found an eligible command on any registration in this
+cohort or on the subset matching the provisional 30-worker roster.
+The older audit sampled a different rolling window. The comparison
+above isolates the parser change by holding the selected files fixed.
