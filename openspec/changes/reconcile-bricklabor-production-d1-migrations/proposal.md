@@ -35,3 +35,29 @@ the three focused Workerd tests pass. They cover concurrent Square, Stripe,
 and Cal.com deliveries at the local Worker HTTP entrypoint. The temporary
 links were removed and the original dependency directories restored. The
 standard frozen-install test path still needs a reproducible resolution fix.
+
+A clean frozen Bun 1.4.4 install of the isolated Brick Labor candidate resolves
+`@vitest/expect` and `@vitest/spy` 4.1.12 at the project root and retains
+Storybook's nested 3.2.4 copies. The focused three tests passed without an
+overlay, followed by all 15 tests in the Workerd suite. The candidate's
+package and lockfile edits remain isolated from production.
+
+The live D1 ledger holds 191 records, including `0127_retire_square_payroll.sql`
+and `0139_gig_started_at.sql`. Git commit `3ed9c98e` renamed those files
+with identical contents. Current source differs from the recorded names'
+historical files only in header comments. These pending names represent
+historical aliases and must not replay their SQL.
+
+A SQLite rehearsal of 0189 matched the live referral columns and all three
+affiliate index definitions. Tokenized SQL identified three missing live
+checks for positive gross cents, the 0–5000 share-basis-point range, and
+nonnegative share cents. A targeted aggregate query found zero rows that
+violate these checks. Production reconciliation must establish those
+constraints before recording 0189 as applied. No live D1 writes were made.
+
+The live affiliate table is empty. Among explicit SQLite schema definitions,
+only the table and its three indexes mention it. A disposable SQLite
+rehearsal built from those definitions preserved a synthetic row through the
+table reconstruction, enforced all three missing checks, and rolled back to
+the exact starting schema and data. Obtain a production restore point and
+revalidate those preconditions immediately before any authorized live change.
