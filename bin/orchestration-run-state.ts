@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
+import { assertContextCheckpoint, type ContextCheckpoint } from './context-checkpoint.ts';
+import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
 import type { AssumptionLedgerEntry } from './prompt-hydrator.ts';
 import { planConcurrentResponsibilities, type ConcurrentResponsibilityPlan } from './documentation-learning-responsibilities.ts';
 export { recordGitIntegration } from './git-reconciliation.ts';
@@ -61,6 +63,7 @@ export interface ExternalDeliveryEdge {
 }
 export interface AtomicCheckpoint {
   checkpointId: string;
+  context?: ContextCheckpoint;
   priorCheckpointId: string | null;
   action: string;
   phase: RunPhase;
@@ -181,10 +184,11 @@ function withReadiness(tasks: DurableTaskState[]): DurableTaskState[] {
   return tasks.map((task) => ({ ...task, dependencyReadiness: readiness(task, tasks) }));
 }
 
-function checkpoint(state: RunState, action: string, recordedAt: string, evidenceRefs: string[]): RunState {
+function checkpoint(state: RunState, action: string, recordedAt: string, evidenceRefs: string[], context?: ContextCheckpoint): RunState {
   const priorCheckpointId = state.checkpoints.at(-1)?.checkpointId ?? null;
   const payload = {
     priorCheckpointId,
+    ...(context ? { context: structuredClone(context) } : {}),
     action,
     phase: state.phase,
     taskStateDigest: digest(state.taskStates),
@@ -570,6 +574,13 @@ export interface ExactResumeResult {
   recoverableLeases: string[];
 }
 
+export function recordContextCheckpoint(state: RunState, context: ContextCheckpoint, recordedAt: string): RunState {
+  verifyRunState(state);
+  assertContextCheckpoint(context, recordedAt);
+  if (!state.taskStates.some((task) => task.taskId === context.taskId)) throw new Error('Unknown context checkpoint task');
+  return checkpoint(state, 'context-checkpoint', recordedAt, context.evidence.map((item) => item.reference), context);
+}
+
 export function resumeRunFromCheckpoint(state: RunState, input: {
   expectedStateDigest: string;
   expectedCheckpointId: string;
@@ -579,12 +590,20 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
   readyBriefs?: ReadyTaskDispatchInput[];
   reassignmentWorkers?: Record<string, string>;
   blockedExternalEdges?: string[];
+  contextScope?: { repoId: string; checkout: string; policyVersion: string };
 }): ExactResumeResult {
   verifyRunState(state);
   if (input.expectedStateDigest !== state.stateDigest) throw new Error('resume state digest mismatch');
   const checkpointId = state.checkpoints.at(-1)?.checkpointId;
   if (!checkpointId || checkpointId !== input.expectedCheckpointId) throw new Error('resume checkpoint digest mismatch');
   const nowMs = leaseTimestamp(input.now, 'resume time');
+  const context = state.checkpoints.findLast((item) => item.context)?.context;
+  if (context) {
+    if (!input.contextScope) throw new Error('Resume requires current context scope');
+    if (Date.parse(context.expiresAt) <= nowMs) throw new Error('Context checkpoint expired');
+    if (input.contextScope.policyVersion !== context.policyVersion) throw new Error('Context checkpoint policy changed');
+    assertContextWorktree(context.worktree, captureContextWorktree(input.contextScope.repoId, input.contextScope.checkout));
+  }
   if (!Number.isInteger(input.stallAfterMs) || input.stallAfterMs <= 0) throw new Error('resume stall threshold must be positive');
   let next = state;
   const reused: string[] = [];
@@ -665,6 +684,7 @@ function verifyDurableState(state: RunState): void {
   let priorCheckpointId: string | null = null;
   for (const item of state.checkpoints) {
     const { checkpointId, ...payload } = item;
+    if (item.context !== undefined) assertContextCheckpoint(item.context, item.recordedAt);
     if (item.priorCheckpointId !== priorCheckpointId || checkpointId !== digest(payload)) throw new Error('invalid checkpoint chain');
     requireDigest(item.taskStateDigest, 'checkpoint taskStateDigest');
     requireDigest(item.maintenanceDigest, 'checkpoint maintenanceDigest');

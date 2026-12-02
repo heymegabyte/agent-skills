@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { captureContextWorktree } from '../bin/context-worktree.ts';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -11,6 +13,7 @@ import {
   digest,
   dispatchReadyTaskInRun,
   registerDurableTask,
+  recordContextCheckpoint,
   resumeRunFromCheckpoint,
   loadRunState,
   saveRunState,
@@ -91,4 +94,38 @@ test('resume rejects stale state or checkpoint digests and preserves a valid sta
   assert.throws(() => resume(state, { expectedStateDigest: digest('stale') }), /state digest mismatch/);
   assert.throws(() => resume(state, { expectedCheckpointId: digest('stale') }), /checkpoint digest mismatch/);
   assert.doesNotThrow(() => verifyRunState(state));
+});
+
+test('persisted context enforces worktree identity, policy and expiry before dispatch', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'resume-context-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const checkout = join(root, 'worktree');
+  execFileSync('git', ['init', '-q', checkout]);
+  execFileSync('git', ['-C', checkout, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture']);
+  const time = '2026-11-25T13:00:00.000Z';
+  const registered = registerDurableTask(createRunState('resume-context', 'resume'), { taskId: 'a', taskDigest, owner: 'worker-a' }, time);
+  const contextScope = { repoId: 'fixture', checkout, policyVersion: '1.5.0' };
+  const state = recordContextCheckpoint(registered, {
+    worktree: captureContextWorktree('fixture', checkout),
+    taskId: 'a',
+    policyVersion: '1.5.0',
+    toolVersions: { rtk: '1.2.1' },
+    evidence: [{ reference: 'artifact:diagnostic', sha256: 'a'.repeat(64), complete: true }],
+    decisions: [],
+    failedAttempts: [],
+    uncertainties: [],
+    tests: [],
+    nextAction: 'Run the focused check',
+    expiresAt: '2026-11-25T13:01:00.000Z',
+  }, time);
+  const path = join(root, 'run.json');
+  saveRunState(path, state);
+  const loaded = loadRunState(path);
+  assert.equal(loaded.checkpoints.at(-1)?.context?.evidence[0].reference, 'artifact:diagnostic');
+  assert.throws(() => resume(loaded), /requires current context scope/);
+  assert.throws(() => resume(loaded, { contextScope: { ...contextScope, policyVersion: '2.0.0' } }), /policy changed/);
+  assert.throws(() => resume(loaded, { contextScope, now: '2026-11-25T13:01:00.000Z' }), /expired/);
+  assert.doesNotThrow(() => resume(loaded, { contextScope }));
+  writeFileSync(join(checkout, 'changed.ts'), 'export const changed = true;\n');
+  assert.throws(() => resume(loaded, { contextScope }), /dirtyFingerprint/);
 });
