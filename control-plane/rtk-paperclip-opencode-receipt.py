@@ -89,8 +89,8 @@ def project(row, log_root):
             or type(row["duration_ms"]) is not int or not 0 < row["duration_ms"] <= 86_400_000):
         raise ValueError("invalid registered route or run timing")
     observations, usage = parse_verified_log(log_root, relative, size, digest)
-    if not observations["bash_tool_events"]:
-        raise ValueError("Paperclip log has no Bash events")
+    if not observations["bash_tool_events"] and usage is None:
+        raise ValueError("Paperclip log has no Bash events or provider usage")
     return {
         "run_id": run_id,
         "trace_id": hashlib.sha256(f"paperclip-opencode-rtk:{run_id}".encode()).hexdigest()[:32],

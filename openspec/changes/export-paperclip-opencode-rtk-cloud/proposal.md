@@ -81,3 +81,14 @@ log path and retain their configured route label in Cloud. A 72-hour
 production projection returned 23 V4 Pro receipts. No retained Bash
 receipt from the other two routes qualified in that window. The sender
 contract tests both additional route labels and rejects unknown routes.
+
+Runs with provider usage and zero Bash events now retain explicit zero
+command counters. A 72-hour projection then found 30 direct DeepSeek
+Chat receipts, seven LiteLLM Flash receipts and 30 LiteLLM V4 Pro
+receipts. Five records were skipped. The direct and Flash cohorts had
+zero Bash events. A bounded replay exported one actual terminal run
+from each route. US Langfuse Cloud returned one observation per run:
+`801f50a7c23bbe8c` for direct Chat and `342a1f7366c3cce8` for LiteLLM
+Flash. Each matched the run ID, configured route, seven RTK counters
+and eight provider-usage fields. These demonstrate delivery and observed
+zero command counts. Eligible filtering on these routes remains open.

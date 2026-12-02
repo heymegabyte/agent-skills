@@ -368,6 +368,32 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             executable.write_text('#!/bin/sh\necho "private invalid output"\n')
             self.assertEqual(inspect(str(executable))["state"], "unavailable")
 
+    def test_paperclip_projection_preserves_usage_when_bash_count_is_zero(self):
+        project = runpy.run_path(str(ROOT / "control-plane/rtk-paperclip-opencode-receipt.py"))["project"]
+        identifier = "4f3e6640-7ba7-41d5-b3f0-732bc1840499"
+        relative = Path(identifier) / identifier / f"{identifier}.ndjson"
+        event = {"type": "step_finish", "part": {"sessionID": "session", "id": "step",
+                 "tokens": {"input": 4, "output": 1, "reasoning": 0, "total": 7,
+                            "cache": {"read": 2, "write": 0}}}}
+        data = (json.dumps({"stream": "stdout", "chunk": json.dumps(event)}) + "\n").encode()
+        row = {
+            "run_id": identifier, "company_id": identifier, "agent_id": identifier, "status": "succeeded",
+            "log_ref": str(relative), "log_bytes": len(data), "log_sha256": hashlib.sha256(data).hexdigest(),
+            "model_route": "deepseek/deepseek-chat", "start_ns": "1796217015894152384", "duration_ms": 100,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            log = root / relative
+            log.parent.mkdir(parents=True)
+            log.touch(mode=0o600)
+            log.write_bytes(data)
+            receipt = project(row, root)
+            self.assertEqual(receipt["observations"]["bash_tool_events"], 0)
+            self.assertEqual(receipt["provider_usage"]["observed_steps"], 1)
+            self.assertEqual(receipt["provider_usage"]["cache_read"], 2)
+            with self.assertRaises(ValueError):
+                project({**row, "log_sha256": "0" * 64}, root)
+
     def test_paperclip_cloud_keeps_each_approved_configured_route(self):
         module = runpy.run_path(str(ROOT / "control-plane/rtk-opencode-graph-cloud.py"))
         run_id = "4f3e6640-7ba7-41d5-b3f0-732bc1840499"
