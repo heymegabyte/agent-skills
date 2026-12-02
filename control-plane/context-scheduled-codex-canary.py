@@ -135,6 +135,49 @@ def observe_native(logs, stop, state, symbol, marker, digest):
             break
 
 
+def cleanup_graph(root, plan, report, gateway_stopped):
+    run_id = report.get('gatewayRunId')
+    outer_id = report.get('runId')
+    repo = report.get('project')
+    if (not gateway_stopped or report.get('status') not in ('success', 'failure')
+            or type(report.get('runtimeExitCode')) is not int or not report.get('endedAt')
+            or report.get('failureCategory') == 'timeout'
+            or not isinstance(run_id, str) or not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', run_id)
+            or not isinstance(outer_id, str) or not re.fullmatch(r'[A-Za-z0-9._-]+', outer_id)
+            or outer_id in ('.', '..')
+            or not isinstance(repo, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo)
+            or repo.split('/')[-1] in ('.', '..')
+            or any((root / 'logs' / run_id).glob('home-*'))):
+        return 'retained-unproven'
+
+    worktree = root / 'ai/worktrees' / repo.split('/')[-1] / outer_id
+    request = private_config(root / 'ai/logs' / outer_id / 'graph-request.json')
+    if (request.get('runId') != run_id or request.get('repoId') != repo
+            or request.get('checkout') != str(worktree) or worktree.resolve() != worktree):
+        return 'retained-unproven'
+    name = 'fleet_' + run_id.replace('-', '')
+
+    def cli(*args):
+        result = json.loads(execute(plan['graphBinary'], 'cli', '--quiet', '--json', *args))
+        if result.get('isError'):
+            raise ValueError('Codebase Memory cleanup call failed')
+        return result
+
+    def projects():
+        return [project for project in cli('list_projects', '--format', 'json')['structuredContent']['projects']
+                if project['name'] == name]
+
+    candidates = projects()
+    if not candidates:
+        return 'absent'
+    if len(candidates) != 1 or candidates[0].get('root_path') != str(worktree):
+        return 'retained-mismatch'
+    cli('delete_project', '--project', name)
+    if projects():
+        raise ValueError('Disposable graph remains after deletion')
+    return 'removed'
+
+
 def canary(repository, receipt):
     fleet.project(repository)
     host = private_config(Path.home() / '.local/share/emdash-graph-fleet/codex-runner-canary.json')
@@ -198,6 +241,10 @@ def canary(repository, receipt):
             receipt['gatewayRunId'] = run_id
         receipt['runtimeExitCode'] = report.get('runtimeExitCode')
         receipt['native'] = observed
+        try:
+            receipt['graphCleanup'] = cleanup_graph(root, plan, report, gateway.poll() is not None)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            receipt['graphCleanup'] = 'error'
         failure_category = report.get('failureCategory')
         if failure_category in ('lease-timeout', 'timeout', 'completion-evidence', 'uncommitted-work',
                                 'commit-lineage', 'publication-conflict', 'authentication', 'execution', 'no-op'):
@@ -205,6 +252,8 @@ def canary(repository, receipt):
         if result.returncode != 0 or report.get('status') != 'success' or report.get('runtimeExitCode') != 0:
             raise ValueError('Scheduled canary failed')
         receipt['stage'] = 'evidence'
+        if receipt['graphCleanup'] not in ('removed', 'absent'):
+            raise ValueError('Disposable graph cleanup was not verified')
         if not all(observed.values()):
             raise ValueError('Native Context Mode or full recall evidence is missing')
         actual = execute('git', '-C', remote, 'rev-parse', 'main').decode().strip()
@@ -212,7 +261,7 @@ def canary(repository, receipt):
             raise ValueError('Disposable Git remote changed')
         return {'state': 'verified', 'gatewayRunId': run_id, 'runtimeExitCode': 0,
                 'durationSeconds': report['durationSeconds'], 'native': observed, 'hostGraphReceiptMatched': True,
-                'remoteUnchanged': True, 'fullRecallBytes': raw_bytes, 'fullRecallSha256': digest}
+                'remoteUnchanged': True, 'graphCleanup': receipt['graphCleanup'], 'fullRecallBytes': raw_bytes, 'fullRecallSha256': digest}
 
 
 def stop_on_termination(signum, _frame):
