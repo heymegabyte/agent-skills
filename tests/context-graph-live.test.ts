@@ -19,7 +19,9 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   skip: !binary && 'Set CBM_CANARY_BINARY to the verified v0.12.1 artifact',
 }, async (t) => {
   assert.ok(binary && isAbsolute(binary));
-  const root = mkdtempSync(join(tmpdir(), 'context-graph-live-'));
+  // The per-fixture daemon socket needs a short path on macOS.
+  const tempParent = process.platform === 'darwin' ? '/private/tmp' : tmpdir();
+  const root = mkdtempSync(join(tempParent, 'context-graph-live-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const checkout = join(root, 'fixture');
   const home = join(root, 'home');
@@ -33,7 +35,10 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
   const options = {
     cwd: checkout,
-    env: { PATH: process.env.PATH, HOME: home, XDG_CACHE_HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home },
+    env: {
+      PATH: process.env.PATH, HOME: home, XDG_CACHE_HOME: home,
+      XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, CBM_RUNTIME_DIR: root,
+    },
     encoding: 'utf8' as const,
     timeout: 15_000,
   };
