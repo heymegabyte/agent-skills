@@ -402,3 +402,25 @@ bytes in 269 ms. Recovery matched independent stdout, SHA-256
 `b2e732fde88da53cf4751a4427bff0ee5a95d41b779cdfb63cd89b418e934e91`.
 The disposable project was removed. This verifies child inheritance on
 the installed Mac route, with the managed pin still at 1.2.1.
+
+### Persistent Ubuntu Codex profile promotion
+
+The dedicated Ubuntu graph gateway was idle and passed authenticated
+health before its credential-free Codex template was copied. The new
+template differs in the RTK executable, which matched the verified
+OSS 1.3.0 archive. The unit selected the new profile and passed
+authenticated health at PID 3247296. The prior profile and private
+harness backup `graph-harness.pre-rtk-1.3.0.arA1MP` remain available.
+The general gateway and relay retained their PIDs, and the shared RTK
+link still selects 1.2.1.
+
+The persistent scheduler canary `37147b96-2f8e-4248-9913-ab20fa54cc40`
+passed in 134.07 seconds. The full recall report matched 12,555
+independent bytes at SHA-256
+`06113ad160b5467e472b8320d0c7220fef776441195e8717f58c33daeea3adfc`.
+The disposable remote retained its seed, and the host projector matched
+the admission and terminal receipts. It counted one explicit eligible
+search out of 16 native command completions. A collector kickstart
+submitted one new trace. The first Cloud read timed out and the retry
+returned observation `506d407ae00fb161` with all six command counters
+and five provider usage fields matching.
