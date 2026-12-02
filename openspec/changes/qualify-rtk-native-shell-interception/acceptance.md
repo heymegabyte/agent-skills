@@ -48,6 +48,15 @@ Persisted-output qualification and deployed revisions are recorded in [the Claud
 
 Live journal migration, backend activation, and rollback evidence are tracked in [the telemetry rotation change](../preserve-rtk-telemetry-during-rotation/proposal.md).
 
+## Current production wrapper and gateway evidence
+
+| Surface | Verified evidence | Remaining acceptance |
+| --- | --- | --- |
+| GitLink | Production `6eb45bfb` pins `67ce5196`. Manual Claude DeepSeek run `46857157948` passed artifact recovery and matched Langfuse Cloud observation `392c86e8f6b947ea`. | Observe an eligible command in a scheduled run at the current pin. The latest scheduled run checked, `46644453214`, failed on the older revision. [GitLink qualification](../promote-rtk-gitlink-wrapper/proposal.md) |
+| ProjectSites | Production `951d315a` pins `67ce5196`. Manual Claude DeepSeek run `46858018036` recovered 23,391 bytes and matched Langfuse Cloud observation `360fe924042be2fd`. | Observe an eligible command in a scheduled run at the current pin. The latest scheduled Run the Loop execution checked, `46838513425`, failed on the older revision. [ProjectSites qualification](../adopt-rtk-scheduled-projectsites-wrapper/proposal.md) |
+| Brick Labor | Scheduled run `46844005928` passed on `941069bc` and matched Langfuse Cloud observation `933d1d4f95dc7694`. Its 12 completed shell calls contained zero confirmed eligible commands. | Qualify eligible scheduled work after the production D1 preflight and wrapper rollout. [Brick Labor qualification](../restore-bricklabor-rtk-build-readiness/proposal.md) |
+| OpenClaw gateway | Active bundle `c2c853cc` passed the live GitLink canary `46854527833`. The canary verified one explicit eligible shell call and conservative classification of opaque compound commands. The report matched Langfuse Cloud observation `7741a546b42b1283`. | Qualify remaining registered routes and recurring dispatch. [Gateway qualification](../promote-rtk-compound-classifier-gateway/proposal.md) |
+
 ## Dec 2 cross-host readback
 
 The owner Mac, Ubuntu, Legion, and OMEN each resolved active RTK OSS 1.2.1, retained a staged executable reporting 1.3.0, and declared OpenCode plugin bundle `2dac904beb6201a098e321c02bbcf4348f7f7dec`. The same fresh native search fixture on each host presented 1,511 of 12,652 bytes and recovered the original bytes exactly through its isolated SQLite store. This readback checks the current executables, declaration, and direct native recall. The per-profile live tool calls above remain the evidence of hook loading and execution.
