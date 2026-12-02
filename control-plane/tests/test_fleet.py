@@ -961,6 +961,9 @@ export function callGatewayFromCli(method, options, params) {
   git('bundle','create',join(logs,'worker.bundle'),'HEAD','^'+base);
   writeFileSync(join(logs,'agent-report.json'), JSON.stringify({majorActions:['Committed worker change'],tests:[]}));
   writeFileSync(join(logs,'compute-fixture.json'), JSON.stringify({runId:params.idempotencyKey,exitCode:0,contextGraphCalls:{completed:1,failed:0}}));
+  const {taskId,checkpointId,repoId,checkout}=record;
+  writeFileSync(new URL('admissions/' + params.idempotencyKey + '.graph-receipt.json', import.meta.url),
+    JSON.stringify({taskId,checkpointId,repoId,checkout}));
   return {runId: params.idempotencyKey,status:'ok'};
 }
 """)
@@ -974,7 +977,7 @@ export function callGatewayFromCli(method, options, params) {
         remote = lambda: subprocess.check_output(['git', '-C', str(local), 'ls-remote', 'origin', 'refs/heads/main'])
         initial = remote()
         unverified_sdk = root / 'unverified-sdk.mjs'
-        unverified_sdk.write_text(sdk.read_text().replace('completed:1', 'completed:0'))
+        unverified_sdk.write_text(sdk.read_text().replace('.graph-receipt.json', '.untrusted-receipt.json'))
         with contextlib.redirect_stdout(io.StringIO()):
             unverified = fleet.run(repository, output=root / 'unverified', timeout=30, runtime='codex',
                                    graph_plan={**plan, 'gatewaySdk': str(unverified_sdk)})

@@ -448,11 +448,16 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
             else:
                 report['warnings'].append('Agent did not produce the required structured completion report.')
             if graph_id and code == 0:
-                graph_calls = [item.get('contextGraphCalls') for item in report['compute']
-                               if item.get('runId') == graph_id and item.get('exitCode') == 0]
-                if not any(isinstance(calls, dict) and type(calls.get('completed')) is int
-                           and calls['completed'] > 0 for calls in graph_calls):
-                    raise RuntimeError('Missing completed graph call evidence for the scheduled dispatch')
+                admission_root = Path(graph_plan['admissionRoot'])
+                try:
+                    admission = json.loads((admission_root / f'{graph_id}.json').read_text())
+                    graph_receipt = json.loads((admission_root / f'{graph_id}.graph-receipt.json').read_text())
+                except (OSError, ValueError) as error:
+                    raise RuntimeError('Missing host graph call evidence for the scheduled dispatch') from error
+                expected = {key: admission[key] for key in ('taskId', 'checkpointId', 'repoId', 'checkout')}
+                if (admission['runId'] != graph_id or expected['repoId'] != repository
+                        or Path(expected['checkout']) != work.resolve() or graph_receipt != expected):
+                    raise RuntimeError('Host graph call evidence does not match the scheduled dispatch')
                 bundle = worker_logdir / 'worker.bundle'
                 if bundle.exists() or bundle.is_symlink():
                     candidate = work.with_name(work.name + '-verified')

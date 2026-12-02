@@ -80,7 +80,8 @@ export async function withGraphAdmission(options, launch) {
   try {
     const broker = spawn(process.execPath, [
       "--experimental-strip-types", join(dirname(resolve(options.validator)), "context-graph-mcp.ts"),
-      "--socket", join(endpoint, "graph.sock"), binary, statePath, taskId, checkpointId, repoId, checkout,
+      "--socket", join(endpoint, "graph.sock"),
+      "--receipt", join(options.admissionRoot, options.runId + ".graph-receipt.json"), binary, statePath, taskId, checkpointId, repoId, checkout,
     ], { cwd: checkout, stdio: ["ignore", "ignore", "ignore", "ipc"], detached: true });
     const closed = new Promise((resolve) => broker.once("close", resolve));
     try {

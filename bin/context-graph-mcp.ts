@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { isAbsolute } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -7,9 +8,12 @@ import { promisify } from 'node:util';
 
 const args = process.argv.slice(2);
 const socketPath = args[0] === '--socket' ? args.splice(0, 2)[1] : undefined;
+const receiptPath = socketPath && args[0] === '--receipt' ? args.splice(0, 2)[1] : undefined;
 const binding = args;
-if (binding.length !== 6 || binding.some((argument) => !argument) || (socketPath !== undefined && !isAbsolute(socketPath))) {
-  process.stderr.write('Usage: context-graph-mcp [--socket ABSOLUTE_PATH] BINARY STATE TASK CHECKPOINT REPO CHECKOUT\n');
+let recorded = false;
+if (binding.length !== 6 || binding.some((argument) => !argument) || (socketPath !== undefined && !isAbsolute(socketPath))
+  || (receiptPath !== undefined && !isAbsolute(receiptPath))) {
+  process.stderr.write('Usage: context-graph-mcp [--socket ABSOLUTE_PATH [--receipt ABSOLUTE_PATH]] BINARY STATE TASK CHECKPOINT REPO CHECKOUT\n');
   process.exit(2);
 }
 
@@ -67,7 +71,14 @@ async function serve(input: NodeJS.ReadableStream, output: NodeJS.WritableStream
           const { stdout } = await execute(process.execPath, ['--experimental-strip-types', query, ...binding, tool, encoded], {
             timeout: 65_000, maxBuffer: 1024 * 1024,
           });
-          send({ result: JSON.parse(stdout) });
+          const result = JSON.parse(stdout);
+          if (receiptPath && !recorded && result.isError === false) {
+            const [, , taskId, checkpointId, repoId, checkout] = binding;
+            writeFileSync(receiptPath, JSON.stringify({ taskId, checkpointId, repoId, checkout }),
+              { flag: 'wx', mode: 0o600 });
+            recorded = true;
+          }
+          send({ result });
         } catch {
           send({ result: { isError: true, content: [{ type: 'text', text: 'Guarded graph query failed. Verify the checkpoint, index coverage and current source.' }] } });
         }
