@@ -403,3 +403,21 @@ eligible results. The other five records had no final digest and were
 excluded. This cohort includes historical registrations and measures
 retained receipt coverage. It does not establish eligible filtering
 on 29 workers or active coverage for the target 30-worker fleet.
+
+### Current Paperclip OpenCode admission boundary
+
+The current Ubuntu database lists 42 OpenCode-local registrations.
+Forty are paused and two are idle. The paused set comprises 26 LiteLLM
+DeepSeek Pro, six LiteLLM DeepSeek Flash, one direct DeepSeek Chat,
+four SSH fixtures, and three Codex routes. Neither idle registration
+had a queued or running heartbeat at readback.
+
+The idle direct DeepSeek registration uses a dedicated canary launcher
+at SHA-256 `226041800097db344b840962ca8ae10c1398649c7788f0687f67fe627117baae`.
+A read-only `debug config` through that launcher in the registered
+workspace exited zero. The effective configuration declared the RTK
+plugin and denied tool use. The five latest successful heartbeats
+for this registration had no finalized log digest. This profile
+supplies a deliberate denial boundary and cannot serve as the eligible
+Bash canary under its current policy. The idle LiteLLM registration
+remains the candidate for a Paperclip-admitted eligible result.
