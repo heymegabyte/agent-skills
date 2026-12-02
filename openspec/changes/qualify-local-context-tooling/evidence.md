@@ -44,3 +44,9 @@ A new app-server process enumerated the expected tools through named MCP status 
 A second app-server probe used the default installed configuration in an ephemeral read-only thread with a disposable working directory. Codebase Memory returned its project inventory. Context Mode indexed and retrieved a synthetic Unicode diagnostic by source and session scope. These were direct MCP calls without a model turn.
 
 A rollback rehearsal first matched the live configuration against the recorded activation digest. In a disposable Codex home, restoring the exact backed-up bytes removed precisely the two managed registrations. Restoring the activation bytes returned both registrations. The live configuration was checked afterward and remained byte-identical.
+
+## OpenCode stdio qualification
+
+OpenCode 1.19.4 on Darwin arm64 reported the pinned Codebase Memory server connected in a disposable profile via `opencode mcp list --pure`. The empty-profile baseline exited successfully. The same command with Context Mode as the sole registered server exceeded an eight-second observation bound with a three-second configured MCP timeout. The combined registration also exceeded 15 and 30 seconds.
+
+The Context Mode v2.2.4 binary with `--agent opencode` initialized and listed its tools promptly when launched directly over stdio. The result isolates the observed failure to the OpenCode registration path in this probe. The release provides a separate in-process OpenCode plugin, which still requires qualification with the existing RTK adapter. Live OpenCode profiles kept their existing configuration.
