@@ -211,6 +211,7 @@ BUNDLE_FILES = {
         "control-plane/openclaw-fleet/graph-admission.mjs",
         "control-plane/openclaw-fleet/graph-harness.mjs",
         "control-plane/openclaw-fleet/graph-worker.mjs",
+        "control-plane/openclaw-fleet/provider-relay.mjs",
         "control-plane/openclaw-fleet/openclaw.plugin.json",
         "control-plane/openclaw-fleet/package.json",
         "control-plane/rtk-claude.py",
