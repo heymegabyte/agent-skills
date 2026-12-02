@@ -422,8 +422,16 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             event = {"type": "tool_use", "part": {"sessionID": "private-session", "id": "tool-one",
                      "tool": "bash", "state": {"metadata": {"emdashRtk": receipt},
                                                "input": {"command": "private-command | private-pipe"}}}}
+            step = {"type": "step_finish", "part": {
+                "sessionID": "private-session", "id": "private-provider-step",
+                "tokens": {"input": 50, "output": 10, "reasoning": 2, "total": 60,
+                           "cache": {"read": 8, "write": 0}},
+            }}
+            incomplete = {"type": "step_finish", "part": {
+                "sessionID": "private-session", "id": "private-incomplete-step",
+            }}
             combined = "\n".join(("non-JSON launcher notice", json.dumps(event),
-                                  json.dumps({"type": "step_finish"}), ""))
+                                  json.dumps(step), json.dumps(incomplete), ""))
             rows = [{"stream": "stdout", "chunk": combined}] * 2
             rows.append({"stream": "stderr", "chunk": json.dumps({
                 **event, "part": {**event["part"], "id": "tool-two"},
@@ -437,6 +445,12 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             self.assertEqual(result["presented_bytes_observed"], 30)
             self.assertEqual(result["confirmed_eligible_commands"], 1)
             self.assertEqual(result["unqualified_by_raw_bytes"], [])
+            self.assertEqual(result["provider_step_events"], 2)
+            self.assertEqual(result["provider_steps_missing_usage"], 1)
+            self.assertEqual(result["actual_provider_usage"], {
+                "observed_steps": 1, "steps_missing_usage": 1, "input": 50, "output": 10,
+                "reasoning": 2, "total": 60, "cache_read": 8, "cache_write": 0,
+            })
             self.assertEqual(result["retained_shell_shapes"], {
                 "standalone": 0, "shell_syntax": 1, "unavailable": 0,
             })

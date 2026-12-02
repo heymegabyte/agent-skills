@@ -50,3 +50,19 @@ showed zero confirmed eligible commands among 26 Bash receipts.
 All 26 had shell syntax. Ten unqualified calls accounted for 49,611
 bytes in the aggregate `other` family. This is a partial observation,
 pending a terminal status and log digest.
+
+## Finalized heartbeat and provider usage
+
+The same heartbeat reached `timed_out` without a reported exit code.
+Its finalized 320,312-byte log matched the database size and SHA-256.
+The doctor counted 31 Bash completions with zero missing receipts,
+20 exact-output calls, 11 unqualified calls, and zero confirmed eligible
+commands. It recorded 106,762 observed and presented bytes.
+
+The reader now retains native provider step events and exposes their
+allowlisted usage separately from shell byte accounting. All 34 steps
+reported usage. The native fields sum to 501,648 input tokens, 3,039,872
+cache-read tokens, 6,967 output tokens, and 30,932 reasoning tokens.
+These fields describe the timed-out run and are not a billing estimate.
+The regression verifies deduplication and distinguishes a missing
+provider usage record from reported zero.

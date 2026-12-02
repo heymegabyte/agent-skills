@@ -126,7 +126,7 @@ def read_paperclip_opencode_log(path):
                 event = json.loads(line)
             except ValueError:
                 continue
-            if isinstance(event, dict) and event.get("type") == "tool_use":
+            if isinstance(event, dict) and event.get("type") in ("tool_use", "step_finish"):
                 yield event
 
 
