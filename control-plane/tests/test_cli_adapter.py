@@ -60,6 +60,9 @@ if mode=='empty': raise SystemExit(0)
 if mode=='claude_error': print(json.dumps({'type':'result','is_error':True,'result':os.environ.get('FAKE_FAILURE_TEXT','Stopped')}));raise SystemExit(0)
 if mode=='fail': print(json.dumps({'type':'turn.failed','error':{'message':'failure'}}));raise SystemExit(0)
 print(json.dumps({'type':'thread.started','thread_id':'fake-thread'}))
+if os.environ.get('FAKE_GRAPH_RECEIPT') == '1':
+ print(json.dumps({'type':'item.completed','item':{'type':'mcp_tool_call','server':'checkpoint-graph','tool':'query_checkpoint_graph','status':'completed','result':{'private':'graph-private-sentinel'}}}))
+ print(json.dumps({'type':'item.completed','item':{'type':'mcp_tool_call','server':'other','tool':'query_checkpoint_graph','status':'completed'}}))
 for _ in range(int(os.environ.get('FAKE_COMMAND_COUNT', '1'))):
     print(json.dumps({'type':'item.completed','item':{'type':'command_execution','command':'secret=hidden','exit_code':0}}))
 print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'OK'}}))
@@ -106,6 +109,7 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
             checkout=str(self.workspace),
         )
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(binding)
+        self.env['FAKE_GRAPH_RECEIPT'] = '1'
         result = self.invoke(javascript=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         captured = json.loads(self.capture.read_text())
@@ -117,6 +121,8 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
             '/host/cbm', '/host/state.json', 'task-graph', 'checksum', 'owner/repo', str(self.workspace),
         ])
         self.assertNotIn('EMDASH_CONTEXT_GRAPH_BINDING', captured['envKeys'])
+        self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 0})
+        self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
 
     def test_javascript_codex_graph_binding_prevents_unbound_fallback(self):
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(

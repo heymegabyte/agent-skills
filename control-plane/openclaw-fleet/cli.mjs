@@ -941,6 +941,7 @@ function parseOutputStream(rawStdout        )                     {
   const parts           = [];
   const postCommandParts           = [];
   const failures           = [];
+  const contextGraphCalls = { completed: 0, failed: 0 };
   const toolSummaries           = [];
   let session                = null;
   let codexProviderUsage = {};
@@ -994,6 +995,10 @@ function parseOutputStream(rawStdout        )                     {
       const record =
         item.item && typeof item.item === "object" ? (item.item                           ) : {};
       const recType = String(record.type ?? "");
+      if (recType === "mcp_tool_call" && record.server === "checkpoint-graph" && record.tool === "query_checkpoint_graph") {
+        if (record.status === "completed") contextGraphCalls.completed += 1;
+        if (record.status === "failed") contextGraphCalls.failed += 1;
+      }
       if (recType === "agent_message") {
         const msgText = String(record.text ?? "").slice(0, MAX_TEXT);
         parts.push(msgText);
@@ -1163,7 +1168,7 @@ function parseOutputStream(rawStdout        )                     {
     }
   }
 
-  return { events, parts, postCommandParts, session, failures, hitRateLimit, codexProviderUsage };
+  return { events, parts, postCommandParts, session, failures, hitRateLimit, codexProviderUsage, contextGraphCalls };
 }
 
 function runSubprocessWithTimeout(
@@ -1518,6 +1523,7 @@ async function main()                  {
   const startedMs = performance.now();
   const rtkObservations                         = {};
   const rtkProviderUsage                         = {};
+  let contextGraphCalls = { completed: 0, failed: 0 };
   let codexProviderUsage = {};
   const codexCommandObservations = {};
   const rtkCodexEstimates                         = {};
@@ -1777,6 +1783,7 @@ async function main()                  {
       }
 
       const parsed = parseOutputStream(procRes.stdout);
+      if (taskBoundGraph) contextGraphCalls = parsed.contextGraphCalls;
       let cParts = parsed.parts;
       let cPostParts = parsed.postCommandParts;
       if (!cParts.some((pt) => pt.trim().length > 0) && parsed.events.length > 0 && parsed.failures.length === 0) {
@@ -1921,6 +1928,7 @@ async function main()                  {
       events,
       failures,
       cliAttemptOutcomes,
+      ...(taskBoundGraph ? { contextGraphCalls } : {}),
       systemPromptTransport: systemPromptFile ? "file" : "none",
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),

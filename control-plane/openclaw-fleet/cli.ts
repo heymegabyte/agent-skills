@@ -200,6 +200,7 @@ interface WorkspaceHandoffPacket {
 }
 
 interface ParsedOutputResult {
+  contextGraphCalls: { completed: number; failed: number };
   codexProviderUsage: Record<string, number>;
   readonly events: Array<Record<string, unknown>>;
   readonly parts: string[];
@@ -942,6 +943,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
   const parts: string[] = [];
   const postCommandParts: string[] = [];
   const failures: string[] = [];
+  const contextGraphCalls = { completed: 0, failed: 0 };
   const toolSummaries: string[] = [];
   let session: string | null = null;
   let codexProviderUsage: Record<string, number> = {};
@@ -995,6 +997,10 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       const record =
         item.item && typeof item.item === "object" ? (item.item as Record<string, unknown>) : {};
       const recType = String(record.type ?? "");
+      if (recType === "mcp_tool_call" && record.server === "checkpoint-graph" && record.tool === "query_checkpoint_graph") {
+        if (record.status === "completed") contextGraphCalls.completed += 1;
+        if (record.status === "failed") contextGraphCalls.failed += 1;
+      }
       if (recType === "agent_message") {
         const msgText = String(record.text ?? "").slice(0, MAX_TEXT);
         parts.push(msgText);
@@ -1164,7 +1170,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
     }
   }
 
-  return { events, parts, postCommandParts, session, failures, hitRateLimit, codexProviderUsage };
+  return { events, parts, postCommandParts, session, failures, hitRateLimit, codexProviderUsage, contextGraphCalls };
 }
 
 function runSubprocessWithTimeout(
@@ -1519,6 +1525,7 @@ async function main(): Promise<number> {
   const startedMs = performance.now();
   const rtkObservations: Record<string, number> = {};
   const rtkProviderUsage: Record<string, number> = {};
+  let contextGraphCalls = { completed: 0, failed: 0 };
   let codexProviderUsage: Record<string, number> = {};
   const codexCommandObservations: Record<string, number> = {};
   const rtkCodexEstimates: Record<string, number> = {};
@@ -1778,6 +1785,7 @@ async function main(): Promise<number> {
       }
 
       const parsed = parseOutputStream(procRes.stdout);
+      if (taskBoundGraph) contextGraphCalls = parsed.contextGraphCalls;
       let cParts = parsed.parts;
       let cPostParts = parsed.postCommandParts;
       if (!cParts.some((pt) => pt.trim().length > 0) && parsed.events.length > 0 && parsed.failures.length === 0) {
@@ -1922,6 +1930,7 @@ async function main(): Promise<number> {
       events,
       failures,
       cliAttemptOutcomes,
+      ...(taskBoundGraph ? { contextGraphCalls } : {}),
       systemPromptTransport: systemPromptFile ? "file" : "none",
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),
