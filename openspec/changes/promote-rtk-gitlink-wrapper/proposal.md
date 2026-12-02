@@ -74,3 +74,23 @@ both exit 1 with empty output. Git HEAD was preserved.
 Langfuse Cloud observation `b34fd4a247568329` matched all 12 command
 classifications, 4,252 estimated tokens saved, and actual provider
 usage. The last observed GitLink scheduled event remains `46644453214`.
+
+## Roll out standalone eligible checks and verify the compound control
+
+GitLink main `ba32bb9e1d764d8543559c5140b4e0e39648b8c5` pins
+`8e8b88f600d186ffce13eeb59749ee4be1d059b7` in both workflow fields.
+Actionlint, the theme.tools boundary check, and the Nx production build passed.
+Pages deployment `b8365bc1-2c60-43a3-adfc-12e5385fa0a4` published the
+exact commit to production. The dashboard accepted the five-URL purge.
+All five paths returned HTTP 200 with the expected media types. The homepage
+script reference and three live image assets matched the build.
+
+Manual Codex run [46845885086](https://github.com/heymegabyte/gitl.ink/actions/runs/46845885086)
+passed all stages on Ubuntu runner 03 and preserved HEAD. The private native
+transcript recorded exactly one successful invocation for each of the three
+standalone controls and the deliberate compound control. The hosted report
+matched the runner receipt by SHA-256. Langfuse Cloud observation
+`80125401e1e78a31` matched 13 completions, one explicit and one raw
+eligible command, six exact commands, and five unknown commands. It also
+matched provider usage and the five-token RTK estimate. The latest scheduled
+run still predates this caller.
