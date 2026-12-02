@@ -25,7 +25,9 @@ Baseline repository revision `dcf70f321ec68be850e4f708a7b77705e32f7651`. The ori
 | OMEN, Codex 0.166.0 / Claude 2.1.318 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases executed through the default Codex app server and under the OpenClaw node service environment selectors. A disposable rollback restored the prior profile bytes. | Partial. Provider turns and other profiles remain unverified. |
 | Zen | SSH banner timed out during the Linux release qualification. | Unreachable in that probe. Recheck approved transport. |
 | Primary Proxmox runner services | Three instances specified in [fleet inventory](../../../control-plane/fleet.json). | Configured inventory only. Inspect service environment and loaded tools. |
-| Registered Claude profiles, Gemini and 30-worker OpenCode pool | No per-instance context qualification evidence recorded here. | Unverified. Enumerate actual placements before calculating rollout coverage. |
+| Ubuntu Claude Code 2.1.292, Claw Router accounts 1–3 | All three account directories exist. Each profile has a configured PostToolUse event. Neither target server appeared in user or project MCP registrations or in the native plugin listing. | Installed CLI and account profiles observed. Qualify provisioning and hook composition before persistent activation. |
+| Ubuntu Gemini selector | Invoking `gemini` starts Antigravity CLI (`agy`) 1.5.21. Its native MCP list reported only the enabled cua-driver registration. | Installed substitute observed. Confirm the fleet launcher selects the same executable and qualify the Antigravity integration against that build. |
+| Registered 30-worker OpenCode pool | Ubuntu's SSH user resolves OpenCode 1.18.35. This checks one executable on the controller. | Per-worker loading and provider-path coverage remain unverified. |
 
 ## Repeatable local contract suite
 
