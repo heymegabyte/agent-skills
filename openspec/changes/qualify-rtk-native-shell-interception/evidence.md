@@ -1399,3 +1399,8 @@ offline activation and rollback checks.
 
 - [Ubuntu x86_64 run](https://github.com/heymegabyte/agent-skills/actions/runs/46943517569)
 - [Intel macOS run](https://github.com/heymegabyte/agent-skills/actions/runs/46943876491)
+
+The Linux ARM64 workflow at `a6e880ed` also passed the active and
+candidate contracts, including both Playwright cases and the candidate
+activation and rollback check.
+[Linux ARM64 run](https://github.com/heymegabyte/agent-skills/actions/runs/46945068942)
