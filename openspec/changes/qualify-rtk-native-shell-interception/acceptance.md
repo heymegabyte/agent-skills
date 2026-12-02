@@ -125,3 +125,12 @@ the wrapper rendered it as failed and kept the remote commit unchanged.
 The paired intentional exit-7 check published its controlled commit and
 preserved both codes in JSON and Markdown. These fixtures used temporary
 local Git remotes.
+
+An owner-Mac OpenCode 1.19.4 canary verified child denial on the normal
+`litellm/deepseek-flash` launcher and installed `2dac904b` plugin. A
+disposable project scoped the literal Bash denial to the child and denied
+parent Bash. The parent used Task once and Bash zero times. The retained
+child session confirmed the LiteLLM DeepSeek Flash route, one attempt of the
+exact command, and one native permission error. The sentinel and recovery
+files were absent. The disposable project was removed. Child approval cases
+remain open.
