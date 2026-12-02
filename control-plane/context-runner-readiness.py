@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Exercise staged local context tools with a disposable runner fixture."""
+import json
+import os
+import platform
+from pathlib import Path
+import runpy
+import select
+import shutil
+import subprocess
+import tempfile
+import time
+
+
+def probe():
+    pins = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'bootstrap/stage-context-tools.py'))
+    prefix = Path.home() / '.local/share/emdash-context-tools'
+    cbm_version = pins['CBM_VERSION']
+    context_version = pins['CONTEXT_VERSION']
+    _, cbm_digest = pins['CBM_ARTIFACTS'][(platform.system(), platform.machine())]
+    cbm = prefix / f'codebase-memory-{cbm_version}-{cbm_digest[:16]}/codebase-memory-mcp'
+    context = prefix / f"context-mode-{context_version}-{pins['CONTEXT_SHA256'][:16]}/server.mjs"
+    node = shutil.which('node')
+    if not node or not cbm.is_file() or not context.is_file():
+        raise ValueError('Staged context runtime is unavailable')
+
+    with tempfile.TemporaryDirectory(prefix='runner-context-') as temporary:
+        root = Path(temporary)
+        home = root / 'home'
+        home.mkdir()
+        checkout = root / 'checkout'
+        checkout.mkdir()
+        env = {'HOME': str(home), 'PATH': os.environ['PATH'], 'XDG_CACHE_HOME': str(home),
+               'XDG_CONFIG_HOME': str(home), 'XDG_DATA_HOME': str(home)}
+
+        def execute(*argv):
+            return subprocess.run(argv, cwd=checkout, env=env, timeout=25, check=True,
+                                  capture_output=True, text=True).stdout
+
+        def graph(tool, arguments):
+            return json.loads(execute(str(cbm), 'cli', '--quiet', '--json', tool, json.dumps(arguments)))
+
+        execute('git', 'init', '-q')
+        (checkout / 'marker.ts').write_text('export function runnerContextMarker() { return 42; }\n')
+        execute('git', 'add', 'marker.ts')
+        execute('git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture')
+        indexed = graph('index_repository', {'repo_path': str(checkout), 'name': 'runner_probe', 'mode': 'fast'})
+        if indexed.get('structuredContent', {}).get('status') != 'indexed':
+            raise ValueError('Codebase Memory did not index the fixture')
+        reply = graph('search_graph', {'project': 'runner_probe', 'name_pattern': 'runnerContextMarker', 'limit': 5, 'format': 'json'})
+        if reply.get('isError') or 'runnerContextMarker' not in json.dumps(reply.get('structuredContent')):
+            raise ValueError('Codebase Memory did not return the fixture symbol')
+
+        requests = [
+            {'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-03-26',
+                                                        'capabilities': {}, 'clientInfo': {'name': 'runner-probe', 'version': '1'}}},
+            {'method': 'notifications/initialized'},
+            {'id': 2, 'method': 'tools/call', 'params': {'name': 'ctx_stats', 'arguments': {}}},
+        ]
+        server = subprocess.Popen([node, str(context), '--agent', 'codex'], cwd=checkout, env=env, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + 25
+            buffer = b''
+
+            def exchange(payload, response_id):
+                nonlocal buffer
+                server.stdin.write(b''.join((json.dumps({'jsonrpc': '2.0', **request}) + '\n').encode()
+                                            for request in payload))
+                server.stdin.flush()
+                while time.monotonic() < deadline:
+                    while b'\n' in buffer:
+                        line, buffer = buffer.split(b'\n', 1)
+                        reply = json.loads(line)
+                        if reply.get('id') == response_id:
+                            return reply.get('result')
+                    ready, _, _ = select.select([server.stdout], [], [], max(0, deadline - time.monotonic()))
+                    if not ready:
+                        break
+                    chunk = os.read(server.stdout.fileno(), 16384)
+                    if not chunk:
+                        break
+                    buffer += chunk
+                    if len(buffer) > 1024 * 1024:
+                        raise ValueError('Context Mode emitted an oversized response')
+                raise ValueError('Context Mode response unavailable')
+
+            if not exchange(requests[:1], 1):
+                raise ValueError('Context Mode did not initialize')
+            stats = exchange(requests[1:], 2)
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
+        if not stats or stats.get('isError') or not stats.get('content'):
+            raise ValueError('Context Mode did not return ctx_stats')
+    return {'state': 'verified', 'codebaseMemory': cbm_version, 'contextMode': context_version,
+            'graphCall': 'search_graph', 'contextCall': 'ctx_stats'}
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(probe()))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        print(json.dumps({'state': 'degraded', 'reason': 'Local context tool execution could not be verified'}))
+        raise SystemExit(1)
