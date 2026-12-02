@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { bindCodebaseMemoryCli, queryContextGraph } from '../bin/context-graph.ts';
+import { dispatchGraphTurn } from '../control-plane/openclaw-fleet/graph-dispatch.mjs';
 import { prepareGraphCheckpoint } from '../bin/context-graph-checkpoint.ts';
 import { claimRepositoryIntegrationWriterLease, createRunState, digest, dispatchReadyTaskInRun, registerDurableTask, saveRunState } from '../bin/orchestration-run-state.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
@@ -74,7 +76,34 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     },
   };
   await assert.rejects(prepareGraphCheckpoint({ ...preparation, attempt: 2 }), /running dispatch/);
-  const { checkpointId } = await prepareGraphCheckpoint(preparation);
+  const runId = randomUUID();
+  const admissionRoot = join(root, 'admissions');
+  mkdirSync(admissionRoot, { mode: 0o700 });
+  const gatewaySdk = join(admissionRoot, 'sdk.mjs');
+  const promptPath = join(root, 'prompt.md');
+  writeFileSync(promptPath, 'Check fixture symbol.');
+  writeFileSync(gatewaySdk, `
+    import { readFile } from 'node:fs/promises';
+    export async function callGatewayFromCli(method, options, params) {
+      if (method !== 'agent' || params.message !== 'Check fixture symbol.') throw new Error('Unexpected RPC');
+      const record = JSON.parse(await readFile(new URL(params.idempotencyKey + '.json', import.meta.url)));
+      if (record.sessionKey !== params.sessionKey) throw new Error('Unexpected dispatch session');
+      return { runId: record.runId, checkpointId: record.checkpointId };
+    }
+  `);
+  const request = {
+    gatewaySdk, gatewayUrl: 'ws://127.0.0.1:36785', admissionRoot, promptPath, agentId: 'fixture', timeoutSec: 30,
+    admission: {
+      runId, sessionKey: 'agent:fixture:' + runId, statePath, checkout, repoId: 'fixture',
+      durableRunId: state.runId, dispatchId: dispatched.execution!.dispatchId,
+      attempt: 1, leaseId: leased.lease.leaseId, taskId: 'query', expiresAt: preparation.context.expiresAt,
+    },
+    preparation: { binary, project, paths: ['marker.ts'], context: preparation.context },
+  };
+  const { checkpointId } = await dispatchGraphTurn(request, options.env);
+  const preparedState = readFileSync(statePath, 'utf8');
+  await assert.rejects(dispatchGraphTurn(request, options.env), { code: 'EEXIST' });
+  assert.equal(readFileSync(statePath, 'utf8'), preparedState);
   const projectDatabase = join(home, '.cache/codebase-memory-mcp', project + '.db');
   const runWorker = (args: string[], input?: string) => {
     const workerOptions = { ...options, timeout: 70_000, input };

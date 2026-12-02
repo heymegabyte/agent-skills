@@ -1,13 +1,13 @@
-import { readFile } from "node:fs/promises";
-import { isAbsolute, resolve } from "node:path";
+import { open, readFile, unlink } from "node:fs/promises";
+import { isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { publishGraphAdmission } from "./graph-admission.mjs";
 
 // The coordinator supplies host paths and the already-authorized dispatch
 // record. Only the gateway run ID and session key cross the RPC boundary.
 export async function dispatchGraphTurn({
-  gatewaySdk, gatewayUrl, admissionRoot, admission, promptPath, agentId, timeoutSec,
-}) {
+  gatewaySdk, gatewayUrl, admissionRoot, admission, promptPath, agentId, timeoutSec, preparation,
+}, graphEnv = process.env) {
   if (![gatewaySdk, admissionRoot, promptPath].every((path) => typeof path === "string" && isAbsolute(path))
     || typeof agentId !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(agentId)
     || typeof admission?.sessionKey !== "string" || !admission.sessionKey.startsWith("agent:" + agentId + ":") || !Number.isSafeInteger(timeoutSec)
@@ -26,7 +26,36 @@ export async function dispatchGraphTurn({
   }
   const { callGatewayFromCli } = await import(pathToFileURL(gatewaySdk).href);
   if (typeof callGatewayFromCli !== "function") throw new Error("Installed OpenClaw gateway SDK is incompatible");
-  await publishGraphAdmission(admissionRoot, admission);
+  if (preparation === undefined) {
+    await publishGraphAdmission(admissionRoot, admission);
+  } else {
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(admission.runId)
+      || admission.checkpointId !== undefined || !isAbsolute(admission.statePath) || !isAbsolute(admission.checkout)
+      || !isAbsolute(preparation.binary) || preparation.context?.taskId !== admission.taskId) {
+      throw new Error("Invalid graph checkpoint preparation");
+    }
+    const pending = join(admissionRoot, admission.runId + ".preparing");
+    const reservation = await open(pending, "wx", 0o600);
+    try {
+      try {
+        await readFile(join(admissionRoot, admission.runId + ".json"));
+        throw Object.assign(new Error("Graph admission already published"), { code: "EEXIST" });
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+      const { prepareGraphCheckpoint } = await import("../../bin/context-graph-checkpoint.ts");
+      const { bindCodebaseMemoryCli } = await import("../../bin/context-graph.ts");
+      const checkpoint = await prepareGraphCheckpoint({
+        ...admission, repoId: admission.repoId, project: preparation.project, paths: preparation.paths,
+        call: bindCodebaseMemoryCli(preparation.binary, admission.checkout, graphEnv),
+        context: { ...preparation.context, expiresAt: admission.expiresAt },
+      });
+      await publishGraphAdmission(admissionRoot, { ...admission, ...checkpoint });
+    } finally {
+      await reservation.close();
+      await unlink(pending);
+    }
+  }
   // A transport error leaves the published admission in place for
   // reconciliation. Issuing a new ID here could launch the task twice.
   return callGatewayFromCli("agent", {
