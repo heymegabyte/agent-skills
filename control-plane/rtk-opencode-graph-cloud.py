@@ -118,7 +118,7 @@ def otlp(row):
     ]}]}).encode()
 
 
-def deliver(rows, headers, state, check_only):
+def deliver(rows, headers, state, check_only, encode=otlp):
     counts = Counter()
     for row in rows:
         trace = row["trace_id"]
@@ -135,7 +135,7 @@ def deliver(rows, headers, state, check_only):
             continue
         result = cloud_request(
             {**headers, "Content-Type": "application/json", "x-langfuse-ingestion-version": "4"},
-            "/api/public/otel/v1/traces", otlp(row),
+            "/api/public/otel/v1/traces", encode(row),
         )
         if int(result.get("partialSuccess", {}).get("rejectedSpans", 0)) != 0:
             raise ValueError("Cloud rejected receipt")

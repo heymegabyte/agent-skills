@@ -39,6 +39,10 @@ def project(root, run_id):
     read_private = PRIVATE["read_private"]
     admission = read_private(admissions / (run_id + ".json"))
     graph = read_private(admissions / (run_id + ".graph-receipt.json"))
+    terminal = read_private(admissions / (run_id + ".terminal.json"))
+    if (terminal.get("runId") != run_id or type(terminal.get("exitCode")) is not int
+            or any(terminal.get(key) != graph.get(key) for key in BINDING)):
+        raise ValueError("receipt does not match the host terminal record")
     if (admission.get("runId") != run_id or admission.get("model") != "codex"
             or any(not isinstance(graph.get(key), str) or not graph[key]
                    or graph[key] != admission.get(key) for key in BINDING)):
@@ -60,7 +64,8 @@ def project(root, run_id):
                 or row.get("requestedRuntime") != "codex"
                 or not isinstance(trace, str) or not re.fullmatch(r"[a-f0-9]{32}", trace)
                 or type(duration) not in (int, float) or not math.isfinite(duration)
-                or not 0 < duration <= 86_400 or type(exit_code) is not int or not 0 <= exit_code <= 255):
+                or not 0 < duration <= 86_400 or type(exit_code) is not int or not 0 <= exit_code <= 255
+                or exit_code != terminal["exitCode"]):
             raise ValueError("compute receipt does not match the admitted run")
         counts = PRIVATE["project_counters"](row.get("codexCommandObservations"), COUNTS)
         if counts[COUNTS[0]] == 0 or sum(counts[key] for key in COUNTS[1:]) != counts[COUNTS[0]]:

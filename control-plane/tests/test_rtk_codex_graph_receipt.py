@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 READER = runpy.run_path(str(Path(__file__).resolve().parents[1] / "rtk-codex-graph-receipt.py"))
+EXPORTER = runpy.run_path(str(Path(__file__).resolve().parents[1] / "rtk-codex-graph-cloud.py"))
 RUN = "a0000000-0000-0000-0000-000000000001"
 STAMP = "1796225544966765616"
 
@@ -28,6 +29,7 @@ class CodexGraphReceiptTest(unittest.TestCase):
             write(admissions / f"{RUN}.json", {**binding, "model": "codex", "runId": RUN})
             graph = admissions / f"{RUN}.graph-receipt.json"
             write(graph, binding)
+            write(admissions / f"{RUN}.terminal.json", {**binding, "runId": RUN, "exitCode": 0})
             marker = admissions / f"{RUN}.consumed"
             marker.touch(mode=0o600)
             write(run / f"langfuse-delivery-{STAMP}.json", {"traceId": "a" * 32})
@@ -43,6 +45,10 @@ class CodexGraphReceiptTest(unittest.TestCase):
             self.assertEqual(receipt["observations"], counts)
             self.assertIsNone(receipt["provider_usage"])
             self.assertNotIn("private", json.dumps(receipt))
-            write(graph, {**binding, "taskId": "foreign"})
+            payload = EXPORTER["otlp"](EXPORTER["validated"]({**receipt, "events": ["private"]}))
+            self.assertNotIn(b"private", payload)
+            self.assertIn(b"rtk.codex.explicit_rtk_eligible", payload)
+            self.assertNotIn(b"rtk.codex_provider_usage", payload)
+            write(admissions / f"{RUN}.json", {**binding, "model": "codex", "runId": RUN, "taskId": "foreign"})
             with self.assertRaisesRegex(ValueError, "host admission"):
                 READER["project"](root, RUN)
