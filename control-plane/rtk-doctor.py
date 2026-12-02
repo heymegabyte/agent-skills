@@ -213,6 +213,25 @@ BUNDLE_FILES = {
 
 
 GATEWAY_JOURNAL = "control-plane/rtk-telemetry-journal.mjs"
+CONTEXT_GRAPH_MANIFEST = "config/context-graph-runtime.json"
+
+
+def context_bundle_files(revision):
+    result = subprocess.run(
+        ["git", "cat-file", "blob", f"{revision}:{CONTEXT_GRAPH_MANIFEST}"],
+        cwd=ROOT, capture_output=True, timeout=5,
+    )
+    if result.returncode != 0:
+        return []
+    paths = json.loads(result.stdout)["files"]
+    if not isinstance(paths, list) or not paths or len(paths) > 32 or len(set(paths)) != len(paths) or any(
+        not isinstance(path, str)
+        or not re.fullmatch(r"(?:bin/[a-z0-9-]+\.ts|config/[a-z0-9-]+\.json)", path)
+        for path in paths
+    ):
+        raise ValueError("Invalid context graph runtime manifest")
+    return [CONTEXT_GRAPH_MANIFEST, *paths]
+
 
 
 def verify_bundle(kind, revision, directory):
@@ -224,7 +243,11 @@ def verify_bundle(kind, revision, directory):
     }
     candidate_files = list(files.values())
     if kind == "openclaw_runtime":
-        candidate_files.append(GATEWAY_JOURNAL)
+        try:
+            files.update({path: path for path in context_bundle_files(revision)})
+        except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+            return {"state": "unavailable", "reason": "Invalid context graph runtime manifest"}
+        candidate_files = [*files, GATEWAY_JOURNAL]
     unavailable = {"state": "unavailable", "reason": "Declared revision or bundle file absent from checkout"}
     try:
         tree = subprocess.check_output(

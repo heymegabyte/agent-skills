@@ -1,0 +1,13 @@
+{
+  "files": [
+    "bin/context-checkpoint.ts",
+    "bin/context-graph-mcp.ts",
+    "bin/context-graph-query.ts",
+    "bin/context-graph.ts",
+    "bin/context-worktree.ts",
+    "bin/documentation-learning-responsibilities.ts",
+    "bin/git-reconciliation.ts",
+    "bin/orchestration-run-state.ts",
+    "config/instruction-targets.json"
+  ]
+}

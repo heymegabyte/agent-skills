@@ -135,3 +135,5 @@ export EMDASH_CONTEXT_GRAPH_BINDING
 ```
 
 A coordinator can also set `EMDASH_CONTEXT_GRAPH_REQUEST` with `binary`, `statePath`, `taskId`, and `repoId`. The Codex subscription adapter derives the binding itself against the selected worker checkout before starting the child. It rejects a stale request and removes the request from the child environment. Supply either the request or the precomputed binding for a turn.
+
+When staging a revision-pinned OpenClaw gateway bundle, include `config/context-graph-runtime.json` and each path listed in its `files` array from the same commit as the launcher. The existing runtime bundle doctor verifies the graph files whenever the selected revision contains the manifest. Older revision bundles remain verifiable under their own inventory.

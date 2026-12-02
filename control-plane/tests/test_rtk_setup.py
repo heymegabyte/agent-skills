@@ -186,7 +186,7 @@ class RtkSetupTests(unittest.TestCase):
         doctor = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         journal = doctor["GATEWAY_JOURNAL"]
-        files = (*doctor["BUNDLE_FILES"]["openclaw_runtime"], journal)
+        files = (*doctor["BUNDLE_FILES"]["openclaw_runtime"], *doctor["context_bundle_files"](revision), journal)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for path in files:
@@ -197,6 +197,16 @@ class RtkSetupTests(unittest.TestCase):
                 target.chmod(0o700 if mode == b"100755" else 0o600)
             verify = doctor["verify_bundle"]
             self.assertEqual(verify("openclaw_runtime", revision, root)["state"], "verified")
+            context_files = doctor["context_bundle_files"](revision)
+            if context_files:
+                graph = root / "bin/context-graph-mcp.ts"
+                graph_bytes = graph.read_bytes()
+                graph.unlink()
+                self.assertEqual(verify("openclaw_runtime", revision, root), {
+                    "state": "drift", "files": len(files), "mismatches": ["bin/context-graph-mcp.ts"],
+                })
+                graph.write_bytes(graph_bytes)
+                graph.chmod(0o600)
             journal_path = root / journal
             journal_bytes = journal_path.read_bytes()
             journal_path.unlink()
