@@ -828,6 +828,8 @@ function buildCommand(
     : "codex";
   const opencodeWrapper = join(skillsRoot, "bin", "opencode-deepseek.sh");
   const fleetMcpConfig = join(home, ".openclaw", "fleet-mcp-config.json");
+  const contextServer = runEnv.EMDASH_CLAUDE_CONTEXT_SERVER;
+  delete runEnv.EMDASH_CLAUDE_CONTEXT_SERVER;
 
   if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
   if (graphSocket !== undefined && (!isAbsolute(graphSocket) || !runEnv.AI_RUN_WORKSPACE ||
@@ -838,14 +840,42 @@ function buildCommand(
 
   function claudeMcpArgs() {
     const configs = existsSync(fleetMcpConfig) ? [fleetMcpConfig] : [];
-    if (binding !== undefined && configs.length) {
-      const servers = JSON.parse(readFileSync(fleetMcpConfig, "utf8")).mcpServers ?? {};
-      if (Object.keys(servers).some((name) => /^(checkpoint[-_]graph|codebase[-_]memory(?:[-_]mcp)?)$/i.test(name))) {
+    const restrictions = [];
+    if (binding !== undefined) {
+      const servers = configs.length ? JSON.parse(readFileSync(fleetMcpConfig, "utf8")).mcpServers ?? {} : {};
+      const names = Object.keys(servers);
+      if (names.some((name) => /^(checkpoint[-_]graph|codebase[-_]memory(?:[-_]mcp)?)$/i.test(name))) {
         throw new Error("Fleet MCP config already declares a graph server");
+      }
+      if (contextServer !== undefined) {
+        if (names.some((name) => /^context[-_]mode(?:[-_]evidence)?$/i.test(name))) {
+          throw new Error("Fleet MCP config already declares a Context Mode server");
+        }
+        const pinnedDigest = "2e2069d61962a231d19d340beb82b94ccf2de13ec527455987e5cff10d6223b2";
+        if (!isAbsolute(contextServer) || !runEnv.AI_RUN_LOG_DIR
+          || realpathSync(contextServer) !== contextServer
+          || !statSync(contextServer).isFile()
+          || createHash("sha256").update(readFileSync(contextServer)).digest("hex") !== pinnedDigest) {
+          throw new Error("Guarded Claude requires the pinned Context Mode 2.2.4 server");
+        }
+        const dataDir = join(realpathSync(runEnv.AI_RUN_LOG_DIR), "context-mode");
+        mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+        const store = statSync(dataDir);
+        if (realpathSync(dataDir) !== dataDir || !store.isDirectory()
+          || store.uid !== process.getuid?.() || (store.mode & 0o077) !== 0) {
+          throw new Error("Guarded Claude requires a private Context Mode data directory");
+        }
+        const name = "context-mode-evidence";
+        configs.push(JSON.stringify({ mcpServers: {
+          [name]: { type: "stdio", command: process.execPath, args: [contextServer, "--agent", "claude-code"],
+            env: { CONTEXT_MODE_DATA_DIR: dataDir } },
+        } }));
+        restrictions.push("--disallowedTools", ["ctx_execute", "ctx_batch", "ctx_index", "ctx_resume", "ctx_doctor",
+          "ctx_upgrade", "ctx_purge"].map((tool) => `mcp__${name}__${tool}`).join(","));
       }
     }
     configs.push(...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding, "claude"));
-    return configs.length ? ["--strict-mcp-config", "--mcp-config", ...configs] : ["--strict-mcp-config"];
+    return configs.length ? ["--strict-mcp-config", "--mcp-config", ...configs, ...restrictions] : ["--strict-mcp-config"];
   }
 
   if (providerModel === "codex" || providerModel === "codex-1") {

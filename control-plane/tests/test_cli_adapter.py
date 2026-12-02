@@ -197,6 +197,48 @@ print(json.dumps({'type':'result','result':{'response':'gemini fixture reply'}})
         self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 1})
         self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
 
+    def test_guarded_claude_context_server_fails_closed_and_scopes_pinned_tools(self):
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
+            node='/host/node', binary='/host/cbm', statePath='/host/state.json',
+            taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
+            checkout=str(self.workspace),
+        ))
+        wrong = self.home / 'server.mjs'
+        wrong.write_text('unqualified server')
+        self.env['EMDASH_CLAUDE_CONTEXT_SERVER'] = str(wrong)
+        denied = self.invoke(javascript=True, provider='claude-deepseek')
+        self.assertNotEqual(denied.returncode, 0)
+        self.assertFalse(self.capture.exists())
+
+        release = os.environ.get('CLAUDE_CONTEXT_CANARY_SERVER')
+        if not release:
+            return
+        self.env['EMDASH_CLAUDE_CONTEXT_SERVER'] = release
+        out = self.invoke(javascript=True, provider='claude-deepseek')
+        self.assertEqual(out.returncode, 0, out.stderr)
+        record = json.loads(self.capture.read_text())
+        args = record['args']
+        first = args.index('--mcp-config') + 1
+        servers = json.loads(args[first])['mcpServers']
+        self.assertEqual(list(servers), ['context-mode-evidence'])
+        context = servers['context-mode-evidence']
+        self.assertEqual(context['args'], [release, '--agent', 'claude-code'])
+        self.assertEqual(context['env'], {'CONTEXT_MODE_DATA_DIR': str(self.logs / 'context-mode')})
+        self.assertEqual((self.logs / 'context-mode').stat().st_mode & 0o777, 0o700)
+        deny = args[args.index('--disallowedTools') + 1].split(',')
+        self.assertEqual({a.removeprefix('mcp__context-mode-evidence__') for a in deny}, {
+            'ctx_execute', 'ctx_batch', 'ctx_index', 'ctx_resume', 'ctx_doctor', 'ctx_upgrade', 'ctx_purge',
+        })
+        self.assertNotIn('EMDASH_CLAUDE_CONTEXT_SERVER', record['envKeys'])
+
+        self.capture.unlink()
+        config = self.home / '.openclaw/fleet-mcp-config.json'
+        config.parent.mkdir(exist_ok=True)
+        config.write_text(json.dumps({'mcpServers': {'context-mode': {'command': '/host/existing'}}}))
+        duplicate = self.invoke(javascript=True, provider='claude-deepseek')
+        self.assertNotEqual(duplicate.returncode, 0)
+        self.assertFalse(self.capture.exists())
+
     def test_javascript_codex_graph_binding_prevents_unbound_fallback(self):
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
             node='/host/node', binary='/host/cbm', statePath='/host/state.json',
