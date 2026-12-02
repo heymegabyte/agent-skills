@@ -230,10 +230,11 @@ console.log(JSON.stringify(['test', dispatch.execution.dispatchId, '1', claim.le
                 self.assertEqual(denied.stdout, b'')
         admission_script = """
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { access, readFile, writeFile } from 'node:fs/promises';
+import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { consumeGraphAdmission } from './control-plane/openclaw-fleet/graph-admission.mjs';
+import { consumeGraphAdmission, withGraphAdmission } from './control-plane/openclaw-fleet/graph-admission.mjs';
 const [statePath, checkout, identity] = process.argv.slice(1);
 const [durableRunId, dispatchId, attempt, leaseId, checkpointId] = JSON.parse(identity);
 const runId = randomUUID();
@@ -258,6 +259,21 @@ assert.equal(JSON.parse(successes[0].value.binding).checkpointId, checkpointId);
 assert.equal(results.find(result => result.status === 'rejected').reason.code, 'EEXIST');
 await assert.rejects(consumeGraphAdmission(options), { code: 'EEXIST' });
 await readFile(file + '.consumed');
+const launchId = randomUUID();
+await writeFile(join(admissionRoot, launchId + '.json'), JSON.stringify({ ...record, runId: launchId,
+  expiresAt: new Date(Date.now() + 60000).toISOString() }));
+let mount;
+await assert.rejects(withGraphAdmission({ ...options, runId: launchId, socketRoot: '/tmp' }, async ({ endpoint }) => {
+  mount = endpoint;
+  const client = createConnection(join(endpoint, 'graph.sock'));
+  client.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\\n');
+  const output = [];
+  for await (const chunk of client) output.push(chunk);
+  assert.equal(JSON.parse(Buffer.concat(output)).result.tools[0].name, 'query_checkpoint_graph');
+  throw new Error('synthetic launcher failure');
+}), /synthetic launcher failure/);
+await assert.rejects(access(mount), { code: 'ENOENT' });
+await readFile(join(admissionRoot, launchId + '.consumed'));
 """
         subprocess.run(['node', '--input-type=module', '-e', admission_script, str(state_path),
                         str(self.workspace), json.dumps(identity_args)], cwd=repo, check=True)

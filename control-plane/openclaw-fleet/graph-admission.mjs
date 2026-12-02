@@ -1,7 +1,7 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { closeSync, openSync } from "node:fs";
-import { readFile, realpath } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -47,4 +47,53 @@ export async function consumeGraphAdmission({
   // The coordinator must reconcile that attempt before authorizing a new ID.
   closeSync(openSync(file + ".consumed", "wx", 0o600));
   return { checkout: record.checkout, binding: stdout.trim() };
+}
+
+
+// launch receives only the mount source and checkout. The worker never needs
+// the host binding, durable state path, index home or admission directory.
+export async function withGraphAdmission(options, launch) {
+  const { checkout, binding } = await consumeGraphAdmission(options);
+  const { binary, statePath, taskId, checkpointId, repoId } = JSON.parse(binding);
+  const endpoint = await mkdtemp(join(options.socketRoot, "g-"));
+  try {
+    const broker = spawn(process.execPath, [
+      "--experimental-strip-types", join(dirname(resolve(options.validator)), "context-graph-mcp.ts"),
+      "--socket", join(endpoint, "graph.sock"), binary, statePath, taskId, checkpointId, repoId, checkout,
+    ], { cwd: checkout, stdio: ["ignore", "ignore", "ignore", "ipc"], detached: true });
+    const closed = new Promise((resolve) => broker.once("close", resolve));
+    try {
+      let abort;
+      let timer;
+      await new Promise((resolve, reject) => {
+        abort = () => reject(options.signal.reason);
+        timer = setTimeout(() => reject(new Error("Graph endpoint startup timed out")), 5000);
+        broker.once("message", (message) => {
+          if (message === "graph-ready") resolve();
+          else reject(new Error("Invalid graph endpoint readiness response"));
+        });
+        broker.once("error", reject);
+        broker.once("exit", () => reject(new Error("Graph endpoint stopped before launch")));
+        options.signal?.addEventListener("abort", abort, { once: true });
+        if (options.signal?.aborted) abort();
+      }).finally(() => {
+        clearTimeout(timer);
+        options.signal?.removeEventListener("abort", abort);
+      });
+      options.signal?.throwIfAborted();
+      options.assertCurrent?.();
+      return await launch({ checkout, endpoint });
+    } finally {
+      if (broker.pid && broker.exitCode === null && broker.signalCode === null) {
+        try {
+          process.kill(-broker.pid, "SIGKILL");
+        } catch (error) {
+          if (error.code !== "ESRCH") throw error;
+        }
+      }
+      await closed;
+    }
+  } finally {
+    await rm(endpoint, { recursive: true, force: true });
+  }
 }

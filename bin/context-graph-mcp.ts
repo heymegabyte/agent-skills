@@ -98,5 +98,7 @@ if (socketPath === undefined) {
     void serve(socket, socket).then(() => socket.end(), () => socket.destroy());
   });
   server.maxConnections = 1;
-  server.listen(socketPath);
+  server.listen(socketPath, () => {
+    process.send?.('graph-ready', () => process.disconnect?.());
+  });
 }
