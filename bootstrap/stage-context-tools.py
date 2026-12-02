@@ -22,7 +22,7 @@ CBM_ARTIFACTS = {
 CONTEXT_SHA256 = "4f77b4f6b398db605ef9dbca3257a225ea336c079f2e04e7f671fbe363696609"
 
 
-def stage(archive, expected_digest, destination):
+def stage(archive, expected_digest, destination, *, omit_claude_generic_hooks=False):
     with archive.open("rb") as source:
         digest = hashlib.sha256()
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
@@ -41,6 +41,8 @@ def stage(archive, expected_digest, destination):
                     path = PurePosixPath(member.name)
                     if path.is_absolute() or ".." in path.parts:
                         raise ValueError(f"Unsafe archive member: {member.name}")
+                    if omit_claude_generic_hooks and path == PurePosixPath("hooks/hooks.json"):
+                        continue
                     target = payload.joinpath(*path.parts)
                     if member.isdir():
                         target.mkdir(parents=True, exist_ok=True)
@@ -73,6 +75,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archives", type=Path, required=True)
     parser.add_argument("--prefix", type=Path, required=True)
+    parser.add_argument("--claude-plugin", action="store_true",
+                        help="Also stage a Claude-specific Context Mode plugin directory")
     args = parser.parse_args()
     target = CBM_ARTIFACTS.get((platform.system(), platform.machine()))
     if target is None:
@@ -87,6 +91,14 @@ def main():
             stage(args.archives / archive, digest, destination)
         except (OSError, ValueError, tarfile.TarError) as error:
             parser.exit(1, f"{name}: {error}\n")
+        print(destination.absolute())
+    if args.claude_plugin:
+        destination = args.prefix / f"claude-context-mode-{CONTEXT_VERSION}-{CONTEXT_SHA256[:16]}"
+        try:
+            stage(args.archives / "context-mode.tar.gz", CONTEXT_SHA256, destination,
+                  omit_claude_generic_hooks=True)
+        except (OSError, ValueError, tarfile.TarError) as error:
+            parser.exit(1, f"claude-context-mode: {error}\n")
         print(destination.absolute())
 
 
