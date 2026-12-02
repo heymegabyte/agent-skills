@@ -448,6 +448,11 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
             else:
                 report['warnings'].append('Agent did not produce the required structured completion report.')
             if graph_id and code == 0:
+                graph_calls = [item.get('contextGraphCalls') for item in report['compute']
+                               if item.get('runId') == graph_id and item.get('exitCode') == 0]
+                if not any(isinstance(calls, dict) and type(calls.get('completed')) is int
+                           and calls['completed'] > 0 for calls in graph_calls):
+                    raise RuntimeError('Missing completed graph call evidence for the scheduled dispatch')
                 bundle = worker_logdir / 'worker.bundle'
                 if bundle.exists() or bundle.is_symlink():
                     candidate = work.with_name(work.name + '-verified')

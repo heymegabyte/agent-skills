@@ -960,6 +960,7 @@ export function callGatewayFromCli(method, options, params) {
   git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','graph bundle');
   git('bundle','create',join(logs,'worker.bundle'),'HEAD','^'+base);
   writeFileSync(join(logs,'agent-report.json'), JSON.stringify({majorActions:['Committed worker change'],tests:[]}));
+  writeFileSync(join(logs,'compute-fixture.json'), JSON.stringify({runId:params.idempotencyKey,exitCode:0,contextGraphCalls:{completed:1,failed:0}}));
   return {runId: params.idempotencyKey,status:'ok'};
 }
 """)
@@ -972,6 +973,13 @@ export function callGatewayFromCli(method, options, params) {
         local = fleet.AI / 'repos' / repository.split('/')[-1]
         remote = lambda: subprocess.check_output(['git', '-C', str(local), 'ls-remote', 'origin', 'refs/heads/main'])
         initial = remote()
+        unverified_sdk = root / 'unverified-sdk.mjs'
+        unverified_sdk.write_text(sdk.read_text().replace('completed:1', 'completed:0'))
+        with contextlib.redirect_stdout(io.StringIO()):
+            unverified = fleet.run(repository, output=root / 'unverified', timeout=30, runtime='codex',
+                                   graph_plan={**plan, 'gatewaySdk': str(unverified_sdk)})
+        self.assertNotEqual(unverified, 0)
+        self.assertEqual(remote(), initial)
         with contextlib.redirect_stdout(io.StringIO()):
             denied = fleet.run(repository, output=root / 'denied', timeout=30, runtime='codex',
                                graph_plan={**plan, 'checks': [['git', 'ls-files', '--error-unmatch', 'missing.txt']]})
