@@ -360,3 +360,12 @@ with SHA-256
 The model also issued a Git status call. The outer result reported
 `ERROR` and exit 3, so this verifies the candidate terminal and recall
 path only. It does not qualify the complete headless model turn.
+
+The follow-up used a disposable directory without Git metadata and the
+same workspace-local binary, sandbox, model, and one-command allow.
+It completed one native terminal call, returned the exact expected
+answer, reported `SUCCESS`, and exited zero. Host-side full recall
+matched all 20,437 bytes from the independent capture at SHA-256
+`5176fcd19320ffb9b3cc3255b8e15c55fd09f71fa02f2bc1f036b22e2e2bc910`.
+This closes the explicit Mac model-turn check for the candidate while
+the automatic interception boundary remains unsupported.
