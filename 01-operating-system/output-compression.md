@@ -37,6 +37,15 @@ status. A compound shell call that concatenates entire files can consume the
 native output limit before the relevant evidence appears. Keep complete
 review evidence and machine-consumed output on the exact path.
 
+## Context compatibility review
+
+Use the existing [loop self-improvement cycle](../commands/run-the-loop.md#7--loop-self-improvement-mandate-1-every-cycle) when the Codebase Memory, Context Mode, RTK, or harness pin changes. Read the candidate release notes and inspect the installed CLI or MCP schema. Stage the candidate in a private versioned directory and retain the last verified bundle for rollback.
+
+- Run `pnpm context:verify` with the pinned binary paths to check graph freshness, evidence integrity, policy drift, permissions and launcher composition. Run `pnpm rtk:verify` for rewrite, raw output, and recall behavior.
+- Recheck the actual affected profile with one bounded native turn. Record which tools loaded, which calls completed, and any authorization, hook, provider or runtime failure. Keep staged, loopback and live evidence identifiable.
+- Review missed eligible commands, stale graph results, excessive retrieval, recall failures, completed-task correctness, and elapsed time. Compare presented bytes separately from provider-reported usage.
+- File a scoped OpenSpec for justified changes. Preserve previous known-good profile settings, evidence and rollback steps before promotion. [Fleet capability and rollout evidence](../openspec/changes/verify-unified-context-rollout/evidence.md).
+
 ## Command capability map
 
 | Command form | Verified presentation | Keep raw |

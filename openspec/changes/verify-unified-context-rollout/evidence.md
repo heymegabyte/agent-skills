@@ -233,3 +233,7 @@ Follow-up Sonnet turns on both default Claude profiles completed the task-scoped
 ### OMEN OpenCode approved provider execution
 
 OMEN's default OpenCode 1.19.5 profile used its persistent Context Mode and RTK registrations with the existing broker and approved LiteLLM Flash route. A disposable configuration narrowed permissions to `ctx_stats` and one literal synthetic Bash search. The live provider requested both tools, and both completed. The RTK receipt recorded 10,812 raw and 982 presented bytes. The retained artifact matched independent raw stdout exactly, including a middle diagnostic omitted from the preview. Context Mode recorded no duplicate Bash event. OpenCode exited 0, and the disposable provider configuration was removed. This verifies approved provider execution and RTK coexistence on OMEN. The task-scoped OpenCode graph and gateway dispatch remain open on this host.
+
+### Recurring compatibility review
+
+The existing loop self-improvement phase now points to the shared review procedure for all three context tools. Candidate runtime changes use private staging, the applicable contract suite, a native profile canary and a known-good rollback. No scheduler changes were required. The expanded `context:verify` command now includes canonical policy and OpenCode launcher checks. With the pinned Codebase Memory and RTK binaries, all 18 tests passed without skips.
