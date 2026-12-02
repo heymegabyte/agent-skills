@@ -133,7 +133,14 @@ jobs:
           python3 bootstrap/install-rtk.py --offline --activate-candidate --prefix "$prefix" \
             --cache "$RUNNER_TEMP/rtk-candidate-cache"
           cmp "$prefix/bin/rtk" "$candidate_binary"
-          test "$(readlink "$prefix/bin/rtk")" != "$before"
+          activated=$(readlink "$prefix/bin/rtk")
+          test "$activated" != "$before"
+          if python3 bootstrap/install-rtk.py --offline --prefix "$prefix" \
+            --cache "$RUNNER_TEMP/rtk-contract-cache"; then
+            echo "An ordinary install unexpectedly accepted an active candidate" >&2
+            exit 1
+          fi
+          test "$(readlink "$prefix/bin/rtk")" = "$activated"
           python3 bootstrap/install-rtk.py --offline --rollback-candidate --prefix "$prefix" \
             --cache "$RUNNER_TEMP/rtk-contract-cache"
           test "$(readlink "$prefix/bin/rtk")" = "$before"
