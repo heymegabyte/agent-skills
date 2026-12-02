@@ -175,3 +175,14 @@ terminal database digest
 `6227d68abada79d77b84629f480cebe4021394193850defdc874b71b2a24ca5c`.
 All eight Bash events carried receipts. Four were exact, two unqualified
 and two raw. None exercised the eligible filtering path.
+
+The first post-update session established instruction delivery but did
+not exercise the supported corpus. Both portfolio slots then received
+one example from the canonical output-compression table, scoped to
+existing human-readable searches that already need filenames and line
+numbers. The example uses standalone `rg -nH -- pattern path` with
+literal arguments. Both conditional writes passed idle preflight.
+The API and on-disk readbacks matched, and adapter configurations
+were identical before and after. Originals and hashes are retained in
+`~/.paperclip/backups/rtk-recipe-portfolio-slot01-br125ckt` and
+`~/.paperclip/backups/rtk-recipe-portfolio-slot02-7i4o62qv`.
