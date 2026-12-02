@@ -58,3 +58,7 @@ On Legion, the active OpenClaw node service supplied a positive main PID. A sepa
 The registered Ubuntu SSH endpoint was reachable with OpenClaw 2026.9.8, Codex 0.160.1, and Volta Node 24.22.2. Both pinned context archives staged on Linux x86-64. The disposable Codex canary initially failed before app-server initialization because Codex itself resolved to a home-bound Volta shim. Passing the direct launcher resolved by Volta and putting the direct Node directory first on the disposable PATH fixed initialization.
 
 The repaired canary verified native tool discovery, Codebase Memory inventory, Unicode indexing and retrieval, and rejection of disabled `ctx_execute`. The unauthenticated profile received an incidental provider WebSocket 401 and used no model turn. OpenClaw dispatch and runner service activation remain pending. The Zen SSH banner still timed out.
+
+### OpenClaw gateway dispatch baseline
+
+The Ubuntu controller listed the configured `fleet-cli/codex` model and QA agent. An isolated QA session submitted a synthetic reply-only prompt through the gateway with a 60-second timeout and no delivery target. OpenClaw exited 1 and reported `cli_no_output_timeout` after 59 seconds without child output. No marker response or context tool receipt was produced. This establishes a failure on the existing dispatch route before a tool canary can be evaluated. Inspect the controller's native CLI launch and account health for that route before retrying a context workload.
