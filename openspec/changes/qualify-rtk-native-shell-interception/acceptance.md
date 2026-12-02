@@ -177,3 +177,13 @@ manual run `46837601096` and scheduled run `46838513425`. A leading
 executable is insufficient to attribute those bytes to Git. The fleet
 prompt now separates instruction reads from Git inspection. These
 observations use different tasks and establish no causal savings.
+
+One signed-in Mac Sonnet turn on Claude Code 2.1.197 loaded the staged
+RTK-compatible Context Mode 2.2.4 plugin through the existing RTK
+launcher. A single eligible Bash search generated 21,012 raw bytes and
+returned a valid RTK recovery reference. Independent ripgrep output
+matched the recovered native callback at Claude's trailing-newline
+boundary. The same turn called the plugin's native `ctx_stats` tool
+exactly once and received a successful result. The requested final
+answer matched, and the installed settings bytes were unchanged.
+This qualifies the two tool paths together in a temporary profile.
