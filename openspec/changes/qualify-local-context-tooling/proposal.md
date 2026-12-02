@@ -17,3 +17,5 @@ Pin and verify CBM and Context Mode using existing provisioning and native profi
 Dependencies: define-context-routing-contract.
 
 Verification: Documentation and release checks, real schemas, TS/JS/Bash coverage, scope freshness, hook collision checks and reversible per-profile activation.
+
+For OpenCode profiles that enable RTK, a managed wrapper loads the pinned native Context Mode plugin and leaves successful Bash presentation to RTK. The wrapper must preserve native tools, pre-execution checks and other events. Test both plugin orders against the same recovery fixture.
