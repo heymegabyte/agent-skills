@@ -35,7 +35,8 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
 
   it('fails open, spools locally, and trips circuit breaker after 3 consecutive timeouts/failures', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-fail-'));
-    const spoolFile = path.join(tmpDir, 'traces.jsonl');
+    const spoolDir = path.join(tmpDir, 'spool');
+    const spoolFile = path.join(spoolDir, 'traces.jsonl');
     let networkCalls = 0;
 
     const client = new LangfuseSafeClient({
@@ -69,6 +70,10 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
 
     const spooledLines = fs.readFileSync(spoolFile, 'utf8').trim().split('\n');
     assert.equal(spooledLines.length, 4);
+    if (process.platform !== 'win32') {
+      assert.equal(fs.statSync(spoolDir).mode & 0o077, 0);
+      assert.equal(fs.statSync(spoolFile).mode & 0o077, 0);
+    }
   });
 
   it('falls back gracefully to local prompt text when Langfuse is unreachable', async () => {

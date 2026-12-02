@@ -137,13 +137,13 @@ export class LangfuseSafeClient {
 
   private writeToSpool(event: LangfuseTraceEvent, reason: string): boolean {
     try {
-      fs.mkdirSync(path.dirname(this.spoolFilePath), { recursive: true });
+      fs.mkdirSync(path.dirname(this.spoolFilePath), { recursive: true, mode: 0o700 });
       const record = JSON.stringify({
         spooledAt: new Date().toISOString(),
         reason,
         event,
       });
-      fs.appendFileSync(this.spoolFilePath, `${record}\n`, 'utf8');
+      fs.appendFileSync(this.spoolFilePath, `${record}\n`, { encoding: 'utf8', mode: 0o600 });
       this.state.totalSpooled += 1;
       return true;
     } catch {
@@ -384,7 +384,7 @@ export class LangfuseSafeClient {
     fs.writeFileSync(
       this.spoolFilePath,
       remainingLines.length > 0 ? `${remainingLines.join('\n')}\n` : '',
-      'utf8',
+      { encoding: 'utf8', mode: 0o600 },
     );
     return { replayed, remaining: remainingLines.length };
   }

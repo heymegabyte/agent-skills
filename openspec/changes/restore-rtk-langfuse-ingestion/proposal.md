@@ -123,3 +123,5 @@ configured credentials, and its trace-ingest tool is local spooling.
 This verifies its effective destination setting and local transport.
 Remote readback is verified for the gateway exporter. The separate
 SSH-owned legacy process remains live.
+
+The owner Mac has a separate workstation-client replay spool. Its existing JSONL file allowed group and other reads. The owner verified the path and file type, tightened the directory to mode 0700 and the file to 0600, and verified the byte size remained 474,226. The TypeScript client now requests owner-only modes on spool directory creation, initial append, and recreation during replay. The spool failure fixture verifies the directory and file modes. The queued records were neither replayed nor removed during this change.
