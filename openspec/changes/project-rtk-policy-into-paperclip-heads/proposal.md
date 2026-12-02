@@ -169,3 +169,9 @@ one persisted user-prompt part containing both the byte-identical
 canonical 1.5.0 block and the standalone-check sentence. This verifies
 instruction delivery through the actual Paperclip adapter. The worker
 was still active during this read and had no eligible Bash result.
+
+That heartbeat subsequently succeeded. Its 225,404-byte log matched the
+terminal database digest
+`6227d68abada79d77b84629f480cebe4021394193850defdc874b71b2a24ca5c`.
+All eight Bash events carried receipts. Four were exact, two unqualified
+and two raw. None exercised the eligible filtering path.
