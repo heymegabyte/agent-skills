@@ -95,3 +95,19 @@ environment. The failed override is retained in
 `cloud-rollback-RXcyx7v3`. The restored service reached healthy RPC with all
 35 agents. A later readback found one active root request, so the longer
 readiness retry did not apply the override or restart the service.
+
+The longer guarded restart activated the Ubuntu gateway's
+`81-langfuse-cloud.conf` telemetry-only environment override. PID
+`665781` loaded US Cloud, retained the same 35 agent IDs, and reported zero
+degraded plugins. The previously verified 1.0.27 gateway bundle was kept
+in service. The existing activation lock, write-custody guard, and
+Paperclip run and lease checks passed.
+
+Live RPC run `rtk-cloud-live-ii6050fu` completed on the existing router
+through Claude DeepSeek. One eligible Bash result went from 23,050 to
+1,281 bytes in 103 ms. Recovery matched every callback byte after
+Claude's final-newline normalization. The live journal contains the
+adjacent same-trace delivery pair, and Cloud returned HTTP 200. The
+authenticated Observations API read back one matching observation for
+trace `c547b6e6e5b7460dda25838d8d3f1306`, verified both byte counters, and
+contained neither the fixture marker nor its private log path.
