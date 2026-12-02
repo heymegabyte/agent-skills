@@ -1,5 +1,6 @@
 import { execFile, execFileSync } from "node:child_process";
-import { cp, lstat, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
+import { constants } from "node:fs";
+import { cp, lstat, mkdir, mkdtemp, open, realpath, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
 function overlaps(left, right) {
@@ -35,7 +36,7 @@ const providerRelay = `
   "$@"
 `;
 
-export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots, providerSocket }) {
+export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots, providerSocket, subscriptionAuthFile }) {
   return async ({ checkout, endpoint, prompt, runId, logDir, deadlineEpoch, signal, assertCurrent }) => {
     const [work, socket, runtime, profile, logParent, node, ...protectedPaths] = await Promise.all([
       checkout, endpoint, runtimeRoot, profileRoot, dirname(logDir), process.execPath, ...protectedRoots,
@@ -60,6 +61,7 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
     }
     const relay = providerSocket === undefined ? undefined : await realpath(providerSocket);
     if (relay && !(await lstat(relay)).isSocket()) throw new Error("Provider relay must be a Unix socket");
+    if (subscriptionAuthFile) protectedPaths.push(await realpath(dirname(subscriptionAuthFile)));
     const exposed = [work, socket, runtime, profile, logParent];
     if (relay) exposed.push(relay);
     if (linkedGit) exposed.push(linkedGit.common);
@@ -72,6 +74,28 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
     const home = await mkdtemp(join(logs, "home-"));
     try {
       await cp(profile, home, { recursive: true, verbatimSymlinks: true });
+      if (subscriptionAuthFile) {
+        const source = await open(subscriptionAuthFile, constants.O_RDONLY | constants.O_NOFOLLOW);
+        try {
+          const info = await source.stat();
+          if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0 || info.size > 65536) {
+            throw new Error("Graph worker requires a private subscription credential file");
+          }
+          const auth = await source.readFile();
+          let mode;
+          try {
+            mode = JSON.parse(auth.toString("utf8"))?.auth_mode;
+          } catch {
+            throw new Error("Invalid Codex subscription credential format");
+          }
+          if (mode !== "chatgpt") throw new Error("Graph worker requires a ChatGPT subscription credential");
+          const directory = join(home, ".codex");
+          if (!(await lstat(directory)).isDirectory()) throw new Error("Invalid staged Codex profile directory");
+          await writeFile(join(directory, "auth.json"), auth, { flag: "wx", mode: 0o600 });
+        } finally {
+          await source.close();
+        }
+      }
       signal?.throwIfAborted();
       assertCurrent();
       const timeout = Math.floor(deadlineEpoch * 1000 - Date.now());

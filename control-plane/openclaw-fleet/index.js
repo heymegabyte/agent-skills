@@ -15,6 +15,8 @@ function registerGraphHarness(api, configPath) {
   const paths = ["admissionRoot", "stateRoot", "socketRoot", "logRoot", "graphBinary",
     "profileRoot", "providerSocket", "bubblewrap", "runtimeRoot"];
   if (!config || !paths.every((name) => typeof config[name] === "string" && isAbsolute(config[name]))
+    || (config.subscriptionAuthFile !== undefined
+      && (typeof config.subscriptionAuthFile !== "string" || !isAbsolute(config.subscriptionAuthFile)))
     || !Array.isArray(config.protectedRoots) || !config.protectedRoots.length
     || !config.protectedRoots.every((path) => typeof path === "string" && isAbsolute(path))) {
     throw new Error("Invalid graph harness paths");
@@ -28,7 +30,7 @@ function registerGraphHarness(api, configPath) {
     logRoot: config.logRoot,
     launch: createGraphWorker({
       bubblewrap: config.bubblewrap, runtimeRoot, profileRoot: config.profileRoot,
-      providerSocket: config.providerSocket,
+      providerSocket: config.providerSocket, subscriptionAuthFile: config.subscriptionAuthFile,
       protectedRoots: [config.admissionRoot, config.stateRoot, ...config.protectedRoots],
     }),
   }));
