@@ -82,13 +82,37 @@ def project(root, run_id):
     return sorted(receipts, key=lambda row: row["start_ns"])
 
 
+def discover(root, since_ns):
+    private_directory(root)
+    admissions = root / "admissions"
+    private_directory(admissions)
+    receipts = []
+    for index, terminal in enumerate(admissions.glob("*.terminal.json")):
+        if index >= 4096:
+            raise ValueError("terminal inventory exceeds size bound")
+        if terminal.lstat().st_mtime_ns < since_ns:
+            continue
+        run_id = terminal.name.removesuffix(".terminal.json")
+        try:
+            receipts.extend(project(root, run_id))
+        except (FileNotFoundError, ValueError):
+            continue
+        if len(receipts) > 128:
+            raise ValueError("receipt batch exceeds size bound")
+    return sorted(receipts, key=lambda row: (row["start_ns"], row["trace_id"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run_id")
+    parser.add_argument("run_id", nargs="?")
+    parser.add_argument("--since-ns", type=int)
     parser.add_argument("--root", type=Path, default=Path.home() / ".local/share/emdash-graph-fleet")
     args = parser.parse_args()
+    if (args.run_id is None) == (args.since_ns is None) or (args.since_ns is not None and args.since_ns < 0):
+        parser.error("select a run ID or a nonnegative --since-ns")
     try:
-        print(json.dumps(project(args.root, args.run_id), sort_keys=True))
+        rows = project(args.root, args.run_id) if args.run_id else discover(args.root, args.since_ns)
+        print(json.dumps(rows, sort_keys=True))
     except (OSError, ValueError, RecursionError, OverflowError):
         parser.exit(1, "No valid admitted Codex RTK receipt available\n")
 

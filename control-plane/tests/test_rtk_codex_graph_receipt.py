@@ -43,6 +43,9 @@ class CodexGraphReceiptTest(unittest.TestCase):
 
             receipt, = READER["project"](root, RUN)
             self.assertEqual(receipt["observations"], counts)
+            terminal_mtime = (admissions / f"{RUN}.terminal.json").stat().st_mtime_ns
+            self.assertEqual(READER["discover"](root, terminal_mtime), [receipt])
+            self.assertEqual(READER["discover"](root, terminal_mtime + 1), [])
             self.assertIsNone(receipt["provider_usage"])
             self.assertNotIn("private", json.dumps(receipt))
             payload = EXPORTER["otlp"](EXPORTER["validated"]({**receipt, "events": ["private"]}))

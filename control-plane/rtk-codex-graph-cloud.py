@@ -75,8 +75,11 @@ def main():
         if len(data) > MAX_BYTES:
             raise ValueError("receipt batch exceeds size bound")
         batch = json.loads(data)
-        if not isinstance(batch, list) or not 0 < len(batch) <= 32 or not all(isinstance(r, dict) for r in batch):
+        if not isinstance(batch, list) or len(batch) > 128 or not all(isinstance(r, dict) for r in batch):
             raise ValueError("invalid receipt batch")
+        if not batch:
+            print(json.dumps({"selected": 0}))
+            return
         rows = [validated(row) for row in batch]
         if len({row["trace_id"] for row in rows}) != len(rows):
             raise ValueError("duplicate trace identity")
