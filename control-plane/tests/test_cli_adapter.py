@@ -99,6 +99,35 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
     def trace(self):
         return json.loads(next(self.logs.glob('compute-*.json')).read_text())
 
+    def test_javascript_codex_applies_host_checkpoint_graph_binding(self):
+        binding = dict(
+            node='/host/node', binary='/host/cbm', statePath='/host/state.json',
+            taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
+            checkout=str(self.workspace),
+        )
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(binding)
+        result = self.invoke(javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        captured = json.loads(self.capture.read_text())
+        args = captured['args']
+        self.assertIn('mcp_servers.codebase-memory.enabled=false', args)
+        self.assertIn('mcp_servers.checkpoint-graph.command="/host/node"', args)
+        encoded = next(arg.split('=', 1)[1] for arg in args if arg.startswith('mcp_servers.checkpoint-graph.args='))
+        self.assertEqual(json.loads(encoded)[-6:], [
+            '/host/cbm', '/host/state.json', 'task-graph', 'checksum', 'owner/repo', str(self.workspace),
+        ])
+        self.assertNotIn('EMDASH_CONTEXT_GRAPH_BINDING', captured['envKeys'])
+
+    def test_javascript_codex_rejects_graph_binding_for_another_worktree(self):
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
+            node='/host/node', binary='/host/cbm', statePath='/host/state.json',
+            taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
+            checkout=str(self.workspace.parent / 'other'),
+        ))
+        result = self.invoke(javascript=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.capture.exists())
+
     def test_javascript_file_credential_store_is_opt_in_and_scoped_to_fleet_codex(self):
         setting = 'mcp_oauth_credentials_store="file"'
         result = self.invoke(javascript=True)

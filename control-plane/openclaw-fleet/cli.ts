@@ -722,6 +722,37 @@ async function emitLangfuseTraceSafe(
   return { traceId, httpStatus, remoteAccepted, attempted, localStored };
 }
 
+function codexContextGraphOptions(
+  skillsRoot: string,
+  workspace: string | undefined,
+  raw: string | undefined,
+): string[] {
+  if (raw === undefined) return [];
+  if (raw.length > 32768) throw new Error("Host graph binding exceeds the size limit");
+  const binding = JSON.parse(raw);
+  const keys = ["node", "binary", "statePath", "taskId", "checkpointId", "repoId", "checkout"];
+  if (!binding || Object.keys(binding).length !== keys.length ||
+      keys.some((key) => typeof binding[key] !== "string" || !binding[key] || binding[key].includes("\0"))) {
+    throw new Error("Invalid host context graph binding");
+  }
+  if (["node", "binary", "statePath", "checkout"].some((key) => !isAbsolute(binding[key]))) {
+    throw new Error("Host context graph paths must be absolute");
+  }
+  if (!workspace || resolve(workspace) !== resolve(binding.checkout)) {
+    throw new Error("Host context graph binding does not match the worker checkout");
+  }
+  const adapter = join(skillsRoot, "bin", "context-graph-mcp.ts");
+  if (!existsSync(adapter)) throw new Error("Context graph adapter is absent from the skills checkout");
+  const args = ["--experimental-strip-types", adapter, ...keys.slice(1).map((key) => binding[key])];
+  return [
+    "-c", "mcp_servers.codebase-memory.enabled=false",
+    "-c", `mcp_servers.checkpoint-graph.command=${JSON.stringify(binding.node)}`,
+    "-c", `mcp_servers.checkpoint-graph.args=${JSON.stringify(args)}`,
+    "-c", `mcp_servers.checkpoint-graph.cwd=${JSON.stringify(binding.checkout)}`,
+    "-c", "mcp_servers.checkpoint-graph.tool_timeout_sec=65",
+  ];
+}
+
 function buildCommand(
   providerModel: string,
   home: string,
@@ -732,6 +763,8 @@ function buildCommand(
   opencodeVariant: string,
 ): { readonly cmd: string[]; readonly usesPromptFileFlag: boolean; readonly runEnv: Record<string, string | undefined> } {
   const runEnv: Record<string, string | undefined> = { ...baseEnv };
+  const graphBinding = runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
+  delete runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
   const crBin = existsSync(join(home, ".local", "bin", "cr")) ? join(home, ".local", "bin", "cr") : "cr";
   const codexBin = existsSync(join(home, ".local", "bin", "codex"))
     ? join(home, ".local", "bin", "codex")
@@ -745,6 +778,7 @@ function buildCommand(
       "--provider",
       "codex",
       "exec",
+      ...codexContextGraphOptions(skillsRoot, runEnv.AI_RUN_WORKSPACE, graphBinding),
       "--json",
       "--skip-git-repo-check",
       "--dangerously-bypass-approvals-and-sandbox",

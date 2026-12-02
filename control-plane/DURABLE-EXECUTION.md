@@ -121,3 +121,7 @@ node --experimental-strip-types --test \
 ```
 
 Expected result: every simulation passes. A skipped, blocked or unavailable external observation is not a pass and must retain its exact next action.
+
+### Task-scoped Codex graph registration
+
+For a context-bearing task, the trusted launcher can provide `EMDASH_CONTEXT_GRAPH_BINDING` as JSON with `node`, `binary`, `statePath`, `taskId`, `checkpointId`, `repoId`, and `checkout`. Use absolute paths for the two executables, run-state file and checkout. The OpenClaw Codex subscription adapter compares the checkout to the worker workspace, replaces the standard Codebase Memory registration for that invocation, and consumes the binding before spawning Codex. The selected skills checkout must contain `bin/context-graph-mcp.ts`. Supply this binding from the host task coordinator and keep it out of worker prompts.
