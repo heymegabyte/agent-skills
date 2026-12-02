@@ -112,6 +112,9 @@ if __name__ == '__main__':
     receipt = {'state': 'degraded', 'reason': 'Local context tool execution could not be verified'}
     try:
         print(json.dumps(probe(receipt)))
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        receipt['errorType'] = type(error).__name__
+        if isinstance(error, subprocess.CalledProcessError):
+            receipt['exitCode'] = error.returncode
         print(json.dumps(receipt))
         raise SystemExit(1)
