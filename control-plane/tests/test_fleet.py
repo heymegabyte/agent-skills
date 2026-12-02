@@ -34,6 +34,8 @@ class RtkReceiptTests(unittest.TestCase):
                      'exact_output': 1, 'failed_or_declined': 0, 'unknown': 0}
             codex_usage = {'input_tokens': 20, 'cached_input_tokens': 10, 'cache_write_input_tokens': 0,
                            'output_tokens': 3, 'reasoning_output_tokens': 1}
+            estimates = {'tracked_commands': 2, 'estimated_input_tokens': 50, 'estimated_output_tokens': 10,
+                         'estimated_tokens_saved': 40, 'tracked_time_ms': 3, 'oversized_excluded': 1}
             with contextlib.closing(sqlite3.connect(journal)) as db:
                 db.execute("CREATE TABLE receipts (sequence INTEGER PRIMARY KEY, stream TEXT, payload TEXT)")
                 for group, extra in (
@@ -42,6 +44,7 @@ class RtkReceiptTests(unittest.TestCase):
                                                'raw_bytes_observed': 900, 'presented_bytes_observed': 80}}),
                     ('b', {'runtime': 'codex', 'runId': 'fixture-b',
                            'codexCommandObservations': codex, 'codexProviderUsage': codex_usage,
+                           'rtkCodexEstimates': estimates,
                            'rtkObservations': {'confirmed_eligible_commands': 0}}),
                     ('c', {'runtime': 'opencode', 'runId': 'fixture-c', 'rtkProviderUsage': usage,
                            'rtkObservations': {'confirmed_eligible_commands': 8}}),
@@ -73,6 +76,7 @@ class RtkReceiptTests(unittest.TestCase):
                 'codex_command_observations': {'runs_observed': 1, 'runs_without_observations': 1,
                                                'eligible_commands': 2, 'counts': codex},
                 'codex_provider_usage': {'runs_observed': 1, 'totals': codex_usage},
+                'codex_native_estimates': {'runs_observed': 1, 'totals': estimates},
             })
             with contextlib.closing(sqlite3.connect(journal)) as db:
                 for trace in ('f' * 32, '1' * 32):

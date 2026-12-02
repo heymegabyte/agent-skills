@@ -437,6 +437,14 @@ def codex_provider_usage(entry):
     return dict(zip(CODEX_USAGE_FIELDS, counts)) if counts is not None else None
 
 
+def codex_native_estimates(entry):
+    fields = tuple(FIELDS.values())
+    counts = counters_from(entry.get("rtkCodexEstimates"), fields)
+    if counts is not None and counts[0] > 0 and counts[-1] <= counts[0]:
+        return dict(zip(fields, counts))
+    return None
+
+
 def summarize_fleet_records(paths):
     """Count observed receipts without inferring an estate-wide denominator."""
     classes = Counter()
@@ -460,7 +468,6 @@ def summarize_fleet_records(paths):
     codex_commands = Counter()
     codex_usage_totals = Counter()
     codex_estimate_totals = Counter()
-    codex_estimate_fields = tuple(FIELDS.values())
     runs_with_codex_commands = codex_usage_runs = codex_estimate_runs = 0
     cli_attempt_fields = ("acceptedReply", "rejectedReply", "deadline", "rateLimited")
     cli_attempt_outcomes = Counter(dict.fromkeys(cli_attempt_fields, 0))
@@ -495,9 +502,9 @@ def summarize_fleet_records(paths):
             if usage is not None:
                 codex_usage_totals.update(usage)
                 codex_usage_runs += 1
-            estimates = counters_from(entry.get("rtkCodexEstimates"), codex_estimate_fields)
-            if estimates is not None and estimates[0] > 0 and estimates[-1] <= estimates[0]:
-                codex_estimate_totals.update(dict(zip(codex_estimate_fields, estimates)))
+            estimates = codex_native_estimates(entry)
+            if estimates is not None:
+                codex_estimate_totals.update(estimates)
                 codex_estimate_runs += 1
             runtime = entry.get("runtime")
             is_http_fallback = runtime == "deepseek-http-fallback"
@@ -687,6 +694,7 @@ def summarize_telemetry_journal(path):
                     validated_opencode_usage(row),
                     validated_codex_commands(row),
                     codex_provider_usage(row),
+                    codex_native_estimates(row),
                 )
 
     coverage = Counter()
@@ -694,7 +702,7 @@ def summarize_telemetry_journal(path):
     paired_runs = Counter()
     reported_usage = {}
     codex_receipts = {}
-    for trace, (eligible, byte_counts, run, usage, codex_commands, codex_usage) in gateway.items():
+    for trace, (eligible, byte_counts, run, usage, codex_commands, codex_usage, estimates) in gateway.items():
         if streams[trace] != {"langfuse": 1, "eight-pillar": 1}:
             continue
         coverage["paired_gateway_traces"] += 1
@@ -702,7 +710,7 @@ def summarize_telemetry_journal(path):
             paired_runs[run] += 1
             if usage is not None:
                 reported_usage[run] = usage
-            codex_receipts[run] = (codex_commands, codex_usage)
+            codex_receipts[run] = (codex_commands, codex_usage, estimates)
         if eligible is None:
             continue
         coverage["traces_with_eligible_observations"] += 1
@@ -718,8 +726,9 @@ def summarize_telemetry_journal(path):
             usage_runs += 1
     codex_command_totals = Counter()
     codex_usage_totals = Counter()
-    codex_command_runs = codex_usage_runs = unique_runs = 0
-    for run, (commands, usage) in codex_receipts.items():
+    codex_estimate_totals = Counter()
+    codex_command_runs = codex_usage_runs = codex_estimate_runs = unique_runs = 0
+    for run, (commands, usage, estimates) in codex_receipts.items():
         if paired_runs[run] != 1:
             continue
         unique_runs += 1
@@ -729,6 +738,9 @@ def summarize_telemetry_journal(path):
         if usage is not None:
             codex_usage_totals.update(usage)
             codex_usage_runs += 1
+        if estimates is not None:
+            codex_estimate_totals.update(estimates)
+            codex_estimate_runs += 1
     paired = coverage["paired_gateway_traces"]
     return {
         "schema_version": 1,
@@ -737,6 +749,10 @@ def summarize_telemetry_journal(path):
         "gateway_traces": len(gateway),
         "paired_gateway_traces": paired,
         "gateway_traces_without_unique_pair": len(gateway) - paired,
+        "codex_native_estimates": {
+            "runs_observed": codex_estimate_runs,
+            "totals": dict(codex_estimate_totals) if codex_estimate_runs else None,
+        },
         "codex_command_observations": codex_command_summary(codex_command_totals, codex_command_runs, unique_runs),
         "codex_provider_usage": {
             "runs_observed": codex_usage_runs,
