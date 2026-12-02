@@ -3,10 +3,14 @@ import { createServer } from "node:http";
 import { createConnection } from "node:net";
 import { dirname, isAbsolute } from "node:path";
 
-const host = "chatgpt.com";
-const [path, extra] = process.argv.slice(2);
-if (!path || extra !== undefined || !isAbsolute(path)) {
-  throw new Error("Usage: provider-relay ABSOLUTE_SOCKET_PATH");
+const providerHosts = new Map([
+  ["codex", "chatgpt.com"],
+  ["litellm", "llm.megabyte.space"],
+]);
+const [path, provider = "codex", extra] = process.argv.slice(2);
+const host = providerHosts.get(provider);
+if (!path || extra !== undefined || !isAbsolute(path) || !host) {
+  throw new Error("Usage: provider-relay ABSOLUTE_SOCKET_PATH [codex|litellm]");
 }
 const directory = lstatSync(dirname(path));
 if (!directory.isDirectory() || directory.uid !== process.getuid() || (directory.mode & 0o077) !== 0) {

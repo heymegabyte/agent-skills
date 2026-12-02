@@ -4,6 +4,7 @@ import json
 import os
 import runpy
 import shutil
+import socket
 import sqlite3
 from pathlib import Path
 import subprocess
@@ -658,6 +659,42 @@ globalThis.fetch = async () => {
         self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['opencode'])
         self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 1})
         self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
+
+    def test_graph_provider_relay_rejects_unapproved_authorities(self):
+        relay = ADAPTER.with_name('provider-relay.mjs')
+        with tempfile.TemporaryDirectory(dir='/tmp', prefix='provider-relay-') as directory:
+            endpoint = Path(directory) / 'proxy.sock'
+            for selector, authorities in (
+                ([], ['llm.megabyte.space:443', 'chatgpt.com:80']),
+                (['litellm'], ['chatgpt.com:443', 'llm.megabyte.space:80', 'example.com:443']),
+            ):
+                with self.subTest(selector=selector):
+                    with subprocess.Popen(['node', str(relay), str(endpoint), *selector],
+                                          stderr=subprocess.PIPE, text=True) as server:
+                        try:
+                            for _ in range(100):
+                                if endpoint.exists() or server.poll() is not None:
+                                    break
+                                time.sleep(0.03)
+                            self.assertTrue(endpoint.is_socket())
+                            for authority in authorities:
+                                with socket.socket(socket.AF_UNIX) as request:
+                                    request.settimeout(3)
+                                    request.connect(str(endpoint))
+                                    request.sendall(f'CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n\r\n'.encode())
+                                    response = request.makefile('rb')
+                                    with response:
+                                        self.assertEqual(response.readline(), b'HTTP/1.1 403 Forbidden\r\n')
+                        finally:
+                            server.terminate()
+                            _, diagnostics = server.communicate(timeout=5)
+                    self.assertEqual(json.loads(diagnostics), {
+                        'connected': 0, 'denied': len(authorities), 'failed': 0,
+                    })
+            invalid = subprocess.run(['node', str(relay), str(endpoint), 'example.com'],
+                                     capture_output=True, timeout=5)
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertFalse(endpoint.exists())
 
     def test_javascript_strict_opencode_uses_admitted_graph_socket(self):
         self._write_strict_opencode_fixture()
