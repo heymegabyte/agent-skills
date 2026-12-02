@@ -26,3 +26,22 @@ Priority is high because production telemetry still overstates exact
 classification. The correction is already published, and its staged versus
 live classifier behavior is reproducible. Activation depends on a
 qualified managed bundle and an idle release window.
+
+## Qualify the staged bundle on Ubuntu
+
+Staged revision `4b00f3775d1fa056e77f2048bcdc19172e2da7e7` in the
+existing managed release directory. All 26 files matched their Git SHA-256
+digests. The staged gateway, plugin, and launcher passed syntax checks.
+Two isolated native Codex turns used the approved subscription route.
+Both returned four command completions with one explicit eligible, one raw
+eligible, one exact, and one unknown. The first turn attempted Cloud
+delivery without inheriting the service TLS configuration. Its receipt
+remained local and the Cloud query found zero observations.
+
+The second canary inherited the service TLS and journal settings. It
+exited zero and Cloud delivery returned HTTP 200. Langfuse Cloud
+observation `2ce769a5f781465d` matched all four command classifications,
+collector provenance, six RTK counters, and five actual provider usage
+fields. All 26 staged file modes and digests matched before and after
+execution. The disposable worktrees were removed and the private
+receipts were retained. The production gateway still uses `ef95f310`.
