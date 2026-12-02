@@ -20,3 +20,10 @@ copy. Acceptance requires one matching migration history, the expected table
 and indexes, verified concurrent webhook reservation behavior without real
 payment mutations, and a documented recovery procedure. Priority is high
 because an unsafe migration retry could interrupt payment ingestion.
+
+Read-only D1 follow-up verified both referral columns, the nonunique partial
+payout-transfer index, and all three affiliate profit-share indexes. SQLite
+executed the exact 0188 SQL twice and preserved a synthetic reservation and the
+lease index. The focused Workerd suite stopped before executing any tests
+because its Vitest runtime could not import `assertTypes` from
+`@vitest/utils`. Live reconciliation and end-to-end verification remain open.

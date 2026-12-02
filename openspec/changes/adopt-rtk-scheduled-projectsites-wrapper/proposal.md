@@ -55,3 +55,24 @@ ProjectSites main advanced from `0447659ce8` to `6e82c9ec5954bb79f9f9830a26366ec
 The authenticated dashboard confirmed the five-URL purge with HTTP 200. All five required apex endpoints returned HTTP 200 with their expected types. The live OG PNG and favicon matched repository source bytes, and the live homepage rendered in Chrome. Read-only hosted canary `46552545746` was admitted against the new caller revision.
 
 Manual ProjectSites canary `46552545746` passed readiness, execution, finalization, cost rollup, and hosted artifact upload. It ran `941069bc` through Claude DeepSeek with the base commit preserved. The canonical report recorded 13 Bash events, 12 completed payloads, one native failure with unavailable numeric status, and one eligible filtered result. It retained one `tail` attribution at 101 bytes and reported 33,746 original and 25,696 presented bytes. The hosted artifact matched the retained Ubuntu report by SHA-256. All three promoted callers now have verified manual artifacts on the new wrapper. ProjectSites' latest cron-triggered event still predates the new pin.
+
+## Verify the Codex command summary in production
+
+ProjectSites main `8fa1c3457cad871ab0b57b54c2ad91679f4abe32` pins
+`7e21c98530c611fa9d1bc5fcbf870853f1c43c33` in both caller fields. Actionlint,
+both locked installs, and the Colima-backed production Wrangler dry run passed.
+Cloudflare deployment `d9435848-7100-4c87-8833-e478ca7892f4` placed version
+`7e9b677b-046e-49eb-bbf3-857d62064f3b` at 100% traffic. Wrangler reported the
+existing wildcard route reconciliation error 10022 after publishing the
+Worker and updating the existing container. The authenticated dashboard
+confirmed the five-URL purge. All five edge URLs returned HTTP 200 with the
+expected types, and headless Chrome rendered the homepage heading.
+
+Manual Codex run `46832711556` passed all workflow stages and preserved Git
+HEAD. The summary and structured report agree on 11 completions. One eligible
+command used explicit RTK, one eligible command ran raw, seven were exact
+output, and two had unknown classification. Langfuse Cloud accepted one
+matching observation, `c9d073a14591b726`, with 4,252 estimated tokens saved.
+Actual provider usage matched at 447,963 input tokens including 411,904
+cached, and 2,500 output. The last Run the Loop scheduled event remains
+`46625729719`. Other ProjectSites workflows received scheduled events afterward.
