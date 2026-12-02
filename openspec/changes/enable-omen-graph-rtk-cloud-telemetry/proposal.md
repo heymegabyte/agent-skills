@@ -213,3 +213,21 @@ submission. Its stderr was empty. Rollback consists of booting out
 this LaunchAgent and removing its separate plist while retaining the
 submission ledger. A newly admitted scheduler receipt still needs a
 verified Cloud join through this periodic service.
+
+## Verify a fresh scheduler receipt in Cloud
+
+The persistent OMEN scheduler admitted and completed read-only canary
+`221c2514-a121-4428-a28f-a15c1f55521f` at exit zero. The disposable Git
+checkout stayed clean. Its native receipt reported two Bash callbacks,
+one confirmed eligible command, zero missing receipts and zero native
+truncations. The eligible search presented 1,506 of 22,323 raw bytes.
+
+A non-replacing kickstart of the installed Mac LaunchAgent exited zero.
+The collector selected two records, skipped the existing historical
+observation and submitted the fresh receipt once. An initial Cloud
+readback timed out. A subsequent independent V2 observations query
+returned exactly one match, observation `6102e80001767123` for trace
+`6102e80001767123df4eeeb4f5493bb6`. Its RTK counters, provider usage,
+policy digest and RTK version matched the retained receipt. Input and
+output were null. The source records and credential boundary stayed
+on their respective hosts. The recurring service remains enabled.
