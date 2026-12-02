@@ -9,6 +9,7 @@ import { createRunState, digest, recordContextCheckpoint, registerDurableTask, s
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 
 const binary = process.env.CBM_CANARY_BINARY;
+const bubblewrap = process.env.CBM_CANARY_BWRAP;
 
 test('pinned Codebase Memory validates a live query and rejects source changed after indexing', {
   skip: !binary && 'Set CBM_CANARY_BINARY to the verified v0.12.1 artifact',
@@ -57,13 +58,30 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
     nextAction: 'Check fixture symbol', expiresAt: new Date(Date.now() + 120_000).toISOString(),
   }, time);
-  const statePath = join(root, 'state.json');
+  const stateRoot = join(root, 'durable-state');
+  mkdirSync(stateRoot, { mode: 0o700 });
+  const statePath = join(stateRoot, 'state.json');
   saveRunState(statePath, checkpointed);
-  const runQuery = (checkpointId: string) => spawnSync(process.execPath, [
+  const runWorker = (args: string[], input?: string) => {
+    const workerOptions = { ...options, timeout: 30_000, input };
+    if (!bubblewrap) return spawnSync(process.execPath, args, workerOptions);
+    return spawnSync(bubblewrap, [
+      '--unshare-all', '--die-with-parent', '--new-session',
+      '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin',
+      '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
+      '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
+      '--ro-bind', process.execPath, process.execPath, '--ro-bind', binary, binary,
+      '--ro-bind', join(import.meta.dirname, '../bin'), join(import.meta.dirname, '../bin'),
+      '--ro-bind', join(import.meta.dirname, '../config'), join(import.meta.dirname, '../config'),
+      '--bind', checkout, checkout, '--bind', home, home, '--ro-bind', stateRoot, stateRoot,
+      '--chdir', checkout, process.execPath, ...args,
+    ], { ...workerOptions, cwd: '/' });
+  };
+  const runQuery = (checkpointId: string) => runWorker([
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
     binary, statePath, 'query', checkpointId, 'fixture',
     checkout, 'search_graph', JSON.stringify({ paths: input.paths, args: input.args }),
-  ], { ...options, timeout: 30_000 });
+  ]);
   const checkpointId = checkpointed.checkpoints.at(-1)!.checkpointId;
   const runBinding = () => spawnSync(process.execPath, [
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
@@ -90,10 +108,10 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
         },
       } },
     ];
-    const processResult = spawnSync(process.execPath, [
+    const processResult = runWorker([
       '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-mcp.ts'),
       binary, statePath, 'query', checkpointId, 'fixture', checkout,
-    ], { ...options, timeout: 30_000, input: messages.map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg })).join('\n') + '\n' });
+    ], messages.map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg })).join('\n') + '\n');
     assert.equal(processResult.status, 0, processResult.stderr);
     return processResult.stdout.trim().split('\n').map((line) => JSON.parse(line));
   };
