@@ -30,3 +30,17 @@ Baseline repository revision `dcf70f321ec68be850e4f708a7b77705e32f7651`. The ori
 ## Repeatable local contract suite
 
 Run `pnpm context:verify` with absolute paths in `CBM_CANARY_BINARY`, `EMDASH_RTK_BIN`, and `EMDASH_RTK_PYTHON` to include the pinned binary cases. This passed all 14 checks with no skips on Darwin arm64. It covers the real CBM query and stale index, wrong roots, generation changes, Bash presentation ownership, authorization hook propagation, durable resume, artifact integrity, and RTK completed-output presentation. The separately invoked `python3 -B control-plane/rtk-contract.py --rg "$(command -v rg)"` passed all 37 isolated CLI cases. These are local contract results. Provider task comparisons and a fleet-level routing denominator remain outstanding.
+
+## Local paired measurement
+
+The same 450-line Unicode diagnostic fixture ran twice on macOS arm64. Each route obtained row 231 from the 21,382-byte original. RTK's preview omitted that row and its recovery command restored the exact bytes. Context Mode returned the row from a source-scoped search. In the CBM and combined routes, a separate three-file graph fixture also resolved the JavaScript caller of the TypeScript symbol. The two graph runs included fresh indexing.
+
+| Route | Presented diagnostic bytes | Elapsed ms, two runs |
+| --- | ---: | ---: |
+| Raw baseline | 21,382 | 8, 8 |
+| CBM plus raw diagnostic | 21,382 | 1,494, 1,501 |
+| Context Mode | 2,528 | 348, 415 |
+| RTK plus exact recovery | 650 | 123, 114 |
+| Combined | 3,183 | 1,863, 1,872 |
+
+The combined byte count sums the RTK preview and the search result in the second run. The table excludes graph replies, evidence references, and raw bytes restored to disk. Timings include local process startup, and the graph variants perform additional work. These results measure diagnostic fidelity and local overhead on a synthetic fixture. Provider usage and matched model task outcomes remain open.
