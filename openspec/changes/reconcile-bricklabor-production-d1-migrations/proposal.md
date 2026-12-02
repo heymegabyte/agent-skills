@@ -85,3 +85,25 @@ for all three recurring-run definitions matched a fresh database built
 from the migration, and the live table held zero rows. The database
 reconciliation must account for this additional applied-schema/missing-ledger
 case before Wrangler can process the remaining migrations normally.
+
+## Disposable D1 transaction rehearsal
+
+Wrangler's bundled Miniflare ran the reconciliation as a D1 batch
+against the live affiliate table definition, its indexes, and all 191
+migration names. The only fixture row was synthetic. The batch created
+the exact 0188 table and lease index, rebuilt the affiliate table from
+0189, copied all thirteen columns, and preserved both historical ledger
+entries. It recorded only 0127a, 0139a, 0188, 0189, and 0191. A second run
+detected all five entries and made zero changes. The resulting ledger
+held 196 records, with only 0190 and 0192–0195 pending. Those five SQL
+files also applied successfully through Wrangler's separate disposable
+local D1 test using their live base table definitions.
+
+An injected duplicate ledger entry at the end of the batch rolled back
+the entire schema and both the ledger and synthetic affiliate row to
+their starting contents. The successful batch preserved the row,
+enforced all three added checks, and accepted exactly one of eight
+concurrent inserts for one synthetic provider event. This local test
+used no payment provider calls. Live application remains a separate
+production change, including revalidation of the source schema and a
+fresh restore point before the affiliate table rebuild.
