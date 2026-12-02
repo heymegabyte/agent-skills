@@ -723,6 +723,27 @@ async function emitLangfuseTraceSafe(
   return { traceId, httpStatus, remoteAccepted, attempted, localStored };
 }
 
+function deriveContextGraphBinding(
+  skillsRoot: string,
+  workspace: string | undefined,
+  request: string | undefined,
+): string | undefined {
+  if (request === undefined) return undefined;
+  if (request.length > 16384 || !workspace) throw new Error("Invalid host graph binding request");
+  const input = JSON.parse(request);
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).length !== 4 ||
+      ["binary", "statePath", "taskId", "repoId"].some((key) =>
+        typeof input[key] !== "string" || !input[key] || input[key].includes("\0")) ||
+      !isAbsolute(input.binary) || !isAbsolute(input.statePath)) {
+    throw new Error("Invalid host graph binding request");
+  }
+  return execFileSync(process.execPath, [
+    "--experimental-strip-types", join(skillsRoot, "bin", "context-graph-query.ts"),
+    "--binding", input.binary, input.statePath, input.taskId, input.repoId, workspace,
+  ], { cwd: workspace, encoding: "utf8", timeout: 30000, maxBuffer: 32768, stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+
 function codexContextGraphOptions(
   skillsRoot: string,
   workspace: string | undefined,
@@ -766,6 +787,8 @@ function buildCommand(
   const runEnv: Record<string, string | undefined> = { ...baseEnv };
   const graphBinding = runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
   delete runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
+  const graphRequest = runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
+  delete runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
   const crBin = existsSync(join(home, ".local", "bin", "cr")) ? join(home, ".local", "bin", "cr") : "cr";
   const codexBin = existsSync(join(home, ".local", "bin", "codex"))
     ? join(home, ".local", "bin", "codex")
@@ -774,12 +797,14 @@ function buildCommand(
   const fleetMcpConfig = join(home, ".openclaw", "fleet-mcp-config.json");
 
   if (providerModel === "codex" || providerModel === "codex-1") {
+    if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
+    const binding = graphBinding ?? deriveContextGraphBinding(skillsRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
     const cmd = [
       crBin,
       "--provider",
       "codex",
       "exec",
-      ...codexContextGraphOptions(skillsRoot, runEnv.AI_RUN_WORKSPACE, graphBinding),
+      ...codexContextGraphOptions(skillsRoot, runEnv.AI_RUN_WORKSPACE, binding),
       "--json",
       "--skip-git-repo-check",
       "--dangerously-bypass-approvals-and-sandbox",

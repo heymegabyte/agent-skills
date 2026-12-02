@@ -118,6 +118,45 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
         ])
         self.assertNotIn('EMDASH_CONTEXT_GRAPH_BINDING', captured['envKeys'])
 
+    def test_javascript_codex_derives_graph_binding_from_durable_state(self):
+        state_path = self.logs / 'state.json'
+        subprocess.run(['git', 'init', '-q', str(self.workspace)], check=True)
+        subprocess.run(['git', '-C', str(self.workspace), '-c', 'user.name=Test',
+                        '-c', 'user.email=test@example.invalid', 'commit',
+                        '--allow-empty', '-qm', 'fixture'], check=True)
+        repo = ADAPTER.parents[2]
+        script = """
+import { captureContextWorktree } from './bin/context-worktree.ts';
+import { createRunState, digest, recordContextCheckpoint, registerDurableTask, saveRunState } from './bin/orchestration-run-state.ts';
+const [workspace, file] = process.argv.slice(1);
+const now = new Date().toISOString();
+const state = registerDurableTask(createRunState('test', 'graph'), {
+  taskId: 'graph', taskDigest: digest('graph'), owner: 'host',
+}, now);
+saveRunState(file, recordContextCheckpoint(state, {
+  taskId: 'graph', worktree: captureContextWorktree('owner/repo', workspace),
+  policyVersion: '1.5.0', toolVersions: { cbm: '0.12.1' },
+  graph: { project: 'fixture', generation: 'generation', scope: 'worktree' },
+  evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
+  nextAction: 'Query graph', expiresAt: new Date(Date.now() + 120000).toISOString(),
+}, now));
+"""
+        subprocess.run(['node', '--experimental-strip-types', '--input-type=module', '-e', script,
+                        str(self.workspace), str(state_path)], cwd=repo, check=True)
+        self.env['EMDASH_CONTEXT_GRAPH_REQUEST'] = json.dumps(dict(
+            binary='/host/cbm', statePath=str(state_path), taskId='graph', repoId='owner/repo',
+        ))
+        result = self.invoke(javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        captured = json.loads(self.capture.read_text())
+        self.assertNotIn('EMDASH_CONTEXT_GRAPH_REQUEST', captured['envKeys'])
+        self.assertIn('mcp_servers.codebase-memory.enabled=false', captured['args'])
+        self.capture.unlink()
+        (self.workspace / 'changed.ts').write_text('export const changed = true;')
+        rejected = self.invoke(javascript=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertFalse(self.capture.exists())
+
     def test_javascript_codex_rejects_graph_binding_for_another_worktree(self):
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
             node='/host/node', binary='/host/cbm', statePath='/host/state.json',

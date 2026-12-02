@@ -133,3 +133,5 @@ EMDASH_CONTEXT_GRAPH_BINDING=$(node --experimental-strip-types bin/context-graph
   --binding "$CBM_BINARY" "$RUN_STATE" "$TASK_ID" "$REPO_ID" "$WORKTREE") || exit 1
 export EMDASH_CONTEXT_GRAPH_BINDING
 ```
+
+A coordinator can also set `EMDASH_CONTEXT_GRAPH_REQUEST` with `binary`, `statePath`, `taskId`, and `repoId`. The Codex subscription adapter derives the binding itself against the selected worker checkout before starting the child. It rejects a stale request and removes the request from the child environment. Supply either the request or the precomputed binding for a turn.
