@@ -422,7 +422,9 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             event = {"type": "tool_use", "part": {"sessionID": "private-session", "id": "tool-one",
                      "tool": "bash", "state": {"metadata": {"emdashRtk": receipt},
                                                "input": {"command": "private-command | private-pipe"}}}}
-            rows = [{"stream": "stdout", "chunk": json.dumps(event)}] * 2
+            combined = "\n".join(("non-JSON launcher notice", json.dumps(event),
+                                  json.dumps({"type": "step_finish"}), ""))
+            rows = [{"stream": "stdout", "chunk": combined}] * 2
             rows.append({"stream": "stderr", "chunk": json.dumps({
                 **event, "part": {**event["part"], "id": "tool-two"},
             })})
