@@ -817,6 +817,8 @@ function buildCommand(
   delete runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
   const graphRequest = runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
   delete runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
+  const graphSocket = runEnv.EMDASH_CONTEXT_GRAPH_SOCKET;
+  delete runEnv.EMDASH_CONTEXT_GRAPH_SOCKET;
   const crBin = existsSync(join(home, ".local", "bin", "cr")) ? join(home, ".local", "bin", "cr") : "cr";
   const codexBin = existsSync(join(home, ".local", "bin", "codex"))
     ? join(home, ".local", "bin", "codex")
@@ -825,6 +827,10 @@ function buildCommand(
   const fleetMcpConfig = join(home, ".openclaw", "fleet-mcp-config.json");
 
   if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
+  if (graphSocket !== undefined && (!isAbsolute(graphSocket) || !runEnv.AI_RUN_WORKSPACE ||
+    graphBinding !== undefined || graphRequest !== undefined || !["codex", "codex-1"].includes(providerModel))) {
+    throw new Error("Host graph socket requires one absolute endpoint on the Codex route");
+  }
   const binding = graphBinding ?? deriveContextGraphBinding(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
 
   function claudeMcpArgs() {
@@ -845,7 +851,12 @@ function buildCommand(
       "--provider",
       "codex",
       "exec",
-      ...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding),
+      ...(graphSocket === undefined ? contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding) : [
+        "-c", `mcp_servers.codebase-memory={command=${JSON.stringify(process.execPath)},enabled=false}`,
+        "-c", `mcp_servers.checkpoint-graph.command=${JSON.stringify(process.execPath)}`,
+        "-c", `mcp_servers.checkpoint-graph.args=${JSON.stringify([join(graphRuntimeRoot, "bin", "context-graph-socket.mjs"), graphSocket])}`,
+        "-c", "mcp_servers.checkpoint-graph.tool_timeout_sec=65",
+      ]),
       "--json",
       "--skip-git-repo-check",
       "--dangerously-bypass-approvals-and-sandbox",
@@ -1488,7 +1499,11 @@ async function main()                  {
   mkdirSync(logRoot, { recursive: true, mode: 0o700 });
 
   const taskTier = escalation.taskTier;
-  const taskBoundGraph = env.EMDASH_CONTEXT_GRAPH_BINDING !== undefined ||
+  if (env.EMDASH_CONTEXT_GRAPH_SOCKET !== undefined && !["codex", "codex-1"].includes(providerModel)) {
+    throw new Error("Host graph socket requires the Codex route");
+  }
+  const taskBoundGraph = env.EMDASH_CONTEXT_GRAPH_SOCKET !== undefined ||
+    env.EMDASH_CONTEXT_GRAPH_BINDING !== undefined ||
     env.EMDASH_CONTEXT_GRAPH_REQUEST !== undefined;
   if (taskBoundGraph && !strictOpenCode && !["codex", "codex-1", "claude", "claude-1", "claude-2", "claude-3", "claude-deepseek", "claude-ollama"].includes(providerModel)) {
     throw new Error("Host context graph requires a qualified Codex, Claude or OpenCode route");

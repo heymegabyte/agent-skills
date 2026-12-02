@@ -291,6 +291,24 @@ await readFile(join(admissionRoot, launchId + '.consumed'));
         self.assertNotEqual(rejected.returncode, 0)
         self.assertFalse(self.capture.exists())
 
+    def test_javascript_codex_uses_host_graph_socket_without_fallback(self):
+        self.env['EMDASH_CONTEXT_GRAPH_SOCKET'] = '/graph/graph.sock'
+        result = self.invoke(javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        captured = json.loads(self.capture.read_text())
+        self.assertNotIn('EMDASH_CONTEXT_GRAPH_SOCKET', captured['envKeys'])
+        args = next(arg.split('=', 1)[1] for arg in captured['args']
+                    if arg.startswith('mcp_servers.checkpoint-graph.args='))
+        bridge, socket_path = json.loads(args)
+        self.assertTrue(bridge.endswith('/bin/context-graph-socket.mjs'))
+        self.assertEqual(socket_path, '/graph/graph.sock')
+        self.capture.unlink()
+        self.env['FAKE_PRIMARY_FAILURE'] = '1'
+        failed = self.invoke(javascript=True)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertFalse(self.capture.exists())
+        self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['codex', 'codex'])
+
     def test_javascript_codex_rejects_graph_binding_for_another_worktree(self):
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
             node='/host/node', binary='/host/cbm', statePath='/host/state.json',

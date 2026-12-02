@@ -57,7 +57,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     toolVersions: { cbm: '0.12.1' },
     graph: { project, generation: input.generation, scope: 'worktree' },
     evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
-    nextAction: 'Check fixture symbol', expiresAt: new Date(Date.now() + 120_000).toISOString(),
+    nextAction: 'Check fixture symbol', expiresAt: new Date(Date.now() + 240_000).toISOString(),
   }, time);
   const stateRoot = join(root, 'durable-state');
   mkdirSync(stateRoot, { mode: 0o700 });
@@ -65,7 +65,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   saveRunState(statePath, checkpointed);
   const projectDatabase = join(home, '.cache/codebase-memory-mcp', project + '.db');
   const runWorker = (args: string[], input?: string) => {
-    const workerOptions = { ...options, timeout: 30_000, input };
+    const workerOptions = { ...options, timeout: 70_000, input };
     if (!bubblewrap) return spawnSync(process.execPath, args, workerOptions);
     return spawnSync(bubblewrap, [
       '--unshare-all', '--die-with-parent', '--new-session',
@@ -97,7 +97,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     checkpointId, repoId: 'fixture', checkout: indexedWorktree.worktreeRoot,
   });
   const fresh = runQuery(checkpointId);
-  assert.equal(fresh.status, 0, fresh.stderr);
+  assert.equal(fresh.status, 0, fresh.stderr || fresh.error?.message);
   assert.match(JSON.stringify(JSON.parse(fresh.stdout).structuredContent), /graphMarker/);
 
   const callMcp = async () => {
@@ -128,13 +128,13 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
         '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
         '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
         '--ro-bind', process.execPath, '/node', '--ro-bind', endpoint, '/graph',
-        '/node', '--input-type=module', '-e',
-        'import { createConnection } from "node:net"; const client = createConnection("/graph/graph.sock"); process.stdin.pipe(client); client.pipe(process.stdout);',
-      ], { ...options, cwd: '/', input: protocolInput, timeout: 30_000 });
+        '--ro-bind', join(import.meta.dirname, '../bin/context-graph-socket.mjs'), '/bridge.mjs',
+        '/node', '/bridge.mjs', '/graph/graph.sock',
+      ], { ...options, cwd: '/', input: protocolInput, timeout: 70_000 });
     } else {
       processResult = runWorker(['--experimental-strip-types', mcp, ...bindingArgs], protocolInput);
     }
-    assert.equal(processResult.status, 0, processResult.stderr);
+    assert.equal(processResult.status, 0, processResult.stderr || processResult.error?.message);
     return processResult.stdout.trim().split('\n').map((line) => JSON.parse(line));
   };
   const mcpFresh = await callMcp();

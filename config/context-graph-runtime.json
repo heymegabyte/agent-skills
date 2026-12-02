@@ -3,6 +3,7 @@
     "bin/context-checkpoint.ts",
     "bin/context-graph-mcp.ts",
     "bin/context-graph-query.ts",
+    "bin/context-graph-socket.mjs",
     "bin/context-graph.ts",
     "bin/context-worktree.ts",
     "bin/documentation-learning-responsibilities.ts",
