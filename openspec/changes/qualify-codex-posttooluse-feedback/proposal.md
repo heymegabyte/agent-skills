@@ -30,3 +30,5 @@ blob SHA. The nearby unified-exec patch changes registration and cleanup on
 canceled startup. The two source-level acceptance gaps therefore remain
 open, and alpha.13 has no independent runtime qualification.
 [Upstream comparison](https://github.com/openai/codex/compare/rust-v0.174.0-alpha.11...rust-v0.174.0-alpha.13).
+
+The latest stable release still resolves to 0.172.0. The December 1 alpha.17 source check compared the three shell boundary files against alpha.13 using official GitHub release blobs. The Bash handler is byte-identical. The registry adds only a tool-catalog format parameter, and the context adds only a constructor for user-aborted output. Neither changes where approval evaluates the rewritten command or what the completed-output hook can replace. Automatic RTK interception therefore remains unqualified on alpha.17. [Official release comparison](https://github.com/openai/codex/compare/rust-v0.174.0-alpha.13...rust-v0.174.0-alpha.17)
