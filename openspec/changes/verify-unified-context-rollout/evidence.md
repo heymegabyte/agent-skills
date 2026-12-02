@@ -102,3 +102,7 @@ Both pinned releases were staged in OMEN's private managed tool prefix. The defa
 The Ubuntu gateway still had a live native Codex descendant during preflight and on recheck. The gateway bundle switch was deferred to preserve that in-flight turn.
 
 An OMEN canary using only the active OpenClaw node service's path and home/config selectors also executed both registered servers and recovered an exact Unicode diagnostic. A disposable rollback restored the backed-up profile bytes and removed exactly the two managed registrations. Reapplying the activation bytes restored both entries. The live OMEN profile stayed byte-identical during the rehearsal.
+
+### Ubuntu managed context tool prefix
+
+Both pinned archives passed checksum verification in the canonical Ubuntu SSH user's managed tool prefix. The first staging pass installed the releases under a mode-0700 prefix. The second pass verified the installed contents and permissions against the same archives. A direct stdio probe from disposable homes initialized both servers and enumerated their tools, including Codebase Memory coverage and Context Mode search and resume. Context Mode reported `dev` in its handshake. The verified archive digest identifies release 2.2.4. This verifies installation and startup on the controller. Persistent harness registrations and gateway activation remain open.
