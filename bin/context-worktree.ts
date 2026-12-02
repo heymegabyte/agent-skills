@@ -24,9 +24,14 @@ export function captureContextWorktree(repoId: string, checkout: string): Contex
     hash.update(':');
     hash.update(data);
   };
-  const diffArgs = ['--binary', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none'];
-  add(git(worktreeRoot, 'diff', '--cached', ...diffArgs, 'HEAD', '--'));
-  add(git(worktreeRoot, 'diff', ...diffArgs, '--'));
+  const diffArgs = [
+    '--binary', '--full-index', '--no-color', '--no-ext-diff', '--no-textconv',
+    '--ignore-submodules=none', '--submodule=short', '--no-renames',
+    '--src-prefix=a/', '--dst-prefix=b/', '--diff-algorithm=myers', '--no-indent-heuristic',
+    '--unified=3', '--inter-hunk-context=0',
+  ];
+  add(git(worktreeRoot, '-c', 'diff.mnemonicPrefix=false', 'diff', '--cached', ...diffArgs, 'HEAD', '--'));
+  add(git(worktreeRoot, '-c', 'diff.mnemonicPrefix=false', 'diff', ...diffArgs, '--'));
   const untracked = git(worktreeRoot, 'ls-files', '--others', '--exclude-standard', '-z');
   add(untracked);
   const paths = untracked.toString('utf8');

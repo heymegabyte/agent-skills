@@ -23,6 +23,9 @@ test('context evidence is scoped to the worktree and detects same-path edits', (
     git('worktree', 'remove', linked);
     writeFileSync(join(root, 'source.ts'), 'export const x = 2;\n');
     const dirty = capture();
+    git('config', 'diff.mnemonicPrefix', 'true');
+    git('config', 'diff.context', '0');
+    assertContextWorktree(dirty, capture());
     writeFileSync(join(root, 'source.ts'), 'export const x = 3;\n');
     assert.throws(() => assertContextWorktree(dirty, capture()), /dirtyFingerprint/);
     const extra = join(root, 'extra.ts');
