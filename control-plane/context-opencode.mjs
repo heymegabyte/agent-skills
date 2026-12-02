@@ -1,27 +1,26 @@
 import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const postToolUse = 'tool.execute.after';
+const evidenceTools = new Set(['ctx_index', 'ctx_search', 'ctx_resume', 'ctx_stats', 'ctx_doctor']);
+
+export function contextEvidenceHooks(hooks) {
+  const { tool = {}, 'tool.execute.after': after, ...rest } = hooks;
+  return {
+    ...rest,
+    tool: Object.fromEntries(Object.entries(tool).filter(([name]) => evidenceTools.has(name))),
+    'tool.execute.after': async (input, output) => {
+      // The existing RTK adapter owns Bash presentation, including raw exceptions.
+      if (input.tool !== 'bash') await after?.(input, output);
+    },
+  };
+}
 
 export default {
-  id: 'emdash-context-mode',
+  id: 'emdash-context-evidence',
   async server(input, options) {
-    const path = process.env.EMDASH_CONTEXT_OPENCODE_PLUGIN;
-    if (!path || !isAbsolute(path)) {
-      throw new Error('An absolute staged Context Mode plugin path is required');
-    }
-    const { default: plugin } = await import(pathToFileURL(path).href);
-    const hooks = await plugin.server(input, options);
-    const after = hooks[postToolUse];
-    if (typeof after !== 'function') {
-      throw new Error('Staged Context Mode plugin has no OpenCode post-tool hook');
-    }
-    return {
-      ...hooks,
-      [postToolUse](event, output) {
-        if (event.tool === 'bash' && !output.isError && output.metadata?.exit === 0) return;
-        return after.call(hooks, event, output);
-      },
-    };
+    const plugin = process.env.EMDASH_CONTEXT_OPENCODE_PLUGIN;
+    if (!plugin || !isAbsolute(plugin)) return {};
+    const { server } = await import(pathToFileURL(plugin).href);
+    return contextEvidenceHooks(await server(input, options));
   },
 };
