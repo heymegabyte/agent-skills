@@ -34,3 +34,29 @@ All five native observations passed, the host graph receipt matched, and
 the disposable remote retained its seed commit.
 
 A subsequent Ubuntu readback confirmed the persistent graph gateway process uses the harness configuration that selects the combined profile. The authenticated health RPC returned success and the relay was active. This readback verified current configuration and health. [Provider-backed disposable qualification](#provider-backed-exact-recall-on-registered-runners).
+
+## Persistent Ubuntu graph gateway activation
+
+The dedicated `emdash-graph-gateway.service` selected the qualified
+`profile-codex-0.160.1-context-2.2.4-rtk-1.2.1` by changing only
+`profileRoot`. The endpoint directory was idle, the credential-free
+profile matched the runner declaration, and the private prior settings
+were retained as `graph-harness.pre-context.2NkfPm`. Authenticated
+health passed on PID 3099941. The provider relay and general gateway
+retained PIDs 2801420 and 2964239.
+
+The first provider-backed turn on the persistent endpoint,
+`17cb4487-8ca9-4c2e-bc5e-9e9829c8d4e2`, verified all five native
+observations in the same newly created worker log. Full recall matched
+12,555 independent stdout bytes, SHA-256
+`815240f46c345fbcaeb7ea46f480fe80c7e92d7fb0c2757a858936094bb377a1`.
+The scheduler rejected completion because the report included an
+unrelated blocked GitHub check. The disposable remote did not change.
+
+After the fixture instructions limited the report to its own checks,
+run `3d3de54c-8602-44cb-8eb7-1bf166e11042` passed in 82.95 seconds.
+Its retained report had four passing checks and the same exact recall
+SHA-256. The host graph receipt existed for the same run, and base,
+result, and disposable remote main all matched
+`1ad31463f20569a6fc06b7d6a1e047b2ed3f0113`. The fixture and isolated
+scheduler source were removed after retaining the verification evidence.
