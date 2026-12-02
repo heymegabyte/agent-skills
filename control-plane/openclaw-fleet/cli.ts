@@ -454,7 +454,7 @@ async function emitLangfuseTraceSafe(
   runtimeRoot: string,
   env: Record<string, string | undefined>,
   rawPayload: Record<string, unknown>,
-): Promise<{ traceId: string; httpStatus: number | null; attempted: boolean; localStored: boolean }> {
+): Promise<{ traceId: string; httpStatus: number | null; remoteAccepted: boolean | null; attempted: boolean; localStored: boolean }> {
   // Tool events and free-form failures stay in the private compute record.
   const telemetryPayload = { ...rawPayload };
   delete telemetryPayload.events;
@@ -543,6 +543,7 @@ async function emitLangfuseTraceSafe(
   const isDeepSeekOffPeakUtc = utcMins >= 990 || utcMins < 30;
   const attempted = Boolean(publicKey && secretKey);
   let httpStatus: number | null = null;
+  let remoteAccepted: boolean | null = null;
   if (attempted) {
     try {
       const auth = Buffer.from(`${publicKey}:${secretKey}`).toString("base64");
@@ -608,6 +609,22 @@ async function emitLangfuseTraceSafe(
         signal: AbortSignal.timeout(2_500),
       });
       httpStatus = response.status;
+      if (httpStatus === 200) {
+        const result = await response.json();
+        if (result && typeof result === "object" && !Array.isArray(result)) {
+          const partial = result.partialSuccess;
+          if (partial === undefined || (partial && typeof partial === "object" && !Array.isArray(partial))) {
+            const rejected = partial?.rejectedSpans;
+            if (rejected === undefined ||
+                ((typeof rejected === "number" || typeof rejected === "string") &&
+                  /^(0|[1-9][0-9]*)$/.test(String(rejected)))) {
+              remoteAccepted = rejected === undefined || String(rejected) === "0";
+            }
+          }
+        }
+      } else {
+        remoteAccepted = false;
+      }
     } catch {
       // 2500ms fail-open contract: never block execution on Langfuse timeout
     }
@@ -674,7 +691,7 @@ async function emitLangfuseTraceSafe(
       // 2500ms fail-open
     }
   }
-  return { traceId, httpStatus, attempted, localStored };
+  return { traceId, httpStatus, remoteAccepted, attempted, localStored };
 }
 
 function buildCommand(

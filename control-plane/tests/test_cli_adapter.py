@@ -427,16 +427,24 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
         self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
                         FAKE_CLAUDE_RTK='1')
         node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
-        command = [node, str(ADAPTER.with_suffix('.mjs')), '--provider-model', 'claude-deepseek']
+        preload = self.home / 'test-otlp.mjs'
+        preload.write_text('globalThis.fetch = async () => new Response(process.env.TEST_OTLP_BODY);')
+        command = [node, '--import', str(preload), str(ADAPTER.with_suffix('.mjs')),
+                   '--provider-model', 'claude-deepseek']
+        cloud_bodies = {'heartbeat-one': '{}',
+                        'heartbeat-two': '{"partialSuccess":{"rejectedSpans":"1"}}',
+                        'heartbeat-three': 'bad response'}
         def invoke(identity):
             capture = self.home / f'{identity}.json'
-            env = self.env | {'PAPERCLIP_RUN_ID': identity, 'CAPTURE': str(capture)}
+            env = self.env | {'PAPERCLIP_RUN_ID': identity, 'CAPTURE': str(capture),
+                              'LANGFUSE_PUBLIC_KEY': 'pk-lf-test', 'LANGFUSE_SECRET_KEY': 'sk-lf-test',
+                              'TEST_OTLP_BODY': cloud_bodies[identity]}
             result = subprocess.run(command, input='Do the task.', env=env,
                                     text=True, capture_output=True, timeout=8)
             return result, capture
 
         with ThreadPoolExecutor(max_workers=2) as pool:
-            runs = list(pool.map(invoke, ('heartbeat-one', 'heartbeat-two')))
+            runs = list(pool.map(invoke, cloud_bodies))
         for run, capture in runs:
             self.assertEqual(run.returncode, 0, run.stderr)
             args = json.loads(capture.read_text())['args']
@@ -447,15 +455,17 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
 
         manual = self.home / 'ai/logs/manual'
         directories = list(manual.glob('rtk-manual-*'))
-        self.assertEqual(len(directories), 2)
-        ids = set()
+        self.assertEqual(len(directories), 3)
+        accepted = {}
         for directory in directories:
             self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
             trace = json.loads(next(directory.glob('compute-*.json')).read_text())
-            ids.add(trace['runId'])
+            receipt = json.loads(next(directory.glob('langfuse-delivery-*.json')).read_text())
+            self.assertEqual(receipt['httpStatus'], 200)
+            accepted[trace['runId']] = receipt['remoteAccepted']
             self.assertEqual(trace['runtime'], 'claude-deepseek')
             self.assertEqual(trace['rtkObservations']['persisted_filtered_payloads'], 1)
-        self.assertEqual(ids, {'heartbeat-one', 'heartbeat-two'})
+        self.assertEqual(accepted, {'heartbeat-one': True, 'heartbeat-two': False, 'heartbeat-three': None})
 
         for override in ({'RTK_DISABLED': '1'}, {'EMDASH_RTK_STORE': '/owned/recovery'}):
             run = subprocess.run(command, input='Do the task.', env=self.env | override,
