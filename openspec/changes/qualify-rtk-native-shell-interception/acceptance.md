@@ -380,3 +380,12 @@ in the direct SSH context. A direct canary would therefore fail to
 reproduce the registration's workspace and credential contract. The
 remaining verification belongs in a Paperclip-admitted read-only run
 with the designated workspace and LiteLLM model route.
+
+The coverage doctor now accepts `--paperclip-opencode-log` for one
+private retained Paperclip log. It reads the native stdout events
+through the existing OpenCode metrics collector and reports receipt
+classifications and byte counts without exposing commands, output,
+or session identities. On Ubuntu it reproduced all ten Bash events,
+six exact and four unqualified, from the idle registration's log.
+It exited 1 because that log had no filtered result. Two newer
+candidate logs also exited 1 and contained no observed Bash events.

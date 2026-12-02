@@ -389,6 +389,25 @@ def inspect_opencode_session(database, session):
     }
 
 
+def inspect_paperclip_opencode_log(path):
+    metrics = runpy.run_path(str(ROOT / "control-plane/rtk-metrics.py"))
+    scope = "selected-retained-paperclip-opencode-log"
+    try:
+        observations, _ = metrics["collect_events"](metrics["read_paperclip_opencode_log"](path))
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError):
+        return {"state": "unavailable", "scope": scope}
+    filtered = observations["classifications"]["filtered"]
+    return {
+        "state": "verified" if filtered else "no-filtered-evidence",
+        "scope": scope,
+        "bash_tool_events": observations["bash_tool_events"],
+        "classifications": observations["classifications"],
+        "missing_receipts": observations["missing_receipts"],
+        "raw_bytes_observed": observations["raw_bytes_observed"],
+        "presented_bytes_observed": observations["presented_bytes_observed"],
+    }
+
+
 def inspect_claude_native_artifact(path):
     reader = runpy.run_path(str(ROOT / "control-plane/rtk-claude.py"))["read_persisted_stdout"]
     projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
@@ -671,6 +690,8 @@ def main():
                         help="Read observed RTK coverage from a local OpenCode database")
     parser.add_argument("--opencode-root-session", metavar="ID",
                         help="Select one retained OpenCode session tree for the coverage probe")
+    parser.add_argument("--paperclip-opencode-log", type=Path,
+                        help="Inspect RTK coverage from one retained private Paperclip OpenCode log")
     parser.add_argument("--opencode-runtime", metavar="EXECUTABLE",
                         help="Query resolved OpenCode configuration through this launcher in the current directory")
     parser.add_argument("--codex-runtime", metavar="EXECUTABLE",
@@ -744,6 +765,8 @@ def main():
         receipt["opencode"] = inspect_opencode(args.opencode_config)
     if args.opencode_session_db:
         receipt["opencode_session"] = inspect_opencode_session(args.opencode_session_db, args.opencode_root_session)
+    if args.paperclip_opencode_log:
+        receipt["paperclip_opencode_log"] = inspect_paperclip_opencode_log(args.paperclip_opencode_log)
     if args.opencode_runtime:
         receipt["opencode_runtime"] = inspect_opencode_runtime(args.opencode_runtime)
     if args.codex_runtime:
@@ -798,6 +821,8 @@ def main():
     if args.claude_run_dir and receipt["claude_run"]["state"] != "verified":
         return 1
     if args.opencode_session_db and receipt["opencode_session"]["state"] != "verified":
+        return 1
+    if args.paperclip_opencode_log and receipt["paperclip_opencode_log"]["state"] != "verified":
         return 1
     if args.opencode_runtime and receipt["opencode_runtime"]["state"] != "resolved":
         return 1

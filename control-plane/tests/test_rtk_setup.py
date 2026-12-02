@@ -365,6 +365,30 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             executable.write_text('#!/bin/sh\necho "private invalid output"\n')
             self.assertEqual(inspect(str(executable))["state"], "unavailable")
 
+    def test_paperclip_opencode_log_reports_only_private_stdout_aggregates(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_paperclip_opencode_log"]
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "heartbeat.ndjson"
+            receipt = {"classification": "filtered", "rawBytes": 500, "presentedBytes": 30,
+                       "presentationMs": 1}
+            event = {"type": "tool_use", "part": {"sessionID": "private-session", "id": "tool-one",
+                     "tool": "bash", "state": {"metadata": {"emdashRtk": receipt},
+                                               "input": {"command": "private-command"}}}}
+            rows = [{"stream": "stdout", "chunk": json.dumps(event)}] * 2
+            rows.append({"stream": "stderr", "chunk": json.dumps({
+                **event, "part": {**event["part"], "id": "tool-two"},
+            })})
+            log.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            log.chmod(0o600)
+            result = inspect(log)
+            self.assertEqual(result["state"], "verified")
+            self.assertEqual(result["bash_tool_events"], 1)
+            self.assertEqual(result["raw_bytes_observed"], 500)
+            self.assertEqual(result["presented_bytes_observed"], 30)
+            self.assertNotIn("private-", json.dumps(result))
+            log.chmod(0o644)
+            self.assertEqual(inspect(log)["state"], "unavailable")
+
     def test_antigravity_catalog_distinguishes_missing_and_unavailable(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_antigravity"]
         with tempfile.TemporaryDirectory() as directory:

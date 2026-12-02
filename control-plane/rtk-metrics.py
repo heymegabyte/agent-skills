@@ -109,6 +109,21 @@ def read_events(path):
             yield json.loads(line)
 
 
+def read_paperclip_opencode_log(path):
+    require_private(path)
+    if path.stat().st_size > 32 * 1024 * 1024:
+        raise ValueError("Paperclip log exceeds size bound")
+    for row in read_events(path):
+        if row.get("stream") != "stdout" or not isinstance(row.get("chunk"), str):
+            continue
+        try:
+            event = json.loads(row["chunk"])
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "tool_use":
+            yield event
+
+
 def read_opencode_tree(database, root_session):
     info = database.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
