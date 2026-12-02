@@ -218,3 +218,12 @@ presentation hook or RTK receipt, and the saved output matched an independent
 13,752 raw bytes and 971 presented bytes. The canonical recovery command
 returned all 13,752 bytes exactly. The installed configuration digest was
 identical during verification and the disposable project directories were removed.
+
+Two concurrent owner-Mac OpenCode 1.19.4 runs exercised the installed profile
+through its ordinary LiteLLM DeepSeek Flash launcher. Each run executed one
+read-only Bash search with a distinct fixture marker and completed at exit
+zero. Both receipts recorded 12,672 raw bytes and 905 presented bytes. Each
+reference resolved to a different private store and session, and both
+recoveries matched their independent direct captures byte for byte. Both
+cross-store recovery attempts returned exit one and no stdout. This verifies
+two concurrent lanes on the installed profile.
