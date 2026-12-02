@@ -95,7 +95,11 @@ Use `--contains "$marker"` before the artifact ID to return only matching
 lines. Keep the store from the same run as the artifact ID. For Claude,
 complete recovery reproduces the native tool callback, which can omit the
 final newline from shell stdout. For an emitted `rtk recall` hash, use the
-native recall command described above.
+native recall command described above. RTK OSS 1.2.1 native search recall
+can trim trailing spaces from each captured line even with `--full`.
+Capture whitespace-sensitive output through the exact-output path on
+the original invocation. For native SQLite recall, keep tee enabled
+because `RTK_TEE=0` suppresses capture on this pin.
 
 ## Core Technique: Caveman-Style Output
 
