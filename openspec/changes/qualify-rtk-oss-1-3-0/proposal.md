@@ -424,3 +424,16 @@ search out of 16 native command completions. A collector kickstart
 submitted one new trace. The first Cloud read timed out and the retry
 returned observation `506d407ae00fb161` with all six command counters
 and five provider usage fields matching.
+
+### Native OpenCode loopback permission and recovery checks
+
+On Ubuntu, Legion and OMEN, the staged launcher ran one eligible Bash search
+with the existing OpenCode 1.19.5 executable and a process-local RTK OSS
+1.3.0 binary. All three presented 1,929 of 33,092 bytes. The one recovery
+artifact per host matched independent ripgrep stdout with SHA-256
+`b31ae23581f86d265f561e1fb969a53c9faaed5ced11b5d2fd7f3251f3454a95`.
+With the matching native rule set to ask, all three rejected the call
+without approval and produced no recovery artifact. Explicit native deny
+also rejected the call on Legion and OMEN. These used isolated profiles
+and a loopback provider. The shared pin and registered worker settings
+were outside the test.
