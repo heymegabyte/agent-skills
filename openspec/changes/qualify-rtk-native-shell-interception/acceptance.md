@@ -102,3 +102,9 @@ respectively. GitLink's run had no unknown completions. These are rendered
 sizes from the native event, with the original size beyond its cap unknown.
 The leading command and shell shape do not establish eligibility. The
 on-demand output guide now directs readers to bounded independent reads.
+
+The read-only `rtk:metrics --codex-session-file` audit reproduces that replay.
+The candidate matched all three Ubuntu native receipts in place. Its CLI
+regression covers successful filtering, exact output, nonzero status, malformed
+items, UTF-8 rendered bytes, missing output, and private values excluded from
+the export. The gateway's existing stdin receipt shape remains unchanged.

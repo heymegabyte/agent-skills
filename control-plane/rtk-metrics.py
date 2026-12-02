@@ -795,21 +795,33 @@ def summarize_recovery_stores(paths):
     }
 
 
-def collect_codex_commands(stream):
-    from rtk_output import EXACT_INVOCATION, PATTERNS
+def collect_codex_commands(stream, *, retained=False):
+    from rtk_output import COMMAND_FAMILIES, EXACT_INVOCATION, PATTERNS
 
     counts = Counter(dict.fromkeys(CODEX_COMMAND_FIELDS, 0))
+    unknown = {}
+    audit_families = {*COMMAND_FAMILIES, "cat", "python", "python3", "node", "rtk"}
     simple_rg = re.compile(r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*")
     for line in stream:
         try:
             event = json.loads(line)
         except (ValueError, RecursionError):
             continue
-        if not isinstance(event, dict) or event.get("type") != "item.completed":
+        if not isinstance(event, dict):
             continue
-        item = event.get("item")
-        if not isinstance(item, dict) or item.get("type") != "command_execution":
-            continue
+        if retained:
+            payload = event.get("payload")
+            if event.get("type") != "event_msg" or not isinstance(payload, dict) or payload.get("type") != "item_completed":
+                continue
+            item = payload.get("item")
+            if not isinstance(item, dict) or item.get("type") != "CommandExecution":
+                continue
+        else:
+            if event.get("type") != "item.completed":
+                continue
+            item = event.get("item")
+            if not isinstance(item, dict) or item.get("type") != "command_execution":
+                continue
         counts["completed_command_events"] += 1
         status = item.get("status")
         exit_code = item.get("exit_code")
@@ -817,6 +829,8 @@ def collect_codex_commands(stream):
             counts["failed_or_declined"] += 1
             continue
         command = item.get("command")
+        if retained and isinstance(command, list) and command and all(isinstance(part, str) for part in command):
+            command = shlex.join(command)
         if status != "completed" or type(exit_code) is not int or exit_code != 0 or not isinstance(command, str) or len(command) > 16384:
             counts["unknown"] += 1
             continue
@@ -838,6 +852,23 @@ def collect_codex_commands(stream):
             counts["explicit_rtk_eligible" if prefix else "raw_eligible"] += 1
         else:
             counts["unknown"] += 1
+            if retained:
+                try:
+                    argv = shlex.split(command)
+                except ValueError:
+                    continue
+                family = Path(argv[0]).name if argv else "other"
+                if family not in audit_families:
+                    family = "other"
+                aggregate = unknown.setdefault(family, {"commands": 0, "rendered_bytes": 0, "missing_output": 0})
+                aggregate["commands"] += 1
+                output = item.get("aggregated_output")
+                if isinstance(output, str):
+                    aggregate["rendered_bytes"] += len(output.encode("utf-8", errors="replace"))
+                else:
+                    aggregate["missing_output"] += 1
+    if retained:
+        return {"command_observations": dict(counts), "unknown_output_by_leading_command": unknown}
     return dict(counts)
 
 
@@ -850,6 +881,8 @@ def main():
     source.add_argument("--adapter-recovery-store", type=Path, action="append")
     source.add_argument("--database", type=Path)
     source.add_argument("--codex-events-stdin", action="store_true")
+    source.add_argument("--codex-session-file", type=Path,
+                        help="Read a matching private Codex session and aggregate retained command output")
     source.add_argument("--opencode-events", type=Path)
     source.add_argument("--opencode-session-db", type=Path)
     parser.add_argument("--native-recall-accounting", action="store_true",
@@ -871,6 +904,13 @@ def main():
         parser.error("--opencode-session-db and --opencode-root-session must be supplied together")
     if args.codex_events_stdin:
         print(json.dumps(collect_codex_commands(sys.stdin)))
+        return 0
+    if args.codex_session_file:
+        try:
+            with args.codex_session_file.open(encoding="utf-8") as session:
+                print(json.dumps(collect_codex_commands(session, retained=True), indent=2))
+        except (OSError, ValueError):
+            parser.exit(1, "RTK metrics unavailable for the supplied private Codex session\n")
         return 0
     if args.telemetry_journal:
         try:

@@ -296,6 +296,39 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         self.assertNotIn("secret_marker", result.stdout)
         self.assertNotIn("private fixture data", result.stdout)
 
+    def test_retained_codex_session_metrics_omit_private_values(self):
+        def event(command, output, status="completed", exit_code=0):
+            return {"type": "event_msg", "payload": {
+                "type": "item_completed",
+                "item": {"type": "CommandExecution", "status": status, "exit_code": exit_code,
+                         "command": ["/bin/bash", "-lc", command], "aggregated_output": output},
+            }}
+
+        session = self.home / "private-session.jsonl"
+        records = (
+            event("rtk git status", "private fixture data"),
+            event("git status --porcelain=v1", ""),
+            event("cat private-file; cat private-other", "é" * 4),
+            event("secret-tool private-argument", None),
+            event("git status", "", status="failed", exit_code=1),
+            {"type": "event_msg", "payload": {"type": "item_completed", "item": []}},
+        )
+        session.write_text("\n".join(map(json.dumps, records)))
+        metrics = ADAPTER.parents[1] / "rtk-metrics.py"
+        result = subprocess.run([sys.executable, str(metrics), "--codex-session-file", str(session)],
+                                text=True, capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout), {
+            "command_observations": {"completed_command_events": 5, "explicit_rtk_eligible": 1,
+                                     "raw_eligible": 0, "exact_output": 1, "failed_or_declined": 1,
+                                     "unknown": 2},
+            "unknown_output_by_leading_command": {
+                "cat": {"commands": 1, "rendered_bytes": 8, "missing_output": 0},
+                "other": {"commands": 1, "rendered_bytes": 0, "missing_output": 1},
+            },
+        })
+        for private in ("private fixture data", "private-file", "secret-tool", "private-session"):
+            self.assertNotIn(private, result.stdout)
+
     def test_javascript_explicit_opencode_with_system_prompt(self):
         executable = self.bin / 'opencode'
         executable.write_text("""#!/usr/bin/env python3

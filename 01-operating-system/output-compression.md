@@ -78,6 +78,13 @@ matched the transcript to that run. The receipt labels the join as caller
 supplied and reports missing or conflicting counters. Keep the transcript
 private and use the exported aggregate for reporting.
 
+For a retained Codex session, independently match the session to the run and
+use `pnpm rtk:metrics --codex-session-file <private-session.jsonl>`. This
+replays command classifications and groups unclassified successful commands by
+an allowlisted leading executable. Retained rendered sizes can reflect the
+native output cap. Unparseable commands contribute only to the overall unknown
+count. Keep the transcript private.
+
 Add `--opencode-runtime <launcher>` to query the selected
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current
 working directory. For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
