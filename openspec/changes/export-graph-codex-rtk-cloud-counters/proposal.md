@@ -110,3 +110,16 @@ Launchd showed run 2 with exit code zero and empty stderr. The collector
 reported one already-present observation, and the ledger still had one
 claim for the persistent trace. The two total ledger claims correspond
 to the disposable and persistent canaries.
+
+## Scoped Codex command accounting
+
+The retained Mac Codex OSS 1.3.0 canary completed one explicit RTK
+search. The collector initially counted it as unknown because the
+invocation used a workspace-local executable and literal run-private
+RTK database and tee assignments. The classifier now recognizes that
+prefix while still requiring the underlying command to match the
+existing eligible corpus. A replay of the native transcript counted
+one completed event and one explicit eligible command, with no
+unknowns. Pipeline, command substitution, and unrelated environment
+assignment controls remain unknown. This improves command observation
+only and does not infer executable provenance from its spelling.

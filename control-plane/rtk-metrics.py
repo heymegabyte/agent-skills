@@ -23,6 +23,10 @@ CODEX_COMMAND_FIELDS = (
     "exact_output", "failed_or_declined", "unknown",
 )
 SHELL_SYNTAX = re.compile(r"[|;&<>\n`]|\$\(")
+CODEX_RTK_PREFIX = re.compile(
+    r'^(?:(?:RTK_DB_PATH|RTK_RECALL_DB|RTK_TEE_DIR)=[A-Za-z0-9_./-]+ )*'
+    r'(?:(?:\./|/[A-Za-z0-9_./-]+/)?rtk|"\$HOME/\.local/bin/rtk") '
+)
 CODEX_USAGE_FIELDS = (
     "input_tokens", "cached_input_tokens", "cache_write_input_tokens",
     "output_tokens", "reasoning_output_tokens",
@@ -877,7 +881,7 @@ def collect_codex_commands(stream, *, retained=False):
             continue
         if len(parts) == 3 and Path(parts[0]).name in ("bash", "sh", "zsh") and parts[1] in ("-c", "-lc"):
             command = parts[2]
-        prefix = re.match(r'^(?:(?:/[A-Za-z0-9_./-]+/)?rtk|"\$HOME/\.local/bin/rtk") ', command)
+        prefix = CODEX_RTK_PREFIX.match(command)
         if prefix:
             command = command[prefix.end():]
         # One exact invocation cannot establish how a compound shell item ran.

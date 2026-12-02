@@ -583,6 +583,11 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
             event("rg -nH -- secret_marker fixture.txt"),
             event('"$HOME/.local/bin/rtk" rg -nH -- secret_marker fixture.txt'),
             event('"$HOME/.local/bin/rtk" rg -nH -- secret_marker fixture.txt | cat'),
+            event("RTK_DB_PATH=./gain.db RTK_RECALL_DB=./recall.db RTK_TEE_DIR=./tee "
+                  "./rtk rg -nH -- secret_marker fixture.txt"),
+            event("RTK_DB_PATH=./gain.db ./rtk rg -nH -- secret_marker fixture.txt | cat"),
+            event("RTK_RECALL_DB=$(printf x) ./rtk rg -nH -- secret_marker fixture.txt"),
+            event("OTHER=somevalue ./rtk rg -nH -- secret_marker fixture.txt"),
             event("rtk bypass rg --json secret_marker fixture.txt"),
             event("git status --porcelain=v1"),
             event("rg -nH -- secret_marker fixture.txt", "failed", 1),
@@ -596,8 +601,8 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         result = subprocess.run([sys.executable, str(metrics), "--codex-events-stdin"],
                                 input=stream, text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), {
-            "completed_command_events": 12, "explicit_rtk_eligible": 2,
-            "raw_eligible": 1, "exact_output": 2, "failed_or_declined": 2, "unknown": 5,
+            "completed_command_events": 16, "explicit_rtk_eligible": 3,
+            "raw_eligible": 1, "exact_output": 2, "failed_or_declined": 2, "unknown": 8,
         })
         self.assertNotIn("secret_marker", result.stdout)
         self.assertNotIn("private fixture data", result.stdout)
