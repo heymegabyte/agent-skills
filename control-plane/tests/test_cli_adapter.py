@@ -515,6 +515,21 @@ globalThis.fetch = async () => {
             checkout=str(self.workspace),
         ))
         self.env['FAKE_OPENCODE_GRAPH_RECEIPT'] = '1'
+        config = self.home / 'managed-opencode.jsonc'
+        config.write_text('''// pinned operator profile
+{
+  "mcp": {
+    // "checkpoint_graph": {},
+    /* "codebase-memory": {}, */
+  },
+  "provider": {
+    "litellm": {
+      "options": { "baseURL": "https://example.invalid/v1", },
+      "env": ["LITELLM_API_KEY",],
+    },
+  },
+}''')
+        self.env['FLEET_OPENCODE_DEEPSEEK_CONFIG'] = str(config)
         result = self.invoke(provider='opencode-deepseek', javascript=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         captured = json.loads(self.capture.read_text())
@@ -528,6 +543,26 @@ globalThis.fetch = async () => {
         self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['opencode'])
         self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 1})
         self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
+
+    def test_javascript_strict_opencode_rejects_conflicting_or_malformed_jsonc(self):
+        self._write_strict_opencode_fixture()
+        self.env['FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY'] = 'fixture-scoped'
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
+            node='/host/node', binary='/host/cbm', statePath='/host/state.json',
+            taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
+            checkout=str(self.workspace),
+        ))
+        config = self.home / 'managed-opencode.jsonc'
+        self.env['FLEET_OPENCODE_DEEPSEEK_CONFIG'] = str(config)
+        for contents in (
+            '/* root */ { "mcp": { "checkpoint_graph": {}, }, }',
+            '// malformed\n{', '{,}', '{"plugin":[,]}', '{"model":"value",\u00a0}',
+        ):
+            with self.subTest(contents=contents):
+                config.write_text(contents)
+                result = self.invoke(provider='opencode-deepseek', javascript=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(self.capture.exists())
 
     def test_javascript_strict_opencode_preserves_executor_paperclip_context(self):
         self._write_strict_opencode_fixture()

@@ -724,6 +724,23 @@ async function emitLangfuseTraceSafe(
   return { traceId, httpStatus, remoteAccepted, attempted, localStored };
 }
 
+function readPinnedOpenCodeConfig(path: string) {
+  const contents = readFileSync(path, "utf8");
+  if (!path.endsWith(".jsonc")) return JSON.parse(contents);
+  // Preserve JSON strings while removing comments and trailing commas.
+  const jsonc = contents.replace(/^\uFEFF/, "")
+    .replace(/"(?:[^"\\]|\\.)*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+      (token) => token.startsWith('"') ? token : " ")
+    .replace(/"(?:[^"\\]|\\.)*"|,[ \t\r\n]*(?=[}\]])/g, (token, offset, source) => {
+      if (token.startsWith('"')) return token;
+      let prior = offset - 1;
+      while (prior >= 0 && /[ \t\r\n]/.test(source[prior])) prior -= 1;
+      // Empty containers and missing values remain invalid after normalization.
+      return prior >= 0 && /["}\]0-9el]/.test(source[prior]) ? "" : token;
+    });
+  return JSON.parse(jsonc);
+}
+
 function deriveContextGraphBinding(
   skillsRoot: string,
   workspace: string | undefined,
@@ -1651,7 +1668,7 @@ async function main(): Promise<number> {
         delete runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
         if (taskBoundGraph) {
           if (binding !== undefined && request !== undefined) throw new Error("Specify one host context graph binding source");
-          const servers = JSON.parse(readFileSync(strictConfig, "utf8")).mcp ?? {};
+          const servers = readPinnedOpenCodeConfig(strictConfig).mcp ?? {};
           if (Object.keys(servers).some((name) => /^(checkpoint[-_]graph|codebase[-_]memory(?:[-_]mcp)?)$/i.test(name))) {
             throw new Error("Pinned OpenCode config already declares a graph server");
           }

@@ -193,3 +193,9 @@ The raw and combined turns used Claude Sonnet 5 on the same clean synthetic Git 
 | Combined | 122.136 s | 8 | 19,248 | 423,295 | 668,792 | 10,699 |
 
 These are provider-reported categories. The combined turn incurred graph-server readiness and repeated tool discovery, and asked for a stats result beyond the two shared answers. This single pair demonstrates correct outcomes and lower Bash presentation bytes, with higher observed elapsed time and reported token counts for the combined run. It does not isolate the tool route's causal effect. Matched repeats with prequalified tool discovery and representative impact-analysis tasks remain open.
+
+### Bounded change and independent review
+
+The Legion provider investigation exposed a real launch gap. The checkpoint-bound OpenCode launcher parsed the pinned profile as strict JSON, while the operator profile uses JSONC. A commented-profile fixture failed before the fix. The change reuses the repository's JSONC normalization approach and leaves the pinned profile bytes intact.
+
+A checkpoint of the first implementation recorded the exact patch digest, failing pre-fix behavior, passed tests, and next action. The durable state was loaded afresh and rebound between two detached checkouts of the same revision, validating the checkout fingerprint and patch bytes. Independent review then reproduced a malformed empty-container comma that the first parser accepted. The final parser rejects that case before launch. The success fixture now covers inert graph declarations in both comment styles, URL strings and array trailing commas. Eight strict OpenCode tests passed, including duplicate graph rejection and malformed JSONC launch denial.
