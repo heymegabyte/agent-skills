@@ -234,7 +234,7 @@ import { access, readFile, writeFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { consumeGraphAdmission, withGraphAdmission } from './control-plane/openclaw-fleet/graph-admission.mjs';
+import { consumeGraphAdmission, publishGraphAdmission, withGraphAdmission } from './control-plane/openclaw-fleet/graph-admission.mjs';
 const [statePath, checkout, identity] = process.argv.slice(1);
 const [durableRunId, dispatchId, attempt, leaseId, checkpointId] = JSON.parse(identity);
 const runId = randomUUID();
@@ -247,8 +247,14 @@ const options = { runId, sessionKey, admissionRoot, stateRoot: admissionRoot,
   graphBinary: '/host/cbm', validator: 'bin/context-graph-query.ts' };
 await writeFile(file + '.json', JSON.stringify({ ...record, expiresAt: new Date(0).toISOString() }));
 await assert.rejects(consumeGraphAdmission(options), /expiry mismatch/);
-await writeFile(file + '.json', JSON.stringify({ ...record,
-  expiresAt: new Date(Date.now() + 60000).toISOString() }));
+await assert.rejects(publishGraphAdmission(admissionRoot, { ...record,
+  expiresAt: new Date(0).toISOString() }), /expiry mismatch/);
+const launchable = { ...record, runId: randomUUID(),
+  expiresAt: new Date(Date.now() + 60000).toISOString() };
+await publishGraphAdmission(admissionRoot, launchable);
+await assert.rejects(publishGraphAdmission(admissionRoot, { ...launchable, sessionKey: 'foreign' }), { code: 'EEXIST' });
+await writeFile(file + '.json', await readFile(join(admissionRoot, launchable.runId + '.json'), 'utf8')
+  .then(text => JSON.stringify({ ...JSON.parse(text), runId })));
 await assert.rejects(consumeGraphAdmission({ ...options, sessionKey: 'another' }), /identity/);
 const results = await Promise.allSettled([
   consumeGraphAdmission(options), consumeGraphAdmission(options),
@@ -260,8 +266,8 @@ assert.equal(results.find(result => result.status === 'rejected').reason.code, '
 await assert.rejects(consumeGraphAdmission(options), { code: 'EEXIST' });
 await readFile(file + '.consumed');
 const launchId = randomUUID();
-await writeFile(join(admissionRoot, launchId + '.json'), JSON.stringify({ ...record, runId: launchId,
-  expiresAt: new Date(Date.now() + 60000).toISOString() }));
+await publishGraphAdmission(admissionRoot, { ...record, runId: launchId,
+  expiresAt: new Date(Date.now() + 60000).toISOString() });
 let mount;
 await assert.rejects(withGraphAdmission({ ...options, runId: launchId, socketRoot: '/tmp' }, async ({ endpoint }) => {
   mount = endpoint;

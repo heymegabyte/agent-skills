@@ -1,11 +1,39 @@
 import { execFile, spawn } from "node:child_process";
 import { closeSync, openSync } from "node:fs";
-import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+import { link, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const execute = promisify(execFile);
+
+function verifyRecord(record, runId, sessionKey) {
+  const fields = ["statePath", "taskId", "repoId", "checkout", "durableRunId", "dispatchId", "leaseId", "checkpointId"];
+  if (!record || typeof runId !== "string" || !uuid.test(runId) || record.runId !== runId || record.sessionKey !== sessionKey
+    || typeof sessionKey !== "string" || !sessionKey
+    || !fields.every((key) => typeof record[key] === "string" && record[key] && !record[key].includes("\0"))
+    || !Number.isSafeInteger(record.attempt) || record.attempt < 1
+    || !isAbsolute(record.statePath) || !isAbsolute(record.checkout)
+    || !(Date.parse(record.expiresAt) > Date.now())) {
+    throw new Error("Gateway admission identity or expiry mismatch");
+  }
+}
+
+// Publish a complete record without replacing an existing request or
+// reopening a consumed one. The coordinator submits the RPC after this returns.
+export async function publishGraphAdmission(admissionRoot, record) {
+  verifyRecord(record, record?.runId, record?.sessionKey);
+  const raw = JSON.stringify(record);
+  if (Buffer.byteLength(raw) > 16384) throw new Error("Gateway admission exceeds the byte limit");
+  const staging = await mkdtemp(join(admissionRoot, ".pending-"));
+  try {
+    const source = join(staging, "admission.json");
+    await writeFile(source, raw, { mode: 0o600, flag: "wx" });
+    await link(source, join(admissionRoot, record.runId + ".json"));
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
 
 // The coordinator owns this directory outside all worker checkouts. Request
 // metadata selects a record, while the record supplies the authorization.
@@ -19,14 +47,7 @@ export async function consumeGraphAdmission({
   const raw = await readFile(file + ".json", "utf8");
   if (Buffer.byteLength(raw) > 16384) throw new Error("Gateway admission exceeds the byte limit");
   const record = JSON.parse(raw);
-  const fields = ["statePath", "taskId", "repoId", "checkout", "durableRunId", "dispatchId", "leaseId", "checkpointId"];
-  if (!record || record.runId !== runId || record.sessionKey !== sessionKey
-    || !fields.every((key) => typeof record[key] === "string" && record[key] && !record[key].includes("\0"))
-    || !Number.isSafeInteger(record.attempt) || record.attempt < 1
-    || !isAbsolute(record.statePath) || !isAbsolute(record.checkout)
-    || !(Date.parse(record.expiresAt) > Date.now())) {
-    throw new Error("Gateway admission identity or expiry mismatch");
-  }
+  verifyRecord(record, runId, sessionKey);
   const state = await realpath(record.statePath);
   const pathFromStateRoot = relative(await realpath(stateRoot), state);
   if (!pathFromStateRoot || pathFromStateRoot === ".." || pathFromStateRoot.startsWith(".." + sep)
