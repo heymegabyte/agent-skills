@@ -87,3 +87,11 @@ settings delivered HTTP 200 and retained the local receipt. Observations v2
 read back trace `9877d86824684fdd79b93dde19835d4e` with both byte counters.
 The synthetic private diagnostic sentinel was absent from local and remote
 readback. Production activation and a real routed RTK turn remain open.
+
+The first guarded gateway-only host override passed the zero-work, custody,
+heartbeat, and lease checks. Its readiness loop was too short for the
+gateway's observed startup time, so it restored the previous service
+environment. The failed override is retained in
+`cloud-rollback-RXcyx7v3`. The restored service reached healthy RPC with all
+35 agents. A later readback found one active root request, so the longer
+readiness retry did not apply the override or restart the service.
