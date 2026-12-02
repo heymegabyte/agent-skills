@@ -6,11 +6,12 @@ import { dirname, isAbsolute } from "node:path";
 const providerHosts = new Map([
   ["codex", "chatgpt.com"],
   ["litellm", "llm.megabyte.space"],
+  ["claude-deepseek", "api.deepseek.com"],
 ]);
 const [path, provider = "codex", extra] = process.argv.slice(2);
 const host = providerHosts.get(provider);
 if (!path || extra !== undefined || !isAbsolute(path) || !host) {
-  throw new Error("Usage: provider-relay ABSOLUTE_SOCKET_PATH [codex|litellm]");
+  throw new Error("Usage: provider-relay ABSOLUTE_SOCKET_PATH [codex|litellm|claude-deepseek]");
 }
 const directory = lstatSync(dirname(path));
 if (!directory.isDirectory() || directory.uid !== process.getuid() || (directory.mode & 0o077) !== 0) {

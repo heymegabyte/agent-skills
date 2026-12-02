@@ -792,8 +792,12 @@ globalThis.fetch = async () => {
         with tempfile.TemporaryDirectory(dir='/tmp', prefix='provider-relay-') as directory:
             endpoint = Path(directory) / 'proxy.sock'
             for selector, authorities in (
-                ([], ['llm.megabyte.space:443', 'chatgpt.com:80']),
-                (['litellm'], ['chatgpt.com:443', 'llm.megabyte.space:80', 'example.com:443']),
+                ([], ['llm.megabyte.space:443', 'api.deepseek.com:443', 'chatgpt.com:80']),
+                (['litellm'], ['chatgpt.com:443', 'llm.megabyte.space:80', 'api.deepseek.com:443']),
+                (['claude-deepseek'], [
+                    'chatgpt.com:443', 'llm.megabyte.space:443', 'api.deepseek.com:80',
+                    'api.deepseek.com.:443', 'example.com:443',
+                ]),
             ):
                 with self.subTest(selector=selector):
                     with subprocess.Popen([node, str(relay), str(endpoint), *selector],
