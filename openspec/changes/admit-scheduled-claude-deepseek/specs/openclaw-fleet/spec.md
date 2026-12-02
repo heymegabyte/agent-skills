@@ -9,3 +9,9 @@ The fleet scheduler SHALL admit an explicit Claude DeepSeek graph route for the 
 - **WHEN** the gateway receives a model-matched admission and a staged Claude profile
 - **THEN** the worker uses a generated single-account Claw Router configuration, RTK and the pinned Context Mode server
 - **AND** the credential source stays outside the namespace and the staged configuration is removed during teardown
+
+#### Scenario: A scheduled worker emits RTK receipts
+
+- **WHEN** an admitted graph worker records RTK observations
+- **THEN** the scheduler includes sanitized counters from the worker's run directory
+- **AND** receipts bound to another run are excluded

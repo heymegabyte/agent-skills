@@ -970,6 +970,23 @@ export function callGatewayFromCli(method, options, params) {
   git('bundle','create',join(logs,'worker.bundle'),'HEAD','^'+base);
   writeFileSync(join(logs,'agent-report.json'), JSON.stringify({majorActions:['Committed worker change'],tests:[]}));
   writeFileSync(join(logs,'compute-fixture.json'), JSON.stringify({runId:params.idempotencyKey,exitCode:0,contextGraphCalls:{completed:1,failed:0}}));
+  if (expected === 'opencode-deepseek') {
+    const metrics = join(logs, 'rtk-open-code-fixture');
+    mkdirSync(metrics, {mode: 0o700});
+    writeFileSync(join(metrics, 'rtk-metrics.json'), JSON.stringify({
+      schema_version: 1, source: 'opencode-tool-events', run: record.runId,
+      adapter_observations: {raw_bytes_observed: 400, presented_bytes_observed: 40},
+    }));
+  }
+  if (expected === 'claude-deepseek') {
+    const recovery = join(logs, 'rtk-claude-recovery');
+    mkdirSync(recovery, {mode: 0o700});
+    writeFileSync(join(recovery, 'observations.jsonl'), JSON.stringify({
+      launcher_run_id: record.runId, launcher_run_source: 'fleet-request',
+      classification: 'filtered', raw_bytes: 400, presented_bytes: 40, presentation_ms: 3,
+    }) + '\\n', {mode: 0o600});
+  }
+
   const {taskId,checkpointId,repoId,checkout}=record;
   writeFileSync(new URL('admissions/' + params.idempotencyKey + '.graph-receipt.json', import.meta.url),
     JSON.stringify({taskId,checkpointId,repoId,checkout}));
@@ -1005,6 +1022,7 @@ export function callGatewayFromCli(method, options, params) {
         self.assertEqual(code, 0, report)
         self.assertEqual(report['files'], ['agent-change.txt'])
         self.assertEqual(report['resultCommit'], report['bundleVerification']['testedCommit'])
+        self.assertEqual(report['rtkReceipts'][0]['adapterObservations']['raw_bytes_observed'], 400)
         self.assertEqual(report['actionsUrl'], f'https://github.com/{repository}/actions/runs/123456789')
         with contextlib.redirect_stdout(io.StringIO()):
             claude = fleet.run(repository, output=root / 'claude-result', timeout=30, runtime='claude',
@@ -1012,6 +1030,12 @@ export function callGatewayFromCli(method, options, params) {
         claude_report = json.loads((root / 'claude-result' / 'run.json').read_text())
         self.assertEqual(claude, 0, claude_report)
         self.assertEqual(claude_report['resultCommit'], claude_report['bundleVerification']['testedCommit'])
+        receipt = claude_report['rtkReceipts'][0]
+        self.assertEqual(receipt['runBinding']['launcher_run_id'], claude_report['gatewayRunId'])
+        self.assertEqual(receipt['adapterObservations']['classifications'], {'filtered': 1})
+        worker_logs = root / 'worker-logs' / claude_report['gatewayRunId']
+        self.assertEqual(fleet.collect_rtk_receipts(worker_logs, 'wrong-run', graph_worker=True), [])
+
         run_ids = {json.loads((root / folder / 'run.json').read_text())['runId']
                    for folder in ('unverified', 'denied', 'result', 'claude-result')}
         self.assertEqual(len(run_ids), 4)

@@ -26,7 +26,7 @@ CONFIG = ROOT / 'control-plane/fleet.json'
 RUNTIMES = ('codex', 'claude', 'deepseek', 'opencode')
 
 
-def collect_rtk_receipts(logdir, run_id):
+def collect_rtk_receipts(logdir, run_id, *, graph_worker=False):
     """Export counters and fixed category labels from private RTK receipts."""
     adapter_fields = (
         'bash_tool_events', 'native_truncated_bash_events', 'missing_receipts', 'confirmed_eligible_commands',
@@ -106,7 +106,9 @@ def collect_rtk_receipts(logdir, run_id):
         except (OSError, ValueError):
             continue
     claude = collect_claude_observations(logdir)
-    if claude:
+    if claude and (not graph_worker or claude.get('runBinding') == {
+        'launcher_run_id': run_id, 'launcher_run_source': 'fleet-request',
+    }):
         receipts.append(claude)
     return receipts
 
@@ -344,6 +346,8 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None, graph
     lockdir = AI / 'state/locks'
     lockdir.mkdir(parents=True, exist_ok=True)
     child = None
+    graph_id = None
+    worker_logdir = logdir
     try:
         event('Admitted by GitHub; waiting for repository mutation lease')
         with (lockdir / (repository.replace('/', '--') + '.lock')).open('w') as lock:
@@ -539,7 +543,7 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
         report['nextActions'].append('Inspect actual git/worktree state and this run before continuing; no queued execution state is required.')
         event('Run failed; retained evidence and any unfinished worktree')
     finally:
-        receipts = collect_rtk_receipts(logdir, run_id)
+        receipts = collect_rtk_receipts(worker_logdir, graph_id or run_id, graph_worker=graph_id is not None)
         if receipts:
             report['rtkReceipts'] = receipts
         report['endedAt'] = now()
