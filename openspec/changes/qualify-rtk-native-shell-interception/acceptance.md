@@ -44,7 +44,7 @@ This audit tracks observed coverage and remaining acceptance across the register
 | Paperclip and scheduled jobs | ProjectSites and GitLink pin `7e21c985`. Their manual Codex runs `46832711556` and `46831800797` rendered 11 and nine completions and each joined one matching Langfuse Cloud observation. Both recorded one explicit eligible and one raw eligible command. Brick Labor still pins `941069bc` pending [its production D1 preflight](../reconcile-bricklabor-production-d1-migrations/proposal.md). Manual runs ProjectSites `46552545746`, Brick Labor `46551779643`, and GitLink `46550296900` each passed with one filtered command and a verified hosted artifact. The post-promotion scheduled runs `46625729719`, `46631777776`, and `46644453214` used `941069bc` and concluded with failure after the HTTP fallback path produced zero RTK receipts and no completion report. After the scoped gateway startup fix, manual GitLink `46800639906`, ProjectSites `46801670393`, and Brick Labor `46802078859` passed on native Codex without fallback. Their reports and retained native tool output verify explicit RTK search and byte-exact recall. Their artifacts have no automatic RTK receipts. The 1.0.31 manual dispatches GitLink `46806149244`, ProjectSites `46806508616`, and Brick Labor `46806604689` exported explicit native counters with exact recall and matched Cloud delivery. MEG-1355 and MEG-1368 verified recovery before reassignment cancelled the original heartbeat. MEG-1369 completed successfully on 1.0.24 and joined its terminal database result, gateway compute record, and private hook receipt on the same run ID. A separate audit joined 18 gateway heartbeat results to compute records. Two retained hook journals classified 15 completed Bash results as exact and one as unqualified. | Verify remaining Paperclip profiles, eligible Bash and artifact delivery in cron runs at the current pin, and remaining callers. The Dec 2 readback found all three workflow objects active on unarchived default branches with the same cron expression with four minute slots per hour. GitHub still showed Dec 1 as the latest Run the Loop schedule record in all three repos. ProjectSites did receive two newer scheduled runs for other workflows. Its newer production E2E run used the same triggering actor as the older Run the Loop runs, so the evidence does not point to an actor-wide scheduling failure. |
 | Legion, OMEN and Ubuntu Proxmox | Verified host binary, SSH PATH, and repeated CLI contract. Ubuntu runner, OpenClaw, and Paperclip main-process PATH resolves RTK | Check child job and profile interception |
 | Zen and self-hosted runners | Zen’s Access SSH path timed out during banner exchange and its desktop hostname returned Cloudflare Tunnel error 1033 in the earlier check. On Dec 2, Access SSH closed with a WebSocket handshake error, the HTTPS endpoint returned 530, and Ubuntu’s neighbor entry for the LAN endpoint was FAILED with no SSH connection. Registered Ubuntu jobs verified RTK 1.2.1 and live gateway counters | Revalidate Zen access and verify remaining runner profiles and artifact delivery |
-| Daytona and E2B | Paperclip has active Daytona and E2B environments with zero agent assignments and no custom image templates. Three paused DeepSeek OpenCode registrations reference sandbox environments, including one on archived Daytona and one on archived Cloudflare. One active Cloudflare sandbox has an agent assignment | Confirm approved image or snapshot identities and verify live burst environments |
+| Daytona and E2B | Active Daytona and E2B environments have zero agent assignments. E2B declares a provider template. Daytona declares no image, snapshot, or template. Paperclip has zero custom image templates and no unreleased sandbox leases. Four sandbox assignments are paused across active and archived Cloudflare and archived Daytona | Verify provenance and runtime coverage when an approved image or assigned burst profile is available |
 
 Persisted-output qualification and deployed revisions are recorded in [the Claude OpenSpec change](../qualify-claude-persisted-bash-output/proposal.md). The outstanding remote ingestion dependency is tracked in [the Langfuse restoration change](../restore-rtk-langfuse-ingestion/proposal.md).
 
@@ -453,3 +453,20 @@ executables. In each of the six runs, the disposable Antigravity
 installer check confirmed only the pre-execution rewrite hook. Host
 pins remained on 1.2.1. GitHub's latest stable RTK release was v1.3.0
 at readback. The 1.3.1 builds listed there were prereleases.
+
+### Current sandbox inventory and Ubuntu Claude evidence
+
+The Ubuntu Paperclip readback found eight sandbox environments, three
+active and five archived. Two archived Daytona environments and one
+active and one archived Cloudflare environment have paused assignments.
+Active E2B has a provider template field. Active Daytona and Cloudflare
+have no image, snapshot, or template field set. The custom image and
+image setup registries are empty, and no sandbox lease is unreleased.
+This inventory supplies no active assigned burst profile to verify.
+
+The combined Ubuntu Claude DeepSeek canary completed the guarded graph
+query, Context Mode statistics, one explicit RTK search and its recall.
+Recall matched all 10,790 bytes of independent ripgrep stdout. The
+registered Claude subscription selectors 1–3 independently returned
+OAuth expiry with automatic refresh disabled. The combined explicit
+RTK run verifies the existing DeepSeek route. See [native Claude evidence](../verify-unified-context-rollout/evidence.md#ubuntu-claude-subscription-recheck-and-combined-deepseek-turn).
