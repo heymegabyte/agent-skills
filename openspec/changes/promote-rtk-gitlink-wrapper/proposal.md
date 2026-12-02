@@ -123,3 +123,23 @@ Langfuse Cloud observation `392c86e8f6b947ea` matched 19 completed
 payloads, one confirmed eligible command, and all hook byte counters.
 This was a manual dispatch. The latest scheduled event still predates
 the new caller.
+
+## Deploy the checkpoint-aware wrapper
+
+GitLink main `d3fa81e7758e1518069baeb499e798eabda6c8e6` pins
+`f9c199477bb357717d3d0ebf5f24c848019072ef` in the two existing workflow
+fields. Actionlint, the Theme Tools boundary check, the Nx static
+production build and dry-run bundling of the three existing Workers
+passed. The npm install path failed to resolve an older transitive
+shared-utils version. The pnpm workspace install succeeded, and no
+dependency files changed. The build emitted nonfatal style-budget warnings.
+
+Production Pages deployment `c378a2b5-b6f9-4eed-a854-8958fa79f289`
+identifies the GitLink source commit. Cloudflare's dashboard accepted
+the five-URL purge retry with HTTP 200. A Chrome reload rendered the
+homepage. Independent HTTP checks returned 200 for the homepage,
+health URL and three images. The homepage script references and all
+three image hashes matched the build.
+
+The read-only [manual RTK canary](https://github.com/heymegabyte/gitl.ink/actions/runs/46908043433)
+was admitted on the new commit. The recurring schedule was preserved.
