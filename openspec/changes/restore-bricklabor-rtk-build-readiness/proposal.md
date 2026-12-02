@@ -57,3 +57,12 @@ as unknown and still confirmed zero eligible commands. The shared fleet
 prompt now asks agents to run independently evaluated, eligible checks
 as standalone commands. This applies to checks already needed for the
 task. The archived GitHub and Langfuse counts remain the original counts.
+
+The retained candidate was refreshed from production main `c46a29f4`
+into local commit `e9d3e044d22cadd80d215e8c502ac830a9ea8e24`.
+It preserves the scheduled loop ledger commit and pins `8e8b88f6`
+in both caller fields. Actionlint, the frozen Bun install, all 15
+Workerd tests, the production build, and the Wrangler dry run passed.
+The retained worktree is clean. A read-only production D1 query still
+reported 191 applied migrations, no provider webhook event table, and
+no 0188 or 0189 reconciliation entry. The candidate remains unpublished.

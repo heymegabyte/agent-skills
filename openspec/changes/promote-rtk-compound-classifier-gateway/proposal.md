@@ -109,3 +109,14 @@ The live drain check still reported two gateway roots and no write
 custody. Paperclip reported one active heartbeat, one unreleased
 environment lease, and zero unexpired workspace leases. Activation was
 held while those operations remained active.
+
+The drain gate briefly passed with zero gateway work and zero Paperclip
+heartbeats and leases. The paired pin change started the candidate
+gateway. Its HTTP listener appeared 55 seconds after service start, just
+after the readiness loop had exhausted its attempts. The guard restored
+both prior files and restarted `ef95f310`. The restored gateway returned
+healthy with all 35 agents and no degraded plugins. A later preflight
+encountered a transient status RPC failure before any file write.
+The next successful status sample showed one active root request. Future
+activation should wait for the listener within a wall-clock readiness
+window and recheck the entire drain gate.
