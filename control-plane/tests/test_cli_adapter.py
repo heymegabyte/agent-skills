@@ -121,7 +121,7 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
 database = pathlib.Path(sys.argv[sys.argv.index('--database') + 1])
 assert database == pathlib.Path(os.environ['RTK_DB_PATH'])
 assert database.stat().st_mode & 0o777 == 0o600
-print(json.dumps({'rtk_estimates': {
+print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimates': {
     'tracked_commands': 1, 'estimated_input_tokens': 100,
     'estimated_output_tokens': 10, 'estimated_tokens_saved': 90,
     'command': 'private fixture marker',
@@ -146,6 +146,7 @@ print(json.dumps({'rtk_estimates': {
             'estimated_output_tokens': 10, 'estimated_tokens_saved': 90,
         })
         self.assertNotIn('rtkObservations', trace)
+        self.assertEqual(trace['rtkCodexCollector'], {'policy_sha256': 'a'*64, 'rtk_version': '1.2.1'})
         self.assertNotIn('private fixture marker', json.dumps(trace))
         payload = json.loads(telemetry.read_text())
         attributes = payload['resourceSpans'][0]['scopeSpans'][0]['spans'][0]['attributes']
@@ -153,6 +154,10 @@ print(json.dumps({'rtk_estimates': {
             entry['key'].removeprefix('rtk.codex_native_estimates.'): int(entry['value']['intValue'])
             for entry in attributes if entry['key'].startswith('rtk.codex_native_estimates.')
         }, trace['rtkCodexEstimates'])
+        self.assertEqual({
+            entry['key'].removeprefix('rtk.codex_collector.'): entry['value']['stringValue']
+            for entry in attributes if entry['key'].startswith('rtk.codex_collector.')
+        }, trace['rtkCodexCollector'])
         self.assertNotIn('private fixture marker', json.dumps(payload))
         delivery = json.loads(next(self.logs.glob('langfuse-delivery-*.json')).read_text())
         self.assertIs(delivery['remoteAccepted'], True)

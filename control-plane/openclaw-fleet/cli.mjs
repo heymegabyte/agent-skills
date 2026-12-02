@@ -599,6 +599,9 @@ async function emitLangfuseTraceSafe(
                         ...Object.entries(traceCounters(payload.rtkCodexEstimates, RTK_NATIVE_ESTIMATE_FIELDS)).map(([key, value]) => ({
                           key: `rtk.codex_native_estimates.${key}`, value: { intValue: String(value) },
                         })),
+                        ...Object.entries(traceRtkProvenance(payload.rtkCodexCollector)).map(([key, value]) => ({
+                          key: `rtk.codex_collector.${key}`, value: { stringValue: value },
+                        })),
                         ...Object.entries(traceRtkProvenance(payload.rtkProvenance)).map(([key, value]) => ({
                           key: `rtk.${key}`, value: { stringValue: value },
                         })),
@@ -1428,6 +1431,7 @@ async function main()                  {
   const rtkObservations                         = {};
   const rtkProviderUsage                         = {};
   const rtkCodexEstimates                         = {};
+  let rtkCodexCollector;
   let rtkProvenance                                    ;
   function addRtkObservation(value         , receipt         ) {
     const counts = traceCounters(value, RTK_OBSERVATION_FIELDS);
@@ -1644,9 +1648,13 @@ async function main()                  {
             "--project", runEnv.FLEET_PROJECT || "unknown",
           ], { encoding: "utf8", timeout: 8000, maxBuffer: 65536, env: runEnv                      });
           if (report.status === 0) {
-            const estimates = traceCounters(JSON.parse(report.stdout).rtk_estimates, RTK_NATIVE_ESTIMATE_FIELDS);
+            const nativeReport = JSON.parse(report.stdout);
+            const estimates = traceCounters(nativeReport.rtk_estimates, RTK_NATIVE_ESTIMATE_FIELDS);
             if ((estimates.tracked_commands ?? 0) > 0) {
               addCounters(rtkCodexEstimates, estimates, RTK_NATIVE_ESTIMATE_FIELDS);
+              const collector = traceRtkProvenance(nativeReport);
+              rtkCodexCollector = rtkCodexCollector === undefined ? collector :
+                Object.fromEntries(Object.entries(rtkCodexCollector).filter(([field, prior]) => collector[field] === prior));
             }
           }
         } catch {
@@ -1809,6 +1817,7 @@ async function main()                  {
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),
       ...(Object.keys(rtkCodexEstimates).length ? { rtkCodexEstimates } : {}),
+      ...(rtkCodexCollector && Object.keys(rtkCodexCollector).length ? { rtkCodexCollector } : {}),
       ...(rtkProvenance && Object.keys(rtkProvenance).length ? { rtkProvenance } : {}),
     };
     writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
