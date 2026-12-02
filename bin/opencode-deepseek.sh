@@ -32,12 +32,15 @@ elif ! OPENCODE_BIN="$(command -v opencode 2>/dev/null)"; then
 fi
 
 model=""
+pure_mode=0
 config_directory="."
 args=("$@")
 for ((index = 0; index < $#; index++)); do
   arg="${args[index]}"
   case "${arg}" in
     --) break ;;
+    --pure | --pure=true) pure_mode=1 ;;
+    --pure=false) pure_mode=0 ;;
     -h | --help | -v | --version) exec "${OPENCODE_BIN}" "$@" ;;
     -m | --model)
       index=$((index + 1))
@@ -99,7 +102,9 @@ if [ -z "${credential}" ]; then
 fi
 
 # Opt in per run. The caller owns the isolated profile and the artifact directory.
-if [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 ]]; then
+if [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 && "$pure_mode" == 1 ]]; then
+  printf 'opencode-deepseek.sh: OpenCode pure mode disables RTK presentation; using raw output\n' >&2
+elif [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 ]]; then
   rtk_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../control-plane" 2>/dev/null && pwd -P || true)"
   rtk_python="$(command -v python3 || true)"
   rtk_binary="$(command -v rtk || true)"

@@ -86,6 +86,18 @@ test('the launcher resolves the selected provider and never substitutes credenti
   const plugins = overlay.plugin;
   assert.deepEqual(plugins.map((url: string) => url.split('/').at(-1)), ['rtk-opencode.mjs', 'context-opencode.mjs']);
 
+  const pure = run(['run', '--pure', '-m', 'litellm/deepseek-flash'], composedEnv);
+  assert.equal(pure.status, 0);
+  assert.match(pure.stderr, /pure mode disables RTK presentation; using raw output/);
+  assert.deepEqual(JSON.parse(pure.stdout.trim().split('\n').at(-1)!), {
+    mcp: { checkpoint_graph: { type: 'local' } },
+  });
+
+  const promptFlag = run(['run', '-m', 'litellm/deepseek-flash', '--', '--pure'], composedEnv);
+  assert.equal(promptFlag.status, 0);
+  assert.doesNotMatch(promptFlag.stderr, /pure mode disables RTK/);
+  assert.match(promptFlag.stdout, /rtk-opencode\.mjs/);
+
   const disabled = run(['run', '-m', 'litellm/deepseek-flash'], { ...composedEnv, RTK_DISABLED: '1' });
   assert.equal(disabled.status, 0, disabled.stderr);
   assert.doesNotMatch(disabled.stdout, /context-opencode/);
