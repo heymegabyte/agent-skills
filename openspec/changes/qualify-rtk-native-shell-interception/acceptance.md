@@ -547,3 +547,13 @@ failed during Paperclip setup with `Originating execution identity is unavailabl
 It produced no retained log. This is an admission failure before native
 OpenCode or RTK could produce evidence. The audit did not rebind any
 execution identity, alter pauses or change assignments.
+
+A filesystem readback resolved the 30 V4 Pro registrations by their
+configured absolute paths. All 30 instruction files were present. Twenty-one
+carried the canonical 1.5.0 policy marker and nine lacked it. This was a
+marker check, not a byte-for-byte or runtime prompt check. An executable at
+the configured absolute path was found for 25 profiles. For the other five,
+all paused, three also lacked their registered working directory. Twelve
+paused registrations omitted the explicit permission-skip setting. These
+are separate launch-path and instruction blockers. The audit did not
+resolve permission defaults, execute paused workers or change any entries.
