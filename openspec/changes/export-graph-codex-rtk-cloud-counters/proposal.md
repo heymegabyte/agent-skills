@@ -104,3 +104,9 @@ observation `4563d818860dbc85` independently matched all six command
 counters and five provider usage values. The exporter uses the
 existing credential broker on the Mac. Rollback is to unload this
 LaunchAgent while retaining its private submission ledger.
+
+The next invocation came from the configured 300-second interval.
+Launchd showed run 2 with exit code zero and empty stderr. The collector
+reported one already-present observation, and the ledger still had one
+claim for the persistent trace. The two total ledger claims correspond
+to the disposable and persistent canaries.
