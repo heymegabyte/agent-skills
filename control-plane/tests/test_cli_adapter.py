@@ -120,6 +120,13 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
 
     def test_javascript_codex_derives_graph_binding_from_durable_state(self):
         state_path = self.logs / 'state.json'
+        mutable = self.home / 'mutable-skills'
+        (mutable / 'bin').mkdir(parents=True)
+        (mutable / 'bin/opencode-deepseek.sh').touch()
+        identity = self.home / '.config/agent-fleet/machine.json'
+        identity.parent.mkdir(parents=True)
+        identity.write_text(json.dumps({'profile': str(mutable / 'machines/profile.md')}))
+
         subprocess.run(['git', 'init', '-q', str(self.workspace)], check=True)
         subprocess.run(['git', '-C', str(self.workspace), '-c', 'user.name=Test',
                         '-c', 'user.email=test@example.invalid', 'commit',

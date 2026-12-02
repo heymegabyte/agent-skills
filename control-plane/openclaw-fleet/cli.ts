@@ -779,6 +779,7 @@ function buildCommand(
   providerModel: string,
   home: string,
   skillsRoot: string,
+  graphRuntimeRoot: string,
   systemPromptFile: string | null,
   baseEnv: Record<string, string | undefined>,
   maxTurns: number,
@@ -798,13 +799,13 @@ function buildCommand(
 
   if (providerModel === "codex" || providerModel === "codex-1") {
     if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
-    const binding = graphBinding ?? deriveContextGraphBinding(skillsRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
+    const binding = graphBinding ?? deriveContextGraphBinding(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
     const cmd = [
       crBin,
       "--provider",
       "codex",
       "exec",
-      ...codexContextGraphOptions(skillsRoot, runEnv.AI_RUN_WORKSPACE, binding),
+      ...codexContextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding),
       "--json",
       "--skip-git-repo-check",
       "--dangerously-bypass-approvals-and-sandbox",
@@ -1570,6 +1571,7 @@ async function main(): Promise<number> {
         candidateModel,
         home,
         skillsRoot,
+        backendRoot,
         systemPromptFile,
         env,
         escalation.maxTurns,

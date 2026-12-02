@@ -778,6 +778,7 @@ function buildCommand(
   providerModel        ,
   home        ,
   skillsRoot        ,
+  graphRuntimeRoot        ,
   systemPromptFile               ,
   baseEnv                                    ,
   maxTurns        ,
@@ -797,13 +798,13 @@ function buildCommand(
 
   if (providerModel === "codex" || providerModel === "codex-1") {
     if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
-    const binding = graphBinding ?? deriveContextGraphBinding(skillsRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
+    const binding = graphBinding ?? deriveContextGraphBinding(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
     const cmd = [
       crBin,
       "--provider",
       "codex",
       "exec",
-      ...codexContextGraphOptions(skillsRoot, runEnv.AI_RUN_WORKSPACE, binding),
+      ...codexContextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding),
       "--json",
       "--skip-git-repo-check",
       "--dangerously-bypass-approvals-and-sandbox",
@@ -1569,6 +1570,7 @@ async function main()                  {
         candidateModel,
         home,
         skillsRoot,
+        backendRoot,
         systemPromptFile,
         env,
         escalation.maxTurns,
