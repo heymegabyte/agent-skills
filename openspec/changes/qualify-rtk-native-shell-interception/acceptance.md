@@ -346,3 +346,11 @@ argument. The model requested an otherwise identical command with a
 different search argument. The headless CLI reported automatic denial,
 and no RTK accounting database was created. This qualifies the explicit
 rule boundary and leaves automatic rewrite authorization open.
+
+The native contract suite now inspects the generated Antigravity plugin
+in a disposable home. RTK 1.2.1 and candidate 1.3.0 both install only a
+`PreToolUse` rewrite for `run_command`. Both installer notices state
+that Antigravity checks permission after rewriting. This hook has no
+post-execution output boundary. Activation requires evidence that the
+original command retains its authorization semantics or a qualified
+post-execution integration.

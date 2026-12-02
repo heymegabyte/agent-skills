@@ -940,6 +940,37 @@ def probe_native_recall(binary, root, expected_version):
     }
 
 
+def probe_antigravity_init(binary, root):
+    workspace = root / "antigravity-init"
+    workspace.mkdir()
+    env = {
+        "HOME": str(workspace), "PATH": os.defpath,
+        "XDG_CONFIG_HOME": str(workspace / "config"),
+        "XDG_DATA_HOME": str(workspace / "data"),
+    }
+    result = subprocess.run(
+        [binary, "init", "--global", "--agent", "antigravity", "--no-patch"],
+        cwd=workspace, env=env, capture_output=True, timeout=10,
+    )
+    hooks_path = workspace / ".gemini/config/plugins/rtk/hooks.json"
+    hooks = json.loads(hooks_path.read_bytes()) if hooks_path.is_file() else {}
+    expected = {
+        "rtk-rewrite": {
+            "enabled": True,
+            "PreToolUse": [{
+                "matcher": "run_command",
+                "hooks": [{"type": "command", "command": "rtk hook antigravity", "timeout": 10}],
+            }],
+        },
+    }
+    return {
+        "case": "antigravity-init",
+        "installer_exit": result.returncode,
+        "pre_execution_rewrite_only": hooks == expected,
+        "passed": result.returncode == 0 and hooks == expected,
+    }
+
+
 def probe_codex_init(binary, root):
     workspace = root / "codex-init"
     workspace.mkdir()
@@ -1277,6 +1308,7 @@ def main():
             checks.append(probe_custom_filter(binary, root))
             checks.append(probe_native_recall(binary, root, expected_version))
             checks.append(probe_codex_init(binary, root))
+            checks.append(probe_antigravity_init(binary, root))
             checks.append(probe_git_conflict(binary, root))
             checks.append(probe_git_branch_inventory(binary, root, expected_version))
             checks.append(probe_git_status_clean_phrase(binary, root, expected_version))
