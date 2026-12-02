@@ -120,3 +120,26 @@ encountered a transient status RPC failure before any file write.
 The next successful status sample showed one active root request. Future
 activation should wait for the listener within a wall-clock readiness
 window and recheck the entire drain gate.
+
+## Activate and verify the corrected gateway
+
+The held activation lock confirmed zero OpenClaw work and write custody, and
+zero Paperclip heartbeats, workspace leases, and unreleased environment
+leases. The paired configuration and service drop-in selected
+`c2c853cc839eac4f59fcd1a1df497946ec7a9c84`. The longer listener-first
+readiness window admitted the restart. Systemd main PID 2549794 reported
+the new pin and the original US Langfuse Cloud endpoint. RPC reported
+the same 35 agent IDs and zero degraded plugins. Both live files matched
+the paired substitution and their original modes. The retained prior files
+still matched the rollback manifest.
+
+GitLink manual canary [46854527833](https://github.com/heymegabyte/gitl.ink/actions/runs/46854527833)
+passed on Ubuntu runner 03 and preserved its caller commit. The hosted
+artifact matched the runner receipt by SHA-256. A read-only replay of the
+native transcript using the installed classifier reproduced all 15
+completions, including one explicit eligible, one raw eligible, three
+exact, ten unknown, and zero failed or declined. The deliberate compound
+control ran once at exit zero. The managed bundle retained 26 files.
+Langfuse Cloud observation `7741a546b42b1283` matched all counts, the
+collector stamp, five estimated saved tokens, and actual provider usage.
+The scheduled caller run remains separate from this manual verification.
