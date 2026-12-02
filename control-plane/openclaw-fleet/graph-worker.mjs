@@ -104,7 +104,8 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         ...(linkedGit ? ["--overlay-src", linkedGit.common, "--tmp-overlay", linkedGit.common] : []),
         ...command,
       ];
-      return await new Promise((resolve, reject) => {
+      let closed;
+      const outcome = new Promise((resolve, reject) => {
         const child = execFile(bubblewrap, args, { timeout, signal, maxBuffer: 1024 * 1024 }, (error, stdout) => {
           if (error) {
             if (Number.isInteger(error.code)) resolve({ exitCode: error.code });
@@ -118,11 +119,13 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
             reject(new Error("Isolated worker returned invalid fleet output"));
           }
         });
+        closed = new Promise((done) => child.once("close", done));
         child.stdin.on("error", (error) => {
           if (error.code !== "EPIPE") reject(error);
         });
         child.stdin.end(prompt);
       });
+      return await outcome.finally(() => closed);
     } finally {
       await rm(home, { recursive: true, force: true });
     }
