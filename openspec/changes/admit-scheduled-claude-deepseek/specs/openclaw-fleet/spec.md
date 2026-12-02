@@ -1,0 +1,11 @@
+## ADDED Requirements
+
+### Requirement: Scheduled Claude DeepSeek graph execution
+
+The fleet scheduler SHALL admit an explicit Claude DeepSeek graph route for the Claude runtime. The gateway SHALL require a model-specific private credential file and use the existing isolated worker and admitted graph socket.
+
+#### Scenario: A Claude DeepSeek worker starts
+
+- **WHEN** the gateway receives a model-matched admission and a staged Claude profile
+- **THEN** the worker uses a generated single-account Claw Router configuration, RTK and the pinned Context Mode server
+- **AND** the credential source stays outside the namespace and the staged configuration is removed during teardown

@@ -306,7 +306,9 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None, graph
         raise ValueError('Unsupported fleet runtime')
     if graph_plan is not None:
         graph_model = graph_plan.get('model', 'codex')
-        if (runtime, graph_model) not in (('codex', 'codex'), ('opencode', 'opencode-deepseek')):
+        if (runtime, graph_model) not in (
+            ('codex', 'codex'), ('opencode', 'opencode-deepseek'), ('claude', 'claude-deepseek'),
+        ):
             raise ValueError('Scheduled graph plan model does not match the fleet runtime')
         if not graph_plan.get('paths') or not graph_plan.get('ownedPaths') or not graph_plan.get('checks'):
             raise ValueError('Scheduled graph plan requires coverage, ownership and verification commands')

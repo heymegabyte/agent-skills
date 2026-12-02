@@ -950,7 +950,8 @@ import { fileURLToPath } from 'node:url';
 export function callGatewayFromCli(method, options, params) {
   const record = JSON.parse(readFileSync(new URL('admissions/' + params.idempotencyKey + '.json', import.meta.url)));
   if (!record.checkpointId || record.sessionKey !== params.sessionKey) throw Error('missing verified admission');
-  const expected = params.agentId === 'strict-graph' ? 'opencode-deepseek' : 'codex';
+  const expected = { 'strict-graph': 'opencode-deepseek',
+    'claude-graph': 'claude-deepseek', graph: 'codex' }[params.agentId];
   if (record.model !== expected || 'model' in params) throw Error('incorrect admission routing');
   const logs = fileURLToPath(new URL('worker-logs/' + params.idempotencyKey, import.meta.url));
   const clone = fileURLToPath(new URL('worker-clone-' + params.idempotencyKey, import.meta.url));
@@ -958,7 +959,7 @@ export function callGatewayFromCli(method, options, params) {
   execFileSync('git', ['clone','--quiet',record.checkout,clone]);
   const git = (...args) => execFileSync('git', ['-C', clone, ...args], {encoding:'utf8'}).trim();
   const base = git('rev-parse','HEAD');
-  writeFileSync(join(clone,'agent-change.txt'),'verified graph worker change');
+  writeFileSync(join(clone,'agent-change.txt'),'verified graph worker change ' + params.idempotencyKey);
   git('add','agent-change.txt');
   git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','graph bundle');
   git('bundle','create',join(logs,'worker.bundle'),'HEAD','^'+base);
@@ -1000,9 +1001,15 @@ export function callGatewayFromCli(method, options, params) {
         self.assertEqual(report['files'], ['agent-change.txt'])
         self.assertEqual(report['resultCommit'], report['bundleVerification']['testedCommit'])
         self.assertEqual(report['actionsUrl'], f'https://github.com/{repository}/actions/runs/123456789')
+        with contextlib.redirect_stdout(io.StringIO()):
+            claude = fleet.run(repository, output=root / 'claude-result', timeout=30, runtime='claude',
+                               graph_plan={**plan, 'model': 'claude-deepseek', 'agentId': 'claude-graph'})
+        claude_report = json.loads((root / 'claude-result' / 'run.json').read_text())
+        self.assertEqual(claude, 0, claude_report)
+        self.assertEqual(claude_report['resultCommit'], claude_report['bundleVerification']['testedCommit'])
         run_ids = {json.loads((root / folder / 'run.json').read_text())['runId']
-                   for folder in ('unverified', 'denied', 'result')}
-        self.assertEqual(len(run_ids), 3)
+                   for folder in ('unverified', 'denied', 'result', 'claude-result')}
+        self.assertEqual(len(run_ids), 4)
 
     def test_publication_does_not_touch_dirty_canonical_checkout(self):
         local = fleet.AI / 'repos' / self.projects[0].split('/')[-1]

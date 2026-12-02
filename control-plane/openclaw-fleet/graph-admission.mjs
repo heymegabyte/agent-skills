@@ -12,7 +12,7 @@ function verifyRecord(record, runId, sessionKey) {
   if (!record || typeof runId !== "string" || !uuid.test(runId) || record.runId !== runId || record.sessionKey !== sessionKey
     || typeof sessionKey !== "string" || !sessionKey
     || !fields.every((key) => typeof record[key] === "string" && record[key] && !record[key].includes("\0"))
-    || (record.model !== undefined && !["codex", "opencode-deepseek"].includes(record.model))
+    || (record.model !== undefined && !["codex", "opencode-deepseek", "claude-deepseek"].includes(record.model))
     || !Number.isSafeInteger(record.attempt) || record.attempt < 1
     || !isAbsolute(record.statePath) || !isAbsolute(record.checkout)
     || !(Date.parse(record.expiresAt) > Date.now())) {

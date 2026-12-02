@@ -59,11 +59,16 @@ const loadLiteLlmCredential = `
 `;
 
 export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots, providerSocket, subscriptionAuthFile,
-  model = "codex", liteLlmCredentialFile }) {
+  model = "codex", liteLlmCredentialFile, deepSeekCredentialFile }) {
   const strictOpenCode = model === "opencode-deepseek";
-  if (strictOpenCode ? !liteLlmCredentialFile || !providerSocket || subscriptionAuthFile : model !== "codex" || liteLlmCredentialFile) {
+  const strictClaude = model === "claude-deepseek";
+  if (!["codex", "opencode-deepseek", "claude-deepseek"].includes(model)
+    || (strictOpenCode ? !liteLlmCredentialFile : liteLlmCredentialFile !== undefined)
+    || (strictClaude ? !deepSeekCredentialFile : deepSeekCredentialFile !== undefined)
+    || (model !== "codex" && (!providerSocket || subscriptionAuthFile !== undefined))) {
     throw new Error("Invalid graph worker model or credential source");
   }
+  const credential = liteLlmCredentialFile ?? deepSeekCredentialFile ?? subscriptionAuthFile;
   return async ({ checkout, endpoint, prompt, runId, logDir, deadlineEpoch, signal, assertCurrent }) => {
     const [work, socket, runtime, profile, logParent, node, ...protectedPaths] = await Promise.all([
       checkout, endpoint, runtimeRoot, profileRoot, dirname(logDir), process.execPath, ...protectedRoots,
@@ -88,7 +93,6 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
     }
     const relay = providerSocket === undefined ? undefined : await realpath(providerSocket);
     if (relay && !(await lstat(relay)).isSocket()) throw new Error("Provider relay must be a Unix socket");
-    const credential = strictOpenCode ? liteLlmCredentialFile : subscriptionAuthFile;
     if (credential) protectedPaths.push(await realpath(dirname(credential)));
     const exposed = [work, socket, runtime, profile, logParent];
     if (relay) exposed.push(relay);
@@ -119,6 +123,9 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         FLEET_OPENCODE_DEEPSEEK_EXECUTABLE: join(home, ".local/bin/opencode"),
         FLEET_OPENCODE_DEEPSEEK_CONFIG: join(home, ".config/opencode/opencode.jsonc"),
         EMDASH_CONTEXT_OPENCODE_PLUGIN: join(home, ".local/share/fleet-context/opencode/plugin.js"),
+      } : strictClaude ? {
+        CR_HOME: join(home, ".fleet-claw-router"),
+        EMDASH_CLAUDE_CONTEXT_SERVER: join(home, ".local/share/fleet-context/claude/server.mjs"),
       } : {};
       if (strictOpenCode) {
         for (const [path, mode] of [
@@ -133,6 +140,24 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         const key = (await readPrivateCredential(liteLlmCredentialFile)).toString("utf8").trim();
         if (!key || /[\s\0]/.test(key)) throw new Error("Invalid scoped LiteLLM credential format");
         await writeFile(join(home, ".fleet-litellm-key"), key, { flag: "wx", mode: 0o600 });
+      }
+      if (strictClaude) {
+        for (const file of ["cr", "claude", "rtk"]) {
+          const path = join(home, ".local/bin", file);
+          if (!(await lstat(path)).isFile()) throw new Error("Invalid staged Claude profile executable");
+          await access(path, constants.X_OK);
+        }
+        if (!(await lstat(strictProfile.EMDASH_CLAUDE_CONTEXT_SERVER)).isFile()) {
+          throw new Error("Invalid staged Claude Context Mode server");
+        }
+        const key = (await readPrivateCredential(deepSeekCredentialFile)).toString("utf8").trim();
+        if (!key || /[\s\0]/.test(key)) throw new Error("Invalid scoped DeepSeek credential format");
+        await mkdir(strictProfile.CR_HOME, { mode: 0o700 });
+        await mkdir(join(strictProfile.CR_HOME, "logs"), { mode: 0o700 });
+        await writeFile(join(strictProfile.CR_HOME, "config.json"), JSON.stringify({
+          accounts: [{ name: "deepseek", kind: "backend", provider: "claude", enabled: true, baseUrl: "https://api.deepseek.com/anthropic",
+            model: "deepseek-chat", apiKey: key }],
+        }), { flag: "wx", mode: 0o600 });
       }
       signal?.throwIfAborted();
       assertCurrent();
@@ -152,14 +177,14 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         "--ro-bind", node, node, "--ro-bind", runtime, runtime,
         "--ro-bind", socket, "/graph", "--bind", work, work,
         "--bind", logs, logs, "--chdir", work,
-        "--setenv", "PATH", "/usr/bin:/bin",
+        "--setenv", "PATH", strictClaude ? join(home, ".local/bin") + ":/usr/bin:/bin" : "/usr/bin:/bin",
         "--setenv", "HOME", home,
         "--setenv", "AI_RUN_ID", runId,
         "--setenv", "AI_RUN_WORKSPACE", work,
         "--setenv", "AI_RUN_LOG_DIR", logs,
         "--setenv", "AI_RUN_DEADLINE_EPOCH", String(deadlineEpoch),
         "--setenv", "EMDASH_CONTEXT_GRAPH_SOCKET", "/graph/graph.sock",
-        ...(strictOpenCode ? [
+        ...(strictOpenCode || strictClaude ? [
           "--setenv", "EMDASH_RTK_ENABLE", "1",
           ...Object.entries(strictProfile).flatMap(([key, value]) => ["--setenv", key, value]),
         ] : []),

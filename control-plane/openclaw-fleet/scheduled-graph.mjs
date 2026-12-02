@@ -13,7 +13,7 @@ const execute = promisify(execFile);
 
 async function run({ plan, checkout, repoId, runId, promptPath, deadlineEpoch }) {
   const model = plan.model === undefined ? "codex" : plan.model;
-  if (!["codex", "opencode-deepseek"].includes(model)) throw new Error("Invalid scheduled graph model");
+  if (!["codex", "opencode-deepseek", "claude-deepseek"].includes(model)) throw new Error("Invalid scheduled graph model");
   const timeout = () => Math.floor(deadlineEpoch * 1000 - Date.now());
   if (timeout() < 1000) throw new Error("Scheduled graph deadline expired");
   const project = "fleet_" + runId.replaceAll("-", "");

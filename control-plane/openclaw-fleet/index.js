@@ -21,12 +21,11 @@ function registerGraphHarness(api, configPath) {
     || !config.protectedRoots.every((path) => typeof path === "string" && isAbsolute(path))) {
     throw new Error("Invalid graph harness paths");
   }
-  const { runtimeRoot, model = "codex", liteLlmCredentialFile, subscriptionAuthFile } = config;
-  if (!["codex", "opencode-deepseek"].includes(model)
-    || (model === "opencode-deepseek" && (typeof liteLlmCredentialFile !== "string"
-      || !isAbsolute(liteLlmCredentialFile) || subscriptionAuthFile !== undefined))
-    || (model === "codex" && liteLlmCredentialFile !== undefined)) {
-    throw new Error("Invalid graph harness model or credential source");
+  const { runtimeRoot, model = "codex", liteLlmCredentialFile, deepSeekCredentialFile, subscriptionAuthFile } = config;
+  for (const file of [liteLlmCredentialFile, deepSeekCredentialFile]) {
+    if (file !== undefined && (typeof file !== "string" || !isAbsolute(file))) {
+      throw new Error("Invalid graph harness credential path");
+    }
   }
   api.registerAgentHarness(createGraphHarness({
     admission: {
@@ -36,7 +35,7 @@ function registerGraphHarness(api, configPath) {
     logRoot: config.logRoot, model,
     launch: createGraphWorker({
       bubblewrap: config.bubblewrap, runtimeRoot, profileRoot: config.profileRoot,
-      providerSocket: config.providerSocket, subscriptionAuthFile, liteLlmCredentialFile, model,
+      providerSocket: config.providerSocket, subscriptionAuthFile, liteLlmCredentialFile, deepSeekCredentialFile, model,
       protectedRoots: [config.admissionRoot, config.stateRoot, ...config.protectedRoots],
     }),
   }));

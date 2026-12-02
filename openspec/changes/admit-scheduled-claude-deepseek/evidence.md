@@ -1,0 +1,7 @@
+The scheduler integration fixture dispatched a Claude runtime plan with an exact claude-deepseek admission and verified the returned Git bundle before publication. The worker regression verifies credential exclusivity, file mode, fixed provider endpoint, graph and RTK environment, loopback relay mount, cleanup after success, and rejection of an overly broad credential file before launch.
+
+Ubuntu's installed Claw Router accepted the generated account shape in a disposable home. A synthetic key and a fixture Claude executable verified the endpoint and model handed to the native launcher. The registered model name, deepseek-chat, is preserved. The fixture made zero authenticated requests.
+
+The gateway configuration needs model claude-deepseek, an absolute deepSeekCredentialFile path to a service-owned mode-0600 file, and the qualified Claude DeepSeek provider socket. The private profile must include regular executable files at .local/bin/cr, .local/bin/claude, and .local/bin/rtk, plus the pinned Context Mode 2.2.4 bundle at .local/share/fleet-context/claude/server.mjs. Package the Claw Router libraries alongside its launcher according to the installed release layout. Stage only the credential approved for this gateway worker.
+
+An authenticated gateway canary must still verify provider execution, graph evidence, RTK receipts and Context Mode retrieval from the admitted checkout. The local and Ubuntu fixture checks establish the launch contract.
