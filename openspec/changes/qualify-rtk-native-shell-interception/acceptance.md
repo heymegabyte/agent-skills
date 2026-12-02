@@ -484,3 +484,20 @@ admission and reconciliation path with fixture providers.
 This extends staging evidence for an isolated scheduled Claude
 profile. The staged worker still requires its approved dedicated
 credential binding and a native eligible result. See [scheduled Claude staging](../admit-scheduled-claude-deepseek/evidence.md#ubuntu-staged-profile).
+
+### Hosted RTK readback on three registered runners
+
+The Ubuntu user services for runners 01, 02 and 03 were active.
+Independent GitHub artifact downloads matched each runner name and
+the pinned shared workflow revision in the [runner inventory](../verify-unified-context-rollout/evidence.md#github-actions-job-evidence-on-all-three-proxmox-runners).
+All three worker exits were zero.
+
+ProjectSites runs `46847594041` and `46843152940` on runners 01 and 03
+each recorded one explicit eligible Codex command and one raw eligible
+command. Their compute records identify RTK 1.2.1. These were explicit
+calls. ProjectSites run `46858018036` on runner 02 exercised Claude's
+automatic presentation. It recorded 25 completed Bash payloads, with
+one eligible and filtered. Its receipt recorded 90,587 raw bytes and
+68,348 presented bytes across all callbacks. These are successful
+manual jobs on distinct runners. A current-pin recurring schedule
+remains a separate acceptance check.
