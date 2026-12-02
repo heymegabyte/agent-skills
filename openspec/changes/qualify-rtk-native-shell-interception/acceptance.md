@@ -501,3 +501,22 @@ one eligible and filtered. Its receipt recorded 90,587 raw bytes and
 68,348 presented bytes across all callbacks. These are successful
 manual jobs on distinct runners. A current-pin recurring schedule
 remains a separate acceptance check.
+
+### Scheduled failure artifact readback
+
+The latest schedule artifacts distinguish worker exit from workflow
+completion. GitLink `46866614219`, DeskLink `46869138535`, and Megabyte
+`46869164473` each recorded one Codex deadline, four rate-limited
+attempts, and a DeepSeek HTTP fallback at exit zero. All three reported
+zero explicit and zero raw eligible Codex commands. GitLink failed the
+completion-evidence gate. DeskLink and Megabyte failed the retained
+dirty-worktree gate. Ubuntu readback confirmed four modified tracked
+files in DeskLink's retained checkout at `6dce41fa` and one in
+Megabyte's retained checkout at `abc65a0c`.
+
+ProjectSites `46838513425` took a different path. Native Codex
+completed at exit zero with no rate-limited attempt, but its checks
+failed and publication stopped. Its artifact recorded zero eligible
+commands. These artifacts explain the workflow failures independently
+of the zero runtime exits. The readback did not alter the schedules,
+provider routes, or retained worktrees.
