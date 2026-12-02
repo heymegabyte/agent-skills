@@ -1222,6 +1222,10 @@ globalThis.fetch = async (url, options) => {
         binary = self.bin / 'rtk'
         binary.write_text("#!/bin/sh\necho 'rtk 1.2.1'\n")
         binary.chmod(0o700)
+        # Ubuntu's which points through /etc/alternatives, outside the worker mounts.
+        broken_which = self.bin / 'which'
+        broken_which.write_text('#!/bin/sh\nexit 127\n')
+        broken_which.chmod(0o700)
         self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
                         FAKE_CLAUDE_RTK='1')
         node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()

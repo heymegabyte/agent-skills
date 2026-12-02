@@ -1810,7 +1810,8 @@ async function main()                  {
           !runEnv.EMDASH_RTK_STORE && !runEnv.EMDASH_RTK_CLAUDE_RECOVERY) {
         const hook = join(bundledRtkRoot, "control-plane", "rtk-claude.py");
         if (existsSync(hook)) {
-          const result = spawnSync("which", ["rtk"], {
+          // The isolated worker does not mount Debian's /etc/alternatives for which.
+          const result = spawnSync("/bin/sh", ["-c", "command -v rtk"], {
             encoding: "utf8", timeout: 1000, env: runEnv                     ,
           });
           const binary = result.status === 0 ? result.stdout.trim() : "";
