@@ -1,0 +1,28 @@
+# Export registered Paperclip OpenCode RTK receipts to Langfuse Cloud
+
+The Codex integrator owns this high-priority change. The native OpenCode
+worker canary `352f8ed8-5daf-49f0-8ec7-93efcd0290b9` has a terminal
+Paperclip log, one eligible filtered result, four provider-usage records
+and a verified recovery artifact. The installed Paperclip OpenCode
+adapter and server have no RTK receipt exporter. The standalone Langfuse
+MCP creates a new observation identity and cannot correlate this native
+run. Cloud delivery for this path remains unverified.
+
+Extend the existing Cloud collection path to accept digest-verified
+terminal OpenCode logs with their Paperclip run IDs. Reuse the bounded
+native parser in `control-plane/rtk-metrics.py` and the delivery and
+deduplication approach in `control-plane/rtk-opencode-graph-cloud.py`.
+Keep the registered provider route, permissions, budgets and scheduling.
+
+## Acceptance
+
+- Match a terminal record to its owned local log, byte count and SHA-256.
+  Skip pending, mismatched, oversized and unreadable logs.
+- Send allowlisted counters and the correlated run ID to Langfuse US Cloud.
+  Preserve observed usage separately from byte-derived estimates. Keep
+  prompt text, commands, raw output, paths and credentials out of the export.
+- Replay the verified portfolio canary against the Cloud delivery path.
+  Read back matching counts and provider usage. Repeat the export and
+  verify that it does not create an additional observation.
+- Keep retirement and rollback within the current collector deployment and
+  journal retention rules.
