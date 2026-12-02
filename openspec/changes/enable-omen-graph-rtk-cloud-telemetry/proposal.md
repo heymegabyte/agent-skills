@@ -142,3 +142,18 @@ The timer subsequently triggered the upgraded service automatically at
 US Cloud, zero replays, and `credentials_unavailable`. The service
 reported exit status zero. This proves periodic transport checks run
 under the installed unit.
+
+## Check separate Unix ownership
+
+An isolated OMEN probe used a root-owned mode-0600 synthetic key and a
+short-lived root process carrying the same synthetic value. Under the
+worker UID, direct reads of both the file and the process environment
+returned permission denied. The temporary file and process were removed.
+
+The OMEN operator login uses the same UID as the gateway and has
+noninteractive sudo access. Ordinary Unix ownership alone therefore
+does not establish worker isolation. A consumer on the existing
+credentialed host can keep project keys out of OMEN. Any OMEN-local
+exporter must independently demonstrate that model-issued tools cannot
+reach its credential store or gain its Unix privileges. No live key was
+copied for this probe.
