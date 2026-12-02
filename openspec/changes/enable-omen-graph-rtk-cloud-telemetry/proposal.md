@@ -122,3 +122,17 @@ helper reported `credentials_unavailable` and zero replays, and the
 synthetic legacy file stayed byte-identical in both cases. The probe
 left the existing timer and checkout untouched. A future consumer
 activation must retain system CA trust and use a project-bound queue.
+
+The existing OMEN timer now invokes an owner-only OTLP v4 bundle under
+`~/.local/share/emdash-langfuse/otlp-v4-a548a75b.r9p38x`. The client is
+the exact Git blob at `a548a75b` and the helper differs from the verified
+Mac helper only in resolving the client alongside itself. The service
+drop-in sets the US Cloud origin and Node system CA trust. The original
+unit, timer, helper, and shared checkout remain available. Removing
+`50-emdash-cloud-otlp.conf` from the service drop-in directory and
+running a user daemon reload reselects the original consumer.
+
+An invocation through the actual oneshot unit returned healthy, zero
+replays, and `credentials_unavailable`. The timer remained active.
+This verifies the installed consumer's transport. Authenticated replay
+and a fresh gateway receipt remain open.
