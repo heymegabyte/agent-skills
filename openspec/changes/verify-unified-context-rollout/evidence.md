@@ -130,3 +130,9 @@ The revisioned gateway bundle at `b6b3a009a02676b3cedc8f747164213c6a9798c3` cont
 The first structured launch correctly rejected a fixture outside the managed worktree root. A second fixture used a detached checkout under the managed worktree root, an isolated Codebase Memory store, a fresh checkpoint for that checkout, and an authorized fleet log path. The staged launcher derived the graph binding from the host request and durable state. Its compute receipt recorded Claude DeepSeek, exit 0 and no failures. The final output was the exact indexed symbol absent from the prompt. This Claude receipt lacks a structured graph call counter. The running gateway still needs activation and verification.
 
 The checksum-verified Ubuntu candidate at `4c541e723126d61c378f24aa7559fc34cfca7c15` requalified the same detached checkout with a fresh durable checkpoint. The native Claude DeepSeek compute receipt recorded exit 0, one completed checkpoint graph call, zero failed graph calls and no CLI failures. The final output again contained the exact indexed symbol. Disposable gateway configuration validation passed and the live configuration hash stayed unchanged.
+
+### Strict Claude MCP composition
+
+Ubuntu Claude Code 2.1.292 through Claw Router DeepSeek successfully called the pinned Context Mode server explicitly registered with `--strict-mcp-config`. A second turn supplied separate approved stdio configurations for Context Mode and the checkpoint graph. The stream contained both `query_checkpoint_graph` and `ctx_stats` calls. The reply returned the exact indexed symbol. Both turns denied shell and file tools and the Context Mode execution, batch, upgrade and purge tools.
+
+This qualifies native strict MCP discovery and coexistence using invocation-scoped configuration. Automatic strict fleet Context Mode registration still needs explicit authorization and scoping for every enabled tool, including file-backed indexing.
