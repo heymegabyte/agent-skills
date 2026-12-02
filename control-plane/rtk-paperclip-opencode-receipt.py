@@ -27,19 +27,32 @@ SELECT json_build_object('run_id', h.id, 'agent_id', h.agent_id,
     'start_ns', ((extract(epoch FROM h.started_at) * 1000000000)::bigint)::text,
     'duration_ms', (extract(epoch FROM h.finished_at - h.started_at) * 1000)::bigint)
 FROM heartbeat_runs h JOIN agents a ON a.id = h.agent_id AND a.company_id = h.company_id
-WHERE h.id = :'run_id'::uuid AND h.log_store = 'local_file'
-    AND h.log_compressed IS FALSE AND a.adapter_type = 'opencode_local';
-ROLLBACK;
+WHERE h.log_store = 'local_file'
+    AND h.log_compressed IS FALSE AND a.adapter_type = 'opencode_local'
+    AND a.adapter_config->>'model' = 'litellm/deepseek-v4-pro'
+    AND h.finished_at IS NOT NULL AND h.log_sha256 IS NOT NULL
+    AND h.log_bytes BETWEEN 1 AND 33554432
+
 """
 
 
-def load_record(run_id):
+def load_records(run_id=None, lookback_hours=None):
+    if run_id is not None:
+        condition = "AND h.id = :'run_id'::uuid"
+        binding = f"run_id={run_id}"
+    else:
+        condition = "AND h.finished_at >= now() - (:'hours'::int * interval '1 hour')"
+        binding = f"hours={lookback_hours}"
     result = subprocess.run(
         ["docker", "exec", "-i", "agent-paperclip-database-1", "psql", "-X", "-qAt",
-         "-v", "ON_ERROR_STOP=1", "-v", f"run_id={run_id}", "-U", "paperclip", "-d", "paperclip"],
-        input=QUERY, text=True, capture_output=True, check=True, timeout=12,
+         "-v", "ON_ERROR_STOP=1", "-v", binding, "-U", "paperclip", "-d", "paperclip"],
+        input=QUERY + condition + " ORDER BY h.finished_at DESC, h.id LIMIT 129;\nROLLBACK;\n",
+        text=True, capture_output=True, check=True, timeout=12,
     )
-    return json.loads(result.stdout)
+    records = [json.loads(line) for line in result.stdout.splitlines()]
+    if len(records) > 128:
+        raise ValueError("Paperclip receipt window exceeds batch size")
+    return records
 
 
 def parse_verified_log(log_root, relative, size, digest):
@@ -91,13 +104,31 @@ def project(row, log_root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-id", required=True)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--run-id")
+    selection.add_argument("--lookback-hours", type=int)
     args = parser.parse_args()
-    if not SCHEMA["RUN_ID"].fullmatch(args.run_id):
+    if args.run_id is not None and not SCHEMA["RUN_ID"].fullmatch(args.run_id):
         parser.error("invalid Paperclip run ID")
+    if args.lookback_hours is not None and not 1 <= args.lookback_hours <= 168:
+        parser.error("--lookback-hours must be between 1 and 168")
     log_root = Path.home() / ".paperclip/instances/default/data/run-logs"
     try:
-        print(json.dumps(project(load_record(args.run_id), log_root)))
+        records = load_records(args.run_id, args.lookback_hours)
+        if args.run_id is not None:
+            if len(records) != 1:
+                raise ValueError("Paperclip run lacks a finalized record")
+            print(json.dumps(project(records[0], log_root)))
+            return
+        receipts = []
+        skipped = 0
+        for record in records:
+            try:
+                receipts.append(project(record, log_root))
+            except (OSError, ValueError, KeyError, TypeError, RecursionError):
+                skipped += 1
+        print(json.dumps({"receipts": receipts, "skipped": skipped}))
+
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         parser.exit(1, "Paperclip RTK receipt rejected; check finalized run and retained log\n")
 

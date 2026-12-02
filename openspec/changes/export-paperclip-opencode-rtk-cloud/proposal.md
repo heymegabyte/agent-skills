@@ -43,3 +43,12 @@ pending did not resubmit. After readback, a repeat reported
 registered route label and did not assert an RTK version or policy
 digest absent from the retained receipt. Recurring terminal-run collection
 remains a separate deployment step.
+
+The reader accepts `--lookback-hours` for bounded terminal-run selection
+on Ubuntu. It selects finalized, uncompressed local logs for the approved
+LiteLLM DeepSeek V4 Pro OpenCode registration scope and reports skipped
+receipts. The Cloud sender accepts the resulting object via
+`--paperclip-batch` and shares deduplication state with single-run replay.
+A four-hour production read selected 17 sanitized receipts, including
+the registered canary, and skipped one record. The scheduled invocation
+has yet to be installed.

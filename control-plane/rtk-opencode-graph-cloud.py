@@ -166,6 +166,8 @@ def main():
     selection.add_argument("--lookback-hours", type=int)
     selection.add_argument("--paperclip-receipt", action="store_true",
                            help="Read one verified Paperclip projection from stdin")
+    selection.add_argument("--paperclip-batch", action="store_true",
+                           help="Read a bounded batch of verified Paperclip projections from stdin")
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
     if args.since_ns is not None and args.since_ns < 0:
@@ -174,17 +176,32 @@ def main():
         parser.error("--lookback-hours must be between 1 and 168")
     since_ns = (args.since_ns if args.lookback_hours is None
                 else time.time_ns() - args.lookback_hours * 3_600_000_000_000)
+    paperclip = args.paperclip_receipt or args.paperclip_batch
+    skipped = {}
     os.umask(0o077)
     try:
-        if args.paperclip_receipt:
-            data = sys.stdin.buffer.read(64 * 1024 + 1)
-            if len(data) > 64 * 1024:
-                raise ValueError("Paperclip receipt exceeds size bound")
-            rows = [validated(json.loads(data), paperclip=True)]
+        if paperclip:
+            limit = 256 * 1024 if args.paperclip_batch else 64 * 1024
+            data = sys.stdin.buffer.read(limit + 1)
+            if len(data) > limit:
+                raise ValueError("Paperclip receipt input exceeds size bound")
+            value = json.loads(data)
+            if args.paperclip_batch:
+                receipt_rows, skip_count = value["receipts"], value["skipped"]
+                if (not isinstance(receipt_rows, list) or len(receipt_rows) > 128
+                        or type(skip_count) is not int or not 0 <= skip_count <= 128
+                        or len(receipt_rows) + skip_count > 128):
+                    raise ValueError("invalid Paperclip receipt batch")
+                skipped = {"skipped": skip_count}
+            else:
+                receipt_rows = [value]
+            rows = [validated(row, paperclip=True) for row in receipt_rows]
+            if len({row["trace_id"] for row in rows}) != len(rows):
+                raise ValueError("duplicate Paperclip trace identity")
         else:
             rows = pull(since_ns)
         if not rows:
-            print(json.dumps({"selected": 0}))
+            print(json.dumps({"selected": 0, **skipped}))
             return
         keys = [subprocess.check_output(
             ["get-secret", name], stderr=subprocess.DEVNULL, timeout=25,
@@ -193,9 +210,9 @@ def main():
             raise ValueError("project credentials unavailable")
         headers = {"Authorization": "Basic " + base64.b64encode(b":".join(keys)).decode("ascii")}
         if args.check_only:
-            print(json.dumps({"selected": len(rows), **deliver(rows, headers, None, True)}))
+            print(json.dumps({"selected": len(rows), **skipped, **deliver(rows, headers, None, True)}))
             return
-        root_name = "emdash-paperclip-rtk-cloud" if args.paperclip_receipt else "emdash-omen-rtk-cloud"
+        root_name = "emdash-paperclip-rtk-cloud" if paperclip else "emdash-omen-rtk-cloud"
         root = Path.home() / ".local/state" / root_name
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
         info = root.lstat()
@@ -206,8 +223,8 @@ def main():
             with sqlite3.connect(root / "attempts.db") as state:
                 state.execute("CREATE TABLE IF NOT EXISTS attempts (trace TEXT PRIMARY KEY)")
                 delivery = deliver(rows, headers, state, False,
-                                   encode=lambda row: otlp(row, paperclip=args.paperclip_receipt))
-                print(json.dumps({"selected": len(rows), **delivery}))
+                                   encode=lambda row: otlp(row, paperclip=paperclip))
+                print(json.dumps({"selected": len(rows), **skipped, **delivery}))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error, subprocess.SubprocessError):
         parser.exit(1, "OpenCode RTK Cloud collection failed; check receipt and delivery state\n")
 
