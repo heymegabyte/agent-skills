@@ -76,3 +76,23 @@ matching observation, `c9d073a14591b726`, with 4,252 estimated tokens saved.
 Actual provider usage matched at 447,963 input tokens including 411,904
 cached, and 2,500 output. The last Run the Loop scheduled event remains
 `46625729719`. Other ProjectSites workflows received scheduled events afterward.
+
+## Verify structured exit evidence in the live workflow
+
+ProjectSites main `a356d7652bcd7ba3a2fec6d9a466758c1f53a9a9` pins
+`f5a8c025ba11d9ee9a33a18c0591124fe18787c1` in both caller fields.
+Actionlint, both locked installs, and the production Wrangler dry run
+passed. Deployment `cc85e5ca-dfdc-4d56-8066-d2eb019f0b7e` put version
+`2f131ff3-c725-4d5d-86a3-e12aa5d2ed93` at 100% traffic. Wrangler's
+existing wildcard route reconciliation error remains. The dashboard
+confirmed the five-URL purge, all five edge checks passed, and Chrome
+rendered the production homepage.
+
+Manual Codex canary `46837601096` passed all stages on Ubuntu runner 02
+and preserved the commit. The no-match command ran exactly once in the
+native transcript and returned exit 1 with empty output. JSON and
+Markdown preserve the observed and expected values. The hosted report
+digest matched its private runner copy. Langfuse Cloud observation
+`300917483b0e8b08` matched all 13 command classifications, 4,252 estimated
+tokens saved, and actual provider usage. The last observed scheduled
+event remains `46625729719`.
