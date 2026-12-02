@@ -77,3 +77,13 @@ with trace ID `43696c5aabbd57b3a059e7ab59520267` and span ID
 with the existing keys. Gateway PID `3570042` still selected the earlier
 runtime bundle when inspected. Production service activation and a
 gateway-generated eligible RTK trace remain pending.
+
+Ubuntu exercised the published `c36cec80` gateway exporter implementation
+with synthetic RTK counters and a private disposable SQLite journal. The
+probe exposed the emitter in a temporary copy and skipped the CLI entry
+point. Node's default trust store returned `SELF_SIGNED_CERT_IN_CHAIN` on
+the Cloud health endpoint. Repeating with the running gateway's managed CA
+settings delivered HTTP 200 and retained the local receipt. Observations v2
+read back trace `9877d86824684fdd79b93dde19835d4e` with both byte counters.
+The synthetic private diagnostic sentinel was absent from local and remote
+readback. Production activation and a real routed RTK turn remain open.
