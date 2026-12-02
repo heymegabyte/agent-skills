@@ -567,3 +567,10 @@ missing Ubuntu path is not evidence of an executable missing inside
 a sandbox or on a remote runner. These five profiles therefore remain
 unverified in their own environments. No local launcher repair was
 appropriate for this cohort.
+
+The active Cloudflare sandbox record has a single paused copy-back
+fixture. Its only heartbeat, `14cd638a-1a8b-42c3-848d-deca816053d0`,
+succeeded through the legacy driver with exit zero, but has no native
+session or retained Bash log. The environment has no registered custom
+image template or lease. That historical success cannot establish RTK
+installation or interception in a sandbox. The fixture remains paused.
