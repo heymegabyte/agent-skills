@@ -13,3 +13,7 @@ Use `context-graph-query` to validate the checkpoint and physical checkout. Pass
 ## Verification
 
 Exercise the real scheduler-to-gateway route using a bounded leased task. Confirm that its first matching attempt reaches the existing launcher and records a completed graph call for the expected checkout. Reuse the request ID and test an expired lease, a different session key, a different worktree and a superseded checkpoint. Assert the number of launcher starts and graph calls as well as the RPC and launcher outcomes. Stage and compare the ordinary route before a live canary. Roll back by disabling the context-capable route and letting accepted runs drain.
+
+## Worker filesystem boundary
+
+The context-capable route needs an enforced host boundary before it can consume production admission records. The Ubuntu namespace probe supports prototyping an explicit mount allowlist: keep the admission directory and replay markers outside the worker namespace, expose durable state read-only for the graph guard, and mount only the intended worktree and report output writable for repository work. Specify any runtime-specific writable caches or profile paths separately. Use an isolated process namespace and verify provider egress and access to authenticated host services under the actual launcher. A shared host UID paired with directory mode alone is insufficient. Preserve the existing route until the compatibility and denial tests pass.
