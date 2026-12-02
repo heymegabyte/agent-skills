@@ -231,3 +231,10 @@ returned exactly one match, observation `6102e80001767123` for trace
 policy digest and RTK version matched the retained receipt. Input and
 output were null. The source records and credential boundary stayed
 on their respective hosts. The recurring service remains enabled.
+
+The next invocation occurred through the LaunchAgent's existing interval,
+without a kickstart. Launchd run 3 exited zero and logged
+`{"selected": 2, "already_present": 2}`. The private submission ledger
+contained exactly one claimed trace, the fresh scheduler canary.
+The regression suite also exercises an ambiguous POST timeout and
+confirms that a subsequent readback check does not issue a second POST.

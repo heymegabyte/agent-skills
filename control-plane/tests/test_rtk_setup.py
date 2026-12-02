@@ -396,6 +396,23 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
         self.assertEqual(len(requests), 1)
         self.assertNotIn(b"private-marker", requests[0][2])
 
+        uncertain = {**row, "trace_id": "c" * 32}
+
+        def time_out(*args):
+            raise TimeoutError
+
+        with patch.dict(deliver.__globals__, {
+            "observation_exists": lambda headers, trace: False,
+            "cloud_request": time_out,
+        }):
+            with self.assertRaises(TimeoutError):
+                deliver([uncertain], {}, db, False)
+        with patch.dict(deliver.__globals__, {
+            "observation_exists": lambda headers, trace: False,
+            "cloud_request": lambda *args: self.fail("ambiguous submission was repeated"),
+        }):
+            self.assertEqual(deliver([uncertain], {}, db, False), {"pending_readback": 1})
+
     def test_paperclip_opencode_log_reports_only_private_stdout_aggregates(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_paperclip_opencode_log"]
         with tempfile.TemporaryDirectory() as directory:
