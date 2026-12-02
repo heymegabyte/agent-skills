@@ -701,6 +701,8 @@ globalThis.fetch = async () => {
 
     def test_graph_provider_relay_rejects_unapproved_authorities(self):
         relay = ADAPTER.with_name('provider-relay.mjs')
+        # Signal the server process directly even when node resolves through a version-manager shim.
+        node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True, timeout=5).strip()
         with tempfile.TemporaryDirectory(dir='/tmp', prefix='provider-relay-') as directory:
             endpoint = Path(directory) / 'proxy.sock'
             for selector, authorities in (
@@ -708,7 +710,7 @@ globalThis.fetch = async () => {
                 (['litellm'], ['chatgpt.com:443', 'llm.megabyte.space:80', 'example.com:443']),
             ):
                 with self.subTest(selector=selector):
-                    with subprocess.Popen(['node', str(relay), str(endpoint), *selector],
+                    with subprocess.Popen([node, str(relay), str(endpoint), *selector],
                                           stderr=subprocess.PIPE, text=True) as server:
                         try:
                             for _ in range(100):
@@ -730,7 +732,7 @@ globalThis.fetch = async () => {
                     self.assertEqual(json.loads(diagnostics), {
                         'connected': 0, 'denied': len(authorities), 'failed': 0,
                     })
-            invalid = subprocess.run(['node', str(relay), str(endpoint), 'example.com'],
+            invalid = subprocess.run([node, str(relay), str(endpoint), 'example.com'],
                                      capture_output=True, timeout=5)
             self.assertNotEqual(invalid.returncode, 0)
             self.assertFalse(endpoint.exists())
