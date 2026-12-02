@@ -70,3 +70,26 @@ PID `2549794`. The four remaining project instruction files are tracked by
 their respective repositories and require updates through their owning
 source and deployment workflows. Neither local edit changed Paperclip
 instruction heads or established fresh-turn loading.
+
+## Paperclip API rollout
+
+The installed Paperclip 2026.1005.0 server uses the agent directory as the
+current instruction source. Its SQL instruction heads and revisions are
+legacy migration inputs. The API returns a revision token derived from
+current file bytes. This supersedes the proposed direct head update.
+
+The authenticated instruction API rejected stale hashes with HTTP 409
+for A11y-Auditor and Architect. It accepted an append of the published
+policy 1.5.0 block with the current content hash. A batch used the same
+conditional write for 27 additional idle agents with no queued or running
+heartbeat. The Architect update preserved its current API-authoritative
+bytes and left the divergent historical revision intact. Each successful
+write verified exact API and on-disk bytes, status, and adapter configuration.
+
+A separate API readback verified exactly one canonical block and matching
+hashes on all 29 entries. Private originals and hashes are in
+`~/.paperclip/backups/rtk-policy-canary-7li05i_h`,
+`~/.paperclip/backups/rtk-policy-batch-8aikjr2u`, and
+`~/.paperclip/backups/rtk-policy-architect-5cjlq0gw`. Two other idle
+OpenCode agents have no legacy heads, one managed and one external.
+Their effective instructions and the fresh-turn canary remain open.
