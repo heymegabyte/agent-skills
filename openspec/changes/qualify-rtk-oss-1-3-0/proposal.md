@@ -243,3 +243,21 @@ baseline did not apply. An independent exact-command replay against a
 recreated fixture matched all 502 lines and 41,378 recovered bytes,
 SHA-256 `a45aa803e3dc2474c71e7182fcfedfee19b41fb0b103c4d06b3c907039241f9a`.
 The synthetic checkout and process-local shim were removed.
+
+## Legion native OpenCode candidate turn
+
+The installed Legion OpenCode 1.19.5 profile used the existing LiteLLM
+DeepSeek V4 Pro route and the same managed RTK plugin. The invocation
+selected the staged OSS 1.3.0 executable through a process-local PATH
+shim. The cached archive matched its declared digest, the executable
+matched the archived member, and the shared link kept selecting 1.2.1.
+
+The agent issued exactly one native Bash call using the requested
+single-file literal ripgrep command. It exited zero with no native
+truncation and returned the exact fixture answer. One invocation of
+the candidate pipe filter presented 992 of 20,440 bytes in 68 ms.
+Canonical recovery matched the independent pre-turn capture byte for
+byte, SHA-256
+`2e89719e4662a93a68173df9b218c959d809c5b2ae143395e557b5a9ef8a84ab`.
+The disposable checkout and shim were removed after preserving the
+private receipt and baseline.
