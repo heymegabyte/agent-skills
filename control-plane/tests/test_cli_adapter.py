@@ -336,6 +336,9 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
             event("cat private-file; cat private-other", "é" * 4),
             event("secret-tool private-argument", None),
             event("git status", "", status="failed", exit_code=1),
+            {"type": "event_msg", "payload": {"type": "item_completed", "item": {
+                "type": "CommandExecution", "status": "completed", "exit_code": 0, "command": None,
+            }}},
             {"type": "event_msg", "payload": {"type": "item_completed", "item": []}},
         )
         session.write_text("\n".join(map(json.dumps, records)))
@@ -343,9 +346,10 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         result = subprocess.run([sys.executable, str(metrics), "--codex-session-file", str(session)],
                                 text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), {
-            "command_observations": {"completed_command_events": 5, "explicit_rtk_eligible": 1,
+            "command_observations": {"completed_command_events": 6, "explicit_rtk_eligible": 1,
                                      "raw_eligible": 0, "exact_output": 1, "failed_or_declined": 1,
-                                     "unknown": 2},
+                                     "unknown": 3},
+            "retained_shell_shapes": {"standalone": 4, "shell_syntax": 1, "unavailable": 1},
             "unknown_output_by_leading_command": {
                 "cat": {"commands": 1, "rendered_bytes": 8, "missing_output": 0},
                 "other": {"commands": 1, "rendered_bytes": 0, "missing_output": 1},

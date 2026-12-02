@@ -83,7 +83,10 @@ use `pnpm rtk:metrics --codex-session-file <private-session.jsonl>`. This
 replays command classifications and groups unclassified successful commands by
 an allowlisted leading executable. Retained rendered sizes can reflect the
 native output cap. Unparseable commands contribute only to the overall unknown
-count. Keep the transcript private.
+count. The separate shell-shape counts flag shell metacharacters even
+inside quotes, so they describe retained top-level command shape. They
+cannot attribute nested subprocesses or establish filtering eligibility.
+Keep the transcript private.
 
 Add `--opencode-runtime <launcher>` to query the selected
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current

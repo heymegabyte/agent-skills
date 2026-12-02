@@ -160,3 +160,11 @@ therefore have different units. A separate single-file `rg -n` fixture
 found filename prefixes in recall even at 80 bytes on both versions.
 The contract now covers that shape alongside `-nH`, and both flag forms
 retain exact bypass parity.
+
+The retained Codex audit also reports top-level shell-shape counts without
+changing the gateway counter schema. Replays matched every existing command
+classification on three Ubuntu runs. The scheduled ProjectSites run
+`46838513425` had 18 shell-syntax completions and one standalone completion.
+The structured-exit manual runs had eight of 13 and seven of 12 shell-syntax
+completions. This is a conservative metacharacter indicator and supplies
+no nested invocation or eligibility claim.

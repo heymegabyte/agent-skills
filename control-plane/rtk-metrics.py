@@ -800,6 +800,7 @@ def collect_codex_commands(stream, *, retained=False):
 
     counts = Counter(dict.fromkeys(CODEX_COMMAND_FIELDS, 0))
     unknown = {}
+    shell_shapes = Counter(dict.fromkeys(("standalone", "shell_syntax", "unavailable"), 0))
     audit_families = {*COMMAND_FAMILIES, "cat", "python", "python3", "node", "rtk"}
     simple_rg = re.compile(r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*")
     for line in stream:
@@ -823,6 +824,16 @@ def collect_codex_commands(stream, *, retained=False):
             if not isinstance(item, dict) or item.get("type") != "command_execution":
                 continue
         counts["completed_command_events"] += 1
+        if retained:
+            argv = item.get("command")
+            if not isinstance(argv, list) or not argv or not all(isinstance(part, str) for part in argv):
+                shell_shapes["unavailable"] += 1
+            elif len(argv) == 3 and Path(argv[0]).name in ("bash", "sh", "zsh") and argv[1] in ("-c", "-lc"):
+                # A conservative shape indicator, including syntax within quoted literals.
+                shape = "shell_syntax" if re.search(r"[|;&<>\n`]|\$\(", argv[2]) else "standalone"
+                shell_shapes[shape] += 1
+            else:
+                shell_shapes["standalone"] += 1
         status = item.get("status")
         exit_code = item.get("exit_code")
         if status in ("failed", "declined") or (type(exit_code) is int and exit_code != 0):
@@ -868,7 +879,8 @@ def collect_codex_commands(stream, *, retained=False):
                 else:
                     aggregate["missing_output"] += 1
     if retained:
-        return {"command_observations": dict(counts), "unknown_output_by_leading_command": unknown}
+        return {"command_observations": dict(counts), "retained_shell_shapes": dict(shell_shapes),
+                "unknown_output_by_leading_command": unknown}
     return dict(counts)
 
 
