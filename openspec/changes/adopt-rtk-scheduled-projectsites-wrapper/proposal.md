@@ -147,3 +147,23 @@ fixture cleanup. The transcript also shows one earlier tool request was
 rejected before process creation. It created no shell completion. The
 11-command receipt describes completed native shell items and its zero
 failed-or-declined value does not describe attempts rejected before launch.
+
+## Roll out standalone eligible checks
+
+ProjectSites main `b350af4cbda1a655838ab80a720a9a4541f087e4` pins
+`8e8b88f600d186ffce13eeb59749ee4be1d059b7` in both workflow fields.
+Actionlint, both locked installs, and the production dry run passed.
+Deployment `9994eae0-1c29-4cc5-817d-3ac2117d9f4c` serves Worker
+`c577069e-684e-428a-9b5d-3a5f29130e52` at 100% traffic. Wrangler
+reported the existing wildcard route error after upload. The dashboard
+confirmed the five-URL purge. All five paths returned HTTP 200 with
+expected media types, and all three image digests matched source.
+
+Manual run [46847594041](https://github.com/heymegabyte/projectsites.dev/actions/runs/46847594041)
+passed on Ubuntu runner 01 and preserved HEAD. The native transcript
+showed one invocation of each of the four independent controls. The
+no-match control returned empty output and the report preserved observed
+and expected exit code 1. Hosted and runner receipt digests matched.
+Langfuse Cloud observation `5a9e1916b4620fab` matched provider usage
+and all 29 classifications, including one explicit eligible and one raw
+eligible command. The latest scheduled run still predates this pin.
