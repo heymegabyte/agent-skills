@@ -91,3 +91,14 @@ A cohort-specific readback counted 30 paused DeepSeek OpenCode registrations: 23
 The ten paused registrations whose wrappers were unavailable on Ubuntu resolve to seven archived SSH registrations and three sandbox registrations. Six of the SSH commands were executable on OMEN and one on Legion. Five source wrappers delegate to a native OpenCode launcher and two are fixture entry points. The three sandbox registrations have no absolute wrapper path, retained image template, or current lease. One targets an active Cloudflare environment, and two target archived Cloudflare and Daytona environments. This closes wrapper availability inspection for all seven SSH registrations. Native execution remains unverified for those paused workers and for the three sandbox registrations.
 
 All three paused sandbox registrations were checked against retained state. The active and archived Cloudflare environments have a configured named-session identifier, with reuse disabled and no lease history, image, snapshot, or template. The archived Daytona registration has no configured session, snapshot, image, or lease. Each registration has one retained heartbeat, with no native session identifier, RTK observation, or recovery reference. The Cloudflare names are configuration only. A previously initialized sandbox runtime cannot be verified from these records, and no paused agent or sandbox was started by this check.
+
+The production gateway collector replayed retained native command completions
+for ProjectSites `46832711556`, GitLink `46831800797`, and Brick Labor
+`46825518139`. Every classification matched the authoritative receipt.
+ProjectSites and Brick Labor each had two unknown completions. Their compound
+commands starting with `cat` each reached 65,536 rendered bytes. Their
+compound commands starting with `git` rendered 5,375 and 5,896 bytes
+respectively. GitLink's run had no unknown completions. These are rendered
+sizes from the native event, with the original size beyond its cap unknown.
+The leading command and shell shape do not establish eligibility. The
+on-demand output guide now directs readers to bounded independent reads.

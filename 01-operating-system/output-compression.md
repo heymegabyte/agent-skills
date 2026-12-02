@@ -30,6 +30,13 @@ initializer overwrote an existing `GEMINI.md` even after the settings patch
 was declined. The OpenCode initializer also updates Claude instructions
 when invoked with `--no-patch`.
 
+For large read-only investigations, locate relevant sections with `rg -n` or
+a symbol tool, then read the line ranges independently. Combine independent
+reads at the tool-call level so each file retains its own output and exit
+status. A compound shell call that concatenates entire files can consume the
+native output limit before the relevant evidence appears. Keep complete
+review evidence and machine-consumed output on the exact path.
+
 ## Command capability map
 
 | Command form | Verified presentation | Keep raw |
