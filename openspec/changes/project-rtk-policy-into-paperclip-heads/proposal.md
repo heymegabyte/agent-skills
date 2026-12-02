@@ -161,3 +161,11 @@ and preserved its existing canonical block exactly once. Independent
 API and filesystem readback matched, and the adapter configuration
 was identical before and after. The prior bytes and hashes are in
 `~/.paperclip/backups/rtk-policy-portfolio-slot01-3pfknflw`.
+
+The first slot 01 heartbeat after the update,
+`17ebf8a3-0aa1-4188-8869-b51ca68d0fbb`, linked to one native OpenCode
+session through its retained events. A read-only SQLite join found
+one persisted user-prompt part containing both the byte-identical
+canonical 1.5.0 block and the standalone-check sentence. This verifies
+instruction delivery through the actual Paperclip adapter. The worker
+was still active during this read and had no eligible Bash result.
