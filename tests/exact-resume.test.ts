@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -104,13 +105,20 @@ test('persisted context enforces worktree identity, policy and expiry before dis
   execFileSync('git', ['-C', checkout, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture']);
   const time = '2026-11-25T13:00:00.000Z';
   const registered = registerDurableTask(createRunState('resume-context', 'resume'), { taskId: 'a', taskDigest, owner: 'worker-a' }, time);
-  const contextScope = { repoId: 'fixture', checkout, policyVersion: '1.5.0' };
+  const evidenceFile = join(root, 'diagnostic');
+  const originalBytes = Buffer.from('fixture diagnostic café\r\n');
+  writeFileSync(evidenceFile, originalBytes);
+  const scope = { repoId: 'fixture', checkout, policyVersion: '1.5.0' };
+  const contextScope = {
+    ...scope,
+    resolveEvidence: (reference: string) => reference === 'artifact:diagnostic' ? readFileSync(evidenceFile) : undefined,
+  };
   const state = recordContextCheckpoint(registered, {
     worktree: captureContextWorktree('fixture', checkout),
     taskId: 'a',
     policyVersion: '1.5.0',
     toolVersions: { rtk: '1.2.1' },
-    evidence: [{ reference: 'artifact:diagnostic', sha256: 'a'.repeat(64), complete: true }],
+    evidence: [{ reference: 'artifact:diagnostic', sha256: createHash('sha256').update(originalBytes).digest('hex'), complete: true }],
     decisions: [],
     failedAttempts: [],
     uncertainties: [],
@@ -125,7 +133,11 @@ test('persisted context enforces worktree identity, policy and expiry before dis
   assert.throws(() => resume(loaded), /requires current context scope/);
   assert.throws(() => resume(loaded, { contextScope: { ...contextScope, policyVersion: '2.0.0' } }), /policy changed/);
   assert.throws(() => resume(loaded, { contextScope, now: '2026-11-25T13:01:00.000Z' }), /expired/);
+  assert.throws(() => resume(loaded, { contextScope: scope }), /evidence unavailable/);
   assert.doesNotThrow(() => resume(loaded, { contextScope }));
+  writeFileSync(evidenceFile, 'fixture diagnostic café\n');
+  assert.throws(() => resume(loaded, { contextScope }), /evidence digest mismatch/);
+  writeFileSync(evidenceFile, originalBytes);
   writeFileSync(join(checkout, 'changed.ts'), 'export const changed = true;\n');
   assert.throws(() => resume(loaded, { contextScope }), /dirtyFingerprint/);
 });

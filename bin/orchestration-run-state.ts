@@ -590,7 +590,12 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
   readyBriefs?: ReadyTaskDispatchInput[];
   reassignmentWorkers?: Record<string, string>;
   blockedExternalEdges?: string[];
-  contextScope?: { repoId: string; checkout: string; policyVersion: string };
+  contextScope?: {
+    repoId: string;
+    checkout: string;
+    policyVersion: string;
+    resolveEvidence?: (reference: string) => Uint8Array | undefined;
+  };
 }): ExactResumeResult {
   verifyRunState(state);
   if (input.expectedStateDigest !== state.stateDigest) throw new Error('resume state digest mismatch');
@@ -603,6 +608,13 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
     if (Date.parse(context.expiresAt) <= nowMs) throw new Error('Context checkpoint expired');
     if (input.contextScope.policyVersion !== context.policyVersion) throw new Error('Context checkpoint policy changed');
     assertContextWorktree(context.worktree, captureContextWorktree(input.contextScope.repoId, input.contextScope.checkout));
+    for (const evidence of context.evidence) {
+      const bytes = input.contextScope.resolveEvidence?.(evidence.reference);
+      if (bytes === undefined) throw new Error(`Context evidence unavailable: ${evidence.reference}`);
+      if (createHash('sha256').update(bytes).digest('hex') !== evidence.sha256) {
+        throw new Error(`Context evidence digest mismatch: ${evidence.reference}`);
+      }
+    }
   }
   if (!Number.isInteger(input.stallAfterMs) || input.stallAfterMs <= 0) throw new Error('resume stall threshold must be positive');
   let next = state;
