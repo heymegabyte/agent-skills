@@ -24,3 +24,9 @@ In the original fixture, `trace_path` returned one inbound caller from the JavaS
 On Darwin arm64, the RTK 1.2.1 completed-output adapter presented 667 bytes from a 21,382-byte `rg -nH -- NEEDLE fixture.txt` result. The command ran once with 450 Unicode matches. The recovery CLI restored byte-identical output, verified with `cmp`. The preview omitted diagnostic row 231.
 
 Context Mode v2.2.4 refused `ctx_index(path)` for the recovered file outside the project root. The canary supplied the authorized recovered UTF-8 text via `ctx_index(content)` with a source label. A fresh Context Mode MCP process retrieved row 231 with that source label and worktree scope. In a separate restart probe, session scope returned zero sources, worktree scope found the previous source, and empty `ctx_resume` described the new session. This demonstrates recovery within a retained local store across process restarts. Harness compaction and profile activation remain unverified.
+
+## Native Codex MCP profile canary
+
+Codex CLI 0.172.0 loaded the pinned binaries in a disposable config home through native stdio MCP registrations. The app-server protocol listed exactly the configured tool subset for each server. In a read-only ephemeral thread, direct tool calls returned a Codebase Memory project-list response and successfully indexed and retrieved the synthetic Unicode marker with Context Mode. The thread used no model turn. An incidental Responses WebSocket connection attempt failed.
+
+The Context Mode allowlist exposed `ctx_index`, `ctx_search`, `ctx_resume`, and `ctx_stats`. A direct call to the disabled `ctx_execute` returned a Codex tool-disabled error. The canary used neither upstream hook installation nor default tool approval. This verifies the constrained local MCP profile without qualifying native hooks, provider-backed sessions, or subprocess execution.
