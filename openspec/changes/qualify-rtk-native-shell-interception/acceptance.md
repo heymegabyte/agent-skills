@@ -421,3 +421,19 @@ for this registration had no finalized log digest. This profile
 supplies a deliberate denial boundary and cannot serve as the eligible
 Bash canary under its current policy. The idle LiteLLM registration
 remains the candidate for a Paperclip-admitted eligible result.
+
+The same digest-verified Paperclip cohort contained 50 unqualified
+callbacks. Forty-one had shell metacharacters and accounted for
+167,663 raw bytes. Standalone whole-file reads with `cat` accounted
+for 20,272 bytes across three callbacks. The remaining standalone
+unqualified volume was 8,077 bytes. All 13 raw callbacks had shell
+metacharacters and accounted for 3,227 bytes. The metacharacter
+indicator does not identify nested executable calls or prove their
+eligibility. The next workload canary should issue one standalone
+search so the native receipt can attribute filtering to that call.
+
+The idle LiteLLM registration's assignment readback still showed
+one in-progress issue and one blocked issue. MEG-1415 is blocked.
+The existing launcher remains tied to that assignment's checkout.
+This rules out reusing the registration as a task-free canary under
+the existing forced-fresh procedure. The audit issued no wakeup.
