@@ -34,3 +34,12 @@ use the supported version-matched OpenClaw session operations.
 - Verify the Refactorer Paperclip wake with a recoverable session and one
   eligible model-issued command. Report separately any route that returns
   without calling Bash.
+
+The supported archive tables contain zero matching Refactorer records.
+The available OpenClaw backup archive contained no matching Refactorer
+session database or legacy transcript. The source maintenance script now
+leaves transcript retention and related indexes to the OpenClaw runtime.
+An in-memory SQLite fixture reproduced header deletion with the previous
+SQL and retained all 120 rows with the revised script. Bun bundled the
+updated TypeScript. This prevention change does not recover missing rows
+or establish which writer altered the affected production sessions.

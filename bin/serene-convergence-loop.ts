@@ -1644,7 +1644,7 @@ EOSQL
 # Always run VACUUM FULL ANALYZE after purging issues & logs
 docker exec -i agent-paperclip-database-1 psql -U paperclip -d paperclip -c "VACUUM FULL ANALYZE;" >/dev/null
 
-# Idea 13, 25, 26: Prune old transcript_events & VACUUM all OpenClaw SQLite DBs + normalize 26 Connections & sync instruction heads via Node 24
+# Idea 13, 25, 26: Maintain operational SQLite tables and sync connections and instruction heads
 node --input-type=module - <<'JS'
 import fs from "node:fs";
 import path from "node:path";
@@ -1679,23 +1679,8 @@ for (const p of dbPaths) {
     const tables = new Set(
       db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name),
     );
-    if (tables.has("transcript_events")) {
-      db.exec("DELETE FROM transcript_events WHERE session_id LIKE '%heartbeat%' OR session_id LIKE '%cron%' OR session_id LIKE '%timer%';");
-      db.exec("DELETE FROM transcript_events WHERE rowid NOT IN (SELECT rowid FROM transcript_events ORDER BY created_at DESC LIMIT 100);");
-    }
-    if (tables.has("transcript_event_identities") && tables.has("transcript_events")) {
-      db.exec("DELETE FROM transcript_event_identities WHERE (session_id, seq) NOT IN (SELECT session_id, seq FROM transcript_events);");
-    }
-    if (tables.has("session_transcript_active_events") && tables.has("transcript_events")) {
-      db.exec("DELETE FROM session_transcript_active_events WHERE (session_id, event_seq) NOT IN (SELECT session_id, seq FROM transcript_events);");
-    }
-    if (tables.has("session_transcript_fts") && tables.has("session_transcript_fts_rows")) {
-      db.exec("DELETE FROM session_transcript_fts_rows WHERE id NOT IN (SELECT id FROM session_transcript_fts_rows ORDER BY id DESC LIMIT 100);");
-      db.exec("DELETE FROM session_transcript_fts WHERE rowid NOT IN (SELECT id FROM session_transcript_fts_rows);");
-      try {
-        db.exec("INSERT INTO session_transcript_fts(session_transcript_fts) VALUES('optimize');");
-      } catch {}
-    }
+    // OpenClaw owns transcript retention. Row-count pruning can delete a
+    // current session header and leave its parent and search indexes invalid.
     if (tables.has("memory_entry_origins")) {
       db.exec("DELETE FROM memory_entry_origins WHERE rowid NOT IN (SELECT rowid FROM memory_entry_origins ORDER BY observed_at DESC LIMIT 200);");
     }
