@@ -112,6 +112,27 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
     def trace(self):
         return json.loads(next(self.logs.glob('compute-*.json')).read_text())
 
+    def test_gemini_aliases_select_hydrogen_and_keep_explicit_pins(self):
+        executable = self.bin / 'agy'
+        executable.write_text("""#!/usr/bin/env python3
+import json, os, pathlib, sys
+pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps(sys.argv[1:]))
+print(json.dumps({'type':'result','result':{'response':'gemini fixture reply'}}))
+""")
+        executable.chmod(0o700)
+        for javascript in (False, True):
+            for model, expected in (
+                ('gemini', 'gemini-4-hydrogen-high'),
+                ('gemini-1', 'gemini-4-hydrogen-high'),
+                ('gemini-4-hydrogen-high', 'gemini-4-hydrogen-high'),
+                ('gemini-4-carbon-high', 'gemini-4-carbon-high'),
+            ):
+                with self.subTest(javascript=javascript, model=model):
+                    result = self.invoke(provider=model, javascript=javascript)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    args = json.loads(self.capture.read_text())
+                    self.assertEqual(args[args.index('--model') + 1], expected)
+
     def test_javascript_codex_applies_host_checkpoint_graph_binding(self):
         binding = dict(
             node='/host/node', binary='/host/cbm', statePath='/host/state.json',

@@ -665,6 +665,7 @@ if (existsSync(openclawJsonPath)) {
     "claude-ollama",
     "codex-deepseek",
     "codex-ollama",
+    "gemini-4-hydrogen-high",
     "gemini-4-carbon-high",
     "gemini-4-argon-high",
     "gemini-3.8-flash-high",

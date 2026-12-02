@@ -5,7 +5,7 @@ Implements Tri-Harness DeepSeek & Ollama Offload across:
   - Claude Code (`cr @litellm`, `cr @ollama`, `cr @deepseek`, and subscription `cr --provider claude`)
   - OpenAI Codex (`codex exec -p deepseek`, `codex exec -p ollama`, and subscription `codex exec`)
   - OpenCode (`opencode-deepseek.sh -m litellm/deepseek-v4-pro`, `litellm/hybrid-coder`, `litellm/deepseek-flash`)
-  - Gemini (`agy --model gemini-4-carbon-high`)
+  - Gemini (`agy --model gemini-4-hydrogen-high`)
 
 Automatically offloads routine timer heartbeats and throughput-safe work to DeepSeek / Ollama
 via Claw Router (`cr`) and the LiteLLM Gateway (`https://llm.megabyte.space`), while reserving
@@ -122,7 +122,7 @@ def build_command(provider_model: str, home: Path, skills_root: Path, system_pro
         return cmd, True, run_env
 
     if provider_model.startswith('gemini'):
-        agy_model = 'gemini-4-carbon-high' if provider_model == 'gemini' else provider_model
+        agy_model = 'gemini-4-hydrogen-high' if provider_model in ('gemini', 'gemini-1') else provider_model
         cmd = [str(home / '.local/bin/agy'), '--model', agy_model, '--output-format', 'stream-json', '--dangerously-skip-permissions']
         return cmd, False, run_env
 
@@ -263,7 +263,7 @@ def main():
             'codex', 'claude', 'deepseek', 'deepseek-v4-pro', 'deepseek-flash',
             'ollama', 'hybrid-coder', 'opencode',
             'claude-deepseek', 'claude-ollama', 'codex-deepseek', 'codex-ollama',
-            'gemini', 'gemini-4-carbon-high', 'gemini-4-argon-high', 'gemini-3.8-flash-high',
+            'gemini', 'gemini-1', 'gemini-4-hydrogen-high', 'gemini-4-carbon-high', 'gemini-4-argon-high', 'gemini-3.8-flash-high',
         ],
     )
     p.add_argument('--system-prompt-file', type=Path)

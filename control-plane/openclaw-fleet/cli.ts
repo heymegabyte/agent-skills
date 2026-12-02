@@ -96,7 +96,7 @@ function computeEffortEscalationPlan(
       reasoningEffort: "high",
       opencodeVariant: "deep",
       recommendedHarness: isVisual ? "gemini" : isAdversarial ? "codex" : "claude",
-      recommendedModel: isVisual ? "gemini-4-carbon-high" : isAdversarial ? "codex" : "claude-1",
+      recommendedModel: isVisual ? "gemini-4-hydrogen-high" : isAdversarial ? "codex" : "claude-1",
     };
   }
 
@@ -113,7 +113,7 @@ function computeEffortEscalationPlan(
         ? "codex"
         : "opencode",
     recommendedModel: VISUAL_OR_MEDIA_RE.test(rawPrompt)
-      ? "gemini-4-carbon-high"
+      ? "gemini-4-hydrogen-high"
       : ADVERSARIAL_OR_BACKEND_RE.test(rawPrompt)
         ? "codex"
         : "litellm/deepseek-v4-pro",
@@ -151,6 +151,7 @@ const ALLOWED_MODELS = new Set([
   "codex-ollama",
   "gemini",
   "gemini-1",
+  "gemini-4-hydrogen-high",
   "gemini-4-carbon-high",
   "gemini-4-argon-high",
   "gemini-3.8-flash-high",
@@ -953,7 +954,7 @@ function buildCommand(
   if (providerModel.startsWith("gemini")) {
     const agyModel =
       providerModel === "gemini" || providerModel === "gemini-1"
-        ? "gemini-4-carbon-high"
+        ? "gemini-4-hydrogen-high"
         : providerModel;
     const agyBin = existsSync(join(home, ".local", "bin", "agy"))
       ? join(home, ".local", "bin", "agy")

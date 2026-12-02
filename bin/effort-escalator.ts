@@ -76,7 +76,7 @@ export function computeEffortEscalationPlan(
       opencodeVariant: "deep",
       recommendedHarness: isVisual ? "gemini" : isAdversarial ? "codex" : "claude",
       recommendedModel: isVisual
-        ? "gemini-4-carbon-high"
+        ? "gemini-4-hydrogen-high"
         : isAdversarial
           ? "codex"
           : "claude-1",
@@ -96,7 +96,7 @@ export function computeEffortEscalationPlan(
         ? "codex"
         : "opencode",
     recommendedModel: VISUAL_OR_MEDIA_RE.test(rawPrompt)
-      ? "gemini-4-carbon-high"
+      ? "gemini-4-hydrogen-high"
       : ADVERSARIAL_OR_BACKEND_RE.test(rawPrompt)
         ? "codex"
         : "litellm/deepseek-v4-pro",

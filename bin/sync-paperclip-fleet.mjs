@@ -1492,7 +1492,7 @@ if (existsSync(OPENCLAW_JSON_PATH)) {
     'codex', 'claude', 'deepseek', 'deepseek-v4-pro', 'deepseek-flash',
     'ollama', 'hybrid-coder', 'opencode',
     'claude-deepseek', 'claude-ollama', 'codex-deepseek', 'codex-ollama',
-    'gemini', 'gemini-4-carbon-high', 'gemini-4-argon-high', 'gemini-3.8-flash-high'
+    'gemini', 'gemini-4-hydrogen-high', 'gemini-4-carbon-high', 'gemini-4-argon-high', 'gemini-3.8-flash-high'
   ];
   for (const m of registeredFleetModels) {
     openclawConfig.agents.defaults.models[`fleet-cli/${m}`] = {};
