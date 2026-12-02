@@ -15,3 +15,9 @@ The process tests used the real pinned server file to verify strict registration
 The published launcher at `cb5163bd2ad452ce6f2c67b4597a2fcef96212d5` ran a native Ubuntu Claude DeepSeek turn with a fresh graph checkpoint for a disposable checkout and the pinned Context Mode server. A separate local MCP session seeded `orangeGlass931` into the run's private evidence store before dispatch. The prompt supplied the search prefix only. The launcher used the existing strict host configuration and its new invocation-scoped registration.
 
 The compute receipt recorded `claude-deepseek` for requested and executed runtime, one completed graph call, zero failed graph calls, one accepted reply and exit 0 in 31.780 seconds. The reply contained both the unprompted full graph symbol `ironSpruceScopedClaudeMarker` and the exact private evidence token. The store had mode 0700. This exercises the published guarded launcher on the live provider. A scheduled gateway worker still needs to pass a trusted evidence pin and select that route.
+
+## Admitted graph socket
+
+The JavaScript launcher now accepts the existing host graph socket on the explicit Claude DeepSeek route. It configures the strict Claude MCP bridge with only the socket path and uses trusted host workspace, run identity and deadline settings. The guarded evidence pin can accompany that socket. The launcher rejects mixed graph authorities, relative or malformed sockets, and unsupported Claude subscription selectors. It removes the raw socket selector from the child environment.
+
+The focused process suite passed the Claude DeepSeek socket registration and rejection cases, pinned Context Mode scope, and existing Codex and strict OpenCode socket routes. This verifies the launcher boundary. Gateway worker selection and an authenticated scheduled Claude invocation remain open.

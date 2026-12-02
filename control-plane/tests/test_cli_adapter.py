@@ -239,6 +239,35 @@ print(json.dumps({'type':'result','result':{'response':'gemini fixture reply'}})
         self.assertNotEqual(duplicate.returncode, 0)
         self.assertFalse(self.capture.exists())
 
+    def test_guarded_claude_deepseek_registers_admitted_graph_socket(self):
+        self.env.update(EMDASH_CONTEXT_GRAPH_SOCKET='/graph/graph.sock',
+                        AI_RUN_ID='host-run', AI_RUN_WORKSPACE=str(self.workspace),
+                        AI_RUN_LOG_DIR=str(self.logs), AI_RUN_DEADLINE_EPOCH=str(time.time() + 60),
+                        FAKE_CLAUDE_GRAPH_RECEIPT='1')
+        result = self.invoke(javascript=True, provider='claude-deepseek')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        record = json.loads(self.capture.read_text())
+        args = record['args']
+        self.assertIn('--strict-mcp-config', args)
+        config = json.loads(args[args.index('--mcp-config') + 1])['mcpServers']
+        self.assertEqual(list(config), ['checkpoint-graph'])
+        graph = config['checkpoint-graph']
+        self.assertTrue(Path(graph['command']).is_absolute())
+        self.assertEqual(Path(graph['args'][0]), ADAPTER.parents[2] / 'bin/context-graph-socket.mjs')
+        self.assertEqual(graph['args'][1:], ['/graph/graph.sock'])
+        self.assertEqual(record['runId'], 'host-run')
+        self.assertNotIn('EMDASH_CONTEXT_GRAPH_SOCKET', record['envKeys'])
+
+        self.capture.unlink()
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = '{}'
+        denied = self.invoke(javascript=True, provider='claude-deepseek')
+        self.assertNotEqual(denied.returncode, 0)
+        self.assertFalse(self.capture.exists())
+        del self.env['EMDASH_CONTEXT_GRAPH_BINDING']
+        denied = self.invoke(javascript=True, provider='claude-1')
+        self.assertNotEqual(denied.returncode, 0)
+        self.assertFalse(self.capture.exists())
+
     def test_javascript_codex_graph_binding_prevents_unbound_fallback(self):
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
             node='/host/node', binary='/host/cbm', statePath='/host/state.json',

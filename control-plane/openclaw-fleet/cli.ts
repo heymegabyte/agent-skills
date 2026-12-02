@@ -832,16 +832,16 @@ function buildCommand(
   delete runEnv.EMDASH_CLAUDE_CONTEXT_SERVER;
 
   if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
-  if (graphSocket !== undefined && (!isAbsolute(graphSocket) || !runEnv.AI_RUN_WORKSPACE ||
-    graphBinding !== undefined || graphRequest !== undefined || !["codex", "codex-1"].includes(providerModel))) {
-    throw new Error("Host graph socket requires one absolute endpoint on the Codex route");
+  if (graphSocket !== undefined && (!isAbsolute(graphSocket) || graphSocket.includes("\0") || !runEnv.AI_RUN_WORKSPACE ||
+    graphBinding !== undefined || graphRequest !== undefined || !["codex", "codex-1", "claude-deepseek"].includes(providerModel))) {
+    throw new Error("Host graph socket requires one absolute endpoint on a supported route");
   }
   const binding = graphBinding ?? deriveContextGraphBinding(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
 
   function claudeMcpArgs() {
     const configs = existsSync(fleetMcpConfig) ? [fleetMcpConfig] : [];
     const restrictions = [];
-    if (binding !== undefined) {
+    if (binding !== undefined || graphSocket !== undefined) {
       const servers = configs.length ? JSON.parse(readFileSync(fleetMcpConfig, "utf8")).mcpServers ?? {} : {};
       const names = Object.keys(servers);
       if (names.some((name) => /^(checkpoint[-_]graph|codebase[-_]memory(?:[-_]mcp)?)$/i.test(name))) {
@@ -874,7 +874,15 @@ function buildCommand(
           "ctx_upgrade", "ctx_purge"].map((tool) => `mcp__${name}__${tool}`).join(","));
       }
     }
-    configs.push(...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding, "claude"));
+    if (graphSocket !== undefined) {
+      const bridge = join(graphRuntimeRoot, "bin", "context-graph-socket.mjs");
+      if (!existsSync(bridge)) throw new Error("Host graph socket bridge is unavailable");
+      configs.push(JSON.stringify({ mcpServers: {
+        "checkpoint-graph": { type: "stdio", command: process.execPath, args: [bridge, graphSocket] },
+      } }));
+    } else {
+      configs.push(...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding, "claude"));
+    }
     return configs.length ? ["--strict-mcp-config", "--mcp-config", ...configs, ...restrictions] : ["--strict-mcp-config"];
   }
 
@@ -1547,8 +1555,8 @@ async function main(): Promise<number> {
   mkdirSync(logRoot, { recursive: true, mode: 0o700 });
 
   const taskTier = escalation.taskTier;
-  if (socketBound && !strictOpenCode && !["codex", "codex-1"].includes(providerModel)) {
-    throw new Error("Host graph socket requires Codex or strict OpenCode");
+  if (socketBound && !strictOpenCode && !["codex", "codex-1", "claude-deepseek"].includes(providerModel)) {
+    throw new Error("Host graph socket requires Codex, Claude DeepSeek or strict OpenCode");
   }
   const taskBoundGraph = env.EMDASH_CONTEXT_GRAPH_SOCKET !== undefined ||
     env.EMDASH_CONTEXT_GRAPH_BINDING !== undefined ||
