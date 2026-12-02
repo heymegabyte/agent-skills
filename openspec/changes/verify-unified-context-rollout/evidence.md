@@ -86,3 +86,9 @@ The staged Codex-only route exposed a profile difference on Ubuntu. Disabling a 
 The checksum-verified Ubuntu staged launcher at `20e5d40c` completed a provider-backed graph canary on the Codex subscription route. Its response contained the expected synthetic function name and the private compute receipt reported exit 0, runtime Codex, and no failures. That revision recorded no structured MCP call count. The launcher now records only completed and failed counts for its bound graph tool, without copying graph arguments or results. The count is covered by a launcher test that also checks an unrelated server's event is ignored.
 
 The checksum-verified Ubuntu launcher at `8ed33b6e` passed the staged provider canary again. The compute receipt records runtime `codex`, exit 0, one completed guarded MCP call and zero failures. The final reply contained the unprompted fixture symbol. The launcher derived the binding from durable state and used the existing file-backed MCP OAuth override while keeping Nuxt enabled. This verifies the provider-backed staged launcher. No running gateway or scheduled worker was switched to this bundle.
+
+### Managed Ubuntu gateway candidate
+
+The live Ubuntu OpenClaw service reported running and its RPC health check passed. It was still using the previously approved `ef95f310` runtime path. Its process environment already selected file-backed MCP OAuth for fleet Codex turns.
+
+The 25-file candidate at `8ed33b6ebcf79217a4e106b4f7cdb23551589422` was installed in the canonical revisioned gateway bundle directory with mode 0700 and verified against the Git archive hashes. A disposable copy of the real gateway configuration, with only the fleet plugin load path changed, passed `openclaw config validate --json`. The active configuration remained byte-identical. Switching the running gateway and dispatching a task through it remain open.
