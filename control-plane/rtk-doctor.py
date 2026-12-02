@@ -375,6 +375,24 @@ def inspect_opencode_session(database, session):
     }
 
 
+def inspect_claude_run(directory):
+    from rtk_claude_observations import collect_claude_observations
+
+    receipt = collect_claude_observations(directory)
+    if not receipt:
+        return {"state": "unavailable"}
+    observations = receipt["adapterObservations"]
+    filtered = observations["classifications"].get("filtered", 0)
+    return {
+        "state": "verified" if filtered else "no-filtered-evidence",
+        "scope": "selected-retained-claude-run",
+        "completed_bash_payloads": observations["observed_completed_bash_payloads"],
+        "filtered_commands": filtered,
+        "native_bash_failures": observations.get("observed_native_bash_failures", 0),
+        **({"observed_provenance": receipt["provenance"]} if "provenance" in receipt else {}),
+    }
+
+
 def inspect_codex(executable):
     binary = shutil.which(executable)
     if not binary:
@@ -594,6 +612,8 @@ def main():
     parser.add_argument("--codex-prompt-check", action="store_true",
                         help="Check local prompt startup through --codex-runtime without a model turn")
     parser.add_argument("--claude-settings", type=Path)
+    parser.add_argument("--claude-run-dir", type=Path,
+                        help="Inspect RTK coverage from one retained private Claude run")
     parser.add_argument("--openclaw-config", type=Path)
     parser.add_argument("--openclaw-pid", type=int, help="Current Linux gateway main PID")
     parser.add_argument("--runtime-pid", type=int, help="Check the selected Linux process PATH for pinned RTK")
@@ -660,6 +680,8 @@ def main():
         receipt["codex_runtime"] = inspect_codex(args.codex_runtime)
     if args.codex_prompt_check:
         receipt["codex_prompt_startup"] = inspect_codex_prompt(args.codex_runtime)
+    if args.claude_run_dir:
+        receipt["claude_run"] = inspect_claude_run(args.claude_run_dir)
     if args.claude_settings:
         binary = receipt["binary"]
         verified_binary = binary["path"] if binary["state"] == "installed" else None
@@ -692,6 +714,8 @@ def main():
     if args.codex_runtime and receipt["codex_runtime"]["state"] != "version-detected":
         return 1
     if args.codex_prompt_check and receipt["codex_prompt_startup"]["state"] != "rendered":
+        return 1
+    if args.claude_run_dir and receipt["claude_run"]["state"] != "verified":
         return 1
     if args.opencode_session_db and receipt["opencode_session"]["state"] != "verified":
         return 1

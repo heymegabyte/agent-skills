@@ -556,6 +556,15 @@ class RtkReceiptTests(unittest.TestCase):
             self.assertNotIn('raw secret', output)
             report = json.loads(output)
             self.assertEqual(report['source'], 'claude-retained-observations')
+            doctor = runpy.run_path(str(Path(fleet.__file__).with_name('rtk-doctor.py')))
+            probe = doctor['inspect_claude_run']
+            self.assertEqual(probe(root)['state'], 'verified')
+            self.assertEqual(probe(root)['filtered_commands'], 1)
+            self.assertEqual(probe(root / 'missing'), {'state': 'unavailable'})
+            prior = path.read_text()
+            path.write_text(json.dumps(dict(filtered, classification='exact', presented_bytes=400)))
+            self.assertEqual(probe(root)['state'], 'no-filtered-evidence')
+            path.write_text(prior)
             self.assertEqual(report['adapter_observations']['confirmed_eligible_commands'], 1)
             self.assertIsNone(report['actual_provider_usage'])
             session = '12345678-1234-1234-1234-123456789abc'

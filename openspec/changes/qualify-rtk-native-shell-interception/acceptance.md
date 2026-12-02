@@ -242,3 +242,11 @@ reporting RTK OSS 1.2.1 and scanned one selected native OpenCode session
 tree. Each tree contained one Bash event, one filtered command, and no
 missing receipts. The checks used a temporary copy of the published
 doctor, issued no model calls, and removed the copies afterward.
+
+The doctor also checks one retained Claude run with the existing bounded
+observations reader. Ubuntu verification of archived runs 46552545746 and
+46550296900 reported one filtered payload each, with 12 and four completed
+payloads respectively. The first run retained one native Bash failure.
+Both recorded OSS 1.2.1 and the matching historical policy digest.
+The probe issued no model calls and returned only aggregate counts and
+observed provenance.

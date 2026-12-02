@@ -97,6 +97,10 @@ The probe reads only the selected native session tree and reports counts
 without exporting command text or session IDs. It exits nonzero when the
 tree is unavailable or contains no filtered receipt.
 
+Use `pnpm rtk:doctor --cache --claude-run-dir <private-run-dir>` to check
+filtered payloads and native failures in a retained Claude run. The probe
+reports observed provenance when present.
+
 For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
 with `--openclaw-pid <gateway-main-pid>` to check the configured plugin revision
 against the running service pin. Add `--verify-bundles` to compare the
