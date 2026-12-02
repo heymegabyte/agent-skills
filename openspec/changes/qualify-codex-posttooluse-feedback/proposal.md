@@ -106,3 +106,12 @@ The private journal reader now validates and aggregates the same six native esti
 The fleet Markdown summary currently reports Bash coverage as unknown when a Codex run has command observations but no completed-output adapter receipt. Its JSON artifact can tell a different story for the same run. Update the shared summary renderer to display validated, same-run Codex activity and keep it distinct from the completed-output adapter counts. Scope is the renderer and tests. Accept a valid bound observation, reject mismatched or inconsistent counts, and continue displaying adapter evidence when present. Verify against an actual published GitLink run artifact before any caller pin update.
 
 The shared renderer passed 31 fleet tests and rendered the actual GitLink production artifact with the observed nine, one, one, six, zero, and one counts. The summary now includes the native command table for a uniquely bound, internally consistent record. Existing caller pins retain their previous renderer until a separate consumer rollout.
+
+Codex 0.175.0 alpha releases 6 through 8 retain the same unified-exec
+tool context and dispatch registry as the qualified alpha 5 source.
+Byte comparison of all four tags found identical files. The hook still
+receives a truncated string from a completed command, with the numeric
+exit separate. The doctor records these inspected prereleases as
+unsupported for automatic RTK interception. Unknown versions remain
+unqualified. No candidate binary was installed.
+[Alpha 8 tool context](https://github.com/openai/codex/blob/3473b5f36955bd9143e0b08c3d42e7d6bfc5baec/codex-rs/core/src/tools/context.rs).
