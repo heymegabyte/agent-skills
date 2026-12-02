@@ -1,5 +1,5 @@
-import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
+import { execFile, execFileSync } from "node:child_process";
+import { cp, lstat, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
 function overlaps(left, right) {
@@ -10,12 +10,48 @@ function overlaps(left, right) {
   return within(left, right) || within(right, left);
 }
 
+const commitBundle = `
+  base=$1; bundle=$2; shift 2
+  "$@" || exit "$?"
+  git status --porcelain=v1 --untracked-files=normal > "\${bundle}.status" || exit "$?"
+  if test -s "\${bundle}.status"; then
+    echo "Isolated worker left uncommitted changes" >&2
+    exit 1
+  fi
+  rm -- "\${bundle}.status"
+  head=$(git rev-parse --verify HEAD) || exit "$?"
+  if test "$head" != "$base"; then
+    git merge-base --is-ancestor "$base" "$head" || exit "$?"
+    git bundle create "$bundle" HEAD "^$base" || exit "$?"
+  fi
+`;
+
 export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots }) {
   return async ({ checkout, endpoint, prompt, runId, logDir, deadlineEpoch, signal, assertCurrent }) => {
     const [work, socket, runtime, profile, logParent, node, ...protectedPaths] = await Promise.all([
       checkout, endpoint, runtimeRoot, profileRoot, dirname(logDir), process.execPath, ...protectedRoots,
     ].map((path) => realpath(path)));
-    if ([work, socket, runtime, profile, logParent].some((mount) =>
+    const dotGit = await lstat(join(work, ".git")).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+    let linkedGit;
+    if (dotGit?.isFile()) {
+      const git = (...args) => execFileSync("/usr/bin/git", ["-C", work, ...args], {
+        encoding: "utf8", timeout: 5000, maxBuffer: 8192,
+      }).trim();
+      const [common, gitDir] = await Promise.all([
+        realpath(git("rev-parse", "--path-format=absolute", "--git-common-dir")),
+        realpath(git("rev-parse", "--absolute-git-dir")),
+      ]);
+      const entry = relative(join(common, "worktrees"), gitDir);
+      if (!entry || entry === ".." || entry.startsWith(".." + sep) || entry.includes(sep)) {
+        throw new Error("Unsupported linked Git metadata layout");
+      }
+      linkedGit = { common, base: git("rev-parse", "--verify", "HEAD") };
+    }
+    const exposed = [work, socket, runtime, profile, logParent];
+    if (linkedGit) exposed.push(linkedGit.common);
+    if (exposed.some((mount) =>
       protectedPaths.some((protectedPath) => overlaps(mount, protectedPath)))) {
       throw new Error("Worker mount overlaps protected gateway state");
     }
@@ -28,6 +64,10 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
       assertCurrent();
       const timeout = Math.floor(deadlineEpoch * 1000 - Date.now());
       if (timeout <= 0) throw new Error("Graph worker deadline expired before launch");
+      const launcher = [node, join(runtime, "control-plane", "openclaw-fleet", "cli.mjs"), "--provider-model", "codex"];
+      const command = linkedGit
+        ? ["/bin/sh", "-c", commitBundle, "graph-worker", linkedGit.base, join(logs, "worker.bundle"), ...launcher]
+        : launcher;
       const args = [
         "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
         "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
@@ -43,7 +83,8 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         "--setenv", "AI_RUN_LOG_DIR", logs,
         "--setenv", "AI_RUN_DEADLINE_EPOCH", String(deadlineEpoch),
         "--setenv", "EMDASH_CONTEXT_GRAPH_SOCKET", "/graph/graph.sock",
-        node, join(runtime, "control-plane", "openclaw-fleet", "cli.mjs"), "--provider-model", "codex",
+        ...(linkedGit ? ["--overlay-src", linkedGit.common, "--tmp-overlay", linkedGit.common] : []),
+        ...command,
       ];
       return await new Promise((resolve, reject) => {
         const child = execFile(bubblewrap, args, { timeout, signal, maxBuffer: 1024 * 1024 }, (error, stdout) => {
