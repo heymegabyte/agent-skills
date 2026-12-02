@@ -30,3 +30,7 @@ Context Mode v2.2.4 refused `ctx_index(path)` for the recovered file outside the
 Codex CLI 0.172.0 loaded the pinned binaries in a disposable config home through native stdio MCP registrations. The app-server protocol listed exactly the configured tool subset for each server. In a read-only ephemeral thread, direct tool calls returned a Codebase Memory project-list response and successfully indexed and retrieved the synthetic Unicode marker with Context Mode. The thread used no model turn. An incidental Responses WebSocket connection attempt failed.
 
 The Context Mode allowlist exposed `ctx_index`, `ctx_search`, `ctx_resume`, and `ctx_stats`. A direct call to the disabled `ctx_execute` returned a Codex tool-disabled error. The canary used neither upstream hook installation nor default tool approval. This verifies the constrained local MCP profile without qualifying native hooks, provider-backed sessions, or subprocess execution.
+
+## Versioned local staging
+
+Run `python3 -B bootstrap/stage-context-tools.py --archives <download-directory> --prefix <private-install-root>` with the pinned release archives listed above. The stager prints the two versioned directories for an explicit harness binding. It checks SHA-256 before extraction and checks the staged paths, bytes and file modes on repeat runs. The Darwin arm64 release pair staged twice and passed the isolated Codex canary from those staged paths. The Darwin x86-64 and Linux portable pins are available for host qualification. No harness configuration is changed by staging.
