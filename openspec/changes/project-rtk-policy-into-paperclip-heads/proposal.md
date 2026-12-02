@@ -220,3 +220,11 @@ Independent API and disk readbacks matched. The adapter configuration
 was identical and the canary remained paused. Its pre-update file and
 both hashes are in `~/.paperclip/backups/rtk-policy-paused-canary-ny4moq61`.
 The external files remain the responsibility of their owning source.
+
+An ownership check resolved all eight external paths under Paperclip's
+`fleet-recovery` directory. Seven belong to paused workspaces created
+for qualification, review or recovery. The eighth is the task-specific
+MEG-1415 implementer file, whose idle worker has open assignments.
+None of the eight was tracked in a Git checkout. Their missing markers
+are recorded separately from managed entry drift. Existing fixture
+inputs and the active implementation brief were preserved.
