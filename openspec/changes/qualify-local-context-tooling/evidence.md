@@ -72,3 +72,9 @@ A synthetic `codex exec` turn used the installed default provider route and a te
 The model called Codebase Memory `list_projects` successfully. Codex refused its Context Mode `ctx_index` request because approval was required and this noninteractive invocation used `-a never`. The subsequent `ctx_search` reached Context Mode and reported that the source was absent. This verifies model-facing connection and approval enforcement. A provider-backed write and recovery canary still needs an approval-capable session.
 
 A follow-up provider-backed canary seeded synthetic evidence through a direct local MCP call in a temporary Git worktree, then closed that process. A new ephemeral Codex turn with read-only sandbox and approval policy `never` successfully called `ctx_search` in worktree scope. The tool receipt returned the exact planted Unicode text and exit marker. This verifies model-facing recovery across processes with existing approvals. It does not qualify model-facing indexing or harness compaction.
+
+### Codex native compaction and tool retrieval
+
+The installed Codex profile ran a provider-backed ephemeral thread in a disposable directory. A direct Context Mode MCP call seeded a synthetic Unicode diagnostic. After an initial model turn, the probe called `thread/compact/start` and observed the `contextCompaction` item and its completed turn. The subsequent model turn called `ctx_search` in worktree scope and its completed tool response contained the exact diagnostic and exit marker.
+
+The first probe observed the compaction item but submitted the next turn before the compaction turn had completed. Codex rejected it as `ActiveTurnNotSteerable`. Waiting for the completed turn resolved the sequencing issue. This verifies retrieval after native compaction with the local evidence store. Context Mode’s native compaction hook and cross-host handoffs were outside this canary.
