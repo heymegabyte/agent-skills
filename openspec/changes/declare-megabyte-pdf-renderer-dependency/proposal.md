@@ -31,3 +31,37 @@ same router version. The private artifact
 active deployments for all 18 Workers and the preceding deployment for
 each changed Worker. It supersedes the earlier list-based snapshot,
 which incorrectly assumed the first list entry was the newest.
+
+## Production completion and hosted canary
+
+Megabyte `4de5b79` generates a private `megabyte-os-pdf-renderer`
+before the Google gatekeeper and rewrites the latter's service target
+while retaining its named entrypoint. All 29 deploy-script tests,
+script typechecks, and both targeted Wrangler dry runs passed.
+
+The standard live deployment completed all 19 Worker uploads and
+committed outer deploy receipt `99f5a29`, retaining fork `836d4b45`.
+The final script's redundant fork push failed because the submodule is
+detached. Remote readback confirmed that the exact fork pin was already
+published to `megabyte-os`. Wrangler status showed 100 percent traffic
+on router `cfe91740-9025-4fe7-82ea-5c20277009aa`, backend
+`bcd936b0-0c2a-4f9a-9e3f-04bf3a2edb26`, renderer
+`788df31b-3aa8-449e-a1a2-c846f34bbbeb`, and Google gatekeeper
+`58af8e25-ffc1-44fd-93d4-dbe6cd38fa42`.
+
+The Cloudflare dashboard confirmed the five-URL purge. Edge checks
+returned HTTP 200 for all required URLs, with the site root HTML,
+versioned health JSON, and three built image bytes matching exactly.
+Anonymous HTML navigation also took the existing sign-in redirect.
+The probe explicitly bypassed the workstation curl configuration and
+sent the expected image media headers.
+
+The hosted manual workflow [46886785637](https://github.com/heymegabyte/megabyte.space/actions/runs/46886785637)
+finished successfully on Claude DeepSeek, pinned to `67ce5196`.
+It preserved the site commit and recorded one filtered result for one
+confirmed eligible command in 23 completed Bash payloads. The
+23 observed payloads totaled 75,971 raw and 48,724 presented bytes.
+The hosted report matched the private runner by SHA-256. One US Cloud
+observation `cf01e23ed5fddb30` matched the available counters.
+Provider usage was unavailable in that receipt. The latest scheduled
+workflow remains on the previous site commit.
