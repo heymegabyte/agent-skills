@@ -13,3 +13,27 @@ The cloudflare-os frontend owner groups the diagnostics by broken frontend compo
 - The fork's frozen workspace install and normal Workshop frontend production build complete with zero TypeScript errors.
 - The affected admin, auth, chat, and gateway tests and type contracts pass without weakening the checks.
 - Megabyte's intended production configuration passes all Worker dry-runs using a verified fork pin.
+
+## Verified composer repair candidate
+
+A fresh fork checkout at `c3973908` passed its frozen pnpm 11.17.0
+install from public npm and reproduced all 169 frontend diagnostics.
+Current source already routes the homepage and both conversation
+composers through the extracted `ChatComposer`. The incomplete
+`LegacyChatInput` was module-local, unreferenced, and lacked most
+of the code reported missing. Restoring its historical declarations
+would revive a second implementation without an active caller.
+
+The isolated candidate removes that unused declaration and the three
+import bindings used only by it. TypeScript now reports zero diagnostics
+in `ChatInterface.tsx` and 66 overall, down from 169. All 166 existing
+ChatInterface and ChatComposer cases across ten test files passed against
+the final candidate. The remaining admin, shared API, auth, and fixture
+errors still hold the full release gate.
+
+The unpublished patch and typecheck evidence are retained in
+`~/.local/state/emdash/rtk-workshop-repair.dWVJaP2d`. The patch applies
+to `c3973908df0a7e6f0533497fcfa61f885e47f67a` and has SHA-256
+`c633e670c16bd7fe4ffe64155ba8409a741472861e6f493725b9a56b456467d8`.
+The installed verification checkout remains at
+`/tmp/rtk-workshop-repair.up1212Ad/fork` for the remaining repair work.
