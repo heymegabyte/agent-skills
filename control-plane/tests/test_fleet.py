@@ -921,6 +921,7 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
             os.environ.pop(key, None)
         self.temp.cleanup()
 
+    @patch.dict(os.environ, {'GITHUB_RUN_ID': '123456789', 'GITHUB_RUN_ATTEMPT': '1'})
     def test_scheduled_graph_dispatch_verifies_bundle_before_push(self):
         root = self.root.resolve()
         for name in ['admissions', 'durable', 'worker-logs']:
@@ -995,6 +996,10 @@ export function callGatewayFromCli(method, options, params) {
         self.assertEqual(code, 0, report)
         self.assertEqual(report['files'], ['agent-change.txt'])
         self.assertEqual(report['resultCommit'], report['bundleVerification']['testedCommit'])
+        self.assertEqual(report['actionsUrl'], f'https://github.com/{repository}/actions/runs/123456789')
+        run_ids = {json.loads((root / folder / 'run.json').read_text())['runId']
+                   for folder in ('unverified', 'denied', 'result')}
+        self.assertEqual(len(run_ids), 3)
 
     def test_publication_does_not_touch_dirty_canonical_checkout(self):
         local = fleet.AI / 'repos' / self.projects[0].split('/')[-1]

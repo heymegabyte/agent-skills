@@ -314,12 +314,10 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None, graph
             raise ValueError('Scheduled graph checks must be argv arrays')
     if not 1 <= timeout <= 3600:
         raise ValueError('Turn timeout must be between 1 and 3600 seconds')
-    # The pid keeps parallel fleet runs in one CI job distinct: they share
-    # GITHUB_RUN_ID + GITHUB_RUN_ATTEMPT, and two processes would otherwise
-    # race the same log dir (FileExistsError) instead of serializing on the
-    # repository lock.
+    # Several fleet turns can share one CI job and process. Keep their private
+    # logs distinct while preserving the job and process IDs for attribution.
     run_id = (f'{repository.replace("/", "--")}-{os.environ.get("GITHUB_RUN_ID", "local-" + str(time.time_ns()))}'
-              f'-{os.environ.get("GITHUB_RUN_ATTEMPT", "1")}-{os.getpid()}')
+              f'-{os.environ.get("GITHUB_RUN_ATTEMPT", "1")}-{os.getpid()}-{uuid.uuid4().hex}')
     logdir = AI / 'logs' / run_id
     logdir.mkdir(parents=True, mode=0o700)
     output = Path(output or logdir)

@@ -1356,3 +1356,15 @@ become unavailable and selected Hydrogen on startup. The documented
 model-unavailable retry, which was interrupted and the CLI closed.
 This produced no usable prompt accounting or Bash interception evidence.
 The approved fleet model route and both hosts' rule files were left intact.
+
+### Per-invocation fleet log ownership
+
+Hosted run `46877226909` exposed a repeated-call collision in the fleet
+log directory. The graph publication test launches three turns for
+one repository in one process. In GitHub Actions, the repository,
+run ID, attempt, and PID were identical, so the second turn failed
+before allocating its private log directory. Fleet run IDs now add
+a per-invocation UUID and retain the GitHub run URL separately. The
+regression test simulates the shared CI identity, verifies distinct
+run IDs for all three turns, and still checks that only the verified
+turn publishes.
