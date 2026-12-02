@@ -198,3 +198,13 @@ eligible command, and one raw eligible command. Six previously exact
 classifications moved to unknown. The standalone exact command remained
 exact. The published historical receipt still reflects the classifier
 that ran at the time.
+
+Three additional Ubuntu transcript replays compared the classifier immediately
+before and after `edce0528`. The failed ProjectSites schedule 46838513425
+kept 19 completions, zero confirmed eligible commands, and one failed or
+declined completion. Exact fell from 15 to one and unknown rose from three
+to 17. The successful ProjectSites dispatch 46837601096 and GitLink dispatch
+46836754530 each retained one explicit and one raw eligible command and two
+failed or declined completions. Each moved six classifications from exact to
+unknown. These are offline replays of retained evidence. The historical
+GitHub artifacts and Cloud observations contain the original counts.
