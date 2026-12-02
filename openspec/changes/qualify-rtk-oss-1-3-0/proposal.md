@@ -311,3 +311,21 @@ recall databases were never created. The fixture marker was absent from
 the stream. The final provider event reported success with an empty
 reply, so permission verification used the terminal event rather than
 the outer status. The profile's global approval settings were untouched.
+
+## Owner Mac Codex candidate search and recovery
+
+The signed-in Codex subscription completed an ephemeral workspace-write
+canary with approval escalation disabled. The workspace-local RTK copy
+came from the managed OSS 1.3.0 candidate verified by the installer
+doctor. The one native shell call used workspace-local tracking and
+recall databases, exited zero, and returned the exact fixture answer.
+
+The native Codex transcript presented 2,078 bytes for a search that
+independently returned 20,441 bytes. Host-side full recall from the
+native tool result's reference matched the independent capture byte for
+byte, SHA-256
+`952957e64e3f1688b62638cbfc5ccf2e535af5f4291e3c2aa506d0028d1cee52`.
+The provider reported 46,217 input tokens, including 36,352 cached input
+tokens, and 83 output tokens. The workspace and scoped databases were
+removed. This qualifies explicit candidate execution on the local
+subscription path. Automatic Codex output interception remains open.
