@@ -4,7 +4,6 @@ import json
 import os
 import pathlib
 import select
-import shutil
 import subprocess
 import tempfile
 
@@ -14,6 +13,9 @@ parser.add_argument("--context-server", type=pathlib.Path, required=True)
 args = parser.parse_args()
 cbm = args.cbm.resolve(strict=True)
 context_server = args.context_server.resolve(strict=True)
+node = pathlib.Path(subprocess.check_output(
+    ["node", "-p", "process.execPath"], text=True, timeout=5,
+).strip()).resolve(strict=True)
 with tempfile.TemporaryDirectory(prefix="context-codex-") as temp:
     root = pathlib.Path(temp)
     home = root / "home"
@@ -27,7 +29,7 @@ command = {json.dumps(str(cbm))}
 enabled_tools = ["list_projects", "index_status", "check_index_coverage", "search_graph", "trace_path"]
 
 [mcp_servers.context-mode]
-command = {json.dumps(shutil.which("node"))}
+command = {json.dumps(str(node))}
 args = {json.dumps([str(context_server), "--agent", "codex"])}
 cwd = {json.dumps(str(work))}
 enabled_tools = ["ctx_index", "ctx_search", "ctx_resume", "ctx_stats"]

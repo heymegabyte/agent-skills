@@ -60,3 +60,7 @@ The same host's OpenCode 1.19.4 served its built-in tool inventory from a dispos
 A local auto-discovery control containing only a minimal test plugin also timed out while listing tools. The plugin's factory marker was absent at the eight-second observation bound. That narrows the failure to the local plugin loading path before either integration adapter executes. The probe does not identify the underlying loader or dependency failure.
 
 Claude Code 2.1.197 accepted both native local MCP registrations in a disposable configuration home. Its combined `claude mcp list` probe exceeded a 15-second observation bound, so this verifies registration only. Separate connection probes are needed before any Claude profile activation.
+
+### Native stdio connection recovery
+
+A Claude stdio trace under a disposable home saw the initial `initialize` request with no reply when the configured Node executable was a Volta shim. Resolving Node with `node -p process.execPath` before isolating the home gave a direct executable path. With that path, both pinned servers reported connected together in Claude Code 2.1.197 and in OpenCode 1.19.4. This supersedes the earlier stdio connection timeout observations. Connection probes did not invoke model-facing tools. OpenCode's separate in-process plugin loader timeout remains open.
