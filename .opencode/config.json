@@ -2,9 +2,9 @@
   "_generated_by": "bin/gen-harness-manifests.mjs — do not edit directly",
   "policy": {
     "id": "operational-prompt-hydration",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "source": "policies/operational-prompt-hydration.md",
-    "source_digest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21"
+    "source_digest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7"
   },
   "instructions": [
     "rules/always.md",

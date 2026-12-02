@@ -9,6 +9,27 @@ description: "JIT retrieval, structured note-taking, tool result clearing, hybri
 
 **Context > prompting** — what the model sees matters more than how you ask.
 
+## Evidence routing
+
+The [canonical policy](../policies/operational-prompt-hydration.md) delegates evidence gathering according to the question.
+
+| Need | Route |
+| --- | --- |
+| Literal, exact lines or a known symbol | Use rg, direct reads, LSP or Serena. |
+| Callers, dependencies, cross-service relationships or likely test impact | Query Codebase Memory in the current worktree. Follow results to current source and verify with compiler and test tooling. |
+| Large logs, documents, API results or investigation evidence | Index once in local Context Mode with a source reference, then retrieve bounded excerpts. Compute counts and comparisons over complete structured inputs. |
+| Routine eligible Git, lint, typecheck or test output for a person or model | Use qualified RTK and retain the recovery reference. |
+| Patches, protocol data, machine inputs, snapshots, hashes or exact diagnostics | Use original bytes. Keep structured output raw even when indexing a separate presentation copy. |
+| UI behavior or accessibility | Interact with the browser and preserve screenshots and test artifacts. |
+
+OpenSpec and versioned ADRs record requirements and decisions. Source, schemas, tests and runtime observations establish implementation facts. Graphs and summaries are indexes into evidence. When a search yields no results or has gaps, widen the search and check current source. Keep established long-term memory scoped and distinguish durable decisions from provisional findings.
+
+Before relying on a graph, compare repository identity, worktree root, commit, dirty fingerprint and the index scope or generation available from the installed server. Refresh after changes or fall back to source. Exclude secrets, dependencies, generated files and irrelevant caches. Use TypeScript, Nx and existing test tooling to verify affected coverage.
+
+Use local Context Mode only through the authorized host execution boundary. For deliberate composition with RTK, retain raw evidence first when full recovery is required and identify any index of filtered output as filtered. Keep the original operation, executed operation, directory, real exit status or signal, and evidence completeness. If execution might have started, reconcile its outcome before attempting a retry.
+
+Before compaction or handoff, store a bounded checkpoint with the task record. Include worktree identity and revision, accepted decisions, failures, open questions, tests, next action and evidence references with provenance and expiry. Validate scope and freshness on resume and retrieve raw evidence when the summary lacks a material detail. Local session databases stay on their host.
+
 ## 5 Techniques (Anthropic Engineering)
 
 - **JIT retrieval** — agents hold file paths/identifiers, load data at runtime. Never preload entire codebases. `grep`/`head` for targeted reads, not `cat *`.

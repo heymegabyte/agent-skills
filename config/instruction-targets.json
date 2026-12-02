@@ -3,10 +3,10 @@
   "schemaVersion": "1.0.0",
   "canonicalPolicy": {
     "policyId": "operational-prompt-hydration",
-    "policyVersion": "1.4.0",
+    "policyVersion": "1.5.0",
     "sourcePath": "policies/operational-prompt-hydration.md",
-    "sourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
-    "coreDigest": "sha256:9e04a75a39544125dc161ae586a86f0e6efc943198b61e2689fdba0398f40206"
+    "sourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
+    "coreDigest": "sha256:55ada4c7ec45e6c3e44267011a0f95e7abbab76426be0b74d9605016dcccdd20"
   },
   "authorityBoundary": {
     "instructionAuthority": "user-controlled-customization-only",
@@ -20,7 +20,7 @@
       "supportLevel": "generated",
       "deliveryMechanism": "managed-block",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "managed-block check bound to source revision"
     },
@@ -30,7 +30,7 @@
       "supportLevel": "installed",
       "deliveryMechanism": "plugin-bundle",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "installed bundle digest and explicit source revision"
     },
@@ -40,7 +40,7 @@
       "supportLevel": "generated",
       "deliveryMechanism": "generated-manifest",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "manifest schema and canonical digest check"
     },
@@ -50,7 +50,7 @@
       "supportLevel": "launch-bound",
       "deliveryMechanism": "launch-receipt",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "fresh launch receipt naming policy, digest, revision, role, and provenance"
     },
@@ -60,7 +60,7 @@
       "supportLevel": "launch-bound",
       "deliveryMechanism": "launch-receipt",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "fresh delegated launch receipt with matching coordinator digest and invoked skill"
     },
@@ -70,7 +70,7 @@
       "supportLevel": "profile-wrapper",
       "deliveryMechanism": "explicit-wrapper",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "profile or wrapper fixture; native interception must not be claimed"
     },
@@ -80,7 +80,7 @@
       "supportLevel": "profile-wrapper",
       "deliveryMechanism": "explicit-wrapper",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "profile or wrapper fixture; native interception must not be claimed"
     },
@@ -90,7 +90,7 @@
       "supportLevel": "installed",
       "deliveryMechanism": "managed-block",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "installed-file digest plus bounded subscription-CLI loading receipt"
     },
@@ -100,7 +100,7 @@
       "supportLevel": "installed",
       "deliveryMechanism": "plugin-bundle",
       "nativePromptHook": true,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "installed plugin digest, hook fixture, and bounded subscription-CLI loading receipt"
     },
@@ -110,7 +110,7 @@
       "supportLevel": "installed",
       "deliveryMechanism": "managed-block",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "installed-file digest and wrapper fixture; no live claim without executable provider probe"
     },
@@ -120,7 +120,7 @@
       "supportLevel": "installed",
       "deliveryMechanism": "managed-block",
       "nativePromptHook": false,
-      "canonicalSourceDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21",
+      "canonicalSourceDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7",
       "authority": "user-controlled-customization-only",
       "evidenceRequired": "installed-file digest plus brokered-launch receipt or explicit unavailable result"
     }
