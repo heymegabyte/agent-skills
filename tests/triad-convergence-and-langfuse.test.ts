@@ -76,6 +76,30 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
     }
   });
 
+  it('keeps a trace queued when HTTP 207 rejects the event', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-rejected-'));
+    try {
+      const spoolFile = path.join(tmpDir, 'traces.jsonl');
+      const client = new LangfuseSafeClient({
+        publicKey: 'pk-lf-test',
+        secretKey: 'sk-lf-test',
+        spoolFilePath: spoolFile,
+        fetchImpl: async () => Response.json({
+          successes: [],
+          errors: [{ id: 'trace-1', status: 400 }],
+        }, { status: 207 }),
+      });
+      const result = await client.traceSafe({ id: 'trace-1', name: 'queued' });
+      assert.equal(result.delivered, false);
+      assert.equal(result.spooled, true);
+      const queued = fs.readFileSync(spoolFile, 'utf8');
+      assert.deepEqual(await client.replaySpool(), { replayed: 0, remaining: 1 });
+      assert.equal(fs.readFileSync(spoolFile, 'utf8'), queued);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true });
+    }
+  });
+
   it('leaves the replay queue byte-for-byte intact without Cloud credentials', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-replay-'));
     try {

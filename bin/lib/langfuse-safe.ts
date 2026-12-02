@@ -224,7 +224,14 @@ export class LangfuseSafeClient {
         signal: AbortSignal.timeout(this.timeoutMs),
       });
 
-      if (!response.ok && response.status !== 207) {
+      let accepted = response.ok;
+      if (response.status === 207) {
+        const result = await response.json();
+        accepted = Array.isArray(result?.errors) && result.errors.length === 0 &&
+          Array.isArray(result?.successes) && result.successes.length === 1 &&
+          result.successes[0]?.id === enrichedEvent.id && result.successes[0]?.status === 201;
+      }
+      if (!accepted) {
         this.recordFailure();
         const spooled = this.writeToSpool(enrichedEvent, `http_${response.status}`);
         return {
@@ -233,7 +240,7 @@ export class LangfuseSafeClient {
           circuitOpen: this.isCircuitOpen(),
           durationMs: Date.now() - startMs,
           status: response.status,
-          error: `Langfuse ingestion returned HTTP ${response.status}`,
+          error: `Langfuse ingestion did not confirm the trace (HTTP ${response.status})`,
         };
       }
 
