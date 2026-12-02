@@ -66,4 +66,11 @@ The launch-on-load invocation exited zero. The OMEN branch recognized
 both existing observations. The Paperclip branch found the earlier
 canary, submitted 16 new observations from the 17 selected receipts,
 and skipped one record. A separate check-only Cloud readback found all
-17 observations. The next interval invocation is pending verification.
+17 observations.
+
+Launchd's first interval-triggered invocation completed without a
+kickstart. Its run count advanced from one to two and its exit code was
+zero. The OMEN branch found both observations and the Paperclip branch
+found all 17 already present, with one record skipped and no submissions.
+This establishes recurring collection and duplicate suppression for the
+deployed Ubuntu Paperclip route scope.
