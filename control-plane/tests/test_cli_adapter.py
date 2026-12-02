@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import runpy
 import shutil
 import sqlite3
 from pathlib import Path
@@ -379,6 +380,13 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
             {"type": "event_msg", "payload": {"type": "item_completed", "item": []}},
         )
         session.write_text("\n".join(map(json.dumps, records)))
+        probe = runpy.run_path(str(ADAPTER.parents[1] / "rtk-doctor.py"))["inspect_codex_session"]
+        session.chmod(0o644)
+        self.assertEqual(probe(session), {"state": "unavailable"})
+        session.chmod(0o600)
+        self.assertEqual(probe(session)["state"], "observed-explicit-rtk")
+        self.assertNotIn("private", json.dumps(probe(session)))
+
         metrics = ADAPTER.parents[1] / "rtk-metrics.py"
         result = subprocess.run([sys.executable, str(metrics), "--codex-session-file", str(session)],
                                 text=True, capture_output=True, check=True)

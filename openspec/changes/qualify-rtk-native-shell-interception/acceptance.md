@@ -250,3 +250,17 @@ payloads respectively. The first run retained one native Bash failure.
 Both recorded OSS 1.2.1 and the matching historical policy digest.
 The probe issued no model calls and returned only aggregate counts and
 observed provenance.
+
+The doctor now checks explicit RTK use in one private Codex session with a
+32 MiB read limit. Ubuntu audit of manual run 46847594041 found 29 native
+completions, one explicit eligible command and one raw eligible command.
+The doctor exited 0. Scheduled run 46838513425 had zero explicit eligible
+commands and the doctor exited 1. Neither probe invoked a model.
+
+The current offline classifier found four exact completions in the manual
+run, whereas the hosted and Langfuse Cloud records retained eight. The
+running Ubuntu gateway's managed `ef95f310` metrics source still uses the
+earlier rule based on the bypass prefix. Updating both workflow pins did
+not update the separately deployed gateway classifier. The hosted receipt
+continues to document the deployed behavior. Gateway promotion and a
+targeted acceptance run are required for the corrected live counts.
