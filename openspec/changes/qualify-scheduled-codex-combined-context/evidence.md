@@ -25,3 +25,10 @@ Runners 02 and 03 pinned `30d218e74f811b0c7f80540a8170c4b207ce0c3f`. All three d
 Runner 01 passed the retry at `af8649026b94cd04c25bd3326cfdd39a37339715`. The temporary caller branch and detached worktree were removed after the receipts were collected. A cancelled attempt left an unused private fixture directory. It contained no admission and no unpublished work, and was removed after verifying there was no live process using it. The canary now handles SIGTERM through its normal cleanup path. A local test verified the temporary-directory cleanup and exit 143.
 
 The terminal graph project IDs and missing disposable roots were matched before manual removal. Automated cleanup for this narrow class of transient indexes is tracked separately. [Scoped lifecycle proposal](../expire-disposable-graph-indexes/proposal.md).
+
+An independent [runner 02 repeat](https://github.com/heymegabyte/projectsites.dev/actions/runs/46912821331/job/143572594161)
+also passed on `af864902`. Gateway run `01f6860f-0ebd-4989-bf18-a996d8d2ee4b`
+exited 0 in 95.06 seconds. The native full-recall hash matched independent
+12,555-byte stdout, SHA-256 `b99b9e37f37ac37c979ba785d0df8851d4eeafe150c3fe72cb63d82dc951ad18`.
+All five native observations passed, the host graph receipt matched, and
+the disposable remote retained its seed commit.
