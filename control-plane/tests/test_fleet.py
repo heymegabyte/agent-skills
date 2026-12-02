@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+import uuid
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -23,6 +24,50 @@ def invoke(repo, queue, ai, path):
     os.environ['PATH'] = path
     with contextlib.redirect_stdout(io.StringIO()):
         queue.put(fleet.run(repo, timeout=15))
+
+
+class GraphDispatchTests(unittest.TestCase):
+    def test_prepared_dispatch_cli_preserves_identity_and_rejects_duplicate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            run_id = str(uuid.uuid4())
+            sdk = root / 'sdk.mjs'
+            sdk.write_text("""
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+export async function callGatewayFromCli(method, options, params) {
+  assert.equal(method, 'agent');
+  assert.equal(options.expectUrl, 'ws://127.0.0.1:36785');
+  assert.equal(params.message, 'fixture prompt');
+  assert.equal(params.agentId, 'graph');
+  assert.ok(!('model' in params));
+  const record = JSON.parse(await readFile(new URL(params.idempotencyKey + '.json', import.meta.url)));
+  assert.equal(record.sessionKey, params.sessionKey);
+  return { runId: params.idempotencyKey, status: 'ok' };
+}
+""")
+            prompt = root / 'prompt.md'
+            prompt.write_text('fixture prompt')
+            request = root / 'request.json'
+            request.write_text(json.dumps({
+                'gatewaySdk': str(sdk), 'gatewayUrl': 'ws://127.0.0.1:36785',
+                'admissionRoot': str(root), 'promptPath': str(prompt), 'agentId': 'graph', 'timeoutSec': 15,
+                'admission': {
+                    'runId': run_id, 'sessionKey': 'agent:graph:' + run_id, 'statePath': str(root / 'state.json'),
+                    'checkout': str(root / 'workspace'), 'durableRunId': 'fixture', 'dispatchId': 'fixture',
+                    'leaseId': 'fixture', 'checkpointId': 'fixture', 'repoId': 'fixture', 'taskId': 'fixture',
+                    'attempt': 1, 'expiresAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 60)),
+                },
+            }))
+            command = [sys.executable, '-B', str(fleet.ROOT / 'control-plane/fleet.py'),
+                       'dispatch-graph', '--request', str(request)]
+            accepted = subprocess.run(command, capture_output=True, text=True, timeout=10)
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            self.assertEqual(json.loads(accepted.stdout), {'runId': run_id, 'status': 'ok'})
+            duplicate = subprocess.run(command, capture_output=True, text=True, timeout=10)
+            self.assertEqual(duplicate.returncode, 1)
+            self.assertEqual(duplicate.stdout, '')
+            self.assertIn('EEXIST', duplicate.stderr)
 
 
 class RtkReceiptTests(unittest.TestCase):

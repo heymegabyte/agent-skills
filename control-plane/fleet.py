@@ -525,12 +525,17 @@ def main():
     r.add_argument('--message')
     r.add_argument('--timeout', type=int, default=3600)
     r.add_argument('--runtime', choices=RUNTIMES)
+    graph = commands.add_parser('dispatch-graph', help='Submit a prepared coordinator graph dispatch')
+    graph.add_argument('--request', type=Path, required=True)
     commands.add_parser('index')
     s = commands.add_parser('search')
     s.add_argument('query')
     a = p.parse_args()
     if a.action == 'run':
         sys.exit(run(a.repository, a.output, a.message, a.timeout, a.runtime))
+    if a.action == 'dispatch-graph':
+        sys.exit(subprocess.call(['node', str(ROOT / 'control-plane/openclaw-fleet/graph-dispatch.mjs'),
+                                  str(a.request.resolve())]))
     if a.action == 'index':
         index()
     if a.action == 'search':
