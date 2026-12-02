@@ -1316,3 +1316,24 @@ HTTP fallback, and an uncommitted-work failure. Neither contained a
 filtered RTK receipt. The gateway later returned HTTP 200 without a
 restart. The subsequent A11y Claude DeepSeek canary verified eligible
 filtering, exact recovery, and matching Langfuse US Cloud counters.
+
+The owner Mac's retained session
+`97b13f78-e4cf-4fd1-8742-6959a709798d` used the installed Claude 2.1.197
+launcher and native hook. One Bash invocation presented 1,761 bytes and
+returned the exact 24-character marker. The installed recovery command
+returned 50,102 bytes matching the 50,103-byte ripgrep baseline at
+Claude's final-newline boundary. SHA-256 was
+`e886e6e1341693e9a371e6443b769fe1a2adadcdbcf588e46f45fd8aef9af46f`.
+A prior fresh turn also recovered the complete callback bytes but wrapped
+the correct marker in backticks, failing the plain-text answer assertion.
+
+Ubuntu's three isolated Claude subscription profiles have private default
+ACLs on their projects roots and all 142 existing project directories
+(53, 46, and 43 respectively). Readback verified zero group- or
+other-writable project directories. The published doctor accepted each
+profile's disposable native-shaped artifact and rejected all six foreign
+profile reads. Each installed hook then presented 1,836 of 33,912 bytes
+and recovered the synthetic persisted Bash callback byte for byte.
+These tests used disposable fixture and recovery paths. Direct subscription
+authentication still reports signed out on all three profiles, so this is
+filesystem and installed-hook evidence only.
