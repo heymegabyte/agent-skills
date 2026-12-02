@@ -365,6 +365,37 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             executable.write_text('#!/bin/sh\necho "private invalid output"\n')
             self.assertEqual(inspect(str(executable))["state"], "unavailable")
 
+    def test_graph_cloud_delivery_does_not_repeat_pending_submission(self):
+        import sqlite3
+
+        module = runpy.run_path(str(ROOT / "control-plane/rtk-opencode-graph-cloud.py"))
+        deliver = module["deliver"]
+        row = module["validated"]({
+            "run_id": "4f3e6640-7ba7-41d5-b3f0-732bc1840499", "trace_id": "a" * 32,
+            "start_ns": "1796217015894152384", "duration_ms": 123, "exit_code": 0,
+            "policy_sha256": "b" * 64, "rtk_version": "1.2.1", "model_route": module["ROUTE"],
+            "observations": dict.fromkeys(module["SCHEMA"]["COUNTERS"], 0),
+            "provider_usage": None, "raw_output": "private-marker",
+        })
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.execute("CREATE TABLE attempts (trace TEXT PRIMARY KEY)")
+        with patch.dict(deliver.__globals__, {
+            "observation_exists": lambda headers, trace: False,
+            "cloud_request": lambda *args: self.fail("check-only attempted submission"),
+        }):
+            self.assertEqual(deliver([row], {}, db, True), {"would_submit": 1})
+
+        requests = []
+        with patch.dict(deliver.__globals__, {
+            "observation_exists": lambda headers, trace: False,
+            "cloud_request": lambda *args: requests.append(args) or {},
+        }):
+            self.assertEqual(deliver([row], {}, db, False), {"submitted": 1})
+            self.assertEqual(deliver([row], {}, db, False), {"pending_readback": 1})
+        self.assertEqual(len(requests), 1)
+        self.assertNotIn(b"private-marker", requests[0][2])
+
     def test_paperclip_opencode_log_reports_only_private_stdout_aggregates(self):
         inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_paperclip_opencode_log"]
         with tempfile.TemporaryDirectory() as directory:

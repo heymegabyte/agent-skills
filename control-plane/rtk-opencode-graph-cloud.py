@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Pull sanitized OMEN receipts and deliver them from the credentialed host."""
+
+import argparse
+import base64
+import fcntl
+import json
+import os
+import re
+import runpy
+import sqlite3
+import stat
+import subprocess
+import urllib.parse
+import urllib.request
+from collections import Counter
+from pathlib import Path
+
+READER = Path(__file__).with_name("rtk-opencode-graph-receipt.py")
+SCHEMA = runpy.run_path(str(READER))
+ORIGIN = "https://us.cloud.langfuse.com"
+ROUTE = "litellm/deepseek-v4-pro"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def validated(row):
+    patterns = {
+        "run_id": SCHEMA["RUN_ID"], "trace_id": r"[a-f0-9]{32}",
+        "start_ns": r"[0-9]{19}", "policy_sha256": r"[a-f0-9]{64}",
+        "rtk_version": r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}",
+    }
+    out = {}
+    for name, pattern in patterns.items():
+        value = row.get(name)
+        if not isinstance(value, str) or not re.fullmatch(pattern, value):
+            raise ValueError("invalid projected identity")
+        out[name] = value
+    for name, maximum in (("duration_ms", 86_400_000), ("exit_code", 255)):
+        value = row.get(name)
+        if type(value) is not int or not 0 <= value <= maximum:
+            raise ValueError("invalid projected counter")
+        out[name] = value
+    if not out["duration_ms"] or row.get("model_route") != ROUTE:
+        raise ValueError("invalid projected route or duration")
+    counts = SCHEMA["project_counters"](row.get("observations"), SCHEMA["COUNTERS"])
+    if (counts["presented_bytes_observed"] > counts["raw_bytes_observed"]
+            or counts["confirmed_eligible_commands"] > counts["bash_tool_events"]):
+        raise ValueError("inconsistent projected RTK counts")
+    out["observations"] = counts
+    usage = row.get("provider_usage")
+    out["provider_usage"] = SCHEMA["project_counters"](usage, SCHEMA["USAGE"]) if usage is not None else {}
+    return out
+
+
+def pull(since_ns):
+    result = subprocess.run(
+        ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "omen",
+         "python3", "-", "--since-ns", str(since_ns)],
+        input=READER.read_bytes(), capture_output=True, timeout=20, check=True,
+    )
+    if len(result.stdout) > 256 * 1024:
+        raise ValueError("remote receipt batch exceeds size bound")
+    rows = json.loads(result.stdout)
+    if not isinstance(rows, list) or len(rows) > 128 or any(not isinstance(row, dict) for row in rows):
+        raise ValueError("unexpected remote receipt batch")
+    receipts = [validated(row) for row in rows]
+    if len({row["trace_id"] for row in receipts}) != len(receipts):
+        raise ValueError("duplicate trace identity in receipt batch")
+    return receipts
+
+
+def cloud_request(headers, path, body=None):
+    request = urllib.request.Request(ORIGIN + path, headers=headers, data=body)
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=8) as response:
+        data = response.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024:
+            raise ValueError("Cloud response exceeds size bound")
+        return json.loads(data)
+
+
+def observation_exists(headers, trace):
+    query = urllib.parse.urlencode({"traceId": trace, "fields": "core", "limit": 2})
+    result = cloud_request(headers, "/api/public/v2/observations?" + query)
+    rows = result["data"]
+    if rows and (len(rows) != 1 or rows[0].get("id") != trace[:16]
+                 or rows[0].get("traceId") != trace):
+        raise ValueError("unexpected Cloud observation identity")
+    return bool(rows)
+
+
+def otlp(row):
+    attrs = {
+        "fleet.host": "OMEN", "fleet.profile": "opencode-graph",
+        "fleet.runtime": "opencode", "fleet.model_route": ROUTE,
+        "fleet.run_id": row["run_id"], "fleet.delivery": "credentialed_pull",
+        "rtk.policy_sha256": row["policy_sha256"], "rtk.rtk_version": row["rtk_version"],
+    }
+    attrs.update({"rtk." + key: value for key, value in row["observations"].items()})
+    attrs.update({"rtk.provider_usage." + key: value for key, value in row["provider_usage"].items()})
+    trace = row["trace_id"]
+    span = {
+        "traceId": trace, "spanId": trace[:16], "name": "openclaw-fleet:opencode:rtk",
+        "kind": 3, "startTimeUnixNano": row["start_ns"],
+        "endTimeUnixNano": str(int(row["start_ns"]) + row["duration_ms"] * 1_000_000),
+        "attributes": [
+            {"key": key, "value": {"intValue" if type(value) is int else "stringValue": str(value)}}
+            for key, value in attrs.items()
+        ],
+        "status": {"code": 1 if row["exit_code"] == 0 else 2},
+    }
+    return json.dumps({"resourceSpans": [{"scopeSpans": [
+        {"scope": {"name": "fleet-rtk-receipts"}, "spans": [span]},
+    ]}]}).encode()
+
+
+def deliver(rows, headers, state, check_only):
+    counts = Counter()
+    for row in rows:
+        trace = row["trace_id"]
+        if observation_exists(headers, trace):
+            counts["already_present"] += 1
+            continue
+        if check_only:
+            counts["would_submit"] += 1
+            continue
+        claimed = state.execute("INSERT OR IGNORE INTO attempts VALUES (?)", (trace,)).rowcount
+        state.commit()
+        if not claimed:
+            counts["pending_readback"] += 1
+            continue
+        result = cloud_request(
+            {**headers, "Content-Type": "application/json", "x-langfuse-ingestion-version": "4"},
+            "/api/public/otel/v1/traces", otlp(row),
+        )
+        if int(result.get("partialSuccess", {}).get("rejectedSpans", 0)) != 0:
+            raise ValueError("Cloud rejected receipt")
+        counts["submitted"] += 1
+    return dict(counts)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--since-ns", type=int, required=True)
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+    if args.since_ns < 0:
+        parser.error("--since-ns must be nonnegative")
+    os.umask(0o077)
+    try:
+        rows = pull(args.since_ns)
+        if not rows:
+            print(json.dumps({"selected": 0}))
+            return
+        keys = [subprocess.check_output(
+            ["get-secret", name], stderr=subprocess.DEVNULL, timeout=8,
+        ).strip() for name in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")]
+        if not all(keys):
+            raise ValueError("project credentials unavailable")
+        headers = {"Authorization": "Basic " + base64.b64encode(b":".join(keys)).decode("ascii")}
+        if args.check_only:
+            print(json.dumps({"selected": len(rows), **deliver(rows, headers, None, True)}))
+            return
+        root = Path.home() / ".local/state/emdash-omen-rtk-cloud"
+        root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        info = root.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError("collector state directory is not private")
+        with os.fdopen(os.open(root / "lock", os.O_CREAT | os.O_NOFOLLOW | os.O_WRONLY, 0o600), "w") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with sqlite3.connect(root / "attempts.db") as state:
+                state.execute("CREATE TABLE IF NOT EXISTS attempts (trace TEXT PRIMARY KEY)")
+                print(json.dumps({"selected": len(rows), **deliver(rows, headers, state, False)}))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error, subprocess.SubprocessError):
+        parser.exit(1, "OMEN RTK Cloud collection failed; check receipt and delivery state\n")
+
+
+if __name__ == "__main__":
+    main()

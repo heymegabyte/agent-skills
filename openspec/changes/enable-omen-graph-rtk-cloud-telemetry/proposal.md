@@ -183,3 +183,17 @@ On OMEN, the scheduled canary was selected at exactly its delivery
 mtime and excluded one nanosecond later. A local control omitted
 an unconsumed run and rejected a symbolic-link marker. This verifies
 selection independently of Cloud submission.
+
+The credentialed collector `control-plane/rtk-opencode-graph-cloud.py`
+pulls only projected records over the existing OMEN SSH route. It
+revalidates the counters and sends them to US Cloud OTLP v4, preserving
+the original trace identity. Before posting it queries Cloud. Its
+private SQLite ledger records an attempt before the request, so a
+timeout or delayed readback cannot trigger a second POST.
+
+A real check-only run selected the historical OMEN canary and found its
+existing Cloud observation. No POST was made. A local transport
+fixture verified one POST while Cloud readback was still empty,
+followed by a pending state on the second invocation. The request
+excluded a synthetic private field. Periodic installation and a fresh
+scheduled observation are still open.
