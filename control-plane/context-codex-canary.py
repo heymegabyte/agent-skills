@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--codex", type=pathlib.Path, help="Direct executable when Codex is installed through a home-bound shim")
 parser.add_argument("--cbm", type=pathlib.Path, required=True)
 parser.add_argument("--context-server", type=pathlib.Path, required=True)
 args = parser.parse_args()
@@ -16,6 +17,7 @@ context_server = args.context_server.resolve(strict=True)
 node = pathlib.Path(subprocess.check_output(
     ["node", "-p", "process.execPath"], text=True, timeout=5,
 ).strip()).resolve(strict=True)
+codex_command = str(args.codex.resolve(strict=True)) if args.codex else "codex"
 with tempfile.TemporaryDirectory(prefix="context-codex-") as temp:
     root = pathlib.Path(temp)
     home = root / "home"
@@ -34,8 +36,8 @@ args = {json.dumps([str(context_server), "--agent", "codex"])}
 cwd = {json.dumps(str(work))}
 enabled_tools = ["ctx_index", "ctx_search", "ctx_resume", "ctx_stats"]
 """)
-    env = {"PATH":os.environ["PATH"],"HOME":str(home),"CODEX_HOME":str(codex),"XDG_CONFIG_HOME":str(home), "XDG_CACHE_HOME":str(home), "XDG_DATA_HOME":str(home)}
-    with subprocess.Popen(["codex","app-server","--strict-config"], cwd=work, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, bufsize=0) as proc:
+    env = {"PATH":os.pathsep.join((str(node.parent), os.environ["PATH"])),"HOME":str(home),"CODEX_HOME":str(codex),"XDG_CONFIG_HOME":str(home), "XDG_CACHE_HOME":str(home), "XDG_DATA_HOME":str(home)}
+    with subprocess.Popen([codex_command,"app-server","--strict-config"], cwd=work, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, bufsize=0) as proc:
         def call(i,method,params):
             event = dict(method=method,params=params)
             if i is not None:
