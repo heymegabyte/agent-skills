@@ -34,3 +34,9 @@ The Context Mode allowlist exposed `ctx_index`, `ctx_search`, `ctx_resume`, and 
 ## Versioned local staging
 
 Run `python3 -B bootstrap/stage-context-tools.py --archives <download-directory> --prefix <private-install-root>` with the pinned release archives listed above. The stager prints the two versioned directories for an explicit harness binding. It checks SHA-256 before extraction and checks the staged paths, bytes and file modes on repeat runs. The Darwin arm64 release pair staged twice and passed the isolated Codex canary from those staged paths. The Darwin x86-64 and Linux portable pins are available for host qualification. No harness configuration is changed by staging.
+
+## Default Codex local activation
+
+The macOS arm64 host staged both releases in the private versioned tool store and appended two native stdio registrations to the default Codex 0.172.0 profile. The update preserved every existing TOML value and retained a private pre-change backup with the exact post-change digest. No hook or approval configuration was added.
+
+A new app-server process enumerated the expected tools through named MCP status requests against the actual profile. Codebase Memory exposed project, status, coverage, search and trace. Context Mode exposed index, search, resume and stats. This qualifies tool discovery on the installed default profile. Provider-backed model use, native hooks and fleet activation still require separate evidence.
