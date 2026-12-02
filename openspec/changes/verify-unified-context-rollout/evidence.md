@@ -136,3 +136,9 @@ The checksum-verified Ubuntu candidate at `4c541e723126d61c378f24aa7559fc34cfca7
 Ubuntu Claude Code 2.1.292 through Claw Router DeepSeek successfully called the pinned Context Mode server explicitly registered with `--strict-mcp-config`. A second turn supplied separate approved stdio configurations for Context Mode and the checkpoint graph. The stream contained both `query_checkpoint_graph` and `ctx_stats` calls. The reply returned the exact indexed symbol. Both turns denied shell and file tools and the Context Mode execution, batch, upgrade and purge tools.
 
 This qualifies native strict MCP discovery and coexistence using invocation-scoped configuration. Automatic strict fleet Context Mode registration still needs explicit authorization and scoping for every enabled tool, including file-backed indexing.
+
+### Ubuntu OpenCode and Antigravity configuration probes
+
+OpenCode 1.18.35 connected to both checksum-pinned stdio servers in a disposable pure-mode configuration using absolute executable paths. The separate native Context Mode plugin probe reached custom configuration loading, then timed out after 30 seconds with no plugin activation receipt. MCP startup is verified for this Ubuntu CLI. Native plugin hooks, provider execution, and per-worker coverage remain open.
+
+The Ubuntu `gemini` selector's Antigravity CLI 1.5.21 accepted both local stdio registrations in a disposable home and listed them as enabled. That command reports configuration status. Connection, tool execution, and the actual gateway route still need verification.
