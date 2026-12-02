@@ -68,6 +68,16 @@ Use the existing [loop self-improvement cycle](../commands/run-the-loop.md#7--lo
 | `pytest -v` | RTK OSS 1.2.1 compressed a 60-test success and preserved the failing assertion, but omitted warning text and deselection counts | Keep pytest output raw when collecting warnings, deselection evidence, or CI results |
 | Wrangler and Storybook | No qualified fleet filter yet | Deployment evidence, warnings and unfamiliar output |
 
+Wrangler 4.124.0 dry runs of an isolated Worker with 20 synthetic bindings
+returned 1,759 stdout bytes on success, 1,737 stdout and 166 stderr bytes
+with an unknown configuration field, and 342 stdout and 601 stderr bytes
+with a missing entry point. Exit statuses were 0, 0, and 1. Binding rows
+accounted for 1,220 stdout bytes in each successful run. The version banner,
+separator, and blank lines accounted for at most 55 bytes per run. Keep
+these dry-run reports raw so release checks can verify binding presence,
+warnings, and failure details. These samples cover this Wrangler version
+and this invocation only.
+
 Run the local fixtures with `pnpm rtk:verify`. Add `--tsc tsc --pnpm pnpm` to exercise local TypeScript resolution through `pnpm exec` and a filtered workspace script. For supported agent paths, use
 `pnpm rtk:doctor --cache` for binary provenance and `pnpm rtk:metrics` for
 observed run metrics. For a completed OpenCode parent and its descendants, supply
