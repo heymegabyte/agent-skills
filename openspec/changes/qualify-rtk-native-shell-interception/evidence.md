@@ -1337,3 +1337,22 @@ and recovered the synthetic persisted Bash callback byte for byte.
 These tests used disposable fixture and recovery paths. Direct subscription
 authentication still reports signed out on all three profiles, so this is
 filesystem and installed-hook evidence only.
+
+### Antigravity 1.5.22 readback
+
+The owner Mac and Ubuntu both reported Antigravity CLI 1.5.22. Each
+catalog returned four Hydrogen variants and omitted the approved
+`gemini-4-carbon-high` identifier. Neither installed plugin list showed
+RTK. Both hosts expose the agentskills plugin rule through
+`~/.gemini/config/plugins/agentskills/rules/AGENTS.md`, a symlink to the
+same inode as that host's global `~/.gemini/GEMINI.md`. This proves one
+physical rule file per host. Effective prompt deduplication remains
+unverified.
+
+The Mac interactive CLI reported that its configured Argon option had
+become unavailable and selected Hydrogen on startup. The documented
+`/rules` command returned an unknown-command diagnostic. Submitting
+`/context` did not produce the documented panel and instead reached a
+model-unavailable retry, which was interrupted and the CLI closed.
+This produced no usable prompt accounting or Bash interception evidence.
+The approved fleet model route and both hosts' rule files were left intact.
