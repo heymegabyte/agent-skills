@@ -21,3 +21,9 @@ report is written. The regression commits a fixture change, leaves an
 in-progress report, and verifies the worker's exit zero cannot move the
 test origin's main branch. Legacy reports without the field retain their
 existing behavior.
+
+When the outer process deadline expires, the runner now tries to read
+the bounded report after the child has stopped. A valid checkpoint
+survives in the failed run artifact. An unreadable or partial report
+stays private and adds a diagnostic without masking the timeout.
+The regression covers both cases and confirms neither can publish.

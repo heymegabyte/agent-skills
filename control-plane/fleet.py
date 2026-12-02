@@ -442,18 +442,24 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                 if wait_timed_out and not isinstance(record, dict):
                     continue
                 report['compute'].append(public_compute(record))
-            if wait_timed_out:
-                raise RuntimeError('Agent exceeded turn deadline; retained worktree for next-state recovery')
             agent_report = None
             if result_file.exists():
-                if result_file.stat().st_size > 200000:
-                    raise ValueError('Completion evidence exceeds size limit')
-                agent_report = validate_report(json.loads(result_file.read_text()))
-                for key in ['majorActions', 'tests', 'deployment', 'warnings', 'nextActions', 'completionState']:
-                    if key in agent_report:
-                        report[key] = safe_json(agent_report[key])
+                try:
+                    if result_file.stat().st_size > 200000:
+                        raise ValueError('Completion evidence exceeds size limit')
+                    agent_report = validate_report(json.loads(result_file.read_text()))
+                except (OSError, ValueError, RecursionError):
+                    if not wait_timed_out:
+                        raise
+                    report['warnings'].append('Interrupted completion report was unreadable; private file retained.')
+                if agent_report is not None:
+                    for key in ['majorActions', 'tests', 'deployment', 'warnings', 'nextActions', 'completionState']:
+                        if key in agent_report:
+                            report[key] = safe_json(agent_report[key])
             else:
                 report['warnings'].append('Agent did not produce the required structured completion report.')
+            if wait_timed_out:
+                raise RuntimeError('Agent exceeded turn deadline; retained worktree for next-state recovery')
             if graph_id and code == 0:
                 admission_root = Path(graph_plan['admissionRoot'])
                 try:

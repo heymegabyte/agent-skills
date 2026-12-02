@@ -863,6 +863,11 @@ if os.environ.get('FLEET_TEST_TIMEOUT'):
  }))
  raise SystemExit(1)
 if os.environ.get('FLEET_TEST_OUTER_TIMEOUT'):
+ checkpoint = pathlib.Path(os.environ['AI_FLEET_REPORT'])
+ if os.environ['FLEET_TEST_OUTER_TIMEOUT'] == 'malformed':
+  checkpoint.write_text('{')
+ else:
+  checkpoint.write_text(json.dumps({'completionState':'in_progress','majorActions':['Checkpointed a completed observation']}))
  (log/'compute-incomplete.json').write_text('{')
  (log/'compute-controlled.json').write_text(json.dumps({
   'runId':os.environ['AI_RUN_ID'],'exitCode':124,'runtime':'claude-deepseek',
@@ -1039,16 +1044,24 @@ export function callGatewayFromCli(method, options, params) {
                 raise subprocess.TimeoutExpired(child.args, timeout)
             return original_wait(child, timeout=timeout)
 
-        with patch.dict(os.environ, {'FLEET_TEST_OUTER_TIMEOUT': '1'}), patch.object(subprocess.Popen, 'wait', wait):
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(fleet.run(self.projects[0], timeout=15), 1)
-        record_path = next((fleet.AI / 'logs').glob('*/run.json'))
-        record = json.loads(record_path.read_text())
-        self.assertEqual(record['failureCategory'], 'timeout')
-        self.assertEqual(record['compute'][0]['cliAttemptOutcomes']['deadline'], 1)
-        self.assertEqual(record['compute'][0]['failureCount'], 1)
-        self.assertNotIn('private-timeout-diagnostic', record_path.read_text())
-        self.assertIn('private-timeout-diagnostic', record_path.with_name('compute-controlled.json').read_text())
+        for repo, mode in zip(self.projects, ('valid', 'malformed')):
+            with self.subTest(mode=mode):
+                with patch.dict(os.environ, {'FLEET_TEST_OUTER_TIMEOUT': mode}), patch.object(subprocess.Popen, 'wait', wait):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(fleet.run(repo, timeout=15), 1)
+                record_path = next((fleet.AI / 'logs').glob(repo.replace('/', '--') + '-*/run.json'))
+                record = json.loads(record_path.read_text())
+                self.assertEqual(record['failureCategory'], 'timeout')
+                self.assertEqual(record['compute'][0]['cliAttemptOutcomes']['deadline'], 1)
+                self.assertEqual(record['compute'][0]['failureCount'], 1)
+                self.assertNotIn('private-timeout-diagnostic', record_path.read_text())
+                self.assertIn('private-timeout-diagnostic', record_path.with_name('compute-controlled.json').read_text())
+                if mode == 'valid':
+                    self.assertEqual(record['completionState'], 'in_progress')
+                    self.assertEqual(record['majorActions'], ['Checkpointed a completed observation'])
+                else:
+                    self.assertNotIn('completionState', record)
+                    self.assertIn('Interrupted completion report was unreadable; private file retained.', record['warnings'])
 
     def test_backend_deadline_is_reported_when_outer_cli_returns_generic_failure(self):
         os.environ['FLEET_TEST_TIMEOUT'] = '1'
