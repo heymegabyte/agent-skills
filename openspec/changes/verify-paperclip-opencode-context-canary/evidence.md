@@ -55,3 +55,7 @@ The response contained the expected full symbol. This isolates the
 registered timeout from a reproducible defect in the search query
 itself. Registered transport and the shared outer budget remain
 unverified for a complete turn. The replay used no provider call.
+
+Paperclip recorded `SIGKILL` at termination. Its native session supplied the expected graph arguments and recorded the call in progress about 57 seconds after the heartbeat started. Its finalized state contained no graph response.
+
+A second standalone replay corroborated the exact-argument search. Profile preparation took 18.323 seconds, MCP initialization and inventory succeeded, and the direct graph call returned the expected symbol in 31.224 seconds. A native OpenCode loopback control then used a fresh binding, the same tool profile and the same stdin and CLI mode. The first fixture responder incorrectly assumed the first HTTP request was the tool-bearing request. The corrected responder selected the tool only when the request exposed it and handled the auxiliary request independently. Native OpenCode completed one graph call, forwarded the symbol to the loopback provider and exited 0 in 36.394 seconds. This qualifies the bounded graph path without production inference. The Paperclip stall did not reproduce in either valid control. Its cause and the combined registered acceptance remain open. No second registered wake was sent.
