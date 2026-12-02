@@ -67,3 +67,19 @@ The nine previously staged entries comprise six external bundles, two unspecifie
 The remaining candidate is the paused direct DeepSeek registration. Its managed instruction file was readable and matched the join's source digest. The pinned projector staged the canonical 1.5.0 block in a private copy, verified the source prefix and exact block, and produced identical output on a second projection. The live source still matched its original digest. The staged candidate and receipt are under `~/.local/state/emdash-context-audit/opencode-direct-stage.8A9NNrV5`. The candidate SHA-256 is `8facf97ebc97ab986345ba42e5e0488bc48b8c3b623e4b5da256fafd0ef883f9`.
 
 All 30 candidate rows now have either a matching publication receipt or a verified staged projection. Cohort authority, approved route placement, and fresh native tool loading remain separate rollout gates.
+
+## Paperclip assignment and execution authority
+
+The approved fleet manifest describes repository schedules and agent selectors. It carries no Paperclip worker registration IDs. In a bounded read-only query, none of the 30 candidates was the declared lead for a Paperclip project. Existing issue ownership provides evidence of current work assignment, with the following counts:
+
+| Candidate status | Issue status | Issues | Distinct assigned candidates |
+| --- | --- | ---: | ---: |
+| Idle | Blocked | 1 | 1 |
+| Idle | In progress | 1 | 1 |
+| Paused | Backlog | 6 | 1 |
+| Paused | Blocked | 8 | 6 |
+| Paused | In progress | 13 | 12 |
+
+Across those issue statuses, the 27 paused assignments cover 18 distinct candidates. Thirteen records have an execution lock timestamp. No linked heartbeat was queued or running at readback. A lock timestamp alone cannot establish current execution or grant authority to clear the lock. The only idle candidate owns two unfinished issues.
+
+Joining current assignments to the previously verified publication receipts identified six paused candidates in active local environments with matching policy bytes. Four have assignments, and one of those has an execution lock. Two have no assigned issues. Their paused state still governs dispatch. These two are the smallest evidenced candidates for a future authorized provider qualification. This readback changed no assignments, locks, pause states or runtime settings. No authoritative 30-worker roster was found in the inspected scheduling or project-lead records.
