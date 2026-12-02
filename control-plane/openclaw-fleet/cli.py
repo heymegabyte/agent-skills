@@ -212,7 +212,10 @@ def parse_output_stream(output_file):
             res_obj = item.get('result', '')
             if isinstance(res_obj, dict):
                 resp_text = str(res_obj.get('response') or '')[:MAX_TEXT]
-                if resp_text and not parts:
+                if resp_text and item.get('event') == 'result' and res_obj.get('status') == 'SUCCESS':
+                    parts[:] = [resp_text]
+                    post_command_parts[:] = [resp_text]
+                elif resp_text and not parts:
                     parts.append(resp_text)
                     post_command_parts.append(resp_text)
                 session = res_obj.get('conversation_id') or item.get('session_id') or session

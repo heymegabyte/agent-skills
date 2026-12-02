@@ -112,6 +112,21 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
     def trace(self):
         return json.loads(next(self.logs.glob('compute-*.json')).read_text())
 
+    def test_gemini_uses_complete_final_response_instead_of_stream_fragments(self):
+        executable = self.bin / 'agy'
+        executable.write_text("""#!/usr/bin/env python3
+import json
+for fragment in ('FLEET', '_HYDROGEN_READY'):
+    print(json.dumps({'event':'step_update','step_update':{'step_type':'agent_response','text_delta':fragment}}))
+print(json.dumps({'event':'result','result':{'status':'SUCCESS','response':'FLEET_HYDROGEN_READY','conversation_id':'fixture'}}))
+""")
+        executable.chmod(0o700)
+        for javascript in (False, True):
+            with self.subTest(javascript=javascript):
+                result = self.invoke(provider='gemini', javascript=javascript)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)['result'], 'FLEET_HYDROGEN_READY')
+
     def test_gemini_aliases_select_hydrogen_and_keep_explicit_pins(self):
         executable = self.bin / 'agy'
         executable.write_text("""#!/usr/bin/env python3

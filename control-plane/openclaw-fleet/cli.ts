@@ -1155,7 +1155,11 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       if (resObj && typeof resObj === "object" && !Array.isArray(resObj)) {
         const rec = resObj as Record<string, unknown>;
         const respText = String(rec.response ?? "").slice(0, MAX_TEXT);
-        if (respText && parts.length === 0) {
+        if (respText && item.event === "result" && rec.status === "SUCCESS") {
+          // Antigravity step updates can split a word across multiple fragments.
+          parts.splice(0, parts.length, respText);
+          postCommandParts.splice(0, postCommandParts.length, respText);
+        } else if (respText && parts.length === 0) {
           parts.push(respText);
           postCommandParts.push(respText);
         }
