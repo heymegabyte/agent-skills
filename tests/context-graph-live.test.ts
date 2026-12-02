@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
@@ -59,14 +59,26 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   }, time);
   const statePath = join(root, 'state.json');
   saveRunState(statePath, checkpointed);
-  const found = JSON.parse(execFileSync(process.execPath, [
+  const runQuery = (checkpointId: string) => spawnSync(process.execPath, [
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
-    binary, statePath, 'query', checkpointed.checkpoints.at(-1)!.checkpointId, 'fixture',
+    binary, statePath, 'query', checkpointId, 'fixture',
     checkout, 'search_graph', JSON.stringify({ paths: input.paths, args: input.args }),
-  ], { ...options, timeout: 30_000 }));
-  assert.match(JSON.stringify(found.structuredContent), /graphMarker/);
+  ], { ...options, timeout: 30_000 });
+  const checkpointId = checkpointed.checkpoints.at(-1)!.checkpointId;
+  const fresh = runQuery(checkpointId);
+  assert.equal(fresh.status, 0, fresh.stderr);
+  assert.match(JSON.stringify(JSON.parse(fresh.stdout).structuredContent), /graphMarker/);
+
+  const mismatched = runQuery('stale-checkpoint');
+  assert.equal(mismatched.status, 1);
+  assert.equal(mismatched.stdout, '');
+  assert.match(mismatched.stderr, /checkpoint digest mismatch/);
 
   writeFileSync(source, 'export function replacementMarker() { return 500; }\n');
+  const stale = runQuery(checkpointId);
+  assert.equal(stale.status, 1);
+  assert.equal(stale.stdout, '');
+  assert.match(stale.stderr, /dirtyFingerprint/);
   await assert.rejects(queryContextGraph(input), /dirtyFingerprint/);
   await assert.rejects(queryContextGraph({ ...input, indexedWorktree: captureContextWorktree('fixture', checkout) }), /path coverage is incomplete or stale/);
 });

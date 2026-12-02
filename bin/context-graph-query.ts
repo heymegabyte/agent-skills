@@ -29,6 +29,8 @@ async function main() {
     project: context.graph.project, generation: context.graph.generation,
     tool, paths, args, call: bindCodebaseMemoryCli(binary, checkout),
   });
+  if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired during query');
+  if (loadRunState(statePath).stateDigest !== state.stateDigest) throw new Error('Graph query state changed during query');
   process.stdout.write(JSON.stringify(reply) + '\n');
 }
 
