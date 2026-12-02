@@ -24,13 +24,17 @@ function verifyRecord(record, runId, sessionKey) {
 // reopening a consumed one. The coordinator submits the RPC after this returns.
 export async function publishGraphAdmission(admissionRoot, record) {
   verifyRecord(record, record?.runId, record?.sessionKey);
+  await publishPrivateRecord(admissionRoot, record.runId + ".json", record);
+}
+
+async function publishPrivateRecord(admissionRoot, filename, record) {
   const raw = JSON.stringify(record);
   if (Buffer.byteLength(raw) > 16384) throw new Error("Gateway admission exceeds the byte limit");
   const staging = await mkdtemp(join(admissionRoot, ".pending-"));
   try {
-    const source = join(staging, "admission.json");
+    const source = join(staging, "record.json");
     await writeFile(source, raw, { mode: 0o600, flag: "wx" });
-    await link(source, join(admissionRoot, record.runId + ".json"));
+    await link(source, join(admissionRoot, filename));
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
@@ -79,6 +83,8 @@ export async function withGraphAdmission(options, launch) {
   const { checkout, binding, expiresAt } = await consumeGraphAdmission(options);
   const { binary, statePath, taskId, checkpointId, repoId } = JSON.parse(binding);
   const endpoint = await mkdtemp(join(options.socketRoot, "g-"));
+  let launched = false;
+  let outcome;
   try {
     const broker = spawn(process.execPath, [
       "--experimental-strip-types", join(dirname(resolve(options.validator)), "context-graph-mcp.ts"),
@@ -107,7 +113,9 @@ export async function withGraphAdmission(options, launch) {
       options.signal?.throwIfAborted();
       options.assertCurrent?.();
       if (!(Date.parse(expiresAt) > Date.now())) throw new Error("Graph admission expired before worker launch");
-      return await launch({ checkout, endpoint, expiresAt });
+      launched = true;
+      outcome = await launch({ checkout, endpoint, expiresAt });
+      return outcome;
     } finally {
       if (broker.pid && broker.exitCode === null && broker.signalCode === null) {
         try {
@@ -120,5 +128,16 @@ export async function withGraphAdmission(options, launch) {
     }
   } finally {
     await rm(endpoint, { recursive: true, force: true });
+    if (launched) {
+      try {
+        await publishPrivateRecord(options.admissionRoot, options.runId + ".terminal.json", {
+          runId: options.runId, taskId, repoId, checkout, checkpointId,
+          exitCode: Number.isInteger(outcome?.exitCode) ? outcome.exitCode : null,
+        });
+      } catch {
+        // Evidence publication does not change the worker's actual outcome.
+        process.stderr.write("Graph terminal receipt could not be published\n");
+      }
+    }
   }
 }

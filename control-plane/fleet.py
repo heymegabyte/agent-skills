@@ -194,7 +194,13 @@ def markdown(report):
              f'| `{esc(report["runId"])}` | `{esc(report["machine"])}` / {esc(report["runner"])} | **{status}** | {report.get("durationSeconds", 0):.1f}s |', '',
              '## Execution', '', '| Started | Finished | Base → Result |', '| --- | --- | --- |',
              f'| {report["startedAt"]} | {report.get("endedAt", "In progress")} | `{report.get("baseCommit", "unavailable")[:12]}` → `{report.get("resultCommit", "unavailable")[:12]}` |', '',
-             '## Work delivered', '']
+             ]
+    if 'workerOutcome' in report:
+        outcome = report['workerOutcome']
+        exit_code = report.get('workerExitCode')
+        detail = f' · Worker exit `{exit_code}`' if exit_code is not None else ''
+        lines += [f'Graph worker outcome `{outcome}` · Coordinator exit `{report["runtimeExitCode"]}`{detail}', '']
+    lines += ['## Work delivered', '']
     actions = report.get('majorActions', [])
     lines.extend([f'- {esc(a)}' for a in actions] or ['- No completed actions reported.'])
     lines += ['', '<details><summary>Files and components affected</summary>', '']
@@ -297,6 +303,33 @@ def markdown(report):
               scrub(json.dumps({k: report.get(k) for k in ['runId', 'runtimeExitCode', 'compute', 'rtkReceipts']}, indent=2)),
               '```', '', '</details>', '']
     return '\n'.join(lines)
+
+
+def graph_worker_terminal(admission_root, run_id, repository, checkout):
+    fields = ('runId', 'taskId', 'checkpointId', 'repoId', 'checkout')
+    try:
+        root = Path(admission_root)
+        with (root / f'{run_id}.json').open('rb') as source:
+            admission_bytes = source.read(16385)
+        with (root / f'{run_id}.terminal.json').open('rb') as source:
+            terminal_bytes = source.read(16385)
+        if len(admission_bytes) > 16384 or len(terminal_bytes) > 16384:
+            return None
+        admission = json.loads(admission_bytes)
+        terminal = json.loads(terminal_bytes)
+        expected = {key: admission[key] for key in fields}
+        if (expected['runId'] != run_id or expected['repoId'] != repository
+                or expected['checkout'] != str(checkout.resolve())
+                or not all(isinstance(value, str) and value for value in expected.values())):
+            return None
+        exit_code = terminal.get('exitCode')
+        if exit_code is not None and (type(exit_code) is not int or not 0 <= exit_code <= 255):
+            return None
+        if terminal != {**expected, 'exitCode': exit_code}:
+            return None
+        return terminal
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 def run(repository, output=None, message=None, timeout=3600, runtime=None, graph_plan=None):
@@ -435,6 +468,11 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                     wait_timed_out = True
                     code = child.returncode
             report['runtimeExitCode'] = code
+            if graph_id and (wait_timed_out or code != 0):
+                terminal = graph_worker_terminal(graph_plan['admissionRoot'], graph_id, repository, work)
+                report['workerOutcome'] = 'terminal' if terminal is not None else 'indeterminate'
+                if terminal is not None:
+                    report['workerExitCode'] = terminal['exitCode']
             event(f'OpenClaw turn finished with exit {code}')
             for trace in worker_logdir.glob('compute-*.json'):
                 try:
@@ -558,7 +596,10 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
         report['failureCategory'] = category(error)
         report['failureFingerprint'] = hashlib.sha256((report['failureCategory'] + ':' + re.sub(r'\d+', '#', scrub(error))).encode()).hexdigest()[:16]
         report['failures'].append(scrub(error))
-        report['nextActions'].append('Inspect actual git/worktree state and this run before continuing; no queued execution state is required.')
+        if report.get('workerOutcome') == 'indeterminate':
+            report['nextActions'].append('Reconcile the original graph admission and worker outcome before authorizing another dispatch.')
+        else:
+            report['nextActions'].append('Inspect actual git/worktree state and this run before continuing; no queued execution state is required.')
         event('Run failed; retained evidence and any unfinished worktree')
     finally:
         receipts = collect_rtk_receipts(worker_logdir, graph_id or run_id, graph_worker=graph_id is not None)

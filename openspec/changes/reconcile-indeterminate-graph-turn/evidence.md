@@ -1,0 +1,5 @@
+The graph harness fixture started a real local graph broker and verified the terminal receipt was absent while the launcher ran. A controlled exit 37 produced one protected receipt only after the graph endpoint was removed. Replaying the consumed admission failed and preserved the original receipt.
+
+The scheduled runner fixture simulated a lost coordinator response after a matching terminal receipt and again without one. Both paths preserved coordinator exit 1 and kept the disposable remote at its original commit. The first exposed the independently observed worker exit 37. The second marked the outcome indeterminate and advised reconciliation of the original admission before another dispatch. Replacing the terminal receipt's checkpoint with a foreign value made it unverifiable.
+
+An absent receipt remains conservative evidence. A terminal receipt with a null exit establishes teardown only. This change records lifecycle evidence without choosing a new dispatch or producing a recovered worktree checkpoint for a timeout. The protected receipt also needs deployment through each live graph gateway runtime before it can supply live evidence.

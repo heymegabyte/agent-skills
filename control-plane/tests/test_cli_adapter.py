@@ -391,6 +391,7 @@ const harness = createGraphHarness({ admission: { ...options, socketRoot: '/tmp'
   assert.equal(logDir, join(admissionRoot, launchId));
   assert.ok(deadlineEpoch > Date.now() / 1000);
   mount = endpoint;
+  await assert.rejects(access(join(admissionRoot, launchId + '.terminal.json')), { code: 'ENOENT' });
   const client = createConnection(join(endpoint, 'graph.sock'));
   client.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\\n');
   const output = [];
@@ -412,6 +413,11 @@ await assert.rejects(strictHarness.runAttempt(harnessAttempt), /unrestricted/);
 await assert.rejects(harness.runAttempt(harnessAttempt), /exit 37/);
 await assert.rejects(access(mount), { code: 'ENOENT' });
 await readFile(join(admissionRoot, launchId + '.consumed'));
+const terminal = JSON.parse(await readFile(join(admissionRoot, launchId + '.terminal.json'), 'utf8'));
+assert.deepEqual(terminal, { runId: launchId, checkout, checkpointId, taskId: 'graph', repoId: 'owner/repo', exitCode: 37 });
+await assert.rejects(harness.runAttempt(harnessAttempt), /already consumed/);
+assert.deepEqual(JSON.parse(await readFile(join(admissionRoot, launchId + '.terminal.json'), 'utf8')), terminal);
+
 """
         subprocess.run(['node', '--input-type=module', '-e', admission_script, str(state_path),
                         str(self.workspace), json.dumps(identity_args)], cwd=repo, check=True)

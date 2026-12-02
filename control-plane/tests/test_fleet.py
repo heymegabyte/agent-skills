@@ -957,8 +957,18 @@ export function callGatewayFromCli(method, options, params) {
   const record = JSON.parse(readFileSync(new URL('admissions/' + params.idempotencyKey + '.json', import.meta.url)));
   if (!record.checkpointId || record.sessionKey !== params.sessionKey) throw Error('missing verified admission');
   const expected = { 'strict-graph': 'opencode-deepseek',
-    'claude-graph': 'claude-deepseek', 'incomplete-graph': 'codex', graph: 'codex' }[params.agentId];
+    'claude-graph': 'claude-deepseek', 'incomplete-graph': 'codex', graph: 'codex',
+    'terminal-graph': 'codex', 'transport-graph': 'codex' }[params.agentId];
   if (record.model !== expected || 'model' in params) throw Error('incorrect admission routing');
+  if (params.agentId === 'terminal-graph' || params.agentId === 'transport-graph') {
+    if (params.agentId === 'terminal-graph') {
+      const {runId,taskId,checkpointId,repoId,checkout} = record;
+      writeFileSync(new URL('admissions/' + runId + '.terminal.json', import.meta.url),
+        JSON.stringify({runId,taskId,checkpointId,repoId,checkout,exitCode:37}));
+    }
+    throw Error('Coordinator lost the turn result');
+  }
+
   const logs = fileURLToPath(new URL('worker-logs/' + params.idempotencyKey, import.meta.url));
   const clone = fileURLToPath(new URL('worker-clone-' + params.idempotencyKey, import.meta.url));
   mkdirSync(logs);
@@ -1044,6 +1054,27 @@ export function callGatewayFromCli(method, options, params) {
         stale = subprocess.run(command, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(stale.returncode, 0)
         self.assertIn('worktree', stale.stderr.lower())
+        for agent, worker_outcome in [('terminal-graph', 'terminal'), ('transport-graph', 'indeterminate')]:
+            with self.subTest(worker_outcome=worker_outcome), contextlib.redirect_stdout(io.StringIO()):
+                failed = fleet.run(repository, output=root / agent, timeout=30, runtime='codex',
+                                   graph_plan={**plan, 'agentId': agent})
+            observed = json.loads((root / agent / 'run.json').read_text())
+            self.assertNotEqual(failed, 0)
+            self.assertEqual(observed['runtimeExitCode'], 1)
+            self.assertEqual(observed['workerOutcome'], worker_outcome)
+            self.assertEqual(remote(), initial)
+            if worker_outcome == 'terminal':
+                self.assertEqual(observed['workerExitCode'], 37)
+                worker_admission = root / 'admissions'
+                run_id = observed['gatewayRunId']
+                record = worker_admission / f'{run_id}.terminal.json'
+                marker = json.loads(record.read_text())
+                self.assertIsNotNone(fleet.graph_worker_terminal(worker_admission, run_id, repository, Path(marker['checkout'])))
+                record.write_text(json.dumps({**marker, 'checkpointId': 'foreign'}))
+                self.assertIsNone(fleet.graph_worker_terminal(worker_admission, run_id, repository, Path(marker['checkout'])))
+            else:
+                self.assertNotIn('workerExitCode', observed)
+                self.assertIn('Reconcile the original graph admission', observed['nextActions'][-1])
         output = root / 'result'
         with contextlib.redirect_stdout(io.StringIO()):
             code = fleet.run(repository, output=output, timeout=30, runtime='opencode',
