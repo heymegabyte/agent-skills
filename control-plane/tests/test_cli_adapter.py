@@ -122,7 +122,12 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
         bundle = self.home / 'metrics-bundle'
         script = bundle / 'control-plane/rtk-metrics.py'
         script.parent.mkdir(parents=True)
-        script.write_text("""import json, os, pathlib, sys
+        script.write_text("""import json, os, pathlib, runpy, sys
+if '--codex-events-stdin' in sys.argv:
+    metrics = pathlib.Path(os.environ['REAL_RTK_METRICS'])
+    sys.path.insert(0, str(metrics.parent))
+    runpy.run_path(str(metrics), run_name='__main__')
+    raise SystemExit(0)
 database = pathlib.Path(sys.argv[sys.argv.index('--database') + 1])
 assert database == pathlib.Path(os.environ['RTK_DB_PATH'])
 assert database.stat().st_mode & 0o777 == 0o600
@@ -143,7 +148,8 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
                         LANGFUSE_PUBLIC_KEY='pk-lf-test', LANGFUSE_SECRET_KEY='sk-lf-test',
                         NODE_OPTIONS=f'--import "{preload}"', TEST_OTLP_CAPTURE=str(telemetry),
-                        FAKE_COMMAND_COUNT='210')
+                        FAKE_COMMAND_COUNT='210',
+                        REAL_RTK_METRICS=str(ADAPTER.parents[1] / 'rtk-metrics.py'))
         result = self.invoke(javascript=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         trace = self.trace()
@@ -167,6 +173,13 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         expected_usage = {'input_tokens': 12, 'cached_input_tokens': 5, 'cache_write_input_tokens': 0,
                           'output_tokens': 1, 'reasoning_output_tokens': 1}
         self.assertEqual(len(trace['events']), 200)
+        command_counts = trace['codexCommandObservations']
+        self.assertEqual(command_counts['completed_command_events'], 210)
+        self.assertEqual(command_counts['unknown'], 210)
+        self.assertEqual({
+            entry['key'].removeprefix('rtk.codex_command_observations.'): int(entry['value']['intValue'])
+            for entry in attributes if entry['key'].startswith('rtk.codex_command_observations.')
+        }, command_counts)
         self.assertEqual(trace['codexProviderUsage'], expected_usage)
         self.assertEqual({
             entry['key'].removeprefix('fleet.codex_provider_usage.'): int(entry['value']['intValue'])
@@ -183,6 +196,33 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         new_trace, = set(self.logs.glob('compute-*.json')) - before
         self.assertNotIn('codexProviderUsage', json.loads(new_trace.read_text()))
         self.assertNotIn('fleet.codex_provider_usage', telemetry.read_text())
+
+    def test_codex_command_observations_do_not_export_command_text(self):
+        def event(command, status="completed", exit_code=0):
+            return json.dumps({"type": "item.completed", "item": {
+                "type": "command_execution", "command": command, "status": status,
+                "exit_code": exit_code, "aggregated_output": "private fixture data",
+            }})
+
+        stream = "\n".join((
+            event("/bin/bash -lc 'rtk rg -nH secret_marker fixture.txt'"),
+            event("rg -nH -- secret_marker fixture.txt"),
+            event("rtk bypass rg --json secret_marker fixture.txt"),
+            event("git status --porcelain=v1"),
+            event("rg -nH -- secret_marker fixture.txt", "failed", 1),
+            event("rtk git status", "declined", None),
+            event("rg -nH --replace replacement fixture.txt"),
+            event("unfamiliar-program --flag"),
+        ))
+        metrics = ADAPTER.parents[1] / "rtk-metrics.py"
+        result = subprocess.run([sys.executable, str(metrics), "--codex-events-stdin"],
+                                input=stream, text=True, capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout), {
+            "completed_command_events": 8, "explicit_rtk_eligible": 1,
+            "raw_eligible": 1, "exact_output": 2, "failed_or_declined": 2, "unknown": 2,
+        })
+        self.assertNotIn("secret_marker", result.stdout)
+        self.assertNotIn("private fixture data", result.stdout)
 
     def test_javascript_explicit_opencode_with_system_prompt(self):
         executable = self.bin / 'opencode'

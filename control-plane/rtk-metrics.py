@@ -9,6 +9,8 @@ import json
 import os
 import platform
 import re
+import shlex
+import sys
 import shutil
 import sqlite3
 import stat
@@ -698,6 +700,53 @@ def summarize_recovery_stores(paths):
     }
 
 
+def collect_codex_commands(stream):
+    from rtk_output import EXACT_INVOCATION, PATTERNS
+
+    counts = Counter(dict.fromkeys(("completed_command_events", "explicit_rtk_eligible",
+        "raw_eligible", "exact_output", "failed_or_declined", "unknown"), 0))
+    simple_rg = re.compile(r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*")
+    for line in stream:
+        try:
+            event = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(event, dict) or event.get("type") != "item.completed":
+            continue
+        item = event.get("item")
+        if not isinstance(item, dict) or item.get("type") != "command_execution":
+            continue
+        counts["completed_command_events"] += 1
+        status = item.get("status")
+        exit_code = item.get("exit_code")
+        if status in ("failed", "declined") or (type(exit_code) is int and exit_code != 0):
+            counts["failed_or_declined"] += 1
+            continue
+        command = item.get("command")
+        if status != "completed" or type(exit_code) is not int or exit_code != 0 or not isinstance(command, str) or len(command) > 16384:
+            counts["unknown"] += 1
+            continue
+        try:
+            parts = shlex.split(command)
+        except ValueError:
+            counts["unknown"] += 1
+            continue
+        if len(parts) == 3 and Path(parts[0]).name in ("bash", "sh", "zsh") and parts[1] in ("-c", "-lc"):
+            command = parts[2]
+        prefix = re.match(r"^(?:(?:/[A-Za-z0-9_./-]+/)?rtk) ", command)
+        if prefix:
+            command = command[prefix.end():]
+        if command.startswith("bypass ") and prefix:
+            counts["exact_output"] += 1
+        elif EXACT_INVOCATION.search(command):
+            counts["exact_output"] += 1
+        elif simple_rg.fullmatch(command) or any(pattern.fullmatch(command) for pattern, _ in PATTERNS):
+            counts["explicit_rtk_eligible" if prefix else "raw_eligible"] += 1
+        else:
+            counts["unknown"] += 1
+    return dict(counts)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk")
@@ -706,6 +755,7 @@ def main():
     source.add_argument("--telemetry-journal", type=Path, help="Summarize retained private gateway telemetry")
     source.add_argument("--adapter-recovery-store", type=Path, action="append")
     source.add_argument("--database", type=Path)
+    source.add_argument("--codex-events-stdin", action="store_true")
     source.add_argument("--opencode-events", type=Path)
     source.add_argument("--opencode-session-db", type=Path)
     parser.add_argument("--native-recall-accounting", action="store_true",
@@ -725,6 +775,9 @@ def main():
         parser.error("--native-recall-accounting requires --database")
     if bool(args.opencode_session_db) != bool(args.opencode_root_session):
         parser.error("--opencode-session-db and --opencode-root-session must be supplied together")
+    if args.codex_events_stdin:
+        print(json.dumps(collect_codex_commands(sys.stdin)))
+        return 0
     if args.telemetry_journal:
         try:
             print(json.dumps(summarize_telemetry_journal(args.telemetry_journal), indent=2))

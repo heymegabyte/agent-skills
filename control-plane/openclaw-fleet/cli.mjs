@@ -439,6 +439,11 @@ const CODEX_PROVIDER_USAGE_FIELDS = [
   "output_tokens", "reasoning_output_tokens",
 ];
 
+const CODEX_COMMAND_FIELDS = [
+  "completed_command_events", "explicit_rtk_eligible", "raw_eligible",
+  "exact_output", "failed_or_declined", "unknown",
+];
+
 function traceCounters(value         , fields                   )                         {
   if (!value || typeof value !== "object") return {};
   const data = value                           ;
@@ -603,6 +608,9 @@ async function emitLangfuseTraceSafe(
                         })),
                         ...Object.entries(traceCounters(payload.codexProviderUsage, CODEX_PROVIDER_USAGE_FIELDS)).map(([key, value]) => ({
                           key: `fleet.codex_provider_usage.${key}`, value: { intValue: String(value) },
+                        })),
+                        ...Object.entries(traceCounters(payload.codexCommandObservations, CODEX_COMMAND_FIELDS)).map(([key, value]) => ({
+                          key: `rtk.codex_command_observations.${key}`, value: { intValue: String(value) },
                         })),
                         ...Object.entries(traceCounters(payload.rtkCodexEstimates, RTK_NATIVE_ESTIMATE_FIELDS)).map(([key, value]) => ({
                           key: `rtk.codex_native_estimates.${key}`, value: { intValue: String(value) },
@@ -1443,6 +1451,7 @@ async function main()                  {
   const rtkObservations                         = {};
   const rtkProviderUsage                         = {};
   let codexProviderUsage = {};
+  const codexCommandObservations = {};
   const rtkCodexEstimates                         = {};
   let rtkCodexCollector;
   let rtkProvenance                                    ;
@@ -1652,6 +1661,22 @@ async function main()                  {
           // Receipt collection must not change the command result or retry the command.
         }
       }
+      if (rtkEnabled && subscriptionCodex && existsSync(nativeMetrics)) {
+        try {
+          const report = spawnSync("python3", [nativeMetrics, "--codex-events-stdin"], {
+            input: procRes.stdout, encoding: "utf8", timeout: 8000, maxBuffer: 65536,
+            env: runEnv,
+          });
+          if (report.status === 0) {
+            const counts = traceCounters(JSON.parse(report.stdout), CODEX_COMMAND_FIELDS);
+            if ((counts.completed_command_events ?? 0) > 0) {
+              addCounters(codexCommandObservations, counts, CODEX_COMMAND_FIELDS);
+            }
+          }
+        } catch {
+          // A missing or truncated diagnostic stream cannot change the command outcome.
+        }
+      }
       if (nativeDatabase) {
         try {
           const report = spawnSync("python3", [
@@ -1831,6 +1856,7 @@ async function main()                  {
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),
       ...(Object.keys(codexProviderUsage).length ? { codexProviderUsage } : {}),
+      ...(Object.keys(codexCommandObservations).length ? { codexCommandObservations } : {}),
       ...(Object.keys(rtkCodexEstimates).length ? { rtkCodexEstimates } : {}),
       ...(rtkCodexCollector && Object.keys(rtkCodexCollector).length ? { rtkCodexCollector } : {}),
       ...(rtkProvenance && Object.keys(rtkProvenance).length ? { rtkProvenance } : {}),
@@ -1839,7 +1865,8 @@ async function main()                  {
     chmodSync(traceFile, 0o600);
 
     const delivery = await emitLangfuseTraceSafe(home, bundledRtkRoot, env, tracePayload);
-    if (Object.keys(rtkObservations).length || Object.keys(rtkCodexEstimates).length) {
+    if (Object.keys(rtkObservations).length || Object.keys(rtkCodexEstimates).length ||
+        Object.keys(codexCommandObservations).length) {
       try {
         writeFileSync(join(logdir, `langfuse-delivery-${nowNs}.json`), JSON.stringify(delivery), {
           mode: 0o600, flag: "wx",
