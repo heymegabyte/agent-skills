@@ -114,3 +114,28 @@ invocations. The standalone classifier recorded 19 completions, with
 measure different boundaries. This run verifies scheduled execution,
 failure gating and telemetry delivery. A successful scheduled RTK
 completion with verified eligible command coverage is still required.
+
+## Verify exact-output bypass through the production caller
+
+ProjectSites main `eb725848673093fa894d5257c84b82f1c18005e4` pins
+`9fb9a570d6a7879d2fda86ba8a2728409ed0c814` in both workflow fields.
+Actionlint, both locked dependency installs, and the production Wrangler
+dry run passed. Cloudflare deployment `668ceb88-ad0b-4161-8179-65855c3d6068`
+serves Worker version `5ed44586-391e-4716-8314-25784bce1bdc` at 100%.
+Wrangler reported the existing wildcard route error 10022 after the
+upload. The container API normalized the instance type from `standard`
+to its alias `standard-1`. The signed-in dashboard accepted the five-URL
+purge with HTTP 200. After the purge, all five apex URLs returned HTTP
+200 and the expected content types.
+
+Manual run [46843152940](https://github.com/heymegabyte/projectsites.dev/actions/runs/46843152940)
+passed all stages on Ubuntu runner 03. Raw ripgrep and explicit RTK bypass
+both returned 250 lines and 29,905 bytes with the line 126 marker beyond
+column 80. The exact comparison passed and the base and result commits
+matched. Hosted and retained runner receipts shared SHA-256
+`b7340c5e8ffde1dfa31a7347c044bccccf86a2c3264de92ecca8c465241325ff`.
+Langfuse Cloud observation `9411c009438b1c71` matched the collector,
+provider usage, five estimated RTK tokens saved, and all 11 native
+command classifications. One command used explicit eligible RTK,
+one ran raw while eligible, seven required exact output, and two were
+unknown. The latest scheduled run still predates the new caller pin.
