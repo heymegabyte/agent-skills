@@ -78,3 +78,29 @@ found exactly one observation, `a647a877a46b3e6a`, on trace
 `a647a877a46b3e6aea366615118fdce1`. All six command counters and five
 provider usage fields matched. Persistent runtime deployment and
 recurring collection remain open.
+
+## Persistent runtime and scheduled collection
+
+The idle dedicated Ubuntu graph gateway switched to the verified
+32-file runtime `45018a9e3ae7f4b7d7197f22b44940c7bb861094`. The
+harness, plugin path and service environment all selected that revision.
+Authenticated health passed on PID 3138620, and the relay and general
+gateway retained their PIDs. The previous three configuration files
+remain in the private `rtk-accounting-rollback.7aRjrN` directory.
+
+Live scheduler canary `b67ad7e2-cea2-4fad-a4be-28af071c8965` passed
+in 101.28 seconds with no disposable remote changes. Its report
+matched the independent 12,555-byte full-recall SHA-256
+`3032ccf87c8a87028bb0d121d6d2cdcc8559b2f790a0fe1d8d7b00cd13230663`.
+The host terminal receipt and graph binding matched. The projector
+observed 17 completed shell commands, one explicit eligible search,
+one exact-output command, two failed or declined, and 13 unknown.
+
+The Mac loaded `space.megabyte.codex-rtk-cloud` using the published
+collector revision `41634509`, with a 300-second interval and a
+72-hour overlapping window. Its first launchd invocation exited zero
+and submitted the fresh persistent receipt once. US Langfuse Cloud
+observation `4563d818860dbc85` independently matched all six command
+counters and five provider usage values. The exporter uses the
+existing credential broker on the Mac. Rollback is to unload this
+LaunchAgent while retaining its private submission ledger.
