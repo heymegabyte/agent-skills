@@ -927,6 +927,7 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         self.assertIn('Follow emitted `rtk recall <hash>` before rerunning', prompt.read_text())
         self.assertIn('Read repository instructions separately from Git status and commits.', prompt.read_text())
         self.assertIn('Use `rtk bypass <command>` on the original invocation', prompt.read_text())
+        self.assertIn('Run eligible human-readable shell checks as standalone commands', prompt.read_text())
         self.assertIn('Locate source with `rg -n` or a native symbol tool', prompt.read_text())
         self.assertIn('Read each relevant line range separately, expanding as needed.',
                       prompt.read_text())

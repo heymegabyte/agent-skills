@@ -50,3 +50,10 @@ exact and two unknown commands, with zero confirmed eligible commands and
 no native RTK savings estimate. This proves scheduled execution, receipt
 delivery, and Cloud correlation on the deployed caller. A scheduled eligible
 interception and the newer caller rollout remain open.
+
+An offline replay of the scheduled run with classifier `edce0528`
+found shell syntax in all 12 retained completions. It classified all 12
+as unknown and still confirmed zero eligible commands. The shared fleet
+prompt now asks agents to run independently evaluated, eligible checks
+as standalone commands. This applies to checks already needed for the
+task. The archived GitHub and Langfuse counts remain the original counts.
