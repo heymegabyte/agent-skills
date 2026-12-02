@@ -87,7 +87,7 @@ def main():
         if len({row["trace_id"] for row in rows}) != len(rows):
             raise ValueError("duplicate trace identity")
         keys = [subprocess.check_output(
-            ["get-secret", key], stderr=subprocess.DEVNULL, timeout=8,
+            ["get-secret", key], stderr=subprocess.DEVNULL, timeout=25,
         ).strip() for key in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")]
         if not all(keys):
             raise ValueError("Cloud credentials unavailable")

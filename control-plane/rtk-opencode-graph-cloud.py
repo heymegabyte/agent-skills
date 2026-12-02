@@ -163,7 +163,7 @@ def main():
             print(json.dumps({"selected": 0}))
             return
         keys = [subprocess.check_output(
-            ["get-secret", name], stderr=subprocess.DEVNULL, timeout=8,
+            ["get-secret", name], stderr=subprocess.DEVNULL, timeout=25,
         ).strip() for name in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")]
         if not all(keys):
             raise ValueError("project credentials unavailable")
