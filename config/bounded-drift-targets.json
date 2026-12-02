@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baselineRevision": "89e5c7d747db31572768c0c449701f5b4a80d5b9",
+  "baselineRevision": "7e8b925e9170c316b01812dd5f41034df4b95755",
   "canonicalPath": "policies/operational-prompt-hydration.md",
   "targets": [
     {
@@ -8,7 +8,7 @@
       "class": "canonical",
       "targetPath": "policies/operational-prompt-hydration.md",
       "mode": "canonical-digest",
-      "expectedDigest": "sha256:22d664a464038c5ca71c1ae8005b7fc49e910a2df5919522b3bc23c33b708b21"
+      "expectedDigest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7"
     },
     {
       "id": "generated-agents",
