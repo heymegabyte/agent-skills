@@ -13,3 +13,5 @@ The dedicated profile is staged under `~/.local/share/emdash-claude-graph/profil
 The Ubuntu broker resolves the native `DEEPSEEK_API_KEY` entry, while the proposed fleet credential name `FLEET_CLAUDE_DEEPSEEK_API_KEY` did not resolve. This confirms availability for the existing native route and leaves the credential assignment for a persistent gateway open. No existing service was restarted during profile staging.
 
 The matching gateway candidate was staged at `~/.local/share/emdash-claude-graph/runtime-ef789bba8981b3f6569f011ceb44aec629e2f126`. All 32 files passed host-side SHA-256 verification against the published Git blobs. The candidate remains staged independently of the active Codex graph gateway.
+
+OpenClaw 2026.9.8 validated the dedicated mode-0600 gateway configuration. A disposable gateway process started with the staged harness and its own token, answered the authenticated health RPC on Ubuntu loopback port 36807, and released the port on shutdown. The staging directory retains the private configuration and pinned artifacts for activation. The smoke test used temporary gateway state and did not dispatch a provider job.
