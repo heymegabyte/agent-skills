@@ -5787,7 +5787,7 @@ EOF
     {
       id: 388,
       round: 29,
-      title: "Converge Commercial, Civic & Flagship Client family repositories (`apply.help`, `bricklabor.com`, `claimyour.site`, `crawl.cheap`, `ghost.claims`, `inbox.vision`, `lonemountainglobal.com`, `njsk.org`, `oneprompt.site`, `projectsites.dev`, `template.projectsites.dev`, `tomy.house`) to 100% 8-axis parity",
+      title: "Converge Commercial, Civic & Flagship Client family repositories (`apply.help`, `bricklabor.com`, `crawl.cheap`, `ghost.claims`, `inbox.vision`, `lonemountainglobal.com`, `njsk.org`, `oneprompt.site`, `projectsites.dev`, `template.projectsites.dev`, `tomy.house`) to 100% 8-axis parity",
       confidence: 10.0,
       status: "IMPLEMENTED",
       evidenceBefore: "10 of 12 commercial/client repositories lacked openspec/project.md; 8 lacked security.txt and llms.txt",
@@ -6022,7 +6022,7 @@ EOF
     {
       id: 411,
       round: 31,
-      title: "Upgrade all 14 `commercial-field-service-and-client-sites` repositories (`apply.help`, `bricklabor.com`, `claimyour.site`, `crawl.cheap`, `ghost.claims`, `inbox.vision`, `lonemountainglobal.com`, `michael.megabyte.space`, `mission.megabyte.space`, `njsk.org`, `oneprompt.site`, `projectsites.dev`, `template.projectsites.dev`, `tomy.house`) to bind all 28/28 `@theme.tools/*` libraries in `theme.tools.json` v2",
+      title: "Upgrade all 13 `commercial-field-service-and-client-sites` repositories (`apply.help`, `bricklabor.com`, `crawl.cheap`, `ghost.claims`, `inbox.vision`, `lonemountainglobal.com`, `michael.megabyte.space`, `mission.megabyte.space`, `njsk.org`, `oneprompt.site`, `projectsites.dev`, `template.projectsites.dev`, `tomy.house`) to bind all 28/28 `@theme.tools/*` libraries in `theme.tools.json` v2",
       confidence: 10.0,
       status: "IMPLEMENTED",
       evidenceBefore: "Bound only 7 Tier-1/Tier-3 packages in theme.tools.json v1",
