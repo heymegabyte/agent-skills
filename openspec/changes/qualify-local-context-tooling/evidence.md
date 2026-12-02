@@ -50,3 +50,9 @@ A rollback rehearsal first matched the live configuration against the recorded a
 OpenCode 1.19.4 on Darwin arm64 reported the pinned Codebase Memory server connected in a disposable profile via `opencode mcp list --pure`. The empty-profile baseline exited successfully. The same command with Context Mode as the sole registered server exceeded an eight-second observation bound with a three-second configured MCP timeout. The combined registration also exceeded 15 and 30 seconds.
 
 The Context Mode v2.2.4 binary with `--agent opencode` initialized and listed its tools promptly when launched directly over stdio. The result isolates the observed failure to the OpenCode registration path in this probe. The release provides a separate in-process OpenCode plugin, which still requires qualification with the existing RTK adapter. Live OpenCode profiles kept their existing configuration.
+
+### OpenCode plugin host probe
+
+The pinned Context Mode plugin indexed and recovered Unicode evidence when invoked through the constrained adapter in Node. The adapter test verified that Bash results remain available to RTK without a second presentation transform and that the Context Mode pre-tool hook can still deny an operation.
+
+The same host's OpenCode 1.19.4 served its built-in tool inventory from a disposable profile with no plugins. With the Context Mode and RTK adapters configured, the tool inventory request timed out over an authenticated loopback server. Both an explicit file plugin list and auto-discovery via local plugin symlinks timed out. An RTK-only auto-discovery control also timed out, so the probe does not isolate the issue to Context Mode. In-host composition remains unverified.
