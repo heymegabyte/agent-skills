@@ -8,6 +8,7 @@
     "bin/documentation-learning-responsibilities.ts",
     "bin/git-reconciliation.ts",
     "bin/orchestration-run-state.ts",
-    "config/instruction-targets.json"
+    "config/instruction-targets.json",
+    "control-plane/context-opencode.mjs"
   ]
 }

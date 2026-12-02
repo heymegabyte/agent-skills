@@ -69,6 +69,24 @@ test('the launcher resolves the selected provider and never substitutes credenti
   assert.match(existingConfig.stdout, /"permission":\{"bash":"deny"\}/);
   assert.match(existingConfig.stderr, /RTK presentation unavailable/);
 
+  const contextPlugin = join(directory, 'staged-context.mjs');
+  writeFileSync(contextPlugin, 'export {};');
+  writeFileSync(join(directory, 'rtk'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  const composedEnv = {
+    LITELLM_API_KEY: 'fixture',
+    EMDASH_RTK_ENABLE: '1',
+    EMDASH_RTK_STORE: join(directory, 'store'),
+    EMDASH_CONTEXT_OPENCODE_PLUGIN: contextPlugin,
+  };
+  const composed = run(['run', '-m', 'litellm/deepseek-flash'], composedEnv);
+  assert.equal(composed.status, 0, composed.stderr);
+  const plugins = JSON.parse(composed.stdout.trim().split('\n').at(-1)!).plugin;
+  assert.deepEqual(plugins.map((url: string) => url.split('/').at(-1)), ['rtk-opencode.mjs', 'context-opencode.mjs']);
+
+  const disabled = run(['run', '-m', 'litellm/deepseek-flash'], { ...composedEnv, RTK_DISABLED: '1' });
+  assert.equal(disabled.status, 0, disabled.stderr);
+  assert.doesNotMatch(disabled.stdout, /context-opencode/);
+
   const help = run(['--help']);
   assert.equal(help.status, 0);
   assert.equal(help.stdout, 'help\n');

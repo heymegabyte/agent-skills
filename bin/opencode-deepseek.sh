@@ -117,13 +117,18 @@ print(create_run(sys.argv[1], int(sys.argv[2])))
   fi
   if [[ -z "${OPENCODE_CONFIG_CONTENT:-}" && -r "$rtk_root/rtk-opencode.mjs" && "$rtk_python" == /* && "$rtk_binary" == /* && "${EMDASH_RTK_STORE:-}" == /* ]] \
     && rtk_config="$(PYTHONPATH="$rtk_root" "$rtk_python" -c '
-import json, sys
+import json, os, sys
 from pathlib import Path
 from rtk_artifacts import Artifacts
 
 root = Path(sys.argv[1])
 Artifacts(sys.argv[2])
-print(json.dumps({"plugin": [(root / "rtk-opencode.mjs").as_uri()]}))
+plugins = [(root / "rtk-opencode.mjs").as_uri()]
+context_plugin = Path(os.environ.get("EMDASH_CONTEXT_OPENCODE_PLUGIN", ""))
+adapter = root / "context-opencode.mjs"
+if context_plugin.is_absolute() and context_plugin.is_file() and os.access(context_plugin, os.R_OK) and adapter.is_file():
+    plugins.append(adapter.as_uri())
+print(json.dumps({"plugin": plugins}))
 ' "$rtk_root" "$EMDASH_RTK_STORE" 2>/dev/null)"; then
     export OPENCODE_CONFIG_CONTENT="$rtk_config"
     export EMDASH_RTK_PYTHON="$rtk_python"
