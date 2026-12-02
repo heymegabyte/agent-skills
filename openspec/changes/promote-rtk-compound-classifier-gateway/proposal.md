@@ -95,3 +95,17 @@ filtered and one exact Bash call. Cloud observation `fb4e91a98ad776ae`
 matched all five hook counters with HTTP 200 delivery. All 26 file modes
 and digests were identical before and after the native run. The corrected
 installation remains staged pending the live activation gate.
+
+The corrected `c2c853cc` bundle passed hosted control-plane and publish
+checks, then repeated the staged native Codex controls. It ended at
+exit zero with four completions. One explicit command was eligible,
+one raw command was eligible, one was exact, and the compound control
+was unknown. All 26 files retained their modes and digests. Cloud
+observation `8a436494f23d4e0b` matched those classifications, six RTK
+counters, and five provider usage fields. The observations API returned
+the record on the follow-up read after HTTP 200 ingestion.
+
+The live drain check still reported two gateway roots and no write
+custody. Paperclip reported one active heartbeat, one unreleased
+environment lease, and zero unexpired workspace leases. Activation was
+held while those operations remained active.
