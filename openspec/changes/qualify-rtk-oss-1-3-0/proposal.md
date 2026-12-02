@@ -216,3 +216,12 @@ The canonical installer exposes guarded `--activate-candidate` and `--rollback-c
 The retained Mac OpenCode candidate session `ses_dcb7f127cffezwzlBbdCIteGnT` supplied its private recovery reference. The canonical recovery CLI returned all 220 lines and 22,239 bytes. They matched the deterministic fixture structure and final newline exactly, and the first-line marker matched the retained model reply. The disposable source repository had already been removed, so this comparison reconstructs the expected fixture from its generator and the recovered marker. It does not use a saved independent stdout digest. The hosted activation and rollback extension was dispatched at `1729dbb1` on [Ubuntu x64](https://github.com/heymegabyte/agent-skills/actions/runs/46793113320), [Ubuntu ARM64](https://github.com/heymegabyte/agent-skills/actions/runs/46793151899), and [Intel macOS](https://github.com/heymegabyte/agent-skills/actions/runs/46793151805).
 
 The hosted candidate step, including offline activation and rollback through the managed link, passed at `1729dbb1` on Ubuntu x64, Ubuntu ARM64, and Intel macOS. Separately, the Mac default OpenCode launcher ran a live no-match canary with the checksum-verified candidate available only on that invocation's PATH. The existing LiteLLM DeepSeek V4 Pro route issued one exact ripgrep command. Native Bash retained exit 1 and the 11-byte OpenCode rendering unchanged with a raw receipt. The candidate's pipe command was never called, matching the fail-open boundary. Independent ripgrep returned exit 1 with empty stdout and stderr. The agent returned the exact expected answer and the launcher exited 0.
+
+A paired owner-Mac Claude Code 2.1.197 canary selected archive-verified OSS
+1.2.1 and 1.3.0 through the existing process-scoped launcher. Both used the
+normal signed-in Sonnet route and tried the same exact Bash command once.
+Native Claude reported one permission denial and one tool error in each
+turn. Both processes exited zero, with the sentinel absent and no recovery
+files. The managed executable link and Claude settings matched their
+starting state. This verifies original-command denial on the
+completed-output hook path with the candidate present.
