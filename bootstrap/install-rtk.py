@@ -220,6 +220,10 @@ def main():
     action.add_argument("--stage-only", action="store_true", help="Verify and stage the pin without touching bin/rtk")
     action.add_argument("--stage-candidate", action="store_true",
                         help="Verify and stage the qualified candidate without touching bin/rtk")
+    action.add_argument("--activate-candidate", action="store_true",
+                        help="Activate the staged candidate only from the declared managed pin")
+    action.add_argument("--rollback-candidate", action="store_true",
+                        help="Restore the declared pin only from the managed candidate")
     action.add_argument("--replace-managed-from", metavar="VERSION-SHA256",
                         help="Atomically activate this pin only from the specified managed pin")
     args = parser.parse_args()
@@ -227,11 +231,20 @@ def main():
         if args.remove:
             remove(args.prefix)
         else:
-            release = CANDIDATE if args.stage_candidate else None
+            release = CANDIDATE if args.stage_candidate or args.activate_candidate else None
+            previous = args.replace_managed_from
+            if args.activate_candidate or args.rollback_candidate:
+                prior_version, _, prior_artifacts = CANDIDATE if args.rollback_candidate else (
+                    VERSION, SOURCE_REVISION, ARTIFACTS
+                )
+                platform_key = (platform.system(), platform.machine())
+                if platform_key not in prior_artifacts:
+                    raise ValueError("No prior managed RTK artifact for this platform and architecture")
+                previous = f"{prior_version}-{prior_artifacts[platform_key][1]}"
             version = release[0] if release else VERSION
             cache = args.cache or Path.home() / ".cache" / "emdash-rtk" / version
             install(args.prefix, cache, args.offline, stage_only=args.stage_only or args.stage_candidate,
-                    replace_managed_from=args.replace_managed_from, release=release)
+                    replace_managed_from=previous, release=release)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         parser.exit(1, f"RTK setup failed: {error}\n")
 
