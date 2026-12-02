@@ -18,3 +18,9 @@ Two linked worktrees shared the same Git commit. The detached worktree replaced 
 After replacing the main fixture's function with `staleMarker`, `check_index_coverage` reported `metadata_changed` and recommended `read_source_and_reindex`. A subsequent graph search still returned `contextMarker`. Treat the coverage freshness field independently of the simultaneously returned `no_recorded_issue` status. A matching commit alone also misses dirty edits in a linked worktree.
 
 In the original fixture, `trace_path` returned one inbound caller from the JavaScript file for the TypeScript function, with LSP as its reported resolution strategy. These results establish upstream behavior. They do not exercise a fleet-side guard or provider-backed session.
+
+## RTK to Context Mode recovery probe
+
+On Darwin arm64, the RTK 1.2.1 completed-output adapter presented 667 bytes from a 21,382-byte `rg -nH -- NEEDLE fixture.txt` result. The command ran once with 450 Unicode matches. The recovery CLI restored byte-identical output, verified with `cmp`. The preview omitted diagnostic row 231.
+
+Context Mode v2.2.4 refused `ctx_index(path)` for the recovered file outside the project root. The canary supplied the authorized recovered UTF-8 text via `ctx_index(content)` with a source label. A fresh Context Mode MCP process retrieved row 231 with that source label and worktree scope. In a separate restart probe, session scope returned zero sources, worktree scope found the previous source, and empty `ctx_resume` described the new session. This demonstrates recovery within a retained local store across process restarts. Harness compaction and profile activation remain unverified.
