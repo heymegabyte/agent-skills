@@ -561,6 +561,8 @@ pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
     'managed_config': os.environ.get('OPENCODE_CONFIG'),
     'overrides': json.loads(os.environ.get('OPENCODE_CONFIG_CONTENT','{}')),
     'raw_binding': 'EMDASH_CONTEXT_GRAPH_BINDING' in os.environ,
+    'raw_socket': 'EMDASH_CONTEXT_GRAPH_SOCKET' in os.environ,
+    'run_id': os.environ.get('AI_RUN_ID'),
     'paperclip_run': os.environ.get('PAPERCLIP_RUN_ID'),
     'paperclip_url': os.environ.get('PAPERCLIP_API_URL'),
     'disable_project_config': os.environ.get('OPENCODE_DISABLE_PROJECT_CONFIG'),
@@ -656,6 +658,43 @@ globalThis.fetch = async () => {
         self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['opencode'])
         self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 1})
         self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
+
+    def test_javascript_strict_opencode_uses_admitted_graph_socket(self):
+        self._write_strict_opencode_fixture()
+        self.env.update(FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY='fixture-scoped',
+                        EMDASH_CONTEXT_GRAPH_SOCKET='/graph/graph.sock',
+                        AI_RUN_ID='host-run', AI_RUN_WORKSPACE=str(self.workspace),
+                        AI_RUN_LOG_DIR=str(self.logs), AI_RUN_DEADLINE_EPOCH=str(time.time() + 60))
+        result = self.invoke(provider='opencode-deepseek', javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        captured = json.loads(self.capture.read_text())
+        self.assertEqual(captured['run_id'], 'host-run')
+        self.assertFalse(captured['raw_socket'])
+        servers = captured['overrides']['mcp']
+        self.assertEqual(list(servers), ['checkpoint_graph'])
+        server = servers['checkpoint_graph']
+        self.assertEqual(server['type'], 'local')
+        self.assertTrue(server['enabled'])
+        node, bridge, socket = server['command']
+        self.assertTrue(Path(node).is_absolute())
+        self.assertEqual(Path(bridge), ADAPTER.parents[2] / 'bin/context-graph-socket.mjs')
+        self.assertEqual(socket, '/graph/graph.sock')
+
+        self.capture.unlink()
+        for overrides in (
+            {'EMDASH_CONTEXT_GRAPH_SOCKET': 'graph.sock'},
+            {'EMDASH_CONTEXT_GRAPH_BINDING': '{}'},
+            {'EMDASH_CONTEXT_GRAPH_REQUEST': '{}'},
+        ):
+            with self.subTest(overrides=overrides):
+                original = self.env
+                self.env = {**original, **overrides}
+                try:
+                    rejected = self.invoke(provider='opencode-deepseek', javascript=True)
+                finally:
+                    self.env = original
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertFalse(self.capture.exists())
 
     def test_javascript_strict_opencode_rejects_conflicting_or_malformed_jsonc(self):
         self._write_strict_opencode_fixture()

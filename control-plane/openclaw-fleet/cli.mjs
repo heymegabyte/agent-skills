@@ -1510,8 +1510,8 @@ async function main()                  {
   mkdirSync(logRoot, { recursive: true, mode: 0o700 });
 
   const taskTier = escalation.taskTier;
-  if (env.EMDASH_CONTEXT_GRAPH_SOCKET !== undefined && !["codex", "codex-1"].includes(providerModel)) {
-    throw new Error("Host graph socket requires the Codex route");
+  if (socketBound && !strictOpenCode && !["codex", "codex-1"].includes(providerModel)) {
+    throw new Error("Host graph socket requires Codex or strict OpenCode");
   }
   const taskBoundGraph = env.EMDASH_CONTEXT_GRAPH_SOCKET !== undefined ||
     env.EMDASH_CONTEXT_GRAPH_BINDING !== undefined ||
@@ -1688,16 +1688,31 @@ async function main()                  {
         delete runEnv.OPENCODE_CONFIG_DIR;
         const binding = runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
         const request = runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
+        const socket = runEnv.EMDASH_CONTEXT_GRAPH_SOCKET;
+        delete runEnv.EMDASH_CONTEXT_GRAPH_SOCKET;
         delete runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
         delete runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
         if (taskBoundGraph) {
-          if (binding !== undefined && request !== undefined) throw new Error("Specify one host context graph binding source");
+          if ([binding, request, socket].filter((value) => value !== undefined).length !== 1) {
+            throw new Error("Specify one host context graph binding source");
+          }
+          if (socket !== undefined && (!isAbsolute(socket) || socket.includes("\0"))) {
+            throw new Error("Host graph socket requires an absolute endpoint");
+          }
           const servers = readPinnedOpenCodeConfig(strictConfig).mcp ?? {};
           if (Object.keys(servers).some((name) => /^(checkpoint[-_]graph|codebase[-_]memory(?:[-_]mcp)?)$/i.test(name))) {
             throw new Error("Pinned OpenCode config already declares a graph server");
           }
-          const verified = binding ?? deriveContextGraphBinding(backendRoot, workspace, request);
-          [runEnv.EMDASH_OPENCODE_GRAPH_CONFIG] = contextGraphOptions(backendRoot, workspace, verified, "opencode");
+          if (socket !== undefined) {
+            const bridge = join(backendRoot, "bin", "context-graph-socket.mjs");
+            if (!existsSync(bridge)) throw new Error("Host graph socket bridge is unavailable");
+            runEnv.EMDASH_OPENCODE_GRAPH_CONFIG = JSON.stringify({ mcp: {
+              checkpoint_graph: { type: "local", command: [process.execPath, bridge, socket], enabled: true, timeout: 65000 },
+            } });
+          } else {
+            const verified = binding ?? deriveContextGraphBinding(backendRoot, workspace, request);
+            [runEnv.EMDASH_OPENCODE_GRAPH_CONFIG] = contextGraphOptions(backendRoot, workspace, verified, "opencode");
+          }
         }
       }
 
