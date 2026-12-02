@@ -921,6 +921,70 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
             os.environ.pop(key, None)
         self.temp.cleanup()
 
+    def test_scheduled_graph_dispatch_verifies_bundle_before_push(self):
+        root = self.root.resolve()
+        for name in ['admissions', 'durable', 'worker-logs']:
+            (root / name).mkdir()
+        graph = root / 'cbm'
+        graph.write_text("""#!/usr/bin/env python3
+import json, os, sys
+data = json.loads(sys.argv[-1])
+tool = sys.argv[-2]
+if tool == 'index_repository':
+ out = {'status':'indexed'}
+elif tool == 'index_status':
+ out = {'status':'ready','project':data['project'],'root_path':os.getcwd()}
+else:
+ out = {'project':data['project'],'metadata': {'generation':'fixture','generation_matches':True,'hash_records_complete':True},
+        'path_has_more':False,'paths':[{'requested_path':p,'freshness':'metadata_match','status':'no_recorded_issue'} for p in data['paths']]}
+print(json.dumps({'isError':False,'structuredContent':out}))
+""")
+        graph.chmod(0o700)
+        sdk = root / 'sdk.mjs'
+        sdk.write_text("""
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+export function callGatewayFromCli(method, options, params) {
+  const record = JSON.parse(readFileSync(new URL('admissions/' + params.idempotencyKey + '.json', import.meta.url)));
+  if (!record.checkpointId || record.sessionKey !== params.sessionKey) throw Error('missing verified admission');
+  const logs = fileURLToPath(new URL('worker-logs/' + params.idempotencyKey, import.meta.url));
+  const clone = fileURLToPath(new URL('worker-clone-' + params.idempotencyKey, import.meta.url));
+  mkdirSync(logs);
+  execFileSync('git', ['clone','--quiet',record.checkout,clone]);
+  const git = (...args) => execFileSync('git', ['-C', clone, ...args], {encoding:'utf8'}).trim();
+  const base = git('rev-parse','HEAD');
+  writeFileSync(join(clone,'agent-change.txt'),'verified graph worker change');
+  git('add','agent-change.txt');
+  git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','graph bundle');
+  git('bundle','create',join(logs,'worker.bundle'),'HEAD','^'+base);
+  writeFileSync(join(logs,'agent-report.json'), JSON.stringify({majorActions:['Committed worker change'],tests:[]}));
+  return {runId: params.idempotencyKey,status:'ok'};
+}
+""")
+        plan = {'graphBinary': str(graph), 'graphVersion': 'fixture', 'paths': ['README.md'],
+                'ownedPaths': ['agent-change.txt'], 'checks': [['git', 'ls-files', '--error-unmatch', 'agent-change.txt']],
+                'admissionRoot': str(root / 'admissions'), 'stateRoot': str(root / 'durable'),
+                'logRoot': str(root / 'worker-logs'), 'gatewaySdk': str(sdk),
+                'gatewayUrl': 'ws://127.0.0.1:36785', 'agentId': 'graph'}
+        repository = self.projects[0]
+        local = fleet.AI / 'repos' / repository.split('/')[-1]
+        remote = lambda: subprocess.check_output(['git', '-C', str(local), 'ls-remote', 'origin', 'refs/heads/main'])
+        initial = remote()
+        with contextlib.redirect_stdout(io.StringIO()):
+            denied = fleet.run(repository, output=root / 'denied', timeout=30, runtime='codex',
+                               graph_plan={**plan, 'checks': [['git', 'ls-files', '--error-unmatch', 'missing.txt']]})
+        self.assertNotEqual(denied, 0)
+        self.assertEqual(remote(), initial)
+        output = root / 'result'
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = fleet.run(repository, output=output, timeout=30, runtime='codex', graph_plan=plan)
+        report = json.loads((output / 'run.json').read_text())
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report['files'], ['agent-change.txt'])
+        self.assertEqual(report['resultCommit'], report['bundleVerification']['testedCommit'])
+
     def test_publication_does_not_touch_dirty_canonical_checkout(self):
         local = fleet.AI / 'repos' / self.projects[0].split('/')[-1]
         (local / 'owner-work.txt').write_text('Unrelated uncommitted owner work')

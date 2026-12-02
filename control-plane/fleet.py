@@ -297,13 +297,21 @@ def markdown(report):
     return '\n'.join(lines)
 
 
-def run(repository, output=None, message=None, timeout=3600, runtime=None):
+def run(repository, output=None, message=None, timeout=3600, runtime=None, graph_plan=None):
     p = project(repository)
     if not p['enabled']:
         raise ValueError('Project is disabled in canonical fleet manifest')
     runtime = runtime or p.get('runtime', 'codex')
     if runtime not in RUNTIMES:
         raise ValueError('Unsupported fleet runtime')
+    if graph_plan is not None:
+        if runtime != 'codex':
+            raise ValueError('Scheduled graph dispatch requires Codex')
+        if not graph_plan.get('paths') or not graph_plan.get('ownedPaths') or not graph_plan.get('checks'):
+            raise ValueError('Scheduled graph plan requires coverage, ownership and verification commands')
+        if any(not isinstance(check, list) or not check or any(not isinstance(arg, str) for arg in check)
+               for check in graph_plan['checks']):
+            raise ValueError('Scheduled graph checks must be argv arrays')
     if not 1 <= timeout <= 3600:
         raise ValueError('Turn timeout must be between 1 and 3600 seconds')
     # The pid keeps parallel fleet runs in one CI job distinct: they share
@@ -355,7 +363,11 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None):
             work.parent.mkdir(parents=True, exist_ok=True)
             command(['git', 'worktree', 'add', '--detach', str(work), base], repo)
             event('Isolated worktree created from current main')
-            result_file = logdir / 'agent-report.json'
+            graph_id = str(uuid.uuid4()) if graph_plan is not None else None
+            worker_logdir = Path(graph_plan['logRoot']) / graph_id if graph_id else logdir
+            result_file = worker_logdir / 'agent-report.json'
+            if graph_id:
+                report['gatewayRunId'] = graph_id
             env = child_environment(os.environ.copy())
             env.update({'AI_RUN_ID': run_id, 'AI_RUN_WORKSPACE': str(work), 'AI_RUN_LOG_DIR': str(logdir),
                         'AI_FLEET_REPORT': str(result_file), 'AI_MACHINE_ID': manifest()['machine']})
@@ -382,13 +394,25 @@ Use cr for official Claude/Codex subscription compute; use {ROOT}/bin/opencode-d
 Do not change scheduler/runner credentials. Report missing credentials honestly and do other useful work. Your native CLI has repository tools; do not assume a text backend forbids using them.
 Before sending the final reply, write a non-secret JSON report to {result_file} with majorActions (string array), tests (objects containing command, status, and evidence, each a string), deployment (status,url), warnings, nextActions. Include exit_code as an integer when observed, and expected_exit_code when a nonzero exit is intentional. Put byte counts and other test details inside the evidence string. Report only observed evidence, including partial results if blocked. Never store keys or OAuth secrets. Verify the file exists at the required absolute path before sending the final reply.
 {('Additional objective: ' + message) if message else ''}'''
-            (logdir / 'prompt.md').write_text(prompt)
+            if graph_id:
+                prompt += '\nTask-owned paths: ' + json.dumps(graph_plan['ownedPaths'])
+                prompt += '\nRequired verification argv: ' + json.dumps(graph_plan['checks']) + '\n'
+            prompt_path = logdir / 'prompt.md'
+            prompt_path.write_text(prompt)
+            graph_runner = ['node', '--experimental-strip-types', str(ROOT / 'control-plane/openclaw-fleet/scheduled-graph.mjs')]
+            if graph_id:
+                request = logdir / 'graph-request.json'
+                atomic_json(request, {'plan': graph_plan, 'checkout': str(work), 'repoId': repository,
+                                      'runId': graph_id, 'promptPath': str(prompt_path), 'deadlineEpoch': deadline})
+                argv = [*graph_runner, 'run', str(request)]
+            else:
+                argv = ['openclaw', 'agent', '--model', 'fleet-cli/' + runtime, '--agent', p['agent'],
+                        '--session-key', f'agent:{p["agent"]}:{run_id}', '--session-id', str(uuid.uuid5(uuid.NAMESPACE_URL, run_id)),
+                        '--message-file', str(prompt_path), '--json', '--timeout', str(timeout)]
             event('Invoking OpenClaw → ' + runtime + ' native CLI route')
             wait_timed_out = False
             with (logdir / 'openclaw.stdout').open('w') as out, (logdir / 'openclaw.stderr').open('w') as err:
-                child = subprocess.Popen(['openclaw', 'agent', '--model', 'fleet-cli/' + runtime, '--agent', p['agent'], '--session-key', f'agent:{p["agent"]}:{run_id}', '--session-id', str(uuid.uuid5(uuid.NAMESPACE_URL, run_id)),
-                                          '--message-file', str(logdir / 'prompt.md'), '--json', '--timeout', str(timeout)],
-                                         cwd=work, env=env, stdout=out, stderr=err, start_new_session=True)
+                child = subprocess.Popen(argv, cwd=work, env=env, stdout=out, stderr=err, start_new_session=True)
                 try:
                     code = child.wait(timeout=max(1, deadline - time.time()) + 60)
                 except subprocess.TimeoutExpired:
@@ -402,7 +426,7 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                     code = child.returncode
             report['runtimeExitCode'] = code
             event(f'OpenClaw turn finished with exit {code}')
-            for trace in logdir.glob('compute-*.json'):
+            for trace in worker_logdir.glob('compute-*.json'):
                 try:
                     record = json.loads(trace.read_text())
                 except (OSError, ValueError):
@@ -423,6 +447,23 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                         report[key] = safe_json(agent_report[key])
             else:
                 report['warnings'].append('Agent did not produce the required structured completion report.')
+            if graph_id and code == 0:
+                bundle = worker_logdir / 'worker.bundle'
+                if bundle.exists() or bundle.is_symlink():
+                    candidate = work.with_name(work.name + '-verified')
+                    request = logdir / 'graph-reconcile.json'
+                    atomic_json(request, {'editCheckout': str(work), 'worktree': str(candidate), 'baseCommit': base,
+                                          'bundle': str(bundle), 'ownedPaths': graph_plan['ownedPaths']})
+                    receipt = json.loads(command([*graph_runner, 'reconcile', str(request)], work, timeout=120))
+                    report['retainedWorkerCheckout'] = str(work)
+                    work = candidate
+                    tested = receipt['integratedCommit']
+                    for check in graph_plan['checks']:
+                        command(check, work, timeout=300)
+                    if command(['git', 'rev-parse', 'HEAD'], work) != tested:
+                        raise RuntimeError('Graph bundle candidate changed during verification')
+                    report['bundleVerification'] = {'testedCommit': tested, 'checks': graph_plan['checks']}
+                    event('Verified graph worker bundle in a separate clean worktree')
             report['resultCommit'] = command(['git', 'rev-parse', 'HEAD'], work)
             report['files'] = command(['git', 'diff', '--name-only', base, 'HEAD'], work).splitlines()
             dirty = command(['git', 'status', '--porcelain'], work)
@@ -525,6 +566,7 @@ def main():
     r.add_argument('--message')
     r.add_argument('--timeout', type=int, default=3600)
     r.add_argument('--runtime', choices=RUNTIMES)
+    r.add_argument('--graph-plan', type=Path)
     graph = commands.add_parser('dispatch-graph', help='Submit a prepared coordinator graph dispatch')
     graph.add_argument('--request', type=Path, required=True)
     commands.add_parser('index')
@@ -532,7 +574,8 @@ def main():
     s.add_argument('query')
     a = p.parse_args()
     if a.action == 'run':
-        sys.exit(run(a.repository, a.output, a.message, a.timeout, a.runtime))
+        graph_plan = json.loads(a.graph_plan.read_text()) if a.graph_plan else None
+        sys.exit(run(a.repository, a.output, a.message, a.timeout, a.runtime, graph_plan))
     if a.action == 'dispatch-graph':
         sys.exit(subprocess.call(['node', str(ROOT / 'control-plane/openclaw-fleet/graph-dispatch.mjs'),
                                   str(a.request.resolve())]))
