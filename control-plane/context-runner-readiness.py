@@ -1,18 +1,59 @@
 #!/usr/bin/env python3
 """Exercise staged local context tools with a disposable runner fixture."""
+import argparse
 import json
 import os
 import platform
 from pathlib import Path
 import runpy
 import select
+import shlex
 import shutil
 import subprocess
 import tempfile
 import time
 
+from rtk_artifacts import Artifacts
+from rtk_output import present
 
-def probe(receipt):
+
+def probe_rtk(receipt, readiness, checkout, execute):
+    receipt['stage'] = 'rtk-provenance'
+    binary = json.loads(readiness.read_text())['binary']
+    if binary['state'] != 'installed' or binary.get('edition') != 'rtk-oss':
+        raise ValueError('Pinned RTK executable is unavailable')
+    executable = Path(binary['path'])
+    if not executable.is_absolute():
+        raise ValueError('RTK executable path must be absolute')
+    receipt['stage'] = 'rtk-search'
+    fixture = checkout / 'diagnostics.txt'
+    marker = 'runner concealed diagnostic café'
+    lines = [f'RTK fixture row {row:03} with retained context' for row in range(1, 261)]
+    lines[129] = 'RTK fixture ' + marker
+    fixture.write_bytes(('\n'.join(lines) + '\n').encode())
+    argv = ('rg', '-nH', '--', 'RTK fixture', fixture.name)
+    raw = execute(*argv, text=False)
+    receipt['stage'] = 'rtk-recovery'
+    store = Artifacts(checkout.parent / 'recovery')
+    references = []
+
+    def retain(data):
+        reference = store.retain(data)
+        references.append(reference)
+        return reference
+
+    started = time.monotonic()
+    preview, classification = present(shlex.join(argv), raw, exit_code=0,
+                                      truncated=False, binary=executable, retain=retain)
+    if (classification != 'filtered' or len(references) != 1 or not 0 < len(preview) < len(raw)
+            or marker.encode() not in raw or marker.encode() in preview or store.recover(references[0]) != raw):
+        raise ValueError('RTK presentation or exact recovery failed')
+    return {'state': 'verified', 'version': binary['version'], 'rawBytes': len(raw),
+            'presentedBytes': len(preview), 'recoveryExact': True,
+            'presentationMs': round((time.monotonic() - started) * 1000)}
+
+
+def probe(receipt, rtk_readiness=None):
     receipt['stage'] = 'staged-runtime'
     pins = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'bootstrap/stage-context-tools.py'))
     prefix = Path.home() / '.local/share/emdash-context-tools'
@@ -39,9 +80,9 @@ def probe(receipt):
         # CBM coordinates per account unless the fixture also isolates its daemon endpoint.
         graph_env = {**env, 'CBM_RUNTIME_DIR': str(root)}
 
-        def execute(*argv, command_env=env):
+        def execute(*argv, command_env=env, text=True):
             return subprocess.run(argv, cwd=checkout, env=command_env, timeout=25, check=True,
-                                  capture_output=True, text=True).stdout
+                                  capture_output=True, text=text).stdout
 
         def graph(tool, arguments):
             return json.loads(execute(str(cbm), 'cli', '--quiet', '--json', tool, json.dumps(arguments),
@@ -110,14 +151,18 @@ def probe(receipt):
                 server.wait()
         if not stats or stats.get('isError') or not stats.get('content'):
             raise ValueError('Context Mode did not return ctx_stats')
-    return {'state': 'verified', 'codebaseMemory': cbm_version, 'contextMode': context_version,
+        rtk = probe_rtk(receipt, rtk_readiness, checkout, execute) if rtk_readiness is not None else None
+    return {'state': 'verified', **({'rtk': rtk} if rtk is not None else {}), 'codebaseMemory': cbm_version, 'contextMode': context_version,
             'graphCall': 'search_graph', 'contextCall': 'ctx_stats'}
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--rtk-readiness', type=Path)
+    args = parser.parse_args()
     receipt = {'state': 'degraded', 'reason': 'Local context tool execution could not be verified'}
     try:
-        print(json.dumps(probe(receipt)))
+        print(json.dumps(probe(receipt, args.rtk_readiness)))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         receipt['errorType'] = type(error).__name__
         if isinstance(error, subprocess.CalledProcessError):

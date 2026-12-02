@@ -92,7 +92,8 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
-          python3 -B shared-fleet/control-plane/context-runner-readiness.py > "$FLEET_OUTPUT/context-readiness.json"
+          python3 -B shared-fleet/control-plane/context-runner-readiness.py \
+            --rtk-readiness "$FLEET_OUTPUT/rtk-readiness.json" > "$FLEET_OUTPUT/context-readiness.json"
       - name: Execute repository-owned loop through OpenClaw
         if: ${{ !inputs.readiness-only }}
         shell: bash
