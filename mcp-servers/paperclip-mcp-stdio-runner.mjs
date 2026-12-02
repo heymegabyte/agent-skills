@@ -1565,7 +1565,7 @@ function runLangfuseMcpServer() {
     if (!publicKey && !secretKey) {
       const broker = path.join(HOME_DIR, ".local", "bin", "get-secret");
       const read = async (key) => (await run(broker, [key], {
-        timeout: 1000, maxBuffer: 8192,
+        timeout: 2500, maxBuffer: 8192,
       })).stdout.trim();
       [publicKey, secretKey] = await Promise.all([
         read("LANGFUSE_PUBLIC_KEY"), read("LANGFUSE_SECRET_KEY"),
