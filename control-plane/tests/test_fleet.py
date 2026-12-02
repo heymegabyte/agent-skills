@@ -30,14 +30,18 @@ class RtkReceiptTests(unittest.TestCase):
             journal = Path(directory) / 'telemetry.sqlite'
             usage = {'observed_steps': 1, 'steps_missing_usage': 0, 'input': 100,
                      'output': 9, 'reasoning': 0, 'total': 109, 'cache_read': 12, 'cache_write': 0}
+            codex = {'completed_command_events': 3, 'explicit_rtk_eligible': 1, 'raw_eligible': 1,
+                     'exact_output': 1, 'failed_or_declined': 0, 'unknown': 0}
+            codex_usage = {'input_tokens': 20, 'cached_input_tokens': 10, 'cache_write_input_tokens': 0,
+                           'output_tokens': 3, 'reasoning_output_tokens': 1}
             with contextlib.closing(sqlite3.connect(journal)) as db:
                 db.execute("CREATE TABLE receipts (sequence INTEGER PRIMARY KEY, stream TEXT, payload TEXT)")
                 for group, extra in (
                     ('a', {'runtime': 'opencode', 'runId': 'fixture-a', 'rtkProviderUsage': usage,
                            'rtkObservations': {'confirmed_eligible_commands': 2,
                                                'raw_bytes_observed': 900, 'presented_bytes_observed': 80}}),
-                    ('b', {'runtime': 'opencode', 'runId': 'fixture-b',
-                           'rtkProviderUsage': usage | {'steps_missing_usage': 2},
+                    ('b', {'runtime': 'codex', 'runId': 'fixture-b',
+                           'codexCommandObservations': codex, 'codexProviderUsage': codex_usage,
                            'rtkObservations': {'confirmed_eligible_commands': 0}}),
                     ('c', {'runtime': 'opencode', 'runId': 'fixture-c', 'rtkProviderUsage': usage,
                            'rtkObservations': {'confirmed_eligible_commands': 8}}),
@@ -66,6 +70,9 @@ class RtkReceiptTests(unittest.TestCase):
                 'confirmed_eligible_commands': 2, 'traces_with_byte_observations': 1,
                 'observed_bytes': {'raw_bytes_observed': 900, 'presented_bytes_observed': 80},
                 'opencode_provider_usage': {'runs_observed': 1, 'totals': usage},
+                'codex_command_observations': {'runs_observed': 1, 'runs_without_observations': 1,
+                                               'eligible_commands': 2, 'counts': codex},
+                'codex_provider_usage': {'runs_observed': 1, 'totals': codex_usage},
             })
             with contextlib.closing(sqlite3.connect(journal)) as db:
                 for trace in ('f' * 32, '1' * 32):
