@@ -139,3 +139,13 @@ canonical policy digest, and RTK version 1.3.0. Provider usage
 remains a separate attribute family. The replay did not submit a
 duplicate observation. Deployment and fresh Cloud readback of the
 new fields remain open.
+
+The first fresh persistent run after collector activation,
+`0ddcb8ac-02b1-4b26-9dfe-3b4c04e5e844`, passed the scheduler with
+byte-exact full recall. Its paired files used an 18-digit attempt
+name. The gateway concatenates a millisecond timestamp and a
+random decimal suffix without padding. The former reader required
+exactly 19 digits and silently skipped the completed run during
+discovery. Both graph readers now preserve the exact paired names
+and pad only the suffix for the Cloud timestamp. The regression
+covers the shorter name and normalized timestamp.

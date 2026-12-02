@@ -7,7 +7,7 @@ import unittest
 READER = runpy.run_path(str(Path(__file__).resolve().parents[1] / "rtk-codex-graph-receipt.py"))
 EXPORTER = runpy.run_path(str(Path(__file__).resolve().parents[1] / "rtk-codex-graph-cloud.py"))
 RUN = "a0000000-0000-0000-0000-000000000001"
-STAMP = "1796225544966765616"
+STAMP = "179622554496676561"
 
 
 class CodexGraphReceiptTest(unittest.TestCase):
@@ -46,6 +46,7 @@ class CodexGraphReceiptTest(unittest.TestCase):
 
             receipt, = READER["project"](root, RUN)
             self.assertEqual(receipt["observations"], counts)
+            self.assertEqual(receipt["start_ns"], "1796225544966076561")
             terminal_mtime = (admissions / f"{RUN}.terminal.json").stat().st_mtime_ns
             self.assertEqual(READER["discover"](root, terminal_mtime), [receipt])
             self.assertEqual(READER["discover"](root, terminal_mtime + 1), [])

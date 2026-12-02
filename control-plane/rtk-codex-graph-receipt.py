@@ -91,7 +91,7 @@ def project(root, run_id):
             raise ValueError("inconsistent command totals")
         usage = row.get("codexProviderUsage")
         receipts.append({
-            "run_id": run_id, "trace_id": trace, "start_ns": stamp[1],
+            "run_id": run_id, "trace_id": trace, "start_ns": stamp[1] + stamp[2].zfill(6),
             "duration_ms": max(1, round(duration * 1000)), "exit_code": exit_code,
             "observations": counts,
             "provider_usage": PRIVATE["project_counters"](usage, USAGE) if usage is not None else None,

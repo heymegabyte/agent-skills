@@ -10,7 +10,7 @@ import stat
 from pathlib import Path
 
 RUN_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
-COMPUTE = re.compile(r"compute-([0-9]{19})\.json")
+COMPUTE = re.compile(r"compute-([0-9]{13})([0-9]{1,6})\.json")
 COUNTERS = (
     "bash_tool_events", "native_truncated_bash_events", "missing_receipts",
     "confirmed_eligible_commands", "raw_bytes_observed", "presented_bytes_observed",
@@ -87,7 +87,7 @@ def project(directory, run_id, since_ns=None):
         results.append({
             "run_id": run_id,
             "trace_id": trace,
-            "start_ns": stamp[1],
+            "start_ns": stamp[1] + stamp[2].zfill(6),
             "duration_ms": round(duration * 1000),
             "exit_code": status,
             "model_route": "litellm/deepseek-v4-pro",
