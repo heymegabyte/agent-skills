@@ -18,6 +18,7 @@ COUNTERS = (
 )
 USAGE = ("observed_steps", "steps_missing_usage", "input", "output", "reasoning",
          "total", "cache_read", "cache_write")
+PAPERCLIP_ROUTES = ("litellm/deepseek-v4-pro", "litellm/deepseek-flash", "deepseek/deepseek-chat")
 MAX_BYTES = 1024 * 1024
 
 

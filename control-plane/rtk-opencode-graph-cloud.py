@@ -53,12 +53,16 @@ def validated(row, *, paperclip=False):
     if paperclip and out["trace_id"] != hashlib.sha256(
             f'paperclip-opencode-rtk:{out["run_id"]}'.encode()).hexdigest()[:32]:
         raise ValueError("unexpected Paperclip trace identity")
-    if not out["duration_ms"] or row.get(route_key) != ROUTE:
+    route = row.get(route_key)
+    routes = SCHEMA["PAPERCLIP_ROUTES"] if paperclip else (ROUTE,)
+    if not out["duration_ms"] or route not in routes:
         raise ValueError("invalid projected route or duration")
     counts = SCHEMA["project_counters"](row.get("observations"), SCHEMA["COUNTERS"])
     if (counts["presented_bytes_observed"] > counts["raw_bytes_observed"]
             or counts["confirmed_eligible_commands"] > counts["bash_tool_events"]):
         raise ValueError("inconsistent projected RTK counts")
+    if paperclip:
+        out[route_key] = route
     out["observations"] = counts
     usage = row.get("provider_usage")
     out["provider_usage"] = SCHEMA["project_counters"](usage, SCHEMA["USAGE"]) if usage is not None else {}
@@ -105,7 +109,7 @@ def otlp(row, *, paperclip=False):
     if paperclip:
         attrs = {
             "fleet.host": "Ubuntu", "fleet.profile": "paperclip-opencode",
-            "fleet.runtime": "opencode", "fleet.configured_model_route": ROUTE,
+            "fleet.runtime": "opencode", "fleet.configured_model_route": row["configured_model_route"],
             "fleet.run_id": row["run_id"], "fleet.delivery": "credentialed_pull",
         }
     else:

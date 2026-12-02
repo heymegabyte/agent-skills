@@ -17,7 +17,7 @@ METRICS = runpy.run_path(str(ROOT / "rtk-metrics.py"))
 SCHEMA = runpy.run_path(str(ROOT / "rtk-opencode-graph-receipt.py"))
 MAX_BYTES = 32 * 1024 * 1024
 TERMINAL = {"succeeded", "failed", "timed_out", "cancelled"}
-ROUTE = "litellm/deepseek-v4-pro"
+ROUTES = SCHEMA["PAPERCLIP_ROUTES"]
 QUERY = """
 BEGIN READ ONLY;
 SELECT json_build_object('run_id', h.id, 'agent_id', h.agent_id,
@@ -29,7 +29,7 @@ SELECT json_build_object('run_id', h.id, 'agent_id', h.agent_id,
 FROM heartbeat_runs h JOIN agents a ON a.id = h.agent_id AND a.company_id = h.company_id
 WHERE h.log_store = 'local_file'
     AND h.log_compressed IS FALSE AND a.adapter_type = 'opencode_local'
-    AND a.adapter_config->>'model' = 'litellm/deepseek-v4-pro'
+    AND a.adapter_config->>'model' = ANY(string_to_array(:'routes', ','))
     AND h.finished_at IS NOT NULL AND h.log_sha256 IS NOT NULL
     AND h.log_bytes BETWEEN 1 AND 33554432
 
@@ -45,7 +45,8 @@ def load_records(run_id=None, lookback_hours=None):
         binding = f"hours={lookback_hours}"
     result = subprocess.run(
         ["docker", "exec", "-i", "agent-paperclip-database-1", "psql", "-X", "-qAt",
-         "-v", "ON_ERROR_STOP=1", "-v", binding, "-U", "paperclip", "-d", "paperclip"],
+         "-v", "ON_ERROR_STOP=1", "-v", binding, "-v", "routes=" + ",".join(ROUTES),
+         "-U", "paperclip", "-d", "paperclip"],
         input=QUERY + condition + " ORDER BY h.finished_at DESC, h.id LIMIT 129;\nROLLBACK;\n",
         text=True, capture_output=True, check=True, timeout=12,
     )
@@ -84,7 +85,7 @@ def project(row, log_root):
             or type(size) is not int or not 0 < size <= MAX_BYTES
             or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)):
         raise ValueError("Paperclip run lacks a finalized local log")
-    if (row["model_route"] != ROUTE or not re.fullmatch(r"[0-9]{19}", row["start_ns"])
+    if (row["model_route"] not in ROUTES or not re.fullmatch(r"[0-9]{19}", row["start_ns"])
             or type(row["duration_ms"]) is not int or not 0 < row["duration_ms"] <= 86_400_000):
         raise ValueError("invalid registered route or run timing")
     observations, usage = parse_verified_log(log_root, relative, size, digest)
@@ -96,7 +97,7 @@ def project(row, log_root):
         "start_ns": row["start_ns"],
         "duration_ms": row["duration_ms"],
         "exit_code": 0 if row["status"] == "succeeded" else 1,
-        "configured_model_route": ROUTE,
+        "configured_model_route": row["model_route"],
         "observations": SCHEMA["project_counters"](observations, SCHEMA["COUNTERS"]),
         "provider_usage": SCHEMA["project_counters"](usage, SCHEMA["USAGE"]) if usage else {},
     }

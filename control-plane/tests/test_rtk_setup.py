@@ -368,6 +368,26 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             executable.write_text('#!/bin/sh\necho "private invalid output"\n')
             self.assertEqual(inspect(str(executable))["state"], "unavailable")
 
+    def test_paperclip_cloud_keeps_each_approved_configured_route(self):
+        module = runpy.run_path(str(ROOT / "control-plane/rtk-opencode-graph-cloud.py"))
+        run_id = "4f3e6640-7ba7-41d5-b3f0-732bc1840499"
+        row = {
+            "run_id": run_id,
+            "trace_id": hashlib.sha256(f"paperclip-opencode-rtk:{run_id}".encode()).hexdigest()[:32],
+            "start_ns": "1796217015894152384", "duration_ms": 123, "exit_code": 0,
+            "observations": dict.fromkeys(module["SCHEMA"]["COUNTERS"], 0),
+            "provider_usage": None, "raw_output": "private-marker",
+        }
+        for route in ("litellm/deepseek-v4-pro", "litellm/deepseek-flash", "deepseek/deepseek-chat"):
+            with self.subTest(route=route):
+                projection = module["validated"]({**row, "configured_model_route": route}, paperclip=True)
+                payload = module["otlp"](projection, paperclip=True)
+                self.assertIn(route.encode(), payload)
+                self.assertNotIn(b"private-marker", payload)
+                self.assertNotIn(b'"fleet.model_route"', payload)
+        with self.assertRaises(ValueError):
+            module["validated"]({**row, "configured_model_route": "other/unknown"}, paperclip=True)
+
     def test_graph_cloud_delivery_does_not_repeat_pending_submission(self):
         import sqlite3
 

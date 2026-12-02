@@ -74,3 +74,10 @@ zero. The OMEN branch found both observations and the Paperclip branch
 found all 17 already present, with one record skipped and no submissions.
 This establishes recurring collection and duplicate suppression for the
 deployed Ubuntu Paperclip route scope.
+
+The selection allowlist now also accepts the registered LiteLLM DeepSeek
+Flash route and direct DeepSeek Chat fallback. Both use the same verified
+log path and retain their configured route label in Cloud. A 72-hour
+production projection returned 23 V4 Pro receipts. No retained Bash
+receipt from the other two routes qualified in that window. The sender
+contract tests both additional route labels and rejects unknown routes.
