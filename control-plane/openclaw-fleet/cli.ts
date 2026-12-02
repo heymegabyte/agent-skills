@@ -959,6 +959,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
   const postCommandParts: string[] = [];
   const failures: string[] = [];
   const contextGraphCalls = { completed: 0, failed: 0 };
+  const claudeGraphCalls = new Map<string, boolean>();
   const toolSummaries: string[] = [];
   let session: string | null = null;
   let codexProviderUsage: Record<string, number> = {};
@@ -980,6 +981,25 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
     }
 
     const kind = String(item.type ?? item.event ?? "");
+    if ((kind === "assistant" || kind === "user") && item.message && typeof item.message === "object") {
+      const content = (item.message as Record<string, unknown>).content;
+      if (Array.isArray(content)) {
+        for (const block of content) {
+          if (!block || typeof block !== "object") continue;
+          if (kind === "assistant" && block.type === "tool_use" &&
+              block.name === "mcp__checkpoint-graph__query_checkpoint_graph" &&
+              typeof block.id === "string" && !claudeGraphCalls.has(block.id)) {
+            claudeGraphCalls.set(block.id, false);
+          }
+          if (kind === "user" && block.type === "tool_result" &&
+              typeof block.tool_use_id === "string" && claudeGraphCalls.get(block.tool_use_id) === false) {
+            claudeGraphCalls.set(block.tool_use_id, true);
+            if (block.is_error === true) contextGraphCalls.failed += 1;
+            else contextGraphCalls.completed += 1;
+          }
+        }
+      }
+    }
     if (kind === "thread.started" || kind === "init") {
       const initObj =
         item.init && typeof item.init === "object" ? (item.init as Record<string, unknown>) : {};

@@ -63,6 +63,14 @@ print(json.dumps({'type':'thread.started','thread_id':'fake-thread'}))
 if os.environ.get('FAKE_GRAPH_RECEIPT') == '1':
  print(json.dumps({'type':'item.completed','item':{'type':'mcp_tool_call','server':'checkpoint-graph','tool':'query_checkpoint_graph','status':'completed','result':{'private':'graph-private-sentinel'}}}))
  print(json.dumps({'type':'item.completed','item':{'type':'mcp_tool_call','server':'other','tool':'query_checkpoint_graph','status':'completed'}}))
+if os.environ.get('FAKE_CLAUDE_GRAPH_RECEIPT') == '1':
+ name='mcp__checkpoint-graph__query_checkpoint_graph'
+ calls=[{'type':'tool_use','name':name,'id':i} for i in ('success','failure','pending')]
+ calls.append({'type':'tool_use','name':'mcp__unrelated__query_checkpoint_graph','id':'other'})
+ print(json.dumps({'type':'assistant','message':{'content':calls}}))
+ for call_id,error in (('success',False),('success',False),('failure',True),('other',False)):
+  block={'type':'tool_result','tool_use_id':call_id,'is_error':error,'content':'graph-private-sentinel'}
+  print(json.dumps({'type':'user','message':{'content':[block]}}))
 for _ in range(int(os.environ.get('FAKE_COMMAND_COUNT', '1'))):
     print(json.dumps({'type':'item.completed','item':{'type':'command_execution','command':'secret=hidden','exit_code':0}}))
 print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'OK'}}))
@@ -133,6 +141,7 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
             taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
             checkout=str(self.workspace),
         ))
+        self.env['FAKE_CLAUDE_GRAPH_RECEIPT'] = '1'
         result = self.invoke(javascript=True, provider='claude-deepseek')
         self.assertEqual(result.returncode, 0, result.stderr)
         capture = json.loads(self.capture.read_text())
@@ -147,6 +156,8 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
             '/host/cbm', '/host/state.json', 'task-graph', 'checksum', 'owner/repo', str(self.workspace),
         ])
         self.assertNotIn('EMDASH_CONTEXT_GRAPH_BINDING', capture['envKeys'])
+        self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 1})
+        self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
 
     def test_javascript_codex_graph_binding_prevents_unbound_fallback(self):
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
