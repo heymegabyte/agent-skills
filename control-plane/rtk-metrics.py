@@ -430,6 +430,13 @@ def codex_command_summary(counts, observed, total):
     }
 
 
+def codex_provider_usage(entry):
+    if entry.get("runtime") not in ("codex", "codex-1"):
+        return None
+    counts = counters_from(entry.get("codexProviderUsage"), CODEX_USAGE_FIELDS)
+    return dict(zip(CODEX_USAGE_FIELDS, counts)) if counts is not None else None
+
+
 def summarize_fleet_records(paths):
     """Count observed receipts without inferring an estate-wide denominator."""
     classes = Counter()
@@ -451,7 +458,10 @@ def summarize_fleet_records(paths):
     opencode_step_coverage = Counter()
     fallback_usage = Counter()
     codex_commands = Counter()
-    runs_with_codex_commands = 0
+    codex_usage_totals = Counter()
+    codex_estimate_totals = Counter()
+    codex_estimate_fields = tuple(FIELDS.values())
+    runs_with_codex_commands = codex_usage_runs = codex_estimate_runs = 0
     cli_attempt_fields = ("acceptedReply", "rejectedReply", "deadline", "rateLimited")
     cli_attempt_outcomes = Counter(dict.fromkeys(cli_attempt_fields, 0))
     runs_with_runtime = http_fallback_runs = 0
@@ -481,6 +491,14 @@ def summarize_fleet_records(paths):
             if counts is not None:
                 runs_with_codex_commands += 1
                 codex_commands.update(counts)
+            usage = codex_provider_usage(entry)
+            if usage is not None:
+                codex_usage_totals.update(usage)
+                codex_usage_runs += 1
+            estimates = counters_from(entry.get("rtkCodexEstimates"), codex_estimate_fields)
+            if estimates is not None and estimates[0] > 0 and estimates[-1] <= estimates[0]:
+                codex_estimate_totals.update(dict(zip(codex_estimate_fields, estimates)))
+                codex_estimate_runs += 1
             runtime = entry.get("runtime")
             is_http_fallback = runtime == "deepseek-http-fallback"
             runs_with_runtime += int(isinstance(runtime, str) and bool(runtime.strip()))
@@ -578,6 +596,14 @@ def summarize_fleet_records(paths):
         "schema_version": 1,
         "source": "observed-fleet-records",
         "codex_command_observations": codex_command_summary(codex_commands, runs_with_codex_commands, len(runs)),
+        "codex_provider_usage": {
+            "runs_observed": codex_usage_runs,
+            "totals": dict(codex_usage_totals) if codex_usage_runs else None,
+        },
+        "codex_native_estimates": {
+            "runs_observed": codex_estimate_runs,
+            "totals": dict(codex_estimate_totals) if codex_estimate_runs else None,
+        },
         "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
         "opencode_provider_usage": dict(opencode_usage) if opencode_usage else None,
         "opencode_provider_step_coverage": dict(opencode_step_coverage) if opencode_step_coverage else None,
@@ -660,8 +686,7 @@ def summarize_telemetry_journal(path):
                     run if isinstance(run, str) and 0 < len(run) <= 128 else None,
                     validated_opencode_usage(row),
                     validated_codex_commands(row),
-                    counters_from(row.get("codexProviderUsage"), CODEX_USAGE_FIELDS)
-                    if row.get("runtime") == "codex" else None,
+                    codex_provider_usage(row),
                 )
 
     coverage = Counter()
@@ -702,7 +727,7 @@ def summarize_telemetry_journal(path):
             codex_command_totals.update(commands)
             codex_command_runs += 1
         if usage is not None:
-            codex_usage_totals.update(dict(zip(CODEX_USAGE_FIELDS, usage)))
+            codex_usage_totals.update(usage)
             codex_usage_runs += 1
     paired = coverage["paired_gateway_traces"]
     return {

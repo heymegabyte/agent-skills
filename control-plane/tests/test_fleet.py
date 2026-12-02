@@ -444,18 +444,26 @@ class RtkReceiptTests(unittest.TestCase):
             'completed_command_events': 8, 'explicit_rtk_eligible': 2, 'raw_eligible': 1,
             'exact_output': 2, 'failed_or_declined': 1, 'unknown': 2,
         }
+        usage = {'input_tokens': 200, 'cached_input_tokens': 160, 'cache_write_input_tokens': 0,
+                 'output_tokens': 13, 'reasoning_output_tokens': 1}
+        estimates = {'tracked_commands': 2, 'estimated_input_tokens': 100, 'estimated_output_tokens': 10,
+                     'estimated_tokens_saved': 90, 'tracked_time_ms': 1, 'oversized_excluded': 0}
         metrics = Path(fleet.__file__).with_name('rtk-metrics.py')
         with tempfile.TemporaryDirectory() as directory:
             command = [sys.executable, str(metrics)]
-            for run, binding, receipt in (
-                ('valid', 'valid', counts),
-                ('foreign', 'different-run', counts),
-                ('malformed', 'malformed', counts | {'completed_command_events': 9}),
-                ('legacy', 'legacy', None),
+            for run, binding, receipt, runtime, provider, estimate in (
+                ('valid', 'valid', counts, 'codex-1', usage, estimates),
+                ('foreign', 'different-run', counts, 'codex', usage, estimates),
+                ('malformed', 'malformed', counts | {'completed_command_events': 9},
+                 'codex', {'input_tokens': 123}, estimates | {'oversized_excluded': 3}),
+                ('legacy', 'legacy', None, 'deepseek-http-fallback', usage, None),
             ):
                 record = Path(directory) / f'{run}.json'
                 record.write_text(json.dumps({
-                    'runId': run, 'compute': [{'runId': binding, 'codexCommandObservations': receipt}],
+                    'runId': run, 'compute': [{
+                        'runId': binding, 'runtime': runtime, 'codexCommandObservations': receipt,
+                        'codexProviderUsage': provider, 'rtkCodexEstimates': estimate,
+                    }],
                 }))
                 command.extend(['--fleet-record', str(record)])
             output = json.loads(subprocess.check_output(command))
@@ -464,6 +472,8 @@ class RtkReceiptTests(unittest.TestCase):
             'counts': counts,
         })
         self.assertEqual(output['confirmed_eligible_commands'], 0)
+        self.assertEqual(output['codex_provider_usage'], {'runs_observed': 1, 'totals': usage})
+        self.assertEqual(output['codex_native_estimates'], {'runs_observed': 1, 'totals': estimates})
 
     def test_fleet_metrics_counts_native_persistence_without_inflating_eligibility(self):
         with tempfile.TemporaryDirectory() as directory:
