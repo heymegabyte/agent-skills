@@ -1,3 +1,9 @@
 The scheduled runner fixture exercised a failed coordinator call after a matching host query receipt and worker terminal receipt. The coordinator exit remained 1 and the separately observed worker exit remained 37. The scheduler retained the in-progress report's exact digest and added a checkpoint uncertainty describing the incomplete coordinator result. The disposable remote remained unchanged.
 
 A second fixture omitted the terminal receipt, and a third substituted a different checkpoint ID. Both retained the observed report in the failed run record and marked the worker outcome indeterminate. Neither wrote a post-turn context checkpoint or published. Existing exit-zero incomplete-report handoff and bundle verification fixtures passed in the same test.
+
+## Replay of live deadline evidence
+
+The staged gateway produced a host query receipt, a terminal receipt, and an intentionally incomplete report after a real worker deadline. The coordinator exited 1 and the worker exit code was unavailable. Replaying the completed artifacts through coordinator revision `769cc79b60c76ff78ed938e2582e285716c319fd` verified both scopes, recorded the interrupted context, and passed the read-only verifier. No second worker was launched.
+
+The verifier returned checkpoint `sha256:6e6de47209d5d03c50f434218a8a9087a84fa3f726e926a697ca36ac900c342f` and evidence SHA-256 `ee7ea8c036631044707423883111229f5df6bb115812dee26472f97edd1a8be2`. The host archive is `~/.local/share/emdash-graph-fleet/evidence/deadline-3cb6e948-04f8-4daa-afe8-0029e8bf4680`. It retains the synthetic Git bundle, durable state, bounded report, and receipt pair. The disposable checkout and graph index were removed after confirming teardown and clean source. The live deadline used the prior coordinator. Automatic retention in the updated scheduler was exercised by the integration fixture.

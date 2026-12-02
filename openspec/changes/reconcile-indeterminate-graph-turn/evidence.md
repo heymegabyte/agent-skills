@@ -9,3 +9,9 @@ An absent receipt remains conservative evidence. A terminal receipt with a null 
 The candidate runtime at `45018a9e3ae7f4b7d7197f22b44940c7bb861094` was staged on Ubuntu. All 32 packaged files matched their Git SHA-256 values. A disposable loopback gateway loaded the candidate, passed authenticated health, and released its listener on shutdown. The pre-existing persistent Codex gateway and relay stayed active. A live provider-backed timeout with the candidate remains open.
 
 The hosted [control-plane workflow](https://github.com/heymegabyte/agent-skills/actions/runs/46918322405) passed its unit tests and pinned RTK command-output contract at the staged revision.
+
+### Provider-backed deadline
+
+The disposable Ubuntu gateway ran revision `45018a9e3ae7f4b7d7197f22b44940c7bb861094` with the existing Codex subscription profile and provider relay. Run `3cb6e948-04f8-4daa-afe8-0029e8bf4680` executed its guarded graph query, wrote an in-progress report, and entered the deliberate `sleep 180`. The 125-second worker deadline ended the run. The coordinator exited 1 after 125.32 seconds. Its report classified the worker as terminal with a null worker exit code. Both protected receipts matched the original admission, and the graph endpoint and private worker home were gone.
+
+The disposable remote stayed at seed commit `f00ea666314dffa903152bb8ad05e2e4247540fc`. The persistent gateway and relay remained active. [Interrupted handoff verification](../retain-terminal-interrupted-graph-context/evidence.md#replay-of-live-deadline-evidence).
