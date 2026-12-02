@@ -37,3 +37,7 @@ A separate readback of the actual Ubuntu default OpenCode profile resolved its e
 ## Installed native RTK profile hook
 
 Ubuntu, Legion and OMEN each ran OpenCode 1.19.5 directly through the installed default executable with no staged shell launcher. A private test home loaded a byte-for-byte copy of the installed native RTK plugin declaration and used the installed bundle through the declaration's absolute file URL. The loopback provider drove one eligible Bash search per host. Each retained one exact artifact matching the independent ripgrep hash above and presented 1,953 of 33,092 bytes. The isolated RTK state and provider settings were removed with the fixture. The check verifies the installed native activation path with a controlled profile, separate from registered-worker coverage.
+
+## Registered-worker receipt sample
+
+A read-only Paperclip database query selected the 30 latest retained local-file logs from `opencode_local` runs created on December 2, 2026 UTC up to the time of the audit. The RTK doctor parsed all 30. Across 469 Bash tool events, every event carried a receipt, and the doctor found zero confirmed eligible commands and zero filtered outputs. This verifies receipt generation in the sampled registered runs. It establishes no filtering rate because the eligible denominator is zero. The audit did not wake workers or modify budgets.
