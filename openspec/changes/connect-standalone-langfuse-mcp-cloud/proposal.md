@@ -84,3 +84,17 @@ the same trace ID, all five counters, and no input or output. The
 earliest Cloud read found the observation before the full assertion
 passed. Two later reads showed the complete metadata. This canary
 injected a failure only into the disposable producer process.
+
+## Worker rollback rehearsal
+
+A disposable broker launched the exact installed broker program and
+published MCP runner, with a second registered backend as a continuity
+control. Both used private sockets and a disposable home. With the
+owner-only marker installed, the Langfuse child reported US Cloud RTK
+delivery enabled with fixture credentials. Moving the marker aside and
+recycling only that child disabled delivery. Restoring the marker and
+recycling the child again restored the enabled state. The original
+listener inode and its 0600 mode were identical across both transitions.
+The second backend kept its PID and answered a ping at every stage.
+The legacy spool digest matched before and after all transitions.
+The production broker was left in service with connected clients.
