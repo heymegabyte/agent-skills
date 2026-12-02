@@ -345,7 +345,7 @@ def inspect_codex(executable):
     if result.returncode or not match:
         return {"state": "unavailable", "reason": "Codex version banner unrecognized"}
     version = match[1].decode("ascii")
-    boundary = "unsupported" if version in {"0.160.1", "0.172.0"} else "unqualified"
+    boundary = "unsupported" if version in {"0.160.1", "0.172.0", "0.173.0"} else "unqualified"
     return {"state": "version-detected", "version": version, "automatic_boundary": boundary}
 
 

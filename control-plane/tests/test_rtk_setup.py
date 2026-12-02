@@ -280,7 +280,7 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
         with tempfile.TemporaryDirectory() as directory:
             executable = Path(directory) / "codex"
             self.assertEqual(inspect(str(executable))["state"], "unavailable")
-            for version, boundary in (("0.172.0", "unsupported"), ("8.9.10", "unqualified")):
+            for version, boundary in (("0.172.0", "unsupported"), ("0.173.0", "unsupported"), ("8.9.10", "unqualified")):
                 executable.write_text(f'#!/bin/sh\ntest "$1" = --version || exit 1\necho "codex-cli {version}"\n')
                 executable.chmod(0o700)
                 self.assertEqual(inspect(str(executable)), {
