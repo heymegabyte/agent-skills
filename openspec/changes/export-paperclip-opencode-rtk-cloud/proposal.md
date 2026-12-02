@@ -129,3 +129,14 @@ and verifies deduplication and provider usage after reassembly.
 The audited sample now has 461 Bash events, with no additional eligible
 result. Previously exported observations remain historical readbacks
 until individually reconciled.
+
+The recurring Ubuntu reader now runs `9a0bc210`. Langfuse Cloud
+observation `d755e0abc2d72d9e` retained the original count of 21 Bash
+events. Following Langfuse's immutable-observation guidance, the
+reconciliation attached score `f4f614f57d36e2e73879382727a8880b` with
+the corrected count of 22 and all seven corrected counters in the
+score comment. The v3 readback matched one score, its observation
+binding, and the corrected counter object. The original observation
+was preserved. Consumers of the historical raw span counters must
+account for the attached correction.
+[Langfuse data update guidance](https://langfuse.com/faq/all/tracing-data-updates)
