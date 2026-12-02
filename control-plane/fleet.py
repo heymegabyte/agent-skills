@@ -477,6 +477,24 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                         or Path(expected['checkout']) != work.resolve() or graph_receipt != expected):
                     raise RuntimeError('Host graph call evidence does not match the scheduled dispatch')
                 bundle = worker_logdir / 'worker.bundle'
+                if agent_report is not None and agent_report.get('completionState') == 'in_progress':
+                    evidence = logdir / 'fleet-completion.json'
+                    atomic_json(evidence, agent_report)
+                    request = logdir / 'graph-retain.json'
+                    state_path = Path(graph_plan['stateRoot']) / f'{graph_id}.json'
+                    atomic_json(request, {
+                        'statePath': str(state_path), 'checkout': str(work), 'repoId': repository,
+                        'runId': graph_id, 'checkpointId': admission['checkpointId'], 'evidencePath': str(evidence),
+                        'bundlePresent': bundle.exists() or bundle.is_symlink(),
+                    })
+                    try:
+                        receipt = json.loads(command([*graph_runner, 'retain', str(request)], work, timeout=30))
+                        report['retainedContext'] = {**receipt, 'statePath': str(state_path),
+                                                     'checkout': str(work), 'evidencePath': str(evidence)}
+                        event('Recorded a context checkpoint for the retained incomplete graph task')
+                    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                        report['warnings'].append('Context checkpoint unavailable; incomplete report remains retained.')
+                    raise RuntimeError('Agent completion evidence remains in progress; no publication')
                 if bundle.exists() or bundle.is_symlink():
                     candidate = work.with_name(work.name + '-verified')
                     request = logdir / 'graph-reconcile.json'

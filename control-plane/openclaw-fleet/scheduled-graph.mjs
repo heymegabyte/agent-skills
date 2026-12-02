@@ -1,12 +1,14 @@
+import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { assertContextWorktree, captureContextWorktree } from "../../bin/context-worktree.ts";
 import { promisify } from "node:util";
 import { dispatchGraphTurn } from "./graph-dispatch.mjs";
 import { prepareWorkerBundleWorktree } from "../../bin/git-reconciliation.ts";
 import {
   claimRepositoryIntegrationWriterLease, createRunState, digest, dispatchReadyTaskInRun,
-  registerDurableTask, saveRunState,
+  loadRunState, recordContextCheckpointAtPath, registerDurableTask, saveRunState,
 } from "../../bin/orchestration-run-state.ts";
 
 const execute = promisify(execFile);
@@ -60,11 +62,64 @@ async function run({ plan, checkout, repoId, runId, promptPath, deadlineEpoch })
   return final;
 }
 
+async function retain({ statePath, checkout, repoId, runId, checkpointId, evidencePath, bundlePresent }) {
+  const state = loadRunState(statePath);
+  const source = state.checkpoints.find((entry) => entry.checkpointId === checkpointId)?.context;
+  const worktree = captureContextWorktree(repoId, checkout);
+  if (state.runId !== runId || source?.taskId !== "scheduled-graph"
+    || source.worktree.repoId !== repoId || source.worktree.worktreeRoot !== worktree.worktreeRoot) {
+    throw new Error("Retained report does not match the admitted context checkpoint");
+  }
+
+  const evidence = await readFile(evidencePath);
+  if (evidence.length > 200000 || JSON.parse(evidence.toString("utf8")).completionState !== "in_progress") {
+    throw new Error("Retained completion evidence is invalid or oversized");
+  }
+  const recordedAt = new Date();
+  // A new observation can be retained after the dispatch lease expires.
+  // This checkpoint records evidence and confers no new dispatch or publication authority.
+  const updated = recordContextCheckpointAtPath(statePath, {
+    expectedStateDigest: state.stateDigest,
+    recordedAt: recordedAt.toISOString(),
+    context: {
+      worktree, taskId: source.taskId, policyVersion: source.policyVersion, toolVersions: source.toolVersions,
+      evidence: [{ reference: "artifact:fleet-completion.json",
+        sha256: createHash("sha256").update(evidence).digest("hex"), complete: true }],
+      decisions: [], failedAttempts: ["The scheduler retained an incomplete completion report"],
+      uncertainties: bundlePresent ? ["A worker bundle awaits reconciliation"] : [],
+      tests: [], nextAction: "Validate the retained checkout and reconcile incomplete work before dispatch",
+      expiresAt: new Date(recordedAt.getTime() + 86400000).toISOString(),
+    },
+  });
+  return { checkpointId: updated.checkpoints.at(-1).checkpointId, stateDigest: updated.stateDigest };
+}
+
+async function verifyRetained({ statePath, checkout, repoId, checkpointId, evidencePath }) {
+  const state = loadRunState(statePath);
+  const context = state.checkpoints.find((entry) => entry.checkpointId === checkpointId)?.context;
+  const evidence = context?.evidence.find((entry) => entry.reference === "artifact:fleet-completion.json");
+  if (!context || !evidence || Date.parse(context.expiresAt) <= Date.now()) {
+    throw new Error("Retained completion checkpoint is missing or expired");
+  }
+  const config = JSON.parse(await readFile(new URL("../../config/instruction-targets.json", import.meta.url), "utf8"));
+  if (context.policyVersion !== config.canonicalPolicy.policyVersion) {
+    throw new Error("Retained completion checkpoint policy changed");
+  }
+  assertContextWorktree(context.worktree, captureContextWorktree(repoId, checkout));
+  const bytes = await readFile(evidencePath);
+  if (bytes.length > 200000 || createHash("sha256").update(bytes).digest("hex") !== evidence.sha256) {
+    throw new Error("Retained completion evidence digest mismatch");
+  }
+  return { checkpointId, evidenceSha256: evidence.sha256 };
+}
+
 try {
   const [action, file] = process.argv.slice(2);
   const request = JSON.parse(await readFile(file, "utf8"));
-  if (action !== "run" && action !== "reconcile") throw new Error("Unknown graph scheduler operation");
-  const result = action === "run" ? await run(request) : prepareWorkerBundleWorktree(request);
+  if (!["run", "reconcile", "retain", "verify-retained"].includes(action)) throw new Error("Unknown graph scheduler operation");
+  const result = action === "run" ? await run(request)
+    : action === "retain" ? await retain(request)
+      : action === "verify-retained" ? await verifyRetained(request) : prepareWorkerBundleWorktree(request);
   process.stdout.write(JSON.stringify(result) + "\n");
 } catch (error) {
   process.stderr.write("Scheduled graph operation failed: " + (error instanceof Error ? error.message : "unknown error") + "\n");

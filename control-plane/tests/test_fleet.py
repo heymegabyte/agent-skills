@@ -1,5 +1,6 @@
 """Integration tests use real git remotes/worktrees and a controlled agent process."""
 import contextlib
+import hashlib
 import io
 import json
 import multiprocessing
@@ -956,7 +957,7 @@ export function callGatewayFromCli(method, options, params) {
   const record = JSON.parse(readFileSync(new URL('admissions/' + params.idempotencyKey + '.json', import.meta.url)));
   if (!record.checkpointId || record.sessionKey !== params.sessionKey) throw Error('missing verified admission');
   const expected = { 'strict-graph': 'opencode-deepseek',
-    'claude-graph': 'claude-deepseek', graph: 'codex' }[params.agentId];
+    'claude-graph': 'claude-deepseek', 'incomplete-graph': 'codex', graph: 'codex' }[params.agentId];
   if (record.model !== expected || 'model' in params) throw Error('incorrect admission routing');
   const logs = fileURLToPath(new URL('worker-logs/' + params.idempotencyKey, import.meta.url));
   const clone = fileURLToPath(new URL('worker-clone-' + params.idempotencyKey, import.meta.url));
@@ -968,7 +969,10 @@ export function callGatewayFromCli(method, options, params) {
   git('add','agent-change.txt');
   git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','graph bundle');
   git('bundle','create',join(logs,'worker.bundle'),'HEAD','^'+base);
-  writeFileSync(join(logs,'agent-report.json'), JSON.stringify({majorActions:['Committed worker change'],tests:[]}));
+  writeFileSync(join(logs,'agent-report.json'), JSON.stringify({
+    majorActions:['Committed worker change'], tests:[],
+    ...(params.agentId === 'incomplete-graph' ? {completionState:'in_progress'} : {}),
+  }));
   writeFileSync(join(logs,'compute-fixture.json'), JSON.stringify({runId:params.idempotencyKey,exitCode:0,contextGraphCalls:{completed:1,failed:0}}));
   if (expected === 'opencode-deepseek') {
     const metrics = join(logs, 'rtk-open-code-fixture');
@@ -1014,6 +1018,32 @@ export function callGatewayFromCli(method, options, params) {
                                graph_plan={**plan, 'checks': [['git', 'ls-files', '--error-unmatch', 'missing.txt']]})
         self.assertNotEqual(denied, 0)
         self.assertEqual(remote(), initial)
+        with contextlib.redirect_stdout(io.StringIO()):
+            incomplete = fleet.run(repository, output=root / 'incomplete', timeout=30, runtime='codex',
+                                   graph_plan={**plan, 'agentId': 'incomplete-graph'})
+        saved = json.loads((root / 'incomplete' / 'run.json').read_text())
+        self.assertNotEqual(incomplete, 0)
+        self.assertEqual(saved['runtimeExitCode'], 0)
+        self.assertEqual(remote(), initial)
+        retained = saved['retainedContext']
+        evidence = Path(retained['evidencePath'])
+        verification = root / 'retained-verification.json'
+        verification.write_text(json.dumps({**retained, 'repoId': repository}))
+        command = ['node', '--experimental-strip-types',
+                   str(fleet.ROOT / 'control-plane/openclaw-fleet/scheduled-graph.mjs'),
+                   'verify-retained', str(verification)]
+        verified = json.loads(subprocess.check_output(command, timeout=10))
+        self.assertEqual(verified['checkpointId'], retained['checkpointId'])
+        self.assertEqual(verified['evidenceSha256'], hashlib.sha256(evidence.read_bytes()).hexdigest())
+        evidence.write_bytes(evidence.read_bytes() + b' ')
+        tampered = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(tampered.returncode, 0)
+        self.assertIn('evidence digest mismatch', tampered.stderr)
+        evidence.write_bytes(evidence.read_bytes()[:-1])
+        (Path(retained['checkout']) / 'README.md').write_text('Changed after checkpoint')
+        stale = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(stale.returncode, 0)
+        self.assertIn('worktree', stale.stderr.lower())
         output = root / 'result'
         with contextlib.redirect_stdout(io.StringIO()):
             code = fleet.run(repository, output=output, timeout=30, runtime='opencode',
