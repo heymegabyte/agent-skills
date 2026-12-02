@@ -1013,11 +1013,48 @@ def probe_ripgrep(binary, root, rg):
     multi, multi_shown, multi_state = run("match", fixture.name, second.name)
     reference = shown.split(b"Raw output artifact: ")[-1].strip().decode()
     multi_reference = multi_shown.split(b"Raw output artifact: ")[-1].strip().decode()
+    native_env = {
+        "HOME": str(workspace), "PATH": str(rg.parent) + os.pathsep + os.defpath,
+        "XDG_CONFIG_HOME": str(workspace / "native-config"),
+        "XDG_DATA_HOME": str(workspace / "native-data"),
+        "RTK_DB_PATH": str(workspace / "native-history.db"),
+        "RTK_RECALL_DB": str(workspace / "native-recall.db"),
+    }
+
+    def invoke(*args):
+        return subprocess.run(args, cwd=workspace, env=native_env, capture_output=True, timeout=10)
+
+    configured = invoke(binary, "config", "recall", "sqlite")
+    exact_paths = []
+    marker = "middle marker 8f2a781a"
+    for width in (80, 81):
+        wide = workspace / f"width-{width}.txt"
+        lines = ["match ".ljust(width, "x") for _ in range(240)]
+        lines[120] = lines[120][:-len(marker)] + marker
+        wide.write_text("\n".join(lines) + "\n")
+        args = ("-nH", "match", wide.name)
+        raw = invoke(rg, *args)
+        preview = invoke(binary, "rg", *args)
+        hint = re.search(rb"rtk recall ([a-f0-9]{16})", preview.stdout)
+        replay = invoke(binary, "recall", hint[1].decode(), "--full") if hint else None
+        bypass = invoke(binary, "bypass", "rg", *args)
+        exact_paths.append({
+            "source_width": width,
+            "native_recall_equals_raw": replay is not None and replay.stdout == raw.stdout,
+            "native_recall_has_middle_marker": replay is not None and marker.encode() in replay.stdout,
+            "exact_bypass": raw.returncode == bypass.returncode == 0
+            and raw.stdout == bypass.stdout and raw.stderr == bypass.stderr
+            and marker.encode() in bypass.stdout,
+            "recall_observed": preview.returncode == 0 and replay is not None and replay.returncode == 0,
+        })
     return {
         "case": "real-ripgrep-presentation",
         "raw_bytes": len(matches.stdout),
         "presented_bytes": len(shown),
-        "passed": matches.returncode == 0 and not matches.stderr
+        "native_exact_paths": exact_paths,
+        "passed": configured.returncode == 0
+        and all(row["exact_bypass"] and row["recall_observed"] for row in exact_paths)
+        and matches.returncode == 0 and not matches.stderr
         and state == "filtered" and len(shown) < len(matches.stdout)
         and "é fixture.txt".encode() in shown and b"match final value 8f2a781a" in shown
         and store.recover(reference) == matches.stdout

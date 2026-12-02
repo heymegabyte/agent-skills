@@ -143,3 +143,11 @@ completed one child Bash command and created the sentinel. The parent
 only delegated, both permission queues drained, and both servers and
 disposable checkouts were removed. Other registered child profiles remain
 outside these permission canaries.
+
+ProjectSites scheduled run `46838513425` retained a failed long-line
+recall check with structured exit 1 and an unpublished result commit.
+The real ripgrep contract now exercises single-file `-nH` recall with
+80- and 81-byte ASCII source lines and a marker at the tail of a middle
+line. Both staged versions reproduced equality at 80 bytes and lost the
+marker at 81. The exact bypass matched raw stdout, stderr, exit status,
+and the marker at both widths.

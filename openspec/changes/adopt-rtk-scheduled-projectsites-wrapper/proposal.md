@@ -96,3 +96,21 @@ digest matched its private runner copy. Langfuse Cloud observation
 `300917483b0e8b08` matched all 13 command classifications, 4,252 estimated
 tokens saved, and actual provider usage. The last observed scheduled
 event remains `46625729719`.
+
+## Scheduled dispatch resumed
+
+GitHub scheduled run `46838513425` used caller `a356d7652` and wrapper
+`f5a8c025`. Native Codex exited 0 and returned an accepted reply on its
+first attempt. The hosted artifact matched the retained runner report.
+Its 18 structured checks included a failed exact-recall comparison.
+Raw output was 22,566 bytes versus 21,892 recalled bytes, and a middle
+marker was missing. The wrapper reported failure and held the local
+result `a03eedbe`. Remote main stayed at the caller revision.
+
+Langfuse Cloud observation `37864c7eae9e166b` matched the structured
+report. Native RTK estimated 39,344 tokens saved across ten tracked
+invocations. The standalone classifier recorded 19 completions, with
+15 exact, one failed, three unknown and zero eligible. These counters
+measure different boundaries. This run verifies scheduled execution,
+failure gating and telemetry delivery. A successful scheduled RTK
+completion with verified eligible command coverage is still required.
