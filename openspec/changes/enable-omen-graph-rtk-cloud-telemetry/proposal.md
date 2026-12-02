@@ -70,3 +70,22 @@ the candidate for the dedicated service rollout. The runtime-level
 environment check covers normal child inheritance. Verify the approved
 credential boundary independently of that check before binding live
 project keys, including the worker's access to the credential source.
+
+## Backfill the retained run to US Cloud
+
+A one-time export from the Mac used the existing US project credential broker,
+the retained run's original trace identity, and Langfuse's OTLP v4 endpoint.
+An authenticated preflight found zero observations for that identity. One
+request returned HTTP 200 with zero rejected spans. The V2 observations API
+then returned exactly one row, `dc8059fcbf18c0db`, for trace
+`dc8059fcbf18c0dbaa600a21acdbea4d`.
+
+The row identifies the dedicated OMEN profile and the original run and is
+explicitly marked `historical_backfill`. It matched all seven RTK counters,
+all eight provider usage counters, the policy digest, and the RTK version.
+The export excluded command text, raw output, workspace paths, and credentials.
+Cloud readback confirmed empty input and output. This verifies the historical
+receipt in the Cloud project. Automatic delivery from the OMEN service
+remains open.
+
+[Langfuse v4 API reference](https://api.reference.langfuse.com/)
