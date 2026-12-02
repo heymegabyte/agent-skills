@@ -2,14 +2,27 @@
 
 Baseline repository revision `dcf70f321ec68be850e4f708a7b77705e32f7651`. The original local checkout had unrelated changes and divergent history. Qualification uses a detached checkout from the published main revision.
 
-| Objective | Evidence or outstanding verification |
-| --- | --- |
-| 1. Discovery and hydration | Published RTK contracts, policy projection and OpenSpec ownership located. Host inventory and paired baseline remain open. |
-| 2–3. Policy and routing | Canonical policy 1.5.0, context-engineering reference and router updated. Generator checked 32 repository targets. Worker and installed-profile loading and finite acceptance corpus remain open. |
-| 4–5. Local tools | Still need pinned release checks, native registrations and actual MCP canaries for TS, JS and Bash graph coverage and local context continuity. |
-| 6–7. RTK and composition | Local RTK 1.2.1 proposed a rewrite for Git NUL-delimited porcelain and proposed a rewrite with RTK_DISABLED=1. Existing managed RTK qualification provides the adapter starting point. Combined-path authorization, exit status and raw recovery remain open. |
-| 8. Portable evidence | Runtime manifest, expiry and cross-worktree resume remain open. |
-| 9–10. Fleet and work categories | Existing control plane retained. Per-profile and representative workload evidence remain open. |
-| 11–12. Evaluation and rollout | Focused policy and projection tests passed 10 of 10. No live combined canary, paired outcome measurements or rollback verified. |
+| Objective | Observed evidence | Remaining verification |
+| --- | --- | --- |
+| 1. Discovery and hydration | Found published RTK contracts, policy projection, release staging and OpenSpec ownership. | Complete worker inventory and comparable paired baseline. |
+| 2–3. Policy and routing | Policy 1.5.0, context reference and router published. Generator checked 32 repository targets and four local home files. | Prove each fleet profile loads the projected policy and pass the full routing corpus. |
+| 4–5. Local tools | Pinned releases staged on macOS and booted on Legion and OMEN. Live CBM graph guard and Codex Context Mode recovery after compaction passed. See [qualification evidence](../qualify-local-context-tooling/evidence.md). | Connect the CBM guard to the fleet MCP route and qualify harness hooks and resource limits. |
+| 6–7. RTK and composition | RTK and Context Mode recovered a Unicode diagnostic omitted from the preview. Codex enforced its model-facing indexing approval; adapter tests preserved Bash ownership and pre-tool denial. | Prove combined semantics, authorization and exit behavior through each applicable real harness. |
+| 8. Portable evidence | Durable manifests validate scope, expiry, and hashes. Clean and dirty macOS-to-Legion rebinding and resume verified. See [handoff evidence](../preserve-portable-context-evidence/evidence.md). | Wire production task runners and trusted evidence bindings. |
+| 9–10. Fleet and work categories | Existing control plane remains authoritative. Local and Linux evidence is inventoried below. | Verify registered profile loading, worker routing and representative category coverage. |
+| 11–12. Evaluation and rollout | Ten policy tests passed. Local Codex rollback rehearsed. One RTK fixture measured 21,382 raw and 667 presented bytes. | Run the bounded change canary with independent review and a paired task evaluation. Finish supported fleet rollout. |
 
-Local CLI discovery found OpenSpec 1.15.0, RTK 1.2.1, Claude, Codex, OpenCode and mise on PATH. Gemini, CBM and Context Mode were absent from that PATH. PATH discovery does not establish service environment availability or plugin loading.
+## Host and profile capability
+
+“Connected” means the harness health probe completed. “Loaded” means the actual profile exposed the expected tool inventory. “Executed” requires a successful tool receipt. A release's direct stdio handshake is evidence of tool startup on a host.
+
+| Host and profile | Observed | Status and next verification |
+| --- | --- | --- |
+| macOS arm64, default Codex 0.172.0 | Both tools staged, configured, loaded and called directly. Model turn recovered evidence after compaction. | Partial. Provider indexing is approval-gated. Prove the guarded graph route and combined workflow. |
+| macOS arm64, disposable Claude 2.1.197 | Both servers connected with a direct Node path. | Partial. Run model-facing calls and qualify native hooks. |
+| macOS arm64, disposable OpenCode 1.19.4 | Both stdio servers connected with a direct Node path. Minimal plugin host probe timed out before factory execution. | Partial. Resolve in-process loader and verify RTK composition. |
+| Legion, Codex 0.166.0 / Claude 2.1.334 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases started over direct MCP. Cross-host evidence and checkpoint recovery passed. | Partial. Actual profile loading and provider execution unverified. |
+| OMEN, Codex 0.166.0 / Claude 2.1.318 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases started over direct MCP. | Partial. Actual profile loading and provider execution unverified. |
+| Zen | SSH banner timed out during the Linux release qualification. | Unreachable in that probe. Recheck approved transport. |
+| Primary Proxmox runner services | Three instances specified in [fleet inventory](../../../control-plane/fleet.json). | Configured inventory only. Inspect service environment and loaded tools. |
+| Registered Claude profiles, Gemini and 30-worker OpenCode pool | No per-instance context qualification evidence recorded here. | Unverified. Enumerate actual placements before calculating rollout coverage. |
