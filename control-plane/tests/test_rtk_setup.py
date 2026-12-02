@@ -13,7 +13,7 @@ import tarfile
 import tempfile
 import unittest
 from urllib.error import HTTPError
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -413,6 +413,21 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
                 self.assertNotIn(b'"fleet.model_route"', payload)
         with self.assertRaises(ValueError):
             module["validated"]({**row, "configured_model_route": "other/unknown"}, paperclip=True)
+
+    def test_cloud_readback_retries_once_without_retrying_ingestion(self):
+        request = runpy.run_path(str(ROOT / "control-plane/rtk-opencode-graph-cloud.py"))["cloud_request"]
+        opener = MagicMock()
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"data":[]}'
+        opener.open.side_effect = [TimeoutError(), response]
+        with patch("urllib.request.build_opener", return_value=opener), patch("time.sleep"):
+            self.assertEqual(request({}, "/readback"), {"data": []})
+            self.assertEqual(opener.open.call_count, 2)
+            opener.reset_mock()
+            opener.open.side_effect = [TimeoutError(), response]
+            with self.assertRaises(TimeoutError):
+                request({}, "/ingest", b"{}")
+            self.assertEqual(opener.open.call_count, 1)
 
     def test_graph_cloud_delivery_does_not_repeat_pending_submission(self):
         import sqlite3

@@ -14,6 +14,7 @@ import stat
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
@@ -88,11 +89,26 @@ def pull(since_ns):
 
 def cloud_request(headers, path, body=None):
     request = urllib.request.Request(ORIGIN + path, headers=headers, data=body)
-    with urllib.request.build_opener(NoRedirect()).open(request, timeout=8) as response:
-        data = response.read(1024 * 1024 + 1)
-        if len(data) > 1024 * 1024:
-            raise ValueError("Cloud response exceeds size bound")
-        return json.loads(data)
+    opener = urllib.request.build_opener(NoRedirect())
+    attempts = 2 if body is None else 1
+    for attempt in range(attempts):
+        try:
+            with opener.open(request, timeout=8) as response:
+                data = response.read(1024 * 1024 + 1)
+                if len(data) > 1024 * 1024:
+                    raise ValueError("Cloud response exceeds size bound")
+                return json.loads(data)
+        except urllib.error.HTTPError as error:
+            if attempt + 1 == attempts or error.code not in (502, 503, 504):
+                raise
+            error.close()
+        except urllib.error.URLError as error:
+            if attempt + 1 == attempts or not isinstance(error.reason, (TimeoutError, ConnectionResetError)):
+                raise
+        except (TimeoutError, ConnectionResetError):
+            if attempt + 1 == attempts:
+                raise
+        time.sleep(0.5)
 
 
 def observation_exists(headers, trace):
