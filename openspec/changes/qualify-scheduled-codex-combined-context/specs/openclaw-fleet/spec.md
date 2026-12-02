@@ -9,3 +9,10 @@ A qualified scheduled Codex profile SHALL expose the admitted Codebase Memory gr
 - **WHEN** the scheduler submits a disposable task on the approved Codex route
 - **THEN** the host validates the scoped graph receipt, Context Mode call, RTK recovery, and real provider exit
 - **AND** the canary records its runner identity and leaves the synthetic remote unchanged
+
+#### Scenario: A provider-backed runner canary is selected
+
+- **WHEN** a caller explicitly selects the Codex context canary
+- **THEN** the existing workflow creates an isolated gateway and a disposable local Git remote
+- **AND** the host verifies full RTK recall against independent stdout and emits a bounded receipt
+- **AND** the project publication step is skipped

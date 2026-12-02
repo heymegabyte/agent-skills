@@ -22,6 +22,10 @@ on:
         description: Verify RTK and local context tools on the selected runner without an agent turn
         type: boolean
         default: false
+      codex-context-canary:
+        description: Verify the combined Codex profile through the disposable host scheduler
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -34,6 +38,7 @@ jobs:
     timeout-minutes: 75
     env:
       FLEET_READINESS_ONLY: ${{ inputs.readiness-only }}
+      FLEET_CODEX_CONTEXT_CANARY: ${{ inputs.codex-context-canary }}
       FLEET_PROJECT: ${{ inputs.project }}
       FLEET_REVISION: ${{ inputs.shared-revision }}
       FLEET_RUNTIME: ${{ inputs.runtime }}
@@ -45,6 +50,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$FLEET_PROJECT" = "$GITHUB_REPOSITORY"
+          if [[ "$FLEET_CODEX_CONTEXT_CANARY" == true ]]; then
+            test "$FLEET_READINESS_ONLY" != true
+            test "$FLEET_RUNTIME" = codex
+          fi
           test "$FLEET_PROJECT" != 'heymegabyte/agent-skills'
           [[ "$FLEET_REVISION" =~ ^[0-9a-f]{40}$ ]]
           mkdir -p "$FLEET_OUTPUT"
@@ -94,8 +103,16 @@ jobs:
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
           python3 -B shared-fleet/control-plane/context-runner-readiness.py \
             --rtk-readiness "$FLEET_OUTPUT/rtk-readiness.json" > "$FLEET_OUTPUT/context-readiness.json"
+      - name: Verify provider-backed Codex context and full recall
+        if: ${{ inputs.codex-context-canary && !inputs.readiness-only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
+          python3 -B shared-fleet/control-plane/context-scheduled-codex-canary.py \
+            --repository "$FLEET_PROJECT" > "$FLEET_OUTPUT/codex-context-canary.json"
       - name: Execute repository-owned loop through OpenClaw
-        if: ${{ !inputs.readiness-only }}
+        if: ${{ !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         run: |
           set -euo pipefail
@@ -108,7 +125,7 @@ jobs:
             --output "$FLEET_OUTPUT" \
             --message "$FLEET_OBJECTIVE"
       - name: Ensure every run has a summary and structured record
-        if: ${{ always() && !inputs.readiness-only }}
+        if: ${{ always() && !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         env:
           JOB_RESULT: ${{ job.status }}
@@ -129,7 +146,7 @@ jobs:
           PY
           fi
       - name: Append per-project cost rollup to the run summary
-        if: ${{ always() && !inputs.readiness-only }}
+        if: ${{ always() && !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         run: |
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
@@ -150,5 +167,6 @@ jobs:
             ${{ env.FLEET_OUTPUT }}/summary.md
             ${{ env.FLEET_OUTPUT }}/rtk-readiness.json
             ${{ env.FLEET_OUTPUT }}/context-readiness.json
+            ${{ env.FLEET_OUTPUT }}/codex-context-canary.json
           retention-days: 90
           if-no-files-found: error
