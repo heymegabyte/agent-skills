@@ -531,3 +531,19 @@ failed and publication stopped. Its artifact recorded zero eligible
 commands. These artifacts explain the workflow failures independently
 of the zero runtime exits. The readback did not alter the schedules,
 provider routes, or retained worktrees.
+
+### OpenCode registry readback after the slot 01 canary
+
+| Registered route | Idle | Paused | Current eligible Bash evidence |
+| --- | ---: | ---: | --- |
+| LiteLLM DeepSeek V4 Pro | 3 | 27 | Slot 01 verified. The two other idle agents have open assignments. The 27 paused registrations have no fresh execution evidence. |
+| LiteLLM DeepSeek Flash | 0 | 6 | Paused. Cloud readback includes a terminal usage-only run with zero Bash calls. |
+| Direct DeepSeek Chat | 1 | 1 | The idle qualification agent has six open assignments and a native tool denial boundary. Cloud readback includes a terminal usage-only run with zero Bash calls. |
+| SSH fixtures | 0 | 4 | Paused fixture registrations. |
+| OpenCode Codex route | 0 | 3 | Paused registrations. |
+
+The new V4 Pro attempt `63a077e0-238f-4213-8f01-9b297036b92f`
+failed during Paperclip setup with `Originating execution identity is unavailable`.
+It produced no retained log. This is an admission failure before native
+OpenCode or RTK could produce evidence. The audit did not rebind any
+execution identity, alter pauses or change assignments.
