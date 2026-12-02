@@ -8,7 +8,7 @@ The Git-pinned scheduler at `57005000cc5a4d6c88aae75e115dc1f6e2c01003` submitted
 
 Native Codex used the default RTK recall, which returned only omitted lines. An independent check with the same pinned profile and fixture measured 16,152 bytes of raw stdout, 2,219 preview bytes, and 14,036 omitted bytes from default recall. A full recall independently matched all 16,152 stdout bytes with SHA-256 `4cc409cc740735476333f416604aad8a70014e01d52ec6d70fb54868e8a174ba`. The later registered-runner jobs verified full recall by comparing its native SHA-256 to independent stdout.
 
-The local bare remote stayed at seed commit `89bfb1c2957c89fa565ed4cf3819b652529f5da9`. The disposable gateway exited, its listener was released, and the private worker home and disposable checkout were removed. The live Codex graph gateway and relay stayed active. The sanitized native observations and recovery proof are in `~/.local/share/emdash-graph-fleet/evidence/61ab61af-1c78-4158-a895-008cf49a8688.json`. The persistent gateway still selects the original Codex profile. The registered Actions jobs below verify the combined profile through disposable gateways.
+The local bare remote stayed at seed commit `89bfb1c2957c89fa565ed4cf3819b652529f5da9`. The disposable gateway exited, its listener was released, and the private worker home and disposable checkout were removed. The live Codex graph gateway and relay stayed active. The sanitized native observations and recovery proof are in `~/.local/share/emdash-graph-fleet/evidence/61ab61af-1c78-4158-a895-008cf49a8688.json`. At the time of this disposable run, the persistent gateway still selected the original Codex profile. The registered Actions jobs below verify the combined profile through disposable gateways.
 
 ## Provider-backed exact recall on registered runners
 
@@ -24,7 +24,7 @@ Runners 02 and 03 pinned `30d218e74f811b0c7f80540a8170c4b207ce0c3f`. All three d
 
 Runner 01 passed the retry at `af8649026b94cd04c25bd3326cfdd39a37339715`. The temporary caller branch and detached worktree were removed after the receipts were collected. A cancelled attempt left an unused private fixture directory. It contained no admission and no unpublished work, and was removed after verifying there was no live process using it. The canary now handles SIGTERM through its normal cleanup path. A local test verified the temporary-directory cleanup and exit 143.
 
-The terminal graph project IDs and missing disposable roots were matched before manual removal. Automated cleanup for this narrow class of transient indexes is tracked separately. [Scoped lifecycle proposal](../expire-disposable-graph-indexes/proposal.md).
+The terminal graph project IDs and missing disposable roots were matched before manual removal. Automated cleanup later passed a registered-runner canary. [Scoped lifecycle verification](../expire-disposable-graph-indexes/evidence.md).
 
 An independent [runner 02 repeat](https://github.com/heymegabyte/projectsites.dev/actions/runs/46912821331/job/143572594161)
 also passed on `af864902`. Gateway run `01f6860f-0ebd-4989-bf18-a996d8d2ee4b`
@@ -32,3 +32,5 @@ exited 0 in 95.06 seconds. The native full-recall hash matched independent
 12,555-byte stdout, SHA-256 `b99b9e37f37ac37c979ba785d0df8851d4eeafe150c3fe72cb63d82dc951ad18`.
 All five native observations passed, the host graph receipt matched, and
 the disposable remote retained its seed commit.
+
+A subsequent Ubuntu readback confirmed the persistent graph gateway process uses the harness configuration that selects the combined profile. The authenticated health RPC returned success and the relay was active. This readback verified current configuration and health. [Provider-backed disposable qualification](#provider-backed-exact-recall-on-registered-runners).
