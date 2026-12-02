@@ -94,6 +94,9 @@ jobs:
           prefix="$RUNNER_TEMP/rtk-contract-prefix"
           cache="$RUNNER_TEMP/rtk-contract-cache"
           tools="$RUNNER_TEMP/rtk-contract-tools"
+          mkdir -p "$tools"
+          # npm lists 1.5.497 but its tarball returns 404. Keep Browserslist's compatible published version.
+          printf '%s\n' '{"private":true,"overrides":{"electron-to-chromium":"1.5.496"}}' > "$tools/package.json"
           npm install --prefix "$tools" --no-save --no-package-lock --no-audit --no-fund pnpm@12.18.0 typescript@7.0.2 jest@30.5.2 eslint@10.15.0
           (cd control-plane && python3 -m unittest -b tests.test_rtk_setup tests.test_openclaw_opencode_routing)
           python3 bootstrap/install-rtk.py --prefix "$prefix" --cache "$cache"
