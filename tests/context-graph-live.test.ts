@@ -62,6 +62,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   mkdirSync(stateRoot, { mode: 0o700 });
   const statePath = join(stateRoot, 'state.json');
   saveRunState(statePath, checkpointed);
+  const projectDatabase = join(home, '.cache/codebase-memory-mcp', project + '.db');
   const runWorker = (args: string[], input?: string) => {
     const workerOptions = { ...options, timeout: 30_000, input };
     if (!bubblewrap) return spawnSync(process.execPath, args, workerOptions);
@@ -73,7 +74,8 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
       '--ro-bind', process.execPath, process.execPath, '--ro-bind', binary, binary,
       '--ro-bind', join(import.meta.dirname, '../bin'), join(import.meta.dirname, '../bin'),
       '--ro-bind', join(import.meta.dirname, '../config'), join(import.meta.dirname, '../config'),
-      '--bind', checkout, checkout, '--bind', home, home, '--ro-bind', stateRoot, stateRoot,
+      '--bind', checkout, checkout, '--bind', home, home,
+      '--ro-bind', projectDatabase, projectDatabase, '--ro-bind', stateRoot, stateRoot,
       '--chdir', checkout, process.execPath, ...args,
     ], { ...workerOptions, cwd: '/' });
   };
