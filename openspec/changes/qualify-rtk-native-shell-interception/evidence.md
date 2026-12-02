@@ -1390,3 +1390,12 @@ one intentional failure. It checks native and wrapped exit parity, passing
 counts, failure details, smaller human-readable output, and byte-exact JSON
 with one unexpected result. The fixture needs no browser install and keeps
 RTK tracking in its disposable workspace.
+
+Hosted control-plane workflow revision `d737fd9d` ran this fixture against
+the active and candidate OSS binaries on Ubuntu x86_64 and Intel macOS.
+Both jobs passed, and each job log contains two `real-playwright`
+results, one per binary. The candidate step also passed the existing
+offline activation and rollback checks.
+
+- [Ubuntu x86_64 run](https://github.com/heymegabyte/agent-skills/actions/runs/46943517569)
+- [Intel macOS run](https://github.com/heymegabyte/agent-skills/actions/runs/46943876491)
