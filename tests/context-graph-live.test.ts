@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import test from 'node:test';
 import { bindCodebaseMemoryCli, queryContextGraph } from '../bin/context-graph.ts';
+import { createRunState, digest, recordContextCheckpoint, registerDurableTask, saveRunState } from '../bin/orchestration-run-state.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 
 const binary = process.env.CBM_CANARY_BINARY;
@@ -45,7 +46,24 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     paths: ['marker.ts'], tool: 'search_graph', args: { name_pattern: 'graphMarker', limit: 5 },
     call: bindCodebaseMemoryCli(binary, checkout, options.env),
   };
-  const found = await queryContextGraph(input);
+  const time = new Date().toISOString();
+  const state = registerDurableTask(createRunState('graph-fixture', 'fixture'), {
+    taskId: 'query', taskDigest: digest({ fixture: true }), owner: 'fixture',
+  }, time);
+  const checkpointed = recordContextCheckpoint(state, {
+    worktree: indexedWorktree, taskId: 'query', policyVersion: '1.5.0',
+    toolVersions: { cbm: '0.12.1' },
+    graph: { project, generation: input.generation, scope: 'worktree' },
+    evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
+    nextAction: 'Check fixture symbol', expiresAt: new Date(Date.now() + 120_000).toISOString(),
+  }, time);
+  const statePath = join(root, 'state.json');
+  saveRunState(statePath, checkpointed);
+  const found = JSON.parse(execFileSync(process.execPath, [
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
+    binary, statePath, 'query', checkpointed.checkpoints.at(-1)!.checkpointId, 'fixture',
+    checkout, 'search_graph', JSON.stringify({ paths: input.paths, args: input.args }),
+  ], { ...options, timeout: 30_000 }));
   assert.match(JSON.stringify(found.structuredContent), /graphMarker/);
 
   writeFileSync(source, 'export function replacementMarker() { return 500; }\n');

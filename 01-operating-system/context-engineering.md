@@ -70,3 +70,15 @@ Before compaction or handoff, store a bounded checkpoint with the task record. I
 
 - **Owns** — context window strategy, compaction triggers, subagent context loading, caching order, note-taking protocol, JIT retrieval patterns, multi-agent coordination
 - **Cross-refs** — `autonomous-orchestrator.md` (Ralph Loop), `output-compression.md` (token reduction)
+
+## Guarded graph queries from a runner
+
+Use the existing durable run state to bind a query to a verified index. Supply the host-selected executable, state path, task ID, current checkpoint digest, repository ID, checkout, tool and bounded request.
+
+```bash
+node --experimental-strip-types bin/context-graph-query.ts \
+  "$CBM_BINARY" "$RUN_STATE" "$TASK_ID" "$CHECKPOINT_ID" "$REPO_ID" "$WORKTREE" \
+  search_graph '{"paths":["src/index.ts"],"args":{"name_pattern":"handleRequest","limit":10}}'
+```
+
+The command emits a JSON result envelope on success. Preserve its bytes if another process consumes it. If the checkpoint, policy, worktree or coverage check fails, consult current source and refresh the index before retrying.
