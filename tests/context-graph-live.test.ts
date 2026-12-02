@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { bindCodebaseMemoryCli, queryContextGraph } from '../bin/context-graph.ts';
 import { createRunState, digest, recordContextCheckpoint, registerDurableTask, saveRunState } from '../bin/orchestration-run-state.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
@@ -99,7 +100,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(fresh.status, 0, fresh.stderr);
   assert.match(JSON.stringify(JSON.parse(fresh.stdout).structuredContent), /graphMarker/);
 
-  const callMcp = () => {
+  const callMcp = async () => {
     const messages = [
       { id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } },
       { method: 'notifications/initialized' },
@@ -110,14 +111,33 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
         },
       } },
     ];
-    const processResult = runWorker([
-      '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-mcp.ts'),
-      binary, statePath, 'query', checkpointId, 'fixture', checkout,
-    ], messages.map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg })).join('\n') + '\n');
+    const mcp = join(import.meta.dirname, '../bin/context-graph-mcp.ts');
+    const bindingArgs = [binary, statePath, 'query', checkpointId, 'fixture', checkout];
+    const protocolInput = messages.map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg })).join('\n') + '\n';
+    let processResult;
+    if (bubblewrap) {
+      const endpoint = mkdtempSync(join(root, 'socket-'));
+      const socket = join(endpoint, 'graph.sock');
+      const broker = spawn(process.execPath, ['--experimental-strip-types', mcp, '--socket', socket, ...bindingArgs], options);
+      t.after(() => broker.kill());
+      for (let i = 0; !existsSync(socket) && i < 100; i += 1) await delay(30);
+      assert.ok(existsSync(socket), 'host graph endpoint did not start');
+      processResult = spawnSync(bubblewrap, [
+        '--unshare-all', '--die-with-parent', '--new-session',
+        '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin',
+        '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
+        '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
+        '--ro-bind', process.execPath, '/node', '--ro-bind', endpoint, '/graph',
+        '/node', '--input-type=module', '-e',
+        'import { createConnection } from "node:net"; const client = createConnection("/graph/graph.sock"); process.stdin.pipe(client); client.pipe(process.stdout);',
+      ], { ...options, cwd: '/', input: protocolInput, timeout: 30_000 });
+    } else {
+      processResult = runWorker(['--experimental-strip-types', mcp, ...bindingArgs], protocolInput);
+    }
     assert.equal(processResult.status, 0, processResult.stderr);
     return processResult.stdout.trim().split('\n').map((line) => JSON.parse(line));
   };
-  const mcpFresh = callMcp();
+  const mcpFresh = await callMcp();
   assert.equal(mcpFresh[0].result.protocolVersion, '2025-03-26');
   assert.deepEqual(mcpFresh[1].result.tools.map((tool: { name: string }) => tool.name), ['query_checkpoint_graph']);
   assert.equal(mcpFresh[1].result.tools[0].annotations.readOnlyHint, true);
@@ -137,7 +157,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(staleBinding.status, 1);
   assert.equal(staleBinding.stdout, '');
   assert.match(staleBinding.stderr, /dirtyFingerprint/);
-  const mcpStale = callMcp()[2].result;
+  const mcpStale = (await callMcp())[2].result;
   assert.equal(mcpStale.isError, true);
   assert.equal(mcpStale.structuredContent, undefined);
   await assert.rejects(queryContextGraph(input), /dirtyFingerprint/);
