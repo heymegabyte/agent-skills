@@ -52,3 +52,21 @@ CLI environment before launch. The parent uploader retains them. An
 isolated strict OpenCode process verified that neither key reached the
 worker while the gateway still attempted its mocked Cloud request. This
 qualifies the environment boundary for a later dedicated service binding.
+
+## Stage the credential boundary on OMEN
+
+The active runtime copies of `cli.mjs` and `cli.ts` matched the
+`cde7a09e` Git digests. The delta between that source and `accb6159`
+for the runtime adapter and its worker launcher consists only of the
+Langfuse worker-environment change in the two adapter files. Both
+candidate files were staged in OMEN's owner-only
+`rtk-langfuse-accb6159.7q75WT` directory next to the runtime. The host
+verified both baseline and candidate digests and checked syntax with
+its installed Node 26.13.0. The TypeScript syntax probe used an ESM
+`.mts` copy. An isolated rollback restored both baseline digests.
+
+The running gateway still uses the baseline. Keep the staged pair as
+the candidate for the dedicated service rollout. The runtime-level
+environment check covers normal child inheritance. Verify the approved
+credential boundary independently of that check before binding live
+project keys, including the worker's access to the credential source.
