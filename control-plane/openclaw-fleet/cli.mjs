@@ -1187,6 +1187,7 @@ async function main()                  {
   }
   const rawPrompt = readFileSync(0, "utf8");
   const inheritedPaperclipRunId = process.env.PAPERCLIP_RUN_ID;
+  const fleetCodexFileStore = process.env.EMDASH_FLEET_CODEX_MCP_FILE_STORE === "1";
   const home = homedir();
   const env                                     = { ...process.env };
   env.PATH = [
@@ -1201,6 +1202,7 @@ async function main()                  {
   delete env[PAPERCLIP_OPENCODE_EXEC_ENV];
   delete env[PAPERCLIP_OPENCODE_CONFIG_ENV];
   delete env.FLEET_PINNED_OPENCODE_BIN;
+  delete env.EMDASH_FLEET_CODEX_MCP_FILE_STORE;
   for (const key of SCRUB_ENV_KEYS) {
     delete env[key];
   }
@@ -1490,6 +1492,9 @@ async function main()                  {
       }
 
       let runCmd = [...cmd];
+      if (fleetRunMatch && fleetCodexFileStore && (candidateModel === "codex" || candidateModel === "codex-1")) {
+        runCmd.splice(-1, 0, "-c", 'mcp_oauth_credentials_store="file"');
+      }
       let stdinPayload = prompt;
       if (candidateModel.startsWith("gemini")) {
         if (Buffer.byteLength(prompt, "utf8") > 90_000) {

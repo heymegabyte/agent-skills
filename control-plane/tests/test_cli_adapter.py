@@ -75,7 +75,7 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
     def tearDown(self):
         self.temp.cleanup()
 
-    def invoke(self, provider='codex', deadline=None, policy=True, javascript=False, task='Do the task.'):
+    def invoke(self, provider='codex', deadline=None, policy=True, javascript=False, task='Do the task.', structured=True):
         context = {'runId':'test','workspace':str(self.workspace),'logdir':str(self.logs)}
         if deadline is not None:
             context['deadlineEpoch'] = deadline
@@ -87,11 +87,31 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
         args = [*launcher, '--provider-model', provider]
         if policy:
             args += ['--system-prompt-file',str(self.policy)]
-        return subprocess.run(args,input='<fleet-run>'+json.dumps(context)+'</fleet-run>\n'+task,
+        prefix = '<fleet-run>'+json.dumps(context)+'</fleet-run>\n' if structured else ''
+        return subprocess.run(args,input=prefix+task,
                               env=self.env,text=True,capture_output=True,timeout=8)
 
     def trace(self):
         return json.loads(next(self.logs.glob('compute-*.json')).read_text())
+
+    def test_javascript_file_credential_store_is_opt_in_and_scoped_to_fleet_codex(self):
+        setting = 'mcp_oauth_credentials_store="file"'
+        result = self.invoke(javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        default = json.loads(self.capture.read_text())['args']
+        self.assertNotIn(setting, default)
+
+        self.env['EMDASH_FLEET_CODEX_MCP_FILE_STORE'] = '1'
+        result = self.invoke(javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        capture = json.loads(self.capture.read_text())
+        self.assertEqual(capture['args'], default[:-1] + ['-c', setting, '-'])
+        self.assertNotIn('EMDASH_FLEET_CODEX_MCP_FILE_STORE', capture['envKeys'])
+
+        for settings in ({'structured': False}, {'provider': 'claude-deepseek'}):
+            result = self.invoke(javascript=True, **settings)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn(setting, json.loads(self.capture.read_text())['args'])
 
     def test_javascript_explicit_opencode_with_system_prompt(self):
         executable = self.bin / 'opencode'
