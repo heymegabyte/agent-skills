@@ -45,3 +45,16 @@ collector provenance, six RTK counters, and five actual provider usage
 fields. All 26 staged file modes and digests matched before and after
 execution. The disposable worktrees were removed and the private
 receipts were retained. The production gateway still uses `ef95f310`.
+
+## Prepare rollback and check the live activation boundary
+
+The production Ubuntu gateway was active at PID 1825274 and selected
+`ef95f310`. Repeated status calls reported four active root requests and
+zero cron runs, session mutations, terminal persistence operations,
+lifecycle writes, and write-custody entries. The nonzero root count
+kept the activation gate closed.
+
+Private snapshot `gateway-rtk-classifier-rollback-4xxe1sgk` retains the
+paired OpenClaw config and RTK systemd drop-in. Both copies matched the
+current source bytes and the manifest recorded their original modes and
+runtime revision. The live service retained its existing settings.
