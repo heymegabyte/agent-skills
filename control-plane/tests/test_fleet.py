@@ -197,6 +197,19 @@ class RtkReceiptTests(unittest.TestCase):
         self.assertIn('| Claude | 31 | 0 | 0 | Unknown | Unknown | Unknown | 184,455 | 184,455 |', summary)
         self.assertIn('| OpenCode | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |', summary)
 
+    def test_summary_displays_only_bound_consistent_codex_command_counts(self):
+        counts = {'completed_command_events': 9, 'explicit_rtk_eligible': 1, 'raw_eligible': 1,
+                  'exact_output': 6, 'failed_or_declined': 0, 'unknown': 1}
+        entry = {'runtime': 'codex', 'runId': 'job', 'codexCommandObservations': counts}
+        report = {'project': 'owner/repo', 'status': 'success', 'objective': 'Verify receipts',
+                  'runId': 'job', 'machine': 'host', 'runner': 'local', 'startedAt': '2026-12-02'}
+        valid = fleet.markdown(dict(report, compute=[entry]))
+        self.assertIn('| 9 | 1 | 1 | 6 | 0 | 1 |', valid)
+        self.assertNotIn('Bash coverage is unknown', valid)
+        malformed = dict(entry, codexCommandObservations=counts | {'exact_output': True})
+        for entries in ([dict(entry, runId='foreign')], [entry, entry], [malformed]):
+            self.assertIn('Bash coverage is unknown', fleet.markdown(dict(report, compute=entries)))
+
     def test_summary_preserves_backend_failure_evidence_without_duplicate_rows(self):
         failure = {'bash_tool_events': 1, 'observed_completed_bash_payloads': 0,
                    'observed_native_bash_failures': 1, 'confirmed_eligible_commands': 0}

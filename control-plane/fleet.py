@@ -217,14 +217,20 @@ def markdown(report):
     if not report.get('compute'):
         lines.append('| No runtime observed | — | No claims made | Unknown |')
     lines += ['', '## RTK observations', '']
+    run_id = report.get('runId')
+    matching_compute = [
+        entry for entry in report.get('compute', [])
+        if isinstance(entry, dict) and entry.get('runId') == run_id
+    ] if isinstance(run_id, str) and run_id else []
+    codex = matching_compute[0].get('codexCommandObservations') if len(matching_compute) == 1 else None
+    fields = ('completed_command_events', 'explicit_rtk_eligible', 'raw_eligible',
+              'exact_output', 'failed_or_declined', 'unknown')
+    codex_counts = [codex.get(field) for field in fields] if isinstance(codex, dict) else []
+    has_codex = (bool(codex_counts) and all(type(value) is int and 0 <= value <= 2**53 - 1 for value in codex_counts)
+                 and 0 < codex_counts[0] == sum(codex_counts[1:]))
     receipts = report.get('rtkReceipts') or []
     backend_only = not receipts
     if backend_only:
-        run_id = report.get('runId')
-        matching_compute = [
-            entry for entry in report.get('compute', [])
-            if isinstance(entry, dict) and entry.get('runId') == run_id
-        ] if isinstance(run_id, str) and run_id else []
         receipts = [
             {'harness': {'claude': 'claude', 'claude-deepseek': 'claude', 'opencode': 'opencode'}.get(
                 entry.get('runtime'), 'backend'), 'adapterObservations': entry['rtkObservations']}
@@ -254,7 +260,11 @@ def markdown(report):
             cells = [f'{value:,}' if type(value) is int and value >= 0 else 'Unknown' for value in counts]
             harness = {'claude': 'Claude', 'backend': 'Backend'}.get(receipt.get('harness'), 'OpenCode')
             lines.append('| ' + ' | '.join([harness, *cells]) + ' |')
-    else:
+    if has_codex:
+        lines += ['', '| Native Codex completions | Explicit RTK eligible | Raw eligible | Exact output | Failed or declined | Unknown |',
+                  '| --- | --- | --- | --- | --- | --- |',
+                  '| ' + ' | '.join(f'{value:,}' for value in codex_counts) + ' |']
+    if not receipts and not has_codex:
         lines.append('No RTK adapter receipt was recorded. Bash coverage is unknown.')
     lines += ['', '## Verification & deployment', '', '| Check / target | Result | Evidence |', '| --- | --- | --- |']
     for test in report.get('tests', []):
