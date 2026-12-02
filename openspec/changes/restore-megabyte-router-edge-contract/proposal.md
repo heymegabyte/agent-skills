@@ -32,3 +32,16 @@ with SHA-256 `0b2ed1e7c68076299f0063ecdae453c5a0e87e76f6ebf712929f84b5335964b0`.
 The outer preflight now uses two frozen workspace installs and has reached
 the Worker builds. That run started before the router edge patch, so it
 does not qualify the combined release or the live edge.
+
+The fork's config generator also exposed existing router drift.
+The corrected canonical config preserves the catch-all worker-first
+policy with its bundled asset exception, the existing Flagship
+binding, and the SDK version binding. Regeneration passes
+`pnpm configs:check` and yields the same parsed config as the
+pinned JSON, with no change to the generated Workshop backend config.
+Script typechecks and all 23 router tests passed. The supplemental
+private `router-config.patch` has SHA-256
+`3a06ecc02802efddecdca1829200773d73e69fabd1a8cf941f0544cf94443dba`.
+
+The outer dry-run ultimately failed before Wrangler at the separate
+[Workshop backend build gate](../restore-workshop-backend-release-build/proposal.md).
