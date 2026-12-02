@@ -131,3 +131,48 @@ jobs:
                 ].join('\n'),
               });
             }
+
+      - name: Report stable RTK OSS release drift
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/rtk-ai/rtk/releases/latest > "$RUNNER_TEMP/rtk-release.json"
+          python3 -B - "$RUNNER_TEMP/rtk-release.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import re
+          import runpy
+          import sys
+
+          manifest = runpy.run_path("bootstrap/install-rtk.py")
+          with open(sys.argv[1]) as source:
+              release = json.load(source)
+          latest = release.get("tag_name")
+          if (not isinstance(latest, str) or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", latest)
+                  or release.get("draft") is not False or release.get("prerelease") is not False):
+              raise SystemExit("Unexpected stable RTK release metadata")
+
+          active = manifest["VERSION"]
+          staged, _, candidate = manifest["CANDIDATE"]
+          version = latest.removeprefix("v")
+          known = {active: manifest["ARTIFACTS"], staged: candidate}
+          print("### RTK OSS weekly release review")
+          print()
+          print(f"Active **{active}** · staged **{staged}** · upstream **{version}**")
+          print()
+          if version in known:
+              assets = {asset["name"]: asset.get("digest") for asset in release["assets"]}
+              mismatches = [
+                  target for target, digest in known[version].values()
+                  if assets.get(f"rtk-oss-{target}.tar.gz") != f"sha256:{digest}"
+              ]
+              if mismatches:
+                  print("Missing or changed declared OSS archive digests: " + ", ".join(mismatches))
+                  raise SystemExit("RTK OSS archive digest drift")
+              print(f"All {len(known[version])} declared OSS archive digests match.")
+          else:
+              print("Upstream stable release is outside the active and staged declarations.")
+          print()
+          print("[Compatibility and promotion review](https://github.com/heymegabyte/agent-skills/blob/main/01-operating-system/output-compression.md#context-compatibility-review)")
+          PY
