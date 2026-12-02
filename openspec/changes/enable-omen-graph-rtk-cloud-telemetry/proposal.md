@@ -157,3 +157,17 @@ credentialed host can keep project keys out of OMEN. Any OMEN-local
 exporter must independently demonstrate that model-issued tools cannot
 reach its credential store or gain its Unix privileges. No live key was
 copied for this probe.
+
+The read-only `control-plane/rtk-opencode-graph-receipt.py` projects one
+selected OMEN run into the existing trace identity, RTK counters,
+provider usage and provenance. It checks private file ownership,
+matches compute and delivery artifacts by attempt timestamp, and
+rejects inconsistent counters and symbolic links. It does not read
+project credentials.
+
+A direct invocation on OMEN projected the scheduled canary with
+93,754 raw and 5,274 presented bytes and all eight provider counters.
+An isolated negative probe rejected inconsistent counters and a
+symbolic-link input. Synthetic private fields were omitted. The
+reader is a prerequisite for pulling sanitized data from the
+credentialed host. Automatic selection and delivery are still open.

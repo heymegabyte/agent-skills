@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Project one retained OpenCode graph run into counters safe for a telemetry collector."""
+
+import argparse
+import json
+import math
+import os
+import re
+import stat
+from pathlib import Path
+
+RUN_ID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
+COMPUTE = re.compile(r"compute-([0-9]{19})\.json")
+COUNTERS = (
+    "bash_tool_events", "native_truncated_bash_events", "missing_receipts",
+    "confirmed_eligible_commands", "raw_bytes_observed", "presented_bytes_observed",
+    "presentation_ms_observed",
+)
+USAGE = ("observed_steps", "steps_missing_usage", "input", "output", "reasoning",
+         "total", "cache_read", "cache_write")
+MAX_BYTES = 1024 * 1024
+
+
+def read_private(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError("receipt is not private")
+        data = stream.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError("receipt exceeds size bound")
+    value = json.loads(data)
+    if not isinstance(value, dict):
+        raise ValueError("unexpected receipt")
+    return value
+
+
+def project_counters(value, keys):
+    if not isinstance(value, dict):
+        raise ValueError("unexpected counters")
+    projected = {key: value.get(key) for key in keys}
+    if any(type(count) is not int or not 0 <= count <= 2**53 - 1 for count in projected.values()):
+        raise ValueError("invalid counters")
+    return projected
+
+
+def project(directory, run_id):
+    if not RUN_ID.fullmatch(run_id):
+        raise ValueError("invalid run ID")
+    run = directory / run_id
+    if run.is_symlink():
+        raise ValueError("unexpected run directory")
+    results = []
+    for attempt in run.glob("langfuse-delivery-*.json"):
+        compute = attempt.with_name(attempt.name.replace("langfuse-delivery-", "compute-", 1))
+        stamp = COMPUTE.fullmatch(compute.name)
+        if not stamp or len(results) >= 32:
+            raise ValueError("unexpected attempt inventory")
+        delivery = read_private(attempt)
+        data = read_private(compute)
+        trace = delivery.get("traceId")
+        status = data.get("exitCode")
+        duration = data.get("durationSeconds")
+        provenance = data.get("rtkProvenance")
+        if (data.get("runId") != run_id or data.get("runtime") != "opencode"
+                or data.get("modelRoute") != "litellm/deepseek-v4-pro"
+                or not isinstance(trace, str) or not re.fullmatch(r"[a-f0-9]{32}", trace)
+                or type(status) is not int or not 0 <= status <= 255
+                or type(duration) not in (int, float) or not math.isfinite(duration)
+                or not 0 < duration <= 86_400 or not isinstance(provenance, dict)):
+            raise ValueError("invalid run identity or provenance")
+        policy = provenance.get("policy_sha256")
+        version = provenance.get("rtk_version")
+        if (not isinstance(policy, str) or not re.fullmatch(r"[a-f0-9]{64}", policy)
+                or not isinstance(version, str) or not re.fullmatch(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}", version)):
+            raise ValueError("invalid RTK provenance")
+        counts = project_counters(data.get("rtkObservations"), COUNTERS)
+        if (counts["presented_bytes_observed"] > counts["raw_bytes_observed"]
+                or counts["confirmed_eligible_commands"] > counts["bash_tool_events"]):
+            raise ValueError("inconsistent RTK counts")
+        usage = data.get("rtkProviderUsage")
+        results.append({
+            "run_id": run_id,
+            "trace_id": trace,
+            "start_ns": stamp[1],
+            "duration_ms": round(duration * 1000),
+            "exit_code": status,
+            "model_route": "litellm/deepseek-v4-pro",
+            "policy_sha256": policy,
+            "rtk_version": version,
+            "observations": counts,
+            "provider_usage": project_counters(usage, USAGE) if usage is not None else None,
+        })
+    if not results:
+        raise ValueError("no finalized receipts")
+    return sorted(results, key=lambda receipt: receipt["start_ns"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_id")
+    parser.add_argument("--root", type=Path,
+                        default=Path.home() / ".local/share/emdash-opencode-graph/worker-logs")
+    args = parser.parse_args()
+    try:
+        print(json.dumps(project(args.root, args.run_id), sort_keys=True))
+    except (OSError, ValueError, RecursionError, OverflowError):
+        parser.exit(1, "No valid retained RTK receipt available\n")
+
+
+if __name__ == "__main__":
+    main()
