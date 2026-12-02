@@ -42,3 +42,21 @@ completion behavior.
   integrity pass in the same run.
 - Deploy only after the disposable gateway passes. Verify authenticated
   persistent gateway health and retain a rollback path.
+
+## Disposable runtime evidence
+
+The candidate at `1e90208a` ran through a disposable Ubuntu gateway with
+the existing Codex subscription and provider relay. Run
+`6dd3acc2-ff88-4916-89fa-d80a4f7c228e` recorded 19 native command
+completions, including one explicit eligible search, five exact-output
+commands, two failed or declined, and 11 unknown. All five native
+canary observations passed, including full recall. The scheduler
+rejected completion evidence, so the run does not qualify for Cloud
+delivery evidence. The next canary explicitly limits the report to
+the four fixture checks.
+
+The host receipt projector verifies the consumed admission, matches its
+graph receipt, and selects only bounded Codex counters from the paired
+private compute and delivery files. Its regression test rejects a
+foreign graph binding and verifies that free-form diagnostics are
+excluded.

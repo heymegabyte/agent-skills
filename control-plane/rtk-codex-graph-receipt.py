@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Project one admitted graph Codex run into allowlisted telemetry counters."""
+
+import argparse
+import json
+import math
+import os
+import re
+import runpy
+import stat
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PRIVATE = runpy.run_path(str(HERE / "rtk-opencode-graph-receipt.py"))
+METRICS = runpy.run_path(str(HERE / "rtk-metrics.py"))
+COUNTS = METRICS["CODEX_COMMAND_FIELDS"]
+USAGE = METRICS["CODEX_USAGE_FIELDS"]
+BINDING = ("checkout", "checkpointId", "repoId", "taskId")
+
+
+def private_directory(path):
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError("receipt directory is not private")
+
+
+def project(root, run_id):
+    if not PRIVATE["RUN_ID"].fullmatch(run_id):
+        raise ValueError("invalid run ID")
+    admissions = root / "admissions"
+    logs = root / "logs"
+    run = logs / run_id
+    for path in (root, admissions, logs, run):
+        private_directory(path)
+    consumed = (admissions / (run_id + ".consumed")).lstat()
+    if (not stat.S_ISREG(consumed.st_mode) or consumed.st_uid != os.getuid()
+            or consumed.st_mode & 0o077 or consumed.st_size != 0):
+        raise ValueError("admission marker is not private")
+    read_private = PRIVATE["read_private"]
+    admission = read_private(admissions / (run_id + ".json"))
+    graph = read_private(admissions / (run_id + ".graph-receipt.json"))
+    if (admission.get("runId") != run_id or admission.get("model") != "codex"
+            or any(not isinstance(graph.get(key), str) or not graph[key]
+                   or graph[key] != admission.get(key) for key in BINDING)):
+        raise ValueError("receipt does not match the host admission")
+
+    receipts = []
+    for index, delivery in enumerate(run.glob("langfuse-delivery-*.json")):
+        if index >= 32:
+            raise ValueError("attempt inventory exceeds size bound")
+        compute = delivery.with_name(delivery.name.replace("langfuse-delivery-", "compute-", 1))
+        stamp = PRIVATE["COMPUTE"].fullmatch(compute.name)
+        if not stamp:
+            raise ValueError("invalid attempt identity")
+        trace = read_private(delivery).get("traceId")
+        row = read_private(compute)
+        duration = row.get("durationSeconds")
+        exit_code = row.get("exitCode")
+        if (row.get("runId") != run_id or row.get("runtime") != "codex"
+                or row.get("requestedRuntime") != "codex"
+                or not isinstance(trace, str) or not re.fullmatch(r"[a-f0-9]{32}", trace)
+                or type(duration) not in (int, float) or not math.isfinite(duration)
+                or not 0 < duration <= 86_400 or type(exit_code) is not int or not 0 <= exit_code <= 255):
+            raise ValueError("compute receipt does not match the admitted run")
+        counts = PRIVATE["project_counters"](row.get("codexCommandObservations"), COUNTS)
+        if counts[COUNTS[0]] == 0 or sum(counts[key] for key in COUNTS[1:]) != counts[COUNTS[0]]:
+            raise ValueError("inconsistent command totals")
+        usage = row.get("codexProviderUsage")
+        receipts.append({
+            "run_id": run_id, "trace_id": trace, "start_ns": stamp[1],
+            "duration_ms": max(1, round(duration * 1000)), "exit_code": exit_code,
+            "observations": counts,
+            "provider_usage": PRIVATE["project_counters"](usage, USAGE) if usage is not None else None,
+        })
+    if not receipts or len({row["trace_id"] for row in receipts}) != len(receipts):
+        raise ValueError("no unique finalized receipts")
+    return sorted(receipts, key=lambda row: row["start_ns"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_id")
+    parser.add_argument("--root", type=Path, default=Path.home() / ".local/share/emdash-graph-fleet")
+    args = parser.parse_args()
+    try:
+        print(json.dumps(project(args.root, args.run_id), sort_keys=True))
+    except (OSError, ValueError, RecursionError, OverflowError):
+        parser.exit(1, "No valid admitted Codex RTK receipt available\n")
+
+
+if __name__ == "__main__":
+    main()

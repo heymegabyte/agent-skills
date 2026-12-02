@@ -1,0 +1,48 @@
+import json
+from pathlib import Path
+import runpy
+from tempfile import TemporaryDirectory
+import unittest
+
+READER = runpy.run_path(str(Path(__file__).resolve().parents[1] / "rtk-codex-graph-receipt.py"))
+RUN = "a0000000-0000-0000-0000-000000000001"
+STAMP = "1796225544966765616"
+
+
+class CodexGraphReceiptTest(unittest.TestCase):
+    def test_projects_only_bound_counters_and_rejects_foreign_graph_receipt(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            admissions = root / "admissions"
+            logs = root / "logs"
+            run = logs / RUN
+            for path in (admissions, logs, run):
+                path.mkdir(mode=0o700)
+
+            def write(path, value):
+                path.write_text(json.dumps(value))
+                path.chmod(0o600)
+
+            binding = dict(checkout="/private/checkout", checkpointId="checkpoint",
+                           repoId="repo", taskId="task")
+            write(admissions / f"{RUN}.json", {**binding, "model": "codex", "runId": RUN})
+            graph = admissions / f"{RUN}.graph-receipt.json"
+            write(graph, binding)
+            marker = admissions / f"{RUN}.consumed"
+            marker.touch(mode=0o600)
+            write(run / f"langfuse-delivery-{STAMP}.json", {"traceId": "a" * 32})
+            counts = dict.fromkeys(READER["COUNTS"], 0)
+            counts.update(completed_command_events=2, explicit_rtk_eligible=1, exact_output=1)
+            write(run / f"compute-{STAMP}.json", {
+                "runId": RUN, "runtime": "codex", "requestedRuntime": "codex",
+                "exitCode": 0, "durationSeconds": 1.5,
+                "codexCommandObservations": counts, "events": ["private tool output"],
+            })
+
+            receipt, = READER["project"](root, RUN)
+            self.assertEqual(receipt["observations"], counts)
+            self.assertIsNone(receipt["provider_usage"])
+            self.assertNotIn("private", json.dumps(receipt))
+            write(graph, {**binding, "taskId": "foreign"})
+            with self.assertRaisesRegex(ValueError, "host admission"):
+                READER["project"](root, RUN)
