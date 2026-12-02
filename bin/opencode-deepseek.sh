@@ -102,6 +102,7 @@ if [ -z "${credential}" ]; then
 fi
 
 # Opt in per run. The caller owns the isolated profile and the artifact directory.
+caller_config="${OPENCODE_CONFIG_CONTENT:-}"
 if [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 && "$pure_mode" == 1 ]]; then
   printf 'opencode-deepseek.sh: OpenCode pure mode disables RTK presentation; using raw output\n' >&2
 elif [[ "${EMDASH_RTK_ENABLE:-0}" == 1 && "${RTK_DISABLED:-0}" != 1 ]]; then
@@ -128,13 +129,8 @@ from rtk_artifacts import Artifacts
 
 root = Path(sys.argv[1])
 Artifacts(sys.argv[2])
-plugins = [(root / "rtk-opencode.mjs").as_uri()]
-context_plugin = Path(os.environ.get("EMDASH_CONTEXT_OPENCODE_PLUGIN", ""))
-adapter = root / "context-opencode.mjs"
-if context_plugin.is_absolute() and context_plugin.is_file() and os.access(context_plugin, os.R_OK) and adapter.is_file():
-    plugins.append(adapter.as_uri())
 overlay = json.loads(os.environ.get("EMDASH_OPENCODE_GRAPH_CONFIG") or "{}")
-overlay["plugin"] = plugins
+overlay["plugin"] = [(root / "rtk-opencode.mjs").as_uri()]
 print(json.dumps(overlay))
 ' "$rtk_root" "$EMDASH_RTK_STORE" 2>/dev/null)"; then
     export OPENCODE_CONFIG_CONTENT="$rtk_config"
@@ -143,6 +139,32 @@ print(json.dumps(overlay))
     export EMDASH_RTK_PRESENT="$rtk_root/rtk-present.py"
   else
     printf 'opencode-deepseek.sh: RTK presentation unavailable for this launch\n' >&2
+  fi
+fi
+
+# Context Mode keeps its evidence tools even when RTK presentation is unavailable.
+context_plugin="${EMDASH_CONTEXT_OPENCODE_PLUGIN:-}"
+if [[ "$pure_mode" != 1 && -z "$caller_config" && "$context_plugin" == /* && -f "$context_plugin" && -r "$context_plugin" ]]; then
+  context_adapter="$(dirname -- "${BASH_SOURCE[0]}")/../control-plane/context-opencode.mjs"
+  if [[ -r "$context_adapter" ]] && context_config="$(
+    python3 - "$context_adapter" 2>/dev/null <<'PYTHON'
+import json
+import os
+from pathlib import Path
+import sys
+
+overlay = json.loads(os.environ.get("OPENCODE_CONFIG_CONTENT")
+                     or os.environ.get("EMDASH_OPENCODE_GRAPH_CONFIG") or "{}")
+plugins = overlay.setdefault("plugin", [])
+adapter = Path(sys.argv[1]).resolve().as_uri()
+if adapter not in plugins:
+    plugins.append(adapter)
+print(json.dumps(overlay))
+PYTHON
+  )"; then
+    export OPENCODE_CONFIG_CONTENT="$context_config"
+  else
+    printf 'opencode-deepseek.sh: Context Mode evidence adapter unavailable for this launch\n' >&2
   fi
 fi
 

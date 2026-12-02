@@ -100,8 +100,22 @@ test('the launcher resolves the selected provider and never substitutes credenti
 
   const disabled = run(['run', '-m', 'litellm/deepseek-flash'], { ...composedEnv, RTK_DISABLED: '1' });
   assert.equal(disabled.status, 0, disabled.stderr);
-  assert.doesNotMatch(disabled.stdout, /context-opencode/);
+  assert.match(disabled.stdout, /context-opencode/);
+  assert.doesNotMatch(disabled.stdout, /rtk-opencode/);
   assert.match(disabled.stdout, /checkpoint_graph/);
+
+  const missingStore = run(['run', '-m', 'litellm/deepseek-flash'], { ...composedEnv, EMDASH_RTK_STORE: '' });
+  assert.equal(missingStore.status, 0);
+  assert.match(missingStore.stderr, /RTK presentation unavailable/);
+  assert.match(missingStore.stdout, /context-opencode/);
+  assert.doesNotMatch(missingStore.stdout, /rtk-opencode/);
+
+  const inlineConfig = '{"permission":{"bash":"deny"}}';
+  const callerOwned = run(['run', '-m', 'litellm/deepseek-flash'], {
+    ...composedEnv, OPENCODE_CONFIG_CONTENT: inlineConfig,
+  });
+  assert.equal(callerOwned.status, 0);
+  assert.equal(callerOwned.stdout.trim().split('\n').at(-1), inlineConfig);
 
   const help = run(['--help']);
   assert.equal(help.status, 0);
