@@ -17,6 +17,8 @@ class ContractTests(unittest.TestCase):
   for d in ({'tests':'pass'},{'deployment':[]},{'majorActions':[{}]},{'tests':[{'status':[]}]}):
    with self.assertRaises(ValueError):validate_report(d)
   self.assertEqual(validate_report({})['tests'],[])
+  self.assertEqual(validate_report({'completionState':'complete'})['completionState'],'complete')
+  with self.assertRaises(ValueError):validate_report({'completionState':'pending'})
   self.assertEqual(validate_report({'deployment':{'status':'not attempted','url':None}})['deployment']['url'],'')
   with self.assertRaises(ValueError):validate_report({'deployment':{'url':'javascript:alert(1)'}})
  def test_report_preserves_exit_codes_and_rejects_invalid_values(self):

@@ -898,7 +898,7 @@ subprocess.run(['git','-c','user.name=FleetTest','-c','user.email=test@example.i
 if os.environ.get('FLEET_TEST_ORPHAN'):
  subprocess.run(['git','checkout','--orphan','unrelated'],cwd=p,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  subprocess.run(['git','-c','user.name=FleetTest','-c','user.email=test@example.invalid','commit','-m','test: unrelated history'],cwd=p,check=True,stdout=subprocess.DEVNULL)
-pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions':['Committed a controlled test slice'],'tests':([{'command':'controlled failing check','status':'failed'}] if os.environ.get('FLEET_TEST_BAD_CHECK') else json.loads(os.environ.get('FLEET_TEST_CHECKS', '[]'))),'warnings':[],'nextActions':[]}))
+pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({**({'completionState':'in_progress'} if os.environ.get('FLEET_TEST_IN_PROGRESS') else {}),'majorActions':['Committed a controlled test slice'],'tests':([{'command':'controlled failing check','status':'failed'}] if os.environ.get('FLEET_TEST_BAD_CHECK') else json.loads(os.environ.get('FLEET_TEST_CHECKS', '[]'))),'warnings':[],'nextActions':[]}))
 (log/'test-agent-interval.json').write_text(json.dumps([start,time.time()]))
 ''')
         executable.chmod(0o755)
@@ -917,7 +917,7 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
     def tearDown(self):
         fleet.AI = self.old_ai
         os.environ['PATH'] = self.old_path
-        for key in ('FLEET_TEST_FAIL','FLEET_TEST_BAD_CHECK','FLEET_TEST_ORPHAN','FLEET_TEST_NOOP','FLEET_TEST_TIMEOUT','FLEET_TEST_CHECKS'):
+        for key in ('FLEET_TEST_FAIL','FLEET_TEST_BAD_CHECK','FLEET_TEST_ORPHAN','FLEET_TEST_NOOP','FLEET_TEST_TIMEOUT','FLEET_TEST_CHECKS','FLEET_TEST_IN_PROGRESS'):
             os.environ.pop(key, None)
         self.temp.cleanup()
 
@@ -1148,6 +1148,20 @@ export function callGatewayFromCli(method, options, params) {
             self.assertEqual(fleet.run(self.projects[0],timeout=15),0)
         record=json.loads(next((fleet.AI/'logs').glob('*/run.json')).read_text())
         self.assertTrue(any('submodule' in w for w in record['warnings']))
+
+    def test_in_progress_report_cannot_publish_clean_commit(self):
+        os.environ['FLEET_TEST_IN_PROGRESS'] = '1'
+        repo = self.projects[0]
+        local = fleet.AI / 'repos' / repo.split('/')[-1]
+        before = fleet.command(['git', 'ls-remote', 'origin', 'refs/heads/main'], local)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(fleet.run(repo, timeout=15), 1)
+        self.assertEqual(fleet.command(['git', 'ls-remote', 'origin', 'refs/heads/main'], local), before)
+        record = json.loads(next((fleet.AI / 'logs').glob('*/run.json')).read_text())
+        self.assertEqual(record['completionState'], 'in_progress')
+        self.assertEqual(record['runtimeExitCode'], 0)
+        self.assertNotEqual(record['baseCommit'], record['resultCommit'])
+        self.assertIn('Agent completion evidence remains in progress; no publication', record['failures'])
 
     def test_reported_failed_check_prevents_publication(self):
         os.environ['FLEET_TEST_BAD_CHECK'] = '1'

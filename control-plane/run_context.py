@@ -11,6 +11,11 @@ def child_environment(env):
 def validate_report(data):
     if not isinstance(data,dict):raise ValueError('Completion report must be an object')
     result={}
+    if 'completionState' in data:
+        state = data['completionState']
+        if state not in ('in_progress', 'complete'):
+            raise ValueError('Invalid completion report state')
+        result['completionState'] = state
     for key in ('majorActions','warnings','nextActions'):
         items=data.get(key,[])
         if not isinstance(items,list) or len(items)>100 or any(not isinstance(x,str) or len(x)>4000 for x in items):

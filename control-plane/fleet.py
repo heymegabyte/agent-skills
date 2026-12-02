@@ -395,6 +395,11 @@ Use cr for official Claude/Codex subscription compute; use {ROOT}/bin/opencode-d
 Do not change scheduler/runner credentials. Report missing credentials honestly and do other useful work. Your native CLI has repository tools; do not assume a text backend forbids using them.
 Before sending the final reply, write a non-secret JSON report to {result_file} with majorActions (string array), tests (objects containing command, status, and evidence, each a string), deployment (status,url), warnings, nextActions. Include exit_code as an integer when observed, and expected_exit_code when a nonzero exit is intentional. Put byte counts and other test details inside the evidence string. Report only observed evidence, including partial results if blocked. Never store keys or OAuth secrets. Verify the file exists at the required absolute path before sending the final reply.
 {('Additional objective: ' + message) if message else ''}'''
+            if not graph_id:
+                prompt += ('\nWrite a non-secret initial report before the first long check or network wait. '
+                           'Set completionState to in_progress and preserve it until verification finishes. '
+                           'Update the same report with completed checks and set completionState to complete '
+                           'only when the final report is ready.')
             if graph_id:
                 prompt += '\nTask-owned paths: ' + json.dumps(graph_plan['ownedPaths'])
                 prompt += '\nRequired verification argv: ' + json.dumps(graph_plan['checks']) + '\n'
@@ -439,11 +444,12 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                 report['compute'].append(public_compute(record))
             if wait_timed_out:
                 raise RuntimeError('Agent exceeded turn deadline; retained worktree for next-state recovery')
+            agent_report = None
             if result_file.exists():
                 if result_file.stat().st_size > 200000:
                     raise ValueError('Completion evidence exceeds size limit')
                 agent_report = validate_report(json.loads(result_file.read_text()))
-                for key in ['majorActions', 'tests', 'deployment', 'warnings', 'nextActions']:
+                for key in ['majorActions', 'tests', 'deployment', 'warnings', 'nextActions', 'completionState']:
                     if key in agent_report:
                         report[key] = safe_json(agent_report[key])
             else:
@@ -486,8 +492,10 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                     raise RuntimeError(f'OpenClaw backend exceeded the turn deadline; '
                                        f'outer exit {code}; private diagnostics retained in {logdir}')
                 raise RuntimeError(f'OpenClaw failed with exit {code}; private diagnostics retained in {logdir}')
-            if not result_file.exists():
+            if agent_report is None:
                 raise RuntimeError('Missing agent completion evidence; execution is incomplete')
+            if agent_report.get('completionState') == 'in_progress':
+                raise RuntimeError('Agent completion evidence remains in progress; no publication')
             if dirty:
                 raise RuntimeError('Agent left uncommitted changes; retained worktree, no automatic git add/reset')
             if any(
