@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 import platform
 import shutil
@@ -22,7 +23,7 @@ CBM_ARTIFACTS = {
 CONTEXT_SHA256 = "4f77b4f6b398db605ef9dbca3257a225ea336c079f2e04e7f671fbe363696609"
 
 
-def stage(archive, expected_digest, destination, *, omit_claude_generic_hooks=False):
+def stage(archive, expected_digest, destination, *, omit_claude_generic_hooks=False, rtk_owns_bash=False):
     with archive.open("rb") as source:
         digest = hashlib.sha256()
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
@@ -49,7 +50,15 @@ def stage(archive, expected_digest, destination, *, omit_claude_generic_hooks=Fa
                     elif member.isfile():
                         target.parent.mkdir(parents=True, exist_ok=True)
                         with tar.extractfile(member) as data, target.open("xb") as output:
-                            shutil.copyfileobj(data, output)
+                            if rtk_owns_bash and path == PurePosixPath("hooks/claude-code.json"):
+                                manifest = json.load(data)
+                                hooks = manifest["hooks"]["PostToolUse"]
+                                if len(hooks) != 1 or not hooks[0]["matcher"].startswith("^(Bash|"):
+                                    raise ValueError("Unexpected Claude PostToolUse matcher")
+                                hooks[0]["matcher"] = hooks[0]["matcher"].replace("^(Bash|", "^(", 1)
+                                output.write((json.dumps(manifest, indent=2) + "\n").encode())
+                            else:
+                                shutil.copyfileobj(data, output)
                         target.chmod(0o700 if member.mode & 0o111 else 0o600)
                     else:
                         raise ValueError(f"Unsupported archive member: {member.name}")
@@ -77,6 +86,8 @@ def main():
     parser.add_argument("--prefix", type=Path, required=True)
     parser.add_argument("--claude-plugin", action="store_true",
                         help="Also stage a Claude-specific Context Mode plugin directory")
+    parser.add_argument("--claude-rtk-plugin", action="store_true",
+                        help="Stage the Claude plugin with successful Bash output owned by RTK")
     args = parser.parse_args()
     target = CBM_ARTIFACTS.get((platform.system(), platform.machine()))
     if target is None:
@@ -92,13 +103,18 @@ def main():
         except (OSError, ValueError, tarfile.TarError) as error:
             parser.exit(1, f"{name}: {error}\n")
         print(destination.absolute())
-    if args.claude_plugin:
-        destination = args.prefix / f"claude-context-mode-{CONTEXT_VERSION}-{CONTEXT_SHA256[:16]}"
+    for enabled, variant, rtk_owns_bash in (
+        (args.claude_plugin, "claude-context-mode", False),
+        (args.claude_rtk_plugin, "claude-rtk-context-mode", True),
+    ):
+        if not enabled:
+            continue
+        destination = args.prefix / f"{variant}-{CONTEXT_VERSION}-{CONTEXT_SHA256[:16]}"
         try:
             stage(args.archives / "context-mode.tar.gz", CONTEXT_SHA256, destination,
-                  omit_claude_generic_hooks=True)
+                  omit_claude_generic_hooks=True, rtk_owns_bash=rtk_owns_bash)
         except (OSError, ValueError, tarfile.TarError) as error:
-            parser.exit(1, f"claude-context-mode: {error}\n")
+            parser.exit(1, f"{variant}: {error}\n")
         print(destination.absolute())
 
 
