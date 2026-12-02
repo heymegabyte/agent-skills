@@ -19,3 +19,5 @@ Dependencies: define-context-routing-contract, qualify-local-context-tooling, pr
 Verification: Host/profile matrix, paired measurements, canary with independent review, rollback, upstream maintenance and exact published revisions.
 
 The fleet launcher owns the Claude checkpoint graph registration for bound tasks. It must validate the same workspace and durable checkpoint binding as Codex, preserve strict MCP configuration, and refuse an unbound provider fallback. Provider-backed verification follows the launcher contract tests.
+
+The strict OpenCode route shall derive the task graph registration from the same host checkpoint binding as Claude and Codex. The launcher shall preserve the pinned model and operator configuration, merge the graph registration with its managed RTK overlay, and retain the graph when RTK is disabled. The bound task shall remain on its strict route.

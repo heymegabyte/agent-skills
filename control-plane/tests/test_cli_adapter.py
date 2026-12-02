@@ -438,6 +438,8 @@ pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
     'direct_key_present': 'DEEPSEEK_API_KEY' in os.environ,
     'source_key_present': 'FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY' in os.environ,
     'managed_config': os.environ.get('OPENCODE_CONFIG'),
+    'overrides': json.loads(os.environ.get('OPENCODE_CONFIG_CONTENT','{}')),
+    'raw_binding': 'EMDASH_CONTEXT_GRAPH_BINDING' in os.environ,
     'paperclip_run': os.environ.get('PAPERCLIP_RUN_ID'),
     'paperclip_url': os.environ.get('PAPERCLIP_API_URL'),
     'disable_project_config': os.environ.get('OPENCODE_DISABLE_PROJECT_CONFIG'),
@@ -487,6 +489,26 @@ globalThis.fetch = async () => {
         self.assertEqual(trace['requestedRuntime'], 'opencode-deepseek')
         self.assertEqual(trace['modelRoute'], 'litellm/deepseek-v4-pro')
         self.assertFalse(trace['router'])
+
+    def test_javascript_strict_opencode_adds_only_the_bound_graph_overlay(self):
+        self._write_strict_opencode_fixture()
+        self.env['FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY'] = 'fixture-scoped'
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
+            node='/host/node', binary='/host/cbm', statePath='/host/state.json',
+            taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
+            checkout=str(self.workspace),
+        ))
+        result = self.invoke(provider='opencode-deepseek', javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        captured = json.loads(self.capture.read_text())
+        self.assertFalse(captured['raw_binding'])
+        self.assertEqual(list(captured['overrides']), ['mcp'])
+        servers = captured['overrides']['mcp']
+        self.assertEqual(list(servers), ['checkpoint_graph'])
+        self.assertEqual(servers['checkpoint_graph']['command'][-6:], [
+            '/host/cbm', '/host/state.json', 'task-graph', 'checksum', 'owner/repo', str(self.workspace),
+        ])
+        self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['opencode'])
 
     def test_javascript_strict_opencode_preserves_executor_paperclip_context(self):
         self._write_strict_opencode_fixture()

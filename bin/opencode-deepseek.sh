@@ -128,7 +128,9 @@ context_plugin = Path(os.environ.get("EMDASH_CONTEXT_OPENCODE_PLUGIN", ""))
 adapter = root / "context-opencode.mjs"
 if context_plugin.is_absolute() and context_plugin.is_file() and os.access(context_plugin, os.R_OK) and adapter.is_file():
     plugins.append(adapter.as_uri())
-print(json.dumps({"plugin": plugins}))
+overlay = json.loads(os.environ.get("EMDASH_OPENCODE_GRAPH_CONFIG") or "{}")
+overlay["plugin"] = plugins
+print(json.dumps(overlay))
 ' "$rtk_root" "$EMDASH_RTK_STORE" 2>/dev/null)"; then
     export OPENCODE_CONFIG_CONTENT="$rtk_config"
     export EMDASH_RTK_PYTHON="$rtk_python"
@@ -138,6 +140,11 @@ print(json.dumps({"plugin": plugins}))
     printf 'opencode-deepseek.sh: RTK presentation unavailable for this launch\n' >&2
   fi
 fi
+
+if [[ -n "${EMDASH_OPENCODE_GRAPH_CONFIG:-}" && -z "${OPENCODE_CONFIG_CONTENT:-}" ]]; then
+  export OPENCODE_CONFIG_CONTENT="$EMDASH_OPENCODE_GRAPH_CONFIG"
+fi
+unset EMDASH_OPENCODE_GRAPH_CONFIG
 
 export "${credential_name}=${credential}"
 exec "${OPENCODE_BIN}" "$@"

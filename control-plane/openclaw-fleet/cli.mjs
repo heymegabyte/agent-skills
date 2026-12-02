@@ -747,7 +747,7 @@ function contextGraphOptions(
   skillsRoot,
   workspace,
   raw,
-  claude = false,
+  format = "codex",
 ) {
   if (raw === undefined) return [];
   if (raw.length > 32768) throw new Error("Host graph binding exceeds the size limit");
@@ -766,7 +766,12 @@ function contextGraphOptions(
   const adapter = join(skillsRoot, "bin", "context-graph-mcp.ts");
   if (!existsSync(adapter)) throw new Error("Context graph adapter is absent from the skills checkout");
   const args = ["--experimental-strip-types", adapter, ...keys.slice(1).map((key) => binding[key])];
-  if (claude) {
+  if (format === "opencode") {
+    return [JSON.stringify({ mcp: {
+      checkpoint_graph: { type: "local", command: [binding.node, ...args], enabled: true, timeout: 65000 },
+    } })];
+  }
+  if (format === "claude") {
     return [JSON.stringify({ mcpServers: {
       "checkpoint-graph": { type: "stdio", command: binding.node, args },
     } })];
@@ -813,7 +818,7 @@ function buildCommand(
         throw new Error("Fleet MCP config already declares a graph server");
       }
     }
-    configs.push(...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding, true));
+    configs.push(...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding, "claude"));
     return configs.length ? ["--strict-mcp-config", "--mcp-config", ...configs] : ["--strict-mcp-config"];
   }
 
@@ -1334,6 +1339,7 @@ async function main()                  {
   delete env[PAPERCLIP_OPENCODE_EXEC_ENV];
   delete env[PAPERCLIP_OPENCODE_CONFIG_ENV];
   delete env.FLEET_PINNED_OPENCODE_BIN;
+  delete env.EMDASH_OPENCODE_GRAPH_CONFIG;
   delete env.EMDASH_FLEET_CODEX_MCP_FILE_STORE;
   for (const key of SCRUB_ENV_KEYS) {
     delete env[key];
@@ -1459,8 +1465,8 @@ async function main()                  {
   const taskTier = escalation.taskTier;
   const taskBoundGraph = env.EMDASH_CONTEXT_GRAPH_BINDING !== undefined ||
     env.EMDASH_CONTEXT_GRAPH_REQUEST !== undefined;
-  if (taskBoundGraph && (strictOpenCode || !["codex", "codex-1", "claude", "claude-1", "claude-2", "claude-3", "claude-deepseek", "claude-ollama"].includes(providerModel))) {
-    throw new Error("Host context graph requires a qualified Codex or Claude route");
+  if (taskBoundGraph && !strictOpenCode && !["codex", "codex-1", "claude", "claude-1", "claude-2", "claude-3", "claude-deepseek", "claude-ollama"].includes(providerModel)) {
+    throw new Error("Host context graph requires a qualified Codex, Claude or OpenCode route");
   }
   let rawCandidates           = [];
   if (taskBoundGraph) {
@@ -1629,6 +1635,19 @@ async function main()                  {
         delete runEnv.DEEPSEEK_API_KEY;
         delete runEnv.OPENCODE_CONFIG_CONTENT;
         delete runEnv.OPENCODE_CONFIG_DIR;
+        const binding = runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
+        const request = runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
+        delete runEnv.EMDASH_CONTEXT_GRAPH_BINDING;
+        delete runEnv.EMDASH_CONTEXT_GRAPH_REQUEST;
+        if (taskBoundGraph) {
+          if (binding !== undefined && request !== undefined) throw new Error("Specify one host context graph binding source");
+          const servers = JSON.parse(readFileSync(strictConfig, "utf8")).mcp ?? {};
+          if (Object.keys(servers).some((name) => /^(checkpoint[-_]graph|codebase[-_]memory(?:[-_]mcp)?)$/i.test(name))) {
+            throw new Error("Pinned OpenCode config already declares a graph server");
+          }
+          const verified = binding ?? deriveContextGraphBinding(backendRoot, workspace, request);
+          [runEnv.EMDASH_OPENCODE_GRAPH_CONFIG] = contextGraphOptions(backendRoot, workspace, verified, "opencode");
+        }
       }
 
       let prompt = handoffHeader ? `${handoffHeader}${rawPrompt}` : rawPrompt;

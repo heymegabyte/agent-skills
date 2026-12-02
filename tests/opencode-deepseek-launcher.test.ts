@@ -77,15 +77,19 @@ test('the launcher resolves the selected provider and never substitutes credenti
     EMDASH_RTK_ENABLE: '1',
     EMDASH_RTK_STORE: join(directory, 'store'),
     EMDASH_CONTEXT_OPENCODE_PLUGIN: contextPlugin,
+    EMDASH_OPENCODE_GRAPH_CONFIG: JSON.stringify({ mcp: { checkpoint_graph: { type: 'local' } } }),
   };
   const composed = run(['run', '-m', 'litellm/deepseek-flash'], composedEnv);
   assert.equal(composed.status, 0, composed.stderr);
-  const plugins = JSON.parse(composed.stdout.trim().split('\n').at(-1)!).plugin;
+  const overlay = JSON.parse(composed.stdout.trim().split('\n').at(-1)!);
+  assert.equal(overlay.mcp.checkpoint_graph.type, 'local');
+  const plugins = overlay.plugin;
   assert.deepEqual(plugins.map((url: string) => url.split('/').at(-1)), ['rtk-opencode.mjs', 'context-opencode.mjs']);
 
   const disabled = run(['run', '-m', 'litellm/deepseek-flash'], { ...composedEnv, RTK_DISABLED: '1' });
   assert.equal(disabled.status, 0, disabled.stderr);
   assert.doesNotMatch(disabled.stdout, /context-opencode/);
+  assert.match(disabled.stdout, /checkpoint_graph/);
 
   const help = run(['--help']);
   assert.equal(help.status, 0);
