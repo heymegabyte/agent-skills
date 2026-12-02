@@ -369,3 +369,14 @@ text, paths, or output. The retained NDJSON SHA-256 is
 
 An eligible standalone search is still required on this registration.
 This audit issued no new heartbeat and preserved registered permissions.
+
+The registration still reports idle, with LiteLLM DeepSeek V4 Pro and
+permission bypass disabled. Its configured launcher at SHA-256
+`2e421ccb88ae4d02ca30485b36378aa09b0005ecc748cfe1c69aecf9ccabf86d`
+rejects a disposable working directory before launching OpenCode, as the
+exit-78 control confirmed. From the designated checkout, a version-only
+call returned OpenCode 1.18.35. Neither LiteLLM credential name resolved
+in the direct SSH context. A direct canary would therefore fail to
+reproduce the registration's workspace and credential contract. The
+remaining verification belongs in a Paperclip-admitted read-only run
+with the designated workspace and LiteLLM model route.
