@@ -89,3 +89,19 @@ receipt in the Cloud project. Automatic delivery from the OMEN service
 remains open.
 
 [Langfuse v4 API reference](https://api.reference.langfuse.com/)
+
+## Verify credential visibility on the host
+
+OMEN's active gateway and the host probe ran as UID 1000. The service reports
+`PrivateUsers=no`, `PrivateMounts=no`, `ProtectProc=default`, and
+`ProcSubset=all`. A disposable same-UID process read a synthetic marker from
+a peer process's environment and from a mode-0600 fixture file. The probe
+used no project keys and was removed after the check.
+
+OMEN's existing Bubblewrap binary successfully created a private PID
+namespace. This hid the test peer environment while leaving its synthetic
+credential file readable. Adding a private mount over the fixture directory
+hid both paths. These results explain why stripping inherited keys alone
+does not establish a credential boundary. For scheduler rollout, validate
+that an approved exporter or service isolation keeps Cloud credentials outside
+worker access while preserving the existing graph, relay, and recovery paths.
