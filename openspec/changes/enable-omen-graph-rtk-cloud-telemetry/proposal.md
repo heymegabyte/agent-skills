@@ -136,3 +136,9 @@ An invocation through the actual oneshot unit returned healthy, zero
 replays, and `credentials_unavailable`. The timer remained active.
 This verifies the installed consumer's transport. Authenticated replay
 and a fresh gateway receipt remain open.
+
+The timer subsequently triggered the upgraded service automatically at
+08:38:34 EST. Its own journal entry at 08:38:36 recorded HTTP 200 from
+US Cloud, zero replays, and `credentials_unavailable`. The service
+reported exit status zero. This proves periodic transport checks run
+under the installed unit.
