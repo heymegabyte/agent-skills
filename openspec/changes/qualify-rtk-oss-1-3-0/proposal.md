@@ -369,3 +369,20 @@ matched all 20,437 bytes from the independent capture at SHA-256
 `5176fcd19320ffb9b3cc3255b8e15c55fd09f71fa02f2bc1f036b22e2e2bc910`.
 This closes the explicit Mac model-turn check for the candidate while
 the automatic interception boundary remains unsupported.
+
+### Ubuntu scheduler-backed Codex candidate
+
+A disposable Ubuntu gateway used a private copy of the approved
+credential-free Codex profile with only the RTK executable replaced.
+The candidate executable matched the doctor-verified OSS 1.3.0
+archive. The live subscription and existing restricted provider relay
+served scheduler run `84ba53c6-d53e-4b3c-b334-5bc6e0f9b881`.
+It passed in 103.1 seconds with exit zero. The native graph and
+Context Mode results, RTK preview, concealed diagnostic, and full
+recall all passed. The full recall hash matched 12,555 independent
+stdout bytes at
+`f202b033570b3d133ad78d471259e093ff14cc209e4b361808e6b255918496c1`.
+The host graph receipt matched and the disposable Git remote stayed
+at its seed commit. The profile copy, detached checkout and transient
+graph index were removed. The persistent gateway kept PID 3138620
+and its original 1.2.1 profile.
