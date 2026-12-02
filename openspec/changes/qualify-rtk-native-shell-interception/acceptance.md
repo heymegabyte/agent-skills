@@ -208,3 +208,13 @@ to 17. The successful ProjectSites dispatch 46837601096 and GitLink dispatch
 failed or declined completions. Each moved six classifications from exact to
 unknown. These are offline replays of retained evidence. The historical
 GitHub artifacts and Cloud observations contain the original counts.
+
+The installed owner-Mac OpenCode 1.19.4 profile also passed the process-scoped
+kill-switch canary through the ordinary LiteLLM DeepSeek Flash launcher.
+The two native sessions each completed the same literal Bash search once at
+exit zero. With `RTK_DISABLED=1`, the installed profile supplied no
+presentation hook or RTK receipt, and the saved output matched an independent
+13,752-byte direct capture. With filtering enabled, the receipt recorded
+13,752 raw bytes and 971 presented bytes. The canonical recovery command
+returned all 13,752 bytes exactly. The installed configuration digest was
+identical during verification and the disposable project directories were removed.
