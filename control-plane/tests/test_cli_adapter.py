@@ -113,6 +113,31 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tok
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn(setting, json.loads(self.capture.read_text())['args'])
 
+    def test_javascript_codex_exports_only_private_native_rtk_counters(self):
+        bundle = self.home / 'metrics-bundle'
+        script = bundle / 'control-plane/rtk-metrics.py'
+        script.parent.mkdir(parents=True)
+        script.write_text("""import json, os, pathlib, sys
+database = pathlib.Path(sys.argv[sys.argv.index('--database') + 1])
+assert database == pathlib.Path(os.environ['RTK_DB_PATH'])
+assert database.stat().st_mode & 0o777 == 0o600
+print(json.dumps({'rtk_estimates': {
+    'tracked_commands': 1, 'estimated_input_tokens': 100,
+    'estimated_output_tokens': 10, 'estimated_tokens_saved': 90,
+    'command': 'private fixture marker',
+}}))
+""")
+        self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1')
+        result = self.invoke(javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        trace = self.trace()
+        self.assertEqual(trace['rtkCodexEstimates'], {
+            'tracked_commands': 1, 'estimated_input_tokens': 100,
+            'estimated_output_tokens': 10, 'estimated_tokens_saved': 90,
+        })
+        self.assertNotIn('rtkObservations', trace)
+        self.assertNotIn('private fixture marker', json.dumps(trace))
+
     def test_javascript_explicit_opencode_with_system_prompt(self):
         executable = self.bin / 'opencode'
         executable.write_text("""#!/usr/bin/env python3

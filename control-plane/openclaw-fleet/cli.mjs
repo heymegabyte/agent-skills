@@ -429,6 +429,11 @@ const RTK_PROVIDER_USAGE_FIELDS = [
   "observed_steps", "steps_missing_usage", "input", "output", "reasoning", "total", "cache_read", "cache_write",
 ]         ;
 
+const RTK_NATIVE_ESTIMATE_FIELDS = [
+  "tracked_commands", "estimated_input_tokens", "estimated_output_tokens",
+  "estimated_tokens_saved", "tracked_time_ms", "oversized_excluded",
+]         ;
+
 function traceCounters(value         , fields                   )                         {
   if (!value || typeof value !== "object") return {};
   const data = value                           ;
@@ -1419,6 +1424,7 @@ async function main()                  {
   const startedMs = performance.now();
   const rtkObservations                         = {};
   const rtkProviderUsage                         = {};
+  const rtkCodexEstimates                         = {};
   let rtkProvenance                                    ;
   function addRtkObservation(value         , receipt         ) {
     const counts = traceCounters(value, RTK_OBSERVATION_FIELDS);
@@ -1492,7 +1498,8 @@ async function main()                  {
       }
 
       let runCmd = [...cmd];
-      if (fleetRunMatch && fleetCodexFileStore && (candidateModel === "codex" || candidateModel === "codex-1")) {
+      const subscriptionCodex = candidateModel === "codex" || candidateModel === "codex-1";
+      if (fleetRunMatch && fleetCodexFileStore && subscriptionCodex) {
         runCmd.splice(-1, 0, "-c", 'mcp_oauth_credentials_store="file"');
       }
       let stdinPayload = prompt;
@@ -1513,6 +1520,19 @@ async function main()                  {
 
       const rtkEnabled = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
         runEnv.RTK_DISABLED !== "1");
+      const nativeMetrics = join(bundledRtkRoot, "control-plane", "rtk-metrics.py");
+      let nativeDatabase                    ;
+      if (rtkEnabled && subscriptionCodex && !runEnv.RTK_DB_PATH && existsSync(nativeMetrics)) {
+        try {
+          const directory = mkdtempSync(join(logdir, "rtk-codex-history-"));
+          const database = join(directory, "history.db");
+          writeFileSync(database, "", { mode: 0o600, flag: "wx" });
+          nativeDatabase = database;
+          runEnv.RTK_DB_PATH = database;
+        } catch {
+          // Isolated accounting is optional for the command itself.
+        }
+      }
       const usesOpenCodeLauncher = runCmd[0] === join(skillsRoot, "bin", "opencode-deepseek.sh");
       const useRtk = usesOpenCodeLauncher && (rtkEnabled || (ordinaryRtk &&
         !runEnv.EMDASH_RTK_STORE && !runEnv.EMDASH_RTK_STORE_ROOT && !runEnv.EMDASH_RTK_PRESENT));
@@ -1610,6 +1630,24 @@ async function main()                  {
           }
         } catch {
           // Receipt collection must not change the command result or retry the command.
+        }
+      }
+      if (nativeDatabase) {
+        try {
+          const report = spawnSync("python3", [
+            nativeMetrics, "--database", nativeDatabase,
+            "--run", receiptRunId || "fleet-run", "--profile", "fleet-codex",
+            "--harness", "codex", "--model-route", candidateModel,
+            "--project", runEnv.FLEET_PROJECT || "unknown",
+          ], { encoding: "utf8", timeout: 8000, maxBuffer: 65536, env: runEnv                      });
+          if (report.status === 0) {
+            const estimates = traceCounters(JSON.parse(report.stdout).rtk_estimates, RTK_NATIVE_ESTIMATE_FIELDS);
+            if ((estimates.tracked_commands ?? 0) > 0) {
+              addCounters(rtkCodexEstimates, estimates, RTK_NATIVE_ESTIMATE_FIELDS);
+            }
+          }
+        } catch {
+          // The optional accounting cannot change the attempt result.
         }
       }
       code = procRes.code;
@@ -1767,6 +1805,7 @@ async function main()                  {
       systemPromptTransport: systemPromptFile ? "file" : "none",
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),
+      ...(Object.keys(rtkCodexEstimates).length ? { rtkCodexEstimates } : {}),
       ...(rtkProvenance && Object.keys(rtkProvenance).length ? { rtkProvenance } : {}),
     };
     writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
