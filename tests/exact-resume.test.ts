@@ -17,6 +17,9 @@ import {
   registerDurableTask,
   recordContextCheckpoint,
   rebindContextCheckpoint,
+  rebindContextCheckpointAtPath,
+  recordContextCheckpointAtPath,
+  resumeRunFromCheckpointAtPath,
   resumeRunFromCheckpoint,
   loadRunState,
   saveRunState,
@@ -167,6 +170,26 @@ test('persisted context enforces worktree identity, policy and expiry before dis
   assert.equal(rebound.checkpoints.at(-1)?.context?.expiresAt, loaded.checkpoints.at(-1)?.context?.expiresAt);
   assert.doesNotThrow(() => resume(rebound, { contextScope: otherScope }));
   assert.throws(() => resume(rebound, { contextScope }), /worktreeRoot/);
+  saveRunState(path, registered);
+  const originalManifest = loaded.checkpoints.at(-1)!.context!;
+  const fileCheckpoint = recordContextCheckpointAtPath(path, {
+    expectedStateDigest: registered.stateDigest, context: originalManifest, recordedAt: time,
+  });
+  assert.throws(() => recordContextCheckpointAtPath(path, {
+    expectedStateDigest: registered.stateDigest, context: originalManifest, recordedAt: time,
+  }), /state digest mismatch/);
+  const fileRebound = rebindContextCheckpointAtPath(path, {
+    ...handoff, expectedCheckpointId: fileCheckpoint.checkpoints.at(-1)!.checkpointId,
+  });
+  const resumeInput = {
+    expectedStateDigest: fileRebound.stateDigest, expectedCheckpointId: fileRebound.checkpoints.at(-1)!.checkpointId,
+    now: '2026-11-25T13:00:20.000Z', stallAfterMs: 10_000, centralOwner: 'integration-writer',
+    contextScope: otherScope, readyBriefs: [brief('2026-11-25T13:00:20.000Z')],
+  };
+  const fileResume = resumeRunFromCheckpointAtPath(path, resumeInput);
+  assert.equal(fileResume.launched.length, 1);
+  assert.equal(loadRunState(path).stateDigest, fileResume.state.stateDigest);
+  assert.throws(() => resumeRunFromCheckpointAtPath(path, resumeInput), /state digest mismatch/);
 });
 
 test('context evidence resolver recovers exact bytes from the existing RTK store', (t) => {

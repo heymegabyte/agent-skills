@@ -625,6 +625,32 @@ export function rebindContextCheckpoint(state: RunState, input: {
   });
 }
 
+export function recordContextCheckpointAtPath(path: string, input: {
+  expectedStateDigest: string;
+  context: ContextCheckpoint;
+  recordedAt: string;
+}): RunState {
+  return withRunStateLock(path, (state) => {
+    if (state.stateDigest !== input.expectedStateDigest) throw new Error('Context checkpoint state digest mismatch');
+    const next = recordContextCheckpoint(state, input.context, input.recordedAt);
+    return { state: next, result: next };
+  });
+}
+
+export function rebindContextCheckpointAtPath(path: string, input: Parameters<typeof rebindContextCheckpoint>[1]): RunState {
+  return withRunStateLock(path, (state) => {
+    const next = rebindContextCheckpoint(state, input);
+    return { state: next, result: next };
+  });
+}
+
+export function resumeRunFromCheckpointAtPath(path: string, input: Parameters<typeof resumeRunFromCheckpoint>[1]): ExactResumeResult {
+  return withRunStateLock(path, (state) => {
+    const result = resumeRunFromCheckpoint(state, input);
+    return { state: result.state, result };
+  });
+}
+
 export function resumeRunFromCheckpoint(state: RunState, input: {
   expectedStateDigest: string;
   expectedCheckpointId: string;

@@ -48,6 +48,8 @@ Call `resumeRunFromCheckpoint` with the exact state digest and latest checkpoint
 
 Resume does not invent evidence, a worker, a brief or release completion.
 
+File-backed coordinators can use `recordContextCheckpointAtPath`, `rebindContextCheckpointAtPath`, and `resumeRunFromCheckpointAtPath` for context-bearing runs. These share the writer lock and atomic state write. Pass the authoritative digest or checkpoint ID from the current run receipt. Supply the destination checkout and evidence resolver from trusted host configuration. A failed scope or evidence check leaves the durable state unchanged. A successful resume persists its dispatch decision before the caller acts on it.
+
 ## Worker handoff
 
 A worker handoff contains the dispatch ID, task digest, owner, owned paths, attempt, changed paths, acceptance receipt references and current checkpoint ID. The coordinator rejects a handoff whose digest, owner or paths differ from the frozen brief. Completed evidence is appended before downstream readiness changes.
