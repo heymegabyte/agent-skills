@@ -446,3 +446,13 @@ terminator, matching independent Git stdout at SHA-256
 `dfe05335a8d02c5b8b6d737077a0ebe44ad15cb940bc5bbcc40dbff8a20c6658`.
 Each receipt classified the result as exact and no recovery artifact
 was written.
+
+The authenticated OpenCode loopback server on each of Ubuntu, Legion
+and OMEN also exercised native one-time approval. Each server reported
+one pending Bash permission matching the fixture command. No matching
+recovery artifact existed before the `once` reply. After approval,
+the session recorded one completed Bash part with a filtered receipt
+and one byte-identical recovery artifact. Each result presented 1,929
+of 33,092 bytes, with the ripgrep digest recorded above. The runs used
+the process-local candidate and no production provider or Paperclip
+dispatch.
