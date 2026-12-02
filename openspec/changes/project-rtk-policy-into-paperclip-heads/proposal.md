@@ -186,3 +186,25 @@ The API and on-disk readbacks matched, and adapter configurations
 were identical before and after. Originals and hashes are retained in
 `~/.paperclip/backups/rtk-recipe-portfolio-slot01-br125ckt` and
 `~/.paperclip/backups/rtk-recipe-portfolio-slot02-7i4o62qv`.
+
+## Eligible OpenCode result in a registered worker
+
+Portfolio slot 01 had no open assignments or live heartbeats and passed
+the existing company budget preflight. One authenticated fresh wake
+used its registered LiteLLM DeepSeek V4 Pro route and a disposable
+read-only search fixture. Heartbeat
+`352f8ed8-5daf-49f0-8ec7-93efcd0290b9` succeeded. The 55,365-byte retained
+log matched the terminal database digest
+`3f3de662bf9464acd1c7e6af42520d21d82231447a988c6713b21e218a13041d`.
+
+Both Bash events carried receipts. The one eligible search presented
+2,092 of 43,892 bytes in 88 ms. The retained artifact matched independent
+ripgrep stdout at SHA-256
+`f37e522a45570b2bc9b5e3a51a8ff8bfe03c625eed586257dd9278b12fe64cee`.
+The other shell event was classified exact. The doctor read four provider
+steps with usage, reporting 65,806 input and 346 output tokens, with
+28,416 cache-read tokens and 643 reasoning tokens reported separately.
+These are provider-reported counters for this run. This does not measure
+token savings or establish telemetry delivery to Langfuse Cloud.
+The disposable fixture was removed. Permission settings and budget limits
+were preserved.
