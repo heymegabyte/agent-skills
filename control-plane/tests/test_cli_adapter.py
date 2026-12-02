@@ -234,7 +234,8 @@ import { access, readFile, writeFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { consumeGraphAdmission, publishGraphAdmission, withGraphAdmission } from './control-plane/openclaw-fleet/graph-admission.mjs';
+import { consumeGraphAdmission, publishGraphAdmission } from './control-plane/openclaw-fleet/graph-admission.mjs';
+import { createGraphHarness } from './control-plane/openclaw-fleet/graph-harness.mjs';
 const [statePath, checkout, identity] = process.argv.slice(1);
 const [durableRunId, dispatchId, attempt, leaseId, checkpointId] = JSON.parse(identity);
 const runId = randomUUID();
@@ -269,15 +270,24 @@ const launchId = randomUUID();
 await publishGraphAdmission(admissionRoot, { ...record, runId: launchId,
   expiresAt: new Date(Date.now() + 60000).toISOString() });
 let mount;
-await assert.rejects(withGraphAdmission({ ...options, runId: launchId, socketRoot: '/tmp' }, async ({ endpoint }) => {
+const harness = createGraphHarness({ admission: { ...options, socketRoot: '/tmp' }, logRoot: admissionRoot,
+  async launch({ endpoint, runId, checkout: admittedCheckout, deadlineEpoch, logDir }) {
+  assert.equal(runId, launchId);
+  assert.equal(admittedCheckout, checkout);
+  assert.equal(logDir, join(admissionRoot, launchId));
+  assert.ok(deadlineEpoch > Date.now() / 1000);
   mount = endpoint;
   const client = createConnection(join(endpoint, 'graph.sock'));
   client.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\\n');
   const output = [];
   for await (const chunk of client) output.push(chunk);
   assert.equal(JSON.parse(Buffer.concat(output)).result.tools[0].name, 'query_checkpoint_graph');
-  throw new Error('synthetic launcher failure');
-}), /synthetic launcher failure/);
+  return { exitCode: 37 };
+}});
+const harnessAttempt = { runId: launchId, sessionKey, provider: 'fleet-graph', modelId: 'codex',
+  timeoutMs: 10000, hostCapabilities: { assertActive() {} } };
+await assert.rejects(harness.runAttempt({ ...harnessAttempt, pluginHarnessToolPolicyRestricted: true }), /unrestricted/);
+await assert.rejects(harness.runAttempt(harnessAttempt), /exit 37/);
 await assert.rejects(access(mount), { code: 'ENOENT' });
 await readFile(join(admissionRoot, launchId + '.consumed'));
 """

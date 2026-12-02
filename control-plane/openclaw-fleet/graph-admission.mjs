@@ -67,14 +67,14 @@ export async function consumeGraphAdmission({
   // Keep the marker even if launch fails or its outcome is indeterminate.
   // The coordinator must reconcile that attempt before authorizing a new ID.
   closeSync(openSync(file + ".consumed", "wx", 0o600));
-  return { checkout: record.checkout, binding: stdout.trim() };
+  return { checkout: record.checkout, binding: stdout.trim(), expiresAt: record.expiresAt };
 }
 
 
 // launch receives only the mount source and checkout. The worker never needs
 // the host binding, durable state path, index home or admission directory.
 export async function withGraphAdmission(options, launch) {
-  const { checkout, binding } = await consumeGraphAdmission(options);
+  const { checkout, binding, expiresAt } = await consumeGraphAdmission(options);
   const { binary, statePath, taskId, checkpointId, repoId } = JSON.parse(binding);
   const endpoint = await mkdtemp(join(options.socketRoot, "g-"));
   try {
@@ -103,7 +103,8 @@ export async function withGraphAdmission(options, launch) {
       });
       options.signal?.throwIfAborted();
       options.assertCurrent?.();
-      return await launch({ checkout, endpoint });
+      if (!(Date.parse(expiresAt) > Date.now())) throw new Error("Graph admission expired before worker launch");
+      return await launch({ checkout, endpoint, expiresAt });
     } finally {
       if (broker.pid && broker.exitCode === null && broker.signalCode === null) {
         try {
