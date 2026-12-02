@@ -1282,3 +1282,14 @@ published doctor with one filtered Bash event and zero missing receipts.
 The two completed native assistant steps reported 106,162 total tokens,
 including 54,656 cache-read tokens. Those counters describe one turn and
 provide no paired usage or savings estimate.
+
+The OMEN control session `ses_dc9b4d4b0ffePdgGaMrVkB9qRX` used the same
+installed launcher, model route, prompt, command, and fixture bytes with
+`RTK_DISABLED=1` scoped to the invocation. It issued one successful Bash
+call, returned the exact expected marker, and presented all 31,192 stdout
+bytes without an adapter receipt. The output matched an independent
+ripgrep invocation byte for byte. The filtered and control turns reported
+106,162 and 113,031 total provider tokens, respectively. Cache reads were
+54,656 and 3,840 tokens, respectively. The pair verifies output parity and
+presentation size for this fixture. The different cache behavior and single
+ordering limit conclusions about provider usage, cost, and latency.
