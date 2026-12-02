@@ -329,3 +329,20 @@ The provider reported 46,217 input tokens, including 36,352 cached input
 tokens, and 83 output tokens. The workspace and scoped databases were
 removed. This qualifies explicit candidate execution on the local
 subscription path. Automatic Codex output interception remains open.
+
+### Model-invoked native recall accounting
+
+A second ephemeral Mac Codex subscription canary used the audited
+workspace-local OSS 1.3.0 binary with its SQLite recall backend and
+private run databases. Codex completed exactly two shell calls,
+a literal search and full recall piped to SHA-256. The second
+native tool result and final answer matched the independent
+20,392-byte stdout digest
+`cfe73d8cc7556b5ed02272d4b12b34096351ef23d84c5058f1fceed1d13fadbd`.
+Both calls exited zero.
+
+The canonical metrics exporter reported one recall event for the one
+observed invocation, one unattributed event, and an estimated 5,098
+retrieved output tokens. It reported `measurement_complete: false`.
+The estimate agrees with the checked byte-derived formula, and the
+unattributed event remains outside per-command savings claims.
