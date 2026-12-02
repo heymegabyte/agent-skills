@@ -206,3 +206,5 @@ independent raw exit-1 baseline. Each model-facing result was “(Bash completed
 with no output)” and each model returned the expected no-match answer. The
 enabled turn created no recovery artifact. Claude's default rendering omitted
 the numeric exit code in both modes.
+
+The owner Mac verified the official latest release still resolves to OSS candidate 1.3.0 and rechecked the staged archive with the candidate doctor. A live default OpenCode turn used an invocation-scoped PATH wrapper that recorded one call to the archive-verified candidate's `pipe` command. The existing LiteLLM DeepSeek V4 Pro route issued one Bash search, exited 0, and returned the exact marker with empty stderr. Its native receipt recorded 22,239 raw bytes, 1,261 presented bytes, 120 ms presentation time, and zero missing receipts. An earlier turn's exporter failed to read the disposable transcript, which was created without owner-only mode. The second run validated the native receipt and candidate invocation independently. The installed shared executable still reports 1.2.1.
