@@ -122,9 +122,9 @@ node --experimental-strip-types --test \
 
 Expected result: every simulation passes. A skipped, blocked or unavailable external observation is not a pass and must retain its exact next action.
 
-### Task-scoped Codex graph registration
+### Task-scoped fleet graph registration
 
-For a context-bearing task, the trusted launcher can provide `EMDASH_CONTEXT_GRAPH_BINDING` as JSON with `node`, `binary`, `statePath`, `taskId`, `checkpointId`, `repoId`, and `checkout`. Use absolute paths for the two executables, run-state file and checkout. The OpenClaw Codex subscription adapter compares the checkout to the worker workspace, replaces the standard Codebase Memory registration for that invocation, and consumes the binding before spawning Codex. The selected skills checkout must contain `bin/context-graph-mcp.ts`. Supply this binding from the host task coordinator and keep it out of worker prompts.
+For a context-bearing task, the trusted launcher can provide `EMDASH_CONTEXT_GRAPH_BINDING` as JSON with `node`, `binary`, `statePath`, `taskId`, `checkpointId`, `repoId`, and `checkout`. Use absolute paths for the two executables, run-state file and checkout. The launcher compares the checkout to the worker workspace and consumes the binding before spawning the client. The Codex subscription route replaces the standard Codebase Memory registration. Claude adds the guarded server to strict MCP configuration. The strict OpenCode route adds it to the pinned operator profile overlay and preserves the operator’s permissions. The selected skills checkout must contain `bin/context-graph-mcp.ts`. Supply this binding from the host task coordinator and keep it out of worker prompts.
 
 Generate the binding from the current durable state before launching the worker. The command verifies the checkpoint scope, policy and expiry against the selected checkout.
 
@@ -134,6 +134,6 @@ EMDASH_CONTEXT_GRAPH_BINDING=$(node --experimental-strip-types bin/context-graph
 export EMDASH_CONTEXT_GRAPH_BINDING
 ```
 
-A coordinator can also set `EMDASH_CONTEXT_GRAPH_REQUEST` with `binary`, `statePath`, `taskId`, and `repoId`. The Codex subscription adapter derives the binding itself against the selected worker checkout before starting the child. It rejects a stale request and removes the request from the child environment. Supply either the request or the precomputed binding for a turn.
+A coordinator can also set `EMDASH_CONTEXT_GRAPH_REQUEST` with `binary`, `statePath`, `taskId`, and `repoId`. The launcher derives the binding against the selected worker checkout before starting the child. It rejects a stale request and removes the request from the child environment. Supply one request or precomputed binding per turn through the trusted coordinator. A gateway service pin establishes runtime availability. A per-task dispatch still needs its own trusted binding.
 
 When staging a revision-pinned OpenClaw gateway bundle, include `config/context-graph-runtime.json` and each path listed in its `files` array from the same commit as the launcher. The existing runtime bundle doctor verifies the graph files whenever the selected revision contains the manifest. Older revision bundles remain verifiable under their own inventory.
