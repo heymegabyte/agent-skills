@@ -168,3 +168,12 @@ classification on three Ubuntu runs. The scheduled ProjectSites run
 The structured-exit manual runs had eight of 13 and seven of 12 shell-syntax
 completions. This is a conservative metacharacter indicator and supplies
 no nested invocation or eligibility claim.
+
+A follow-up on five live Codex reports found three unclassified commands
+beginning with Git that returned 24,478, 65,536, and 65,536 rendered
+bytes. Private native metadata shows that all three also concatenated
+whole files with `cat`. The two cap-sized results came from ProjectSites
+manual run `46837601096` and scheduled run `46838513425`. A leading
+executable is insufficient to attribute those bytes to Git. The fleet
+prompt now separates instruction reads from Git inspection. These
+observations use different tasks and establish no causal savings.

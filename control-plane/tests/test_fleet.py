@@ -925,6 +925,7 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         report_path = prompt.with_name('agent-report.json')
         self.assertIn(f'Make repository changes only in {work}', prompt.read_text())
         self.assertIn('Follow emitted `rtk recall <hash>` before rerunning', prompt.read_text())
+        self.assertIn('Read repository instructions separately from Git status and commits.', prompt.read_text())
         self.assertIn('Locate source with `rg -n` or a native symbol tool', prompt.read_text())
         self.assertIn('Read each relevant line range separately, expanding as needed. Keep exact evidence complete.',
                       prompt.read_text())
