@@ -143,3 +143,27 @@ control ran once at exit zero. The managed bundle retained 26 files.
 Langfuse Cloud observation `7741a546b42b1283` matched all counts, the
 collector stamp, five estimated saved tokens, and actual provider usage.
 The scheduled caller run remains separate from this manual verification.
+
+## Verify live Claude filtering and recovery
+
+GitLink manual run [46855147619](https://github.com/heymegabyte/gitl.ink/actions/runs/46855147619)
+completed through the live Claude DeepSeek route. The native transcript
+showed that Claude chained the requested search with another command.
+The hook reported zero eligible commands. The hosted and runner
+receipts matched, and Cloud observation `11f222d2b1703ddf` matched all
+five hook counters.
+
+The larger deterministic fixture in
+[46855502748](https://github.com/heymegabyte/gitl.ink/actions/runs/46855502748)
+produced a standalone filtered result. The live hook presented 1,144
+of 23,391 bytes. The adapter recovery command restored every hook byte,
+matching direct ripgrep at the trailing newline boundary. The installed
+bundle retained 26 files. Hosted and runner receipts matched, and
+Cloud observation `654e74ce66c4a354` matched all hook counters.
+
+The workflow correctly failed its completion gate because Claude tried
+native `rtk recall` against an adapter artifact reference. The shared
+fleet prompt now names the recovery command for the displayed adapter
+store and reference. The prompt fixture verifies that instruction.
+The live hook's filtering and recovery passed independently of the
+failed completion report.
