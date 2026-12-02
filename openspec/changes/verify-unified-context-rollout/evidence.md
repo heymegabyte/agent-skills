@@ -72,3 +72,9 @@ Single-registration controls isolated the zero-event startup stall to the Ubuntu
 A three-second Nuxt MCP startup timeout override did not clear the Ubuntu stall within the 30-second process bound. An unauthenticated MCP initialize HTTP request from the same host reached the configured public endpoint and returned HTTP 200 in 0.17 seconds. This only verifies the HTTP request path.
 
 A provider-backed control then disabled only Nuxt for that invocation and added temporary registrations for the pinned context servers. The model completed a Context Mode search against the pre-seeded fixture. It omitted the requested Codebase Memory call, so the two-tool assertion failed. This is a partial native provider canary. The gateway configuration was unchanged.
+
+### Revision-pinned Ubuntu gateway staging
+
+Staged the 25-file gateway runtime at revision `458bbd91a5aeaee734c84d074cfe37ee52d759f2` in a private Ubuntu directory. Every staged file matched the SHA-256 of its Git archive entry. Node 24.22.2 loaded the graph adapter, command and their imports from that exact runtime. The initial syntax-only check of a TypeScript entry produced a parse error, while execution through Node's type stripping succeeded.
+
+Using the staged runtime and pinned Linux Codebase Memory release, the live graph integration test passed in 86.5 seconds, including multiple CLI and MCP probes. Three fleet launcher binding tests also passed from the staged files. This qualifies bundle closure and local behavior on the controller. The running OpenClaw gateway was left on its existing bundle.
