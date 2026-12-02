@@ -132,5 +132,14 @@ disposable project scoped the literal Bash denial to the child and denied
 parent Bash. The parent used Task once and Bash zero times. The retained
 child session confirmed the LiteLLM DeepSeek Flash route, one attempt of the
 exact command, and one native permission error. The sentinel and recovery
-files were absent. The disposable project was removed. Child approval cases
-remain open.
+files were absent. The disposable project was removed.
+
+Separate authenticated loopback OpenCode 1.19.4 servers on the same host
+and DeepSeek route exercised the native child ask path. Each server queued
+one permission request owned by the child session for the exact command.
+Before either reply, the sentinel and recovery artifacts were absent.
+Reject produced an error and left the sentinel absent. A one-time reply
+completed one child Bash command and created the sentinel. The parent
+only delegated, both permission queues drained, and both servers and
+disposable checkouts were removed. Other registered child profiles remain
+outside these permission canaries.
