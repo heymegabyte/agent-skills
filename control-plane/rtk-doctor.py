@@ -405,6 +405,8 @@ def inspect_paperclip_opencode_log(path):
         "bash_tool_events": observations["bash_tool_events"],
         "classifications": observations["classifications"],
         "retained_shell_shapes": observations["retained_shell_shapes"],
+        "confirmed_eligible_commands": observations["confirmed_eligible_commands"],
+        "unqualified_by_raw_bytes": observations["unqualified_by_raw_bytes"],
         "missing_receipts": observations["missing_receipts"],
         "raw_bytes_observed": observations["raw_bytes_observed"],
         "presented_bytes_observed": observations["presented_bytes_observed"],

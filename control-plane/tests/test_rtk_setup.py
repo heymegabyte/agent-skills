@@ -435,6 +435,8 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             self.assertEqual(result["bash_tool_events"], 1)
             self.assertEqual(result["raw_bytes_observed"], 500)
             self.assertEqual(result["presented_bytes_observed"], 30)
+            self.assertEqual(result["confirmed_eligible_commands"], 1)
+            self.assertEqual(result["unqualified_by_raw_bytes"], [])
             self.assertEqual(result["retained_shell_shapes"], {
                 "standalone": 0, "shell_syntax": 1, "unavailable": 0,
             })

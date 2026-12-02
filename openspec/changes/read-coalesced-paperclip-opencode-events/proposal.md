@@ -41,3 +41,12 @@ Neither parser found an eligible command on any registration in this
 cohort or on the subset matching the provisional 30-worker roster.
 The older audit sampled a different rolling window. The comparison
 above isolates the parser change by holding the selected files fixed.
+
+The Paperclip coverage doctor now exposes the confirmed eligible
+denominator and the existing allowlisted unqualified-family ranking.
+It does not include command text or payload bytes. The in-progress
+post-publication heartbeat `2b3f96f2-3c24-40dc-a024-465cca78cd18`
+showed zero confirmed eligible commands among 26 Bash receipts.
+All 26 had shell syntax. Ten unqualified calls accounted for 49,611
+bytes in the aggregate `other` family. This is a partial observation,
+pending a terminal status and log digest.
