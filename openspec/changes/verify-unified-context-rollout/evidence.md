@@ -251,6 +251,10 @@ The live Ubuntu graph-only OpenClaw service passed the authenticated scheduled C
 
 A new Zen reachability probe used the configured SSH route with a bounded connect timeout. The WebSocket proxy returned a bad handshake before SSH could start a command. The host remains unreachable through that route.
 
+### Ubuntu disposable scheduled Codex combined profile
+
+An authenticated disposable scheduler run exercised guarded Codebase Memory, Context Mode and explicit RTK through the approved Ubuntu Codex subscription route. The scheduled turn recovered an omitted diagnostic, and a separate exact-output check matched the same fixture's full recall byte for byte. Persistent selection and the registered GitHub Actions path remain open. [Profile and scheduler evidence](../qualify-scheduled-codex-combined-context/evidence.md).
+
 ### Ubuntu Proxmox runner service inventory
 
 The three configured Proxmox runners are active on Ubuntu as `agent-runner-01.service`, `agent-runner-02.service` and `agent-runner-03.service`. A probe used each live service PID's executable search path and home. All three started Codex 0.160.1, Claude Code 2.1.292, OpenCode 1.18.35 and RTK 1.2.1. Codebase Memory was absent from their service PATH. None declared a context profile override or `EMDASH_RTK_ENABLE=1` at service level. The effective default Codex TOML contained no Codebase Memory, checkpoint graph or Context Mode MCP registration. A native MCP inventory command on runner 01 timed out after 12 seconds. The services were left running. This qualifies service-level binary reachability, with actual GitHub job execution and loaded context tools still pending.
