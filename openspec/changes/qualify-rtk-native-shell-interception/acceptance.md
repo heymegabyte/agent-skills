@@ -420,7 +420,18 @@ plugin and denied tool use. The five latest successful heartbeats
 for this registration had no finalized log digest. This profile
 supplies a deliberate denial boundary and cannot serve as the eligible
 Bash canary under its current policy. The idle LiteLLM registration
-remains the candidate for a Paperclip-admitted eligible result.
+was the candidate for a Paperclip-admitted eligible result.
+
+### Verified eligible result on portfolio slot 01
+
+The real Paperclip OpenCode worker on the approved LiteLLM DeepSeek V4 Pro
+route completed heartbeat `352f8ed8-5daf-49f0-8ec7-93efcd0290b9`. The
+terminal digest matched the retained log. Both Bash events had receipts.
+One of one eligible commands was filtered, presenting 2,092 of 43,892
+bytes. The other event was an exact-output exception. Recovery matched
+the independent ripgrep bytes. This covers one registered worker;
+slot 02 and the remainder of the target fleet need their own live
+evidence. [Registered canary evidence](../project-rtk-policy-into-paperclip-heads/proposal.md#eligible-opencode-result-in-a-registered-worker).
 
 The same digest-verified Paperclip cohort contained 50 unqualified
 callbacks. Forty-one had shell metacharacters and accounted for
