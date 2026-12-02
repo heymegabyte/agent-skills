@@ -12,6 +12,7 @@ function verifyRecord(record, runId, sessionKey) {
   if (!record || typeof runId !== "string" || !uuid.test(runId) || record.runId !== runId || record.sessionKey !== sessionKey
     || typeof sessionKey !== "string" || !sessionKey
     || !fields.every((key) => typeof record[key] === "string" && record[key] && !record[key].includes("\0"))
+    || (record.model !== undefined && !["codex", "opencode-deepseek"].includes(record.model))
     || !Number.isSafeInteger(record.attempt) || record.attempt < 1
     || !isAbsolute(record.statePath) || !isAbsolute(record.checkout)
     || !(Date.parse(record.expiresAt) > Date.now())) {
@@ -38,7 +39,7 @@ export async function publishGraphAdmission(admissionRoot, record) {
 // The coordinator owns this directory outside all worker checkouts. Request
 // metadata selects a record, while the record supplies the authorization.
 export async function consumeGraphAdmission({
-  runId, sessionKey, admissionRoot, stateRoot, graphBinary, validator, signal, assertCurrent,
+  runId, sessionKey, admissionRoot, stateRoot, graphBinary, validator, signal, assertCurrent, model = "codex",
 }) {
   if (typeof runId !== "string" || !uuid.test(runId) || typeof sessionKey !== "string") {
     throw new Error("Invalid gateway dispatch identity");
@@ -48,6 +49,7 @@ export async function consumeGraphAdmission({
   if (Buffer.byteLength(raw) > 16384) throw new Error("Gateway admission exceeds the byte limit");
   const record = JSON.parse(raw);
   verifyRecord(record, runId, sessionKey);
+  if ((record.model ?? "codex") !== model) throw new Error("Gateway admission model mismatch");
   const state = await realpath(record.statePath);
   const pathFromStateRoot = relative(await realpath(stateRoot), state);
   if (!pathFromStateRoot || pathFromStateRoot === ".." || pathFromStateRoot.startsWith(".." + sep)

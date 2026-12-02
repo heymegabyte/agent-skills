@@ -305,8 +305,9 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None, graph
     if runtime not in RUNTIMES:
         raise ValueError('Unsupported fleet runtime')
     if graph_plan is not None:
-        if runtime != 'codex':
-            raise ValueError('Scheduled graph dispatch requires Codex')
+        graph_model = graph_plan.get('model', 'codex')
+        if (runtime, graph_model) not in (('codex', 'codex'), ('opencode', 'opencode-deepseek')):
+            raise ValueError('Scheduled graph plan model does not match the fleet runtime')
         if not graph_plan.get('paths') or not graph_plan.get('ownedPaths') or not graph_plan.get('checks'):
             raise ValueError('Scheduled graph plan requires coverage, ownership and verification commands')
         if any(not isinstance(check, list) or not check or any(not isinstance(arg, str) for arg in check)
@@ -453,7 +454,8 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                 except (OSError, ValueError) as error:
                     raise RuntimeError('Missing host graph call evidence for the scheduled dispatch') from error
                 expected = {key: admission[key] for key in ('taskId', 'checkpointId', 'repoId', 'checkout')}
-                if (admission['runId'] != graph_id or expected['repoId'] != repository
+                if (admission['runId'] != graph_id or admission.get('model', 'codex') != graph_model
+                        or expected['repoId'] != repository
                         or Path(expected['checkout']) != work.resolve() or graph_receipt != expected):
                     raise RuntimeError('Host graph call evidence does not match the scheduled dispatch')
                 bundle = worker_logdir / 'worker.bundle'

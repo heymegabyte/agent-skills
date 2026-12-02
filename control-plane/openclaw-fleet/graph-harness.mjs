@@ -26,7 +26,7 @@ export function createGraphHarness({ admission, logRoot, launch, model = "codex"
       const assertCurrent = () => hostCapabilities.assertActive();
       const deadlineEpoch = Date.now() / 1000 + timeoutMs / 1000;
       const outcome = await withGraphAdmission({
-        ...admission, runId, sessionKey, signal, assertCurrent,
+        ...admission, runId, sessionKey, signal, assertCurrent, model,
       }, ({ checkout, endpoint, expiresAt }) => launch({
         checkout, endpoint, prompt: params.prompt, runId,
         logDir: join(logRoot, runId), deadlineEpoch: Math.min(deadlineEpoch, Date.parse(expiresAt) / 1000),

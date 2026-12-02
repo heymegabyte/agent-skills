@@ -950,6 +950,8 @@ import { fileURLToPath } from 'node:url';
 export function callGatewayFromCli(method, options, params) {
   const record = JSON.parse(readFileSync(new URL('admissions/' + params.idempotencyKey + '.json', import.meta.url)));
   if (!record.checkpointId || record.sessionKey !== params.sessionKey) throw Error('missing verified admission');
+  const expected = params.agentId === 'strict-graph' ? 'opencode-deepseek' : 'codex';
+  if (record.model !== expected || 'model' in params) throw Error('incorrect admission routing');
   const logs = fileURLToPath(new URL('worker-logs/' + params.idempotencyKey, import.meta.url));
   const clone = fileURLToPath(new URL('worker-clone-' + params.idempotencyKey, import.meta.url));
   mkdirSync(logs);
@@ -991,7 +993,8 @@ export function callGatewayFromCli(method, options, params) {
         self.assertEqual(remote(), initial)
         output = root / 'result'
         with contextlib.redirect_stdout(io.StringIO()):
-            code = fleet.run(repository, output=output, timeout=30, runtime='codex', graph_plan=plan)
+            code = fleet.run(repository, output=output, timeout=30, runtime='opencode',
+                             graph_plan={**plan, 'model': 'opencode-deepseek', 'agentId': 'strict-graph'})
         report = json.loads((output / 'run.json').read_text())
         self.assertEqual(code, 0, report)
         self.assertEqual(report['files'], ['agent-change.txt'])

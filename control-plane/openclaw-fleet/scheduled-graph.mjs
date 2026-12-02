@@ -12,6 +12,8 @@ import {
 const execute = promisify(execFile);
 
 async function run({ plan, checkout, repoId, runId, promptPath, deadlineEpoch }) {
+  const model = plan.model === undefined ? "codex" : plan.model;
+  if (!["codex", "opencode-deepseek"].includes(model)) throw new Error("Invalid scheduled graph model");
   const timeout = () => Math.floor(deadlineEpoch * 1000 - Date.now());
   if (timeout() < 1000) throw new Error("Scheduled graph deadline expired");
   const project = "fleet_" + runId.replaceAll("-", "");
@@ -45,7 +47,7 @@ async function run({ plan, checkout, repoId, runId, promptPath, deadlineEpoch })
     agentId: plan.agentId, promptPath, timeoutSec: Math.floor(timeout() / 1000),
     admission: {
       runId, sessionKey: "agent:" + plan.agentId + ":" + runId, statePath,
-      checkout, repoId, durableRunId: runId, dispatchId: dispatch.execution.dispatchId,
+      model, checkout, repoId, durableRunId: runId, dispatchId: dispatch.execution.dispatchId,
       attempt: dispatch.execution.attempt, leaseId: lease.lease.leaseId, taskId, expiresAt: lease.lease.expiresAt,
     },
     preparation: { binary: plan.graphBinary, project, paths: plan.paths, context: {

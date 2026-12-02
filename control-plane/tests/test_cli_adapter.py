@@ -267,6 +267,12 @@ assert.equal(JSON.parse(successes[0].value.binding).checkpointId, checkpointId);
 assert.equal(results.find(result => result.status === 'rejected').reason.code, 'EEXIST');
 await assert.rejects(consumeGraphAdmission(options), { code: 'EEXIST' });
 await readFile(file + '.consumed');
+const strictId = randomUUID();
+await publishGraphAdmission(admissionRoot, { ...record, runId: strictId, model: 'opencode-deepseek',
+  expiresAt: new Date(Date.now() + 60000).toISOString() });
+await assert.rejects(consumeGraphAdmission({ ...options, runId: strictId }), /model mismatch/);
+await assert.rejects(access(join(admissionRoot, strictId + '.consumed')), { code: 'ENOENT' });
+await consumeGraphAdmission({ ...options, runId: strictId, model: 'opencode-deepseek' });
 const launchId = randomUUID();
 await publishGraphAdmission(admissionRoot, { ...record, runId: launchId,
   expiresAt: new Date(Date.now() + 60000).toISOString() });
