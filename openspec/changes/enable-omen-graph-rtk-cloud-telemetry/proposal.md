@@ -31,3 +31,18 @@ LiteLLM route, and task permissions.
   that commands, raw output, workspace paths, and credentials stay private.
 - Run one admitted scheduler canary, match its retained receipt to a US Cloud
   observation, and demonstrate rollback for the dedicated service.
+
+## Verify the delivery boundary
+
+OMEN received HTTP 200 from the public US Langfuse Cloud health endpoint.
+The active service has no systemd private network or IP access filter
+configured. Its host broker lookup did not resolve either Langfuse key.
+The deployed worker delivery code attempts OTLP only after both keys
+resolve. This identifies credential resolution as the current delivery
+gate.
+
+An authenticated US Cloud V2 observations lookup from the Mac returned
+one observation for the existing workstation control trace and zero for
+the OMEN receipt trace. Both queries returned HTTP 200 under the same
+project credentials. The OMEN receipt remains available for verification
+after the approved service credential binding is established.
