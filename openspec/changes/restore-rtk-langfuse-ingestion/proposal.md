@@ -125,3 +125,5 @@ Remote readback is verified for the gateway exporter. The separate
 SSH-owned legacy process remains live.
 
 The owner Mac has a separate workstation-client replay spool. Its existing JSONL file allowed group and other reads. The owner verified the path and file type, tightened the directory to mode 0700 and the file to 0600, and verified the byte size remained 474,226. The TypeScript client now requests owner-only modes on spool directory creation, initial append, and recreation during replay. The spool failure fixture verifies the directory and file modes. The queued records were neither replayed nor removed during this change.
+
+The Mac spool-drain LaunchAgent declares neither Cloud key. The workstation client now returns queued counts without posting or rewriting the spool when credentials are missing. A fixture verifies byte preservation for both a valid trace and a trailing partial row. A direct invocation on the private Mac queue with credentials explicitly absent confirmed zero replay and identical bytes before and after.

@@ -357,6 +357,9 @@ export class LangfuseSafeClient {
       return { replayed: 0, remaining: 0 };
     }
     const lines = raw.split('\n').filter(Boolean);
+    if (!this.buildAuthHeader()) {
+      return { replayed: 0, remaining: lines.length };
+    }
     const remainingLines: string[] = [];
     let replayed = 0;
 

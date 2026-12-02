@@ -76,6 +76,27 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
     }
   });
 
+  it('leaves the replay queue byte-for-byte intact without Cloud credentials', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-replay-'));
+    try {
+      const spoolFile = path.join(tmpDir, 'traces.jsonl');
+      const queued = '{"event":{"id":"trace-1","name":"queued"}}\npartial';
+      fs.writeFileSync(spoolFile, queued, { mode: 0o600 });
+      const client = new LangfuseSafeClient({
+        publicKey: '',
+        secretKey: '',
+        spoolFilePath: spoolFile,
+        fetchImpl: async () => assert.fail('replay must not call Langfuse without credentials'),
+      });
+
+      assert.deepEqual(await client.replaySpool(), { replayed: 0, remaining: 2 });
+      assert.equal(fs.readFileSync(spoolFile, 'utf8'), queued);
+      assert.equal(client.getCircuitState().totalSpooled, 0);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true });
+    }
+  });
+
   it('falls back gracefully to local prompt text when Langfuse is unreachable', async () => {
     const client = new LangfuseSafeClient({
       baseUrl: 'https://langfuse.example.com',
