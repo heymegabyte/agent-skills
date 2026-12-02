@@ -880,6 +880,92 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 streams = [row[0] for row in db.execute("SELECT stream FROM receipts ORDER BY sequence")]
             self.assertEqual(streams, ['langfuse', 'eight-pillar', 'eight-pillar'])
 
+    def test_standalone_langfuse_exports_only_explicit_rtk_counters(self):
+        repo = ADAPTER.parents[2]
+        runner = repo / 'mcp-servers/paperclip-mcp-stdio-runner.mjs'
+        preload = self.home / 'fetch.mjs'
+        preload.write_text("""
+import { writeFileSync } from 'node:fs';
+globalThis.fetch = async (url, options) => {
+  writeFileSync(process.env.HOME + '/request.json', JSON.stringify({
+    url, body: JSON.parse(options.body), version: options.headers['x-langfuse-ingestion-version'],
+  }));
+  if (process.env.FIXTURE_HTTP_STATUS === 'timeout') {
+    return await new Promise((resolve, reject) => {
+      const keepAlive = setTimeout(() => reject(Error('abort signal was not delivered')), 4000);
+      options.signal.addEventListener('abort', () => {
+        clearTimeout(keepAlive);
+        reject(options.signal.reason);
+      }, { once: true });
+    });
+  }
+  return new Response('{}', { status: Number(process.env.FIXTURE_HTTP_STATUS) });
+};
+""")
+        marker = self.home / '.config/emdash/langfuse-mcp-rtk-cloud'
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch(mode=0o600)
+        broker = self.bin / 'get-secret'
+        broker.write_text('#!/bin/sh\ncase "$1" in LANGFUSE_PUBLIC_KEY|LANGFUSE_SECRET_KEY) echo fixture-key;; esac\n')
+        broker.chmod(0o700)
+        env = os.environ.copy()
+        for key in ('LANGFUSE_HOST', 'LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY',
+                    'EMDASH_LANGFUSE_MCP_RTK_CLOUD', 'EMDASH_RTK_TELEMETRY_JOURNAL'):
+            env.pop(key, None)
+        env.update(HOME=str(self.home), LANGFUSE_SPOOL_DIR=str(self.home / 'queue'),
+                   FIXTURE_HTTP_STATUS='200')
+        request_file = self.home / 'request.json'
+
+        def call(tool, args):
+            request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+                       'params': {'name': tool, 'arguments': args}}
+            result = subprocess.run(['node', '--import', str(preload), str(runner), 'langfuse-mcp'],
+                                    input=json.dumps(request) + '\n', env=env, capture_output=True,
+                                    text=True, timeout=10, check=True)
+            reply = json.loads(result.stdout)['result']
+            self.assertFalse(reply.get('isError'))
+            return json.loads(reply['content'][0]['text'])
+
+        health = call('langfuse_health', {})
+        self.assertTrue(health['rtkCloudEnabled'])
+        self.assertTrue(health['credentialsConfigured'])
+        args = {'name': 'private-argument', 'input': 'private-output', 'metadata': {'path': 'private-path'},
+                'rtk': {'eligible_bash_tool_events': 1, 'filtered_bash_tool_events': 1,
+                        'raw_bytes_observed': 500, 'presented_bytes_observed': 100,
+                        'path': 'private-counter'}}
+        sent = call('langfuse_trace_ingest', args)
+        self.assertTrue(sent['delivered'])
+        self.assertFalse(sent['spooled'])
+        request = json.loads(request_file.read_text())
+        self.assertEqual(request['url'], 'https://us.cloud.langfuse.com/api/public/otel/v1/traces')
+        self.assertEqual(request['version'], '4')
+        span = request['body']['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
+        self.assertEqual(span['traceId'], sent['traceId'])
+        self.assertNotIn('private-', json.dumps(request))
+        self.assertIn('raw_bytes_observed', json.dumps(request))
+        env['FIXTURE_HTTP_STATUS'] = '503'
+        queued = call('langfuse_trace_ingest', args)
+        self.assertFalse(queued['delivered'])
+        self.assertTrue(queued['spooled'])
+        queue, = (self.home / 'queue').glob('*.sqlite')
+        self.assertEqual(queue.stat().st_mode & 0o777, 0o600)
+        with sqlite3.connect(queue) as db:
+            payload, = db.execute('SELECT payload FROM pending').fetchone()
+        self.assertNotIn('private-', payload)
+        env['FIXTURE_HTTP_STATUS'] = 'timeout'
+        timed_out = call('langfuse_trace_ingest', args)
+        self.assertFalse(timed_out['delivered'])
+        self.assertTrue(timed_out['spooled'])
+        with sqlite3.connect(queue) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM pending').fetchone()[0], 2)
+        request_file.unlink()
+        env['LANGFUSE_HOST'] = 'https://elsewhere.invalid'
+        local = call('langfuse_trace_ingest', args)
+        self.assertTrue(local['spooled'])
+        self.assertFalse(request_file.exists())
+        local_spool = self.home / '.agentskills/logs/langfuse-spool.jsonl'
+        self.assertNotIn('private-', local_spool.read_text())
+
     def test_javascript_failure_diagnostics_stay_out_of_private_telemetry_spool(self):
         marker = 'private-provider-diagnostic-fixture'
         self.env.update(FAKE_MODE='claude_error', FAKE_FAILURE_TEXT=marker)

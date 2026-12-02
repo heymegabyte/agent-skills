@@ -12,7 +12,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
-import { spawn, execSync } from "node:child_process";
+import { spawn, execSync, execFile } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 
 const SERVER_ID = (process.argv[2] ?? "").trim();
@@ -24,18 +26,18 @@ if (!SERVER_ID) {
 const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";
 process.env.HOME = HOME_DIR;
 
-function isTelemetryJournalEnabled() {
-  const override = process.env.EMDASH_RTK_TELEMETRY_JOURNAL;
+function privateSettingEnabled(envName, filename) {
+  const override = process.env[envName];
   if (override !== undefined) return override === "1";
   try {
-    const marker = fs.lstatSync(path.join(HOME_DIR, ".config", "emdash", "rtk-telemetry-journal"));
+    const marker = fs.lstatSync(path.join(HOME_DIR, ".config", "emdash", filename));
     return marker.isFile() && marker.uid === process.getuid?.() && (marker.mode & 0o777) === 0o600;
   } catch {
     return false;
   }
 }
 
-const telemetryJournalEnabled = isTelemetryJournalEnabled();
+const telemetryJournalEnabled = privateSettingEnabled("EMDASH_RTK_TELEMETRY_JOURNAL", "rtk-telemetry-journal");
 
 async function spoolTelemetry(spoolFile, stream, receipt) {
   const logsDir = path.dirname(spoolFile);
@@ -1545,6 +1547,46 @@ function runPaperclipControlPlaneMcpServer() {
 
 function runLangfuseMcpServer() {
   const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "langfuse-spool.jsonl");
+  const cloudOrigin = "https://us.cloud.langfuse.com";
+  const host = (process.env.LANGFUSE_HOST || cloudOrigin).replace(/\/+$/, "");
+  const exportRtk = host === cloudOrigin &&
+    privateSettingEnabled("EMDASH_LANGFUSE_MCP_RTK_CLOUD", "langfuse-mcp-rtk-cloud");
+  const rtkCounters = [
+    "eligible_bash_tool_events", "filtered_bash_tool_events", "raw_bytes_observed",
+    "presented_bytes_observed", "presentation_ms_observed",
+  ];
+  const run = promisify(execFile);
+  let cloudClient;
+  let clientSetup;
+
+  async function configureCloudClient() {
+    let publicKey = process.env.LANGFUSE_PUBLIC_KEY;
+    let secretKey = process.env.LANGFUSE_SECRET_KEY;
+    if (!publicKey && !secretKey) {
+      const broker = path.join(HOME_DIR, ".local", "bin", "get-secret");
+      const read = async (key) => (await run(broker, [key], {
+        timeout: 1000, maxBuffer: 8192,
+      })).stdout.trim();
+      [publicKey, secretKey] = await Promise.all([
+        read("LANGFUSE_PUBLIC_KEY"), read("LANGFUSE_SECRET_KEY"),
+      ]);
+    }
+    if (!publicKey || !secretKey) return undefined;
+    const { LangfuseSafeClient } = await import("../bin/lib/langfuse-safe.ts");
+    return new LangfuseSafeClient({ baseUrl: host, publicKey, secretKey, timeoutMs: 2500 });
+  }
+
+  async function getCloudClient() {
+    if (!exportRtk) return undefined;
+    if (cloudClient) return cloudClient;
+    clientSetup ??= configureCloudClient()
+      .then((client) => { cloudClient = client; return client; })
+      .catch(() => undefined)
+      .finally(() => { clientSetup = undefined; });
+    return clientSetup;
+  }
+
+
   const tools = [
     {
       name: "langfuse_health",
@@ -1561,6 +1603,13 @@ function runLangfuseMcpServer() {
         type: "object",
         properties: {
           name: { type: "string", description: "Trace name" },
+          rtk: {
+            type: "object",
+            description: "Export an RTK measurement when Cloud delivery is enabled. Only these counters are exported.",
+            properties: Object.fromEntries(rtkCounters.map((key) => [key, { type: "integer", minimum: 0 }])),
+            additionalProperties: false,
+            required: ["eligible_bash_tool_events", "filtered_bash_tool_events"],
+          },
           model: { type: "string", description: "Model identifier" },
           input: { type: "string", description: "Prompt or input summary" },
           output: { type: "string", description: "Completion or output summary" },
@@ -1611,7 +1660,6 @@ function runLangfuseMcpServer() {
   ];
 
   runBuiltInMcpServer("langfuse-mcp", tools, async (name, args) => {
-    const host = (process.env.LANGFUSE_HOST || "https://us.cloud.langfuse.com").replace(/\/+$/, "");
     const pubKey = process.env.LANGFUSE_PUBLIC_KEY || "";
     const secKey = process.env.LANGFUSE_SECRET_KEY || "";
     const spoolLines = name === "langfuse_health" || name === "langfuse_spool_status"
@@ -1619,6 +1667,7 @@ function runLangfuseMcpServer() {
       : [];
 
     if (name === "langfuse_health") {
+      const client = await getCloudClient();
       return {
         content: [
           {
@@ -1626,7 +1675,8 @@ function runLangfuseMcpServer() {
             text: JSON.stringify({
               ok: true,
               host,
-              credentialsConfigured: Boolean(pubKey && secKey),
+              credentialsConfigured: exportRtk ? Boolean(client) : Boolean(pubKey && secKey),
+              rtkCloudEnabled: exportRtk,
               timeoutMs: 2500,
               circuitBreakerStrikes: 3,
               spoolFile: telemetryJournalEnabled
@@ -1639,6 +1689,30 @@ function runLangfuseMcpServer() {
       };
     }
     if (name === "langfuse_trace_ingest") {
+      if (args.rtk !== undefined) {
+        const metadata = Object.fromEntries(rtkCounters
+          .filter((key) => Number.isSafeInteger(args.rtk?.[key]) && args.rtk[key] >= 0)
+          .map((key) => [key, args.rtk[key]]));
+        if (metadata.filtered_bash_tool_events === undefined ||
+            !(metadata.eligible_bash_tool_events >= metadata.filtered_bash_tool_events)) {
+          return { isError: true, content: [{ type: "text", text: "Invalid RTK command counts." }] };
+        }
+
+        const event = { id: randomUUID(), name: "rtk-standalone-mcp", timestamp: new Date().toISOString(), metadata };
+        const client = await getCloudClient();
+        const delivery = client ? await client.traceSafe(event) : undefined;
+        if (!delivery?.delivered && !delivery?.spooled) {
+          await spoolTelemetry(spoolFile, "langfuse", event);
+        }
+        return { content: [{ type: "text", text: JSON.stringify({
+          ok: true,
+          delivered: Boolean(delivery?.delivered),
+          spooled: !delivery?.delivered,
+          traceId: createHash("sha256").update(event.id).digest("hex").slice(0, 32),
+          timeoutMs: 2500,
+        }) }] };
+      }
+
       const event = {
         id: `lf_${Date.now()}`,
         timestamp: new Date().toISOString(),

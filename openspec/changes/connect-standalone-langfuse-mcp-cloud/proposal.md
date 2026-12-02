@@ -32,3 +32,20 @@ scope has been verified.
   evidence. Queue replay preserves concurrent writes and stable event IDs.
 - Refresh the standalone worker with rollback evidence and verify the
   broker's other services and existing schedule stayed operational.
+
+## Implementation and isolated verification
+
+The standalone MCP now accepts an explicit numeric RTK payload. A private
+owner-only marker or process override enables the workstation Cloud client
+for the US Cloud origin. The client resolves the project keys through the
+existing broker, sends only allowlisted counters under a fixed span name,
+and uses the existing project queue when delivery fails. Legacy tool
+calls and historical queues retain their previous local behavior.
+
+The real JSON-RPC process test verified OTLP v4, broker credential lookup,
+exclusion of arbitrary fields, HTTP and timeout fallback into the
+private project queue, and local fallback when the origin is ineligible.
+A separate isolated process used real broker credentials. Its trace
+`0122a1c7dead17d06b039ac1c1c480f9` returned one US Cloud observation
+`128a5f8046c3440c`: one eligible and one filtered command, 8,192 original
+bytes and 512 presented bytes, with no input or output.
