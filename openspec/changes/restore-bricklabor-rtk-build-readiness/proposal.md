@@ -35,3 +35,18 @@ Brick Labor main advanced from `25f28731` to `96a13248aed8520936bc41ae17c5c8b7b9
 Wrangler published version `fbdf68a4-abfb-46d1-a6df-939189deec3a` and the registered triggers. Deployment `49a79cc9-b91f-4435-893e-865cf0eaf206` placed it at 100% traffic, with prior version `d567d5f1-2049-4545-b452-5199611d9497` retained. The authenticated dashboard returned HTTP 200 and confirmed the five-URL purge. All five edge URLs returned HTTP 200 with the expected media types. The homepage's script references and all three live image digests matched the build, and the live homepage rendered in Chrome. The additional `/api/status` probe still returned the pre-deploy degraded status and package build `a12171f7`; it did not report the generated Worker stamp. The deployment control plane and asset readbacks establish the production release. Read-only manual canary `46551779643` was admitted on the new caller revision.
 
 Manual canary `46551779643` passed readiness, execution, finalization, cost rollup, and hosted artifact upload. The exact caller pinned `941069bc`. The actual runtime was Claude DeepSeek, with the base commit preserved. The canonical report recorded five completed Bash payloads and one eligible filtered result. It reported 22,308 original and 2,103 presented bytes and retained the unqualified `tail` attribution at 199 bytes. The hosted artifact matched the private Ubuntu runner report by SHA-256. The latest cron-triggered run still points to the previous caller revision.
+
+## Verify a successful scheduled job and its coverage
+
+GitHub scheduled run [46844005928](https://github.com/heymegabyte/bricklabor.com/actions/runs/46844005928)
+succeeded on Ubuntu runner 01. It used caller `96a13248` and shared wrapper
+`941069bc`. It published result commit `c46a29f4` with two loop ledger files.
+The hosted receipt matched its retained runner copy with SHA-256
+`7dd7bbe3384f96128690cbc630b491545a851588d0e684378a3d9e1785d194f5`.
+
+Langfuse Cloud observation `933d1d4f95dc7694` matched provider usage and all
+12 native completion classifications. The deployed classifier reported ten
+exact and two unknown commands, with zero confirmed eligible commands and
+no native RTK savings estimate. This proves scheduled execution, receipt
+delivery, and Cloud correlation on the deployed caller. A scheduled eligible
+interception and the newer caller rollout remain open.
