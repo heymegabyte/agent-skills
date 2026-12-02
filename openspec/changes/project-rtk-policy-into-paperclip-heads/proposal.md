@@ -116,3 +116,22 @@ The fresh run recorded one eligible persisted Bash payload in
 The gateway delivery receipt reported HTTP 200 for Langfuse trace
 `e745c80f93e027dd40ed529e9e65b356`. This is an OpenClaw gateway turn.
 A fresh Paperclip heartbeat remains a separate acceptance check.
+
+## Fresh Paperclip heartbeat
+
+A task-free A11y-Auditor accepted a single forced-fresh manual wake using
+a disposable read-only fixture. Heartbeat
+`576d5b0f-2eeb-49b9-b62f-c8cd0d82c6fa` succeeded with exit zero through
+the existing direct gateway adapter. Its terminal run ID matched the
+gateway receipt `rtk-manual-N9njfM` on Claude DeepSeek. The retained
+system prompt included both complete Paperclip and OpenClaw instruction
+entries, with their policy 1.5.0 blocks matching byte for byte. The reply
+returned the exact fixture marker and the loaded RTK policy sentence.
+
+The receipt recorded one eligible persisted Bash result and 1,851
+presented bytes from 45,975 raw bytes in 27 ms. Recovery matched the
+reconstructed fixture output byte for byte, SHA-256
+`534f5c33ca3a594f7eecb436110e2bd89e9b75ccfd877d49f47d599ef48748f1`.
+Langfuse US Cloud observation `ea30e29b9da91c4e` matched all six receipt
+counters. The fixture was removed after the terminal heartbeat. The
+successful run verifies the existing A11y Paperclip gateway path.
