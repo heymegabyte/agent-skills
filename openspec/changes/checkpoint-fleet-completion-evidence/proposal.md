@@ -27,3 +27,16 @@ the bounded report after the child has stopped. A valid checkpoint
 survives in the failed run artifact. An unreadable or partial report
 stays private and adds a diagnostic without masking the timeout.
 The regression covers both cases and confirms neither can publish.
+
+## Hosted qualification
+
+At `f9c199477bb357717d3d0ebf5f24c848019072ef`, the
+[control-plane workflow](https://github.com/heymegabyte/agent-skills/actions/runs/46906360370)
+passed both its unit tests and pinned RTK command-output contract.
+The [skills publication workflow](https://github.com/heymegabyte/agent-skills/actions/runs/46906360381)
+also passed.
+
+A disposable GitLink caller rendering from `6eb45bfb` replaced both
+immutable wrapper references and reversed byte for byte to the original
+workflow. Actionlint accepted the candidate. The product branch has
+not selected the candidate and has no live rollout evidence for it.
