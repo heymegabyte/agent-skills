@@ -115,3 +115,13 @@ Terminal readback of the same heartbeat confirmed `succeeded` and exit 0. Its 7,
 The new registration launches native OpenCode directly and declares a managed instruction bundle. Both configured entry paths resolved to the same bytes, which lacked the canonical policy block. Native `debug config` in its configured checkout returned exit 0 in the SSH environment. It resolved Bash allow, one RTK plugin reference, twelve MCP declarations and no Context Mode plugin or graph-named MCP registration. These are configuration observations, alongside the prior native RTK receipt.
 
 The published managed-block projector staged an exact, idempotent policy candidate for this registration under `~/.local/state/emdash-context-audit/opencode-new-profile.pXvCDYT0`. It preserved the complete original as its byte prefix, and the live source remained at SHA-256 `ae24a2399a659a34ce4d40d7ae057de168937b9b20ce1110940582cad3803b6a`. The candidate SHA-256 is `79f50ae2f0db0702514c1bedf806f27be489ab3bd25c20879b22b1d6544d89d0`. A second heartbeat, `94a50f6e-116b-4bd2-8246-d7c73a30d878`, was running when the projection was staged. Conditional publication requires a current managed revision and a fresh eligibility check after that assigned work. No active instructions or registration settings were changed.
+
+The same assigned heartbeat `953cb771-4208-4fcf-9087-363ab63ef4c7`
+later succeeded with exit zero in 56.263 seconds. The finalized local
+log matched the database's byte count of 7,308 and its SHA-256.
+The published RTK doctor observed one Bash completion, one exact-output
+receipt, and 37 observed and presented bytes. It found zero eligible
+results and zero missing receipts. The terminal database row still
+lacked both a runner instance and a native session ID. This verifies
+receipt execution for an exact-output command on the new registration.
+Eligible filtering and stronger runner binding remain open.
