@@ -526,8 +526,8 @@ def inspect_antigravity(executable, model):
     banner = version.stdout.strip()
     if version.returncode == 0 and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", banner):
         result["version"] = banner
-        if banner == "1.5.20":
-            # Its PostToolUse event has no completed output or replacement field.
+        if banner in {"1.5.20", "1.5.22"}:
+            # Neither version supports replacing a completed PostToolUse result.
             result["automatic_boundary"] = "unsupported"
     try:
         catalog = subprocess.run([binary, "models"], capture_output=True, text=True, timeout=12)

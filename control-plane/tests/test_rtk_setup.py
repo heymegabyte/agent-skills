@@ -393,5 +393,10 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
                     "requested_model": "carbon", "version": "1.5.20",
                     "automatic_boundary": "unsupported",
                 })
-            executable.write_text(executable.read_text().replace("1.5.20", "1.6.0"))
+            executable.write_text(executable.read_text().replace("1.5.20", "1.5.22"))
+            newer = inspect(str(executable), "hydrogen")
+            self.assertEqual(newer["version"], "1.5.22")
+            self.assertEqual(newer["state"], "listed")
+            self.assertEqual(newer["automatic_boundary"], "unsupported")
+            executable.write_text(executable.read_text().replace("1.5.22", "1.6.0"))
             self.assertEqual(inspect(str(executable), "hydrogen")["automatic_boundary"], "unqualified")

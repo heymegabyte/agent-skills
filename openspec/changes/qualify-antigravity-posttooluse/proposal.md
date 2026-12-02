@@ -40,3 +40,12 @@ The workspace hooks and their outputs were disposable, and no global
 permission or hook changes were made.
 
 [Google Antigravity hooks](https://antigravity.google/docs/hooks#posttooluse)
+
+Ubuntu Antigravity 1.5.22 completed a separate fixture run using an
+invocation-only allow for one literal `cat` command. The marker was in
+the file only. The callback received the original marker and returned a
+distinct synthetic value under `result`. The completed native event and
+the final Hydrogen High response both contained the original marker.
+The distinct value appeared in neither. The doctor now classifies the
+automatic boundary as unsupported for 1.5.22 independently of catalog
+availability. Other unverified releases retain the unqualified state.
