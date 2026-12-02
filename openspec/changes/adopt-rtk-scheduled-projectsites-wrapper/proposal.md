@@ -188,3 +188,34 @@ Langfuse Cloud observation `360fe924042be2fd` matched 25 completed Bash
 payloads, one filtered eligible command, and the hook byte counters.
 This qualifies the manual trigger. The latest scheduled run still
 predates the recovery prompt pin.
+
+## Deploy the checkpoint-aware wrapper
+
+ProjectSites main `50dd114c8af1a10691e411cb7c7780f670f3e415` selects
+`f9c199477bb357717d3d0ebf5f24c848019072ef` in both caller fields.
+Actionlint passed. The isolated checkout passed locked Worker,
+frontend and shared-package installs with the existing legacy peer
+resolution and a Colima-backed production dry run. No lock, runtime
+or routing files were changed.
+
+Wrangler uploaded version `2198061d-e4fa-43f8-a4e9-03693bdf4966` and
+activated it at 100% in deployment `7aa005a4-9f60-49ea-bbd9-8b78fa25d3b9`.
+The versions commands avoided rewriting the wildcard routes. The
+dashboard returned HTTP 200 for the five-URL purge. Chrome rendered the
+production homepage, all five edge responses had the expected HTTP
+200 and media types, and the three images matched checked-in bytes.
+The previous Worker version `0778e910-54fd-42e4-984b-fac67c18a137`
+remains the rollback baseline.
+
+A [read-only manual canary](https://github.com/heymegabyte/projectsites.dev/actions/runs/46911246565)
+was admitted on the exact new caller. The recurring schedule was preserved.
+
+The manual canary completed on `ubuntu-proxmox-primary-01` in 1m49s.
+The report passed five checks with identical base and result commits.
+The hosted and runner copies of `run.json` matched. The only eligible
+Bash search recovered all 250 marker lines, byte-identical to Claude's
+41,892-byte persisted output (SHA-256
+`117023150520dfd7237596e9f6a332701fc9f3d96b195b9b06cb52c66e07bb84`).
+Across 13 Bash callbacks, 52,734 raw bytes became 12,669 presented bytes.
+US Langfuse Cloud observation `fb31b7eeafcbf5fc` matched all six
+recorded counters. The first recurring run on the new pin is pending.
