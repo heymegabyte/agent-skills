@@ -743,10 +743,11 @@ function deriveContextGraphBinding(
   ], { cwd: workspace, encoding: "utf8", timeout: 30000, maxBuffer: 32768, stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
-function codexContextGraphOptions(
+function contextGraphOptions(
   skillsRoot,
   workspace,
   raw,
+  claude = false,
 ) {
   if (raw === undefined) return [];
   if (raw.length > 32768) throw new Error("Host graph binding exceeds the size limit");
@@ -765,6 +766,11 @@ function codexContextGraphOptions(
   const adapter = join(skillsRoot, "bin", "context-graph-mcp.ts");
   if (!existsSync(adapter)) throw new Error("Context graph adapter is absent from the skills checkout");
   const args = ["--experimental-strip-types", adapter, ...keys.slice(1).map((key) => binding[key])];
+  if (claude) {
+    return [JSON.stringify({ mcpServers: {
+      "checkpoint-graph": { type: "stdio", command: binding.node, args },
+    } })];
+  }
   return [
     "-c", `mcp_servers.codebase-memory={command=${JSON.stringify(binding.binary)},enabled=false}`,
     "-c", `mcp_servers.checkpoint-graph.command=${JSON.stringify(binding.node)}`,
@@ -796,15 +802,28 @@ function buildCommand(
   const opencodeWrapper = join(skillsRoot, "bin", "opencode-deepseek.sh");
   const fleetMcpConfig = join(home, ".openclaw", "fleet-mcp-config.json");
 
+  if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
+  const binding = graphBinding ?? deriveContextGraphBinding(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
+
+  function claudeMcpArgs() {
+    const configs = existsSync(fleetMcpConfig) ? [fleetMcpConfig] : [];
+    if (binding !== undefined && configs.length) {
+      const servers = JSON.parse(readFileSync(fleetMcpConfig, "utf8")).mcpServers ?? {};
+      if (Object.keys(servers).some((name) => /^(checkpoint[-_]graph|codebase[-_]memory(?:[-_]mcp)?)$/i.test(name))) {
+        throw new Error("Fleet MCP config already declares a graph server");
+      }
+    }
+    configs.push(...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding, true));
+    return configs.length ? ["--strict-mcp-config", "--mcp-config", ...configs] : ["--strict-mcp-config"];
+  }
+
   if (providerModel === "codex" || providerModel === "codex-1") {
-    if (graphBinding !== undefined && graphRequest !== undefined) throw new Error("Specify one host context graph binding source");
-    const binding = graphBinding ?? deriveContextGraphBinding(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, graphRequest);
     const cmd = [
       crBin,
       "--provider",
       "codex",
       "exec",
-      ...codexContextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding),
+      ...contextGraphOptions(graphRuntimeRoot, runEnv.AI_RUN_WORKSPACE, binding),
       "--json",
       "--skip-git-repo-check",
       "--dangerously-bypass-approvals-and-sandbox",
@@ -853,9 +872,7 @@ function buildCommand(
     runEnv.CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT = "1";
     const accountArgs =
       providerModel === "claude" ? ["--provider", "claude"] : [`@${providerModel}`, "--provider", "claude"];
-    const mcpArgs = existsSync(fleetMcpConfig)
-      ? ["--strict-mcp-config", "--mcp-config", fleetMcpConfig]
-      : ["--strict-mcp-config"];
+    const mcpArgs = claudeMcpArgs();
     const cmd = [
       crBin,
       ...accountArgs,
@@ -877,9 +894,7 @@ function buildCommand(
   if (providerModel === "claude-deepseek" || providerModel === "claude-ollama") {
     runEnv.CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT = "1";
     const backendTag = providerModel === "claude-ollama" ? "@ollama" : "@deepseek";
-    const mcpArgs = existsSync(fleetMcpConfig)
-      ? ["--strict-mcp-config", "--mcp-config", fleetMcpConfig]
-      : ["--strict-mcp-config"];
+    const mcpArgs = claudeMcpArgs();
     const cmd = [
       crBin,
       backendTag,
@@ -1424,8 +1439,8 @@ async function main()                  {
   const taskTier = escalation.taskTier;
   const taskBoundGraph = env.EMDASH_CONTEXT_GRAPH_BINDING !== undefined ||
     env.EMDASH_CONTEXT_GRAPH_REQUEST !== undefined;
-  if (taskBoundGraph && (strictOpenCode || !["codex", "codex-1"].includes(providerModel))) {
-    throw new Error("Host context graph requires the Codex subscription route");
+  if (taskBoundGraph && (strictOpenCode || !["codex", "codex-1", "claude", "claude-1", "claude-2", "claude-3", "claude-deepseek", "claude-ollama"].includes(providerModel))) {
+    throw new Error("Host context graph requires a qualified Codex or Claude route");
   }
   let rawCandidates           = [];
   if (taskBoundGraph) {

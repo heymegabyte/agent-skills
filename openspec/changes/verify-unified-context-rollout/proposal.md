@@ -17,3 +17,5 @@ Carry the prior changes through a real bounded OpenSpec canary, paired evaluatio
 Dependencies: define-context-routing-contract, qualify-local-context-tooling, preserve-portable-context-evidence.
 
 Verification: Host/profile matrix, paired measurements, canary with independent review, rollback, upstream maintenance and exact published revisions.
+
+The fleet launcher owns the Claude checkpoint graph registration for bound tasks. It must validate the same workspace and durable checkpoint binding as Codex, preserve strict MCP configuration, and refuse an unbound provider fallback. Provider-backed verification follows the launcher contract tests.

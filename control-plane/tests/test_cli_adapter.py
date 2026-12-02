@@ -124,6 +124,30 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
         self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 0})
         self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
 
+    def test_javascript_claude_merges_bound_graph_with_strict_mcp_config(self):
+        config = self.home / '.openclaw/fleet-mcp-config.json'
+        config.parent.mkdir(exist_ok=True)
+        config.write_text(json.dumps({'mcpServers': {'existing': {'command': '/host/existing'}}}))
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
+            node='/host/node', binary='/host/cbm', statePath='/host/state.json',
+            taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
+            checkout=str(self.workspace),
+        ))
+        result = self.invoke(javascript=True, provider='claude-deepseek')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        capture = json.loads(self.capture.read_text())
+        args = capture['args']
+        self.assertIn('--strict-mcp-config', args)
+        start = args.index('--mcp-config') + 1
+        self.assertEqual(args[start], str(config))
+        servers = json.loads(args[start + 1])['mcpServers']
+        self.assertEqual(list(servers), ['checkpoint-graph'])
+        self.assertEqual(servers['checkpoint-graph']['command'], '/host/node')
+        self.assertEqual(servers['checkpoint-graph']['args'][-6:], [
+            '/host/cbm', '/host/state.json', 'task-graph', 'checksum', 'owner/repo', str(self.workspace),
+        ])
+        self.assertNotIn('EMDASH_CONTEXT_GRAPH_BINDING', capture['envKeys'])
+
     def test_javascript_codex_graph_binding_prevents_unbound_fallback(self):
         self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
             node='/host/node', binary='/host/cbm', statePath='/host/state.json',
