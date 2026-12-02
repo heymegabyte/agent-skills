@@ -302,3 +302,12 @@ The disposable workspace and databases were removed. This verifies the
 candidate's explicit search path on the approved native route. The
 full-recall comparison was run by the verifier. The automatic
 Antigravity interception boundary remains unsupported.
+
+A negative control on the same installed Hydrogen High profile allowed
+the exact candidate invocation for one filename and requested the search
+with a different filename. The native `run_command` terminal event
+returned an explicit permission refusal, and the private tracking and
+recall databases were never created. The fixture marker was absent from
+the stream. The final provider event reported success with an empty
+reply, so permission verification used the terminal event rather than
+the outer status. The profile's global approval settings were untouched.
