@@ -6,6 +6,7 @@
  * unreachable Langfuse endpoint never blocks or fails an LLM call, Worker request, or agent turn.
  */
 
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -58,8 +59,41 @@ const DEFAULT_TIMEOUT_MS = 2500;
 const DEFAULT_FAILURE_THRESHOLD = 3;
 const DEFAULT_COOLDOWN_MS = 60_000;
 
+function cloudTraceBody(event: LangfuseTraceEvent) {
+  const traceId = createHash('sha256').update(event.id).digest('hex').slice(0, 32);
+  const spanId = createHash('sha256').update('root:').update(event.id).digest('hex').slice(0, 16);
+  const timeUnixNano = String(BigInt(Date.parse(event.timestamp!)) * 1_000_000n);
+  const attributes = [
+    ['langfuse.observation.input', event.input],
+    ['langfuse.observation.output', event.output],
+    ...Object.entries(event.metadata ?? {}).map(([key, value]) => [
+      `langfuse.observation.metadata.${key}`, value,
+    ]),
+    ['langfuse.observation.model.name', event.model],
+    ['langfuse.observation.usage_details', event.usage && {
+      input: event.usage.promptTokens,
+      output: event.usage.completionTokens,
+      total: event.usage.totalTokens,
+    }],
+    ['langfuse.observation.cost_details', event.usage?.totalCostUsd === undefined
+      ? undefined : { total: event.usage.totalCostUsd }],
+    ['langfuse.observation.type', event.model ? 'generation' : 'span'],
+  ].flatMap(([key, value]) => value === undefined ? [] : [{
+    key,
+    value: { stringValue: typeof value === 'string' ? value : JSON.stringify(value) },
+  }]);
+  return { resourceSpans: [{ scopeSpans: [{
+    scope: { name: 'megabyte.workstation' },
+    spans: [{
+      traceId, spanId, name: event.name, kind: 1,
+      startTimeUnixNano: timeUnixNano, endTimeUnixNano: timeUnixNano, attributes,
+    }],
+  }] }] };
+}
+
 export class LangfuseSafeClient {
   private readonly baseUrl: string;
+  private readonly cloud: boolean;
   private readonly publicKey: string;
   private readonly secretKey: string;
   private readonly timeoutMs: number;
@@ -84,6 +118,7 @@ export class LangfuseSafeClient {
       process.env.LANGFUSE_BASEURL ??
       'https://us.cloud.langfuse.com'
     ).replace(/\/+$/, '');
+    this.cloud = /^https:\/\/(?:us\.|jp\.)?cloud\.langfuse\.com$/i.test(this.baseUrl);
     this.publicKey = config.publicKey ?? process.env.LANGFUSE_PUBLIC_KEY ?? '';
     this.secretKey = config.secretKey ?? process.env.LANGFUSE_SECRET_KEY ?? '';
     const envTimeout = Number(process.env.LANGFUSE_TIMEOUT_MS ?? '');
@@ -100,7 +135,7 @@ export class LangfuseSafeClient {
         'ai',
         'langfuse-spool',
       );
-    this.spoolFilePath = config.spoolFilePath ?? path.join(defaultSpoolDir, 'traces.jsonl');
+    this.spoolFilePath = config.spoolFilePath ?? path.join(defaultSpoolDir, this.cloud ? 'traces-otlp-v4.jsonl' : 'traces.jsonl');
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch;
   }
 
@@ -195,13 +230,15 @@ export class LangfuseSafeClient {
     }
 
     try {
-      const response = await this.fetchImpl(`${this.baseUrl}/api/public/ingestion`, {
+      const endpoint = this.cloud ? '/api/public/otel/v1/traces' : '/api/public/ingestion';
+      const response = await this.fetchImpl(`${this.baseUrl}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: authHeader,
+          ...(this.cloud ? { 'x-langfuse-ingestion-version': '4' } : {}),
         },
-        body: JSON.stringify({
+        body: JSON.stringify(this.cloud ? cloudTraceBody(enrichedEvent) : {
           batch: [
             {
               id: enrichedEvent.id,
@@ -225,7 +262,12 @@ export class LangfuseSafeClient {
       });
 
       let accepted = response.ok;
-      if (response.status === 207) {
+      if (this.cloud) {
+        const result = response.status === 200 ? await response.json() : null;
+        const rejected = result?.partialSuccess?.rejectedSpans;
+        accepted = !!result && typeof result === 'object' && !Array.isArray(result) &&
+          (rejected === undefined || rejected === 0 || rejected === '0');
+      } else if (response.status === 207) {
         const result = await response.json();
         accepted = Array.isArray(result?.errors) && result.errors.length === 0 &&
           Array.isArray(result?.successes) && result.successes.length === 1 &&

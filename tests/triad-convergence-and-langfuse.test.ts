@@ -76,6 +76,34 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
     }
   });
 
+  it('sends stable OTLP identities to Cloud and retains rejected spans', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-otlp-'));
+    try {
+      const spoolFile = path.join(tmpDir, 'traces.jsonl');
+      const bodies: unknown[] = [];
+      const client = new LangfuseSafeClient({
+        baseUrl: 'https://us.cloud.langfuse.com',
+        publicKey: 'pk-lf-test',
+        secretKey: 'sk-lf-test',
+        spoolFilePath: spoolFile,
+        fetchImpl: async (url, options) => {
+          assert.equal(url, 'https://us.cloud.langfuse.com/api/public/otel/v1/traces');
+          assert.equal(new Headers(options?.headers).get('x-langfuse-ingestion-version'), '4');
+          bodies.push(JSON.parse(String(options?.body)));
+          return Response.json(bodies.length === 1 ? { partialSuccess: { rejectedSpans: '1' } } : {});
+        },
+      });
+      const result = await client.traceSafe({ id: 'trace-1', name: 'queued' });
+      assert.equal(result.delivered, false);
+      assert.equal(result.spooled, true);
+      assert.deepEqual(await client.replaySpool(), { replayed: 1, remaining: 0 });
+      assert.deepEqual(bodies[0], bodies[1]);
+      assert.equal(fs.readFileSync(spoolFile, 'utf8'), '');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true });
+    }
+  });
+
   it('keeps a trace queued when HTTP 207 rejects the event', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-rejected-'));
     try {
