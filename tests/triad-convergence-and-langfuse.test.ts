@@ -104,6 +104,39 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
     }
   });
 
+  it('keeps default Cloud queues specific to the endpoint and project key', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-project-'));
+    const previous = process.env.LANGFUSE_SPOOL_DIR;
+    process.env.LANGFUSE_SPOOL_DIR = tmpDir;
+    try {
+      const baseUrl = 'https://us.cloud.langfuse.com';
+      const event = { id: 'trace-1', name: 'queued' };
+      const unbound = new LangfuseSafeClient({ baseUrl, publicKey: '', secretKey: '' });
+      assert.equal((await unbound.traceSafe(event)).spooled, true);
+      const project = new LangfuseSafeClient({
+        baseUrl, publicKey: 'pk-project-one', secretKey: 'sk-project-one',
+        fetchImpl: async () => new Response(null, { status: 503 }),
+      });
+      assert.equal((await project.traceSafe(event)).spooled, true);
+      for (const config of [
+        { baseUrl, publicKey: 'pk-project-two' },
+        { baseUrl: 'https://cloud.langfuse.com', publicKey: 'pk-project-one' },
+      ]) {
+        const client = new LangfuseSafeClient({
+          ...config, secretKey: 'sk-test',
+          fetchImpl: async () => assert.fail('replay must not read another Cloud queue'),
+        });
+        assert.deepEqual(await client.replaySpool(), { replayed: 0, remaining: 0 });
+      }
+      assert.equal(fs.readdirSync(tmpDir).length, 2);
+      assert.deepEqual(await unbound.replaySpool(), { replayed: 0, remaining: 1 });
+    } finally {
+      if (previous === undefined) delete process.env.LANGFUSE_SPOOL_DIR;
+      else process.env.LANGFUSE_SPOOL_DIR = previous;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   it('keeps a trace queued when HTTP 207 rejects the event', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-rejected-'));
     try {

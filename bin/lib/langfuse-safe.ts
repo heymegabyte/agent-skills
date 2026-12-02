@@ -135,7 +135,11 @@ export class LangfuseSafeClient {
         'ai',
         'langfuse-spool',
       );
-    this.spoolFilePath = config.spoolFilePath ?? path.join(defaultSpoolDir, this.cloud ? 'traces-otlp-v4.jsonl' : 'traces.jsonl');
+    const cloudDestination = this.publicKey
+      ? createHash('sha256').update(this.baseUrl).update('\0').update(this.publicKey).digest('hex')
+      : 'unbound';
+    const spoolName = this.cloud ? `traces-otlp-v4-${cloudDestination}.jsonl` : 'traces.jsonl';
+    this.spoolFilePath = config.spoolFilePath ?? path.join(defaultSpoolDir, spoolName);
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch;
   }
 
