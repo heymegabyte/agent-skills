@@ -60,3 +60,21 @@ graph receipt, and selects only bounded Codex counters from the paired
 private compute and delivery files. Its regression test rejects a
 foreign graph binding and verifies that free-form diagnostics are
 excluded.
+
+## Verified disposable Cloud delivery
+
+Provider-backed run `c685617d-1a09-4a0b-ae25-463f7469eaf5` passed the
+disposable Ubuntu scheduler in 84.6 seconds. The host graph receipt
+matched, the remote retained its seed commit, and the graph index was
+removed. The native full-recall hash matched all 12,555 original bytes
+(`38b71873951d70cabf41b4505c85d8f91598613e780fd7b89aeac02cafd0573f`).
+
+With the standard private umask, the host projector matched the admission
+and terminal records and emitted only counters. One of ten native shell
+completions was explicitly eligible and one was exact-output. A
+credentialed Mac invocation of the published collector at `2e69e742`
+submitted the receipt once. The independent US Langfuse Cloud readback
+found exactly one observation, `a647a877a46b3e6a`, on trace
+`a647a877a46b3e6aea366615118fdce1`. All six command counters and five
+provider usage fields matched. Persistent runtime deployment and
+recurring collection remain open.
