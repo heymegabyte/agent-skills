@@ -140,4 +140,18 @@ test('persisted context enforces worktree identity, policy and expiry before dis
   writeFileSync(evidenceFile, originalBytes);
   writeFileSync(join(checkout, 'changed.ts'), 'export const changed = true;\n');
   assert.throws(() => resume(loaded, { contextScope }), /dirtyFingerprint/);
+  const otherCheckout = join(root, 'other');
+  execFileSync('git', ['-C', checkout, 'worktree', 'add', '--detach', otherCheckout]);
+  const multi = registerDurableTask(loaded, { taskId: 'b', taskDigest: digest({ task: 'b' }), owner: 'worker-b' }, time);
+  const otherScope = { ...contextScope, checkout: otherCheckout };
+  const latest = recordContextCheckpoint(multi, {
+    ...loaded.checkpoints.at(-1)!.context!,
+    taskId: 'b',
+    worktree: captureContextWorktree('fixture', otherCheckout),
+  }, time);
+  assert.throws(() => resume(latest, { contextScopes: new Map([['b', otherScope]]) }), /scope for task a/);
+  const contextScopes = new Map([['a', contextScope], ['b', otherScope]]);
+  assert.throws(() => resume(latest, { contextScopes }), /dirtyFingerprint/);
+  rmSync(join(checkout, 'changed.ts'));
+  assert.doesNotThrow(() => resume(latest, { contextScopes }));
 });

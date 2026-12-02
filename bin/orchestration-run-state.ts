@@ -581,6 +581,13 @@ export function recordContextCheckpoint(state: RunState, context: ContextCheckpo
   return checkpoint(state, 'context-checkpoint', recordedAt, context.evidence.map((item) => item.reference), context);
 }
 
+interface ResumeContextScope {
+  repoId: string;
+  checkout: string;
+  policyVersion: string;
+  resolveEvidence?: (reference: string) => Uint8Array | undefined;
+}
+
 export function resumeRunFromCheckpoint(state: RunState, input: {
   expectedStateDigest: string;
   expectedCheckpointId: string;
@@ -590,26 +597,26 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
   readyBriefs?: ReadyTaskDispatchInput[];
   reassignmentWorkers?: Record<string, string>;
   blockedExternalEdges?: string[];
-  contextScope?: {
-    repoId: string;
-    checkout: string;
-    policyVersion: string;
-    resolveEvidence?: (reference: string) => Uint8Array | undefined;
-  };
+  contextScope?: ResumeContextScope;
+  contextScopes?: ReadonlyMap<string, ResumeContextScope>;
 }): ExactResumeResult {
   verifyRunState(state);
   if (input.expectedStateDigest !== state.stateDigest) throw new Error('resume state digest mismatch');
   const checkpointId = state.checkpoints.at(-1)?.checkpointId;
   if (!checkpointId || checkpointId !== input.expectedCheckpointId) throw new Error('resume checkpoint digest mismatch');
   const nowMs = leaseTimestamp(input.now, 'resume time');
-  const context = state.checkpoints.findLast((item) => item.context)?.context;
-  if (context) {
-    if (!input.contextScope) throw new Error('Resume requires current context scope');
-    if (Date.parse(context.expiresAt) <= nowMs) throw new Error('Context checkpoint expired');
-    if (input.contextScope.policyVersion !== context.policyVersion) throw new Error('Context checkpoint policy changed');
-    assertContextWorktree(context.worktree, captureContextWorktree(input.contextScope.repoId, input.contextScope.checkout));
+  const contexts = new Map<string, ContextCheckpoint>();
+  for (const item of state.checkpoints) {
+    if (item.context) contexts.set(item.context.taskId, item.context);
+  }
+  for (const [taskId, context] of contexts) {
+    const scope = input.contextScopes?.get(taskId) ?? (contexts.size === 1 ? input.contextScope : undefined);
+    if (!scope) throw new Error(`Resume requires current context scope for task ${taskId}`);
+    if (Date.parse(context.expiresAt) <= nowMs) throw new Error(`Context checkpoint expired for task ${taskId}`);
+    if (scope.policyVersion !== context.policyVersion) throw new Error(`Context checkpoint policy changed for task ${taskId}`);
+    assertContextWorktree(context.worktree, captureContextWorktree(scope.repoId, scope.checkout));
     for (const evidence of context.evidence) {
-      const bytes = input.contextScope.resolveEvidence?.(evidence.reference);
+      const bytes = scope.resolveEvidence?.(evidence.reference);
       if (bytes === undefined) throw new Error(`Context evidence unavailable: ${evidence.reference}`);
       if (createHash('sha256').update(bytes).digest('hex') !== evidence.sha256) {
         throw new Error(`Context evidence digest mismatch: ${evidence.reference}`);
