@@ -167,3 +167,24 @@ and expected exit code 1. Hosted and runner receipt digests matched.
 Langfuse Cloud observation `5a9e1916b4620fab` matched provider usage
 and all 29 classifications, including one explicit eligible and one raw
 eligible command. The latest scheduled run still predates this pin.
+
+## Roll out the adapter recovery prompt
+
+ProjectSites main `951d315aa` pins `67ce5196` in both workflow fields.
+Actionlint, both locked installs, and the production dry run passed.
+Cloudflare deployment `733600fc-d498-4a8d-b48e-b15c46d802ca` serves Worker
+`0778e910-54fd-42e4-984b-fac67c18a137` at 100%. Wrangler reported the
+existing wildcard-route error after upload. Cloudflare confirmed the
+five-URL purge with HTTP 200. All five live URLs returned HTTP 200 with
+their expected media types. The three live image files matched source.
+
+Manual Claude DeepSeek run [46858018036](https://github.com/heymegabyte/projectsites.dev/actions/runs/46858018036)
+passed all stages on Ubuntu runner 02 and preserved HEAD. The retained
+native transcript had one literal search, one adapter recovery call, and
+zero native recall calls. The 23,391-byte private artifact matched an
+independent reconstruction. Hosted and private runner receipts matched
+SHA-256 `3085bab2e0f70e17221d69ec4dacbbe38947999c63fbb52c0cb3ee33e743100e`.
+Langfuse Cloud observation `360fe924042be2fd` matched 25 completed Bash
+payloads, one filtered eligible command, and the hook byte counters.
+This qualifies the manual trigger. The latest scheduled run still
+predates the recovery prompt pin.
