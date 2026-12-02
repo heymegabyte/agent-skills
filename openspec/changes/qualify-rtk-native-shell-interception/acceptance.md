@@ -227,3 +227,11 @@ reference resolved to a different private store and session, and both
 recoveries matched their independent direct captures byte for byte. Both
 cross-store recovery attempts returned exit one and no stdout. This verifies
 two concurrent lanes on the installed profile.
+
+The coverage doctor can now consume a selected retained OpenCode session
+tree through the existing bounded, read-only collector. On the owner Mac,
+its binary provenance check and retained-session probe confirmed one
+filtered command in each of the two actual paired-workload filtered turns.
+The two raw controls each had one native Bash event and no filtered
+receipt. Their probe exited 1, while both filtered probes exited 0.
+The output omitted the session ID and command text.

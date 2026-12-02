@@ -4,6 +4,7 @@ import io
 import json
 import multiprocessing
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import sqlite3
@@ -105,7 +106,7 @@ class RtkReceiptTests(unittest.TestCase):
                     CREATE TABLE part(id TEXT, session_id TEXT, message_id TEXT, data TEXT);
                     CREATE TABLE message(id TEXT, session_id TEXT, data TEXT);
                     INSERT INTO session VALUES ('parent', NULL), ('child', 'parent'),
-                        ('grandchild', 'child'), ('unrelated', NULL);
+                        ('grandchild', 'child'), ('unrelated', NULL), ('step-only', NULL);
                 """)
                 state = {
                     'status': 'completed', 'output': 'private-fixture',
@@ -144,6 +145,12 @@ class RtkReceiptTests(unittest.TestCase):
                        '--opencode-session-db', str(database), '--opencode-root-session']
             output = subprocess.check_output([*command, 'parent'], text=True)
             missing = subprocess.run([*command, 'missing'], capture_output=True, text=True)
+            doctor = runpy.run_path(str(metrics.with_name('rtk-doctor.py')))
+            probe = doctor['inspect_opencode_session']
+            self.assertEqual(probe(database, 'parent')['filtered_commands'], 2)
+            self.assertEqual(probe(database, 'parent')['state'], 'verified')
+            self.assertEqual(probe(database, 'missing'), {'state': 'unavailable'})
+            self.assertEqual(probe(database, 'step-only')['state'], 'no-filtered-evidence')
         self.assertEqual(missing.returncode, 1)
         self.assertNotIn('private-fixture', output)
         result = json.loads(output)

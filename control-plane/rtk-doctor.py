@@ -11,6 +11,7 @@ import shlex
 import runpy
 import shutil
 import signal
+import sqlite3
 import stat
 import subprocess
 import tarfile
@@ -356,6 +357,24 @@ def inspect_opencode_runtime(executable):
         return {"state": "unavailable", "reason": "OpenCode configuration query failed"}
 
 
+def inspect_opencode_session(database, session):
+    metrics = runpy.run_path(str(ROOT / "control-plane/rtk-metrics.py"))
+    try:
+        observations, _ = metrics["collect_events"](
+            metrics["read_opencode_tree"](database, session), include_children=True,
+        )
+    except (OSError, ValueError, sqlite3.Error, AttributeError, TypeError, RecursionError):
+        return {"state": "unavailable"}
+    filtered = observations["classifications"]["filtered"]
+    return {
+        "state": "verified" if filtered else "no-filtered-evidence",
+        "scope": "selected-native-session-tree",
+        "bash_tool_events": observations["bash_tool_events"],
+        "filtered_commands": filtered,
+        "missing_receipts": observations["missing_receipts"],
+    }
+
+
 def inspect_codex(executable):
     binary = shutil.which(executable)
     if not binary:
@@ -564,6 +583,10 @@ def main():
                         help="Verify a private recovery root using an isolated temporary child store")
     parser.add_argument("--opencode-config", type=Path, metavar="FILE",
                         help="Inspect this OpenCode JSON or JSONC file and its sibling plugin directory")
+    parser.add_argument("--opencode-session-db", type=Path,
+                        help="Read observed RTK coverage from a local OpenCode database")
+    parser.add_argument("--opencode-root-session", metavar="ID",
+                        help="Select one retained OpenCode session tree for the coverage probe")
     parser.add_argument("--opencode-runtime", metavar="EXECUTABLE",
                         help="Query resolved OpenCode configuration through this launcher in the current directory")
     parser.add_argument("--codex-runtime", metavar="EXECUTABLE",
@@ -581,6 +604,8 @@ def main():
     parser.add_argument("--verify-bundles", action="store_true",
                         help="Compare selected managed profile files with the declared local Git revision")
     args = parser.parse_args()
+    if bool(args.opencode_session_db) != bool(args.opencode_root_session):
+        parser.error("--opencode-session-db and --opencode-root-session are required together")
     if args.codex_prompt_check and not args.codex_runtime:
         parser.error("--codex-prompt-check requires --codex-runtime")
     if args.runtime_pid is not None and args.runtime_pid < 1:
@@ -627,6 +652,8 @@ def main():
         )
     if args.opencode_config:
         receipt["opencode"] = inspect_opencode(args.opencode_config)
+    if args.opencode_session_db:
+        receipt["opencode_session"] = inspect_opencode_session(args.opencode_session_db, args.opencode_root_session)
     if args.opencode_runtime:
         receipt["opencode_runtime"] = inspect_opencode_runtime(args.opencode_runtime)
     if args.codex_runtime:
@@ -665,6 +692,8 @@ def main():
     if args.codex_runtime and receipt["codex_runtime"]["state"] != "version-detected":
         return 1
     if args.codex_prompt_check and receipt["codex_prompt_startup"]["state"] != "rendered":
+        return 1
+    if args.opencode_session_db and receipt["opencode_session"]["state"] != "verified":
         return 1
     if args.opencode_runtime and receipt["opencode_runtime"]["state"] != "resolved":
         return 1

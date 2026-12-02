@@ -90,7 +90,14 @@ Keep the transcript private.
 
 Add `--opencode-runtime <launcher>` to query the selected
 OpenCode launcher’s resolved Bash rule and RTK plugin reference in the current
-working directory. For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
+working directory.
+To check retained execution evidence without a new model turn, use
+`pnpm rtk:doctor --cache --opencode-session-db <db> --opencode-root-session <id>`.
+The probe reads only the selected native session tree and reports counts
+without exporting command text or session IDs. It exits nonzero when the
+tree is unavailable or contains no filtered receipt.
+
+For Linux OpenClaw, use `--openclaw-config <openclaw.json>`
 with `--openclaw-pid <gateway-main-pid>` to check the configured plugin revision
 against the running service pin. Add `--verify-bundles` to compare the
 managed gateway files with their committed revision. Use `--cache --runtime-pid <pid>` to check
