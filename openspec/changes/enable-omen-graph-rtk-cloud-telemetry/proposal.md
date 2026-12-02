@@ -105,3 +105,20 @@ hid both paths. These results explain why stripping inherited keys alone
 does not establish a credential boundary. For scheduler rollout, validate
 that an approved exporter or service isolation keeps Cloud credentials outside
 worker access while preserving the existing graph, relay, and recovery paths.
+
+## Qualify the existing OMEN spool consumer
+
+OMEN already has an enabled `langfuse-spool-drain.timer`. Its installed
+client still uses the legacy ingestion endpoint. The shared OMEN skills
+checkout carries local changes, so the compatibility test used a
+disposable home, the current published client, and the installed Mac
+spool helper. It supplied no credentials and used one synthetic legacy
+queue row.
+
+With OMEN's default Node 26.13.0 trust configuration, the helper
+reported a fetch failure. Repeating the same probe with
+`NODE_OPTIONS=--use-system-ca` returned HTTP 200 from US Cloud. The
+helper reported `credentials_unavailable` and zero replays, and the
+synthetic legacy file stayed byte-identical in both cases. The probe
+left the existing timer and checkout untouched. A future consumer
+activation must retain system CA trust and use a project-bound queue.
