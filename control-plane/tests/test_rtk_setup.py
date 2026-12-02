@@ -373,7 +373,7 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
                        "presentationMs": 1}
             event = {"type": "tool_use", "part": {"sessionID": "private-session", "id": "tool-one",
                      "tool": "bash", "state": {"metadata": {"emdashRtk": receipt},
-                                               "input": {"command": "private-command"}}}}
+                                               "input": {"command": "private-command | private-pipe"}}}}
             rows = [{"stream": "stdout", "chunk": json.dumps(event)}] * 2
             rows.append({"stream": "stderr", "chunk": json.dumps({
                 **event, "part": {**event["part"], "id": "tool-two"},
@@ -385,6 +385,9 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             self.assertEqual(result["bash_tool_events"], 1)
             self.assertEqual(result["raw_bytes_observed"], 500)
             self.assertEqual(result["presented_bytes_observed"], 30)
+            self.assertEqual(result["retained_shell_shapes"], {
+                "standalone": 0, "shell_syntax": 1, "unavailable": 0,
+            })
             self.assertNotIn("private-", json.dumps(result))
             log.chmod(0o644)
             self.assertEqual(inspect(log)["state"], "unavailable")

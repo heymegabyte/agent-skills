@@ -393,7 +393,9 @@ def inspect_paperclip_opencode_log(path):
     metrics = runpy.run_path(str(ROOT / "control-plane/rtk-metrics.py"))
     scope = "selected-retained-paperclip-opencode-log"
     try:
-        observations, _ = metrics["collect_events"](metrics["read_paperclip_opencode_log"](path))
+        observations, _ = metrics["collect_events"](
+            metrics["read_paperclip_opencode_log"](path), include_shell_shapes=True,
+        )
     except (OSError, ValueError, AttributeError, TypeError, RecursionError):
         return {"state": "unavailable", "scope": scope}
     filtered = observations["classifications"]["filtered"]
@@ -402,6 +404,7 @@ def inspect_paperclip_opencode_log(path):
         "scope": scope,
         "bash_tool_events": observations["bash_tool_events"],
         "classifications": observations["classifications"],
+        "retained_shell_shapes": observations["retained_shell_shapes"],
         "missing_receipts": observations["missing_receipts"],
         "raw_bytes_observed": observations["raw_bytes_observed"],
         "presented_bytes_observed": observations["presented_bytes_observed"],

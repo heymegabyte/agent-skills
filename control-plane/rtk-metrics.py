@@ -22,6 +22,7 @@ CODEX_COMMAND_FIELDS = (
     "completed_command_events", "explicit_rtk_eligible", "raw_eligible",
     "exact_output", "failed_or_declined", "unknown",
 )
+SHELL_SYNTAX = re.compile(r"[|;&<>\n`]|\$\(")
 CODEX_USAGE_FIELDS = (
     "input_tokens", "cached_input_tokens", "cache_write_input_tokens",
     "output_tokens", "reasoning_output_tokens",
@@ -169,13 +170,14 @@ def read_opencode_tree(database, root_session):
                            "native_route": (provider, model)}
 
 
-def collect_events(events, *, include_children=False):
+def collect_events(events, *, include_children=False, include_shell_shapes=False):
     classes = Counter()
     uncovered_bytes = Counter()
     uncovered_commands = Counter()
     usage = Counter()
     observed_routes = Counter()
     native_exits = Counter()
+    shell_shapes = Counter(dict.fromkeys(("standalone", "shell_syntax", "unavailable"), 0))
     unknown_route_steps = 0
     seen = set()
     sessions = set()
@@ -224,6 +226,13 @@ def collect_events(events, *, include_children=False):
             continue
         observations += 1
         state = part.get("state", {})
+        if include_shell_shapes:
+            inputs = state.get("input")
+            command = inputs.get("command") if isinstance(inputs, dict) else None
+            shape = "unavailable"
+            if isinstance(command, str) and command.strip():
+                shape = "shell_syntax" if SHELL_SYNTAX.search(command) else "standalone"
+            shell_shapes[shape] += 1
         metadata = state.get("metadata")
         if not isinstance(metadata, dict):
             metadata = {}
@@ -262,6 +271,7 @@ def collect_events(events, *, include_children=False):
     } if include_children else {}
     return ({
         **routes,
+        **({"retained_shell_shapes": dict(shell_shapes)} if include_shell_shapes else {}),
         "provider_step_events": steps + incomplete_steps,
         "provider_steps_missing_usage": incomplete_steps,
         "bash_tool_events": observations,
@@ -817,7 +827,6 @@ def collect_codex_commands(stream, *, retained=False):
     unknown = {}
     shell_shapes = Counter(dict.fromkeys(("standalone", "shell_syntax", "unavailable"), 0))
     audit_families = {*COMMAND_FAMILIES, "cat", "python", "python3", "node", "rtk"}
-    shell_syntax = re.compile(r"[|;&<>\n`]|\$\(")
     simple_rg = re.compile(r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*")
     for line in stream:
         try:
@@ -846,7 +855,7 @@ def collect_codex_commands(stream, *, retained=False):
                 shell_shapes["unavailable"] += 1
             elif len(argv) == 3 and Path(argv[0]).name in ("bash", "sh", "zsh") and argv[1] in ("-c", "-lc"):
                 # A conservative shape indicator, including syntax within quoted literals.
-                shape = "shell_syntax" if shell_syntax.search(argv[2]) else "standalone"
+                shape = "shell_syntax" if SHELL_SYNTAX.search(argv[2]) else "standalone"
                 shell_shapes[shape] += 1
             else:
                 shell_shapes["standalone"] += 1
@@ -872,7 +881,7 @@ def collect_codex_commands(stream, *, retained=False):
         if prefix:
             command = command[prefix.end():]
         # One exact invocation cannot establish how a compound shell item ran.
-        standalone = not shell_syntax.search(command)
+        standalone = not SHELL_SYNTAX.search(command)
         if standalone and command.startswith("bypass ") and prefix:
             counts["exact_output"] += 1
         elif standalone and EXACT_INVOCATION.search(command):
