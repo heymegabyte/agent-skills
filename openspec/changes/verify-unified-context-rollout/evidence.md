@@ -253,3 +253,15 @@ A new Zen reachability probe used the configured SSH route with a bounded connec
 ### Ubuntu Proxmox runner service inventory
 
 The three configured Proxmox runners are active on Ubuntu as `agent-runner-01.service`, `agent-runner-02.service` and `agent-runner-03.service`. A probe used each live service PID's executable search path and home. All three started Codex 0.160.1, Claude Code 2.1.292, OpenCode 1.18.35 and RTK 1.2.1. Codebase Memory was absent from their service PATH. None declared a context profile override or `EMDASH_RTK_ENABLE=1` at service level. The effective default Codex TOML contained no Codebase Memory, checkpoint graph or Context Mode MCP registration. A native MCP inventory command on runner 01 timed out after 12 seconds. The services were left running. This qualifies service-level binary reachability, with actual GitHub job execution and loaded context tools still pending.
+
+### GitHub Actions job evidence on all three Proxmox runners
+
+Three completed ProjectSites workflow jobs ran on the distinct registered runners. The GitHub Jobs API reported success for the readiness and OpenClaw execution steps, and every downloaded readiness artifact identified RTK OSS 1.2.1 as installed. The run reports bound each compute receipt to its pinned workflow revision.
+
+| Runner | Pinned workflow revision | Job observation |
+| --- | --- | --- |
+| `ubuntu-proxmox-primary-01` | `8e8b88f600d186ffce13eeb59749ee4be1d059b7` | Codex exit 0. [Job](https://github.com/heymegabyte/projectsites.dev/actions/runs/46847594041/job/143343760677) |
+| `ubuntu-proxmox-primary-02` | `67ce51965214d163c744c524c9042eb401147bff` | Claude via DeepSeek exit 0. The RTK receipt observed 25 completed Bash payloads, one confirmed eligible command, and one persisted native payload. [Job](https://github.com/heymegabyte/projectsites.dev/actions/runs/46858018036/job/143379549814) |
+| `ubuntu-proxmox-primary-03` | `9fb9a570d6a7879d2fda86ba8a2728409ed0c814` | Codex exit 0. [Job](https://github.com/heymegabyte/projectsites.dev/actions/runs/46843152940/job/143328626872) |
+
+These jobs establish actual runner execution and RTK readiness. The two Codex artifacts did not contain RTK observation counters, and none contained graph or Context Mode call receipts. No workflow was dispatched for this audit. The organization runner-group inventory API returned HTTP 403 with the current credential. The Jobs API supplied the runner identities without that permission.
