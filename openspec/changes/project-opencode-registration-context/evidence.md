@@ -1,4 +1,24 @@
-# OpenCode worker roster readback
+A read-only Ubuntu database and filesystem probe inspected the 33 LiteLLM DeepSeek OpenCode-local registrations at repository revision `bfafa7c54bda1232d06deb6e2bbbb3793953dc6b`. Twenty-five declared managed bundles, six declared external bundles, and two had no declared mode. All 33 selected entries were distinct and readable. Where both path forms were present, the configured file matched the declared bundle root and entry. None contained the exact canonical policy block or all three routing terms.
+
+The published managed-block projector rendered all 33 in a private directory. An initial staging invocation lacked one imported module and failed before writing any candidate. With that module staged, all 33 outputs passed exact policy validation, second-render idempotence and byte-prefix checks against their input. The live source hashes remained unchanged. The private host staging directory `~/.paperclip/backups/context-policy-projection-bfafa7c5` preserves per-entry source and output digests and the rendered candidates for the approval and head-reconciliation phase.
+
+No entries, heads, registrations or scheduler state were written through this audit. The idle registration uses an external bundle. These facts establish declared instruction coverage and candidate fidelity. They do not establish effective runtime loading or authorize applying a disk candidate to a different instruction head.
+
+## Conditional publication
+
+The deployed instruction API was verified through the existing localhost board credential. Calling the numeric loopback address first returned HTTP 404 because the CLI credential is registered to the localhost API base. Using the registered base returned the expected instruction entry without changing credentials.
+
+All 25 managed registrations were paused and had no queued or running heartbeat. Their API content, staged input digest and live source bytes agreed. Twenty-four exposed a current revision ID. The publisher backed up each original, confirmed the registration snapshot again immediately before its write, and supplied that revision as `baseRevisionId` to the instruction entry API. All 24 writes returned a new revision and passed independent API and disk readback against the candidate bytes. The full registration status, adapter configuration and permission fingerprints matched before and after. The private publication receipts and originals are under `managed-publication` in the staging directory above.
+
+The one managed registration without a current revision ID, six external entries and two entries with no declared bundle mode remain staged. No paused registration was resumed and no new heartbeat was dispatched. These 24 successful writes establish persisted policy coverage and leave fresh native profile loading and tool receipts open.
+
+## Remaining bundle authority
+
+The remaining managed registration resolves to the staged `AGENTS.md` and the API exposes its exact content hash. Its actual file is outside the API's managed root, and the managed directory has no corresponding entry. A conditional write using the exact observed `baseHash` returned HTTP 422 with `INSTRUCTION_MANAGED_BUNDLE_REQUIRED`. The existing file and API content still matched the original digest on follow-up. Creating a new head with a null base would not establish authority over the currently configured source. This entry needs bundle ownership and path reconciliation before publication.
+
+An independent readback verified the 24 previously published entries against both API and disk. The API resolved five declared external bundles and both unspecified-mode bundles as external. The sixth external bundle's disk checksum matched its staged input, and its API read timed out. All nine staged source files still match their original digests. The unresolved files were kept in their existing locations.
+
+## OpenCode worker roster readback
 
 The pinned Paperclip operator returned 84 registrations in the configured company. OpenCode-local accounted for 42, with 40 paused and two idle. On the configured Ubuntu database, a read-only transaction with a five-second statement limit independently found 35 OpenCode-local registrations whose selected model contained DeepSeek. Five had a declared purpose. Three were labelled disposable qualification and two portfolio edge triage.
 
