@@ -149,3 +149,11 @@ exactly 19 digits and silently skipped the completed run during
 discovery. Both graph readers now preserve the exact paired names
 and pad only the suffix for the Cloud timestamp. The regression
 covers the shorter name and normalized timestamp.
+
+The Mac LaunchAgent activated collector revision `3a3c5f8d` with the
+matching Ubuntu reader. Its first run skipped the two existing
+observations and submitted the recovered persistent receipt once.
+US Langfuse Cloud observation `7ea9a620e41c240a` independently matched
+all 19 fields across command observations, provider usage, native RTK
+estimates, and collector provenance. The previous plist and runtimes
+remain available for rollback. No second scheduler run was needed.
