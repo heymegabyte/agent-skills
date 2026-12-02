@@ -435,11 +435,15 @@ def inspect_codex(executable):
         result = subprocess.run([binary, "--version"], capture_output=True, timeout=8)
     except (OSError, subprocess.SubprocessError):
         return {"state": "unavailable", "reason": "Codex version query failed"}
-    match = re.fullmatch(rb"codex-cli ([0-9]+\.[0-9]+\.[0-9]+)", result.stdout.strip())
+    match = re.fullmatch(rb"codex-cli ([0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[0-9]+)?)", result.stdout.strip())
     if result.returncode or not match:
         return {"state": "unavailable", "reason": "Codex version banner unrecognized"}
     version = match[1].decode("ascii")
-    boundary = "unsupported" if version in {"0.160.1", "0.172.0", "0.173.0"} else "unqualified"
+    unsupported_versions = {
+        "0.160.1", "0.172.0", "0.173.0",
+        "0.175.0-alpha.1", "0.175.0-alpha.3", "0.175.0-alpha.4",
+    }
+    boundary = "unsupported" if version in unsupported_versions else "unqualified"
     return {"state": "version-detected", "version": version, "automatic_boundary": boundary}
 
 
