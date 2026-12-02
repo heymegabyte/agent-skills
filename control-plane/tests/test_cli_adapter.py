@@ -188,22 +188,46 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
         repo = ADAPTER.parents[2]
         script = """
 import { captureContextWorktree } from './bin/context-worktree.ts';
-import { createRunState, digest, recordContextCheckpoint, registerDurableTask, saveRunState } from './bin/orchestration-run-state.ts';
+import { claimRepositoryIntegrationWriterLease, dispatchReadyTaskInRun, createRunState, digest, recordContextCheckpoint, registerDurableTask, saveRunState } from './bin/orchestration-run-state.ts';
 const [workspace, file] = process.argv.slice(1);
 const now = new Date().toISOString();
-const state = registerDurableTask(createRunState('test', 'graph'), {
+const registered = registerDurableTask(createRunState('test', 'graph'), {
   taskId: 'graph', taskDigest: digest('graph'), owner: 'host',
 }, now);
-saveRunState(file, recordContextCheckpoint(state, {
+const dispatch = dispatchReadyTaskInRun(registered, {
+  taskId: 'graph', taskDigest: digest('graph'), workerId: 'host', centralOwner: 'host',
+  objective: 'Verify graph', ownedPaths: ['test.ts'], acceptance: ['node --test'], now,
+});
+const claim = claimRepositoryIntegrationWriterLease(dispatch.state, {
+  repository: 'owner/repo', claimantRunId: 'test', now, ttlMs: 120000,
+});
+const state = recordContextCheckpoint(claim.state, {
   taskId: 'graph', worktree: captureContextWorktree('owner/repo', workspace),
   policyVersion: '1.5.0', toolVersions: { cbm: '0.12.1' },
   graph: { project: 'fixture', generation: 'generation', scope: 'worktree' },
   evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
   nextAction: 'Query graph', expiresAt: new Date(Date.now() + 120000).toISOString(),
-}, now));
+}, now);
+saveRunState(file, state);
+console.log(JSON.stringify(['test', dispatch.execution.dispatchId, '1', claim.lease.leaseId,
+  state.checkpoints.at(-1).checkpointId]));
 """
-        subprocess.run(['node', '--experimental-strip-types', '--input-type=module', '-e', script,
-                        str(self.workspace), str(state_path)], cwd=repo, check=True)
+        fixture = subprocess.run(['node', '--experimental-strip-types', '--input-type=module', '-e', script,
+                                  str(self.workspace), str(state_path)], cwd=repo, check=True,
+                                 capture_output=True, text=True)
+        identity_args = json.loads(fixture.stdout)
+        binding_command = ['node', '--experimental-strip-types', 'bin/context-graph-query.ts',
+                           '--dispatch-binding', '/host/cbm', str(state_path), 'graph', 'owner/repo',
+                           str(self.workspace)]
+        bound = subprocess.run(binding_command + identity_args, cwd=repo, capture_output=True, check=True)
+        self.assertEqual(json.loads(bound.stdout)['checkpointId'], identity_args[-1])
+        for i, incorrect in enumerate(['another-run', 'foreign-dispatch', '2', 'foreign-lease', 'stale']):
+            with self.subTest(dispatch_field=i):
+                args = identity_args.copy()
+                args[i] = incorrect
+                denied = subprocess.run(binding_command + args, cwd=repo, capture_output=True)
+                self.assertNotEqual(denied.returncode, 0)
+                self.assertEqual(denied.stdout, b'')
         self.env['EMDASH_CONTEXT_GRAPH_REQUEST'] = json.dumps(dict(
             binary='/host/cbm', statePath=str(state_path), taskId='graph', repoId='owner/repo',
         ))

@@ -14,24 +14,42 @@ function loadGraphContext(statePath: string, taskId: string) {
   return { state, context, graph: context.graph };
 }
 
-function writeBinding(argv: string[]) {
-  const [binary, statePath, taskId, repoId, checkout] = argv;
-  if (argv.length !== 5 || !isAbsolute(binary) || !statePath || !taskId || !repoId || !checkout) {
-    throw new Error('Usage: context-graph-query --binding BINARY STATE TASK REPO CHECKOUT');
+function writeBinding(argv: string[], requireDispatch = false) {
+  const [binary, statePath, taskId, repoId, checkout, runId, dispatchId, attempt, leaseId, checkpointId] = argv;
+  if (argv.length !== (requireDispatch ? 10 : 5) || !isAbsolute(binary) || !statePath || !taskId || !repoId || !checkout) {
+    throw new Error('Usage: context-graph-query --binding BINARY STATE TASK REPO CHECKOUT, or --dispatch-binding with RUN DISPATCH ATTEMPT LEASE CHECKPOINT appended');
   }
   const { state, context } = loadGraphContext(statePath, taskId);
+  const head = state.checkpoints.at(-1)!;
+  let deadline = Date.parse(context.expiresAt);
+  if (requireDispatch) {
+    const dispatch = state.dispatchExecutions.findLast((item) => item.dispatchId === dispatchId);
+    const lease = state.integrationWriterLeases.find((item) => item.leaseId === leaseId);
+    if (state.runId !== runId || head.checkpointId !== checkpointId
+      || dispatch?.status !== 'running' || dispatch.taskId !== taskId || String(dispatch.attempt) !== attempt
+      || lease?.status !== 'active' || lease.holderRunId !== runId || lease.repository !== repoId
+      || !(Date.parse(lease.expiresAt) > Date.now())) {
+      throw new Error('Graph binding requires the current dispatch, repository lease and checkpoint');
+    }
+    deadline = Math.min(deadline, Date.parse(lease.expiresAt));
+  }
   const observed = captureContextWorktree(repoId, checkout);
   assertContextWorktree(context.worktree, observed);
+  if (requireDispatch && (loadRunState(statePath).stateDigest !== state.stateDigest || Date.now() >= deadline)) {
+    throw new Error('Graph binding state changed or expired during verification');
+  }
   const binding = {
     node: process.execPath, binary, statePath: resolve(statePath), taskId,
-    checkpointId: state.checkpoints.at(-1)!.checkpointId, repoId, checkout: observed.worktreeRoot,
+    checkpointId: head.checkpointId, repoId, checkout: observed.worktreeRoot,
   };
   process.stdout.write(JSON.stringify(binding) + '\n');
 }
 
 async function main() {
   const argv = process.argv.slice(2);
-  if (argv[0] === '--binding') return writeBinding(argv.slice(1));
+  if (argv[0] === '--binding' || argv[0] === '--dispatch-binding') {
+    return writeBinding(argv.slice(1), argv[0] === '--dispatch-binding');
+  }
   const [binary, statePath, taskId, checkpointId, repoId, checkout, tool, request] = argv;
   if (!binary || !statePath || !taskId || !checkpointId || !repoId || !checkout || !request
     || (tool !== 'search_graph' && tool !== 'trace_path' && tool !== 'get_architecture')) {
