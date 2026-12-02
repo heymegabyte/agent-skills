@@ -47,3 +47,7 @@ This audit tracks observed coverage and remaining acceptance across the register
 Persisted-output qualification and deployed revisions are recorded in [the Claude OpenSpec change](../qualify-claude-persisted-bash-output/proposal.md). The outstanding remote ingestion dependency is tracked in [the Langfuse restoration change](../restore-rtk-langfuse-ingestion/proposal.md).
 
 Live journal migration, backend activation, and rollback evidence are tracked in [the telemetry rotation change](../preserve-rtk-telemetry-during-rotation/proposal.md).
+
+## Dec 2 cross-host readback
+
+The owner Mac, Ubuntu, Legion, and OMEN each resolved active RTK OSS 1.2.1, retained a staged executable reporting 1.3.0, and declared OpenCode plugin bundle `2dac904beb6201a098e321c02bbcf4348f7f7dec`. The same fresh native search fixture on each host presented 1,511 of 12,652 bytes and recovered the original bytes exactly through its isolated SQLite store. This readback checks the current executables, declaration, and direct native recall. The per-profile live tool calls above remain the evidence of hook loading and execution.
