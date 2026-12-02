@@ -115,3 +115,17 @@ A subsequent read-only database query found no terminal row for canary
 the previously verified SHA-256, and its Cloud observation remained
 readable. The collector requires the authoritative terminal row for
 selection and does not replay the remaining file by itself.
+
+## Reassembled OpenCode stdout events
+
+The prior parser attempted JSON decoding separately within every
+Paperclip stdout chunk. A replay of the 30-log audit found one real
+Bash event split across chunks in run
+`2c2bcc8e-b87b-4f3a-a35c-e6983bf1c6dc`. The missed event carried an
+unqualified receipt and 36,063 raw bytes. The revised parser reassembles
+bounded stdout lines through chunk boundaries while keeping stderr
+separate. The regression fixture splits both copies of its Bash event
+and verifies deduplication and provider usage after reassembly.
+The audited sample now has 461 Bash events, with no additional eligible
+result. Previously exported observations remain historical readbacks
+until individually reconciled.

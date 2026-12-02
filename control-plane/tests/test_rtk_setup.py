@@ -481,7 +481,12 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
             }}
             combined = "\n".join(("non-JSON launcher notice", json.dumps(event),
                                   json.dumps(step), json.dumps(incomplete), ""))
-            rows = [{"stream": "stdout", "chunk": combined}] * 2
+            midpoint = combined.index("private-command") + 4
+            rows = [
+                {"stream": "stdout", "chunk": combined[:midpoint]},
+                {"stream": "stderr", "chunk": "interleaved launcher diagnostic"},
+                {"stream": "stdout", "chunk": combined[midpoint:]},
+            ] * 2
             rows.append({"stream": "stderr", "chunk": json.dumps({
                 **event, "part": {**event["part"], "id": "tool-two"},
             })})
