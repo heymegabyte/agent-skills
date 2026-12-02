@@ -12,7 +12,8 @@ import tempfile
 import time
 
 
-def probe():
+def probe(receipt):
+    receipt['stage'] = 'staged-runtime'
     pins = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'bootstrap/stage-context-tools.py'))
     prefix = Path.home() / '.local/share/emdash-context-tools'
     cbm_version = pins['CBM_VERSION']
@@ -40,13 +41,16 @@ def probe():
         def graph(tool, arguments):
             return json.loads(execute(str(cbm), 'cli', '--quiet', '--json', tool, json.dumps(arguments)))
 
+        receipt['stage'] = 'fixture-git'
         execute('git', 'init', '-q')
         (checkout / 'marker.ts').write_text('export function runnerContextMarker() { return 42; }\n')
         execute('git', 'add', 'marker.ts')
         execute('git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture')
+        receipt['stage'] = 'graph-index'
         indexed = graph('index_repository', {'repo_path': str(checkout), 'name': 'runner_probe', 'mode': 'fast'})
         if indexed.get('structuredContent', {}).get('status') != 'indexed':
             raise ValueError('Codebase Memory did not index the fixture')
+        receipt['stage'] = 'graph-search'
         reply = graph('search_graph', {'project': 'runner_probe', 'name_pattern': 'runnerContextMarker', 'limit': 5, 'format': 'json'})
         if reply.get('isError') or 'runnerContextMarker' not in json.dumps(reply.get('structuredContent')):
             raise ValueError('Codebase Memory did not return the fixture symbol')
@@ -57,6 +61,7 @@ def probe():
             {'method': 'notifications/initialized'},
             {'id': 2, 'method': 'tools/call', 'params': {'name': 'ctx_stats', 'arguments': {}}},
         ]
+        receipt['stage'] = 'context-launch'
         server = subprocess.Popen([node, str(context), '--agent', 'codex'], cwd=checkout, env=env, stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         try:
@@ -85,8 +90,10 @@ def probe():
                         raise ValueError('Context Mode emitted an oversized response')
                 raise ValueError('Context Mode response unavailable')
 
+            receipt['stage'] = 'context-initialize'
             if not exchange(requests[:1], 1):
                 raise ValueError('Context Mode did not initialize')
+            receipt['stage'] = 'context-stats'
             stats = exchange(requests[1:], 2)
         finally:
             server.terminate()
@@ -102,8 +109,9 @@ def probe():
 
 
 if __name__ == '__main__':
+    receipt = {'state': 'degraded', 'reason': 'Local context tool execution could not be verified'}
     try:
-        print(json.dumps(probe()))
+        print(json.dumps(probe(receipt)))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-        print(json.dumps({'state': 'degraded', 'reason': 'Local context tool execution could not be verified'}))
+        print(json.dumps(receipt))
         raise SystemExit(1)
