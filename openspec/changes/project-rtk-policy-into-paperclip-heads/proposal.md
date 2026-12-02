@@ -208,3 +208,15 @@ These are provider-reported counters for this run. This does not measure
 token savings or establish telemetry delivery to Langfuse Cloud.
 The disposable fixture was removed. Permission settings and budget limits
 were preserved.
+
+## Remaining managed V4 Pro instruction entry
+
+The 30-profile audit found nine files missing the canonical digest.
+Eight were outside the Paperclip-managed instruction root. The remaining
+file was the managed entry for the paused OpenCode Context Canary
+`98356b54-1e6b-4c41-ac29-53f6f9ba78cc`. Its conditional API write appended
+the published block and preserved the original bytes as a prefix.
+Independent API and disk readbacks matched. The adapter configuration
+was identical and the canary remained paused. Its pre-update file and
+both hashes are in `~/.paperclip/backups/rtk-policy-paused-canary-ny4moq61`.
+The external files remain the responsibility of their owning source.
