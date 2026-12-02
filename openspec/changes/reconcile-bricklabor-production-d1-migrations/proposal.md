@@ -61,3 +61,27 @@ rehearsal built from those definitions preserved a synthetic row through the
 table reconstruction, enforced all three missing checks, and rolled back to
 the exact starting schema and data. Obtain a production restore point and
 revalidate those preconditions immediately before any authorized live change.
+
+## Current preflight for the held RTK caller
+
+The retained candidate `e9d3e044` and remote production main `c46a29f4`
+were rechecked. Wrangler 4.162.0 returned a current D1 Time Travel bookmark
+for `brickcity`. It also listed ten pending filenames, including the four
+above and `0190` through `0195`. Read-only queries confirmed 191 ledger rows,
+both historical filenames, the missing webhook reservation table, and zero
+affiliate rows. Obtain a fresh bookmark just before any live write.
+
+Using only production schema definitions, five independent in-memory SQLite
+rehearsals applied the exact SQL for `0190` and `0192` through `0195` and
+passed integrity checks. Live aggregate queries found zero conflicting
+active rebook keys, duplicate payment intent keys, or duplicate open hold
+groups. Those rehearsals establish schema compatibility in SQLite. They
+leave D1 application and production behavior unverified.
+
+Migration `0191` fails unchanged on a duplicate `consecutive_failures`
+column. Production already has its exact `INTEGER NOT NULL DEFAULT 0`
+column contract plus the `recurring_runs` table and both indexes. SQL tokens
+for all three recurring-run definitions matched a fresh database built
+from the migration, and the live table held zero rows. The database
+reconciliation must account for this additional applied-schema/missing-ledger
+case before Wrangler can process the remaining migrations normally.
