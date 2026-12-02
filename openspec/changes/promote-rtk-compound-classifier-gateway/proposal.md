@@ -87,3 +87,11 @@ bundle. The gateway now invokes both Claude observation hooks with
 `python3 -B`. The adapter fixture verified the two hook commands, and
 an isolated invocation of the actual hook kept its directory cache-free.
 Bundle activation awaits staging and verification of the corrected pins.
+
+Ubuntu staged the corrected revision
+`c2c853cc839eac4f59fcd1a1df497946ec7a9c84` and verified all 26 Git
+digests and syntax checks. A fresh Claude DeepSeek canary completed one
+filtered and one exact Bash call. Cloud observation `fb4e91a98ad776ae`
+matched all five hook counters with HTTP 200 delivery. All 26 file modes
+and digests were identical before and after the native run. The corrected
+installation remains staged pending the live activation gate.
