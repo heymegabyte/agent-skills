@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import signal
 import socket
 import stat
 import sys
@@ -214,7 +215,12 @@ def canary(repository, receipt):
                 'remoteUnchanged': True, 'fullRecallBytes': raw_bytes, 'fullRecallSha256': digest}
 
 
+def stop_on_termination(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
 if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, stop_on_termination)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', required=True)
     args = parser.parse_args()
