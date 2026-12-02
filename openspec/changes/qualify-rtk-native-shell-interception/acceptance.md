@@ -446,3 +446,10 @@ the sandbox's one-time permissions and verified explicit RTK recovery,
 including the recovered diagnostic returned by the model. These are
 distinct execution paths and leave automatic interception and the
 separate Paperclip Gemini-local registration open.
+
+The `564a3e02` contract archive passed all 37 checks on Ubuntu, OMEN,
+and Legion with both their active OSS 1.2.1 and staged OSS 1.3.0
+executables. In each of the six runs, the disposable Antigravity
+installer check confirmed only the pre-execution rewrite hook. Host
+pins remained on 1.2.1. GitHub's latest stable RTK release was v1.3.0
+at readback. The 1.3.1 builds listed there were prereleases.
