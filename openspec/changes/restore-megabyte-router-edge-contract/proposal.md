@@ -14,3 +14,21 @@ The router change owner aligns the existing health and static assets with the es
 - `/og.png` and `/apple-touch-icon.png` return their intended PNG artifacts without the SPA fallback.
 - Preserve the established health and icon URLs and existing router authorization behavior.
 - Verify exact response media types and deployed artifact bytes after a production cache purge.
+
+## Isolated router candidate
+
+The existing public health handler now accepts `/api/health` beside
+`/health`. Both endpoints return the same version binding, JSON media type,
+and no-store policy ahead of the existing auth gate. The two route tests
+supply HTML navigation headers and verify that neither path redirects.
+The existing router tests were aligned with the fork's real CF_VERSION
+binding and worker-first exception for bundled assets. All 23 passed.
+
+The frontend build copied both root PNG files byte for byte. The Apple
+icon is the exact existing Workshop icon. The 1200×630 OG image is a PNG
+conversion of the existing Megabyte social card. The separate unpublished
+`router-edge.patch` is retained in the Workshop private artifact directory
+with SHA-256 `0b2ed1e7c68076299f0063ecdae453c5a0e87e76f6ebf712929f84b5335964b0`.
+The outer preflight now uses two frozen workspace installs and has reached
+the Worker builds. That run started before the router edge patch, so it
+does not qualify the combined release or the live edge.
