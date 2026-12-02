@@ -45,17 +45,21 @@ def project_counters(value, keys):
     return projected
 
 
-def project(directory, run_id):
+def project(directory, run_id, since_ns=None):
     if not RUN_ID.fullmatch(run_id):
         raise ValueError("invalid run ID")
     run = directory / run_id
     if run.is_symlink():
         raise ValueError("unexpected run directory")
     results = []
-    for attempt in run.glob("langfuse-delivery-*.json"):
+    for index, attempt in enumerate(run.glob("langfuse-delivery-*.json")):
+        if index >= 32:
+            raise ValueError("unexpected attempt inventory")
+        if since_ns is not None and attempt.lstat().st_mtime_ns < since_ns:
+            continue
         compute = attempt.with_name(attempt.name.replace("langfuse-delivery-", "compute-", 1))
         stamp = COMPUTE.fullmatch(compute.name)
-        if not stamp or len(results) >= 32:
+        if not stamp:
             raise ValueError("unexpected attempt inventory")
         delivery = read_private(attempt)
         data = read_private(compute)
@@ -92,19 +96,46 @@ def project(directory, run_id):
             "observations": counts,
             "provider_usage": project_counters(usage, USAGE) if usage is not None else None,
         })
-    if not results:
+    if not results and since_ns is None:
         raise ValueError("no finalized receipts")
     return sorted(results, key=lambda receipt: receipt["start_ns"])
 
 
+
+def discover(directory, since_ns):
+    admissions = directory.parent / "admissions"
+    if not admissions.is_dir() or admissions.is_symlink():
+        raise ValueError("admission inventory is unavailable")
+    results = []
+    for index, marker in enumerate(admissions.glob("*.consumed")):
+        if index >= 4096:
+            raise ValueError("admission inventory exceeds size bound")
+        info = marker.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or not RUN_ID.fullmatch(marker.stem)):
+            raise ValueError("unexpected consumed admission marker")
+        results.extend(project(directory, marker.stem, since_ns))
+        if len(results) > 128:
+            raise ValueError("receipt batch exceeds size bound")
+    return sorted(results, key=lambda receipt: (receipt["start_ns"], receipt["trace_id"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run_id")
+    parser.add_argument("run_id", nargs="?")
+    parser.add_argument("--since-ns", type=int,
+                        help="Select consumed admissions with delivery receipts modified since this time")
     parser.add_argument("--root", type=Path,
                         default=Path.home() / ".local/share/emdash-opencode-graph/worker-logs")
     args = parser.parse_args()
+    if (args.run_id is None) == (args.since_ns is None):
+        parser.error("select a run ID or use --since-ns")
+    if args.since_ns is not None and args.since_ns < 0:
+        parser.error("--since-ns must be nonnegative")
     try:
-        print(json.dumps(project(args.root, args.run_id), sort_keys=True))
+        rows = (discover(args.root, args.since_ns) if args.run_id is None
+                else project(args.root, args.run_id))
+        print(json.dumps(rows, sort_keys=True))
     except (OSError, ValueError, RecursionError, OverflowError):
         parser.exit(1, "No valid retained RTK receipt available\n")
 

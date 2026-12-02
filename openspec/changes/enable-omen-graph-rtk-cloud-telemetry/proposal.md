@@ -171,3 +171,15 @@ An isolated negative probe rejected inconsistent counters and a
 symbolic-link input. Synthetic private fields were omitted. The
 reader is a prerequisite for pulling sanitized data from the
 credentialed host. Automatic selection and delivery are still open.
+
+The reader now supports bounded discovery with `--since-ns`.
+It selects private consumed-admission markers and their completed
+delivery pairs, with an inclusive cutoff on delivery-file mtime.
+Using mtime allows later completion to surface even when the run
+started before a collector's watermark. A collector must overlap
+its reads and use the original trace identity for duplicate checks.
+
+On OMEN, the scheduled canary was selected at exactly its delivery
+mtime and excluded one nanosecond later. A local control omitted
+an unconsumed run and rejected a symbolic-link marker. This verifies
+selection independently of Cloud submission.
