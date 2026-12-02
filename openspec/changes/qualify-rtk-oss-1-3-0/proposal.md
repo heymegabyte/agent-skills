@@ -261,3 +261,25 @@ byte, SHA-256
 `2e89719e4662a93a68173df9b218c959d809c5b2ae143395e557b5a9ef8a84ab`.
 The disposable checkout and shim were removed after preserving the
 private receipt and baseline.
+
+## Ubuntu native OpenCode candidate retest
+
+Ubuntu's ordinary LiteLLM launcher failed closed before inference with
+exit 4 because its broker key was unavailable. The dedicated scoped
+OpenCode LiteLLM key was also unavailable to the current account. No
+other credential was supplied to either LiteLLM route.
+
+The separately configured direct DeepSeek Chat route used in earlier
+Ubuntu canaries passed on OpenCode 1.18.35 and the currently installed
+managed RTK plugin. The candidate archive and executable matched, and
+the process-local shim observed exactly one candidate pipe invocation.
+The requested literal Bash search exited zero with no native truncation,
+and the model returned the exact answer. The candidate presented 1,005
+of 20,441 bytes in 247 ms. Canonical recovery matched independent
+pre-turn stdout, SHA-256
+`a16ea5e0f966a1bfddd5eb068788c3874ec0663c7e601a11433bb755d5546268`.
+The managed 1.2.1 link remained byte-identical.
+
+The four previously tested hosts now have live native OpenCode candidate
+evidence. This retest covers Ubuntu direct Chat. Ubuntu LiteLLM and the
+remaining affected production profiles retain their own verification gates.
