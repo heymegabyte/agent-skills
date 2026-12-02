@@ -1,6 +1,6 @@
 import { execFile, execFileSync } from "node:child_process";
 import { constants } from "node:fs";
-import { cp, lstat, mkdir, mkdtemp, open, realpath, rm, writeFile } from "node:fs/promises";
+import { access, cp, lstat, mkdir, mkdtemp, open, realpath, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
 function overlaps(left, right) {
@@ -36,7 +36,34 @@ const providerRelay = `
   "$@"
 `;
 
-export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots, providerSocket, subscriptionAuthFile }) {
+async function readPrivateCredential(path) {
+  const source = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = await source.stat();
+    if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0
+      || info.size === 0 || info.size > 65536) {
+      throw new Error("Graph worker requires a private credential file");
+    }
+    return await source.readFile();
+  } finally {
+    await source.close();
+  }
+}
+
+const loadLiteLlmCredential = `
+  FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY=$(cat "$HOME/.fleet-litellm-key") || exit 1
+  test -n "$FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY" || exit 1
+  rm -- "$HOME/.fleet-litellm-key" || exit 1
+  export FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY
+  exec "$@"
+`;
+
+export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots, providerSocket, subscriptionAuthFile,
+  model = "codex", liteLlmCredentialFile }) {
+  const strictOpenCode = model === "opencode-deepseek";
+  if (strictOpenCode ? !liteLlmCredentialFile || !providerSocket || subscriptionAuthFile : model !== "codex" || liteLlmCredentialFile) {
+    throw new Error("Invalid graph worker model or credential source");
+  }
   return async ({ checkout, endpoint, prompt, runId, logDir, deadlineEpoch, signal, assertCurrent }) => {
     const [work, socket, runtime, profile, logParent, node, ...protectedPaths] = await Promise.all([
       checkout, endpoint, runtimeRoot, profileRoot, dirname(logDir), process.execPath, ...protectedRoots,
@@ -61,7 +88,8 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
     }
     const relay = providerSocket === undefined ? undefined : await realpath(providerSocket);
     if (relay && !(await lstat(relay)).isSocket()) throw new Error("Provider relay must be a Unix socket");
-    if (subscriptionAuthFile) protectedPaths.push(await realpath(dirname(subscriptionAuthFile)));
+    const credential = strictOpenCode ? liteLlmCredentialFile : subscriptionAuthFile;
+    if (credential) protectedPaths.push(await realpath(dirname(credential)));
     const exposed = [work, socket, runtime, profile, logParent];
     if (relay) exposed.push(relay);
     if (linkedGit) exposed.push(linkedGit.common);
@@ -75,32 +103,43 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
     try {
       await cp(profile, home, { recursive: true, verbatimSymlinks: true });
       if (subscriptionAuthFile) {
-        const source = await open(subscriptionAuthFile, constants.O_RDONLY | constants.O_NOFOLLOW);
+        const auth = await readPrivateCredential(subscriptionAuthFile);
+        let mode;
         try {
-          const info = await source.stat();
-          if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0 || info.size > 65536) {
-            throw new Error("Graph worker requires a private subscription credential file");
-          }
-          const auth = await source.readFile();
-          let mode;
-          try {
-            mode = JSON.parse(auth.toString("utf8"))?.auth_mode;
-          } catch {
-            throw new Error("Invalid Codex subscription credential format");
-          }
-          if (mode !== "chatgpt") throw new Error("Graph worker requires a ChatGPT subscription credential");
-          const directory = join(home, ".codex");
-          if (!(await lstat(directory)).isDirectory()) throw new Error("Invalid staged Codex profile directory");
-          await writeFile(join(directory, "auth.json"), auth, { flag: "wx", mode: 0o600 });
-        } finally {
-          await source.close();
+          mode = JSON.parse(auth.toString("utf8"))?.auth_mode;
+        } catch {
+          throw new Error("Invalid Codex subscription credential format");
         }
+        if (mode !== "chatgpt") throw new Error("Graph worker requires a ChatGPT subscription credential");
+        const directory = join(home, ".codex");
+        if (!(await lstat(directory)).isDirectory()) throw new Error("Invalid staged Codex profile directory");
+        await writeFile(join(directory, "auth.json"), auth, { flag: "wx", mode: 0o600 });
+      }
+      const strictProfile = strictOpenCode ? {
+        FLEET_OPENCODE_DEEPSEEK_EXECUTABLE: join(home, ".local/bin/opencode"),
+        FLEET_OPENCODE_DEEPSEEK_CONFIG: join(home, ".config/opencode/opencode.jsonc"),
+        EMDASH_CONTEXT_OPENCODE_PLUGIN: join(home, ".local/share/fleet-context/opencode/plugin.js"),
+      } : {};
+      if (strictOpenCode) {
+        for (const [path, mode] of [
+          [strictProfile.FLEET_OPENCODE_DEEPSEEK_EXECUTABLE, constants.X_OK],
+          [join(home, ".local/bin/rtk"), constants.X_OK],
+          [strictProfile.FLEET_OPENCODE_DEEPSEEK_CONFIG, constants.R_OK],
+          [strictProfile.EMDASH_CONTEXT_OPENCODE_PLUGIN, constants.R_OK],
+        ]) {
+          if (!(await lstat(path)).isFile()) throw new Error("Invalid staged OpenCode profile file");
+          await access(path, mode);
+        }
+        const key = (await readPrivateCredential(liteLlmCredentialFile)).toString("utf8").trim();
+        if (!key || /[\s\0]/.test(key)) throw new Error("Invalid scoped LiteLLM credential format");
+        await writeFile(join(home, ".fleet-litellm-key"), key, { flag: "wx", mode: 0o600 });
       }
       signal?.throwIfAborted();
       assertCurrent();
       const timeout = Math.floor(deadlineEpoch * 1000 - Date.now());
       if (timeout <= 0) throw new Error("Graph worker deadline expired before launch");
-      const launcher = [node, join(runtime, "control-plane", "openclaw-fleet", "cli.mjs"), "--provider-model", "codex"];
+      const launcher = [node, join(runtime, "control-plane", "openclaw-fleet", "cli.mjs"), "--provider-model", model];
+      if (strictOpenCode) launcher.unshift("/bin/sh", "-c", loadLiteLlmCredential, "graph-opencode");
       const worker = linkedGit
         ? ["/bin/sh", "-c", commitBundle, "graph-worker", linkedGit.base, join(logs, "worker.bundle"), ...launcher]
         : launcher;
@@ -120,6 +159,10 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         "--setenv", "AI_RUN_LOG_DIR", logs,
         "--setenv", "AI_RUN_DEADLINE_EPOCH", String(deadlineEpoch),
         "--setenv", "EMDASH_CONTEXT_GRAPH_SOCKET", "/graph/graph.sock",
+        ...(strictOpenCode ? [
+          "--setenv", "EMDASH_RTK_ENABLE", "1",
+          ...Object.entries(strictProfile).flatMap(([key, value]) => ["--setenv", key, value]),
+        ] : []),
         ...(relay ? [
           "--ro-bind", relay, "/provider-egress.sock",
           "--ro-bind", "/etc/ssl/certs", "/etc/ssl/certs",

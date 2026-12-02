@@ -288,6 +288,14 @@ const harness = createGraphHarness({ admission: { ...options, socketRoot: '/tmp'
 const harnessAttempt = { runId: launchId, sessionKey, provider: 'fleet-graph', modelId: 'codex',
   timeoutMs: 10000, hostCapabilities: { assertActive() {} } };
 await assert.rejects(harness.runAttempt({ ...harnessAttempt, pluginHarnessToolPolicyRestricted: true }), /unrestricted/);
+const strictHarness = createGraphHarness({ admission: { ...options, socketRoot: '/tmp' },
+  logRoot: admissionRoot, model: 'opencode-deepseek',
+  launch() { assert.fail('mismatched model reached launch'); },
+});
+assert.equal(strictHarness.supports({ provider: 'fleet-graph', modelId: 'opencode-deepseek' }).supported, true);
+assert.equal(strictHarness.supports(harnessAttempt).supported, false);
+await assert.rejects(strictHarness.runAttempt(harnessAttempt), /unrestricted/);
+
 await assert.rejects(harness.runAttempt(harnessAttempt), /exit 37/);
 await assert.rejects(access(mount), { code: 'ENOENT' });
 await readFile(join(admissionRoot, launchId + '.consumed'));

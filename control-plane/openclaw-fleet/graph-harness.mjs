@@ -3,7 +3,7 @@ import { withGraphAdmission } from "./graph-admission.mjs";
 
 // The runtime owner supplies a host-enforced worker launcher. It receives
 // scope and a deadline, and returns the fleet CLI's parsed output and exit.
-export function createGraphHarness({ admission, logRoot, launch }) {
+export function createGraphHarness({ admission, logRoot, launch, model = "codex" }) {
   const id = "fleet-graph";
   return {
     id,
@@ -11,12 +11,12 @@ export function createGraphHarness({ admission, logRoot, launch }) {
     autoSelection: { providerIds: [] },
     executionEnvironment: "host-only",
     supports: ({ provider, modelId }) => ({
-      supported: provider === id && modelId === "codex",
+      supported: provider === id && modelId === model,
     }),
     async runAttempt(params) {
       const { runId, sessionKey, abortSignal, hostCapabilities, timeoutMs } = params;
       if (typeof hostCapabilities?.assertActive !== "function"
-        || params.provider !== id || params.modelId !== "codex"
+        || params.provider !== id || params.modelId !== model
         || params.pluginHarnessToolPolicyRestricted || params.sandbox
         || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
         throw new Error("Graph harness requires an active unrestricted host attempt");

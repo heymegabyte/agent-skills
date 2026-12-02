@@ -21,16 +21,22 @@ function registerGraphHarness(api, configPath) {
     || !config.protectedRoots.every((path) => typeof path === "string" && isAbsolute(path))) {
     throw new Error("Invalid graph harness paths");
   }
-  const { runtimeRoot } = config;
+  const { runtimeRoot, model = "codex", liteLlmCredentialFile, subscriptionAuthFile } = config;
+  if (!["codex", "opencode-deepseek"].includes(model)
+    || (model === "opencode-deepseek" && (typeof liteLlmCredentialFile !== "string"
+      || !isAbsolute(liteLlmCredentialFile) || subscriptionAuthFile !== undefined))
+    || (model === "codex" && liteLlmCredentialFile !== undefined)) {
+    throw new Error("Invalid graph harness model or credential source");
+  }
   api.registerAgentHarness(createGraphHarness({
     admission: {
       admissionRoot: config.admissionRoot, stateRoot: config.stateRoot, socketRoot: config.socketRoot,
       graphBinary: config.graphBinary, validator: join(runtimeRoot, "bin", "context-graph-query.ts"),
     },
-    logRoot: config.logRoot,
+    logRoot: config.logRoot, model,
     launch: createGraphWorker({
       bubblewrap: config.bubblewrap, runtimeRoot, profileRoot: config.profileRoot,
-      providerSocket: config.providerSocket, subscriptionAuthFile: config.subscriptionAuthFile,
+      providerSocket: config.providerSocket, subscriptionAuthFile, liteLlmCredentialFile, model,
       protectedRoots: [config.admissionRoot, config.stateRoot, ...config.protectedRoots],
     }),
   }));
