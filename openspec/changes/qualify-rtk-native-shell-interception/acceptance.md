@@ -389,3 +389,17 @@ or session identities. On Ubuntu it reproduced all ten Bash events,
 six exact and four unqualified, from the idle registration's log.
 It exited 1 because that log had no filtered result. Two newer
 candidate logs also exited 1 and contained no observed Bash events.
+
+### Seven-day Paperclip OpenCode readback
+
+The Ubuntu Paperclip database listed 76 finalized, uncompressed local
+log records for OpenCode-local registrations over the preceding seven
+days. The published coverage probe at `e03d7b9b` read the 71 records
+whose stored byte counts and SHA-256 digests matched their files. Those
+records span 29 registrations and contain 254 Bash callbacks with no
+missing RTK receipts. The hook classified 191 as exact, 50 as
+unqualified, and 13 as raw. There were zero filtered or unchanged
+eligible results. The other five records had no final digest and were
+excluded. This cohort includes historical registrations and measures
+retained receipt coverage. It does not establish eligible filtering
+on 29 workers or active coverage for the target 30-worker fleet.
