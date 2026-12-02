@@ -92,3 +92,17 @@ from each route. US Langfuse Cloud returned one observation per run:
 Flash. Each matched the run ID, configured route, seven RTK counters
 and eight provider-usage fields. These demonstrate delivery and observed
 zero command counts. Eligible filtering on these routes remains open.
+
+## Deployed route expansion and zero-Bash receipts
+
+The LaunchAgent now uses workstation collector `3c1de396` and Ubuntu
+reader `b04df382`, retaining the five-minute interval, credential
+broker and deduplication database. The earlier plist for the reader
+change is `previous-paperclip-reader-b04df382.plist` in the current
+private runtime directory.
+
+The upgraded launch-on-load invocation exited zero. OMEN found both
+observations already present. Paperclip selected 18 records, skipped
+zero, recognized 17 observations and submitted one. Cloud readback
+matched observation `a203dbfd4034591b` to Paperclip run
+`ef28e5f8-9948-4124-8adb-d8d33e5c9c00` and confirmed zero Bash events.
