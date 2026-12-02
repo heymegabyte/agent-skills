@@ -1272,3 +1272,13 @@ Strict readback on Legion, OMEN, and Ubuntu verified the pinned 1.2.1 archive
 and all three adapter files against revision `2dac904b`. The probe used
 disposable checkouts of the declared source revision and measured installation
 and configuration, with runtime loading and shell interception unobserved.
+
+The installed OMEN OpenCode launcher issued one indexed ripgrep Bash call
+on its registered LiteLLM DeepSeek V4 Pro route and returned the exact
+expected marker. RTK presented 1,442 of 31,192 bytes in 46 ms. The installed
+recovery tool returned the full 31,192 bytes, matching the reconstructed
+fixture, and the retained session `ses_dc9b6891effeJTdiqo8j7Cs0Ot` passed the
+published doctor with one filtered Bash event and zero missing receipts.
+The two completed native assistant steps reported 106,162 total tokens,
+including 54,656 cache-read tokens. Those counters describe one turn and
+provide no paired usage or savings estimate.
