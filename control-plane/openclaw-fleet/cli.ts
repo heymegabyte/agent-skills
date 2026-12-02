@@ -1385,7 +1385,8 @@ async function main(): Promise<number> {
 
   let workspace = env.AI_RUN_WORKSPACE || process.cwd();
   // Strict workers receive Paperclip identity and credentials from the executor.
-  const legacyPaperclipPrompt = strictOpenCode ? "" : rawPrompt;
+  const socketBound = env.EMDASH_CONTEXT_GRAPH_SOCKET !== undefined;
+  const legacyPaperclipPrompt = strictOpenCode || socketBound ? "" : rawPrompt;
   for (const match of legacyPaperclipPrompt.matchAll(/^(PAPERCLIP_[A-Z0-9_]+)=([^\r\n]+)$/gm)) {
     const pcKey = match[1]!;
     const pcVal = match[2]!.trim();
@@ -1394,7 +1395,7 @@ async function main(): Promise<number> {
     }
   }
 
-  if (!strictOpenCode && env.PAPERCLIP_RUN_ID) {
+  if (!strictOpenCode && !socketBound && env.PAPERCLIP_RUN_ID) {
     if (!env.PAPERCLIP_API_URL || env.PAPERCLIP_API_URL.includes("swarml.ink")) {
       env.PAPERCLIP_API_URL = "http://127.0.0.1:3100";
     }
@@ -1445,8 +1446,18 @@ async function main(): Promise<number> {
 
   const escalation = computeEffortEscalationPlan(rawPrompt, env);
   let timeout = 3600.0;
-  const fleetRunMatch = rawPrompt.match(/<fleet-run>([^\n]+)<\/fleet-run>/);
-  if (fleetRunMatch) {
+  const fleetRunMatch = socketBound ? null : rawPrompt.match(/<fleet-run>([^\n]+)<\/fleet-run>/);
+  const fleetRun = socketBound || fleetRunMatch !== null;
+  if (socketBound) {
+    const deadline = Number(env.AI_RUN_DEADLINE_EPOCH);
+    delete env.AI_RUN_DEADLINE_EPOCH;
+    if (!env.AI_RUN_ID || !env.AI_RUN_WORKSPACE || !isAbsolute(env.AI_RUN_WORKSPACE) ||
+      !env.AI_RUN_LOG_DIR || !isAbsolute(env.AI_RUN_LOG_DIR) || !Number.isFinite(deadline) || deadline <= Date.now() / 1000) {
+      throw new Error("Host graph socket requires trusted workspace, run identity, log directory and deadline");
+    }
+    env.AI_FLEET_REPORT = join(env.AI_RUN_LOG_DIR, "agent-report.json");
+    timeout = Math.min(timeout, deadline - Date.now() / 1000);
+  } else if (fleetRunMatch) {
     const run = JSON.parse(fleetRunMatch[1]!) as Record<string, unknown>;
     const candidate = resolve(String(run.workspace ?? ""));
     const logs = resolve(String(run.logdir ?? ""));
@@ -1572,7 +1583,7 @@ async function main(): Promise<number> {
   const candidates = strictOpenCode || taskBoundGraph
     ? healthyCandidates
     : (healthyCandidates.length >= 2 ? healthyCandidates : deduped).slice(0, 5);
-  const ordinaryRtk = !fleetRunMatch && env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
+  const ordinaryRtk = !fleetRun && env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
   const logdir = ordinaryRtk ? mkdtempSync(join(logRoot, "rtk-manual-")) : logRoot;
   const receiptRunId = env.AI_RUN_ID || env.PAPERCLIP_RUN_ID || (ordinaryRtk ? basename(logdir) : undefined);
   const nowNs = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
@@ -1699,7 +1710,7 @@ async function main(): Promise<number> {
 
       let runCmd = [...cmd];
       const subscriptionCodex = candidateModel === "codex" || candidateModel === "codex-1";
-      if (fleetRunMatch && fleetCodexFileStore && subscriptionCodex) {
+      if (fleetRun && fleetCodexFileStore && subscriptionCodex) {
         runCmd.splice(-1, 0, "-c", 'mcp_oauth_credentials_store="file"');
       }
       let stdinPayload = prompt;
@@ -1718,7 +1729,7 @@ async function main(): Promise<number> {
         stdinPayload = "";
       }
 
-      const rtkEnabled = Boolean(fleetRunMatch && runEnv.EMDASH_RTK_ENABLE === "1" &&
+      const rtkEnabled = Boolean(fleetRun && runEnv.EMDASH_RTK_ENABLE === "1" &&
         runEnv.RTK_DISABLED !== "1");
       const nativeMetrics = join(bundledRtkRoot, "control-plane", "rtk-metrics.py");
       let nativeDatabase: string | undefined;
