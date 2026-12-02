@@ -38,3 +38,26 @@ Twenty-three select LiteLLM DeepSeek V4 Pro, six LiteLLM DeepSeek Flash, and one
 The candidate set has 37 successful historical heartbeats over 23 registration IDs. None records a native session or runner instance ID. The idle candidate has one in-progress issue and one blocked issue. Its retained heartbeat counts are seven successful, three timed out, and two cancelled. The readback did not launch a worker, change a route, or change issue state.
 
 The exact ordered IDs and placement snapshot are in the mode-0600 Ubuntu receipt `~/.local/state/emdash-context-audit/opencode-candidate.mC2vLBYa.json`. Its SHA-256 is `76ec8dcd4e9b5665b1290b9543e6b50ceb651ea99707ce99b2d384b7d0874cb6`. Authoritative cohort confirmation, approved placement and route assignment, and native per-registration receipts are still needed.
+
+## Candidate policy coverage by placement
+
+The retained policy join matches the roster SHA-256 and contains
+exactly the same 30 unique registration IDs. The policy join SHA-256
+is `36b49120ab3b810bf3c05ac96881b168f88b351e07b19d00150fe1ec45b01452`.
+
+| Candidate placement | Published bytes match | Staged policy | No projection receipt |
+| --- | ---: | ---: | ---: |
+| Active local, idle | 0 | 1 | 0 |
+| Active local, paused | 6 | 5 | 0 |
+| Active sandbox, paused | 1 | 0 | 0 |
+| Archived sandbox, paused | 2 | 0 | 0 |
+| Archived SSH, paused | 7 | 0 | 0 |
+| Unassigned, paused | 4 | 3 | 1 |
+| Total | 20 | 9 | 1 |
+
+The six paused local registrations with verified published bytes have
+the fewest outstanding placement and instruction dependencies. Their
+pause states still govern execution. The one idle candidate has a
+staged external instruction and existing issue ownership. The 20
+published-byte matches establish persisted policy coverage. Native
+loading and observed eligible execution are still open for this roster.
