@@ -19,7 +19,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const checkout = join(root, 'fixture');
   const home = join(root, 'home');
   mkdirSync(checkout);
-  mkdirSync(home);
+  mkdirSync(home, { mode: 0o700 });
   const source = join(checkout, 'marker.ts');
   writeFileSync(source, 'export function graphMarker() { return 42; }\n');
   const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args]);

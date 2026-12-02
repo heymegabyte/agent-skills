@@ -88,3 +88,5 @@ A separate handoff copied the synthetic RTK-recovered artifact from macOS to Leg
 ### Guarded CLI transport
 
 The graph guard now has an argv-based Codebase Memory CLI binding for a trusted absolute executable and selected worktree. It uses a 15-second subprocess timeout and a 1 MiB output bound. The live v0.12.1 test used this binding for status, coverage and query calls. It returned the expected fresh symbol and refused both a changed worktree fingerprint and refreshed caller metadata backed by stale index coverage. Native MCP registrations still require an explicit route through the guard.
+
+The checkpoint-bound graph command and its negative cases passed on Legion against the pinned Linux x86-64 portable release. The first test emitted group-writable ancestor warnings. Giving the disposable MCP home mode 0700 cleared them on rerun. The persistent Legion managed tool prefix was also tightened to 0700. The stager now creates its prefix with mode 0700 and rejects a group- or world-writable install prefix. A local staging probe verified both the rejection and the new default mode.

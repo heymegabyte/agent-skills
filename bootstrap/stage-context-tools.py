@@ -30,7 +30,9 @@ def stage(archive, expected_digest, destination):
         if digest.hexdigest() != expected_digest:
             raise ValueError(f"Checksum mismatch: {archive.name}")
         source.seek(0)
-        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if destination.parent.is_symlink() or destination.parent.stat().st_mode & 0o022:
+            raise ValueError("Install prefix must be a directory without group or world write access")
         with tempfile.TemporaryDirectory(prefix=".context-stage-", dir=destination.parent) as staging:
             payload = Path(staging) / "payload"
             payload.mkdir(mode=0o700)
