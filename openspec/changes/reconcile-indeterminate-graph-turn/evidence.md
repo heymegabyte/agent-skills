@@ -3,3 +3,9 @@ The graph harness fixture started a real local graph broker and verified the ter
 The scheduled runner fixture simulated a lost coordinator response after a matching terminal receipt and again without one. Both paths preserved coordinator exit 1 and kept the disposable remote at its original commit. The first exposed the independently observed worker exit 37. The second marked the outcome indeterminate and advised reconciliation of the original admission before another dispatch. Replacing the terminal receipt's checkpoint with a foreign value made it unverifiable.
 
 An absent receipt remains conservative evidence. A terminal receipt with a null exit establishes teardown only. This change records lifecycle evidence without choosing a new dispatch or producing a recovered worktree checkpoint for a timeout. The protected receipt also needs deployment through each live graph gateway runtime before it can supply live evidence.
+
+## Packaged Ubuntu candidate
+
+The candidate runtime at `45018a9e3ae7f4b7d7197f22b44940c7bb861094` was staged on Ubuntu. All 32 packaged files matched their Git SHA-256 values. A disposable loopback gateway loaded the candidate, passed authenticated health, and released its listener on shutdown. The pre-existing persistent Codex gateway and relay stayed active. A live provider-backed timeout with the candidate remains open.
+
+The hosted [control-plane workflow](https://github.com/heymegabyte/agent-skills/actions/runs/46918322405) passed its unit tests and pinned RTK command-output contract at the staged revision.
