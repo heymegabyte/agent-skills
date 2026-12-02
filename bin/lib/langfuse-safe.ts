@@ -6,10 +6,11 @@
  * unreachable Langfuse endpoint never blocks or fails an LLM call, Worker request, or agent turn.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 export interface LangfuseSafeConfig {
   baseUrl?: string;
@@ -100,6 +101,7 @@ export class LangfuseSafeClient {
   private readonly failureThreshold: number;
   private readonly cooldownMs: number;
   private readonly spoolFilePath: string;
+  private readonly cloudQueue: boolean;
   private readonly fetchImpl: typeof fetch;
   private readonly promptCache = new Map<string, string>();
 
@@ -138,7 +140,8 @@ export class LangfuseSafeClient {
     const cloudDestination = this.publicKey
       ? createHash('sha256').update(this.baseUrl).update('\0').update(this.publicKey).digest('hex')
       : 'unbound';
-    const spoolName = this.cloud ? `traces-otlp-v4-${cloudDestination}.jsonl` : 'traces.jsonl';
+    this.cloudQueue = this.cloud && config.spoolFilePath === undefined;
+    const spoolName = this.cloudQueue ? `traces-otlp-v4-${cloudDestination}.sqlite` : 'traces.jsonl';
     this.spoolFilePath = config.spoolFilePath ?? path.join(defaultSpoolDir, spoolName);
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch;
   }
@@ -174,6 +177,62 @@ export class LangfuseSafeClient {
     }
   }
 
+  private openCloudQueue(): DatabaseSync {
+    fs.mkdirSync(path.dirname(this.spoolFilePath), { recursive: true, mode: 0o700 });
+    try {
+      fs.closeSync(fs.openSync(this.spoolFilePath, 'wx', 0o600));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+    const stat = fs.lstatSync(this.spoolFilePath);
+    if (!stat.isFile() || (stat.mode & 0o077) !== 0) throw new Error('Cloud queue must be private');
+    const db = new DatabaseSync(this.spoolFilePath, { timeout: 500 });
+    try {
+      db.exec(`CREATE TABLE IF NOT EXISTS pending (
+        sequence INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL,
+        claim TEXT, expires INTEGER
+      )`);
+      return db;
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+  }
+
+  private async replayCloudQueue(): Promise<{ replayed: number; remaining: number }> {
+    const db = this.openCloudQueue();
+    try {
+      const snapshot = db.prepare('SELECT COALESCE(MAX(sequence), 0) AS cutoff FROM pending').get()!;
+      const count = () => Number(db.prepare('SELECT COUNT(*) AS remaining FROM pending').get()!.remaining);
+      if (!this.buildAuthHeader()) return { replayed: 0, remaining: count() };
+      const claim = db.prepare(`UPDATE pending SET claim = ?, expires = ? WHERE sequence = (
+        SELECT sequence FROM pending WHERE sequence > ? AND sequence <= ?
+          AND (claim IS NULL OR expires <= ?) ORDER BY sequence LIMIT 1
+      ) RETURNING sequence, payload`);
+      let replayed = 0;
+      let previous = 0;
+      while (!this.isCircuitOpen()) {
+        const owner = randomUUID();
+        const now = Date.now();
+        const row = claim.get(owner, now + this.timeoutMs + 60_000, previous, snapshot.cutoff!, now);
+        if (!row) break;
+        previous = Number(row.sequence);
+        const { event } = JSON.parse(String(row.payload)) as { event: LangfuseTraceEvent };
+        const result = await this.trace(event, false);
+        if (result.delivered) {
+          const removed = db.prepare('DELETE FROM pending WHERE sequence = ? AND claim = ?').run(previous, owner);
+          replayed += Number(removed.changes);
+        } else {
+          db.prepare('UPDATE pending SET claim = NULL, expires = NULL WHERE sequence = ? AND claim = ?')
+            .run(previous, owner);
+        }
+      }
+      return { replayed, remaining: count() };
+    } finally {
+      db.close();
+    }
+  }
+
   private writeToSpool(event: LangfuseTraceEvent, reason: string): boolean {
     try {
       fs.mkdirSync(path.dirname(this.spoolFilePath), { recursive: true, mode: 0o700 });
@@ -182,7 +241,16 @@ export class LangfuseSafeClient {
         reason,
         event,
       });
-      fs.appendFileSync(this.spoolFilePath, `${record}\n`, { encoding: 'utf8', mode: 0o600 });
+      if (this.cloudQueue) {
+        const db = this.openCloudQueue();
+        try {
+          db.prepare('INSERT INTO pending (payload) VALUES (?)').run(record);
+        } finally {
+          db.close();
+        }
+      } else {
+        fs.appendFileSync(this.spoolFilePath, `${record}\n`, { encoding: 'utf8', mode: 0o600 });
+      }
       this.state.totalSpooled += 1;
       return true;
     } catch {
@@ -204,6 +272,10 @@ export class LangfuseSafeClient {
    * spools locally and returns `{ delivered: false, spooled: true }`.
    */
   public async traceSafe(event: LangfuseTraceEvent): Promise<LangfuseSafeResult> {
+    return this.trace(event, true);
+  }
+
+  private async trace(event: LangfuseTraceEvent, allowSpool: boolean): Promise<LangfuseSafeResult> {
     const startMs = Date.now();
     const enrichedEvent: LangfuseTraceEvent = {
       ...event,
@@ -211,7 +283,7 @@ export class LangfuseSafeClient {
     };
 
     if (this.isCircuitOpen(startMs)) {
-      const spooled = this.writeToSpool(enrichedEvent, 'circuit_open');
+      const spooled = allowSpool && this.writeToSpool(enrichedEvent, 'circuit_open');
       return {
         delivered: false,
         spooled,
@@ -223,7 +295,7 @@ export class LangfuseSafeClient {
 
     const authHeader = this.buildAuthHeader();
     if (!authHeader) {
-      const spooled = this.writeToSpool(enrichedEvent, 'missing_credentials');
+      const spooled = allowSpool && this.writeToSpool(enrichedEvent, 'missing_credentials');
       return {
         delivered: false,
         spooled,
@@ -279,7 +351,7 @@ export class LangfuseSafeClient {
       }
       if (!accepted) {
         this.recordFailure();
-        const spooled = this.writeToSpool(enrichedEvent, `http_${response.status}`);
+        const spooled = allowSpool && this.writeToSpool(enrichedEvent, `http_${response.status}`);
         return {
           delivered: false,
           spooled,
@@ -301,7 +373,7 @@ export class LangfuseSafeClient {
     } catch (err) {
       this.recordFailure();
       const message = err instanceof Error ? err.message : String(err);
-      const spooled = this.writeToSpool(enrichedEvent, message);
+      const spooled = allowSpool && this.writeToSpool(enrichedEvent, message);
       return {
         delivered: false,
         spooled,
@@ -405,6 +477,7 @@ export class LangfuseSafeClient {
     if (!fs.existsSync(this.spoolFilePath)) {
       return { replayed: 0, remaining: 0 };
     }
+    if (this.cloudQueue) return this.replayCloudQueue();
     const raw = fs.readFileSync(this.spoolFilePath, 'utf8').trim();
     if (!raw) {
       return { replayed: 0, remaining: 0 };
@@ -426,7 +499,7 @@ export class LangfuseSafeClient {
           remainingLines.push(line);
           continue;
         }
-        const res = await this.traceSafe(parsed.event);
+        const res = await this.trace(parsed.event, false);
         if (res.delivered) {
           replayed += 1;
         } else {

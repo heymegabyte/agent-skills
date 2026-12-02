@@ -137,6 +137,51 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
     }
   });
 
+  it('keeps Cloud writes arriving during replay and prevents overlapping claims', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-concurrent-'));
+    const previous = process.env.LANGFUSE_SPOOL_DIR;
+    process.env.LANGFUSE_SPOOL_DIR = tmpDir;
+    try {
+      const config = {
+        baseUrl: 'https://us.cloud.langfuse.com', publicKey: 'pk-lf-test', secretKey: 'sk-lf-test',
+      };
+      const producer = new LangfuseSafeClient({
+        ...config, fetchImpl: async () => new Response(null, { status: 503 }),
+      });
+      assert.equal((await producer.traceSafe({ id: 'first', name: 'first' })).spooled, true);
+
+      const entered = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const sent: string[] = [];
+      const drainer = new LangfuseSafeClient({
+        ...config, fetchImpl: async (_, init) => {
+          sent.push(JSON.parse(String(init?.body)).resourceSpans[0].scopeSpans[0].spans[0].name);
+          entered.resolve();
+          await release.promise;
+          return Response.json({});
+        },
+      });
+      const drain = drainer.replaySpool();
+      await entered.promise;
+      try {
+        const competing = new LangfuseSafeClient({
+          ...config, fetchImpl: async () => assert.fail('claimed entry must not be sent twice'),
+        });
+        assert.deepEqual(await competing.replaySpool(), { replayed: 0, remaining: 1 });
+        assert.equal((await producer.traceSafe({ id: 'late', name: 'late' })).spooled, true);
+      } finally {
+        release.resolve();
+      }
+      assert.deepEqual(await drain, { replayed: 1, remaining: 1 });
+      assert.deepEqual(await drainer.replaySpool(), { replayed: 1, remaining: 0 });
+      assert.deepEqual(sent, ['first', 'late']);
+    } finally {
+      if (previous === undefined) delete process.env.LANGFUSE_SPOOL_DIR;
+      else process.env.LANGFUSE_SPOOL_DIR = previous;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   it('keeps a trace queued when HTTP 207 rejects the event', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-test-rejected-'));
     try {
