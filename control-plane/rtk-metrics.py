@@ -348,15 +348,9 @@ def retained_claude_usage(logdir, transcript):
     }
 
 
-def fleet_claude_usage(record, run):
-    compute = record.get("compute")
-    if not isinstance(compute, list):
+def validated_claude_usage(entry):
+    if entry.get("runtime") not in ("claude", "claude-deepseek") or not isinstance(entry.get("events"), list):
         return None
-    matches = [entry for entry in compute if isinstance(entry, dict) and entry.get("runId") == run
-               and entry.get("runtime") in ("claude", "claude-deepseek")]
-    if len(matches) != 1 or not isinstance(matches[0].get("events"), list):
-        return None
-    entry = matches[0]
     events = [event["usage"] for event in entry["events"] if isinstance(event, dict) and "usage" in event]
     if len(events) != 1:
         return None
@@ -377,17 +371,6 @@ def validated_opencode_usage(entry):
     if values is None or values[0] == 0 or values[1] > values[0]:
         return None
     return dict(zip(OPENCODE_USAGE_FIELDS, values))
-
-
-def fleet_opencode_usage(record, run):
-    compute = record.get("compute")
-    if not isinstance(compute, list):
-        return None
-    matches = [entry for entry in compute if isinstance(entry, dict) and entry.get("runId") == run
-               and entry.get("runtime") == "opencode"]
-    if len(matches) != 1:
-        return None
-    return validated_opencode_usage(matches[0])
 
 
 HTTP_FALLBACK_USAGE_FIELDS = (
@@ -479,13 +462,13 @@ def summarize_fleet_records(paths):
                 runs_with_cli_attempt_counts += 1
                 http_fallback_runs_with_cli_attempt_counts += int(is_http_fallback)
                 cli_attempt_outcomes.update(dict(zip(cli_attempt_fields, attempt_counts)))
-        observed_usage = fleet_claude_usage(record, run)
-        if observed_usage is not None:
-            runtime, usage = observed_usage
-            claude_usage.setdefault(runtime, Counter()).update({"runs": 1, **usage})
-        observed_usage = fleet_opencode_usage(record, run)
-        if observed_usage is not None:
-            opencode_usage.update({"runs": 1, **observed_usage})
+            observed_usage = validated_claude_usage(entry)
+            if observed_usage is not None:
+                runtime, usage = observed_usage
+                claude_usage.setdefault(runtime, Counter()).update({"runs": 1, **usage})
+            observed_usage = validated_opencode_usage(entry)
+            if observed_usage is not None:
+                opencode_usage.update({"runs": 1, **observed_usage})
         receipts = record.get("rtkReceipts", [])
         if not isinstance(receipts, list):
             raise ValueError("invalid fleet receipts")

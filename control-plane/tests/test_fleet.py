@@ -356,7 +356,7 @@ class RtkReceiptTests(unittest.TestCase):
             'duplicate': [compute('duplicate', [usage])] * 2,
             'ambiguous': [compute('ambiguous', [usage, usage])],
             'invalid': [compute('invalid', [dict(usage, input_tokens=True)])],
-            'mixed': [compute('mixed', [usage], 'opencode')],
+            'mixed': [compute('mixed', [usage], 'opencode'), compute('mixed', [usage])],
         }
         with tempfile.TemporaryDirectory() as directory:
             command = [sys.executable, str(Path(fleet.__file__).with_name('rtk-metrics.py'))]
@@ -386,7 +386,7 @@ class RtkReceiptTests(unittest.TestCase):
                 ('mismatch', [compute('different', usage)]),
                 ('duplicate', [compute('duplicate', usage)] * 2),
                 ('invalid', [compute('invalid', dict(usage, cache_read=True))]),
-                ('other', [compute('other', usage, 'claude-deepseek')]),
+                ('other', [compute('other', usage, 'claude-deepseek'), compute('other', usage)]),
             ):
                 path = Path(directory) / f'{name}.json'
                 coverage = {'provider_step_events': 3, 'provider_steps_missing_usage': 3}

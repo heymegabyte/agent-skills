@@ -1244,3 +1244,5 @@ Codex, recorded runtime exit 0, and failed overall with the
 `completion-evidence` category because agent completion evidence was
 missing. This verifies scheduled wrapper selection, while successful
 scheduled completion and eligible Bash interception remain open.
+
+The fleet usage aggregate requires one same-run compute record before attributing Claude or OpenCode provider counters, matching its existing runtime and HTTP fallback evidence rules. Previously, filtering by runtime before checking uniqueness could count a run with conflicting compute records in both provider totals. Mixed-runtime fixtures reject those totals while retaining valid attribution when an unrelated run appears in the artifact.
