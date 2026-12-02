@@ -18,6 +18,10 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CODEX_COMMAND_FIELDS = (
+    "completed_command_events", "explicit_rtk_eligible", "raw_eligible",
+    "exact_output", "failed_or_declined", "unknown",
+)
 FIELDS = {
     "total_commands": "tracked_commands",
     "total_input": "estimated_input_tokens",
@@ -426,6 +430,8 @@ def summarize_fleet_records(paths):
     opencode_usage = Counter()
     opencode_step_coverage = Counter()
     fallback_usage = Counter()
+    codex_commands = Counter()
+    runs_with_codex_commands = 0
     cli_attempt_fields = ("acceptedReply", "rejectedReply", "deadline", "rateLimited")
     cli_attempt_outcomes = Counter(dict.fromkeys(cli_attempt_fields, 0))
     runs_with_runtime = http_fallback_runs = 0
@@ -451,6 +457,10 @@ def summarize_fleet_records(paths):
         ] if isinstance(compute, list) else []
         if len(matching_compute) == 1:
             entry = matching_compute[0]
+            counts = counters_from(entry.get("codexCommandObservations"), CODEX_COMMAND_FIELDS)
+            if counts is not None and counts[0] > 0 and counts[0] == sum(counts[1:]):
+                runs_with_codex_commands += 1
+                codex_commands.update(dict(zip(CODEX_COMMAND_FIELDS, counts)))
             runtime = entry.get("runtime")
             is_http_fallback = runtime == "deepseek-http-fallback"
             runs_with_runtime += int(isinstance(runtime, str) and bool(runtime.strip()))
@@ -547,6 +557,13 @@ def summarize_fleet_records(paths):
     return {
         "schema_version": 1,
         "source": "observed-fleet-records",
+        "codex_command_observations": {
+            "runs_observed": runs_with_codex_commands,
+            "runs_without_observations": len(runs) - runs_with_codex_commands,
+            "eligible_commands": codex_commands["explicit_rtk_eligible"] + codex_commands["raw_eligible"]
+            if runs_with_codex_commands else None,
+            "counts": dict(codex_commands) if runs_with_codex_commands else None,
+        },
         "claude_provider_usage_by_runtime": dict(sorted(claude_usage.items())),
         "opencode_provider_usage": dict(opencode_usage) if opencode_usage else None,
         "opencode_provider_step_coverage": dict(opencode_step_coverage) if opencode_step_coverage else None,
@@ -703,8 +720,7 @@ def summarize_recovery_stores(paths):
 def collect_codex_commands(stream):
     from rtk_output import EXACT_INVOCATION, PATTERNS
 
-    counts = Counter(dict.fromkeys(("completed_command_events", "explicit_rtk_eligible",
-        "raw_eligible", "exact_output", "failed_or_declined", "unknown"), 0))
+    counts = Counter(dict.fromkeys(CODEX_COMMAND_FIELDS, 0))
     simple_rg = re.compile(r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*")
     for line in stream:
         try:

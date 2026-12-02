@@ -432,6 +432,32 @@ class RtkReceiptTests(unittest.TestCase):
         self.assertEqual(result['runs_with_zero_observed_bash_events'], 0)
         self.assertEqual(result['confirmed_eligible_commands'], 0)
 
+    def test_fleet_metrics_keeps_codex_observed_denominator_separate(self):
+        counts = {
+            'completed_command_events': 8, 'explicit_rtk_eligible': 2, 'raw_eligible': 1,
+            'exact_output': 2, 'failed_or_declined': 1, 'unknown': 2,
+        }
+        metrics = Path(fleet.__file__).with_name('rtk-metrics.py')
+        with tempfile.TemporaryDirectory() as directory:
+            command = [sys.executable, str(metrics)]
+            for run, binding, receipt in (
+                ('valid', 'valid', counts),
+                ('foreign', 'different-run', counts),
+                ('malformed', 'malformed', counts | {'completed_command_events': 9}),
+                ('legacy', 'legacy', None),
+            ):
+                record = Path(directory) / f'{run}.json'
+                record.write_text(json.dumps({
+                    'runId': run, 'compute': [{'runId': binding, 'codexCommandObservations': receipt}],
+                }))
+                command.extend(['--fleet-record', str(record)])
+            output = json.loads(subprocess.check_output(command))
+        self.assertEqual(output['codex_command_observations'], {
+            'runs_observed': 1, 'runs_without_observations': 3, 'eligible_commands': 3,
+            'counts': counts,
+        })
+        self.assertEqual(output['confirmed_eligible_commands'], 0)
+
     def test_fleet_metrics_counts_native_persistence_without_inflating_eligibility(self):
         with tempfile.TemporaryDirectory() as directory:
             record = Path(directory) / 'run.json'
