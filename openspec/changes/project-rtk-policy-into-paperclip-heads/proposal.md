@@ -135,3 +135,22 @@ reconstructed fixture output byte for byte, SHA-256
 Langfuse US Cloud observation `ea30e29b9da91c4e` matched all six receipt
 counters. The fixture was removed after the terminal heartbeat. The
 successful run verifies the existing A11y Paperclip gateway path.
+
+## OpenCode portfolio instruction drift
+
+Both active portfolio slots pointed to managed `AGENTS.md` files. Their
+entries lacked the shared fleet instruction to run independently
+evaluated eligible checks as standalone commands. Slot 01 already had
+the canonical hydration block. Slot 02 also lacked that block. The
+absence of legacy SQL heads is expected for these API-managed entries.
+
+While slot 02 was idle with no queued or running heartbeat, the
+authenticated instruction API accepted a conditional update using its
+current content hash. The update appended the canonical 1.5.0 block
+and the existing standalone-check sentence from `control-plane/fleet.py`.
+An independent API read and direct file comparison matched the updated
+bytes. The adapter configuration was identical before and after.
+The private original and both hashes are in
+`~/.paperclip/backups/rtk-policy-portfolio-slot02-v5gilwf1`.
+Slot 01 was running at the write preflight and did not receive an edit.
+A fresh eligible Bash result remains open for both slots.
