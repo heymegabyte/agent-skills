@@ -1,6 +1,7 @@
 {
   "files": [
     "bin/context-checkpoint.ts",
+    "bin/context-graph-checkpoint.ts",
     "bin/context-graph-mcp.ts",
     "bin/context-graph-query.ts",
     "bin/context-graph-socket.mjs",

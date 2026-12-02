@@ -6,7 +6,8 @@ import { isAbsolute, join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { bindCodebaseMemoryCli, queryContextGraph } from '../bin/context-graph.ts';
-import { createRunState, digest, recordContextCheckpoint, registerDurableTask, saveRunState } from '../bin/orchestration-run-state.ts';
+import { prepareGraphCheckpoint } from '../bin/context-graph-checkpoint.ts';
+import { claimRepositoryIntegrationWriterLease, createRunState, digest, dispatchReadyTaskInRun, registerDurableTask, saveRunState } from '../bin/orchestration-run-state.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 
 const binary = process.env.CBM_CANARY_BINARY;
@@ -52,17 +53,28 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const state = registerDurableTask(createRunState('graph-fixture', 'fixture'), {
     taskId: 'query', taskDigest: digest({ fixture: true }), owner: 'fixture',
   }, time);
-  const checkpointed = recordContextCheckpoint(state, {
-    worktree: indexedWorktree, taskId: 'query', policyVersion: '1.5.0',
-    toolVersions: { cbm: '0.12.1' },
-    graph: { project, generation: input.generation, scope: 'worktree' },
-    evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
-    nextAction: 'Check fixture symbol', expiresAt: new Date(Date.now() + 240_000).toISOString(),
-  }, time);
+  const dispatched = dispatchReadyTaskInRun(state, {
+    taskId: 'query', taskDigest: digest({ fixture: true }), workerId: 'fixture', centralOwner: 'fixture',
+    objective: 'Check fixture symbol', ownedPaths: ['marker.ts'], acceptance: ['query graph'], now: time,
+  });
+  const leased = claimRepositoryIntegrationWriterLease(dispatched.state, {
+    repository: 'fixture', claimantRunId: state.runId, now: time, ttlMs: 240_000,
+  });
   const stateRoot = join(root, 'durable-state');
   mkdirSync(stateRoot, { mode: 0o700 });
   const statePath = join(stateRoot, 'state.json');
-  saveRunState(statePath, checkpointed);
+  saveRunState(statePath, leased.state);
+  const preparation = {
+    ...input, statePath, durableRunId: state.runId, dispatchId: dispatched.execution!.dispatchId,
+    attempt: 1, leaseId: leased.lease.leaseId,
+    context: {
+      taskId: 'query', policyVersion: '1.5.0', toolVersions: { cbm: '0.12.1' },
+      evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
+      nextAction: 'Check fixture symbol', expiresAt: new Date(Date.now() + 240_000).toISOString(),
+    },
+  };
+  await assert.rejects(prepareGraphCheckpoint({ ...preparation, attempt: 2 }), /running dispatch/);
+  const { checkpointId } = await prepareGraphCheckpoint(preparation);
   const projectDatabase = join(home, '.cache/codebase-memory-mcp', project + '.db');
   const runWorker = (args: string[], input?: string) => {
     const workerOptions = { ...options, timeout: 70_000, input };
@@ -85,7 +97,6 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     binary, statePath, 'query', checkpointId, 'fixture',
     checkout, 'search_graph', JSON.stringify({ paths: input.paths, args: input.args }),
   ]);
-  const checkpointId = checkpointed.checkpoints.at(-1)!.checkpointId;
   const runBinding = () => spawnSync(process.execPath, [
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
     '--binding', binary, statePath, 'query', 'fixture', checkout,
