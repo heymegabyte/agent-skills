@@ -15,3 +15,9 @@ The reachable Ubuntu (`0de44b6d`), Legion (`e1c56935`) and OMEN (`e1c56935`) che
 The staged launcher from `76b2a41b` passed the native tool inventory check on Ubuntu (OpenCode 1.18.35), Legion (1.19.5), and OMEN (1.19.5). Each used its installed OpenCode binary and Context Mode 2.2.4 bundle, a private copy of its version-matched package manifest, lockfile and dependency tree, and its cached model catalog. Each authenticated service listened on a separate loopback port with `EMDASH_RTK_ENABLE=1` and `RTK_DISABLED=1`. Each returned exactly the five expected Context Mode tool IDs. Earlier probes with incomplete dependency state timed out during OpenCode bootstrap. The successful probes shut down and removed their temporary profiles. They used a fixture credential and requested no inference.
 
 The three staged copies are validated for this fallback path. The registered Paperclip workers and existing shared launcher paths have separate promotion and live coverage requirements.
+
+## Fleet synchronization and rollback
+
+The explicit-revision fleet synchronizer retained `ff4008fa54e9eec04e76ede745ce43ea255adf6e` in its standard slots on Ubuntu, Legion and OMEN. Its destination check classified all three active checkouts as `local-work`. A rehearsal on each host used the production exchange implementation and clean temporary copies of both exact revisions. Each promoted the staged revision and restored the original revision through the returned rollback slot. Ubuntu restored `0de44b6d`; Legion and OMEN restored `e1c56935`.
+
+The active Legion and OMEN checkouts each have one edited launcher and seven untracked paths, with zero exact path collisions against the staged revision. Ubuntu has 12 tracked edits, 88 untracked paths and one exact untracked collision at `control-plane/rtk-telemetry-journal.mjs`. The active checkouts stayed in place throughout the rehearsal.
