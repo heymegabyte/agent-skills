@@ -43,3 +43,5 @@ The scoped broker entry was absent during the real negative start. Systemd repor
 | `~/.local/share/emdash-claude-graph/stage-deepseek-credential` | `0cee004ef8436c0d42ceaeda4076269cafbcb8ac083c3efce264df2828a29c95` |
 
 After the scope-specific broker alias resolves, the remaining activation evidence is an authenticated health check and scheduled three-tool receipt through the persistent service. Rollback uses `systemctl --user disable --now emdash-claude-graph.service` and verifies the loopback listener, relay and credential directory are gone.
+
+A fresh Ubuntu preflight invoked the installed startup condition against the assigned broker alias in a disposable directory, which was removed on exit. The condition again reported the scoped alias unavailable. The persistent Claude unit was disabled and inactive, its relay was inactive, and port 36807 had no listener. The separately registered Codex graph gateway and provider relay were both active. This confirms the current Claude activation dependency through the actual credential gate, with no service start or credential substitution.
