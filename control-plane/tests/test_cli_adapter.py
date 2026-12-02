@@ -345,13 +345,15 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
             event("rtk git status", "declined", None),
             event("rg -nH --replace replacement fixture.txt"),
             event("unfamiliar-program --flag"),
+            event("rtk bypass git status --porcelain=v1; git status"),
+            event("git status --porcelain=v1 && git status"),
         ))
         metrics = ADAPTER.parents[1] / "rtk-metrics.py"
         result = subprocess.run([sys.executable, str(metrics), "--codex-events-stdin"],
                                 input=stream, text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), {
-            "completed_command_events": 8, "explicit_rtk_eligible": 1,
-            "raw_eligible": 1, "exact_output": 2, "failed_or_declined": 2, "unknown": 2,
+            "completed_command_events": 10, "explicit_rtk_eligible": 1,
+            "raw_eligible": 1, "exact_output": 2, "failed_or_declined": 2, "unknown": 4,
         })
         self.assertNotIn("secret_marker", result.stdout)
         self.assertNotIn("private fixture data", result.stdout)

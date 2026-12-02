@@ -802,6 +802,7 @@ def collect_codex_commands(stream, *, retained=False):
     unknown = {}
     shell_shapes = Counter(dict.fromkeys(("standalone", "shell_syntax", "unavailable"), 0))
     audit_families = {*COMMAND_FAMILIES, "cat", "python", "python3", "node", "rtk"}
+    shell_syntax = re.compile(r"[|;&<>\n`]|\$\(")
     simple_rg = re.compile(r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*")
     for line in stream:
         try:
@@ -830,7 +831,7 @@ def collect_codex_commands(stream, *, retained=False):
                 shell_shapes["unavailable"] += 1
             elif len(argv) == 3 and Path(argv[0]).name in ("bash", "sh", "zsh") and argv[1] in ("-c", "-lc"):
                 # A conservative shape indicator, including syntax within quoted literals.
-                shape = "shell_syntax" if re.search(r"[|;&<>\n`]|\$\(", argv[2]) else "standalone"
+                shape = "shell_syntax" if shell_syntax.search(argv[2]) else "standalone"
                 shell_shapes[shape] += 1
             else:
                 shell_shapes["standalone"] += 1
@@ -855,11 +856,13 @@ def collect_codex_commands(stream, *, retained=False):
         prefix = re.match(r"^(?:(?:/[A-Za-z0-9_./-]+/)?rtk) ", command)
         if prefix:
             command = command[prefix.end():]
-        if command.startswith("bypass ") and prefix:
+        # One exact invocation cannot establish how a compound shell item ran.
+        standalone = not shell_syntax.search(command)
+        if standalone and command.startswith("bypass ") and prefix:
             counts["exact_output"] += 1
-        elif EXACT_INVOCATION.search(command):
+        elif standalone and EXACT_INVOCATION.search(command):
             counts["exact_output"] += 1
-        elif simple_rg.fullmatch(command) or any(pattern.fullmatch(command) for pattern, _ in PATTERNS):
+        elif standalone and (simple_rg.fullmatch(command) or any(pattern.fullmatch(command) for pattern, _ in PATTERNS)):
             counts["explicit_rtk_eligible" if prefix else "raw_eligible"] += 1
         else:
             counts["unknown"] += 1

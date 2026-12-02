@@ -189,3 +189,12 @@ answer matched, and the installed settings bytes were unchanged.
 This qualifies the two tool paths together in a temporary profile.
 
 The scheduled ProjectSites run 46838513425 failed its exact-byte check after native ripgrep recall omitted a middle marker. The shared fleet prompt now calls for the raw path on the original invocation when evidence must be byte-exact or machine-consumed, while retaining recall-first guidance for diagnostic recovery. The fleet prompt regression covers the explicit bypass direction. A fresh Ubuntu probe captured 33,656 bytes of wide ripgrep results through bypass, including the middle marker. Independent direct ripgrep matched stdout, stderr, and exit status. Scheduled success still requires a fresh run from a caller pinned to the revised wrapper.
+
+The Codex command collector now leaves compound shell completions unclassified
+when an exact-output flag or one explicit bypass cannot establish the behavior
+of the whole shell item. A replay of the private ProjectSites
+46843152940 transcript on Ubuntu retained 11 completions, one explicit
+eligible command, and one raw eligible command. Six previously exact
+classifications moved to unknown. The standalone exact command remained
+exact. The published historical receipt still reflects the classifier
+that ran at the time.
