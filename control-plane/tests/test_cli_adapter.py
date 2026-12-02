@@ -606,6 +606,16 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         })
         self.assertNotIn("secret_marker", result.stdout)
         self.assertNotIn("private fixture data", result.stdout)
+        transcript = self.home / "codex-exec.jsonl"
+        transcript.write_text(stream)
+        probe = runpy.run_path(str(ADAPTER.parents[1] / "rtk-doctor.py"))["inspect_codex_session"]
+        transcript.chmod(0o644)
+        self.assertEqual(probe(transcript, retained=False), {"state": "unavailable"})
+        transcript.chmod(0o600)
+        evidence = probe(transcript, retained=False)
+        self.assertEqual(evidence["scope"], "selected-codex-exec-events")
+        self.assertEqual(evidence["command_observations"], json.loads(result.stdout))
+        self.assertNotIn("private fixture data", json.dumps(evidence))
 
     def test_retained_codex_session_metrics_omit_private_values(self):
         def event(command, output, status="completed", exit_code=0):

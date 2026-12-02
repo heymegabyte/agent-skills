@@ -471,7 +471,7 @@ def inspect_codex(executable):
     return {"state": "version-detected", "version": version, "automatic_boundary": boundary}
 
 
-def inspect_codex_session(path):
+def inspect_codex_session(path, *, retained=True):
     limit = 32 * 1024 * 1024
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     try:
@@ -487,12 +487,14 @@ def inspect_codex_session(path):
     if len(supplied) > limit:
         return {"state": "unavailable"}
     metrics = runpy.run_path(str(ROOT / "control-plane/rtk-metrics.py"))
-    counts = metrics["collect_codex_commands"](supplied.splitlines(), retained=True)["command_observations"]
+    counts = metrics["collect_codex_commands"](supplied.splitlines(), retained=retained)
+    if retained:
+        counts = counts["command_observations"]
     if not counts["completed_command_events"]:
         return {"state": "no-command-evidence"}
     return {
         "state": "observed-explicit-rtk" if counts["explicit_rtk_eligible"] else "no-explicit-rtk-evidence",
-        "scope": "selected-retained-codex-session",
+        "scope": "selected-retained-codex-session" if retained else "selected-codex-exec-events",
         "command_observations": counts,
     }
 
@@ -699,8 +701,11 @@ def main():
                         help="Query resolved OpenCode configuration through this launcher in the current directory")
     parser.add_argument("--codex-runtime", metavar="EXECUTABLE",
                         help="Report whether the installed Codex version has a qualified automatic RTK boundary")
-    parser.add_argument("--codex-session-file", type=Path,
-                        help="Inspect explicit RTK use in one private retained Codex session")
+    codex_evidence = parser.add_mutually_exclusive_group()
+    codex_evidence.add_argument("--codex-session-file", type=Path,
+                                help="Inspect explicit RTK use in one private retained Codex session")
+    codex_evidence.add_argument("--codex-events-file", type=Path,
+                                help="Inspect explicit RTK use in one private codex exec --json transcript")
     parser.add_argument("--codex-prompt-check", action="store_true",
                         help="Check local prompt startup through --codex-runtime without a model turn")
     parser.add_argument("--claude-settings", type=Path)
@@ -774,8 +779,8 @@ def main():
         receipt["opencode_runtime"] = inspect_opencode_runtime(args.opencode_runtime)
     if args.codex_runtime:
         receipt["codex_runtime"] = inspect_codex(args.codex_runtime)
-    if args.codex_session_file:
-        receipt["codex_session"] = inspect_codex_session(args.codex_session_file)
+    if codex_source := args.codex_session_file or args.codex_events_file:
+        receipt["codex_session"] = inspect_codex_session(codex_source, retained=bool(args.codex_session_file))
     if args.codex_prompt_check:
         receipt["codex_prompt_startup"] = inspect_codex_prompt(args.codex_runtime)
     if args.claude_native_artifact:
@@ -815,7 +820,7 @@ def main():
         return 1
     if args.codex_runtime and receipt["codex_runtime"]["state"] != "version-detected":
         return 1
-    if args.codex_session_file and receipt["codex_session"]["state"] != "observed-explicit-rtk":
+    if codex_source and receipt["codex_session"]["state"] != "observed-explicit-rtk":
         return 1
     if args.codex_prompt_check and receipt["codex_prompt_startup"]["state"] != "rendered":
         return 1

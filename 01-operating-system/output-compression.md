@@ -109,7 +109,8 @@ Keep the transcript private.
 
 Use `pnpm rtk:doctor --cache --codex-session-file <private-session.jsonl>`
 to check whether one retained Codex session observed explicit RTK use.
-The probe requires a private owner-only file and limits reads to 32 MiB.
+Use `--codex-events-file <private-events.jsonl>` for a saved
+`codex exec --json` transcript. The probe requires a private owner-only file and limits reads to 32 MiB.
 Its result describes the selected session and does not establish automatic
 interception.
 

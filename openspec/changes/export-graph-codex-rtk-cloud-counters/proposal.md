@@ -123,3 +123,9 @@ one completed event and one explicit eligible command, with no
 unknowns. Pipeline, command substitution, and unrelated environment
 assignment controls remain unknown. This improves command observation
 only and does not infer executable provenance from its spelling.
+
+The coverage doctor can read the saved `codex exec --json` stream with
+`--codex-events-file`. It reuses the existing private-file and size
+checks and labels the evidence by its source format. The Mac candidate
+canary returned one explicit eligible event alongside the installed
+Codex 0.172.0 automatic boundary classification.
