@@ -65,3 +65,10 @@ The hosted report matched the private runner by SHA-256. One US Cloud
 observation `cf01e23ed5fddb30` matched the available counters.
 Provider usage was unavailable in that receipt. The latest scheduled
 workflow remains on the previous site commit.
+
+The pinned recovery CLI independently read the manual canary's retained
+ripgrep output on Ubuntu. All 28,576 bytes and 240 lines matched the
+persisted callback. SHA-256 was
+`360087f3e4bad13479e213d8debf34c3d3f1042ab02c8d30abd1d86842fe34b9`.
+A literal marker query returned one exact 112-byte line. The original
+filtered receipt presented 1,329 bytes in 31 ms. No search was rerun.
