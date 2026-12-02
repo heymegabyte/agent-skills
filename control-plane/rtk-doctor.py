@@ -237,7 +237,7 @@ def context_bundle_files(revision):
     paths = json.loads(result.stdout)["files"]
     if not isinstance(paths, list) or not paths or len(paths) > 32 or len(set(paths)) != len(paths) or any(
         not isinstance(path, str)
-        or not re.fullmatch(r"(?:bin/[a-z0-9-]+\.ts|config/[a-z0-9-]+\.json|control-plane/context-opencode\.mjs)", path)
+        or not re.fullmatch(r"(?:bin/[a-z0-9-]+\.ts|bin/context-graph-socket\.mjs|config/[a-z0-9-]+\.json|control-plane/context-opencode\.mjs)", path)
         for path in paths
     ):
         raise ValueError("Invalid context graph runtime manifest")
@@ -383,6 +383,27 @@ def inspect_opencode_session(database, session):
         "filtered_commands": filtered,
         "missing_receipts": observations["missing_receipts"],
     }
+
+
+def inspect_claude_native_artifact(path):
+    reader = runpy.run_path(str(ROOT / "control-plane/rtk-claude.py"))["read_persisted_stdout"]
+    projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    unavailable = {"state": "unavailable", "scope": "selected-native-claude-artifact"}
+    try:
+        project, session, _, _ = path.relative_to(projects).parts
+        transcript = projects / project / (session + ".jsonl")
+        raw = reader(
+            {"session_id": session, "transcript_path": str(transcript)},
+            {"persistedOutputPath": str(path), "persistedOutputSize": path.lstat().st_size},
+            b"",
+        )
+    except PermissionError:
+        return unavailable | {"reason": "native artifact or ancestor permissions rejected"}
+    except (OSError, ValueError):
+        return unavailable
+    if raw is None:
+        return unavailable
+    return {"state": "verified", "scope": "selected-native-claude-artifact", "bytes": len(raw)}
 
 
 def inspect_claude_run(directory):
@@ -650,6 +671,8 @@ def main():
     parser.add_argument("--codex-prompt-check", action="store_true",
                         help="Check local prompt startup through --codex-runtime without a model turn")
     parser.add_argument("--claude-settings", type=Path)
+    parser.add_argument("--claude-native-artifact", type=Path,
+                        help="Verify access to one native persisted Claude Bash artifact without emitting its content")
     parser.add_argument("--claude-run-dir", type=Path,
                         help="Inspect RTK coverage from one retained private Claude run")
     parser.add_argument("--openclaw-config", type=Path)
@@ -720,6 +743,8 @@ def main():
         receipt["codex_session"] = inspect_codex_session(args.codex_session_file)
     if args.codex_prompt_check:
         receipt["codex_prompt_startup"] = inspect_codex_prompt(args.codex_runtime)
+    if args.claude_native_artifact:
+        receipt["claude_native_artifact"] = inspect_claude_native_artifact(args.claude_native_artifact)
     if args.claude_run_dir:
         receipt["claude_run"] = inspect_claude_run(args.claude_run_dir)
     if args.claude_settings:
@@ -758,6 +783,8 @@ def main():
     if args.codex_session_file and receipt["codex_session"]["state"] != "observed-explicit-rtk":
         return 1
     if args.codex_prompt_check and receipt["codex_prompt_startup"]["state"] != "rendered":
+        return 1
+    if args.claude_native_artifact and receipt["claude_native_artifact"]["state"] != "verified":
         return 1
     if args.claude_run_dir and receipt["claude_run"]["state"] != "verified":
         return 1

@@ -167,6 +167,27 @@ class RtkSetupTests(unittest.TestCase):
             self.assertEqual(os.readlink(active), original)
             self.assertTrue((prefix / "share/emdash-rtk" / candidate / "rtk").is_file())
 
+    def test_claude_native_artifact_probe_uses_runtime_permission_guard(self):
+        inspect = runpy.run_path(str(ROOT / "control-plane/rtk-doctor.py"))["inspect_claude_native_artifact"]
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory)
+            project = config / "projects" / "fixture-project"
+            results = project / "12345678-1234-1234-1234-123456789abc" / "tool-results"
+            results.mkdir(parents=True, mode=0o700)
+            artifact = results / "test.txt"
+            artifact.write_bytes(b"private Bash stdout\n")
+            artifact.chmod(0o600)
+            project.chmod(0o775)
+            with patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(config.resolve())}):
+                artifact = artifact.resolve()
+                result = inspect(artifact)
+                self.assertEqual(result["state"], "unavailable")
+                self.assertIn("permissions", result["reason"])
+                project.chmod(0o755)
+                self.assertEqual(inspect(artifact), {
+                    "state": "verified", "scope": "selected-native-claude-artifact", "bytes": 20,
+                })
+
     def test_claude_doctor_recognizes_linux_managed_bundle(self):
         import shlex
         import sys
