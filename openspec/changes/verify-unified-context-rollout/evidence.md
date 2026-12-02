@@ -98,3 +98,5 @@ The 25-file candidate at `8ed33b6ebcf79217a4e106b4f7cdb23551589422` was installe
 Both pinned releases were staged in OMEN's private managed tool prefix. The default Codex profile added two native stdio registrations and retained the prior configuration in a private backup. A fresh Codex 0.166.0 app-server thread called Codebase Memory inventory and Context Mode index and search, recovering the exact synthetic Unicode diagnostic. This verifies direct MCP execution for the installed SSH user profile.
 
 The Ubuntu gateway still had a live native Codex descendant during preflight and on recheck. The gateway bundle switch was deferred to preserve that in-flight turn.
+
+An OMEN canary using only the active OpenClaw node service's path and home/config selectors also executed both registered servers and recovered an exact Unicode diagnostic. A disposable rollback restored the backed-up profile bytes and removed exactly the two managed registrations. Reapplying the activation bytes restored both entries. The live OMEN profile stayed byte-identical during the rehearsal.
