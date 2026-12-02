@@ -332,3 +332,17 @@ Hydrogen completed the guarded graph call and returned the full indexed `silverD
 A follow-up macOS Hydrogen High ACP turn used the published graph runtime at `a3db8acf`, a fresh checkpoint and a terminal sandbox. The first turn completed both MCP calls but the fixture client denied the shell request because the ACP field was `CommandLine`. The retry parsed that native field and granted a single approval for the exact synthetic command `rtk rg -nH -- sample sample.txt`. It completed guarded graph search for `emberCreekGeminiMarker` and `ctx_stats`, then reached ACP `end_turn`.
 
 Although ACP marked the shell tool lifecycle completed, its result reported `zsh:1: operation not permitted: rtk` with command exit 127. No per-run RTK history or recall database appeared. The sandbox and permission handling stayed active. This establishes a completed Gemini turn with two successful tools and an explicit RTK denial. An approved sandbox-compatible RTK route and active gateway Gemini rollout are still unverified. [Published generic model change](../restore-generic-gemini-route/evidence.md)
+
+### Paperclip model and placement reconciliation
+
+A statement-time-limited, read-only query on the configured Ubuntu Paperclip database reproduced the pinned operator counts in the single configured company. The 42 OpenCode-local registrations include 33 configured for approved LiteLLM DeepSeek, two for a direct DeepSeek model, four for an SSH fixture model and three for an OpenAI fixture model. These are selected model strings in registration records.
+
+| LiteLLM OpenCode profile configuration | Idle | Paused | Total |
+| --- | ---: | ---: | ---: |
+| DeepSeek V4 Pro | 1 | 26 | 27 |
+| DeepSeek Flash | 0 | 6 | 6 |
+| Total | 1 | 32 | 33 |
+
+The 33 rows have 16 local, seven SSH, three sandbox and seven absent default environment assignments. Their history contains 36 succeeded heartbeats across 24 agent records. None of those successful rows has a recorded runner instance ID or native session ID. The history therefore does not identify which installed host profile loaded the context integrations. Some rows describe disposable qualification fixtures and the database has no separate authoritative 30-worker cohort in the inspected fields. Paused registrations were left paused.
+
+The same snapshot showed two idle gateway agents configured with `fleet-cli/gemini` and one separate paused Gemini-local agent configured as `auto`. The active [Ubuntu gateway Hydrogen canary](../activate-ubuntu-gemini-hydrogen/evidence.md#live-activation-and-provider-readback) verifies one gateway execution path. The separate paused Gemini-local profile has no live context receipt.
