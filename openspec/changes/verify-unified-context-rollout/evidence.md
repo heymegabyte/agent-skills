@@ -221,3 +221,9 @@ A live DeepSeek Flash turn through the approved LiteLLM endpoint then exercised 
 The fleet launcher maps the generic Gemini selector to `agy --model gemini-4-carbon-high`. The installed macOS and Ubuntu CLIs now report Antigravity 1.5.22. Ubuntu listed four Hydrogen identifiers and rejected the configured Carbon model with a native invalid-model error before inference. The macOS doctor independently reported `model-missing` and automatic interception `unqualified` for that version.
 
 Ubuntu's disposable Antigravity ACP server negotiated protocol version 1. An initial session request failed because the application directory flag requires a relative name. The retry isolated the home and data roots and supplied the pinned Context Mode stdio declaration. Session creation stopped at authentication required, before MCP connection could be established. The persistent Antigravity configuration and fleet selector were left intact.
+
+### Persistent Legion and OMEN Claude Context Mode activation
+
+The checksum-pinned stager installed the RTK-compatible projection on Legion and OMEN. Each default Claude profile gained one managed link and listed exactly one enabled Context Mode 2.2.4 plugin. Both existing settings files stayed byte-identical.
+
+Native Sonnet 5.5 turns on Legion Claude 2.1.334 and OMEN Claude 2.1.318 discovered and completed `ctx_stats` through those persistent registrations. Separate Bash turns using the existing RTK declarations each returned a 1,059-byte preview with a recovery reference. Their isolated Context Mode journals recorded no duplicate Bash event. Both registrations remain active. These are the default SSH user profiles. Task-scoped graph registration and gateway worker dispatch on these hosts remain open.
