@@ -1682,6 +1682,9 @@ async function main()                  {
         escalation.opencodeVariant,
       );
 
+      delete runEnv.LANGFUSE_PUBLIC_KEY;
+      delete runEnv.LANGFUSE_SECRET_KEY;
+
       if (strictOpenCode) {
         delete runEnv.DEEPSEEK_API_KEY;
         delete runEnv.OPENCODE_CONFIG_CONTENT;

@@ -46,3 +46,9 @@ one observation for the existing workstation control trace and zero for
 the OMEN receipt trace. Both queries returned HTTP 200 under the same
 project credentials. The OMEN receipt remains available for verification
 after the approved service credential binding is established.
+
+The shared gateway now removes both Langfuse key variables from the child
+CLI environment before launch. The parent uploader retains them. An
+isolated strict OpenCode process verified that neither key reached the
+worker while the gateway still attempted its mocked Cloud request. This
+qualifies the environment boundary for a later dedicated service binding.

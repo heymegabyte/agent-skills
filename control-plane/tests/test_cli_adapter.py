@@ -573,6 +573,7 @@ pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
     'scoped_key': os.environ.get('LITELLM_API_KEY') == 'fixture-scoped',
     'direct_key_present': 'DEEPSEEK_API_KEY' in os.environ,
     'source_key_present': 'FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY' in os.environ,
+    'langfuse_keys_present': [key for key in ('LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY') if key in os.environ],
     'managed_config': os.environ.get('OPENCODE_CONFIG'),
     'overrides': json.loads(os.environ.get('OPENCODE_CONFIG_CONTENT','{}')),
     'raw_binding': 'EMDASH_CONTEXT_GRAPH_BINDING' in os.environ,
@@ -614,7 +615,8 @@ globalThis.fetch = async () => {
     def test_javascript_strict_opencode_pins_model_and_scoped_credential(self):
         self._write_strict_opencode_fixture()
         self.env['FLEET_OPENCODE_DEEPSEEK_LITELLM_API_KEY'] = 'fixture-scoped'
-        self.env['DEEPSEEK_API_KEY'] = 'fixture-direct'
+        self.env.update(DEEPSEEK_API_KEY='fixture-direct',
+                        LANGFUSE_PUBLIC_KEY='pk-lf-fixture', LANGFUSE_SECRET_KEY='sk-lf-fixture')
         result = self.invoke(provider='opencode-deepseek', javascript=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)['result'], 'fixture reply')
@@ -626,6 +628,8 @@ globalThis.fetch = async () => {
         self.assertTrue(captured['scoped_key'])
         self.assertFalse(captured['direct_key_present'])
         self.assertFalse(captured['source_key_present'])
+        self.assertEqual(captured['langfuse_keys_present'], [])
+        self.assertEqual(Path(self.env['MARKER']).read_text(), 'fetch')
         self.assertEqual(captured['managed_config'], str((self.home / 'managed-opencode.json').resolve()))
         self.assertEqual(captured['disable_project_config'], 'true')
         self.assertFalse(captured['ambient_config_present'])
