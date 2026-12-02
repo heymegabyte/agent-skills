@@ -65,3 +65,11 @@ large Git blob cases at the existing five-second limit. Retrying the
 two affected files in one worker with the same timeouts passed all
 113 tests. The production dry-run and the remaining integration and
 native suite checks are tracked separately.
+
+The corrected backend's workerd integration suites passed three tests.
+Four openWorkspace transport cases are skipped by existing source.
+The separate native suite passed all five tests. A SHA-256 comparison
+of every modified and added file confirmed that all 56 fork paths in
+the final outer dry-run matched the files in the verification checkout.
+The fresh outer run has loaded that exact tree and continues through the
+Worker builds. Production publication and edge verification remain open.
