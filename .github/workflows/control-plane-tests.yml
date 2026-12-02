@@ -47,7 +47,7 @@ on:
           - ubuntu-24.04-arm
           - macos-15-intel
       rtk_candidate:
-        description: Also verify the digest-pinned RTK OSS 1.3.0 candidate
+        description: Also verify the digest-pinned RTK OSS candidate
         type: boolean
         default: false
 
@@ -128,3 +128,14 @@ jobs:
             --jest "$tools/node_modules/.bin/jest" --eslint "$tools/node_modules/.bin/eslint" --rg rg
           EMDASH_RTK_BIN="$candidate_binary" EMDASH_RTK_PYTHON="$(command -v python3)" \
             node --test tests/rtk-opencode.test.mjs
+          prefix="$RUNNER_TEMP/rtk-contract-prefix"
+          before=$(readlink "$prefix/bin/rtk")
+          python3 bootstrap/install-rtk.py --offline --activate-candidate --prefix "$prefix" \
+            --cache "$RUNNER_TEMP/rtk-candidate-cache"
+          cmp "$prefix/bin/rtk" "$candidate_binary"
+          test "$(readlink "$prefix/bin/rtk")" != "$before"
+          python3 bootstrap/install-rtk.py --offline --rollback-candidate --prefix "$prefix" \
+            --cache "$RUNNER_TEMP/rtk-contract-cache"
+          test "$(readlink "$prefix/bin/rtk")" = "$before"
+          python3 control-plane/rtk-doctor.py --rtk "$prefix/bin/rtk" \
+            --cache "$RUNNER_TEMP/rtk-contract-cache"
