@@ -386,3 +386,19 @@ The host graph receipt matched and the disposable Git remote stayed
 at its seed commit. The profile copy, detached checkout and transient
 graph index were removed. The persistent gateway kept PID 3138620
 and its original 1.2.1 profile.
+
+### Native OpenCode child inheritance
+
+The Mac OpenCode 1.19.4 profile on the approved LiteLLM DeepSeek Flash
+route passed a delegated candidate canary. A disposable project denied
+parent Bash and scoped the child to one literal read-only search. The
+parent called Task once and returned the exact fixture answer. The
+native session database bound one child to that parent and showed one
+Bash call at exit zero.
+
+The inherited RTK plugin invoked the archive-verified OSS 1.3.0 pipe
+filter once through a process-local shim. It presented 989 of 20,437
+bytes in 269 ms. Recovery matched independent stdout, SHA-256
+`b2e732fde88da53cf4751a4427bff0ee5a95d41b779cdfb63cd89b418e934e91`.
+The disposable project was removed. This verifies child inheritance on
+the installed Mac route, with the managed pin still at 1.2.1.
