@@ -82,3 +82,12 @@ node --experimental-strip-types bin/context-graph-query.ts \
 ```
 
 The command emits a JSON result envelope on success. Preserve its bytes if another process consumes it. If the checkpoint, policy, worktree or coverage check fails, consult current source and refresh the index before retrying.
+
+For a task-scoped MCP session, register a local stdio server with the following launch arguments. Use this registration in place of the unrestricted Codebase Memory registration for that session.
+
+```bash
+node --experimental-strip-types bin/context-graph-mcp.ts \
+  "$CBM_BINARY" "$RUN_STATE" "$TASK_ID" "$CHECKPOINT_ID" "$REPO_ID" "$WORKTREE"
+```
+
+The client sees one tool, `query_checkpoint_graph`. It accepts `tool`, `paths`, and `args`. The launcher supplies the project and checkpoint binding. Start a new task-scoped server when the coordinator advances the checkpoint.

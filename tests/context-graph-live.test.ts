@@ -69,6 +69,29 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(fresh.status, 0, fresh.stderr);
   assert.match(JSON.stringify(JSON.parse(fresh.stdout).structuredContent), /graphMarker/);
 
+  const callMcp = () => {
+    const messages = [
+      { id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } },
+      { method: 'notifications/initialized' },
+      { id: 2, method: 'tools/list' },
+      { id: 3, method: 'tools/call', params: {
+        name: 'query_checkpoint_graph', arguments: {
+          tool: 'search_graph', paths: input.paths, args: input.args,
+        },
+      } },
+    ];
+    const processResult = spawnSync(process.execPath, [
+      '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-mcp.ts'),
+      binary, statePath, 'query', checkpointId, 'fixture', checkout,
+    ], { ...options, timeout: 30_000, input: messages.map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg })).join('\n') + '\n' });
+    assert.equal(processResult.status, 0, processResult.stderr);
+    return processResult.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  };
+  const mcpFresh = callMcp();
+  assert.equal(mcpFresh[0].result.protocolVersion, '2025-03-26');
+  assert.deepEqual(mcpFresh[1].result.tools.map((tool: { name: string }) => tool.name), ['query_checkpoint_graph']);
+  assert.match(JSON.stringify(mcpFresh[2].result.structuredContent), /graphMarker/);
+
   const mismatched = runQuery('stale-checkpoint');
   assert.equal(mismatched.status, 1);
   assert.equal(mismatched.stdout, '');
@@ -79,6 +102,9 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(stale.status, 1);
   assert.equal(stale.stdout, '');
   assert.match(stale.stderr, /dirtyFingerprint/);
+  const mcpStale = callMcp()[2].result;
+  assert.equal(mcpStale.isError, true);
+  assert.equal(mcpStale.structuredContent, undefined);
   await assert.rejects(queryContextGraph(input), /dirtyFingerprint/);
   await assert.rejects(queryContextGraph({ ...input, indexedWorktree: captureContextWorktree('fixture', checkout) }), /path coverage is incomplete or stale/);
 });
