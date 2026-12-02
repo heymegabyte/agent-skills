@@ -22,7 +22,7 @@ Baseline repository revision `dcf70f321ec68be850e4f708a7b77705e32f7651`. The ori
 | macOS arm64, disposable Claude 2.1.197 | Both servers connected with a direct Node path. | Partial. Run model-facing calls and qualify native hooks. |
 | macOS arm64, disposable OpenCode 1.19.4 | Both stdio servers connected with a direct Node path. Minimal plugin host probe timed out before factory execution. | Partial. Resolve in-process loader and verify RTK composition. |
 | Legion, Codex 0.166.0 / Claude 2.1.334 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases started over direct MCP. Cross-host evidence and checkpoint recovery passed. Default Codex app-server loaded both constrained tool inventories. | Partial. Provider execution, service environment and the other profiles remain unverified. |
-| OMEN, Codex 0.166.0 / Claude 2.1.318 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases started over direct MCP. | Partial. Actual profile loading and provider execution unverified. |
+| OMEN, Codex 0.166.0 / Claude 2.1.318 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases staged and executed through the default Codex app server. | Partial. Provider turns and other profiles remain unverified. |
 | Zen | SSH banner timed out during the Linux release qualification. | Unreachable in that probe. Recheck approved transport. |
 | Primary Proxmox runner services | Three instances specified in [fleet inventory](../../../control-plane/fleet.json). | Configured inventory only. Inspect service environment and loaded tools. |
 | Registered Claude profiles, Gemini and 30-worker OpenCode pool | No per-instance context qualification evidence recorded here. | Unverified. Enumerate actual placements before calculating rollout coverage. |
@@ -92,3 +92,9 @@ The checksum-verified Ubuntu launcher at `8ed33b6e` passed the staged provider c
 The live Ubuntu OpenClaw service reported running and its RPC health check passed. It was still using the previously approved `ef95f310` runtime path. Its process environment already selected file-backed MCP OAuth for fleet Codex turns.
 
 The 25-file candidate at `8ed33b6ebcf79217a4e106b4f7cdb23551589422` was installed in the canonical revisioned gateway bundle directory with mode 0700 and verified against the Git archive hashes. A disposable copy of the real gateway configuration, with only the fleet plugin load path changed, passed `openclaw config validate --json`. The active configuration remained byte-identical. Switching the running gateway and dispatching a task through it remain open.
+
+### OMEN default Codex profile
+
+Both pinned releases were staged in OMEN's private managed tool prefix. The default Codex profile added two native stdio registrations and retained the prior configuration in a private backup. A fresh Codex 0.166.0 app-server thread called Codebase Memory inventory and Context Mode index and search, recovering the exact synthetic Unicode diagnostic. This verifies direct MCP execution for the installed SSH user profile.
+
+The Ubuntu gateway still had a live native Codex descendant during preflight and on recheck. The gateway bundle switch was deferred to preserve that in-flight turn.
