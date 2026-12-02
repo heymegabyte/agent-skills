@@ -49,3 +49,22 @@ A separate isolated process used real broker credentials. Its trace
 `0122a1c7dead17d06b039ac1c1c480f9` returned one US Cloud observation
 `128a5f8046c3440c`: one eligible and one filtered command, 8,192 original
 bytes and 512 presented bytes, with no input or output.
+
+## Live Mac readback
+
+Published source `038b7a5e` allowed the broker its own bounded key lookup.
+Both real lookups took about 1.7 seconds under the singleton's environment.
+The standalone process confirmed authenticated US Cloud configuration with
+the revised bound. An owner-only enable marker was then installed, and the
+broker respawned only its Langfuse child (760 to 65954). All five sockets
+passed JSON-RPC ping, and the four peer workers retained their PIDs. The
+existing queue consumer retained its 300-second interval and last exit 0.
+
+The live socket reported Cloud enabled with credentials configured. Its
+synthetic trace `9091ec42439b8a31257bf1afc372376b` reported delivered.
+Cloud query returned exactly one matching observation
+`4ba459e4a8a45e07`: one eligible and one filtered command, 6,144 raw and
+440 presented bytes, and 9 ms. It contained none of the synthetic raw
+input, output, title, or path. The opt-in can be rolled back by removing
+the marker and allowing the broker to respawn only the Langfuse child.
+Historical local MCP queues were not replayed.
