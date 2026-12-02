@@ -26,3 +26,20 @@ Keep the registered provider route, permissions, budgets and scheduling.
   verify that it does not create an additional observation.
 - Keep retirement and rollback within the current collector deployment and
   journal retention rules.
+
+## Verified canary replay
+
+The registered worker's terminal record and retained log matched before
+projection. The credentialed workstation accepted the sanitized JSON on
+stdin via `rtk-opencode-graph-cloud.py --paperclip-receipt`. The
+`--check-only` preflight selected one receipt. The delivery submitted
+one OTLP v4 span, and US Langfuse Cloud returned exactly one observation,
+`7f3084e2a9aa4e78`, for trace `7f3084e2a9aa4e782185101a487ac139`.
+
+Readback matched the original Paperclip run ID, all seven RTK counters
+and all eight provider-usage fields. A replay while Cloud indexing was
+pending did not resubmit. After readback, a repeat reported
+`already_present: 1` and submitted no span. The observation used the
+registered route label and did not assert an RTK version or policy
+digest absent from the retained receipt. Recurring terminal-run collection
+remains a separate deployment step.

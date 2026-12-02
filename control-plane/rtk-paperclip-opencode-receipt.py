@@ -21,7 +21,7 @@ ROUTE = "litellm/deepseek-v4-pro"
 QUERY = """
 BEGIN READ ONLY;
 SELECT json_build_object('run_id', h.id, 'agent_id', h.agent_id,
-    'company_id', h.company_id, 'status', h.status, 'exit_code', h.exit_code,
+    'company_id', h.company_id, 'status', h.status,
     'log_ref', h.log_ref, 'log_bytes', h.log_bytes, 'log_sha256', h.log_sha256,
     'model_route', a.adapter_config->>'model',
     'start_ns', ((extract(epoch FROM h.started_at) * 1000000000)::bigint)::text,

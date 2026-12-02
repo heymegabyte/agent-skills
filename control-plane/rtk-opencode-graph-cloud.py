@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Pull sanitized OMEN receipts and deliver them from the credentialed host."""
+"""Deliver sanitized OMEN and Paperclip OpenCode receipts from the credentialed host."""
 
 import argparse
 import base64
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -11,6 +12,7 @@ import runpy
 import sqlite3
 import stat
 import subprocess
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -28,12 +30,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def validated(row):
+def validated(row, *, paperclip=False):
     patterns = {
         "run_id": SCHEMA["RUN_ID"], "trace_id": r"[a-f0-9]{32}",
         "start_ns": r"[0-9]{19}", "policy_sha256": r"[a-f0-9]{64}",
         "rtk_version": r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}",
     }
+    if paperclip:
+        del patterns["policy_sha256"], patterns["rtk_version"]
     out = {}
     for name, pattern in patterns.items():
         value = row.get(name)
@@ -45,7 +49,11 @@ def validated(row):
         if type(value) is not int or not 0 <= value <= maximum:
             raise ValueError("invalid projected counter")
         out[name] = value
-    if not out["duration_ms"] or row.get("model_route") != ROUTE:
+    route_key = "configured_model_route" if paperclip else "model_route"
+    if paperclip and out["trace_id"] != hashlib.sha256(
+            f'paperclip-opencode-rtk:{out["run_id"]}'.encode()).hexdigest()[:32]:
+        raise ValueError("unexpected Paperclip trace identity")
+    if not out["duration_ms"] or row.get(route_key) != ROUTE:
         raise ValueError("invalid projected route or duration")
     counts = SCHEMA["project_counters"](row.get("observations"), SCHEMA["COUNTERS"])
     if (counts["presented_bytes_observed"] > counts["raw_bytes_observed"]
@@ -93,18 +101,26 @@ def observation_exists(headers, trace):
     return bool(rows)
 
 
-def otlp(row):
-    attrs = {
-        "fleet.host": "OMEN", "fleet.profile": "opencode-graph",
-        "fleet.runtime": "opencode", "fleet.model_route": ROUTE,
-        "fleet.run_id": row["run_id"], "fleet.delivery": "credentialed_pull",
-        "rtk.policy_sha256": row["policy_sha256"], "rtk.rtk_version": row["rtk_version"],
-    }
+def otlp(row, *, paperclip=False):
+    if paperclip:
+        attrs = {
+            "fleet.host": "Ubuntu", "fleet.profile": "paperclip-opencode",
+            "fleet.runtime": "opencode", "fleet.configured_model_route": ROUTE,
+            "fleet.run_id": row["run_id"], "fleet.delivery": "credentialed_pull",
+        }
+    else:
+        attrs = {
+            "fleet.host": "OMEN", "fleet.profile": "opencode-graph",
+            "fleet.runtime": "opencode", "fleet.model_route": ROUTE,
+            "fleet.run_id": row["run_id"], "fleet.delivery": "credentialed_pull",
+            "rtk.policy_sha256": row["policy_sha256"], "rtk.rtk_version": row["rtk_version"],
+        }
     attrs.update({"rtk." + key: value for key, value in row["observations"].items()})
     attrs.update({"rtk.provider_usage." + key: value for key, value in row["provider_usage"].items()})
     trace = row["trace_id"]
     span = {
-        "traceId": trace, "spanId": trace[:16], "name": "openclaw-fleet:opencode:rtk",
+        "traceId": trace, "spanId": trace[:16],
+        "name": "paperclip:opencode:rtk" if paperclip else "openclaw-fleet:opencode:rtk",
         "kind": 3, "startTimeUnixNano": row["start_ns"],
         "endTimeUnixNano": str(int(row["start_ns"]) + row["duration_ms"] * 1_000_000),
         "attributes": [
@@ -148,6 +164,8 @@ def main():
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--since-ns", type=int)
     selection.add_argument("--lookback-hours", type=int)
+    selection.add_argument("--paperclip-receipt", action="store_true",
+                           help="Read one verified Paperclip projection from stdin")
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
     if args.since_ns is not None and args.since_ns < 0:
@@ -158,7 +176,13 @@ def main():
                 else time.time_ns() - args.lookback_hours * 3_600_000_000_000)
     os.umask(0o077)
     try:
-        rows = pull(since_ns)
+        if args.paperclip_receipt:
+            data = sys.stdin.buffer.read(64 * 1024 + 1)
+            if len(data) > 64 * 1024:
+                raise ValueError("Paperclip receipt exceeds size bound")
+            rows = [validated(json.loads(data), paperclip=True)]
+        else:
+            rows = pull(since_ns)
         if not rows:
             print(json.dumps({"selected": 0}))
             return
@@ -171,7 +195,8 @@ def main():
         if args.check_only:
             print(json.dumps({"selected": len(rows), **deliver(rows, headers, None, True)}))
             return
-        root = Path.home() / ".local/state/emdash-omen-rtk-cloud"
+        root_name = "emdash-paperclip-rtk-cloud" if args.paperclip_receipt else "emdash-omen-rtk-cloud"
+        root = Path.home() / ".local/state" / root_name
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
         info = root.lstat()
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
@@ -180,9 +205,11 @@ def main():
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             with sqlite3.connect(root / "attempts.db") as state:
                 state.execute("CREATE TABLE IF NOT EXISTS attempts (trace TEXT PRIMARY KEY)")
-                print(json.dumps({"selected": len(rows), **deliver(rows, headers, state, False)}))
+                delivery = deliver(rows, headers, state, False,
+                                   encode=lambda row: otlp(row, paperclip=args.paperclip_receipt))
+                print(json.dumps({"selected": len(rows), **delivery}))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error, subprocess.SubprocessError):
-        parser.exit(1, "OMEN RTK Cloud collection failed; check receipt and delivery state\n")
+        parser.exit(1, "OpenCode RTK Cloud collection failed; check receipt and delivery state\n")
 
 
 if __name__ == "__main__":
