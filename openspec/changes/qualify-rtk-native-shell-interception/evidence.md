@@ -1404,3 +1404,5 @@ The Linux ARM64 workflow at `a6e880ed` also passed the active and
 candidate contracts, including both Playwright cases and the candidate
 activation and rollback check.
 [Linux ARM64 run](https://github.com/heymegabyte/agent-skills/actions/runs/46945068942)
+
+The December 2 stable Codex 0.173.0 release keeps the same pre-tool and post-tool outcome fields as 0.172.0. The required-hook change can block continuation after a hook failure. The post-tool outcome still has no replacement response field, and the pre-tool outcome still offers command-input mutation. Upgrading alone leaves the installed RTK hook's native trust, approval parity, and exact-output qualification open. [0.173.0 post-tool source](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/hooks/src/events/post_tool_use.rs) · [0.173.0 pre-tool source](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/hooks/src/events/pre_tool_use.rs) · [Required-hook change](https://github.com/openai/codex/pull/62831)
