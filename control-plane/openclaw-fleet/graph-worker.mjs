@@ -26,7 +26,16 @@ const commitBundle = `
   fi
 `;
 
-export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots }) {
+const providerRelay = `
+  /usr/bin/socat TCP4-LISTEN:18443,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/provider-egress.sock &
+  relay=$!
+  trap 'kill "$relay" 2>/dev/null || true; wait "$relay" 2>/dev/null || true' EXIT
+  sleep .2
+  kill -0 "$relay" || exit 1
+  "$@"
+`;
+
+export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protectedRoots, providerSocket }) {
   return async ({ checkout, endpoint, prompt, runId, logDir, deadlineEpoch, signal, assertCurrent }) => {
     const [work, socket, runtime, profile, logParent, node, ...protectedPaths] = await Promise.all([
       checkout, endpoint, runtimeRoot, profileRoot, dirname(logDir), process.execPath, ...protectedRoots,
@@ -49,7 +58,10 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
       }
       linkedGit = { common, base: git("rev-parse", "--verify", "HEAD") };
     }
+    const relay = providerSocket === undefined ? undefined : await realpath(providerSocket);
+    if (relay && !(await lstat(relay)).isSocket()) throw new Error("Provider relay must be a Unix socket");
     const exposed = [work, socket, runtime, profile, logParent];
+    if (relay) exposed.push(relay);
     if (linkedGit) exposed.push(linkedGit.common);
     if (exposed.some((mount) =>
       protectedPaths.some((protectedPath) => overlaps(mount, protectedPath)))) {
@@ -65,9 +77,10 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
       const timeout = Math.floor(deadlineEpoch * 1000 - Date.now());
       if (timeout <= 0) throw new Error("Graph worker deadline expired before launch");
       const launcher = [node, join(runtime, "control-plane", "openclaw-fleet", "cli.mjs"), "--provider-model", "codex"];
-      const command = linkedGit
+      const worker = linkedGit
         ? ["/bin/sh", "-c", commitBundle, "graph-worker", linkedGit.base, join(logs, "worker.bundle"), ...launcher]
         : launcher;
+      const command = relay ? ["/bin/sh", "-c", providerRelay, "graph-provider", ...worker] : worker;
       const args = [
         "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
         "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
@@ -83,6 +96,11 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         "--setenv", "AI_RUN_LOG_DIR", logs,
         "--setenv", "AI_RUN_DEADLINE_EPOCH", String(deadlineEpoch),
         "--setenv", "EMDASH_CONTEXT_GRAPH_SOCKET", "/graph/graph.sock",
+        ...(relay ? [
+          "--ro-bind", relay, "/provider-egress.sock",
+          "--ro-bind", "/etc/ssl/certs", "/etc/ssl/certs",
+          "--setenv", "HTTPS_PROXY", "http://127.0.0.1:18443",
+        ] : []),
         ...(linkedGit ? ["--overlay-src", linkedGit.common, "--tmp-overlay", linkedGit.common] : []),
         ...command,
       ];
