@@ -129,3 +129,13 @@ The coverage doctor can read the saved `codex exec --json` stream with
 checks and labels the evidence by its source format. The Mac candidate
 canary returned one explicit eligible event alongside the installed
 Codex 0.172.0 automatic boundary classification.
+
+The persistent 1.3.0 run recorded native estimates and collector
+provenance in its private compute receipt. The host projection and
+Cloud encoder now retain both when present. Replay of run
+`37147b96-2f8e-4248-9913-ab20fa54cc40` joined the host admission and
+terminal evidence and serialized all six native estimates, the
+canonical policy digest, and RTK version 1.3.0. Provider usage
+remains a separate attribute family. The replay did not submit a
+duplicate observation. Deployment and fresh Cloud readback of the
+new fields remain open.

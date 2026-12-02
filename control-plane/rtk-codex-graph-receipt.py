@@ -18,6 +18,25 @@ USAGE = METRICS["CODEX_USAGE_FIELDS"]
 BINDING = ("checkout", "checkpointId", "repoId", "taskId")
 
 
+def project_native_rtk(estimates, collector):
+    projected = {}
+    if estimates is not None:
+        projected["native_estimates"] = PRIVATE["project_counters"](estimates, METRICS["FIELDS"].values())
+    if collector is not None:
+        if not isinstance(collector, dict):
+            raise ValueError("invalid Codex collector provenance")
+        provenance = {}
+        for key, pattern in (("policy_sha256", r"[a-f0-9]{64}"), ("rtk_version", r"[0-9]+\.[0-9]+\.[0-9]+")):
+            if key in collector:
+                value = collector[key]
+                if not isinstance(value, str) or len(value) > 64 or not re.fullmatch(pattern, value):
+                    raise ValueError("invalid Codex collector provenance")
+                provenance[key] = value
+        if provenance:
+            projected["collector_provenance"] = provenance
+    return projected
+
+
 def private_directory(path):
     info = path.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
@@ -76,6 +95,7 @@ def project(root, run_id):
             "duration_ms": max(1, round(duration * 1000)), "exit_code": exit_code,
             "observations": counts,
             "provider_usage": PRIVATE["project_counters"](usage, USAGE) if usage is not None else None,
+            **project_native_rtk(row.get("rtkCodexEstimates"), row.get("rtkCodexCollector")),
         })
     if not receipts or len({row["trace_id"] for row in receipts}) != len(receipts):
         raise ValueError("no unique finalized receipts")

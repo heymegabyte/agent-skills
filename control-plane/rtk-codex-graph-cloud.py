@@ -41,6 +41,7 @@ def validated(row):
     out["observations"] = counts
     usage = row.get("provider_usage")
     out["provider_usage"] = project(usage, READER["USAGE"]) if usage is not None else {}
+    out.update(READER["project_native_rtk"](row.get("native_estimates"), row.get("collector_provenance")))
     return out
 
 
@@ -49,7 +50,9 @@ def otlp(row):
     attributes = {"fleet.runtime": "codex", "fleet.profile": "codex-graph",
                   "fleet.run_id": row["run_id"], "fleet.delivery": "credentialed_host",
                   **{"rtk.codex." + k: v for k, v in row["observations"].items()},
-                  **{"rtk.codex_provider_usage." + k: v for k, v in row["provider_usage"].items()}}
+                  **{"rtk.codex_provider_usage." + k: v for k, v in row["provider_usage"].items()},
+                  **{"rtk.codex_native_estimates." + k: v for k, v in row.get("native_estimates", {}).items()},
+                  **{"rtk.codex_collector." + k: v for k, v in row.get("collector_provenance", {}).items()}}
     span = {
         "traceId": trace, "spanId": trace[:16], "name": "openclaw-fleet:codex:rtk", "kind": 3,
         "startTimeUnixNano": row["start_ns"],

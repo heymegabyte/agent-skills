@@ -39,6 +39,9 @@ class CodexGraphReceiptTest(unittest.TestCase):
                 "runId": RUN, "runtime": "codex", "requestedRuntime": "codex",
                 "exitCode": 0, "durationSeconds": 1.5,
                 "codexCommandObservations": counts, "events": ["private tool output"],
+                "rtkCodexEstimates": dict.fromkeys(READER["METRICS"]["FIELDS"].values(), 1),
+                "rtkCodexCollector": {"rtk_version": "1.3.0", "policy_sha256": "a" * 64,
+                                      "private_path": "/private/log"},
             })
 
             receipt, = READER["project"](root, RUN)
@@ -52,6 +55,9 @@ class CodexGraphReceiptTest(unittest.TestCase):
             self.assertNotIn(b"private", payload)
             self.assertIn(b"rtk.codex.explicit_rtk_eligible", payload)
             self.assertNotIn(b"rtk.codex_provider_usage", payload)
+            self.assertIn(b"rtk.codex_native_estimates.estimated_tokens_saved", payload)
+            self.assertIn(b"rtk.codex_collector.rtk_version", payload)
+            self.assertEqual(receipt["collector_provenance"]["rtk_version"], "1.3.0")
             write(admissions / f"{RUN}.json", {**binding, "model": "codex", "runId": RUN, "taskId": "foreign"})
             with self.assertRaisesRegex(ValueError, "host admission"):
                 READER["project"](root, RUN)
