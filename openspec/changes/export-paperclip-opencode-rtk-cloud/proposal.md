@@ -106,3 +106,12 @@ observations already present. Paperclip selected 18 records, skipped
 zero, recognized 17 observations and submitted one. Cloud readback
 matched observation `a203dbfd4034591b` to Paperclip run
 `ef28e5f8-9948-4124-8adb-d8d33e5c9c00` and confirmed zero Bash events.
+
+Four interval invocations followed startup on the upgraded reader. The
+latest exited zero, recognized both OMEN observations and all 17
+selected Paperclip observations, and reported zero skips or submissions.
+A subsequent read-only database query found no terminal row for canary
+`352f8ed8-5daf-49f0-8ec7-93efcd0290b9`. Its retained log still matched
+the previously verified SHA-256, and its Cloud observation remained
+readable. The collector requires the authoritative terminal row for
+selection and does not replay the remaining file by itself.
