@@ -110,7 +110,7 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
         self.assertEqual(result.returncode, 0, result.stderr)
         captured = json.loads(self.capture.read_text())
         args = captured['args']
-        self.assertIn('mcp_servers.codebase-memory.enabled=false', args)
+        self.assertIn('mcp_servers.codebase-memory={command="/host/cbm",enabled=false}', args)
         self.assertIn('mcp_servers.checkpoint-graph.command="/host/node"', args)
         encoded = next(arg.split('=', 1)[1] for arg in args if arg.startswith('mcp_servers.checkpoint-graph.args='))
         self.assertEqual(json.loads(encoded)[-6:], [
@@ -169,7 +169,7 @@ saveRunState(file, recordContextCheckpoint(state, {
         self.assertEqual(result.returncode, 0, result.stderr)
         captured = json.loads(self.capture.read_text())
         self.assertNotIn('EMDASH_CONTEXT_GRAPH_REQUEST', captured['envKeys'])
-        self.assertIn('mcp_servers.codebase-memory.enabled=false', captured['args'])
+        self.assertIn('mcp_servers.codebase-memory={command="/host/cbm",enabled=false}', captured['args'])
         self.capture.unlink()
         (self.workspace / 'changed.ts').write_text('export const changed = true;')
         rejected = self.invoke(javascript=True)

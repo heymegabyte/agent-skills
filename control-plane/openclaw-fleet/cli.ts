@@ -767,7 +767,7 @@ function codexContextGraphOptions(
   if (!existsSync(adapter)) throw new Error("Context graph adapter is absent from the skills checkout");
   const args = ["--experimental-strip-types", adapter, ...keys.slice(1).map((key) => binding[key])];
   return [
-    "-c", "mcp_servers.codebase-memory.enabled=false",
+    "-c", `mcp_servers.codebase-memory={command=${JSON.stringify(binding.binary)},enabled=false}`,
     "-c", `mcp_servers.checkpoint-graph.command=${JSON.stringify(binding.node)}`,
     "-c", `mcp_servers.checkpoint-graph.args=${JSON.stringify(args)}`,
     "-c", `mcp_servers.checkpoint-graph.cwd=${JSON.stringify(binding.checkout)}`,

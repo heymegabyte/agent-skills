@@ -78,3 +78,7 @@ A provider-backed control then disabled only Nuxt for that invocation and added 
 Staged the 25-file gateway runtime at revision `458bbd91a5aeaee734c84d074cfe37ee52d759f2` in a private Ubuntu directory. Every staged file matched the SHA-256 of its Git archive entry. Node 24.22.2 loaded the graph adapter, command and their imports from that exact runtime. The initial syntax-only check of a TypeScript entry produced a parse error, while execution through Node's type stripping succeeded.
 
 Using the staged runtime and pinned Linux Codebase Memory release, the live graph integration test passed in 86.5 seconds, including multiple CLI and MCP probes. Three fleet launcher binding tests also passed from the staged files. This qualifies bundle closure and local behavior on the controller. The running OpenClaw gateway was left on its existing bundle.
+
+### Task-bound launcher configuration parity
+
+The staged Codex-only route exposed a profile difference on Ubuntu. Disabling a nonexistent Codebase Memory key created an incomplete server table and Codex rejected it as an invalid transport before launching the turn. The launcher now supplies a complete disabled stdio table for the managed name. Disposable Codex configuration probes accepted it both with and without a prior stdio registration. A preexisting HTTP registration under the same name produced a transport conflict and failed closed. The managed fleet registration is stdio.
