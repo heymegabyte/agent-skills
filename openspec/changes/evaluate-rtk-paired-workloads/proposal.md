@@ -103,3 +103,26 @@ filtered turn answered exactly. The last filtered turn contained the marker
 with extra text and failed the strict answer assertion. Filtered wall time
 was 20.729 and 21.083 seconds, and raw wall time was 14.726 and 14.047 seconds.
 The active symlink still selected OSS 1.2.1.
+
+## Compare the installed OpenCode DeepSeek route
+
+The owner Mac ran two matched pairs through the installed OpenCode 1.19.4
+profile and its ordinary LiteLLM DeepSeek Flash launcher with RTK OSS 1.2.1.
+Each pair used identical prompt and fixture bytes across modes. Pair one
+ran raw first and pair two ran filtered first. Each turn completed one
+literal native Bash search with exit zero and returned the exact verified
+value. Both raw turns matched direct ripgrep, and both filtered artifacts
+recovered all 12,498 original bytes. The installed config digest matched
+and the disposable project was removed.
+
+| Pair | Mode | Presented bytes | Provider input field | Cache-read field | Output tokens | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Raw | 12,498 | 184,497 | 3,328 | 60 | 10.449 |
+| 1 | Filtered | 900 | 146,546 | 37,632 | 60 | 10.251 |
+| 2 | Filtered | 900 | 56,314 | 127,872 | 60 | 10.550 |
+| 2 | Raw | 12,498 | 115,857 | 71,936 | 60 | 12.314 |
+
+Token columns sum the two native provider step receipts in each turn.
+Cache conditions varied across the four turns. The measured benefit here
+is smaller model-facing shell output with answer and recovery parity.
+The sample does not support a billing or general latency estimate.
