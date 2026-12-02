@@ -235,3 +235,10 @@ filtered command in each of the two actual paired-workload filtered turns.
 The two raw controls each had one native Bash event and no filtered
 receipt. Their probe exited 1, while both filtered probes exited 0.
 The output omitted the session ID and command text.
+
+The same retained-session doctor at `b63ebc15` passed on Ubuntu, Legion,
+and OMEN. Each host checked its local archive against the executable
+reporting RTK OSS 1.2.1 and scanned one selected native OpenCode session
+tree. Each tree contained one Bash event, one filtered command, and no
+missing receipts. The checks used a temporary copy of the published
+doctor, issued no model calls, and removed the copies afterward.
