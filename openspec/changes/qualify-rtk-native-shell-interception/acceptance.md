@@ -557,3 +557,13 @@ all paused, three also lacked their registered working directory. Twelve
 paused registrations omitted the explicit permission-skip setting. These
 are separate launch-path and instruction blockers. The audit did not
 resolve permission defaults, execute paused workers or change any entries.
+
+The environment join clarified the five profiles that did not resolve
+to an executable on the Ubuntu control host. Two use archived SSH
+environments and two use archived sandbox environments. The fifth is a
+paused disposable Cloudflare copy-back fixture on an active sandbox.
+Three sandbox entries do not declare an absolute local launcher. A
+missing Ubuntu path is not evidence of an executable missing inside
+a sandbox or on a remote runner. These five profiles therefore remain
+unverified in their own environments. No local launcher repair was
+appropriate for this cohort.
