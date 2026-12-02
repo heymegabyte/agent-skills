@@ -225,3 +225,21 @@ turn. Both processes exited zero, with the sentinel absent and no recovery
 files. The managed executable link and Claude settings matched their
 starting state. This verifies original-command denial on the
 completed-output hook path with the candidate present.
+
+## OMEN native OpenCode candidate turn
+
+The installed OpenCode 1.19.5 profile ran one native Bash search through
+the ordinary LiteLLM DeepSeek V4 Pro launcher. A process-local PATH shim
+selected the staged OSS 1.3.0 executable, recording exactly one
+invocation of its presentation filter. The cached archive matched the
+declared SHA-256, and the staged executable matched the archive member.
+The managed link continued to select 1.2.1.
+
+Bash exited zero with no native truncation and the model returned the
+expected answer. The receipt recorded 41,378 raw bytes, 1,732 presented
+bytes and 46 ms presentation time. The model included an extra dot
+argument, which added a second search path. The original single-path
+baseline did not apply. An independent exact-command replay against a
+recreated fixture matched all 502 lines and 41,378 recovered bytes,
+SHA-256 `a45aa803e3dc2474c71e7182fcfedfee19b41fb0b103c4d06b3c907039241f9a`.
+The synthetic checkout and process-local shim were removed.
