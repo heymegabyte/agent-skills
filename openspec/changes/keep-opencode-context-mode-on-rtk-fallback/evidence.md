@@ -9,3 +9,9 @@ The old launcher's native tool inventory exposed zero Context Mode tools. The fi
 The Mac checkout fast-forwarded to `0cea88a9`. Its provider routing regression test in `tests/opencode-deepseek-launcher.test.ts` passed (1 test).
 
 The reachable Ubuntu (`0de44b6d`), Legion (`e1c56935`) and OMEN (`e1c56935`) checkouts all have a locally modified `bin/opencode-deepseek.sh` with blob ID `e758f124bf44f5bb7046c398240b05f2b02339e4`. The published launcher's blob ID is `e0832d97b46256dd59ddeaec4f5c6f76a92cd608`. All three lack `control-plane/context-opencode.mjs` in the audited checkout. Updating these checkouts requires reconciling the live launcher edits and identifying their callers before promoting a replacement. The Ubuntu loopback result above verifies the fix in an isolated checkout.
+
+## Installed binary canaries
+
+The staged launcher from `76b2a41b` passed the native tool inventory check on Ubuntu (OpenCode 1.18.35), Legion (1.19.5), and OMEN (1.19.5). Each used its installed OpenCode binary and Context Mode 2.2.4 bundle, a private copy of its version-matched package manifest, lockfile and dependency tree, and its cached model catalog. Each authenticated service listened on a separate loopback port with `EMDASH_RTK_ENABLE=1` and `RTK_DISABLED=1`. Each returned exactly the five expected Context Mode tool IDs. Earlier probes with incomplete dependency state timed out during OpenCode bootstrap. The successful probes shut down and removed their temporary profiles. They used a fixture credential and requested no inference.
+
+The three staged copies are validated for this fallback path. The registered Paperclip workers and existing shared launcher paths have separate promotion and live coverage requirements.
