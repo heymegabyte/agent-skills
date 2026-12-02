@@ -199,6 +199,7 @@ interface WorkspaceHandoffPacket {
 }
 
 interface ParsedOutputResult {
+  codexProviderUsage: Record<string, number>;
   readonly events: Array<Record<string, unknown>>;
   readonly parts: string[];
   readonly postCommandParts: string[];
@@ -434,6 +435,11 @@ const RTK_NATIVE_ESTIMATE_FIELDS = [
   "estimated_tokens_saved", "tracked_time_ms", "oversized_excluded",
 ] as const;
 
+const CODEX_PROVIDER_USAGE_FIELDS = [
+  "input_tokens", "cached_input_tokens", "cache_write_input_tokens",
+  "output_tokens", "reasoning_output_tokens",
+] as const;
+
 function traceCounters(value: unknown, fields: readonly string[]): Record<string, number> {
   if (!value || typeof value !== "object") return {};
   const data = value as Record<string, unknown>;
@@ -595,6 +601,9 @@ async function emitLangfuseTraceSafe(
                         { key: "deepseek.discount_pct", value: { intValue: isDeepSeekOffPeakUtc ? "50" : "0" } },
                         ...Object.entries(traceCounters(payload.rtkObservations, RTK_OBSERVATION_FIELDS)).map(([key, value]) => ({
                           key: `rtk.${key}`, value: { intValue: String(value) },
+                        })),
+                        ...Object.entries(traceCounters(payload.codexProviderUsage, CODEX_PROVIDER_USAGE_FIELDS)).map(([key, value]) => ({
+                          key: `fleet.codex_provider_usage.${key}`, value: { intValue: String(value) },
                         })),
                         ...Object.entries(traceCounters(payload.rtkCodexEstimates, RTK_NATIVE_ESTIMATE_FIELDS)).map(([key, value]) => ({
                           key: `rtk.codex_native_estimates.${key}`, value: { intValue: String(value) },
@@ -866,6 +875,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
   const failures: string[] = [];
   const toolSummaries: string[] = [];
   let session: string | null = null;
+  let codexProviderUsage: Record<string, number> = {};
   let hitRateLimit = false;
 
   for (const line of rawStdout.split(/\r?\n/)) {
@@ -936,6 +946,9 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
           exitCode: record.exit_code,
         });
       }
+    }
+    if (kind === "turn.completed") {
+      codexProviderUsage = traceCounters(item.usage, CODEX_PROVIDER_USAGE_FIELDS);
     }
     if ((kind === "turn.completed" || kind === "result" || kind === "step_finish") && events.length < MAX_EVENTS) {
       const partObj =
@@ -1082,7 +1095,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
     }
   }
 
-  return { events, parts, postCommandParts, session, failures, hitRateLimit };
+  return { events, parts, postCommandParts, session, failures, hitRateLimit, codexProviderUsage };
 }
 
 function runSubprocessWithTimeout(
@@ -1430,6 +1443,7 @@ async function main(): Promise<number> {
   const startedMs = performance.now();
   const rtkObservations: Record<string, number> = {};
   const rtkProviderUsage: Record<string, number> = {};
+  let codexProviderUsage: Record<string, number> = {};
   const rtkCodexEstimates: Record<string, number> = {};
   let rtkCodexCollector: Record<string, string> | undefined;
   let rtkProvenance: Record<string, string> | undefined;
@@ -1687,6 +1701,7 @@ async function main(): Promise<number> {
           (!strictOpenCode || (code === 0 && !parsed.hitRateLimit && parsed.failures.length === 0))) {
         cliAttemptOutcomes.acceptedReply++;
         events = parsed.events;
+        if (subscriptionCodex && code === 0) codexProviderUsage = parsed.codexProviderUsage;
         parts = validParts;
         postCommandParts = cPostParts.filter(
           (pt) => pt.trim().length > 0 && !upstreamErrRe.test(pt.trim()),
@@ -1816,6 +1831,7 @@ async function main(): Promise<number> {
       systemPromptTransport: systemPromptFile ? "file" : "none",
       ...(Object.keys(rtkObservations).length ? { rtkObservations } : {}),
       ...(Object.keys(rtkProviderUsage).length ? { rtkProviderUsage } : {}),
+      ...(Object.keys(codexProviderUsage).length ? { codexProviderUsage } : {}),
       ...(Object.keys(rtkCodexEstimates).length ? { rtkCodexEstimates } : {}),
       ...(rtkCodexCollector && Object.keys(rtkCodexCollector).length ? { rtkCodexCollector } : {}),
       ...(rtkProvenance && Object.keys(rtkProvenance).length ? { rtkProvenance } : {}),

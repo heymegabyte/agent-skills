@@ -60,9 +60,14 @@ if mode=='empty': raise SystemExit(0)
 if mode=='claude_error': print(json.dumps({'type':'result','is_error':True,'result':os.environ.get('FAKE_FAILURE_TEXT','Stopped')}));raise SystemExit(0)
 if mode=='fail': print(json.dumps({'type':'turn.failed','error':{'message':'failure'}}));raise SystemExit(0)
 print(json.dumps({'type':'thread.started','thread_id':'fake-thread'}))
-print(json.dumps({'type':'item.completed','item':{'type':'command_execution','command':'secret=hidden','exit_code':0}}))
+for _ in range(int(os.environ.get('FAKE_COMMAND_COUNT', '1'))):
+    print(json.dumps({'type':'item.completed','item':{'type':'command_execution','command':'secret=hidden','exit_code':0}}))
 print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'OK'}}))
-print(json.dumps({'type':'turn.completed','usage':{'input_tokens':12,'output_tokens':1,'bad':'hidden'}}))
+usage = {'input_tokens':12,'output_tokens':1,'bad':'hidden'}
+if os.environ.get('FAKE_COMMAND_COUNT'):
+    usage.update(cached_input_tokens=5, cache_write_input_tokens=0, reasoning_output_tokens=1, unexpected=9)
+if not os.environ.get('FAKE_OMIT_USAGE'):
+    print(json.dumps({'type':'turn.completed', 'usage':usage}))
 ''')
         (self.bin / 'cr').chmod(0o755)
         (self.bin / 'codex').symlink_to(self.bin / 'cr')
@@ -137,7 +142,8 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         )
         self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
                         LANGFUSE_PUBLIC_KEY='pk-lf-test', LANGFUSE_SECRET_KEY='sk-lf-test',
-                        NODE_OPTIONS=f'--import "{preload}"', TEST_OTLP_CAPTURE=str(telemetry))
+                        NODE_OPTIONS=f'--import "{preload}"', TEST_OTLP_CAPTURE=str(telemetry),
+                        FAKE_COMMAND_COUNT='210')
         result = self.invoke(javascript=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         trace = self.trace()
@@ -158,9 +164,25 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
             entry['key'].removeprefix('rtk.codex_collector.'): entry['value']['stringValue']
             for entry in attributes if entry['key'].startswith('rtk.codex_collector.')
         }, trace['rtkCodexCollector'])
+        expected_usage = {'input_tokens': 12, 'cached_input_tokens': 5, 'cache_write_input_tokens': 0,
+                          'output_tokens': 1, 'reasoning_output_tokens': 1}
+        self.assertEqual(len(trace['events']), 200)
+        self.assertEqual(trace['codexProviderUsage'], expected_usage)
+        self.assertEqual({
+            entry['key'].removeprefix('fleet.codex_provider_usage.'): int(entry['value']['intValue'])
+            for entry in attributes if entry['key'].startswith('fleet.codex_provider_usage.')
+        }, expected_usage)
         self.assertNotIn('private fixture marker', json.dumps(payload))
         delivery = json.loads(next(self.logs.glob('langfuse-delivery-*.json')).read_text())
         self.assertIs(delivery['remoteAccepted'], True)
+
+        before = set(self.logs.glob('compute-*.json'))
+        self.env['FAKE_OMIT_USAGE'] = '1'
+        result = self.invoke(javascript=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        new_trace, = set(self.logs.glob('compute-*.json')) - before
+        self.assertNotIn('codexProviderUsage', json.loads(new_trace.read_text()))
+        self.assertNotIn('fleet.codex_provider_usage', telemetry.read_text())
 
     def test_javascript_explicit_opencode_with_system_prompt(self):
         executable = self.bin / 'opencode'
