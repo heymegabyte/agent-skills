@@ -368,6 +368,8 @@ The 33 rows have 16 local, seven SSH, three sandbox and seven absent default env
 
 The same snapshot showed two idle gateway agents configured with `fleet-cli/gemini` and one separate paused Gemini-local agent configured as `auto`. The active [Ubuntu gateway Hydrogen canary](../activate-ubuntu-gemini-hydrogen/evidence.md#live-activation-and-provider-readback) verifies one gateway execution path. The separate paused Gemini-local profile has no live context receipt.
 
+A later readback found a reproducible provisional 30-row roster by selecting DeepSeek registrations with no declared purpose. It includes 29 LiteLLM routes and one direct DeepSeek route. The candidate IDs were retained privately. The single idle candidate has open assigned work, and neither its historical success records nor the rest of the candidate roster prove native tool loading. [Candidate roster and placement](../project-opencode-registration-context/evidence.md).
+
 ### Idle Paperclip OpenCode profile evidence
 
 The idle `opencode_local` registration configured for LiteLLM DeepSeek V4 Pro uses a local environment, an external `IMPLEMENTER.md` bundle and a registration-specific `launch-opencode` wrapper. Its database history had 12 heartbeats and seven successes at readback. The latest bounded successful result with retained stdout was heartbeat `60ac70f1-3e9f-4b6c-9a21-a93eb86b99e2`. Parsing its native OpenCode JSON event stream on the host found ten completed Bash events with RTK metadata and no filtered events. The stream contained no completed `ctx_*` or guarded graph calls. The heartbeat's native session ID field was empty, although the adapter's session-after field was present.
