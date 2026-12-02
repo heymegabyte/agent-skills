@@ -108,3 +108,12 @@ The candidate matched all three Ubuntu native receipts in place. Its CLI
 regression covers successful filtering, exact output, nonzero status, malformed
 items, UTF-8 rendered bytes, missing output, and private values excluded from
 the export. The gateway's existing stdin receipt shape remains unchanged.
+
+A rolling 24-hour audit on Ubuntu matched all eight available Codex receipts
+with unique retained transcripts. It counted 58 command completions, with
+eight explicit eligible, eight raw eligible, 37 exact, and five unknown.
+Three unclassified calls beginning with `cat` accounted for 139,393 rendered
+bytes. Two beginning with `git` accounted for 11,271. The fleet launch prompt
+now tells agents to read relevant line ranges separately and preserve
+complete exact evidence. Verify behavior in later provider-backed runs before
+claiming a workload reduction.
