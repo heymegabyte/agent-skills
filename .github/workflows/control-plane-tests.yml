@@ -116,14 +116,14 @@ jobs:
           tools="$RUNNER_TEMP/rtk-contract-tools"
           python3 bootstrap/install-rtk.py --stage-candidate --prefix "$candidate" \
             --cache "$RUNNER_TEMP/rtk-candidate-cache"
-          versions=("$candidate"/share/emdash-rtk/1.3.0-*/rtk)
+          versions=("$candidate"/share/emdash-rtk/*/rtk)
           test "${#versions[@]}" = 1
           candidate_binary="${versions[0]}"
           test -x "$candidate_binary"
           test ! -e "$candidate/bin/rtk"
           python3 control-plane/rtk-doctor.py --candidate --rtk "$candidate_binary" \
             --cache "$RUNNER_TEMP/rtk-candidate-cache"
-          python3 control-plane/rtk-contract.py --rtk "$candidate_binary" --expected-version 1.3.0 \
+          python3 control-plane/rtk-contract.py --rtk "$candidate_binary" --candidate \
             --tsc "$tools/node_modules/.bin/tsc" --pnpm "$tools/node_modules/.bin/pnpm" \
             --jest "$tools/node_modules/.bin/jest" --eslint "$tools/node_modules/.bin/eslint" --rg rg
           EMDASH_RTK_BIN="$candidate_binary" EMDASH_RTK_PYTHON="$(command -v python3)" \

@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
+import runpy
 import shutil
 import shlex
 import signal
@@ -1193,8 +1194,11 @@ def probe_pnpm_stdout_failure(binary, root, expected_version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
-    parser.add_argument("--expected-version", default="1.2.1",
-                        help="Expected version of the independently verified executable")
+    releases = parser.add_mutually_exclusive_group()
+    releases.add_argument("--expected-version",
+                          help="Expected version of an independently verified executable")
+    releases.add_argument("--candidate", action="store_true",
+                          help="Use the candidate version declared by the canonical installer")
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
     parser.add_argument("--pnpm", help="Run workspace typechecks through pnpm with --tsc")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
@@ -1204,6 +1208,10 @@ def main():
     args = parser.parse_args()
     if args.pnpm and not args.tsc:
         parser.error("--pnpm requires --tsc")
+    expected_version = args.expected_version
+    if expected_version is None:
+        pin = runpy.run_path(str(Path(__file__).resolve().parents[1] / "bootstrap/install-rtk.py"))
+        expected_version = pin["CANDIDATE"][0] if args.candidate else pin["VERSION"]
     binary = shutil.which(args.rtk)
     if not binary:
         parser.exit(1, "RTK executable unavailable\n")
@@ -1211,7 +1219,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="emdash-rtk-contract-") as directory:
             root = Path(directory)
             binary = Path(binary).absolute()
-            checks = probe(binary, root, args.expected_version)
+            checks = probe(binary, root, expected_version)
             checks.append(probe_accounting(binary, root))
             checks.append(probe_parallel_recovery(binary, root))
             checks.append(probe_adapter_recovery_ownership(binary, root))
@@ -1223,14 +1231,14 @@ def main():
             checks.append(probe_claude_presentation(binary, root))
             checks.append(probe_exact_output(binary))
             checks.append(probe_custom_filter(binary, root))
-            checks.append(probe_native_recall(binary, root, args.expected_version))
+            checks.append(probe_native_recall(binary, root, expected_version))
             checks.append(probe_codex_init(binary, root))
             checks.append(probe_git_conflict(binary, root))
-            checks.append(probe_git_branch_inventory(binary, root, args.expected_version))
-            checks.append(probe_git_status_clean_phrase(binary, root, args.expected_version))
+            checks.append(probe_git_branch_inventory(binary, root, expected_version))
+            checks.append(probe_git_status_clean_phrase(binary, root, expected_version))
             checks.append(probe_interruption(binary, root))
             checks.append(probe_missing_executable(binary, root))
-            checks.append(probe_pnpm_stdout_failure(binary, root, args.expected_version))
+            checks.append(probe_pnpm_stdout_failure(binary, root, expected_version))
             pnpm = None
             if args.tsc:
                 tsc = shutil.which(args.tsc)
