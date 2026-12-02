@@ -1027,12 +1027,12 @@ def probe_ripgrep(binary, root, rg):
     configured = invoke(binary, "config", "recall", "sqlite")
     exact_paths = []
     marker = "middle marker 8f2a781a"
-    for width in (80, 81):
-        wide = workspace / f"width-{width}.txt"
+    for width, flag in ((80, "-n"), (80, "-nH"), (81, "-nH")):
+        wide = workspace / f"width-{width}{flag}.txt"
         lines = ["match ".ljust(width, "x") for _ in range(240)]
         lines[120] = lines[120][:-len(marker)] + marker
         wide.write_text("\n".join(lines) + "\n")
-        args = ("-nH", "match", wide.name)
+        args = (flag, "match", wide.name)
         raw = invoke(rg, *args)
         preview = invoke(binary, "rg", *args)
         hint = re.search(rb"rtk recall ([a-f0-9]{16})", preview.stdout)
@@ -1040,6 +1040,10 @@ def probe_ripgrep(binary, root, rg):
         bypass = invoke(binary, "bypass", "rg", *args)
         exact_paths.append({
             "source_width": width,
+            "search_flag": flag,
+            "raw_includes_filename": raw.stdout.startswith(wide.name.encode() + b":"),
+            "native_recall_includes_filename": replay is not None
+            and replay.stdout.startswith(wide.name.encode() + b":"),
             "native_recall_equals_raw": replay is not None and replay.stdout == raw.stdout,
             "native_recall_has_middle_marker": replay is not None and marker.encode() in replay.stdout,
             "exact_bypass": raw.returncode == bypass.returncode == 0

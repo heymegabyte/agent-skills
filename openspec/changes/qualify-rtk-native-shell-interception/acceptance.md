@@ -151,3 +151,12 @@ The real ripgrep contract now exercises single-file `-nH` recall with
 line. Both staged versions reproduced equality at 80 bytes and lost the
 marker at 81. The exact bypass matched raw stdout, stderr, exit status,
 and the marker at both widths.
+
+The Ubuntu x64 station reproduced the 80/81-byte boundary with both actual
+executables verified against the cached OSS archives. The scheduled report
+also records RTK searches invoked inside its compound shell and Python
+checks. Its ten native tracking entries and its standalone command counts
+therefore have different units. A separate single-file `rg -n` fixture
+found filename prefixes in recall even at 80 bytes on both versions.
+The contract now covers that shape alongside `-nH`, and both flag forms
+retain exact bypass parity.
