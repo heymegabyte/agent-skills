@@ -40,3 +40,7 @@ Run `python3 -B bootstrap/stage-context-tools.py --archives <download-directory>
 The macOS arm64 host staged both releases in the private versioned tool store and appended two native stdio registrations to the default Codex 0.172.0 profile. The update preserved every existing TOML value and retained a private pre-change backup with the exact post-change digest. No hook or approval configuration was added.
 
 A new app-server process enumerated the expected tools through named MCP status requests against the actual profile. Codebase Memory exposed project, status, coverage, search and trace. Context Mode exposed index, search, resume and stats. This qualifies tool discovery on the installed default profile. Provider-backed model use, native hooks and fleet activation still require separate evidence.
+
+A second app-server probe used the default installed configuration in an ephemeral read-only thread with a disposable working directory. Codebase Memory returned its project inventory. Context Mode indexed and retrieved a synthetic Unicode diagnostic by source and session scope. These were direct MCP calls without a model turn.
+
+A rollback rehearsal first matched the live configuration against the recorded activation digest. In a disposable Codex home, restoring the exact backed-up bytes removed precisely the two managed registrations. Restoring the activation bytes returned both registrations. The live configuration was checked afterward and remained byte-identical.
