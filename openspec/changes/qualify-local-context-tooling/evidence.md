@@ -64,3 +64,9 @@ Claude Code 2.1.197 accepted both native local MCP registrations in a disposable
 ### Native stdio connection recovery
 
 A Claude stdio trace under a disposable home saw the initial `initialize` request with no reply when the configured Node executable was a Volta shim. Resolving Node with `node -p process.execPath` before isolating the home gave a direct executable path. With that path, both pinned servers reported connected together in Claude Code 2.1.197 and in OpenCode 1.19.4. This supersedes the earlier stdio connection timeout observations. Connection probes did not invoke model-facing tools. OpenCode's separate in-process plugin loader timeout remains open.
+
+### Provider-backed Codex approval boundary
+
+A synthetic `codex exec` turn used the installed default provider route and a temporary Git directory. It completed with 93,540 input tokens, including 64,256 cached tokens, and 250 output tokens. These are provider-reported counts from the turn receipt.
+
+The model called Codebase Memory `list_projects` successfully. Codex refused its Context Mode `ctx_index` request because approval was required and this noninteractive invocation used `-a never`. The subsequent `ctx_search` reached Context Mode and reported that the source was absent. This verifies model-facing connection and approval enforcement. A provider-backed write and recovery canary still needs an approval-capable session.
