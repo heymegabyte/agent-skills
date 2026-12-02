@@ -58,3 +58,10 @@ The separate `model-policy.patch` has SHA-256
 The full canonical backend test rerun is still active. The outer
 dry-run also remains active and tests the combined tree before this
 additional quick-model patch.
+
+The updated backend build passed again. Its full unit phase passed
+3,128 tests, including all 31 model cases, and timed out on three
+large Git blob cases at the existing five-second limit. Retrying the
+two affected files in one worker with the same timeouts passed all
+113 tests. The production dry-run and the remaining integration and
+native suite checks are tracked separately.

@@ -31,3 +31,20 @@ A focused rerun in the retained clean fork used its installed TypeScript 7.0.2 c
 Comparing the two parents of Workshop merge `193dc5fa` located both missing definitions or imports. The fork parent `baac334f` contains the `InputCapsule` interface in `ChatInterface.tsx`, and the upstream parent `454584cd` imports `AdminSettingsView` in `AdminPage.tsx`. Neither line is present in the merge result or at the pinned fork tip `c3973908`, while references remain. This identifies merge reconciliation as the repair path for the two confirmed failures. The merge also differs from the current pin in its frozen lockfile, so testing an older tree with the current installed dependencies would not establish a deployable revision. Any proposed repair still needs the full frontend typecheck and existing production preflight.
 
 The focused typecheck reported 97 unresolved-name occurrences across 55 distinct names. Comparing declarations on both sides of the merge found a group specific to the fork parent's composer and attachment behavior. It retains `MAX_PENDING_ATTACHMENTS`, `autoResizeTextarea`, `InputCapsule`, `PendingAttachment`, `formatTokensFromDraft`, and `slashCommandFromDraft`, while neither the upstream parent nor the pinned frontend/shared source contains those declarations. Those six names account for 20 errors. Other repeated names, including `CAPSULE_LOGO_SLOT`, `spliceComposerToken`, and `snapCaretOutOfRanges`, still have declarations in the pinned tree, so those need import or scope reconciliation. Reconcile the fork composer behavior and the existing extracted modules before attempting broad type substitutions. A full typecheck remains the acceptance gate because these 97 occurrences are only part of the 169 diagnostics.
+
+## Combined dry-run and rollback baseline
+
+With the frozen outer and fork installs, the combined frontend, router,
+backend, and workflow candidate passed `pnpm check` and completed all
+18 Wrangler dry runs. This verified the candidate before the additional
+quick-model policy patch. That patch has since been applied to the
+outer checkout, and a fresh exact-candidate preflight is active there.
+
+Read-only authenticated Wrangler queries captured all 18 production
+deployment identities in the private artifact
+`production-worker-snapshot-ckxvie96.json`. At capture, the router served
+version `6d9f4f9a-3246-4fc6-a39e-9fe4e8352d0b` and the backend
+`ef75c77d-23f5-4ffb-8eef-82c7e32a3b2a`, both at 100 percent.
+Current edge probes still found HTML at root image paths and 404 at
+`/api/health`. The built candidate contains the expected SVG and PNG
+artifacts. No production resources were changed.
