@@ -27,3 +27,21 @@ Paperclip's company policy allowed direct registration, and the authenticated cr
 A private launcher verified the fixture revision and clean checkout, used Paperclip's run ID to create the durable dispatch and graph checkpoint, and composed the allowlisted profile. Its config-only preflight resolved exactly the two adapters and the single guarded MCP server, with default deny and only the fixture Bash command, Context Mode statistics and the guarded graph tool allowed. The launcher SHA-256 was `9bf71976c9e270ce8c90139f16a8c0813ab4f1cd8604f2ec51ded30bfd345935`. Paperclip's API and database readback confirmed the synthetic instructions and launcher on the disposable registration. Its approved provider, automatic heartbeat setting, budget and permission-skip setting were unchanged.
 
 One fresh-session wake with the durable idempotency key returned HTTP 202 and run `fd3aa448-4fdb-4756-b34c-7a25301ca0b4`. The launcher wrote a graph binding receipt for that exact run ID and checkpoint. Native SQLite confirmed the canary prompt and a genuine guarded graph tool invocation, recorded as running. Paperclip reached terminal `timed_out` with no numeric exit. Its finalized 790-byte log matched SHA-256 `524e707af7577a335ecd98b9eaf0ec617250ad8c735e9e2eab52a5fd9301fa6b`. Native SQLite still showed the graph call as running after terminal readback and contained no Context Mode or Bash call. The registered launch, scoped binding and graph invocation are verified. Completion of the graph response, the two later tools and successful registered exit remain open. The same wake was observed through terminal status without submitting a replacement.
+
+### Timeout diagnosis
+
+The terminal database readback reported 154.504 seconds of elapsed
+wall time and a configured adapter timeout of 120 seconds. The last
+recorded output arrived 50.774 seconds after the start. These times
+do not isolate the duration of the model-issued graph call.
+
+An independent provider-free rehearsal used a fresh checkpoint and
+the registered launcher's generated profile and MCP command.
+Checkpoint and effective-config preflight took 19.185 seconds. MCP
+initialize took 0.147 seconds, and a guarded fixture query returned
+success in 28.568 seconds. The MCP timeout was 65 seconds. This
+confirms that the scoped graph bridge can answer outside the registered
+turn and measures two costs that share its 120-second outer budget.
+A follow-up needs a fresh admission and enough bounded outer time for
+profiling, provider steps and all three native tools. The rehearsal
+did not wake the worker or modify its permissions.
