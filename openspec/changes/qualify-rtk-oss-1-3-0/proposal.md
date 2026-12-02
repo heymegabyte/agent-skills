@@ -437,3 +437,12 @@ without approval and produced no recovery artifact. Explicit native deny
 also rejected the call on Legion and OMEN. These used isolated profiles
 and a loopback provider. The shared pin and registered worker settings
 were outside the test.
+
+The same three native OpenCode runtimes also passed an exact-output
+check with `git status --porcelain=v1 -z` and an untracked Unicode
+filename. The fixture Git worktree was separate from the disposable
+profile home. OpenCode returned all 22 bytes, including the NUL
+terminator, matching independent Git stdout at SHA-256
+`dfe05335a8d02c5b8b6d737077a0ebe44ad15cb940bc5bbcc40dbff8a20c6658`.
+Each receipt classified the result as exact and no recovery artifact
+was written.
