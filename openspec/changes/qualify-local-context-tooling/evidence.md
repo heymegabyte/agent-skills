@@ -10,3 +10,11 @@ Darwin arm64 canary used disposable homes and synthetic files. It opened each re
 Digests matched the GitHub release API metadata. Context Mode's package requires Node >=24.15.0. The canary ran with Node 26.13.1. The upstream Codex plugin manifest declares default tool approval. Host activation requires verifying that native integration preserves existing approval decisions, including for local subprocess execution.
 
 The observed CBM schema supports explicit project selection, coverage pagination, and bounded graph search. Context Mode exposes `ctx_execute`, `ctx_batch`, `ctx_index`, `ctx_search`, `ctx_resume`, `ctx_stats`, and `ctx_doctor`. Coverage here is limited to a synthetic three-file graph and same-session retrieval. Wrong-worktree rejection, real compaction, native hook interaction, rollback and combined execution are open.
+
+## Linked worktree and stale file probe
+
+Two linked worktrees shared the same Git commit. The detached worktree replaced the TypeScript function with `linkedMarker`. With automatic project names, the server listed distinct identities and roots. With explicitly named projects, bounded searches returned only `contextMarker` for the main fixture and only `linkedMarker` for the linked fixture.
+
+After replacing the main fixture's function with `staleMarker`, `check_index_coverage` reported `metadata_changed` and recommended `read_source_and_reindex`. A subsequent graph search still returned `contextMarker`. Treat the coverage freshness field independently of the simultaneously returned `no_recorded_issue` status. A matching commit alone also misses dirty edits in a linked worktree.
+
+In the original fixture, `trace_path` returned one inbound caller from the JavaScript file for the TypeScript function, with LSP as its reported resolution strategy. These results establish upstream behavior. They do not exercise a fleet-side guard or provider-backed session.
