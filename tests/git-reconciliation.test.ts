@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
-import { affectedChecks, observeRemoteAndCi, planTestedTreePush, prepareReconciliationWorktree, pushTestedTree, replayTaskCommits } from '../bin/git-reconciliation.ts';
+import { affectedChecks, observeRemoteAndCi, planTestedTreePush, prepareReconciliationWorktree, prepareWorkerBundleWorktree, pushTestedTree, replayTaskCommits } from '../bin/git-reconciliation.ts';
 
 function git(cwd: string, args: string[]): string {
   const result = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
@@ -107,4 +107,33 @@ test('remote and CI observation close only the exact tested commit', () => {
   const pending = observeRemoteAndCi({ repository: 'fixture/repo', checkout: state.edit, testedCommit, ci: { status: 'pending', url: 'fixture://ci/pending' } });
   assert.equal(pending.delivered, false);
   assert.equal(pending.blocker?.code, 'ci-not-green');
+});
+
+
+test('isolated worker bundle is reconciled only inside owned paths without changing the edit checkout', (t) => {
+  const state = fixture();
+  const worktree = join(state.root, 'bundle-integration');
+  t.after(() => {
+    if (existsSync(worktree)) git(state.edit, ['worktree', 'remove', worktree]);
+    rmSync(state.root, { recursive: true, force: true });
+  });
+  const base = git(state.edit, ['rev-parse', 'HEAD']);
+  const head = commitFile(state.competitor, 'task.txt', 'bundle edit\n', 'worker commit');
+  const bundle = join(state.root, 'worker.bundle');
+  git(state.competitor, ['bundle', 'create', bundle, 'HEAD', '^' + base]);
+  writeFileSync(join(state.edit, 'local.txt'), 'preserved work\n');
+  const dirty = git(state.edit, ['status', '--porcelain=v1']);
+  const input = { editCheckout: state.edit, worktree, baseCommit: base, bundle };
+  assert.throws(() => prepareWorkerBundleWorktree({ ...input, ownedPaths: ['unrelated.txt'] }), /outside task ownership/);
+  assert.equal(existsSync(worktree), false);
+  const receipt = prepareWorkerBundleWorktree({ ...input, ownedPaths: ['task.txt'] });
+  assert.equal(receipt.integratedCommit, head);
+  assert.deepEqual(receipt.replayedCommits, [head]);
+  assert.deepEqual(receipt.changedPaths, ['task.txt']);
+  assert.equal(readFileSync(join(worktree, 'task.txt'), 'utf8'), 'bundle edit\n');
+  assert.equal(git(state.edit, ['rev-parse', 'HEAD']), base);
+  assert.equal(git(state.edit, ['status', '--porcelain=v1']), dirty);
+  assert.equal(git(state.edit, ['ls-remote', 'origin', 'refs/heads/main']).split(/\s+/)[0], base);
+  assert.equal(planTestedTreePush({ repository: 'fixture/repo', worktree,
+    expectedRemoteBefore: base, testedCommit: head }).plan?.testedCommit, head);
 });

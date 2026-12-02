@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -22,10 +22,13 @@ export interface ReconciliationReceipt {
   invalidatedChecks: string[];
 }
 
-function git(cwd: string, args: string[], allowFailure = false) {
-  const result = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
-  if (!allowFailure && result.status !== 0) throw new Error((result.stderr || result.stdout).trim() || `git ${args.join(' ')} failed`);
-  return { status: result.status ?? 1, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
+function git(cwd: string, args: string[], allowFailure = false, exact = false) {
+  const result = spawnSync('git', ['-C', cwd, ...args]);
+  const stdout = result.stdout?.toString('utf8') ?? '';
+  const stderr = result.stderr?.toString('utf8') ?? '';
+  if (!allowFailure && result.status !== 0) throw new Error((stderr || stdout).trim() || `git ${args.join(' ')} failed`);
+  if (exact && !result.stdout?.equals(Buffer.from(stdout))) throw new Error('Git paths must use valid UTF-8');
+  return { status: result.status ?? 1, stdout: exact ? stdout : stdout.trim(), stderr: stderr.trim() };
 }
 
 function remoteSha(checkout: string, remote: string, branch: string): string {
@@ -77,6 +80,52 @@ export function replayTaskCommits(input: { editCheckout: string; worktree: strin
   const integratedCommit = git(input.worktree, ['rev-parse', 'HEAD']).stdout;
   const changedPaths = git(input.worktree, ['diff', '--name-only', `${input.baseCommit}..${integratedCommit}`]).stdout.split('\n').filter(Boolean);
   return { receipt: { worktree: input.worktree, baseCommit: input.baseCommit, replayedCommits: [...input.taskCommits], integratedCommit, changedPaths, invalidatedChecks: affectedChecks(changedPaths) } };
+}
+
+export function prepareWorkerBundleWorktree(input: {
+  editCheckout: string; worktree: string; baseCommit: string; bundle: string; ownedPaths: readonly string[];
+}): ReconciliationReceipt {
+  const worktree = resolve(input.worktree);
+  const bundle = resolve(input.bundle);
+  const sha = /^[0-9a-f]{40}$/;
+  if (existsSync(worktree) || !sha.test(input.baseCommit) || !lstatSync(bundle).isFile()
+    || !input.ownedPaths.length) throw new Error('Invalid isolated worker bundle input');
+  const source = (args: string[], exact = false) => git(input.editCheckout, ['--no-replace-objects', ...args], false, exact).stdout;
+  if (source(['rev-parse', '--verify', 'HEAD']) !== input.baseCommit) {
+    throw new Error('Worker worktree base moved before bundle reconciliation');
+  }
+  source(['bundle', 'verify', bundle]);
+  const [head, ref, extra] = source(['bundle', 'list-heads', bundle]).split(/\s+/);
+  if (!sha.test(head) || ref !== 'HEAD' || extra !== undefined || head === input.baseCommit) {
+    throw new Error('Worker bundle must advertise exactly one changed HEAD');
+  }
+  source(['-c', 'fetch.fsckObjects=true', 'fetch', '--no-tags', '--no-write-fetch-head', '--no-auto-maintenance', bundle, 'HEAD']);
+  source(['merge-base', '--is-ancestor', input.baseCommit, head]);
+  const history = source(['rev-list', '--reverse', '--parents', `${input.baseCommit}..${head}`]).split('\n');
+  const replayedCommits: string[] = [];
+  const changed = new Set<string>();
+  let parent = input.baseCommit;
+  for (const entry of history) {
+    const [commit, ancestor, extraParent] = entry.split(' ');
+    if (!sha.test(commit) || ancestor !== parent || extraParent !== undefined) {
+      throw new Error('Worker bundle history must be linear from the coordinator base');
+    }
+    const paths = source(['diff', '--no-renames', '--name-only', '-z', ancestor, commit, '--'], true).split('\0').slice(0, -1);
+    for (const path of paths) {
+      if (!input.ownedPaths.some((owned) => path === owned || path.startsWith(owned + '/'))) {
+        throw new Error('Worker bundle contains changes outside task ownership');
+      }
+      changed.add(path);
+    }
+    replayedCommits.push(commit);
+    parent = commit;
+  }
+  if (parent !== head) throw new Error('Worker bundle history did not settle on its advertised HEAD');
+  source(['worktree', 'add', '--detach', worktree, head]);
+  if (git(worktree, ['status', '--porcelain=v1']).stdout) throw new Error('Worker bundle checkout is not clean');
+  const changedPaths = [...changed].sort();
+  return { worktree, baseCommit: input.baseCommit, replayedCommits, integratedCommit: head,
+    changedPaths, invalidatedChecks: affectedChecks(changedPaths) };
 }
 
 export interface NormalPushPlan { repository: string; worktree: string; remote: string; branch: string; remoteBefore: string; testedCommit: string; args: string[] }
