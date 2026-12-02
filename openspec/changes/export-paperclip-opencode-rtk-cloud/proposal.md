@@ -52,3 +52,18 @@ receipts. The Cloud sender accepts the resulting object via
 A four-hour production read selected 17 sanitized receipts, including
 the registered canary, and skipped one record. The scheduled invocation
 has yet to be installed.
+
+## Recurring collector deployment
+
+The existing Mac `space.megabyte.omen-rtk-cloud` LaunchAgent now invokes
+the combined collector from `7e03cc88`. Its five-minute interval and
+72-hour OMEN lookback were preserved. The Paperclip branch uses a
+four-hour lookback against the Ubuntu reader staged at the same revision.
+The earlier LaunchAgent and runtime are retained. The plist rollback copy
+is `previous-launch-agent.plist` in the new private runtime directory.
+
+The launch-on-load invocation exited zero. The OMEN branch recognized
+both existing observations. The Paperclip branch found the earlier
+canary, submitted 16 new observations from the 17 selected receipts,
+and skipped one record. A separate check-only Cloud readback found all
+17 observations. The next interval invocation is pending verification.
