@@ -60,3 +60,5 @@ SHA-256. The host graph receipt existed for the same run, and base,
 result, and disposable remote main all matched
 `1ad31463f20569a6fc06b7d6a1e047b2ed3f0113`. The fixture and isolated
 scheduler source were removed after retaining the verification evidence.
+
+Independent readback matched the host graph receipt to its admission, confirmed one completed graph call with zero failures, and reproduced the full-recall hash from independent ripgrep stdout.
