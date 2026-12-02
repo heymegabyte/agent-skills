@@ -238,3 +238,16 @@ without a kickstart. Launchd run 3 exited zero and logged
 contained exactly one claimed trace, the fresh scheduler canary.
 The regression suite also exercises an ambiguous POST timeout and
 confirms that a subsequent readback check does not issue a second POST.
+
+## Collector timestamp and broker compatibility
+
+The installed OMEN collector now uses the published short-suffix
+receipt reader and a 25-second bound per credential lookup from
+`1a25887e`. The previous invocation failed at its eight-second
+broker limit. A bounded diagnostic retrieved the public key after
+14.47 seconds and the secret key after 3.21 seconds, without exposing
+either value. The upgraded LaunchAgent exited zero. It selected the
+two retained OMEN receipts and skipped both existing Cloud
+observations. Its previous runtime and LaunchAgent file remain
+available for rollback. The Codex LaunchAgent also received the
+revised broker limit without replacing its Ubuntu reader.
