@@ -1,0 +1,3 @@
+The scheduled runner fixture exercised a failed coordinator call after a matching host query receipt and worker terminal receipt. The coordinator exit remained 1 and the separately observed worker exit remained 37. The scheduler retained the in-progress report's exact digest and added a checkpoint uncertainty describing the incomplete coordinator result. The disposable remote remained unchanged.
+
+A second fixture omitted the terminal receipt, and a third substituted a different checkpoint ID. Both retained the observed report in the failed run record and marked the worker outcome indeterminate. Neither wrote a post-turn context checkpoint or published. Existing exit-zero incomplete-report handoff and bundle verification fixtures passed in the same test.

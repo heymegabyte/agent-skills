@@ -62,7 +62,7 @@ async function run({ plan, checkout, repoId, runId, promptPath, deadlineEpoch })
   return final;
 }
 
-async function retain({ statePath, checkout, repoId, runId, checkpointId, evidencePath, bundlePresent }) {
+async function retain({ statePath, checkout, repoId, runId, checkpointId, evidencePath, bundlePresent, coordinatorInterrupted }) {
   const state = loadRunState(statePath);
   const source = state.checkpoints.find((entry) => entry.checkpointId === checkpointId)?.context;
   const worktree = captureContextWorktree(repoId, checkout);
@@ -86,7 +86,10 @@ async function retain({ statePath, checkout, repoId, runId, checkpointId, eviden
       evidence: [{ reference: "artifact:fleet-completion.json",
         sha256: createHash("sha256").update(evidence).digest("hex"), complete: true }],
       decisions: [], failedAttempts: ["The scheduler retained an incomplete completion report"],
-      uncertainties: bundlePresent ? ["A worker bundle awaits reconciliation"] : [],
+      uncertainties: [
+        ...(bundlePresent ? ["A worker bundle awaits reconciliation"] : []),
+        ...(coordinatorInterrupted ? ["The coordinator did not receive a complete result"] : []),
+      ],
       tests: [], nextAction: "Validate the retained checkout and reconcile incomplete work before dispatch",
       expiresAt: new Date(recordedAt.getTime() + 86400000).toISOString(),
     },

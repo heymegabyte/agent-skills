@@ -332,6 +332,20 @@ def graph_worker_terminal(admission_root, run_id, repository, checkout):
         return None
 
 
+def graph_call_evidence(admission_root, run_id, model, repository, checkout):
+    try:
+        admission = json.loads((admission_root / f'{run_id}.json').read_text())
+        receipt = json.loads((admission_root / f'{run_id}.graph-receipt.json').read_text())
+        expected = {key: admission[key] for key in ('taskId', 'checkpointId', 'repoId', 'checkout')}
+        if (admission['runId'] == run_id and admission.get('model', 'codex') == model
+                and expected['repoId'] == repository and Path(expected['checkout']) == checkout.resolve()
+                and receipt == expected):
+            return expected
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return None
+
+
 def run(repository, output=None, message=None, timeout=3600, runtime=None, graph_plan=None):
     p = project(repository)
     if not p['enabled']:
@@ -468,6 +482,7 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                     wait_timed_out = True
                     code = child.returncode
             report['runtimeExitCode'] = code
+            terminal = None
             if graph_id and (wait_timed_out or code != 0):
                 terminal = graph_worker_terminal(graph_plan['admissionRoot'], graph_id, repository, work)
                 report['workerOutcome'] = 'terminal' if terminal is not None else 'indeterminate'
@@ -500,30 +515,24 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                             report[key] = safe_json(agent_report[key])
             else:
                 report['warnings'].append('Agent did not produce the required structured completion report.')
-            if wait_timed_out:
-                raise RuntimeError('Agent exceeded turn deadline; retained worktree for next-state recovery')
-            if graph_id and code == 0:
-                admission_root = Path(graph_plan['admissionRoot'])
-                try:
-                    admission = json.loads((admission_root / f'{graph_id}.json').read_text())
-                    graph_receipt = json.loads((admission_root / f'{graph_id}.graph-receipt.json').read_text())
-                except (OSError, ValueError) as error:
-                    raise RuntimeError('Missing host graph call evidence for the scheduled dispatch') from error
-                expected = {key: admission[key] for key in ('taskId', 'checkpointId', 'repoId', 'checkout')}
-                if (admission['runId'] != graph_id or admission.get('model', 'codex') != graph_model
-                        or expected['repoId'] != repository
-                        or Path(expected['checkout']) != work.resolve() or graph_receipt != expected):
-                    raise RuntimeError('Host graph call evidence does not match the scheduled dispatch')
-                bundle = worker_logdir / 'worker.bundle'
-                if agent_report is not None and agent_report.get('completionState') == 'in_progress':
+            incomplete = agent_report is not None and agent_report.get('completionState') == 'in_progress'
+            completed_call = code == 0 and not wait_timed_out
+            if graph_id and (completed_call or (terminal is not None and incomplete)):
+                expected = graph_call_evidence(Path(graph_plan['admissionRoot']), graph_id, graph_model, repository, work)
+                if expected is None and completed_call:
+                    raise RuntimeError('Missing or mismatched host graph call evidence for the scheduled dispatch')
+                matching_terminal = terminal is not None and expected is not None and all(
+                    terminal.get(key) == value for key, value in expected.items())
+                if expected is not None and incomplete and (completed_call or matching_terminal):
+                    bundle = worker_logdir / 'worker.bundle'
                     evidence = logdir / 'fleet-completion.json'
                     atomic_json(evidence, agent_report)
                     request = logdir / 'graph-retain.json'
                     state_path = Path(graph_plan['stateRoot']) / f'{graph_id}.json'
                     atomic_json(request, {
                         'statePath': str(state_path), 'checkout': str(work), 'repoId': repository,
-                        'runId': graph_id, 'checkpointId': admission['checkpointId'], 'evidencePath': str(evidence),
-                        'bundlePresent': bundle.exists() or bundle.is_symlink(),
+                        'runId': graph_id, 'checkpointId': expected['checkpointId'], 'evidencePath': str(evidence),
+                        'bundlePresent': bundle.exists() or bundle.is_symlink(), 'coordinatorInterrupted': not completed_call,
                     })
                     try:
                         receipt = json.loads(command([*graph_runner, 'retain', str(request)], work, timeout=30))
@@ -532,7 +541,12 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                         event('Recorded a context checkpoint for the retained incomplete graph task')
                     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
                         report['warnings'].append('Context checkpoint unavailable; incomplete report remains retained.')
-                    raise RuntimeError('Agent completion evidence remains in progress; no publication')
+                    if completed_call:
+                        raise RuntimeError('Agent completion evidence remains in progress; no publication')
+            if wait_timed_out:
+                raise RuntimeError('Agent exceeded turn deadline; retained worktree for next-state recovery')
+            if graph_id and completed_call:
+                bundle = worker_logdir / 'worker.bundle'
                 if bundle.exists() or bundle.is_symlink():
                     candidate = work.with_name(work.name + '-verified')
                     request = logdir / 'graph-reconcile.json'

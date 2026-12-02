@@ -960,11 +960,17 @@ export function callGatewayFromCli(method, options, params) {
     'claude-graph': 'claude-deepseek', 'incomplete-graph': 'codex', graph: 'codex',
     'terminal-graph': 'codex', 'transport-graph': 'codex' }[params.agentId];
   if (record.model !== expected || 'model' in params) throw Error('incorrect admission routing');
-  if (params.agentId === 'terminal-graph' || params.agentId === 'transport-graph') {
-    if (params.agentId === 'terminal-graph') {
-      const {runId,taskId,checkpointId,repoId,checkout} = record;
+  if (['terminal-graph','transport-graph','foreign-terminal-graph'].includes(params.agentId)) {
+    const {runId,taskId,checkpointId,repoId,checkout} = record;
+    const logs = fileURLToPath(new URL('worker-logs/' + runId, import.meta.url));
+    mkdirSync(logs);
+    writeFileSync(join(logs, 'agent-report.json'), JSON.stringify({completionState:'in_progress'}));
+    writeFileSync(new URL('admissions/' + runId + '.graph-receipt.json', import.meta.url),
+      JSON.stringify({taskId,checkpointId,repoId,checkout}));
+    if (params.agentId !== 'transport-graph') {
+      const scoped = params.agentId === 'terminal-graph' ? checkpointId : 'foreign';
       writeFileSync(new URL('admissions/' + runId + '.terminal.json', import.meta.url),
-        JSON.stringify({runId,taskId,checkpointId,repoId,checkout,exitCode:37}));
+        JSON.stringify({runId,taskId,checkpointId:scoped,repoId,checkout,exitCode:37}));
     }
     throw Error('Coordinator lost the turn result');
   }
@@ -1054,7 +1060,8 @@ export function callGatewayFromCli(method, options, params) {
         stale = subprocess.run(command, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(stale.returncode, 0)
         self.assertIn('worktree', stale.stderr.lower())
-        for agent, worker_outcome in [('terminal-graph', 'terminal'), ('transport-graph', 'indeterminate')]:
+        for agent, worker_outcome in [('terminal-graph', 'terminal'), ('transport-graph', 'indeterminate'),
+                                      ('foreign-terminal-graph', 'indeterminate')]:
             with self.subTest(worker_outcome=worker_outcome), contextlib.redirect_stdout(io.StringIO()):
                 failed = fleet.run(repository, output=root / agent, timeout=30, runtime='codex',
                                    graph_plan={**plan, 'agentId': agent})
@@ -1065,6 +1072,13 @@ export function callGatewayFromCli(method, options, params) {
             self.assertEqual(remote(), initial)
             if worker_outcome == 'terminal':
                 self.assertEqual(observed['workerExitCode'], 37)
+                handoff = observed['retainedContext']
+                state = json.loads(Path(handoff['statePath']).read_text())
+                context = state['checkpoints'][-1]['context']
+                self.assertIn('The coordinator did not receive a complete result', context['uncertainties'])
+                data = Path(handoff['evidencePath']).read_bytes()
+                self.assertEqual(json.loads(data)['completionState'], 'in_progress')
+                self.assertEqual(context['evidence'][0]['sha256'], hashlib.sha256(data).hexdigest())
                 worker_admission = root / 'admissions'
                 run_id = observed['gatewayRunId']
                 record = worker_admission / f'{run_id}.terminal.json'
@@ -1074,6 +1088,7 @@ export function callGatewayFromCli(method, options, params) {
                 self.assertIsNone(fleet.graph_worker_terminal(worker_admission, run_id, repository, Path(marker['checkout'])))
             else:
                 self.assertNotIn('workerExitCode', observed)
+                self.assertNotIn('retainedContext', observed)
                 self.assertIn('Reconcile the original graph admission', observed['nextActions'][-1])
         output = root / 'result'
         with contextlib.redirect_stdout(io.StringIO()):
