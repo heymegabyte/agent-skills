@@ -37,3 +37,20 @@ to `c3973908df0a7e6f0533497fcfa61f885e47f67a` and has SHA-256
 `c633e670c16bd7fe4ffe64155ba8409a741472861e6f493725b9a56b456467d8`.
 The installed verification checkout remains at
 `/tmp/rtk-workshop-repair.up1212Ad/fork` for the remaining repair work.
+
+## Verified admin repair candidate
+
+The isolated fork candidate now restores the upstream admin audit and
+update panels, their latest-read handlers, and URL-based selection.
+The tab validator recognizes all five existing Megabyte-specific tabs,
+so restoring upstream routing keeps those tabs reachable. The repo's
+admin page, audit, update, and tab suites passed 159 tests, including
+five added route-selection cases. TypeScript reported zero AdminPage
+diagnostics and 51 overall after both isolated repairs.
+
+The independent admin patch is in the existing private artifact
+directory as `admin.patch`, with SHA-256
+`e4215cbcd0c47a143835210d9adae12dcb9fb5a61ab545907b2a9e5a4aa55c7b`.
+Most surviving route errors reference old Gadget RPC names while the
+current shared contract exposes Workspace methods. Full frontend build,
+integration, and production publication are still gated.
