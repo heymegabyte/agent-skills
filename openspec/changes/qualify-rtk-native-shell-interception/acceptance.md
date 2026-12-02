@@ -117,3 +117,11 @@ bytes. Two beginning with `git` accounted for 11,271. The fleet launch prompt
 now tells agents to read relevant line ranges separately and preserve
 complete exact evidence. Verify behavior in later provider-backed runs before
 claiming a workload reduction.
+
+Fleet completion reports preserve optional observed and expected integer exit
+codes. Historical string-only reports remain readable. The local fleet
+integration fixture reported exit 7 with status passed and verified that
+the wrapper rendered it as failed and kept the remote commit unchanged.
+The paired intentional exit-7 check published its controlled commit and
+preserved both codes in JSON and Markdown. These fixtures used temporary
+local Git remotes.

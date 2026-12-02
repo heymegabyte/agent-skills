@@ -837,7 +837,7 @@ subprocess.run(['git','-c','user.name=FleetTest','-c','user.email=test@example.i
 if os.environ.get('FLEET_TEST_ORPHAN'):
  subprocess.run(['git','checkout','--orphan','unrelated'],cwd=p,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  subprocess.run(['git','-c','user.name=FleetTest','-c','user.email=test@example.invalid','commit','-m','test: unrelated history'],cwd=p,check=True,stdout=subprocess.DEVNULL)
-pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions':['Committed a controlled test slice'],'tests':([{'command':'controlled failing check','status':'failed'}] if os.environ.get('FLEET_TEST_BAD_CHECK') else []),'warnings':[],'nextActions':[]}))
+pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions':['Committed a controlled test slice'],'tests':([{'command':'controlled failing check','status':'failed'}] if os.environ.get('FLEET_TEST_BAD_CHECK') else json.loads(os.environ.get('FLEET_TEST_CHECKS', '[]'))),'warnings':[],'nextActions':[]}))
 (log/'test-agent-interval.json').write_text(json.dumps([start,time.time()]))
 ''')
         executable.chmod(0o755)
@@ -856,7 +856,7 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
     def tearDown(self):
         fleet.AI = self.old_ai
         os.environ['PATH'] = self.old_path
-        for key in ('FLEET_TEST_FAIL','FLEET_TEST_BAD_CHECK','FLEET_TEST_ORPHAN','FLEET_TEST_NOOP','FLEET_TEST_TIMEOUT'):
+        for key in ('FLEET_TEST_FAIL','FLEET_TEST_BAD_CHECK','FLEET_TEST_ORPHAN','FLEET_TEST_NOOP','FLEET_TEST_TIMEOUT','FLEET_TEST_CHECKS'):
             os.environ.pop(key, None)
         self.temp.cleanup()
 
@@ -1001,6 +1001,27 @@ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(fleet.run(self.projects[0],timeout=15),1)
         self.assertEqual(before,fleet.command(['git','ls-remote','origin','refs/heads/main'],local))
+
+    def test_numeric_exit_evidence_controls_publication(self):
+        for repository, expected, status in ((self.projects[0], None, 1), (self.projects[1], 7, 0)):
+            with self.subTest(expected=expected):
+                check = {'command': 'controlled check', 'status': 'passed', 'exit_code': 7}
+                if expected is not None:
+                    check['expected_exit_code'] = expected
+                os.environ['FLEET_TEST_CHECKS'] = json.dumps([check])
+                local = fleet.AI / 'repos' / repository.split('/')[-1]
+                before = fleet.command(['git', 'ls-remote', 'origin', 'refs/heads/main'], local)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(fleet.run(repository, timeout=15), status)
+                after = fleet.command(['git', 'ls-remote', 'origin', 'refs/heads/main'], local)
+                self.assertEqual(before == after, status == 1)
+                record_path = next((fleet.AI / 'logs').glob(repository.replace('/', '--') + '-*/run.json'))
+                record = json.loads(record_path.read_text())
+                self.assertEqual(record['tests'][0]['exit_code'], 7)
+                expectation = 0 if expected is None else expected
+                rendered = "failed" if status else "passed"
+                self.assertIn(f'{rendered} (exit 7, expected {expectation})',
+                              (record_path.parent / 'summary.md').read_text())
 
     def test_non_descendant_result_prevents_publication(self):
         os.environ['FLEET_TEST_ORPHAN'] = '1'

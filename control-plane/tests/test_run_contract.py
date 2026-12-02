@@ -19,6 +19,12 @@ class ContractTests(unittest.TestCase):
   self.assertEqual(validate_report({})['tests'],[])
   self.assertEqual(validate_report({'deployment':{'status':'not attempted','url':None}})['deployment']['url'],'')
   with self.assertRaises(ValueError):validate_report({'deployment':{'url':'javascript:alert(1)'}})
+ def test_report_preserves_exit_codes_and_rejects_invalid_values(self):
+  report=validate_report({'tests':[{'command':'probe','exit_code':-15,'expected_exit_code':-15}]})
+  self.assertEqual(report['tests'][0]['exit_code'],-15)
+  self.assertEqual(report['tests'][0]['expected_exit_code'],-15)
+  for invalid in ({'exit_code':False},{'exit_code':'0'},{'exit_code':2**53},{'expected_exit_code':0}):
+   with self.assertRaises(ValueError):validate_report({'tests':[invalid]})
  def test_actions_control_files_are_not_native_capabilities(self):
   self.assertEqual(child_environment({'GITHUB_ENV':'secretpath','GITHUB_TOKEN':'s','AI_RUN_ID':'run','PATH':'bin'}),{'AI_RUN_ID':'run','PATH':'bin'})
  def test_receipts_are_project_scoped_and_malformed_tolerated(self):

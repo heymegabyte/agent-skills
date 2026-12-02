@@ -21,7 +21,16 @@ def validate_report(data):
     result['tests']=[]
     for test in tests:
         if not isinstance(test,dict) or any(not isinstance(test.get(k,''),str) for k in ('command','status','evidence')):raise ValueError('Invalid test evidence')
-        result['tests'].append({k:test.get(k,'')[:4000] for k in ('command','status','evidence')})
+        check = {key: test.get(key, '')[:4000] for key in ('command', 'status', 'evidence')}
+        for key in ('exit_code', 'expected_exit_code'):
+            if key in test:
+                value = test[key]
+                if type(value) is not int or abs(value) > 2**53 - 1:
+                    raise ValueError('Invalid test exit evidence')
+                check[key] = value
+        if 'expected_exit_code' in check and 'exit_code' not in check:
+            raise ValueError('Expected exit code requires an observed exit code')
+        result['tests'].append(check)
     deployment=data.get('deployment',{})
     if not isinstance(deployment,dict) or any(deployment.get(k) is not None and not isinstance(deployment.get(k),str) for k in ('status','url')):raise ValueError('Invalid deployment evidence')
     url=deployment.get('url') or ''

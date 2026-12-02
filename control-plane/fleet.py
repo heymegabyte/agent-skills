@@ -268,7 +268,14 @@ def markdown(report):
         lines.append('No RTK adapter receipt was recorded. Bash coverage is unknown.')
     lines += ['', '## Verification & deployment', '', '| Check / target | Result | Evidence |', '| --- | --- | --- |']
     for test in report.get('tests', []):
-        lines.append(f'| {esc(test.get("command", "reported check"))} | {esc(test.get("status", "unknown"))} | {esc(test.get("evidence", "Agent-reported; inspect execution details"))} |')
+        result = test.get("status", "unknown")
+        exit_code = test.get("exit_code")
+        if type(exit_code) is int:
+            expected = test.get("expected_exit_code", 0)
+            if exit_code != expected:
+                result = 'failed'
+            result = f'{result} (exit {exit_code}, expected {expected})'
+        lines.append(f'| {esc(test.get("command", "reported check"))} | {esc(result)} | {esc(test.get("evidence", "Agent-reported; inspect execution details"))} |')
     if not report.get('tests'):
         lines.append('| Tests | Not reported | No passing-test claim |')
     deployment = report.get('deployment', {})
@@ -370,7 +377,7 @@ Execute exactly one /run-the-loop iteration. If .claude/commands/run-the-loop.md
 Follow repo-local requirements. Main is normal: commit verified changes; leave publication to the outer runner, which fast-forwards main. Do not force-push, reset unrelated state or publish the fleet control website.
 Use cr for official Claude/Codex subscription compute; use {ROOT}/bin/opencode-deepseek.sh for direct DeepSeek throughput when its key is available. Never use local Cloudflare AI Gateway or paid OpenAI/Anthropic API fallbacks. No Browser Harness.
 Do not change scheduler/runner credentials. Report missing credentials honestly and do other useful work. Your native CLI has repository tools; do not assume a text backend forbids using them.
-Before sending the final reply, write a non-secret JSON report to {result_file} with majorActions (string array), tests (objects containing command, status, and evidence, each a string), deployment (status,url), warnings, nextActions. Put exit codes, byte counts, and other test details inside the evidence string. Report only observed evidence, including partial results if blocked. Never store keys or OAuth secrets. Verify the file exists at the required absolute path before sending the final reply.
+Before sending the final reply, write a non-secret JSON report to {result_file} with majorActions (string array), tests (objects containing command, status, and evidence, each a string), deployment (status,url), warnings, nextActions. Include exit_code as an integer when observed, and expected_exit_code when a nonzero exit is intentional. Put byte counts and other test details inside the evidence string. Report only observed evidence, including partial results if blocked. Never store keys or OAuth secrets. Verify the file exists at the required absolute path before sending the final reply.
 {('Additional objective: ' + message) if message else ''}'''
             (logdir / 'prompt.md').write_text(prompt)
             event('Invoking OpenClaw → ' + runtime + ' native CLI route')
@@ -427,7 +434,11 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                 raise RuntimeError('Missing agent completion evidence; execution is incomplete')
             if dirty:
                 raise RuntimeError('Agent left uncommitted changes; retained worktree, no automatic git add/reset')
-            if any(t.get('status','').lower() in ('fail','failed','failure','error','timed_out','cancelled') for t in report['tests']):
+            if any(
+                test['status'].lower() in ('fail', 'failed', 'failure', 'error', 'timed_out', 'cancelled')
+                or ('exit_code' in test and test['exit_code'] != test.get('expected_exit_code', 0))
+                for test in report['tests']
+            ):
                 raise RuntimeError('Completion evidence reports failing checks; no publication')
             if report['resultCommit'] != base:
                 if subprocess.run(['git','merge-base','--is-ancestor',base,'HEAD'],cwd=work,capture_output=True).returncode:
