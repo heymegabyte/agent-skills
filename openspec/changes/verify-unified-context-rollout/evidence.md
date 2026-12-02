@@ -122,3 +122,9 @@ The Ubuntu default Claude profile and all three registered Claw Router subscript
 ### Ubuntu Claude task-scoped graph and Context Mode
 
 An Ubuntu Claude Code 2.1.292 turn through the registered Claw Router DeepSeek backend loaded the persistent Context Mode plugin and a dynamic checkpoint-bound Codebase Memory adapter together. The graph was indexed with pinned Codebase Memory 0.12.1 in a private home and bound to a synthetic Git checkout and durable task checkpoint. Both servers reported connected. With Bash and file tools denied, the model called `query_checkpoint_graph` and `ctx_stats` and returned the exact indexed symbol `basaltRidgeMarker`, whose full name was absent from the prompt. The successful turn used the registered direct DeepSeek backend. Fleet launcher injection of the scoped graph binding for Claude remains open.
+
+### Staged Ubuntu Claude fleet launcher
+
+The revisioned gateway bundle at `b6b3a009a02676b3cedc8f747164213c6a9798c3` contains the same 25 runtime paths as the previous candidate. Each staged file matched its Git archive SHA-256. Node syntax validation and OpenClaw validation of a disposable gateway configuration pointing to the candidate passed. The standalone config probe reported the expected absent Cloudflare Access environment variables. The live gateway configuration hash stayed unchanged.
+
+The first structured launch correctly rejected a fixture outside the managed worktree root. A second fixture used a detached checkout under the managed worktree root, an isolated Codebase Memory store, a fresh checkpoint for that checkout, and an authorized fleet log path. The staged launcher derived the graph binding from the host request and durable state. Its compute receipt recorded Claude DeepSeek, exit 0 and no failures. The final output was the exact indexed symbol absent from the prompt. This Claude receipt lacks a structured graph call counter. The running gateway still needs activation and verification.
