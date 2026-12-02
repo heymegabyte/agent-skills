@@ -886,7 +886,11 @@ def probe_native_recall(binary, root, expected_version):
         return subprocess.run([binary, *args], cwd=workspace, env=env, capture_output=True, timeout=10)
 
     setup = invoke("config", "recall", "sqlite")
-    filtered = invoke("grep", "-n", "match", fixture.name)
+    # RTK adds filename prefixes for single-file grep. Request those explicitly
+    # from both commands when verifying exact recovery.
+    grep_args = ("grep", "-Hn", "match", fixture.name)
+    baseline = subprocess.run(grep_args, cwd=workspace, env=env, capture_output=True, timeout=10)
+    filtered = invoke(*grep_args)
     match = re.search(rb"rtk recall ([a-f0-9]{16})", filtered.stdout + filtered.stderr)
     fixture.unlink()
     recalled = invoke("recall", match[1].decode(), "--full") if match else None
@@ -923,11 +927,10 @@ def probe_native_recall(binary, root, expected_version):
         "aggregate_export_verified": export_state == "ok" and accounting == expected_accounting,
         "presented_bytes": len(filtered.stdout),
         "recalled_bytes": len(recalled.stdout) if recalled else None,
-        "passed": setup.returncode == filtered.returncode == 0
+        "passed": setup.returncode == baseline.returncode == filtered.returncode == 0
+        and not baseline.stderr
         and recalled is not None and recalled.returncode == 0
-        and b"match fixture line 0000" in recalled.stdout
-        and b"match fixture line 0249" in recalled.stdout
-        and len(recalled.stdout.splitlines()) == 250
+        and recalled.stdout == baseline.stdout
         and b"match fixture line 0249" not in filtered.stdout
         and missing.returncode != 0 and not missing.stdout
         and export_state == "ok" and accounting == expected_accounting and not exported.stderr
