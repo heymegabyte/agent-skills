@@ -100,3 +100,9 @@ A provider-backed Codex turn loaded the scoped registration through invocation o
 ### Provider-backed Claude context canary
 
 Claude Code 2.1.197 ran a Sonnet turn in a synthetic workspace using a per-invocation strict MCP configuration for the two pinned local servers. The first attempt passed an empty native tool list and obtained no tool receipts. The repeat kept the discovery tool available, explicitly allowed the two evidence calls, and denied shell and file tools. Its stream recorded Codebase Memory `list_projects` followed by Context Mode `ctx_search`, and the search result contained the exact pre-indexed Unicode diagnostic and exit marker. This verifies model-facing execution through temporary native MCP registrations. The registered Claude profiles and Context Mode hook integration still need separate qualification.
+
+### Native Claude plugin hook compatibility
+
+Claude Code 2.1.197 loaded Context Mode 2.2.4 with `--plugin-dir` in a temporary Sonnet session. SessionStart ran, the local SQLite store recorded the prompt and a successful Bash command, and the tool receipt preserved the exact Unicode stdout. Claude also auto-discovered the release's generic `hooks/hooks.json` and rejected event names including `BeforeTool` and `PreCompress`. The debug log marked the plugin unavailable for MCP with `hook-load-failed`.
+
+Repeating the probe with only the generic hook file removed from a disposable copy cleared the hook schema errors. The Claude-specific hook manifest still ran and stored the successful Bash event. Both runs used strict MCP isolation and exposed no MCP servers, so the retry qualifies hook loading only. The verified release directory stayed intact. Persistent activation needs a reproducible Claude-specific plugin projection and a joint test with existing RTK hooks.
