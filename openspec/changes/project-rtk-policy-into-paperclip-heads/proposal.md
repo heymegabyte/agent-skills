@@ -45,3 +45,17 @@ head (31,579 on-disk bytes and 30,792 revision bytes). Preserve both copies
 and reconcile that agent separately before choosing a new base. The
 routine rollout can prepare the other 28 from matching pairs. A heartbeat
 was running during this read, so no live files or heads were modified.
+
+## OpenClaw workspace projection
+
+The 29 regular files under the configured OpenClaw managed root contained
+a single policy 1.4.0 block matching repository revision `1800d738` byte
+for byte. Under the gateway activation lock, all 29 were atomically
+updated to the published 1.5.0 block with their surrounding bytes and modes
+preserved. The private rollback directory
+`~/.openclaw/rtk-policy-v150-2yoymqxh` retains originals and pre/post hashes.
+A repeat run verified all 29 and made zero edits. The gateway configuration
+remained byte-identical, and the service stayed active at PID `2549794`.
+Six configured workspaces outside the managed root and the Paperclip
+database heads were outside this update. Effective loading by fresh turns
+remains to be verified.
