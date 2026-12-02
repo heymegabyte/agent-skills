@@ -143,3 +143,27 @@ three image hashes matched the build.
 
 The read-only [manual RTK canary](https://github.com/heymegabyte/gitl.ink/actions/runs/46908043433)
 was admitted on the new commit. The recurring schedule was preserved.
+
+The first canary completed successfully on Ubuntu runner 03. A readback
+during execution observed `completionState: in_progress`; the uploaded
+artifact recorded `complete`, five checks, and an unchanged base commit.
+The uploaded report and retained runner copy matched SHA-256
+`d521d5968f24663bd2e613411bb14a195ca601c0cf9c46c7e9fb0d860878bda9`.
+Langfuse US Cloud observation `48a9697db8dee316` matched all six native
+hook counters. None of the 28 Bash callbacks was classified eligible.
+The standalone search omitted the required literal `--` separator.
+A [follow-up run](https://github.com/heymegabyte/gitl.ink/actions/runs/46909280589)
+specified the supported command exactly.
+
+The follow-up completed successfully on Ubuntu runner 01 in 1m35s.
+The completion report reached `complete`, contained four checks, and
+preserved HEAD. The uploaded artifact and runner copy matched SHA-256
+`2981fb5a028ac0aaba681bcfa3e0755984f19a110c91056711fe3836922f8eb2`.
+One of ten Bash callbacks was eligible and filtered. Totals were 50,656
+raw and 17,136 presented bytes. The 35,142-byte retained search artifact
+contained all 250 marker lines and matched the native persisted payload
+byte for byte. Its SHA-256 was
+`2d6e758cba600923097162684d0f98bf7857771bf2effadb396ff2bdc34c49f3`.
+Langfuse US Cloud observation `a4ccb09d53e27e98` matched all six counters.
+This was a manual workflow dispatch. No recurring run on the new pin
+was available at readback.
