@@ -139,3 +139,11 @@ provider usage, five estimated RTK tokens saved, and all 11 native
 command classifications. One command used explicit eligible RTK,
 one ran raw while eligible, seven required exact output, and two were
 unknown. The latest scheduled run still predates the new caller pin.
+
+Review of the retained native Codex transcript confirmed both exact-output
+files had 29,905 bytes. The successful tool result independently recorded
+exit zero for direct ripgrep, bypass, comparison, both marker checks, and
+fixture cleanup. The transcript also shows one earlier tool request was
+rejected before process creation. It created no shell completion. The
+11-command receipt describes completed native shell items and its zero
+failed-or-declined value does not describe attempts rejected before launch.
