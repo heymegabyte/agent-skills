@@ -588,6 +588,43 @@ interface ResumeContextScope {
   resolveEvidence?: (reference: string) => Uint8Array | undefined;
 }
 
+function verifyContextEvidence(context: ContextCheckpoint, scope: ResumeContextScope): void {
+  for (const evidence of context.evidence) {
+    const bytes = scope.resolveEvidence?.(evidence.reference);
+    if (bytes === undefined) throw new Error(`Context evidence unavailable: ${evidence.reference}`);
+    if (createHash('sha256').update(bytes).digest('hex') !== evidence.sha256) {
+      throw new Error(`Context evidence digest mismatch: ${evidence.reference}`);
+    }
+  }
+}
+
+export function rebindContextCheckpoint(state: RunState, input: {
+  taskId: string;
+  expectedCheckpointId: string;
+  destination: ResumeContextScope;
+  recordedAt: string;
+}): RunState {
+  verifyRunState(state);
+  if (state.checkpoints.at(-1)?.checkpointId !== input.expectedCheckpointId) {
+    throw new Error('Context handoff checkpoint digest mismatch');
+  }
+  const source = state.checkpoints.findLast((item) => item.context?.taskId === input.taskId)?.context;
+  if (!source) throw new Error('Context handoff requires a source checkpoint');
+  const recorded = leaseTimestamp(input.recordedAt, 'context handoff time');
+  if (Date.parse(source.expiresAt) <= recorded) throw new Error('Context checkpoint expired');
+  if (source.policyVersion !== input.destination.policyVersion) throw new Error('Context checkpoint policy changed');
+  const worktree = captureContextWorktree(input.destination.repoId, input.destination.checkout);
+  assertContextWorktree({ ...source.worktree, worktreeRoot: worktree.worktreeRoot }, worktree);
+  verifyContextEvidence(source, input.destination);
+  assertContextWorktree(worktree, captureContextWorktree(input.destination.repoId, input.destination.checkout));
+  // Preserve source lineage in the checkpoint chain. Graph generations are local.
+  const { graph: _sourceGraph, ...portable } = source;
+  return checkpoint(state, 'context-handoff', input.recordedAt, source.evidence.map((item) => item.reference), {
+    ...portable,
+    worktree,
+  });
+}
+
 export function resumeRunFromCheckpoint(state: RunState, input: {
   expectedStateDigest: string;
   expectedCheckpointId: string;
@@ -615,13 +652,7 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
     if (Date.parse(context.expiresAt) <= nowMs) throw new Error(`Context checkpoint expired for task ${taskId}`);
     if (scope.policyVersion !== context.policyVersion) throw new Error(`Context checkpoint policy changed for task ${taskId}`);
     assertContextWorktree(context.worktree, captureContextWorktree(scope.repoId, scope.checkout));
-    for (const evidence of context.evidence) {
-      const bytes = scope.resolveEvidence?.(evidence.reference);
-      if (bytes === undefined) throw new Error(`Context evidence unavailable: ${evidence.reference}`);
-      if (createHash('sha256').update(bytes).digest('hex') !== evidence.sha256) {
-        throw new Error(`Context evidence digest mismatch: ${evidence.reference}`);
-      }
-    }
+    verifyContextEvidence(context, scope);
   }
   if (!Number.isInteger(input.stallAfterMs) || input.stallAfterMs <= 0) throw new Error('resume stall threshold must be positive');
   let next = state;

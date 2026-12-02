@@ -16,6 +16,7 @@ import {
   dispatchReadyTaskInRun,
   registerDurableTask,
   recordContextCheckpoint,
+  rebindContextCheckpoint,
   resumeRunFromCheckpoint,
   loadRunState,
   saveRunState,
@@ -119,6 +120,7 @@ test('persisted context enforces worktree identity, policy and expiry before dis
     taskId: 'a',
     policyVersion: '1.5.0',
     toolVersions: { rtk: '1.2.1' },
+    graph: { project: 'fixture', generation: 'source-generation', scope: 'worktree' },
     evidence: [{ reference: 'artifact:diagnostic', sha256: createHash('sha256').update(originalBytes).digest('hex'), complete: true }],
     decisions: [],
     failedAttempts: [],
@@ -155,6 +157,16 @@ test('persisted context enforces worktree identity, policy and expiry before dis
   assert.throws(() => resume(latest, { contextScopes }), /dirtyFingerprint/);
   rmSync(join(checkout, 'changed.ts'));
   assert.doesNotThrow(() => resume(latest, { contextScopes }));
+  const handoff = { taskId: 'a', expectedCheckpointId: loaded.checkpoints.at(-1)!.checkpointId, destination: otherScope, recordedAt: '2026-11-25T13:00:10.000Z' };
+  assert.throws(() => resume(loaded, { contextScope: otherScope }), /worktreeRoot/);
+  assert.throws(() => rebindContextCheckpoint(latest, handoff), /digest mismatch/);
+  assert.throws(() => rebindContextCheckpoint(loaded, { ...handoff, destination: { ...otherScope, resolveEvidence: () => Buffer.from('tampered') } }), /evidence digest mismatch/);
+  const rebound = rebindContextCheckpoint(loaded, handoff);
+  assert.equal(rebound.checkpoints.at(-1)?.action, 'context-handoff');
+  assert.equal(rebound.checkpoints.at(-1)?.context?.graph, undefined);
+  assert.equal(rebound.checkpoints.at(-1)?.context?.expiresAt, loaded.checkpoints.at(-1)?.context?.expiresAt);
+  assert.doesNotThrow(() => resume(rebound, { contextScope: otherScope }));
+  assert.throws(() => resume(rebound, { contextScope }), /worktreeRoot/);
 });
 
 test('context evidence resolver recovers exact bytes from the existing RTK store', (t) => {
