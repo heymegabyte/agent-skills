@@ -59,3 +59,14 @@ remained byte-identical, and the service stayed active at PID `2549794`.
 Six configured workspaces outside the managed root and the Paperclip
 database heads were outside this update. Effective loading by fresh turns
 remains to be verified.
+
+The configured default shared workspace and Brick Labor's local, untracked
+instruction file also received the published 1.5.0 block. Under the same
+gateway lock, both edits preserved the existing bytes and file modes. Each
+passed an idempotent second invocation. Rollback copies and before/after
+hashes are in `~/.openclaw/rtk-policy-default-m4wdwyc9` and
+`~/.openclaw/rtk-policy-bricklabor-uf92a_e6`. The gateway remained active at
+PID `2549794`. The four remaining project instruction files are tracked by
+their respective repositories and require updates through their owning
+source and deployment workflows. Neither local edit changed Paperclip
+instruction heads or established fresh-turn loading.
