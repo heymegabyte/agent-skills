@@ -25,7 +25,9 @@ def probe(receipt):
     if not node or not cbm.is_file() or not context.is_file():
         raise ValueError('Staged context runtime is unavailable')
 
-    with tempfile.TemporaryDirectory(prefix='runner-context-') as temporary:
+    # macOS's default temporary path can exceed the Unix socket path limit.
+    temp_parent = '/private/tmp' if platform.system() == 'Darwin' else None
+    with tempfile.TemporaryDirectory(prefix='runner-context-', dir=temp_parent) as temporary:
         root = Path(temporary)
         home = root / 'home'
         home.mkdir()
@@ -34,12 +36,16 @@ def probe(receipt):
         env = {'HOME': str(home), 'PATH': os.environ['PATH'], 'XDG_CACHE_HOME': str(home),
                'XDG_CONFIG_HOME': str(home), 'XDG_DATA_HOME': str(home)}
 
-        def execute(*argv):
-            return subprocess.run(argv, cwd=checkout, env=env, timeout=25, check=True,
+        # CBM coordinates per account unless the fixture also isolates its daemon endpoint.
+        graph_env = {**env, 'CBM_RUNTIME_DIR': str(root)}
+
+        def execute(*argv, command_env=env):
+            return subprocess.run(argv, cwd=checkout, env=command_env, timeout=25, check=True,
                                   capture_output=True, text=True).stdout
 
         def graph(tool, arguments):
-            return json.loads(execute(str(cbm), 'cli', '--quiet', '--json', tool, json.dumps(arguments)))
+            return json.loads(execute(str(cbm), 'cli', '--quiet', '--json', tool, json.dumps(arguments),
+                                      command_env=graph_env))
 
         receipt['stage'] = 'fixture-git'
         execute('git', 'init', '-q')
