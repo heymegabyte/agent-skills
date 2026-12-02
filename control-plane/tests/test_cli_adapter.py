@@ -445,6 +445,14 @@ pathlib.Path(os.environ['CAPTURE']).write_text(json.dumps({
     'disable_project_config': os.environ.get('OPENCODE_DISABLE_PROJECT_CONFIG'),
     'ambient_config_present': 'OPENCODE_CONFIG_CONTENT' in os.environ or 'OPENCODE_CONFIG_DIR' in os.environ,
 }))
+if os.environ.get('FAKE_OPENCODE_GRAPH_RECEIPT') == '1':
+    tool = 'checkpoint_graph_query_checkpoint_graph'
+    for name, state, identity in (
+        (tool, 'running', 'good'), (tool, 'completed', 'good'), (tool, 'completed', 'good'),
+        (tool, 'error', 'bad'), (tool, 'running', 'pending'), ('other', 'completed', 'other'),
+    ):
+        part = {'tool': name, 'id': identity, 'state': {'status': state, 'output': 'graph-private-sentinel'}}
+        print(json.dumps({'type': 'tool_use', 'part': part}))
 print(json.dumps({'type': 'text', 'part': {'type': 'text', 'text': 'fixture reply'}}))
 raise SystemExit(int(os.getenv('FAKE_OPENCODE_EXIT', '0')))
 ''')
@@ -498,6 +506,7 @@ globalThis.fetch = async () => {
             taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
             checkout=str(self.workspace),
         ))
+        self.env['FAKE_OPENCODE_GRAPH_RECEIPT'] = '1'
         result = self.invoke(provider='opencode-deepseek', javascript=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         captured = json.loads(self.capture.read_text())
@@ -509,6 +518,8 @@ globalThis.fetch = async () => {
             '/host/cbm', '/host/state.json', 'task-graph', 'checksum', 'owner/repo', str(self.workspace),
         ])
         self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['opencode'])
+        self.assertEqual(self.trace()['contextGraphCalls'], {'completed': 1, 'failed': 1})
+        self.assertNotIn('graph-private-sentinel', json.dumps(self.trace()))
 
     def test_javascript_strict_opencode_preserves_executor_paperclip_context(self):
         self._write_strict_opencode_fixture()

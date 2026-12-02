@@ -965,6 +965,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
   const failures: string[] = [];
   const contextGraphCalls = { completed: 0, failed: 0 };
   const claudeGraphCalls = new Map<string, boolean>();
+  const seenOpenCodeGraphCalls = new Set<string>();
   const toolSummaries: string[] = [];
   let session: string | null = null;
   let codexProviderUsage: Record<string, number> = {};
@@ -1186,6 +1187,13 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
         partObj.state && typeof partObj.state === "object"
           ? (partObj.state as Record<string, unknown>)
           : {};
+      if (partObj.tool === "checkpoint_graph_query_checkpoint_graph" &&
+          typeof partObj.id === "string" && !seenOpenCodeGraphCalls.has(partObj.id) &&
+          (stateObj.status === "completed" || stateObj.status === "error")) {
+        seenOpenCodeGraphCalls.add(partObj.id);
+        if (stateObj.status === "error") contextGraphCalls.failed += 1;
+        else contextGraphCalls.completed += 1;
+      }
       const toolName = String(stateObj.title ?? partObj.tool ?? "tool_use").slice(0, 80);
       toolSummaries.push(toolName);
       if (events.length < MAX_EVENTS) {

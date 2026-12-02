@@ -963,6 +963,7 @@ function parseOutputStream(rawStdout        )                     {
   const failures           = [];
   const contextGraphCalls = { completed: 0, failed: 0 };
   const claudeGraphCalls = new Map();
+  const seenOpenCodeGraphCalls = new Set();
   const toolSummaries           = [];
   let session                = null;
   let codexProviderUsage = {};
@@ -1184,6 +1185,13 @@ function parseOutputStream(rawStdout        )                     {
         partObj.state && typeof partObj.state === "object"
           ? (partObj.state                           )
           : {};
+      if (partObj.tool === "checkpoint_graph_query_checkpoint_graph" &&
+          typeof partObj.id === "string" && !seenOpenCodeGraphCalls.has(partObj.id) &&
+          (stateObj.status === "completed" || stateObj.status === "error")) {
+        seenOpenCodeGraphCalls.add(partObj.id);
+        if (stateObj.status === "error") contextGraphCalls.failed += 1;
+        else contextGraphCalls.completed += 1;
+      }
       const toolName = String(stateObj.title ?? partObj.tool ?? "tool_use").slice(0, 80);
       toolSummaries.push(toolName);
       if (events.length < MAX_EVENTS) {
