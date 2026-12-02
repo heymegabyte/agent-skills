@@ -21,7 +21,7 @@ Baseline repository revision `dcf70f321ec68be850e4f708a7b77705e32f7651`. The ori
 | macOS arm64, default Codex 0.172.0 | Both tools staged, configured, loaded and called directly. Model turn recovered evidence after compaction. | Partial. Provider indexing is approval-gated. Prove the guarded graph route and combined workflow. |
 | macOS arm64, disposable Claude 2.1.197 | Both servers connected with a direct Node path. | Partial. Run model-facing calls and qualify native hooks. |
 | macOS arm64, disposable OpenCode 1.19.4 | Both stdio servers connected with a direct Node path. Minimal plugin host probe timed out before factory execution. | Partial. Resolve in-process loader and verify RTK composition. |
-| Legion, Codex 0.166.0 / Claude 2.1.334 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases started over direct MCP. Cross-host evidence and checkpoint recovery passed. | Partial. Actual profile loading and provider execution unverified. |
+| Legion, Codex 0.166.0 / Claude 2.1.334 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases started over direct MCP. Cross-host evidence and checkpoint recovery passed. Default Codex app-server loaded both constrained tool inventories. | Partial. Provider execution, service environment and the other profiles remain unverified. |
 | OMEN, Codex 0.166.0 / Claude 2.1.318 / OpenCode 1.19.5 | CLIs responded in SSH user environment. Both pinned releases started over direct MCP. | Partial. Actual profile loading and provider execution unverified. |
 | Zen | SSH banner timed out during the Linux release qualification. | Unreachable in that probe. Recheck approved transport. |
 | Primary Proxmox runner services | Three instances specified in [fleet inventory](../../../control-plane/fleet.json). | Configured inventory only. Inspect service environment and loaded tools. |
@@ -44,3 +44,7 @@ The same 450-line Unicode diagnostic fixture ran twice on macOS arm64. Each rout
 | Combined | 3,183 | 1,863, 1,872 |
 
 The combined byte count sums the RTK preview and the search result in the second run. The table excludes graph replies, evidence references, and raw bytes restored to disk. Timings include local process startup, and the graph variants perform additional work. These results measure diagnostic fidelity and local overhead on a synthetic fixture. Provider usage and matched model task outcomes remain open.
+
+## Legion profile activation
+
+Both pinned release archives staged into Legion’s private user tool directory. The default Codex 0.166.0 configuration gained one native registration for each server. The update used an absolute mise-provided Node executable, preserved prior TOML values, and saved a private rollback backup with the activation digest. It added no hooks or approval settings. A new app-server process enumerated both expected allowlists from the actual profile. This proves native loading for that SSH user profile. Registered service and worker environments still need observation.
