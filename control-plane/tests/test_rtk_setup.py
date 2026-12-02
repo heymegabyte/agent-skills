@@ -339,7 +339,9 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
                 ("0.172.0", "unsupported"),
                 ("0.173.0", "unsupported"),
                 ("0.175.0-alpha.4", "unsupported"),
-                ("0.175.0-alpha.5", "unqualified"),
+                ("0.175.0-alpha.2", "unsupported"),
+                ("0.175.0-alpha.5", "unsupported"),
+                ("0.175.0-alpha.6", "unqualified"),
                 ("8.9.10", "unqualified"),
             ):
                 executable.write_text(f'#!/bin/sh\ntest "$1" = --version || exit 1\necho "codex-cli {version}"\n')

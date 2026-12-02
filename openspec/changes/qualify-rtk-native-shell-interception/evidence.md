@@ -1368,3 +1368,15 @@ a per-invocation UUID and retain the GitHub run URL separately. The
 regression test simulates the shared CI identity, verifies distinct
 run IDs for all three turns, and still checks that only the verified
 turn publishes.
+
+The upstream Codex tags `rust-v0.175.0-alpha.2` and
+`rust-v0.175.0-alpha.5` have byte-identical pre- and post-tool hooks,
+unified exec command handler, and tool orchestrator to the audited
+`alpha.4` tag. The doctor classifies those exact releases as unsupported
+for automatic output replacement. Other versions still require a
+separate audit. The installed Mac CLI remains 0.172.0.
+[Source comparison](https://github.com/openai/codex/compare/rust-v0.175.0-alpha.4...rust-v0.175.0-alpha.5)
+
+The hosted control-plane suite `46878003249` passed for `84fb66cd`,
+covering the shared-process fleet log allocation regression and the
+standalone Langfuse RTK transport tests.

@@ -442,7 +442,8 @@ def inspect_codex(executable):
     version = match[1].decode("ascii")
     unsupported_versions = {
         "0.160.1", "0.172.0", "0.173.0",
-        "0.175.0-alpha.1", "0.175.0-alpha.3", "0.175.0-alpha.4",
+        "0.175.0-alpha.1", "0.175.0-alpha.2", "0.175.0-alpha.3",
+        "0.175.0-alpha.4", "0.175.0-alpha.5",
     }
     boundary = "unsupported" if version in unsupported_versions else "unqualified"
     return {"state": "version-detected", "version": version, "automatic_boundary": boundary}
