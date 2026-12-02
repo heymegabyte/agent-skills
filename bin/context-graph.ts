@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { isAbsolute } from 'node:path';
+import { promisify } from 'node:util';
 import { realpathSync } from 'node:fs';
 import { assertContextWorktree, captureContextWorktree, type ContextWorktree } from './context-worktree.ts';
 
@@ -7,6 +10,23 @@ interface GraphReply {
   structuredContent?: unknown;
 }
 type CallGraph = (tool: GraphTool | 'index_status' | 'check_index_coverage', args: Record<string, unknown>) => Promise<GraphReply>;
+
+const execute = promisify(execFile);
+
+export function bindCodebaseMemoryCli(binary: string, checkout: string, env = process.env): CallGraph {
+  if (!isAbsolute(binary)) throw new Error('Codebase Memory requires an absolute executable path');
+  return async (tool, args) => {
+    const { stdout } = await execute(binary, ['cli', '--quiet', '--json', tool, JSON.stringify(args)], {
+      cwd: checkout,
+      env,
+      timeout: 15_000,
+      maxBuffer: 1024 * 1024,
+    });
+    const reply = record(JSON.parse(stdout));
+    if (typeof reply.isError !== 'boolean') throw new Error('Unexpected Codebase Memory result envelope');
+    return { ...reply, isError: reply.isError, structuredContent: reply.structuredContent };
+  };
+}
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Unexpected Codebase Memory reply');

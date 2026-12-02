@@ -84,3 +84,7 @@ The first probe observed the compaction item but submitted the next turn before 
 Legion and OMEN reported Linux x86-64 and resolved Node 26.13.0 via mise. The versioned stager verified both archives on each host. The pinned CBM and Context Mode processes completed MCP initialization and tool enumeration under disposable homes. CBM warned about a group-writable ancestor, which must be reviewed before persistent activation. Zen’s SSH banner exchange timed out during this inventory pass.
 
 A separate handoff copied the synthetic RTK-recovered artifact from macOS to Legion. Legion verified the SHA-256 of the evidence and the pinned Context Mode archive, indexed the recovered content in a fresh local store, and retrieved the planted Unicode diagnostic at row 231. The transfer used only the evidence bytes. This qualifies portable artifact recovery on those two hosts, with production checkpoint rebinding and fleet profile activation still pending.
+
+### Guarded CLI transport
+
+The graph guard now has an argv-based Codebase Memory CLI binding for a trusted absolute executable and selected worktree. It uses a 15-second subprocess timeout and a 1 MiB output bound. The live v0.12.1 test used this binding for status, coverage and query calls. It returned the expected fresh symbol and refused both a changed worktree fingerprint and refreshed caller metadata backed by stale index coverage. Native MCP registrations still require an explicit route through the guard.

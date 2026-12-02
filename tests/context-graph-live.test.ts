@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import test from 'node:test';
-import { queryContextGraph } from '../bin/context-graph.ts';
+import { bindCodebaseMemoryCli, queryContextGraph } from '../bin/context-graph.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 
 const binary = process.env.CBM_CANARY_BINARY;
@@ -42,7 +42,8 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const input: Parameters<typeof queryContextGraph>[0] = {
     indexedWorktree, checkout, repoId: 'fixture', project,
     generation: coverage.structuredContent.metadata.generation,
-    paths: ['marker.ts'], tool: 'search_graph', args: { name_pattern: 'graphMarker', limit: 5 }, call,
+    paths: ['marker.ts'], tool: 'search_graph', args: { name_pattern: 'graphMarker', limit: 5 },
+    call: bindCodebaseMemoryCli(binary, checkout, options.env),
   };
   const found = await queryContextGraph(input);
   assert.match(JSON.stringify(found.structuredContent), /graphMarker/);
