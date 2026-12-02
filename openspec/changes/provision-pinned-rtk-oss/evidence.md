@@ -46,3 +46,24 @@ returned the exact answer. Langfuse US Cloud observation
 `f695755f7552d67e` matched all six counters. Provisioning for new Linux
 Claude projects was published in
 [Install Doctor](https://github.com/heymegabyte/install.doctor/commit/9212c599).
+
+The existing-project migration verified private default ACLs on 16
+Legion, 15 OMEN, and 131 Ubuntu Claude project directories. None remained
+writable by group or other. The migration removed group write only from
+owner-owned directories whose group had one primary member and no other
+members or extended ACLs. Each changed directory produced mode-0600
+files in a disposable inheritance probe. Private host manifests preserve
+the prior mode and ACL for rollback.
+
+Ordinary Claude launches from existing project directories independently
+recovered 60,695 bytes each and returned the expected marker on Legion
+(`92191564-8e76-432b-8d17-d8258080ccc6`) and OMEN
+(`358d05ad-9d6a-428f-8585-1650de7e550d`). Each made one Bash call and
+wrote the native artifact with mode 0600. This exercises existing
+directories as well as the previously verified fresh-directory path.
+
+The Install Doctor commit's hosted signed-bootstrap, Linux, and macOS
+jobs concluded with failures. The signed-bootstrap offline inventory
+assertion also failed on the parent revision. The isolated Linux
+provisioning test and live host checks remain the evidence for the ACL
+change. Hosted provisioning acceptance is unresolved.
