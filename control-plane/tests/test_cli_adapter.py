@@ -127,7 +127,17 @@ print(json.dumps({'rtk_estimates': {
     'command': 'private fixture marker',
 }}))
 """)
-        self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1')
+        telemetry = self.home / 'otlp.json'
+        preload = self.home / 'test-otlp.mjs'
+        preload.write_text(
+            "import {writeFileSync} from 'node:fs';"
+            "globalThis.fetch = async (_url, request) => {"
+            "writeFileSync(process.env.TEST_OTLP_CAPTURE, request.body);"
+            "return new Response('{}');};"
+        )
+        self.env.update(EMDASH_RTK_RUNTIME_ROOT=str(bundle), EMDASH_RTK_ENABLE='1',
+                        LANGFUSE_PUBLIC_KEY='pk-lf-test', LANGFUSE_SECRET_KEY='sk-lf-test',
+                        NODE_OPTIONS=f'--import "{preload}"', TEST_OTLP_CAPTURE=str(telemetry))
         result = self.invoke(javascript=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         trace = self.trace()
@@ -137,6 +147,15 @@ print(json.dumps({'rtk_estimates': {
         })
         self.assertNotIn('rtkObservations', trace)
         self.assertNotIn('private fixture marker', json.dumps(trace))
+        payload = json.loads(telemetry.read_text())
+        attributes = payload['resourceSpans'][0]['scopeSpans'][0]['spans'][0]['attributes']
+        self.assertEqual({
+            entry['key'].removeprefix('rtk.codex_native_estimates.'): int(entry['value']['intValue'])
+            for entry in attributes if entry['key'].startswith('rtk.codex_native_estimates.')
+        }, trace['rtkCodexEstimates'])
+        self.assertNotIn('private fixture marker', json.dumps(payload))
+        delivery = json.loads(next(self.logs.glob('langfuse-delivery-*.json')).read_text())
+        self.assertIs(delivery['remoteAccepted'], True)
 
     def test_javascript_explicit_opencode_with_system_prompt(self):
         executable = self.bin / 'opencode'

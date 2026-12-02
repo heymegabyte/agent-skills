@@ -596,6 +596,9 @@ async function emitLangfuseTraceSafe(
                         ...Object.entries(traceCounters(payload.rtkObservations, RTK_OBSERVATION_FIELDS)).map(([key, value]) => ({
                           key: `rtk.${key}`, value: { intValue: String(value) },
                         })),
+                        ...Object.entries(traceCounters(payload.rtkCodexEstimates, RTK_NATIVE_ESTIMATE_FIELDS)).map(([key, value]) => ({
+                          key: `rtk.codex_native_estimates.${key}`, value: { intValue: String(value) },
+                        })),
                         ...Object.entries(traceRtkProvenance(payload.rtkProvenance)).map(([key, value]) => ({
                           key: `rtk.${key}`, value: { stringValue: value },
                         })),
@@ -1812,7 +1815,7 @@ async function main()                  {
     chmodSync(traceFile, 0o600);
 
     const delivery = await emitLangfuseTraceSafe(home, bundledRtkRoot, env, tracePayload);
-    if (Object.keys(rtkObservations).length) {
+    if (Object.keys(rtkObservations).length || Object.keys(rtkCodexEstimates).length) {
       try {
         writeFileSync(join(logdir, `langfuse-delivery-${nowNs}.json`), JSON.stringify(delivery), {
           mode: 0o600, flag: "wx",
