@@ -90,6 +90,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const mcpFresh = callMcp();
   assert.equal(mcpFresh[0].result.protocolVersion, '2025-03-26');
   assert.deepEqual(mcpFresh[1].result.tools.map((tool: { name: string }) => tool.name), ['query_checkpoint_graph']);
+  assert.equal(mcpFresh[1].result.tools[0].annotations.readOnlyHint, true);
   assert.match(JSON.stringify(mcpFresh[2].result.structuredContent), /graphMarker/);
 
   const mismatched = runQuery('stale-checkpoint');

@@ -14,6 +14,7 @@ const query = fileURLToPath(new URL('./context-graph-query.ts', import.meta.url)
 const toolName = 'query_checkpoint_graph';
 const tools = [{
   name: toolName,
+  annotations: { readOnlyHint: true },
   description: 'Query local Codebase Memory using the host-bound task checkpoint and current worktree.',
   inputSchema: {
     type: 'object', additionalProperties: false, required: ['tool', 'paths', 'args'],

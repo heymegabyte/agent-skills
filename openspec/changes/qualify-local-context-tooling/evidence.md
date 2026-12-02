@@ -94,3 +94,5 @@ The checkpoint-bound graph command and its negative cases passed on Legion again
 ### Guarded graph through native Codex
 
 Codex 0.172.0 loaded the task-bound stdio adapter in a disposable profile with a single graph registration. The app server discovered only `query_checkpoint_graph`. In a read-only ephemeral thread, a direct MCP call returned the expected symbol from the pinned v0.12.1 index. Editing the source in that checkout caused the same call to return a tool error without structured graph data. This qualifies the native task profile and stale rejection without using a model turn. Fleet launchers still need to supply the task binding.
+
+A provider-backed Codex turn loaded the scoped registration through invocation overrides. Its first model-facing call required approval because the tool lacked a read-only annotation. The adapter now declares its existing read-only query semantics. With the sandbox and approval policy unchanged, a fresh provider turn successfully called `query_checkpoint_graph` and the tool receipt returned the expected fixture symbol. The task-scoped profile had no raw Codebase Memory registration enabled for that invocation.
