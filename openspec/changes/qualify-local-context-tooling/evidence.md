@@ -56,3 +56,7 @@ The Context Mode v2.2.4 binary with `--agent opencode` initialized and listed it
 The pinned Context Mode plugin indexed and recovered Unicode evidence when invoked through the constrained adapter in Node. The adapter test verified that Bash results remain available to RTK without a second presentation transform and that the Context Mode pre-tool hook can still deny an operation.
 
 The same host's OpenCode 1.19.4 served its built-in tool inventory from a disposable profile with no plugins. With the Context Mode and RTK adapters configured, the tool inventory request timed out over an authenticated loopback server. Both an explicit file plugin list and auto-discovery via local plugin symlinks timed out. An RTK-only auto-discovery control also timed out, so the probe does not isolate the issue to Context Mode. In-host composition remains unverified.
+
+A local auto-discovery control containing only a minimal test plugin also timed out while listing tools. The plugin's factory marker was absent at the eight-second observation bound. That narrows the failure to the local plugin loading path before either integration adapter executes. The probe does not identify the underlying loader or dependency failure.
+
+Claude Code 2.1.197 accepted both native local MCP registrations in a disposable configuration home. Its combined `claude mcp list` probe exceeded a 15-second observation bound, so this verifies registration only. Separate connection probes are needed before any Claude profile activation.
