@@ -45,3 +45,14 @@ A read-only Paperclip database query selected the 30 latest retained local-file 
 The aggregate receipt breakdown is 343 exact-output exceptions, 91 unqualified calls and 26 raw results. The unqualified bucket contains two `sed` calls (7,490 bytes) and 89 calls reported as `other` (341,348 bytes). The `other` label does not identify a specific command family or justify a new filter. The initial published total of 469 was incorrect. This aggregate comes from a single parse of all 30 logs.
 
 A host-local pass over those 89 `other` receipts grouped the retained commands by a fixed first-token allowlist and shell syntax without exporting command text, arguments or output. Compound forms accounted for 81 calls and 318,996 bytes. The largest standalone group was four `cat` calls totaling 21,765 bytes. These are generic file reads with no proof that their output can be shortened without changing the task. Preserve the existing exact-output rules and require narrower workload evidence before expanding the eligible corpus.
+
+The database supplied final byte counts and SHA-256 digests for 23 of the
+30 sampled logs. All 23 matched their retained files. They contained 416
+Bash events with receipts and zero filtered results. The remaining seven
+logs were readable but lacked final digests.
+
+A later production run, `2cb8689c-4427-4dca-95fc-55b665774796`, timed out.
+Its retained log matched the database's 367,113-byte length and SHA-256
+`1559206c050c79abb024b1105a5ae485030f5bc47c406ab41c4855ab4f6528bd`.
+It recorded eight exact and five unqualified Bash results, all with
+receipts. This establishes live receipt generation through the timeout.
