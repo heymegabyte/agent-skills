@@ -54,3 +54,23 @@ directory as `admin.patch`, with SHA-256
 Most surviving route errors reference old Gadget RPC names while the
 current shared contract exposes Workspace methods. Full frontend build,
 integration, and production publication are still gated.
+
+## Completed isolated frontend verification
+
+The candidate switched surviving Gadget RPC calls to the checked Workspace
+contract, including account-level pinning. It repaired the remaining
+frontend and fixture mismatches and kept home composer mode hints.
+The normal production frontend task passed both TypeScript phases and
+the Vite build. The final full frontend suite passed all 3,275 tests
+across 215 files. A prior full run found 35 failures in three suites.
+All 51 tests in those suites passed a separate focused rerun before
+the final full run.
+
+The combined source patch is retained as `release-candidate.patch`
+in the existing private artifact directory. Its SHA-256 is
+`f11bf6ed6107976642578d5150408511ceb1927fa44a3df0ce55f76fb06cc1f9`.
+The separate Megabyte site checkout at
+`/tmp/rtk-megabyte-preflight.UQAA4sAt/site` has the pinned fork,
+the verified patch, the RTK workflow pin candidate, and a successful
+frozen outer install. Its production dry-run preflight is in progress.
+No fork revision or production deployment was published.
