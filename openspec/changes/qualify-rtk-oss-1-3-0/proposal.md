@@ -283,3 +283,22 @@ The managed 1.2.1 link remained byte-identical.
 The four previously tested hosts now have live native OpenCode candidate
 evidence. This retest covers Ubuntu direct Chat. Ubuntu LiteLLM and the
 remaining affected production profiles retain their own verification gates.
+
+## Ubuntu Antigravity candidate search and recovery
+
+The installed Antigravity 1.5.22 CLI used the currently approved Hydrogen
+High route and kept its terminal sandbox enabled. Invocation-only
+settings allowed the one literal read-only search. The workspace copy
+of the staged OSS 1.3.0 executable matched the archive member and the
+canonical Linux x86_64 archive digest. The globally selected executable
+continued to be 1.2.1.
+
+The native stream recorded one completed terminal call with the exact
+search command and a successful model result with the expected answer.
+A host-side full recall using the emitted ID and the same isolated recall
+database matched all 20,440 bytes of the independent pre-turn stdout,
+SHA-256 `e66b56306e8fbef318e80851f3f22df4a583017668a7432383ee96ef7c6e0c31`.
+The disposable workspace and databases were removed. This verifies the
+candidate's explicit search path on the approved native route. The
+full-recall comparison was run by the verifier. The automatic
+Antigravity interception boundary remains unsupported.
