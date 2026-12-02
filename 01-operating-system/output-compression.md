@@ -97,7 +97,7 @@ complete recovery reproduces the native tool callback, which can omit the
 final newline from shell stdout. For an emitted `rtk recall` hash, use the
 native recall command described above. RTK OSS 1.2.1 and 1.3.0 native
 search recall can trim trailing spaces from each captured line even with
-`--full`. RTK OSS 1.2.1 can also replace the tails of long single-file
+`--full`. Both pins can also replace the tails of long single-file
 `rg` match lines with an ellipsis in full recall.
 Capture byte-sensitive output through the exact-output path on
 the original invocation. For native SQLite recall, keep tee enabled
