@@ -1293,3 +1293,18 @@ ripgrep invocation byte for byte. The filtered and control turns reported
 54,656 and 3,840 tokens, respectively. The pair verifies output parity and
 presentation size for this fixture. The different cache behavior and single
 ordering limit conclusions about provider usage, cost, and latency.
+
+The second matched OMEN pair used the same fixture shape with a fresh random
+marker and ran the disabled control first. Both turns issued exactly one
+Bash call and answered exactly. The raw control and filtered recovery each
+matched the independently saved 31,192-byte ripgrep baseline.
+
+| Mode | Native session | Presented bytes | Provider total tokens | Provider cache-read tokens | Wall time |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Disabled | `ses_dc9b38d47ffek0hGYGSC1I4EHd` | 31,192 | 113,049 | 54,784 | 11.599 s |
+| Enabled | `ses_dc9b35f94ffemZ0AbDJT1jNIYz` | 1,442 | 106,080 | 54,656 | 11.949 s |
+
+Both orderings produced the same 95.4% presentation reduction and exact
+answers on DeepSeek V4 Pro. The second pair substantially narrows the cache
+difference but remains one measured latency pair on one workload. These
+results do not establish a fleet-wide token or cost effect.
