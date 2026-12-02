@@ -118,6 +118,18 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
         ])
         self.assertNotIn('EMDASH_CONTEXT_GRAPH_BINDING', captured['envKeys'])
 
+    def test_javascript_codex_graph_binding_prevents_unbound_fallback(self):
+        self.env['EMDASH_CONTEXT_GRAPH_BINDING'] = json.dumps(dict(
+            node='/host/node', binary='/host/cbm', statePath='/host/state.json',
+            taskId='task-graph', checkpointId='checksum', repoId='owner/repo',
+            checkout=str(self.workspace),
+        ))
+        self.env['FAKE_PRIMARY_FAILURE'] = '1'
+        result = self.invoke(javascript=True, task='Routine summary')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.home / 'attempts.log').read_text().splitlines(), ['codex'])
+        self.assertEqual(self.trace()['runtime'], 'codex')
+
     def test_javascript_codex_derives_graph_binding_from_durable_state(self):
         state_path = self.logs / 'state.json'
         mutable = self.home / 'mutable-skills'

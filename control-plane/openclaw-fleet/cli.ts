@@ -1418,8 +1418,15 @@ async function main(): Promise<number> {
   mkdirSync(logRoot, { recursive: true, mode: 0o700 });
 
   const taskTier = escalation.taskTier;
+  const taskBoundGraph = env.EMDASH_CONTEXT_GRAPH_BINDING !== undefined ||
+    env.EMDASH_CONTEXT_GRAPH_REQUEST !== undefined;
+  if (taskBoundGraph && (strictOpenCode || !["codex", "codex-1"].includes(providerModel))) {
+    throw new Error("Host context graph requires the Codex subscription route");
+  }
   let rawCandidates: string[] = [];
-  if (strictOpenCode) {
+  if (taskBoundGraph) {
+    rawCandidates = [providerModel];
+  } else if (strictOpenCode) {
     rawCandidates = [PAPERCLIP_OPENCODE_ALIAS];
   } else if (["ollama", "hybrid-coder", "claude-ollama", "codex-ollama"].includes(providerModel)) {
     rawCandidates = [
@@ -1475,7 +1482,7 @@ async function main(): Promise<number> {
   // Deduplicate and filter out accounts with open circuit breakers (keeping at least 2 fallbacks)
   const deduped = Array.from(new Set(rawCandidates));
   const healthyCandidates = deduped.filter((c) => !isAccountCircuitOpen(home, c));
-  const candidates = strictOpenCode
+  const candidates = strictOpenCode || taskBoundGraph
     ? healthyCandidates
     : (healthyCandidates.length >= 2 ? healthyCandidates : deduped).slice(0, 5);
   const ordinaryRtk = !fleetRunMatch && env.EMDASH_RTK_ENABLE === "1" && env.RTK_DISABLED !== "1";
@@ -1785,7 +1792,7 @@ async function main(): Promise<number> {
         lastNonEmpty.length > 0 && upstreamErrRe.test(lastNonEmpty[lastNonEmpty.length - 1]!);
 
       if (validParts.length > 0 && !lastIsUpstreamErr &&
-          (!strictOpenCode || (code === 0 && !parsed.hitRateLimit && parsed.failures.length === 0))) {
+          (!(strictOpenCode || taskBoundGraph) || (code === 0 && !parsed.hitRateLimit && parsed.failures.length === 0))) {
         cliAttemptOutcomes.acceptedReply++;
         events = parsed.events;
         if (subscriptionCodex && code === 0) codexProviderUsage = parsed.codexProviderUsage;
@@ -1815,7 +1822,7 @@ async function main(): Promise<number> {
     }
 
     // Ultimate HTTP fallback to DeepSeek direct API if all CLI candidates fail
-    if (!strictOpenCode && (code !== 0 || !parts.some((pt) => pt.trim().length > 0))) {
+    if (!strictOpenCode && !taskBoundGraph && (code !== 0 || !parts.some((pt) => pt.trim().length > 0))) {
       const dsKey = remainingSeconds() > 0 ? resolveSecret("DEEPSEEK_API_KEY", env, home) : null;
       const httpBudgetMs = Math.floor(remainingSeconds() * 1000);
       if (httpBudgetMs <= 0) code = 124;
