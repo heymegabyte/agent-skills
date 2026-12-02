@@ -228,6 +228,39 @@ console.log(JSON.stringify(['test', dispatch.execution.dispatchId, '1', claim.le
                 denied = subprocess.run(binding_command + args, cwd=repo, capture_output=True)
                 self.assertNotEqual(denied.returncode, 0)
                 self.assertEqual(denied.stdout, b'')
+        admission_script = """
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { consumeGraphAdmission } from './control-plane/openclaw-fleet/graph-admission.mjs';
+const [statePath, checkout, identity] = process.argv.slice(1);
+const [durableRunId, dispatchId, attempt, leaseId, checkpointId] = JSON.parse(identity);
+const runId = randomUUID();
+const sessionKey = 'agent:main:test';
+const admissionRoot = dirname(statePath);
+const file = join(admissionRoot, runId);
+const record = { runId, sessionKey, statePath, checkout, durableRunId, dispatchId,
+  attempt: Number(attempt), leaseId, checkpointId, taskId: 'graph', repoId: 'owner/repo' };
+const options = { runId, sessionKey, admissionRoot, stateRoot: admissionRoot,
+  graphBinary: '/host/cbm', validator: 'bin/context-graph-query.ts' };
+await writeFile(file + '.json', JSON.stringify({ ...record, expiresAt: new Date(0).toISOString() }));
+await assert.rejects(consumeGraphAdmission(options), /expiry mismatch/);
+await writeFile(file + '.json', JSON.stringify({ ...record,
+  expiresAt: new Date(Date.now() + 60000).toISOString() }));
+await assert.rejects(consumeGraphAdmission({ ...options, sessionKey: 'another' }), /identity/);
+const results = await Promise.allSettled([
+  consumeGraphAdmission(options), consumeGraphAdmission(options),
+]);
+const successes = results.filter(result => result.status === 'fulfilled');
+assert.equal(successes.length, 1);
+assert.equal(JSON.parse(successes[0].value.binding).checkpointId, checkpointId);
+assert.equal(results.find(result => result.status === 'rejected').reason.code, 'EEXIST');
+await assert.rejects(consumeGraphAdmission(options), { code: 'EEXIST' });
+await readFile(file + '.consumed');
+"""
+        subprocess.run(['node', '--input-type=module', '-e', admission_script, str(state_path),
+                        str(self.workspace), json.dumps(identity_args)], cwd=repo, check=True)
         self.env['EMDASH_CONTEXT_GRAPH_REQUEST'] = json.dumps(dict(
             binary='/host/cbm', statePath=str(state_path), taskId='graph', repoId='owner/repo',
         ))

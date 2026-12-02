@@ -1,0 +1,50 @@
+import { execFile } from "node:child_process";
+import { closeSync, openSync } from "node:fs";
+import { readFile, realpath } from "node:fs/promises";
+import { isAbsolute, join, relative, sep } from "node:path";
+import { promisify } from "node:util";
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const execute = promisify(execFile);
+
+// The coordinator owns this directory outside all worker checkouts. Request
+// metadata selects a record, while the record supplies the authorization.
+export async function consumeGraphAdmission({
+  runId, sessionKey, admissionRoot, stateRoot, graphBinary, validator, signal, assertCurrent,
+}) {
+  if (typeof runId !== "string" || !uuid.test(runId) || typeof sessionKey !== "string") {
+    throw new Error("Invalid gateway dispatch identity");
+  }
+  const file = join(admissionRoot, runId);
+  const raw = await readFile(file + ".json", "utf8");
+  if (Buffer.byteLength(raw) > 16384) throw new Error("Gateway admission exceeds the byte limit");
+  const record = JSON.parse(raw);
+  const fields = ["statePath", "taskId", "repoId", "checkout", "durableRunId", "dispatchId", "leaseId", "checkpointId"];
+  if (!record || record.runId !== runId || record.sessionKey !== sessionKey
+    || !fields.every((key) => typeof record[key] === "string" && record[key] && !record[key].includes("\0"))
+    || !Number.isSafeInteger(record.attempt) || record.attempt < 1
+    || !isAbsolute(record.statePath) || !isAbsolute(record.checkout)
+    || !(Date.parse(record.expiresAt) > Date.now())) {
+    throw new Error("Gateway admission identity or expiry mismatch");
+  }
+  const state = await realpath(record.statePath);
+  const pathFromStateRoot = relative(await realpath(stateRoot), state);
+  if (!pathFromStateRoot || pathFromStateRoot === ".." || pathFromStateRoot.startsWith(".." + sep)
+    || isAbsolute(pathFromStateRoot)) {
+    throw new Error("Gateway admission state is outside the configured root");
+  }
+  signal?.throwIfAborted();
+  assertCurrent?.();
+  const { stdout } = await execute(process.execPath, [
+    "--experimental-strip-types", validator, "--dispatch-binding", graphBinary,
+    state, record.taskId, record.repoId, record.checkout, record.durableRunId,
+    record.dispatchId, String(record.attempt), record.leaseId, record.checkpointId,
+  ], { signal, timeout: 30000, maxBuffer: 32768 });
+  if (!(Date.parse(record.expiresAt) > Date.now())) throw new Error("Gateway admission expired during verification");
+  signal?.throwIfAborted();
+  assertCurrent?.();
+  // Keep the marker even if launch fails or its outcome is indeterminate.
+  // The coordinator must reconcile that attempt before authorizing a new ID.
+  closeSync(openSync(file + ".consumed", "wx", 0o600));
+  return { checkout: record.checkout, binding: stdout.trim() };
+}
