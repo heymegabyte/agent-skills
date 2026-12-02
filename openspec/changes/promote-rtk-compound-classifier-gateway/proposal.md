@@ -77,3 +77,13 @@ leases. OpenClaw separately reported six active roots and zero write
 custody at the initial check. Both sides of the drain gate were closed.
 The paired rollback snapshot still matched the live configuration and
 systemd drop-in byte for byte.
+
+A third staged canary used the ordinary Claude DeepSeek route and returned
+one filtered and one exact payload. The raw artifact recovered 19,641
+bytes after accounting for the Claude hook's trailing newline boundary.
+Langfuse Cloud observation `80956ba0ca731e8f` matched all five hook
+counters. The hook itself created two bytecode files inside the staged
+bundle. The gateway now invokes both Claude observation hooks with
+`python3 -B`. The adapter fixture verified the two hook commands, and
+an isolated invocation of the actual hook kept its directory cache-free.
+Bundle activation awaits staging and verification of the corrected pins.

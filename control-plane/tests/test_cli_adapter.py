@@ -794,6 +794,9 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
             self.assertIn('@deepseek', args)
             settings = json.loads(args[args.index('--settings') + 1])
             self.assertEqual(settings['hooks']['PostToolUse'][0]['matcher'], 'Bash')
+            for name in ('PostToolUse', 'PostToolUseFailure'):
+                hook = settings['hooks'][name][0]['hooks'][0]['command']
+                self.assertTrue(hook.startswith('python3 -B '))
             self.assertNotIn('permissions', settings)
 
         manual = self.home / 'ai/logs/manual'

@@ -1736,7 +1736,7 @@ async function main()                  {
               matcher: "Bash",
               hooks: [{
                 type: "command",
-                command: 'python3 "$EMDASH_RTK_CLAUDE_HOOK" --rtk "$EMDASH_RTK_CLAUDE_BIN" --store-root "$EMDASH_RTK_CLAUDE_RECOVERY"',
+                command: 'python3 -B "$EMDASH_RTK_CLAUDE_HOOK" --rtk "$EMDASH_RTK_CLAUDE_BIN" --store-root "$EMDASH_RTK_CLAUDE_RECOVERY"',
                 timeout: 8,
               }],
             }];
