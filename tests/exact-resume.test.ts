@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { bindRtkContextEvidence } from '../bin/context-rtk-evidence.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -154,4 +155,21 @@ test('persisted context enforces worktree identity, policy and expiry before dis
   assert.throws(() => resume(latest, { contextScopes }), /dirtyFingerprint/);
   rmSync(join(checkout, 'changed.ts'));
   assert.doesNotThrow(() => resume(latest, { contextScopes }));
+});
+
+test('context evidence resolver recovers exact bytes from the existing RTK store', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'context-rtk-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const original = Buffer.from('Unicode café\r\n\0');
+  const artifact = execFileSync('python3', [
+    '-B', '-c',
+    'import sys; from rtk_artifacts import Artifacts; print(Artifacts(sys.argv[1]).retain(sys.stdin.buffer.read()))',
+    root,
+  ], { cwd: join(import.meta.dirname, '..', 'control-plane'), input: original }).toString().trim();
+  const resolve = bindRtkContextEvidence(new Map([[artifact, root]]));
+  assert.deepEqual(resolve(`rtk:${artifact}`), original);
+  assert.equal(resolve('rtk:../diagnostic'), undefined);
+  assert.equal(bindRtkContextEvidence(new Map())(`rtk:${artifact}`), undefined);
+  rmSync(join(root, artifact));
+  assert.equal(resolve(`rtk:${artifact}`), undefined);
 });
