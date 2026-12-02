@@ -11,6 +11,7 @@ import runpy
 import sqlite3
 import stat
 import subprocess
+import time
 import urllib.parse
 import urllib.request
 from collections import Counter
@@ -144,14 +145,20 @@ def deliver(rows, headers, state, check_only):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--since-ns", type=int, required=True)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--since-ns", type=int)
+    selection.add_argument("--lookback-hours", type=int)
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
-    if args.since_ns < 0:
+    if args.since_ns is not None and args.since_ns < 0:
         parser.error("--since-ns must be nonnegative")
+    if args.lookback_hours is not None and not 1 <= args.lookback_hours <= 168:
+        parser.error("--lookback-hours must be between 1 and 168")
+    since_ns = (args.since_ns if args.lookback_hours is None
+                else time.time_ns() - args.lookback_hours * 3_600_000_000_000)
     os.umask(0o077)
     try:
-        rows = pull(args.since_ns)
+        rows = pull(since_ns)
         if not rows:
             print(json.dumps({"selected": 0}))
             return

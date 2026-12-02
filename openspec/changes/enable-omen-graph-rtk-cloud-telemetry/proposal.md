@@ -197,3 +197,19 @@ fixture verified one POST while Cloud readback was still empty,
 followed by a pending state on the second invocation. The request
 excluded a synthetic private field. Periodic installation and a fresh
 scheduled observation are still open.
+
+## Activate the credentialed Mac collector
+
+The Mac loaded `space.megabyte.omen-rtk-cloud` as a separate user
+LaunchAgent, with a 300-second interval and a 72-hour overlapping
+lookback. The deployed collector and reader are under the owner-only
+`~/.local/share/emdash-omen-rtk-cloud/runtime-2wus5n7_` directory.
+The LaunchAgent uses the existing Mac broker and leaves the existing
+Langfuse spool drainer on its 300-second interval.
+
+The first ordinary launchd invocation exited zero. It selected the
+historical canary and found its existing Cloud observation, with no
+submission. Its stderr was empty. Rollback consists of booting out
+this LaunchAgent and removing its separate plist while retaining the
+submission ledger. A newly admitted scheduler receipt still needs a
+verified Cloud join through this periodic service.
