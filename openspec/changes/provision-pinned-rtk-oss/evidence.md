@@ -31,3 +31,13 @@ The pre-patch hosted run passed when its failed job was retried. The updated ins
 Published retry revision `d67840db` passed hosted control-plane run `46533954372`. Ubuntu, Legion, and OMEN each ran that exact installer source in a disposable prefix. Online and offline staging agreed on the official Linux x86_64 1.2.1 archive digest, neither stage activated the temporary binary, and the original executable resolution and version remained intact.
 
 A separate Ubuntu test used the same installer with the verified 1.3.0 release constants in memory for a disposable prefix. It activated official 1.2.1, staged official 1.3.0, rejected a mismatched prior pin, activated 1.3.0 offline from cache, and rolled back to 1.2.1 offline. Both verified binaries remained present through rollback. The production pin and installed profiles were outside this transition.
+
+On Legion and OMEN, a Claude projects default ACL produced mode-0600
+native artifacts under the ordinary launcher and umask 0002. Fresh Bash
+canaries on both hosts recovered 50,103 bytes each and returned the exact
+marker. Disposable probes confirmed ordinary files outside the project
+tree remained mode 0664. Ubuntu's Claude projects root and existing
+gateway workspace passed the same inheritance check. Its live gateway
+canary could not reach the loopback WebSocket during a gateway health
+incident. Provisioning for new Linux Claude projects was published in
+[Install Doctor](https://github.com/heymegabyte/install.doctor/commit/9212c599).
