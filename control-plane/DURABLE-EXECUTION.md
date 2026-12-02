@@ -125,3 +125,11 @@ Expected result: every simulation passes. A skipped, blocked or unavailable exte
 ### Task-scoped Codex graph registration
 
 For a context-bearing task, the trusted launcher can provide `EMDASH_CONTEXT_GRAPH_BINDING` as JSON with `node`, `binary`, `statePath`, `taskId`, `checkpointId`, `repoId`, and `checkout`. Use absolute paths for the two executables, run-state file and checkout. The OpenClaw Codex subscription adapter compares the checkout to the worker workspace, replaces the standard Codebase Memory registration for that invocation, and consumes the binding before spawning Codex. The selected skills checkout must contain `bin/context-graph-mcp.ts`. Supply this binding from the host task coordinator and keep it out of worker prompts.
+
+Generate the binding from the current durable state before launching the worker. The command verifies the checkpoint scope, policy and expiry against the selected checkout.
+
+```bash
+EMDASH_CONTEXT_GRAPH_BINDING=$(node --experimental-strip-types bin/context-graph-query.ts \
+  --binding "$CBM_BINARY" "$RUN_STATE" "$TASK_ID" "$REPO_ID" "$WORKTREE") || exit 1
+export EMDASH_CONTEXT_GRAPH_BINDING
+```

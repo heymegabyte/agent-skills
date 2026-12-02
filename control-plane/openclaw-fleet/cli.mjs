@@ -22,6 +22,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  realpathSync,
   readFileSync,
   statSync,
   unlinkSync,
@@ -737,7 +738,7 @@ function codexContextGraphOptions(
   if (["node", "binary", "statePath", "checkout"].some((key) => !isAbsolute(binding[key]))) {
     throw new Error("Host context graph paths must be absolute");
   }
-  if (!workspace || resolve(workspace) !== resolve(binding.checkout)) {
+  if (!workspace || realpathSync(workspace) !== realpathSync(binding.checkout)) {
     throw new Error("Host context graph binding does not match the worker checkout");
   }
   const adapter = join(skillsRoot, "bin", "context-graph-mcp.ts");

@@ -1,10 +1,38 @@
 import { readFileSync } from 'node:fs';
-import { isAbsolute } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
 import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
 import { loadRunState } from './orchestration-run-state.ts';
+import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
+
+function loadGraphContext(statePath: string, taskId: string) {
+  const state = loadRunState(statePath);
+  const context = state.checkpoints.findLast((item) => item.context?.taskId === taskId)?.context;
+  if (!context?.graph) throw new Error('Graph query requires a current indexed context checkpoint');
+  if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired');
+  const policy = JSON.parse(readFileSync(new URL('../config/instruction-targets.json', import.meta.url), 'utf8'));
+  if (context.policyVersion !== policy.canonicalPolicy.policyVersion) throw new Error('Graph query checkpoint policy changed');
+  return { state, context, graph: context.graph };
+}
+
+function writeBinding(argv: string[]) {
+  const [binary, statePath, taskId, repoId, checkout] = argv;
+  if (argv.length !== 5 || !isAbsolute(binary) || !statePath || !taskId || !repoId || !checkout) {
+    throw new Error('Usage: context-graph-query --binding BINARY STATE TASK REPO CHECKOUT');
+  }
+  const { state, context } = loadGraphContext(statePath, taskId);
+  const observed = captureContextWorktree(repoId, checkout);
+  assertContextWorktree(context.worktree, observed);
+  const binding = {
+    node: process.execPath, binary, statePath: resolve(statePath), taskId,
+    checkpointId: state.checkpoints.at(-1)!.checkpointId, repoId, checkout: observed.worktreeRoot,
+  };
+  process.stdout.write(JSON.stringify(binding) + '\n');
+}
 
 async function main() {
-  const [binary, statePath, taskId, checkpointId, repoId, checkout, tool, request] = process.argv.slice(2);
+  const argv = process.argv.slice(2);
+  if (argv[0] === '--binding') return writeBinding(argv.slice(1));
+  const [binary, statePath, taskId, checkpointId, repoId, checkout, tool, request] = argv;
   if (!binary || !statePath || !taskId || !checkpointId || !repoId || !checkout || !request
     || (tool !== 'search_graph' && tool !== 'trace_path' && tool !== 'get_architecture')) {
     throw new Error('Usage: context-graph-query BINARY STATE TASK CHECKPOINT REPO CHECKOUT TOOL REQUEST_JSON');
@@ -16,17 +44,11 @@ async function main() {
     throw new Error('Graph query requires relative coverage paths and a tool argument object');
   }
 
-  const state = loadRunState(statePath);
+  const { state, context, graph } = loadGraphContext(statePath, taskId);
   if (state.checkpoints.at(-1)?.checkpointId !== checkpointId) throw new Error('Graph query checkpoint digest mismatch');
-  const context = state.checkpoints.findLast((item) => item.context?.taskId === taskId)?.context;
-  if (!context?.graph) throw new Error('Graph query requires a current indexed context checkpoint');
-  if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired');
-  const policy = JSON.parse(readFileSync(new URL('../config/instruction-targets.json', import.meta.url), 'utf8'));
-  if (context.policyVersion !== policy.canonicalPolicy.policyVersion) throw new Error('Graph query checkpoint policy changed');
-
   const reply = await queryContextGraph({
     indexedWorktree: context.worktree, repoId, checkout,
-    project: context.graph.project, generation: context.graph.generation,
+    project: graph.project, generation: graph.generation,
     tool, paths, args, call: bindCodebaseMemoryCli(binary, checkout),
   });
   if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired during query');

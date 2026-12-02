@@ -65,6 +65,16 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     checkout, 'search_graph', JSON.stringify({ paths: input.paths, args: input.args }),
   ], { ...options, timeout: 30_000 });
   const checkpointId = checkpointed.checkpoints.at(-1)!.checkpointId;
+  const runBinding = () => spawnSync(process.execPath, [
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
+    '--binding', binary, statePath, 'query', 'fixture', checkout,
+  ], options);
+  const binding = runBinding();
+  assert.equal(binding.status, 0, binding.stderr);
+  assert.deepEqual(JSON.parse(binding.stdout), {
+    node: process.execPath, binary, statePath, taskId: 'query',
+    checkpointId, repoId: 'fixture', checkout: indexedWorktree.worktreeRoot,
+  });
   const fresh = runQuery(checkpointId);
   assert.equal(fresh.status, 0, fresh.stderr);
   assert.match(JSON.stringify(JSON.parse(fresh.stdout).structuredContent), /graphMarker/);
@@ -103,6 +113,10 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(stale.status, 1);
   assert.equal(stale.stdout, '');
   assert.match(stale.stderr, /dirtyFingerprint/);
+  const staleBinding = runBinding();
+  assert.equal(staleBinding.status, 1);
+  assert.equal(staleBinding.stdout, '');
+  assert.match(staleBinding.stderr, /dirtyFingerprint/);
   const mcpStale = callMcp()[2].result;
   assert.equal(mcpStale.isError, true);
   assert.equal(mcpStale.structuredContent, undefined);
