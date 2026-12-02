@@ -301,3 +301,18 @@ call, a 1,462-byte terminal payload including framing, and a native recall
 hint. The private fixture was removed before recall. `rtk recall --full`
 returned all 12,392 bytes, matching independent direct `grep -Hn` output
 byte for byte. No global configuration or permissions were changed.
+
+### Linux recall contract readback
+
+Ubuntu, OMEN, and Legion each ran the exact `58d49f8b` contract source
+against their installed RTK 1.2.1 binary in a disposable checkout. All 36
+checks passed on every host. Each recall fixture presented 1,061 bytes
+and recovered 9,892 bytes, matching independent `grep -Hn` byte for byte.
+All three aggregate exports passed. The source and report directories
+were removed after verification.
+
+Ubuntu Antigravity 1.5.22 returned the expected final marker in a
+sandboxed Hydrogen High turn without tools. Two workspace-local RTK
+attempts on the same route yielded no completed terminal event or
+verified recall. The Linux contract checks therefore establish CLI
+parity, and the Ubuntu Antigravity terminal path remains unverified.
