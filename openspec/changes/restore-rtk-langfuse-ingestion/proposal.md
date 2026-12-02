@@ -111,3 +111,15 @@ adjacent same-trace delivery pair, and Cloud returned HTTP 200. The
 authenticated Observations API read back one matching observation for
 trace `c547b6e6e5b7460dda25838d8d3f1306`, verified both byte counters, and
 contained neither the fixture marker nor its private log path.
+
+Ubuntu's installed Paperclip runner accepted only the published
+`c36cec80` Cloud default hunk. Reverse patch and syntax checks passed.
+The previous runner and exact patch are retained in
+`paperclip-cloud-rollback-bNbltTjp`. After checking the singleton socket
+had no connected clients, the old Langfuse child was recycled. Its existing
+broker and listener stayed in service. Health through that socket now
+reports US Cloud and the SQLite journal. The connector reports no
+configured credentials, and its trace-ingest tool is local spooling.
+This verifies its effective destination setting and local transport.
+Remote readback is verified for the gateway exporter. The separate
+SSH-owned legacy process remains live.
