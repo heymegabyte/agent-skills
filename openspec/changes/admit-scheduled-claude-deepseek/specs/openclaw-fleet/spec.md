@@ -15,3 +15,9 @@ The fleet scheduler SHALL admit an explicit Claude DeepSeek graph route for the 
 - **WHEN** an admitted graph worker records RTK observations
 - **THEN** the scheduler includes sanitized counters from the worker's run directory
 - **AND** receipts bound to another run are excluded
+
+#### Scenario: A persistent Claude gateway lacks its assigned credential
+
+- **WHEN** the broker cannot provide the assigned gateway credential
+- **THEN** service startup skips the gateway without opening its listener
+- **AND** the runtime credential directory and any unneeded provider relay are removed

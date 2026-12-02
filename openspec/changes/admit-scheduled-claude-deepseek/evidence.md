@@ -29,3 +29,17 @@ The qualified search presented 1,219 bytes from the 24,741-byte native Bash payl
 The live worker had RTK observations, while the scheduler's aggregate report searched the coordinator directory. The scheduler now reads the admitted worker directory, checks Claude receipt binding against the gateway run ID, and uses the existing OpenCode run check. The scheduler fixture verifies both providers and excludes a mismatched Claude binding. A replay of the final run's actual receipts through the corrected collector included the filtered observation and rejected a mismatched ID. The sanitized host receipt was preserved at `~/.local/share/emdash-claude-graph/evidence/ef0f14ea-ba65-4e0e-97c5-ee388df4781a.json`.
 
 The disposable credential copy, private worker home and temporary gateway token were removed after the run, and the loopback listener was released. The staged persistent configuration points to the hash-verified fixed runtime and split-router profile. Activation still depends on a gateway-assigned credential in the broker.
+
+## Persistent Ubuntu service staging
+
+Ubuntu has a disabled `emdash-claude-graph.service` user unit with the dedicated `emdash-claude-graph-relay.service` dependency and the verified `e49c8dc5` runtime. The gateway uses the private loopback configuration on port 36807. Its startup condition resolves only the assigned broker alias `FLEET_CLAUDE_DEEPSEEK_API_KEY`. A successful lookup is published atomically into the private systemd runtime directory. A synthetic broker test verified the resulting directory and file modes were 0700 and 0600, with exactly one output file.
+
+The scoped broker entry was absent during the real negative start. Systemd reported the gateway inactive and disabled with a successful skipped condition. It removed both runtime directories and stopped the unneeded relay. Port 36807 remained closed, and the existing Codex graph gateway and relay stayed active. Unit verification passed. The verifier reported one unrelated warning in the installed `spice-vdagent.service` unit.
+
+| Host asset | SHA-256 |
+| --- | --- |
+| `~/.config/systemd/user/emdash-claude-graph.service` | `29b373f55b5eb51e4a63e2d4e1b5033e037f76f9b841fe0b49037ff6765342e0` |
+| `~/.config/systemd/user/emdash-claude-graph-relay.service` | `32ec158002f6e95ae0b3e87c266b9301a166f787375bf2ad896c280264b1021a` |
+| `~/.local/share/emdash-claude-graph/stage-deepseek-credential` | `0cee004ef8436c0d42ceaeda4076269cafbcb8ac083c3efce264df2828a29c95` |
+
+After the scope-specific broker alias resolves, the remaining activation evidence is an authenticated health check and scheduled three-tool receipt through the persistent service. Rollback uses `systemctl --user disable --now emdash-claude-graph.service` and verifies the loopback listener, relay and credential directory are gone.
