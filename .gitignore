@@ -16,3 +16,7 @@ __pycache__/
 
 # Private workflow fallback event data
 .ruflo/fallbacks.jsonl
+
+# Ruflo-generated workspace policy state
+.claude-flow/policy/ledger-anchors.json
+.claude-flow/policy/state.json

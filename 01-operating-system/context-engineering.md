@@ -72,6 +72,21 @@ Before compaction or handoff, store a bounded checkpoint with the task record. I
 - **Owns** — context window strategy, compaction triggers, subagent context loading, caching order, note-taking protocol, JIT retrieval patterns, multi-agent coordination
 - **Cross-refs** — `autonomous-orchestrator.md` (Ralph Loop), `output-compression.md` (token reduction)
 
+## Starting a Ruflo task
+
+For a task assigned to Ruflo, run the existing-swarm and daemon checks from
+the active workspace before dispatch:
+
+```bash
+python3 "$SKILLS_CHECKOUT/bin/ruflo-task-start.py" --task-id "$TASK_ID"
+```
+
+A final `ruflo` line confirms that the task-start hook completed. On a
+`direct_agent_loop` result, surface the preceding fallback banner verbatim
+in chat and continue through the existing direct agent loop. Stop dispatch
+if the command fails. The check uses the existing authorized route and does
+not start a daemon or enroll workers.
+
 ## Symbol lookup fallback
 
 Use Serena's `find_symbol` and `find_referencing_symbols` in the active project

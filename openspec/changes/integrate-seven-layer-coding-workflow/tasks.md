@@ -9,7 +9,7 @@
 
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
-| Ruflo | R1 | Neither MCP tools nor a CLI on PATH in this session. Direct loop fallback was published once. |
+| Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
@@ -55,3 +55,35 @@ allocated to that model. T1's consumer policy and fallback are still open.
 The fallback foundation is published at `e19e60a3`. Both hosted workflows
 for that commit succeeded. The RTK OpenSpec acceptance link above remains
 the record for the separate fleet rollout.
+
+Serena's disposable editing session used the same pinned build in explicit
+editing mode. Its native rename changed a Python definition and its caller,
+preserved the remaining bytes, and passed `py_compile`. S2 still needs a
+supported task-scoped editing entry point with worktree custody.
+
+Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
+event was logged and shown in chat before continuing. An isolated install from
+the canonical npm registry verified the same Ruflo integrity and ran a
+successful MCP initialization and tool-list probe. The pinned package and
+lockfile are retained under `~/.local/share/emdash-context-tools/ruflo-3.82.0`.
+Codex read back its new registration restricted to health and swarm status.
+The prior config is in `~/.codex/config.toml.before-seven-layer-ruflo`.
+
+The task-start entry point now checks the native swarm and daemon status
+before invoking the Ruflo pre-task hook. On this workspace, the real Ruflo
+response reported no swarm. The launcher published one fallback, and the
+same banner was shown in chat. Unit tests cover absent and stopped swarms,
+a stopped daemon, successful hook ordering, and a timeout.
+
+A live canary initialized a one-agent-capacity hierarchical swarm in a
+disposable Git workspace with an isolated home. Its foreground, 40-second
+daemon was restricted to the local map worker, with no headless mode and no
+agent spawned. The native daemon reported running. The task entry point
+returned `ruflo` after the pre-task hook, created no fallback journal in that
+workspace, and the test terminated the daemon before removing the fixture.
+
+R2 scored 0.76 and is halted at the confidence gate. Ruflo's current route
+hook is driven by learned recommendations and exposes a premium-provider
+fan-out mode. The approved execution graph already handles model/provider
+routing. The integration needs a defined precedence and verified failover
+contract across those two owners before enabling provider selection or fan-out.
