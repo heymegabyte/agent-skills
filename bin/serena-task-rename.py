@@ -147,6 +147,27 @@ def graph_preflight(binding_path, root, owned, source_path, symbol):
     return True
 
 
+def checked_patch(checkout, command):
+    diff_args = ('diff', 'HEAD', '--binary', '--no-ext-diff', '--no-textconv', '--no-color',
+                 '--src-prefix=a/', '--dst-prefix=b/')
+    patch = git(checkout, *diff_args)
+    if len(patch) > 512 * 1024:
+        raise ValueError('Serena candidate patch exceeds the output limit')
+    with tempfile.TemporaryFile() as diagnostics:
+        status = subprocess.run(command, cwd=checkout, timeout=90, stdout=diagnostics,
+                                stderr=subprocess.STDOUT).returncode
+        if status:
+            end = diagnostics.seek(0, os.SEEK_END)
+            diagnostics.seek(max(0, end - 8192))
+            if end > 8192:
+                print('Validation failed. Showing the last 8192 bytes of diagnostics.', file=sys.stderr)
+            sys.stderr.buffer.write(diagnostics.read())
+            raise ValueError(f'Task validation exited {status}; candidate patch withheld')
+    if git(checkout, *diff_args) != patch:
+        raise ValueError('Task validation changed the tracked candidate patch')
+    return patch
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--workspace', type=Path, required=True)
@@ -162,8 +183,11 @@ def main():
     cli.add_argument('--shared-interface', action='store_true')
     cli.add_argument('--graph-binding', type=Path)
     cli.add_argument('--uvx', default='uvx')
-    cli.add_argument('--typecheck', nargs=argparse.REMAINDER)
+    cli.add_argument('--check', '--typecheck', dest='check', nargs=argparse.REMAINDER, required=True,
+                     help='Final arguments: command and arguments for the project syntax, type, or lint check')
     args = cli.parse_args()
+    if not args.check:
+        cli.error('A task validation command is required')
     if (len(args.language_server) > 8 or len(args.ignore_path) > 64
             or any(not re.fullmatch(r'[a-z][a-z0-9_]{0,39}', name) for name in args.language_server)
             or any(not 1 <= len(path) <= 240 or '\0' in path or '\n' in path for path in args.ignore_path)
@@ -174,8 +198,7 @@ def main():
     if (args.path not in owned or not re.fullmatch(r'[0-9a-f]{40}', args.base)
             or git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != args.base
             or not re.fullmatch(r'[^\s\x00]{1,200}', args.symbol)
-            or (args.new_name is not None and not re.fullmatch(r'[^\W\d]\w{0,199}', args.new_name))
-            or (args.signature_patch is not None) != bool(args.typecheck)):
+            or (args.new_name is not None and not re.fullmatch(r'[^\W\d]\w{0,199}', args.new_name))):
         raise ValueError('Rename requires the current base, an owned source file, and valid symbol names')
     if args.shared_interface and not args.graph_binding:
         raise ValueError('Shared interface edits require a guarded graph binding')
@@ -226,19 +249,14 @@ def main():
             after_files = sorted({path for path, _, _ in after})
             for path in after_files:
                 tracked_file(checkout, path)
-            subprocess.run(args.typecheck, cwd=checkout, check=True, timeout=90, stdout=sys.stderr)
-            if git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != args.base:
-                raise ValueError('Source revision changed during verification')
+        patch = checked_patch(checkout, args.check)
+        if git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != args.base:
+            raise ValueError('Source revision changed during verification')
+        if args.signature_patch:
             print(json.dumps({'base': args.base, 'referenceFilesBefore': sorted({path for path, _, _ in before}),
                               'referenceFilesAfter': after_files, 'referencesBefore': sum(before.values()),
                               'referencesAfter': sum(after.values()), 'typecheck': 'passed'}))
             return 0
-        patch = git(checkout, 'diff', 'HEAD', '--binary', '--no-ext-diff', '--no-textconv', '--no-color',
-                    '--src-prefix=a/', '--dst-prefix=b/')
-        if len(patch) > 512 * 1024:
-            raise ValueError('Serena rename patch exceeds the output limit')
-        if git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != args.base:
-            raise ValueError('Source revision changed during rename')
         sys.stdout.buffer.write(patch)
     return 0
 

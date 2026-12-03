@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S6 (0.90) | S5 verified the guarded graph preflight before a task-scoped shared-interface rename. |
+| Serena | S7 (0.86) | S6 verified that failed or mutating validation withholds the candidate patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -73,6 +73,7 @@ S2 adds `bin/serena-task-rename.py`. Supply the repository with
 `--workspace`, the current full commit with `--base`, the tracked source
 file with `--path`, and the native symbol name path and replacement with
 `--symbol` and `--new-name`. Repeat `--owned-path` for each authorized file.
+End the command with `--check` and the repository validation command.
 The tool runs the pinned editing session in a disposable Git checkout and
 private Serena state. It emits a Git patch on stdout after checking the
 changed tracked files against task ownership. Review the patch and check
@@ -136,6 +137,23 @@ run enabled `CBM_CANARY_BINARY`, `CBM_CANARY_TYPESCRIPT`, and `SERENA_CANARY_UVX
 
 S6 scored 0.90. Run a task-selected syntax, type or lint check on the
 isolated rename before releasing the patch, and prove a failure withholds it.
+
+S6 requires `--check COMMAND [ARGS...]` as the final option for both native
+renames and signature patches. `--typecheck` remains accepted. The chosen
+check runs inside the disposable checkout. A failing command or changed
+tracked diff withholds the patch or success receipt. Use the existing
+syntax, type, or lint command appropriate for the affected files.
+
+With `SERENA_CANARY_UVX` and `SERENA_CANARY_TSC` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed all four tests. The pinned canary proved required check validation, a
+failing check, a mutating checker, and a successful check. The standard
+`npm run context:verify` suite passed 20 tests with two opt-in skips.
+The combined opt-in `node --experimental-strip-types --test tests/context-graph-live.test.ts`
+run verified the shared-interface command with the required check enabled.
+
+S7 scored 0.86. Qualify pinned Serena's indexing and unsupported-language
+failures so the existing route can publish the exact task file and language.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from

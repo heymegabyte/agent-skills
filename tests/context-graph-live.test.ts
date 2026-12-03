@@ -194,7 +194,8 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
       '--owned-path', 'graph_shared.py', '--owned-path', 'graph_consumer.py', '--language-server', 'python',
       '--graph-binding', bindingPath];
     writeFileSync(bindingPath, JSON.stringify({ ...receipt, checkpointId: 'stale-checkpoint' }));
-    const rejected = spawnSync('python3', [...command, '--uvx', join(root, 'must-not-run')], { ...options, timeout: 100_000 });
+    const validate = ['--check', 'python3', 'graph_consumer.py'];
+    const rejected = spawnSync('python3', [...command, '--uvx', join(root, 'must-not-run'), ...validate], { ...options, timeout: 100_000 });
     assert.equal(rejected.status, 75, rejected.stderr || rejected.error?.message);
     assert.equal(rejected.stdout, '');
     assert.match(rejected.stderr, /\[FALLBACK: codebase_memory -> serena_or_grep \| Codebase Memory impact evidence is stale/);
@@ -209,7 +210,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
       '    if value is None: os.environ.pop(key, None)', '    else: os.environ[key] = value',
       `os.execv(${JSON.stringify(process.env.SERENA_CANARY_UVX)}, [${JSON.stringify(process.env.SERENA_CANARY_UVX)}, *sys.argv[1:]])`,
     ].join('\n') + '\n', { mode: 0o700 });
-    const edited = spawnSync('python3', [...command, '--uvx', uvxLauncher], { ...options, timeout: 120_000 });
+    const edited = spawnSync('python3', [...command, '--uvx', uvxLauncher, ...validate], { ...options, timeout: 120_000 });
     assert.equal(edited.status, 0, edited.stderr || edited.error?.message);
     assert.match(edited.stderr, /Codebase Memory checked graph_shared.py shared_marker/);
     assert.match(edited.stdout, /renamed_marker/);
