@@ -54,7 +54,8 @@ def build_query(mode, scope, text, vector, limit, *, subject=None, relation=None
     else:
         query = {"hybrid": {"queries": [{"query": term, "weight": 2 if literals else 1}, {"query": knn, "weight": 1}],
                             "fusion": "rrf"}}
-    return f"/{scope}/_search", {"query": query, "size": limit, "_source": ["text", "path"]}
+    fields = ["text", "path", "literals"] if literals else ["text", "path"]
+    return f"/{scope}/_search", {"query": query, "size": limit, "_source": fields}
 
 
 def local_query(port, path, payload):
@@ -88,6 +89,25 @@ def local_query(port, path, payload):
         connection.close()
 
 
+def local_evidence(result, literals):
+    """Return the source path of a hit containing every requested exact literal."""
+    hits = result["hits"].get("hits")
+    if not isinstance(hits, list):
+        return None
+    for hit in hits:
+        source = hit.get("_source") if isinstance(hit, dict) else None
+        if not isinstance(source, dict):
+            continue
+        path, text, indexed = source.get("path"), source.get("text"), source.get("literals")
+        if not isinstance(path, str) or not path.strip() or not isinstance(text, str) or not isinstance(indexed, list):
+            continue
+        if all(token in indexed and re.search(
+            rf"(?<![A-Za-z0-9_.:-]){re.escape(token)}(?![A-Za-z0-9_-]|[.:-][A-Za-z0-9_-])", text,
+        ) for token in literals):
+            return path
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("keyword", "vector", "hybrid", "facts", "lookup"))
@@ -95,6 +115,8 @@ def main():
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
+    parser.add_argument("--before-web", action="store_true",
+                        help="Require source evidence for all supplied exact literals")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(65537)
@@ -103,6 +125,10 @@ def main():
         request = json.loads(raw)
         if not isinstance(request, dict) or not 1 <= args.port <= 65535:
             raise ValueError("provide a JSON object and a valid local TCP port")
+        if args.before_web and (
+            args.mode not in ("keyword", "hybrid") or not request.get("literals")
+        ):
+            raise ValueError("--before-web requires keyword or hybrid mode and exact literals")
         path, payload = build_query(
             args.mode, args.scope, request.get("query"), request.get("vector"), args.limit,
             subject=request.get("subject"), relation=request.get("relation"), revision=request.get("revision"),
@@ -111,6 +137,12 @@ def main():
     except (ValueError, OverflowError) as error:
         parser.error(str(error))
     result, reason = local_query(args.port, path, payload)
+    if not reason and args.before_web:
+        evidence_path = local_evidence(result, request["literals"])
+        if evidence_path is None:
+            reason = "XERJ did not return one source covering all requested literals"
+        else:
+            result["local_evidence"] = {"path": evidence_path, "literals": request["literals"]}
     if reason:
         publisher = Path(__file__).with_name("workflow-fallback.py")
         published = subprocess.run(

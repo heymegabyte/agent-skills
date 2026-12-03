@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X5 | X4 verified literal-first hybrid ranking with paraphrase retention. |
+| XERJ | X6 | X5 verified the local evidence gate and the insufficient-evidence fallback. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -213,3 +213,17 @@ X5 scored 0.91. The existing scoped XERJ entry point can make a local
 look-up before research. Verification should show an adequate local hit
 ends the lookup, and that missing local evidence earns a clear fallback
 before any outside request.
+
+X5 adds an opt-in local-first evidence check for keyword and hybrid
+research. One named source must contain all exact literals in its
+indexed field and source text. The live fixture returned that source
+without delegation, then produced a matching chat and journal event
+when an added literal was absent. No external request ran in either
+case. The workflow requires source inspection before treating a
+candidate as sufficient to answer the original question.
+
+X6 scored 0.86. A caller can supply XERJ with an RTX query vector through
+the already-qualified managed host helper and validated corpus model
+contract. Qualify that explicit request bridge before enabling it. The
+separate T6 gate on provider integration for both knowledge engines
+remains halted.

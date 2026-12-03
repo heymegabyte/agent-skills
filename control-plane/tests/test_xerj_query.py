@@ -46,6 +46,19 @@ class XerjQueryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             xerj.build_query("vector", "repo-docs", None, [1, 0], 4, literals=["--reconnect"])
 
+    def test_local_evidence_requires_all_exact_literals_in_one_named_source(self):
+        def hit(path, text, literals):
+            return {"_source": {"path": path, "text": text, "literals": literals}}
+
+        tokens = ["--reconnect", "network.retry_count"]
+        rows = [
+            hit("docs/wrong.md", "Use --reconnect-all and set network.retry_count.", tokens),
+            hit("docs/partial.md", "Use --reconnect.", ["--reconnect"]),
+            hit("docs/answer.md", "Use --reconnect and set network.retry_count.", tokens),
+        ]
+        self.assertIsNone(xerj.local_evidence({"hits": {"hits": rows[:2]}}, tokens))
+        self.assertEqual(xerj.local_evidence({"hits": {"hits": rows}}, tokens), "docs/answer.md")
+
     def test_hybrid_uses_one_index_and_two_bounded_query_legs(self):
         path, payload = xerj.build_query("hybrid", "repo-docs", "pytest", [1, 0], 4)
         self.assertEqual(path, "/repo-docs/_search")

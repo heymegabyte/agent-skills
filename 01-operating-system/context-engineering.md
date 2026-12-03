@@ -163,6 +163,13 @@ verbatim in chat before using bounded ripgrep for local text or an
 authorized Cognee lookup for durable knowledge. Stop dispatch on a
 publication error.
 
+When outside research is optional, use `--before-web` with keyword or
+hybrid mode and the exact literals that the answer depends on. A
+`local_evidence` result identifies one named indexed source containing
+all of them. Inspect that source and end the lookup if it answers the
+question. If no hit qualifies, follow the emitted local fallback first.
+Use outside research only when still needed and authorized for the task.
+
 To refresh a reviewed document corpus, publish from committed files under
 specific repository-relative paths:
 
