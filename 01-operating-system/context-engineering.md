@@ -15,7 +15,8 @@ The [canonical policy](../policies/operational-prompt-hydration.md) delegates ev
 
 | Need | Route |
 | --- | --- |
-| Literal, exact lines or a known symbol | Use rg, direct reads, LSP or Serena. |
+| Literal or exact lines | Use scoped rg or direct reads. |
+| Known symbol or its references | Start with Serena before opening large source files. Follow the symbol lookup fallback below if Serena is unavailable. |
 | Callers, dependencies, cross-service relationships or likely test impact | Query Codebase Memory in the current worktree. Follow results to current source and verify with compiler and test tooling. |
 | Large logs, documents, API results or investigation evidence | Index once in local Context Mode with a source reference, then retrieve bounded excerpts. Compute counts and comparisons over complete structured inputs. |
 | Routine eligible Git, lint, typecheck or test output for a person or model | Use qualified RTK and retain the recovery reference. |
@@ -70,6 +71,28 @@ Before compaction or handoff, store a bounded checkpoint with the task record. I
 
 - **Owns** — context window strategy, compaction triggers, subagent context loading, caching order, note-taking protocol, JIT retrieval patterns, multi-agent coordination
 - **Cross-refs** — `autonomous-orchestrator.md` (Ralph Loop), `output-compression.md` (token reduction)
+
+## Symbol lookup fallback
+
+Use Serena's `find_symbol` and `find_referencing_symbols` in the active project
+for symbol navigation. An empty healthy response is a search result. Refine the
+symbol or path before treating it as a tooling failure.
+
+When Serena cannot handle the lookup, try current, worktree-scoped Codebase
+Memory if it can answer the same question. Otherwise use one bounded `rg`
+search in the relevant source paths. Before calling the selected alternative,
+run the fallback publisher from the active workspace, using the publisher
+from the installed skills checkout:
+
+```bash
+python3 "$SKILLS_CHECKOUT/bin/workflow-fallback.py" serena codebase_memory_or_rg "$reason"
+```
+
+Use a short reason that names the failure and selected backend. Surface the
+returned banner verbatim in chat before the fallback tool call. If the
+publisher fails, report that error and stop this route. When a graph fallback
+itself fails, log its fallback before using rg and avoid retrying Serena in
+the same chain.
 
 ## Guarded graph queries from a runner
 
