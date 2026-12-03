@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
+| Serena | S3 (0.88) | S2 verified a native rename patch and rejected changes outside the task-owned files. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -68,6 +68,25 @@ Serena's disposable editing session used the same pinned build in explicit
 editing mode. Its native rename changed a Python definition and its caller,
 preserved the remaining bytes, and passed `py_compile`. S2 still needs a
 supported task-scoped editing entry point with worktree custody.
+
+S2 adds `bin/serena-task-rename.py`. Supply the repository with
+`--workspace`, the current full commit with `--base`, the tracked source
+file with `--path`, and the native symbol name path and replacement with
+`--symbol` and `--new-name`. Repeat `--owned-path` for each authorized file.
+The tool runs the pinned editing session in a disposable Git checkout and
+private Serena state. It emits a Git patch on stdout after checking the
+changed tracked files against task ownership. Review the patch and check
+it with `git apply --check` against the intended checkout before applying.
+The persistent Codex Serena profile remains navigation-only.
+
+`SERENA_CANARY_UVX=$(command -v uvx) python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed both the live Python rename and missing-runtime tests. The live test
+rejected a rename that touched an unowned caller, applied the authorized
+patch in the fixture, and ran the renamed caller. The missing-runtime
+fixture verified the matched stderr notice and journal entry.
+
+S3 scored 0.88. Reuse Serena's reference queries in the isolated checkout
+to verify signature changes at concrete call sites before broader tests.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from
