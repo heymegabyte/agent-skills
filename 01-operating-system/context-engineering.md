@@ -120,6 +120,13 @@ Surface the banner verbatim in chat, then use that tier through the existing
 authorized caller. The helper sends inputs by SSH to the host's loopback
 model API and keeps no prompt or result journal.
 
+The workflow admits one helper request at a time per RTX host using the
+fleet SSH account's runtime lock. The lock covers the free-memory check
+and the inference request. Embedding requests require 2,048 MiB free,
+and classification requires 7,168 MiB with a 2,048-token context limit.
+Requests fall back on contention or insufficient free memory. Other
+applications keep their existing GPU controls.
+
 ## Symbol lookup fallback
 
 Use Serena's `find_symbol` and `find_referencing_symbols` in the active project

@@ -13,6 +13,15 @@ EMBED_MODEL = "nomic-embed-text:latest"
 HELPER_MODEL = "qwen2.5:7b-instruct"
 HOSTS = ("omen.megabyte.space", "legion.megabyte.space")
 ROOT = Path(__file__).resolve().parent
+# Minimum free MiB before admitting one managed helper with display headroom.
+FREE_MIB = {"embed": 2048, "chat": 7168}
+REMOTE_FAILURES = {
+    21: "RTX helper is busy on the selected host",
+    22: "RTX helper has insufficient free VRAM",
+    23: "RTX helper could not verify its host resource limits",
+    28: "RTX helper endpoint request timed out",
+    255: "RTX helper host is unreachable over its configured SSH route",
+}
 
 
 def bounded_text(value):
@@ -43,11 +52,21 @@ def prepare(operation, data):
 
 
 def request(host, endpoint, payload):
-    command = (
-        "curl --noproxy '*' -fsS --max-time 40 --max-filesize 1048576 "
-        "-H 'Content-Type: application/json' --data-binary @- "
-        f"http://127.0.0.1:11434/api/{endpoint}"
-    )
+    minimum = FREE_MIB[endpoint]
+    command = f"""
+set -eu
+umask 077
+runtime="/run/user/$(id -u)"
+[ -d "$runtime" ] && [ -O "$runtime" ] || exit 23
+exec 9>>"$runtime/emdash-rtx-helper.lock"
+flock -n -E 21 9 || exit "$?"
+free=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits) || exit 23
+case "$free" in ''|*[!0-9]*) exit 23 ;; esac
+[ "$free" -ge {minimum} ] || exit 22
+curl --noproxy '*' -fsS --max-time 40 --max-filesize 1048576 \
+    -H 'Content-Type: application/json' --data-binary @- \
+    http://127.0.0.1:11434/api/{endpoint}
+"""
     response = subprocess.run(
         ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host, command],
         input=json.dumps(payload).encode(), capture_output=True, timeout=46, check=True,
@@ -86,7 +105,7 @@ def classify(host, data):
     labels = data["labels"]
     result = request(host, "chat", {
         "model": HELPER_MODEL, "stream": False, "keep_alive": "30s",
-        "options": {"temperature": 0, "num_predict": 64},
+        "options": {"temperature": 0, "num_predict": 64, "num_ctx": 2048},
         "format": {
             "type": "object", "properties": {"label": {"type": "string", "enum": labels}},
             "required": ["label"], "additionalProperties": False,
@@ -138,10 +157,7 @@ def main():
     except subprocess.TimeoutExpired:
         reason = "RTX helper request timed out"
     except subprocess.CalledProcessError as error:
-        reason = {
-            28: "RTX helper endpoint request timed out",
-            255: "RTX helper host is unreachable over its configured SSH route",
-        }.get(error.returncode, "RTX helper endpoint request failed")
+        reason = REMOTE_FAILURES.get(error.returncode, "RTX helper endpoint request failed")
     except OSError:
         reason = "RTX helper transport could not start"
     except (KeyError, TypeError, ValueError, OverflowError):

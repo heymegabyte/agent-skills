@@ -1,6 +1,7 @@
 """Check RTX helper bounds, deterministic ranking, and classifier output validation."""
 
 import importlib.util
+import subprocess
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -24,6 +25,18 @@ class RtxHelperTests(unittest.TestCase):
             helper.prepare("embed", {"text": "x" * 2001})
         with self.assertRaises(ValueError):
             helper.prepare("classify", {"text": "fixture", "labels": ["same", "same"]})
+
+    def test_request_checks_admission_before_sending_private_input(self):
+        with patch.object(
+            helper.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"{}"),
+        ) as run:
+            helper.request("fixture", "chat", {"text": "synthetic private payload"})
+        arguments = run.call_args.args[0]
+        command = arguments[-1]
+        self.assertLess(command.index("flock"), command.index("nvidia-smi"))
+        self.assertLess(command.index("-ge 7168"), command.index("http://"))
+        self.assertNotIn("synthetic private payload", command)
+        self.assertIn(b"synthetic private payload", run.call_args.kwargs["input"])
 
     def test_classifier_rejects_labels_outside_the_given_enum(self):
         data = {"text": "fixture", "labels": ["first", "second"]}

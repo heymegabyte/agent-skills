@@ -15,7 +15,7 @@
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
 | XERJ | X1 | Local endpoint and supported search modes need qualification. |
-| RTX | T3 | T2 verified against live embeddings, reranking and bounded classification. |
+| RTX | T4 | T3 verified per-host serialization for the managed RTX helper requests. |
 
 Score each next item after its preceding integration passes. An unverified
 prerequisite is recorded as pending. After S1, S2 scored 0.86. Separate
@@ -107,3 +107,22 @@ separate controlled retry completed locally. No cloud inference occurred.
 T3 scored 0.84. The measured allocations and existing GPU inventory provide
 inputs for a bounded admission policy. It needs a host-wide concurrency check
 so simultaneous callers cannot independently claim the same free VRAM.
+
+T3 uses one nonblocking lock on the selected host for requests made through
+the workflow's fleet SSH account. The helper checks free VRAM before sending
+input and holds the lock until the bounded request finishes. The thresholds
+are 2,048 MiB for embeddings and 7,168 MiB for classification, with a
+2,048-token classifier context. The configured route falls back when the
+lock or memory check fails. Existing applications that call Ollama directly
+keep their own resource policy.
+
+A live OMEN contention canary held the shared runtime lock before issuing
+an embedding request. The helper returned exit 75 and a matching chat and
+journal event. After the holder exited, a fresh request succeeded with a
+768-dimensional embedding. Both fleet hosts support the same runtime lock
+location. The low-memory branch was inspected and covered by the command
+contract test without consuming production VRAM to force exhaustion.
+
+T4 scored 0.87. An explicit set of frontier-only task classes can use the
+existing provider policy. The evidence still needs to prove those classes
+bypass RTX and retain the authorized frontier selection.
