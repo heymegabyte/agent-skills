@@ -105,3 +105,14 @@ consuming the admission. The correct identity can then consume it and
 returns the exact fixture checkout and checkpoint. The focused test
 passed locally. This covers production admission logic with synthetic
 identities. It does not bind or dispatch a live Paperclip run.
+
+## Registered canary inventory
+
+A read-only registry query found one idle native Codex CLI registration
+with zero queued or running runs, a configured monthly budget of zero,
+deny-all permissions, noninteractive deny and approval bypass disabled.
+Its existing assignments included two in-progress issues, one in review
+and one blocked. The only runner registration is paused, selects
+OpenCode and has no run history. Neither row supplies a disposable
+registered Codex fixture. The budget readback reports configuration
+alone and does not prove that provider inference is free.
