@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C6 (0.89) | C5 verified a shared serialized byte budget and preserved later exact matches under search noise. |
+| Context Mode | C7 (0.87) | C6 verified structured multi-file diff summaries and explicit patch expansion. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -116,6 +116,21 @@ later source lines. The graph runner path-admission test also passed.
 
 C6 scored 0.89. Summarize the changed files and hunk sizes of a unified
 diff before expanding any patch content.
+
+C6 treats a detected unified diff as summary-first evidence. The preview
+reports hunk count, additions, deletions, binary-file count and up to twelve
+file records. It uses read-only Git `apply --numstat` to parse the patch.
+`--expand-diff --query TERM` includes a bounded Context Mode patch excerpt
+with the same summary.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed all eight tests. The native Git fixture covered seventeen files,
+fifteen text hunks, a binary record, a deleted path and a rename destination.
+The separate pinned Context Mode fixture verified explicit expansion.
+
+C7 scored 0.87. Isolate recognizable third-party diagnostics from workspace
+action items and retain a compact vendor summary for investigation.
 
 ## Local runtime qualification
 

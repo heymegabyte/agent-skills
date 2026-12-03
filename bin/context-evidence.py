@@ -8,13 +8,14 @@ import subprocess
 import sys
 import tempfile
 
-from workflow_context import DEFAULT_SERVER, capture_command, first_diagnostic, inspect_file
+from workflow_context import DEFAULT_SERVER, capture_command, first_diagnostic, inspect_file, summarize_diff
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workspace', type=Path, required=True)
-    parser.add_argument('--query', action='append', required=True, help='Repeat for up to four scoped queries')
+    parser.add_argument('--query', action='append', default=[], help='Repeat for up to four scoped queries')
+    parser.add_argument('--expand-diff', action='store_true', help='Also retrieve query excerpts from unified diffs')
     parser.add_argument('--server', type=Path, default=DEFAULT_SERVER)
     parser.add_argument('--timeout', type=int, default=180, help='Command timeout in seconds (1–180)')
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -26,6 +27,8 @@ def main():
         parser.error('Provide one to four bounded queries and a nonempty command when using --run')
     if not 1 <= args.timeout <= 180:
         parser.error('Command timeout must be from 1 to 180 seconds')
+    if args.expand_diff and not queries:
+        parser.error('Diff expansion requires an explicit query')
     workspace = args.workspace.resolve(strict=True)
     if not workspace.is_dir():
         parser.error('Workspace must be a directory')
@@ -52,7 +55,12 @@ def main():
         report = {'status': status}
         if (diagnostic := first_diagnostic(file_path, workspace)):
             report['diagnostic'] = diagnostic
-        report.update(inspect_file(file_path, workspace, state / 'index', args.server, queries))
+        if (diff := summarize_diff(file_path)) is not None:
+            report['diffSummary'] = diff
+        if diff is None or args.expand_diff:
+            report.update(inspect_file(file_path, workspace, state / 'index', args.server, queries or ['error']))
+        else:
+            report['route'] = 'diff_summary'
         if timed_out:
             report['timedOut'] = True
         print(json.dumps(report))

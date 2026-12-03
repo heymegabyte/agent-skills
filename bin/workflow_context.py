@@ -9,6 +9,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 from urllib.parse import unquote
 
 
@@ -138,6 +139,45 @@ def inspect_file(file_path, workspace, state, server, queries, *, budget=EVIDENC
         if size > budget:
             evidence['excerptLimited'] = True
         return {'route': 'bounded_read', 'bytes': size, **evidence}
+
+
+def summarize_diff(file_path):
+    with file_path.open('rb') as patch:
+        first = patch.readline(4096)
+        if not (first.startswith(b'diff --git ') or
+                (first.startswith(b'--- ') and patch.readline(4096).startswith(b'+++ '))):
+            return None
+        patch.seek(0)
+        hunks = 0
+        continuation = False
+        while line := patch.readline(4096):
+            if not continuation and line.startswith((b'@@ ', b'@@@ ')):
+                hunks += 1
+            continuation = not line.endswith(b'\n')
+    # Git parses its own patch grammar and handles quoted paths and binary records.
+    with tempfile.TemporaryDirectory(prefix='workflow-diff-') as cwd, tempfile.TemporaryFile() as output:
+        result = subprocess.run(['git', 'apply', '--numstat', '-z', '--', file_path], cwd=cwd,
+                                stdout=output, stderr=subprocess.DEVNULL, timeout=15)
+        if result.returncode:
+            return None
+        summary = {'fileCount': 0, 'hunks': hunks, 'added': 0, 'deleted': 0, 'binaryFiles': 0, 'files': []}
+        output.seek(0)
+        pending = b''
+        while chunk := output.read(8192):
+            *records, pending = (pending + chunk).split(b'\0')
+            for record in records:
+                added, deleted, path = record.split(b'\t', 2)
+                binary = added == b'-'
+                row = {'path': path.decode(errors='replace')[:240], 'binary': binary,
+                       'added': None if binary else int(added), 'deleted': None if binary else int(deleted)}
+                summary['fileCount'] += 1
+                summary['binaryFiles'] += int(binary)
+                summary['added'] += row['added'] or 0
+                summary['deleted'] += row['deleted'] or 0
+                if len(summary['files']) < 12:
+                    summary['files'].append(row)
+        summary['filesOmitted'] = summary['fileCount'] - len(summary['files'])
+        return summary
 
 
 def first_diagnostic(file_path, workspace):

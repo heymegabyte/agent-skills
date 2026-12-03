@@ -204,4 +204,48 @@ class ContextEvidenceTests(unittest.TestCase):
             '--server', SERVER, '--query', 'new', '--file', diff.name,
         ], capture_output=True, timeout=45)
         self.assertEqual(inspected.returncode, 0, inspected.stderr)
-        self.assertEqual(json.loads(inspected.stdout)['diagnostic'], {'kind': 'diff', 'path': 'a.ts', 'line': 4})
+        summary = json.loads(inspected.stdout)
+        self.assertEqual(summary['diagnostic'], {'kind': 'diff', 'path': 'a.ts', 'line': 4})
+        self.assertEqual(summary['route'], 'diff_summary')
+        self.assertNotIn('excerpt', summary)
+        expanded = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', workspace,
+            '--server', SERVER, '--query', 'new', '--expand-diff', '--file', diff.name,
+        ], capture_output=True, timeout=45)
+        self.assertEqual(expanded.returncode, 0, expanded.stderr)
+        expanded_report = json.loads(expanded.stdout)
+        self.assertEqual(expanded_report['diffSummary'], summary['diffSummary'])
+        self.assertEqual(expanded_report['route'], 'context_mode', expanded.stderr)
+        self.assertIn('+new', expanded_report['excerpt'])
+
+    def test_git_diff_summary_caps_rows_and_counts_binary_and_renamed_files(self):
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=self.workspace)
+
+        git('init', '-q')
+        (self.workspace / 'a old.txt').write_text('renamed\n')
+        (self.workspace / 'b deleted.txt').write_text('one\ntwo\n')
+        git('add', '.')
+        git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture')
+        git('mv', 'a old.txt', 'a new.txt')
+        (self.workspace / 'b deleted.txt').unlink()
+        (self.workspace / 'c binary.dat').write_bytes(b'\x00binary')
+        for index in range(14):
+            (self.workspace / f'module{index:02}.ts').write_text('export const value = 1;\n')
+        git('add', '-A')
+        patch = self.workspace / 'candidate.diff'
+        patch.write_bytes(git('diff', '--cached', '--binary', 'HEAD'))
+        result = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
+            '--server', self.workspace / 'missing.mjs', '--file', patch.name,
+        ], capture_output=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['route'], 'diff_summary')
+        self.assertNotIn('excerpt', report)
+        summary = report['diffSummary']
+        self.assertEqual((summary['fileCount'], summary['hunks'], summary['filesOmitted']), (17, 15, 5))
+        self.assertEqual((summary['added'], summary['deleted'], summary['binaryFiles']), (14, 2, 1))
+        self.assertEqual(summary['files'][0], {'path': 'a new.txt', 'binary': False, 'added': 0, 'deleted': 0})
+        self.assertEqual(summary['files'][2], {'path': 'c binary.dat', 'binary': True, 'added': None, 'deleted': None})

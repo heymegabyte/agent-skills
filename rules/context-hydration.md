@@ -48,6 +48,8 @@ command. Repeat `--query` for up to four slices from one indexed artifact.
 Read the bounded evidence slice and retain exact results through
 the runner's artifact path when verification needs them. The graph test
 runner applies the same Context Mode route to verbose test logs.
+Unified diffs return a structured summary by default. Add `--expand-diff`
+with a targeted `--query` for a bounded patch excerpt.
 
 ## Post-verification fixed point
 
