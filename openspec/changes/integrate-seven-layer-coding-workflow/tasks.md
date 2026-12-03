@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C3 (0.88) | C2 verified distinct compact queries over one private artifact index. |
+| Context Mode | C4 (0.89) | C3 verified bounded process groups, scoped reads and cleanup after a timeout. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -69,6 +69,22 @@ ends of one build artifact in caller order and collapsed the repeated query.
 
 C3 scored 0.88. Bound command and tool-process lifetimes together, verify
 the working directory, and confirm private temp state is cleaned on timeout.
+
+C3 confines the initial command working directory to the selected workspace
+and validates artifact containment after symlink resolution. Approved commands
+and Context Mode workers use separate process groups. Commands default to
+180 seconds and accept `--timeout` from 1 to 180 seconds. A timeout reports
+exit 124 and removes the private command log and index. Approved commands
+run with the caller's filesystem permissions.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed all five tests. Fixtures verified the command and worker child groups
+stopped, the command's temp directory was removed, and an out-of-workspace
+symlink was rejected. The graph runner path-admission test also passed.
+
+C4 scored 0.89. Extract the first actionable assertion and source location
+from a noisy failure while preserving the full artifact for exact recovery.
 
 ## Local runtime qualification
 

@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from workflow_context import DEFAULT_SERVER, inspect_file
+from workflow_context import DEFAULT_SERVER, capture_command, inspect_file
 
 
 def select_tests(workspace, evidence):
@@ -39,11 +39,7 @@ def select_tests(workspace, evidence):
 def run(workspace, argv, log):
     with log.open("wb") as stream:
         try:
-            result = subprocess.run(
-                argv, cwd=workspace, stdin=subprocess.DEVNULL, stdout=stream,
-                stderr=subprocess.STDOUT, timeout=180, check=False,
-            )
-            return result.returncode if result.returncode >= 0 else 128 - result.returncode
+            return capture_command(argv, workspace, stream, 180)
         except subprocess.TimeoutExpired:
             return 124
         except OSError:

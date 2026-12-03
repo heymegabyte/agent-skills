@@ -1,10 +1,13 @@
+import asyncio
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -33,6 +36,61 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertLessEqual(len(report['excerpt']), 4096)
         event = json.loads((self.workspace / '.ruflo' / 'fallbacks.jsonl').read_text())
         self.assertEqual(event['banner'], result.stderr.decode().strip())
+
+    def test_command_timeout_kills_child_and_removes_private_state(self):
+        state_root = self.workspace / 'private-temp'
+        state_root.mkdir()
+        child_program = 'import time; from pathlib import Path; time.sleep(2); Path("escaped").touch()'
+        parent_program = (
+            'from pathlib import Path; import subprocess, sys, time; '
+            f'subprocess.Popen([sys.executable, "-c", {child_program!r}]); '
+            'Path("started").touch(); time.sleep(30)'
+        )
+        result = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
+            '--server', self.workspace / 'unavailable.mjs', '--query', 'timeout', '--timeout', '1',
+            '--run', sys.executable, '-c', parent_program,
+        ], env={**os.environ, 'TMPDIR': str(state_root)}, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 124, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertTrue(report['timedOut'])
+        self.assertIn('1-second timeout', report['excerpt'])
+        self.assertTrue((self.workspace / 'started').is_file())
+        time.sleep(2)
+        self.assertFalse((self.workspace / 'escaped').exists())
+        self.assertEqual(list(state_root.iterdir()), [])
+
+    def test_file_scope_rejects_symlink_outside_workspace(self):
+        workspace = self.workspace / 'repo'
+        workspace.mkdir()
+        outside = self.workspace / 'outside.log'
+        outside.write_text('outside scope')
+        (workspace / 'linked.log').symlink_to(outside)
+        result = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', workspace,
+            '--query', 'outside', '--file', 'linked.log',
+        ], capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(result.stdout)
+        self.assertIn(b'inside the workspace', result.stderr)
+
+    def test_context_deadline_kills_unresponsive_server_group(self):
+        index_and_search = runpy.run_path(str(BIN / 'workflow_context.py'))['index_and_search']
+        server = self.workspace / 'unresponsive.mjs'
+        server.write_text(
+            'import {spawn} from "node:child_process";\n'
+            'import {writeFileSync} from "node:fs";\n'
+            'writeFileSync("server-started", "yes");\n'
+            'spawn(process.execPath, ["-e", "setTimeout(() => require(\'node:fs\').writeFileSync(\'escaped\', \'yes\'), 4000)"]);\n'
+            'setInterval(() => {}, 1000);\n'
+        )
+        with self.assertRaises(asyncio.TimeoutError):
+            asyncio.run(asyncio.wait_for(index_and_search(
+                server, self.workspace, self.workspace / 'index', 'fixture', 'sample', ['sample'],
+            ), 1))
+        self.assertTrue((self.workspace / 'server-started').is_file())
+        time.sleep(2)
+        self.assertFalse((self.workspace / 'escaped').exists())
 
     @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
     def test_native_artifact_and_graph_runner_return_compact_evidence(self):
