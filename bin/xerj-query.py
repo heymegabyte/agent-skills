@@ -43,7 +43,7 @@ def build_query(mode, scope, text, vector, limit, *, subject=None, relation=None
     else:
         query = {"hybrid": {"queries": [{"query": term, "weight": 1}, {"query": knn, "weight": 1}],
                             "fusion": "rrf"}}
-    return f"/{scope}/_search", {"query": query, "size": limit, "_source": ["text"]}
+    return f"/{scope}/_search", {"query": query, "size": limit, "_source": ["text", "path"]}
 
 
 def local_query(port, path, payload):

@@ -160,6 +160,22 @@ verbatim in chat before using bounded ripgrep for local text or an
 authorized Cognee lookup for durable knowledge. Stop dispatch on a
 publication error.
 
+To refresh a reviewed document corpus, publish from committed files under
+specific repository-relative paths:
+
+```bash
+python3 "$SKILLS_CHECKOUT/bin/xerj-refresh-docs.py" \
+  --port "$XERJ_PORT" --prefix "$XERJ_CORPUS" --receipt "$XERJ_RECEIPT" docs
+```
+
+Use the exact `index` in the verified receipt for keyword queries. Re-run
+after the approved source revision changes. A refresh publishes the
+receipt only after the complete document count is confirmed. The command
+excludes generated, hidden, credential-named, and non-document paths, and
+rejects detected credential-like content. Review the corpus before
+indexing. This command refreshes text and source paths. Hybrid/vector
+queries use a corpus with explicit indexed vectors.
+
 ## Symbol lookup fallback
 
 Use Serena's `find_symbol` and `find_referencing_symbols` in the active project

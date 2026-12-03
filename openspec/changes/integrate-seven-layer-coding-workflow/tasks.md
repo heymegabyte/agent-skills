@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X3 | X2 verified revision-pinned exact lookup and a grounded Query-1 answer with competing facts. |
+| XERJ | X4 | X3 verified committed-document scope and refresh after deletion. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -181,3 +181,21 @@ bounded fixture passed. No company memories were written.
 X3 scored 0.88. A tracked-file allowlist can preserve corpus scope and avoid
 indexing generated or private files. The native index lifecycle still
 needs a verification run that proves removed documents stop appearing.
+
+X3 publishes an exact document index generation from approved, tracked
+documentation paths at one Git revision. It holds a receipt lock during
+refresh and publishes the private pointer after the bulk acknowledgement,
+count verification, and revision recheck. Old exact generations remain
+available for recovery. The reader returns the source path with matched
+text.
+
+The live fixture confirmed that a refreshed generation serves updated
+content and omits a deleted document, that a repeated refresh uses the
+same generation, and that generated, named-credential, untracked, and
+dirty content stay out. A tracked document containing a synthetic private
+key marker failed before indexing and left the prior receipt intact.
+
+X4 scored 0.89. The live hybrid query already combines BM25 and vector
+ranking in one scoped index. A more discriminating fixture can test exact
+flags and error codes against semantic paraphrases and retain reproducible
+evidence for the selected ranking behavior.
