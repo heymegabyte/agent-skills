@@ -94,10 +94,33 @@ class CogneeMemoryTests(unittest.TestCase):
                 text = memory.completed_finding(json.dumps(record))
                 self.assertEqual(text, f"Kind: {kind}\nFinding: A fictional finding.\nVerification: Synthetic assertion.")
 
+    def test_raw_diagnostics_are_rejected_before_opening_store(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            memory.sys, "argv", ["cognee-memory.py", "remember", "--store", temp, "--dataset", "fixture",
+                                 "--scope", "repo", "--source", "docs/decision.md", "--confidence", "0.9",
+                                 "--kind", "domain_rule"],
+        ), patch.object(memory.sys, "stdin", TextIOWrapper(BytesIO(b"[DEBUG] raw payload"))), patch.object(
+            memory, "private_store",
+        ) as store, patch.object(memory.sys, "stderr"):
+            with self.assertRaises(SystemExit) as stopped:
+                memory.main()
+            self.assertEqual(stopped.exception.code, 2)
+            store.assert_not_called()
+
+    def test_completion_accepts_a_summary_but_rejects_an_embedded_traceback(self):
+        base = {"kind": "root_cause", "completed": True, "reviewed": True,
+                "finding": "The trace identifies an expired lease.", "verification": "The regression fixture reproduced it."}
+        self.assertIn("expired lease", memory.completed_finding(json.dumps(base)))
+        with self.assertRaisesRegex(ValueError, "raw diagnostics"):
+            memory.completed_finding(json.dumps({
+                **base, "verification": "Traceback (most recent call last):\n  fake frame",
+            }))
+
     def test_failed_write_does_not_delegate_a_possible_second_write(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(
             memory.sys, "argv", ["cognee-memory.py", "remember", "--store", temp, "--dataset", "fixture",
-                                 "--scope", "repo", "--source", "fixtures/decision.md", "--confidence", "0.9"],
+                                 "--scope", "repo", "--source", "fixtures/decision.md", "--confidence", "0.9",
+                                 "--kind", "design_decision"],
         ), patch.object(memory.sys, "stdin", TextIOWrapper(BytesIO(b"synthetic decision"))), patch.object(
             memory, "configure",
         ), patch.object(memory, "operate", AsyncMock(side_effect=RuntimeError("write failure"))), patch.object(

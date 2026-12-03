@@ -13,7 +13,7 @@
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
-| Cognee | G5 | G4 verified reviewed completion write-back with provenance and retry deduplication. |
+| Cognee | G6 | G5 verified durable intake classification and pre-write raw diagnostic rejection. |
 | XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
@@ -356,3 +356,16 @@ G5 scored 0.93. The completion path already requires reviewed evidence.
 The next check can protect both manual and completion writes from
 transient scratch/debug input while permitting the concise findings
 needed for future work.
+
+G5 requires an explicit durable class for manual intake and uses the
+existing reviewed categories for completion write-back. Both routes
+reject recognizable raw diagnostics and scratch headings before
+opening a store. The live fixture rejected a debug line and an embedded
+traceback with no store created. A separate concise synthetic domain
+rule was accepted and created one durable receipt. No fallback or
+company-data ingestion ran.
+
+G6 scored 0.84. A declared entity/relation identity can surface
+conflicting values using the existing write lock. The next change
+needs to prove that competing values do not silently accumulate and
+that any resolution preserves the approved source history.

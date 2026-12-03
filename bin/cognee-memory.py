@@ -16,6 +16,19 @@ import sys
 import tempfile
 
 
+DURABLE_KINDS = ("design_decision", "convention", "domain_rule")
+TRANSIENT_LINE = re.compile(
+    r"^\s*(?:"
+    r"Traceback \(most recent call last\):|"
+    r"\$ |"
+    r"\[(?:trace|debug|info|warn(?:ing)?|error|fatal)\]\s|"
+    r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}.*\b(?:trace|debug|info|warn(?:ing)?|error|fatal)\b|"
+    r"(?:#{1,6}\s+)?(?:scratchpad|debug log|raw logs?|terminal transcript)\s*:?(?:\s*$)"
+    r")",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
 def fallback(workspace, reason):
     publisher = Path(__file__).with_name("workflow-fallback.py")
     result = subprocess.run(
@@ -84,7 +97,7 @@ def write_receipt(path, status):
             temporary.unlink(missing_ok=True)
 
 
-def remember_once(cognee, store, dataset, text, scope, source, confidence):
+def remember_once(cognee, store, dataset, text, scope, source, confidence, kind=None):
     """Reserve a content identity before dispatch and retain uncertain outcomes."""
     ledger = private_store(store / ".workflow-writes", True)
     fingerprint = sha256(json.dumps([dataset, text], ensure_ascii=False).encode()).hexdigest()
@@ -99,7 +112,8 @@ def remember_once(cognee, store, dataset, text, scope, source, confidence):
                 return {"dataset": dataset, "stored": True, "duplicate": True, "id": fingerprint}
             raise ValueError("earlier write needs reconciliation")
         write_receipt(receipt, "pending")
-        tagged = f"Scope: {scope}\nSource: {source}\nConfidence: {confidence:.6g}\n\n{text}"
+        kind_tag = f"Kind: {kind}\n" if kind else ""
+        tagged = f"Scope: {scope}\nSource: {source}\nConfidence: {confidence:.6g}\n{kind_tag}\n{text}"
         with redirect_stdout(sys.stderr):
             result = asyncio.run(operate(cognee, "remember", dataset, tagged))
         write_receipt(receipt, "stored")
@@ -124,6 +138,11 @@ def kickoff_context(result):
     }
 
 
+def check_durable_text(text):
+    if TRANSIENT_LINE.search(text):
+        raise ValueError("keep scratch notes and raw diagnostics in task evidence; submit a durable summary")
+
+
 def completed_finding(payload):
     record = json.loads(payload)
     if not isinstance(record, dict) or record.get("completed") is not True or record.get("reviewed") is not True:
@@ -137,6 +156,8 @@ def completed_finding(payload):
         or not isinstance(verification, str) or not 1 <= len(verification.strip()) <= 600
     ):
         raise ValueError("provide a concise finding and the verification that supports it")
+    check_durable_text(finding)
+    check_durable_text(verification)
     return f"Kind: {kind}\nFinding: {finding.strip()}\nVerification: {verification.strip()}"
 
 
@@ -147,6 +168,7 @@ def main():
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--scope", choices=("repo", "agent", "company"))
     parser.add_argument("--source", help="Provenance reference for a durable write")
+    parser.add_argument("--kind", choices=DURABLE_KINDS, help="Durable content class for remember")
     parser.add_argument("--confidence", type=float, help="Confidence for a durable write, from 0 to 1")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     args = parser.parse_args()
@@ -160,6 +182,8 @@ def main():
         or not args.source.isprintable() or args.confidence is None or not 0 <= args.confidence <= 1
     ):
         parser.error("writes require --scope, a printable --source, and --confidence from 0 to 1")
+    if (args.operation == "remember") != bool(args.kind):
+        parser.error("--kind is required for remember and only applies to that operation")
     if args.operation == "kickoff" and not args.scope:
         parser.error("kickoff requires one explicit store, dataset and scope")
     dataset = f"{args.scope}__{args.dataset}" if args.scope else args.dataset
@@ -170,11 +194,13 @@ def main():
     maximum = 2048 if args.operation == "kickoff" else 8192
     if not text.strip() or len(text.encode()) > maximum:
         parser.error(f"provide nonempty input up to {maximum} bytes")
-    if args.operation == "complete":
-        try:
+    try:
+        if args.operation == "complete":
             text = completed_finding(text)
-        except ValueError as error:
-            parser.error(str(error))
+        elif args.operation == "remember":
+            check_durable_text(text)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         store = private_store(args.store, writing)
         with redirect_stdout(sys.stderr):
@@ -183,7 +209,9 @@ def main():
         return fallback(args.workspace, "The private Cognee store or local runtime is unavailable")
     try:
         if writing:
-            result = remember_once(cognee, store, dataset, text.strip(), args.scope, args.source, args.confidence)
+            result = remember_once(
+                cognee, store, dataset, text.strip(), args.scope, args.source, args.confidence, args.kind,
+            )
         else:
             query = kickoff_query(text) if args.operation == "kickoff" else text
             with redirect_stdout(sys.stderr):

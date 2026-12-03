@@ -154,7 +154,8 @@ read-only lookup asks for relevant domain rules, names and prior design
 decisions, then returns up to two bounded evidence excerpts. Use only
 relevant results and verify implementation details in current source.
 
-For a new `remember` request, supply `--scope repo|agent|company`,
+For a new `remember` request, supply `--kind` as `design_decision`,
+`convention`, or `domain_rule`, along with `--scope repo|agent|company`,
 `--source` with the decision's reference, and `--confidence` from 0 to 1.
 Recall with the same scope. The store serializes writes and records the
 outcome by content identity. A repeat returns the prior identity. An
@@ -169,6 +170,11 @@ status fields to true only after review, choose `post_mortem`,
 `root_cause`, or `design_decision`, and pass the existing scope, source,
 and confidence arguments. The write uses the same deduplication path
 as `remember`.
+
+Keep scratch notes, raw logs, shell transcripts, and stack traces in
+task evidence or Context Mode. When a finding matters beyond the task,
+store the concise conclusion and its provenance. Both write paths
+check for raw diagnostics before opening a durable store.
 
 The local route uses cached extraction and embedding models. It performs
 no automatic writes to other memory stores. For exit 75, show the
