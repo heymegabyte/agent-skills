@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M10 (0.87) | M9 verified an advisory dependency order and surfaced calls outside the selected slices. |
+| Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -546,3 +546,15 @@ run also reverified the stale-graph and broader-suite fallback journals.
 M10 scored 0.87. Verify a missing or corrupt index with a disposable
 native fixture and route the failure through the matched fallback
 publisher. A new graph receipt must pass the existing coverage guard.
+
+M10 recognizes the pinned v0.12.1 `index_status` evidence for a missing
+or corrupt project store. Guarded queries publish the `serena_or_grep`
+notice and journal event. The MCP bridge forwards the published notice and
+next tier without returning graph evidence. A live fixture verified the
+missing case through the CLI, the corrupt case through MCP, and the
+scoped ripgrep fallback against the current source. The damaged fixture
+remained intact. This path does not rebuild the project store.
+
+`npm run context:verify` passed 20 tests with two opt-in skips. The
+separate `node --experimental-strip-types --test tests/context-graph-live.test.ts`
+run passed with v0.12.1 and reverified all four fallback events.

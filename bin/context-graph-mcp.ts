@@ -5,6 +5,7 @@ import { isAbsolute } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { graphIndexFallbackReasons } from './context-graph.ts';
 
 const args = process.argv.slice(2);
 const socketPath = args[0] === '--socket' ? args.splice(0, 2)[1] : undefined;
@@ -79,7 +80,17 @@ async function serve(input: NodeJS.ReadableStream, output: NodeJS.WritableStream
             recorded = true;
           }
           send({ result });
-        } catch {
+        } catch (error) {
+          const failed = error as { code?: unknown; stdout?: unknown };
+          if (failed.code === 75 && typeof failed.stdout === 'string') {
+            const [banner, route, extra] = failed.stdout.trimEnd().split('\n');
+            const allowed = Object.values(graphIndexFallbackReasons).map((reason) =>
+              `[FALLBACK: codebase_memory -> serena_or_grep | ${reason}]`);
+            if (allowed.includes(banner) && route === 'serena_or_grep' && extra === undefined) {
+              send({ result: { isError: true, content: [{ type: 'text', text: banner }], structuredContent: { nextTier: route } } });
+              continue;
+            }
+          }
           send({ result: { isError: true, content: [{ type: 'text', text: 'Guarded graph query failed. Verify the checkpoint, index coverage and current source.' }] } });
         }
       } else {

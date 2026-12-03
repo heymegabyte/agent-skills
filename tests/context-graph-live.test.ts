@@ -358,4 +358,39 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const result = JSON.stringify(await queryContextGraph(current));
   assert.match(result, /replacementMarker/);
   assert.doesNotMatch(result, /graphMarker/);
+
+  const damagedStore = join(root, 'bad');
+  mkdirSync(damagedStore, { mode: 0o700 });
+  const damagedOptions = { ...options, env: {
+    ...options.env, HOME: damagedStore, XDG_CACHE_HOME: damagedStore,
+    XDG_CONFIG_HOME: damagedStore, XDG_DATA_HOME: damagedStore,
+  } };
+  const refreshedBinding = [binary, statePath, 'query', refreshed.checkpointId, 'fixture', checkout];
+  const requestBody = { paths: input.paths, args: current.args };
+  const missing = spawnSync(process.execPath, [
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
+    ...refreshedBinding, 'search_graph', JSON.stringify(requestBody),
+  ], damagedOptions);
+  const missingNotice = '[FALLBACK: codebase_memory -> serena_or_grep | Codebase Memory index is missing for the active project]';
+  assert.equal(missing.status, 75, missing.stderr || missing.error?.message);
+  assert.equal(missing.stdout.trim(), `${missingNotice}\nserena_or_grep`);
+  const corruptPath = join(damagedStore, '.cache/codebase-memory-mcp', `${project}.db`);
+  mkdirSync(dirname(corruptPath), { recursive: true });
+  writeFileSync(corruptPath, 'fixture is not a SQLite database\n');
+  const corrupt = spawnSync(process.execPath, [
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-mcp.ts'), ...refreshedBinding,
+  ], { ...damagedOptions, timeout: 30_000, input: JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+      name: 'query_checkpoint_graph', arguments: { tool: 'search_graph', ...requestBody },
+    },
+  }) + '\n' });
+  assert.equal(corrupt.status, 0, corrupt.stderr || corrupt.error?.message);
+  const corruptNotice = '[FALLBACK: codebase_memory -> serena_or_grep | Codebase Memory index is corrupt for the active project]';
+  assert.deepEqual(JSON.parse(corrupt.stdout).result, {
+    isError: true, content: [{ type: 'text', text: corruptNotice }], structuredContent: { nextTier: 'serena_or_grep' },
+  });
+  const journal = readFileSync(join(checkout, '.ruflo/fallbacks.jsonl'), 'utf8').trim().split('\n');
+  assert.deepEqual(journal.slice(-2).map((line) => JSON.parse(line).banner), [missingNotice, corruptNotice]);
+  assert.match(execFileSync('rg', ['--fixed-strings', 'replacementMarker', '--', 'marker.ts'], options), /replacementMarker/);
+  assert.equal(readFileSync(corruptPath, 'utf8'), 'fixture is not a SQLite database\n');
 });

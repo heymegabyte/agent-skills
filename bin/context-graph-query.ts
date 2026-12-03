@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
+import { bindCodebaseMemoryCli, GraphIndexUnavailableError, queryContextGraph } from './context-graph.ts';
 import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
 import { confirmedGraphDefinition, contractReferences, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
 import { moduleHotspots, sourceDecisionCount } from './context-graph-hotspots.ts';
@@ -199,10 +199,11 @@ async function main() {
     if (loadRunState(statePath).stateDigest !== state.stateDigest) throw new Error('Graph query state changed during query');
     process.stdout.write(JSON.stringify(reply) + '\n');
   } catch (error) {
-    if (tool !== 'impact' && tool !== 'hotspots' && tool !== 'change_plan') throw error;
+    const indexUnavailable = error instanceof GraphIndexUnavailableError;
+    if (!indexUnavailable && tool !== 'impact' && tool !== 'hotspots' && tool !== 'change_plan') throw error;
     const message = error instanceof Error ? error.message : '';
-    const queryKind = { impact: 'impact', hotspots: 'hotspot', change_plan: 'change plan' }[tool];
-    const reason = /changed|stale|digest|expired|dirtyFingerprint/i.test(message)
+    const queryKind = tool === 'hotspots' ? 'hotspot' : tool.replace('_', ' ');
+    const reason = indexUnavailable ? message : /changed|stale|digest|expired|dirtyFingerprint/i.test(message)
       ? `Codebase Memory ${queryKind} evidence is stale for the active checkout`
       : `Codebase Memory could not verify the scoped ${queryKind} query`;
     const publisher = fileURLToPath(new URL('./workflow-fallback.py', import.meta.url));

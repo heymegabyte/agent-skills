@@ -13,6 +13,23 @@ type CallGraph = (tool: GraphTool | 'index_status' | 'check_index_coverage' | 'i
 
 const execute = promisify(execFile);
 
+export class GraphIndexUnavailableError extends Error {}
+
+export const graphIndexFallbackReasons = {
+  missing: 'Codebase Memory index is missing for the active project',
+  corrupt: 'Codebase Memory index is corrupt for the active project',
+};
+
+function graphIndexError(reply: GraphReply) {
+  const data = reply.structuredContent as { error?: unknown } | undefined;
+  if (reply.isError && data?.error === 'project not found or not indexed') {
+    throw new GraphIndexUnavailableError(graphIndexFallbackReasons.missing);
+  }
+  if (reply.isError && data?.error === 'project store is corrupt (left untouched); run index_repository to rebuild it') {
+    throw new GraphIndexUnavailableError(graphIndexFallbackReasons.corrupt);
+  }
+}
+
 export function bindCodebaseMemoryCli(binary: string, checkout: string, env = process.env): CallGraph {
   if (!isAbsolute(binary)) throw new Error('Codebase Memory requires an absolute executable path');
   return async (tool, args) => {
@@ -21,6 +38,14 @@ export function bindCodebaseMemoryCli(binary: string, checkout: string, env = pr
       env,
       timeout: tool === 'index_repository' ? 90_000 : 15_000,
       maxBuffer: 1024 * 1024,
+    }).catch((error: unknown) => {
+      const failed = error as { code?: unknown; stdout?: unknown };
+      if (tool === 'index_status' && failed.code === 1 && typeof failed.stdout === 'string') {
+        let reply: GraphReply | undefined;
+        try { reply = JSON.parse(failed.stdout); } catch { /* Preserve the process failure. */ }
+        if (reply) graphIndexError(reply);
+      }
+      throw error;
     });
     const reply = record(JSON.parse(stdout));
     if (typeof reply.isError !== 'boolean') throw new Error('Unexpected Codebase Memory result envelope');
