@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+from workflow_context import index_and_search
+
 
 SERENA = 'git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc'
 
@@ -213,6 +215,39 @@ def verify_rename_bytes(checkout, paths, name_path, replacement):
                 raise ValueError(f'Native rename changed bytes outside the requested identifier in {path}')
 
 
+def reference_report(before, after, workspace, state, server):
+    files_before = sorted({path for path, _, _ in before})
+    files_after = sorted({path for path, _, _ in after})
+    counts = {'referencesBefore': sum(before.values()), 'referencesAfter': sum(after.values())}
+    wide = max(counts.values()) > 8 or len(json.dumps([files_before, files_after])) > 2048
+    if not wide:
+        return {**counts, 'referenceFilesBefore': files_before, 'referenceFilesAfter': files_after}
+    marker = 'serenareferencesummary'
+    preview = f'{marker}: {counts["referencesBefore"]} before, {counts["referencesAfter"]} after'
+    rows = [f'## {marker}\n{preview}']
+    rows.extend(f'## {path}\n{kind} {name} | before {before[path, kind, name]} | after {after[path, kind, name]}'
+                for path, kind, name in sorted(before.keys() | after.keys()))
+    try:
+        if server is None or not server.is_file():
+            raise OSError('Context Mode server unavailable')
+        excerpt = asyncio.run(asyncio.wait_for(index_and_search(
+            server.resolve(), workspace, state, 'serena-reference-evidence', '\n\n'.join(rows), marker,
+        ), 30))
+        if preview not in excerpt:
+            raise ValueError('Context Mode did not retrieve the reference summary')
+        return {**counts, 'referenceEvidence': {'route': 'context_mode', 'excerpt': excerpt[:2048]}}
+    except (OSError, RuntimeError, ValueError, asyncio.TimeoutError):
+        publisher = Path(__file__).with_name('workflow-fallback.py')
+        subprocess.run([sys.executable, publisher, 'context_mode', 'bounded_read',
+                        'Context Mode could not retrieve wide Serena reference evidence', '--workspace', workspace],
+                       check=True, stdout=sys.stderr, timeout=10)
+        preview_paths = files_after[:8]
+        while len(json.dumps(preview_paths)) > 1536:
+            preview_paths.pop()
+        return {**counts, 'referenceEvidence': {'route': 'bounded_read', 'fileCountAfter': len(files_after),
+                                                'preview': preview_paths}}
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--workspace', type=Path, required=True)
@@ -227,6 +262,8 @@ def main():
     cli.add_argument('--ignore-path', action='append', default=[])
     cli.add_argument('--shared-interface', action='store_true')
     cli.add_argument('--graph-binding', type=Path)
+    cli.add_argument('--context-mode-server', type=Path, default=Path.home() / '.local' / 'share' /
+                     'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs')
     cli.add_argument('--uvx', default='uvx')
     cli.add_argument('--check', '--typecheck', dest='check', nargs=argparse.REMAINDER, required=True,
                      help='Final arguments: command and arguments for the project syntax, type, or lint check')
@@ -303,9 +340,8 @@ def main():
         if git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != args.base:
             raise ValueError('Source revision changed during verification')
         if args.signature_patch:
-            print(json.dumps({'base': args.base, 'referenceFilesBefore': sorted({path for path, _, _ in before}),
-                              'referenceFilesAfter': after_files, 'referencesBefore': sum(before.values()),
-                              'referencesAfter': sum(after.values()), 'typecheck': 'passed'}))
+            evidence = reference_report(before, after, root, Path(temp) / 'context', args.context_mode_server)
+            print(json.dumps({'base': args.base, **evidence, 'typecheck': 'passed'}))
             return 0
         sys.stdout.buffer.write(patch)
     return 0

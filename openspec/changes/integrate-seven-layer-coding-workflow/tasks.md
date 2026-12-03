@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S9 (0.84) | S8 verified that native rename patches preserve bytes outside the declared substitutions. |
+| Serena | S10 (0.84) | S9 verified that wide Serena references return compact evidence through a private Context Mode index. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -186,6 +186,23 @@ import change. The native rename and fallback canaries also passed.
 S9 scored 0.84. Route wide reference evidence to the pinned Context Mode
 index and retrieve compact slices without weakening Serena's completeness
 checks or adding a durable duplicate memory write.
+
+S9 routes wide signature-reference reports through the pinned Context Mode
+`ctx_index` and `ctx_search` tools. The default looks up the provisioned
+v2.2.4 artifact. `--context-mode-server` selects an explicit artifact.
+The verifier compares every reference it received before indexing the
+report, and the private Context Mode index is removed with the task state.
+If retrieval fails, the bounded route shows counts and up to eight files.
+
+With `SERENA_CANARY_UVX`, `SERENA_CANARY_TSC`, and
+`SERENA_CANARY_CONTEXT_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed all eight tests. The live paired canary compared eleven references
+and returned the compact native search slice. The missing-server fixture
+verified the bounded output and matching journal entry.
+
+S10 scored 0.84. Preserve a verified non-obvious refactor invariant in an
+explicitly selected project document, with source evidence and deduplication.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from

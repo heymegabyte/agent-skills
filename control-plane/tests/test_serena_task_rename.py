@@ -1,4 +1,5 @@
 import asyncio
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import unittest
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'bin' / 'serena-task-rename.py'
+sys.path.insert(0, str(SCRIPT.parent))
 
 
 class SerenaTaskRename(unittest.TestCase):
@@ -128,6 +130,16 @@ for line in sys.stdin:
         self.assertIn(b'--check', result.stderr)
         self.assertFalse(result.stdout)
 
+    def test_wide_reference_fallback_is_bounded(self):
+        report = runpy.run_path(str(SCRIPT))['reference_report']
+        groups = Counter({(f'callers/client_{index}.ts', 'Constant', 'total'): 1 for index in range(30)})
+        result = report(groups, groups, self.root, self.root / 'context-state', None)
+        self.assertEqual(result['referencesAfter'], 30)
+        self.assertEqual(result['referenceEvidence']['route'], 'bounded_read')
+        self.assertEqual(len(result['referenceEvidence']['preview']), 8)
+        event = json.loads((self.root / '.ruflo' / 'fallbacks.jsonl').read_text())
+        self.assertEqual(event['banner'], '[FALLBACK: context_mode -> bounded_read | Context Mode could not retrieve wide Serena reference evidence]')
+
     def test_rename_byte_guard_preserves_crlf_and_rejects_formatting_drift(self):
         verify = runpy.run_path(str(SCRIPT))['verify_rename_bytes']
         source = self.root / 'module.py'
@@ -191,3 +203,24 @@ for line in sys.stdin:
         symbols = found['structuredContent']['result']
         self.assertIn('consumer.ts', symbols)
         self.assertNotIn('archived/', symbols)
+
+        if context_server := os.environ.get('SERENA_CANARY_CONTEXT_SERVER'):
+            definition.write_text('export function amount(value: number): number { return value; }\n')
+            caller.write_text("import { amount } from './service';\n" + ''.join(
+                f'export const total{index} = amount(1);\n' for index in range(10)
+            ))
+            self.git('add', 'consumer.ts')
+            self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'wide callers')
+            definition.write_text('export function amount(value: string): number { return Number(value); }\n')
+            caller.write_text(caller.read_text().replace('amount(1)', "amount('1')"))
+            patch.write_bytes(self.git('diff', 'HEAD', '--', 'service.ts', 'consumer.ts'))
+            command[command.index('--base') + 1] = self.git('rev-parse', 'HEAD').decode().strip()
+            check = command.index('--typecheck')
+            command[check:check] = ['--context-mode-server', context_server]
+            wide = subprocess.run(command, capture_output=True, timeout=250)
+            self.assertEqual(wide.returncode, 0, wide.stderr)
+            evidence = json.loads(wide.stdout)
+            self.assertEqual(evidence['referencesAfter'], 11)
+            self.assertEqual(evidence['referenceEvidence']['route'], 'context_mode', wide.stderr)
+            self.assertIn('11 before, 11 after', evidence['referenceEvidence']['excerpt'])
+            self.assertNotIn('referenceFilesAfter', evidence)
