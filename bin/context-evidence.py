@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from workflow_context import DEFAULT_SERVER, capture_command, first_diagnostic, inspect_file, summarize_diff
+from workflow_context import DEFAULT_SERVER, capture_command, emit_notice, first_diagnostic, inspect_file, summarize_diff
 
 
 def main():
@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--include-vendor', action='store_true', help='Include dependency notices and frames in log searches')
     parser.add_argument('--server', type=Path, default=DEFAULT_SERVER)
     parser.add_argument('--timeout', type=int, default=180, help='Command timeout in seconds (1–180)')
+    parser.add_argument('--index-timeout', type=int, default=30, help='Context Mode deadline in seconds (1–30)')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--file', type=Path)
     mode.add_argument('--run', nargs=argparse.REMAINDER, help='Final option: approved command and arguments')
@@ -26,8 +27,8 @@ def main():
     queries = list(dict.fromkeys(query.strip() for query in args.query))
     if len(queries) > 4 or any(not query or len(query) > 200 for query in queries) or args.run == []:
         parser.error('Provide one to four bounded queries and a nonempty command when using --run')
-    if not 1 <= args.timeout <= 180:
-        parser.error('Command timeout must be from 1 to 180 seconds')
+    if not 1 <= args.timeout <= 180 or not 1 <= args.index_timeout <= 30:
+        parser.error('Command timeout must be 1–180 seconds and index timeout must be 1–30 seconds')
     if args.expand_diff and not queries:
         parser.error('Diff expansion requires an explicit query')
     workspace = args.workspace.resolve(strict=True)
@@ -36,7 +37,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='workflow-context-') as folder:
         state = Path(folder).resolve()
         status = 0
-        timed_out = False
+        timeout_notice = None
         if args.file is not None:
             file_path = (workspace / args.file).resolve(strict=True)
             if not file_path.is_relative_to(workspace) or not file_path.is_file():
@@ -47,9 +48,10 @@ def main():
                 try:
                     status = capture_command(args.run, workspace, stream, args.timeout)
                 except subprocess.TimeoutExpired:
-                    stream.write(f'\nCommand exceeded its {args.timeout}-second timeout.\n'.encode())
+                    message = f'Command exceeded its {args.timeout}-second timeout.'
+                    stream.write(f'\n{message}\n'.encode())
                     status = 124
-                    timed_out = True
+                    timeout_notice = emit_notice('command_timeout', message)
                 except OSError:
                     stream.write(b'Could not start the requested command.\n')
                     status = 127
@@ -60,11 +62,16 @@ def main():
             report['diffSummary'] = diff
         if diff is None or args.expand_diff:
             report.update(inspect_file(file_path, workspace, state / 'index', args.server, queries or ['error'],
-                                       include_vendor=args.include_vendor))
+                                       include_vendor=args.include_vendor, timeout=args.index_timeout))
         else:
             report['route'] = 'diff_summary'
-        if timed_out:
+        if timeout_notice:
             report['timedOut'] = True
+            report.setdefault('notices', []).insert(0, timeout_notice)
+        if diff and diff['filesOmitted']:
+            report.setdefault('notices', []).append(emit_notice(
+                'output_limit', f'The diff preview omits {diff["filesOmitted"]} file row(s); totals include all files.',
+            ))
         print(json.dumps(report))
         return status
 

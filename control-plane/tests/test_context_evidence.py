@@ -36,7 +36,10 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertLessEqual(len(report['excerpt']), 4096)
 
         event = json.loads((self.workspace / '.ruflo' / 'fallbacks.jsonl').read_text())
-        self.assertEqual(event['banner'], result.stderr.decode().strip())
+        self.assertIn(event['banner'], result.stderr.decode().splitlines())
+        self.assertEqual(report['fallbackBanner'], event['banner'])
+        self.assertTrue(any(item['kind'] == 'output_limit' for item in report['notices']))
+        self.assertIn(b'[output_limit]', result.stderr)
 
     def test_command_timeout_kills_child_and_removes_private_state(self):
         state_root = self.workspace / 'private-temp'
@@ -55,6 +58,8 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 124, result.stderr)
         report = json.loads(result.stdout)
         self.assertTrue(report['timedOut'])
+        self.assertEqual(report['notices'][0]['kind'], 'command_timeout')
+        self.assertIn(b'[command_timeout] Command exceeded its 1-second timeout.', result.stderr)
         self.assertIn('1-second timeout', report['excerpt'])
         self.assertTrue((self.workspace / 'started').is_file())
         time.sleep(2)
@@ -92,6 +97,25 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertTrue((self.workspace / 'server-started').is_file())
         time.sleep(2)
         self.assertFalse((self.workspace / 'escaped').exists())
+
+    def test_context_deadline_surfaces_specific_fallback_and_receipt(self):
+        server = self.workspace / 'unresponsive.mjs'
+        server.write_text('setInterval(() => {}, 1000);\n')
+        log = self.workspace / 'small.log'
+        log.write_text('sample evidence\n')
+        result = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
+            '--server', server, '--index-timeout', '1', '--query', 'sample', '--file', log.name,
+        ], capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        notice = 'Context Mode evidence query exceeded its 1-second deadline'
+        banner = f'[FALLBACK: context_mode -> bounded_read | {notice}]'
+        self.assertEqual(report['fallbackBanner'], banner)
+        self.assertEqual(report['notices'], [{'kind': 'context_timeout', 'message': notice}])
+        self.assertIn(banner, result.stderr.decode().splitlines())
+        event = json.loads((self.workspace / '.ruflo' / 'fallbacks.jsonl').read_text())
+        self.assertEqual(event['banner'], banner)
 
     @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
     def test_native_artifact_and_graph_runner_return_compact_evidence(self):
@@ -154,6 +178,8 @@ class ContextEvidenceTests(unittest.TestCase):
         matches = report['matches']
         self.assertEqual([match['query'] for match in matches], queries)
         self.assertTrue(matches[0]['excerptLimited'])
+        self.assertIn(b'[output_limit]', result.stderr)
+        self.assertEqual(report['notices'][0]['kind'], 'output_limit')
         sizes = [len(json.dumps(match['excerpt'])) - 2 for match in matches]
         self.assertTrue(all(size <= 1024 for size in sizes))
         self.assertLessEqual(sum(sizes), 4096)
@@ -283,9 +309,10 @@ class ContextEvidenceTests(unittest.TestCase):
             '--server', self.workspace / 'missing.mjs', '--file', patch.name,
         ], capture_output=True, timeout=45)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report['route'], 'diff_summary')
+        self.assertIn(b'[output_limit] The diff preview omits 5 file row(s)', result.stderr)
+        self.assertEqual(report['notices'][0]['kind'], 'output_limit')
         self.assertNotIn('excerpt', report)
         summary = report['diffSummary']
         self.assertEqual((summary['fileCount'], summary['hunks'], summary['filesOmitted']), (17, 15, 5))

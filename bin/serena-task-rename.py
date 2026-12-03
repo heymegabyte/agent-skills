@@ -15,7 +15,7 @@ import sys
 import tempfile
 from urllib.parse import quote
 
-from workflow_context import DEFAULT_SERVER, index_and_search
+from workflow_context import DEFAULT_SERVER, announce_excerpt_limits, budget_excerpt, index_and_search, publish_context_fallback
 
 
 SERENA = 'git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc'
@@ -272,17 +272,21 @@ def reference_report(before, after, workspace, state, server):
         ), 30))
         if preview not in excerpt:
             raise ValueError('Context Mode did not retrieve the reference summary')
-        return {**counts, 'referenceEvidence': {'route': 'context_mode', 'excerpt': excerpt[:2048]}}
-    except (OSError, RuntimeError, ValueError, asyncio.TimeoutError):
-        publisher = Path(__file__).with_name('workflow-fallback.py')
-        subprocess.run([sys.executable, publisher, 'context_mode', 'bounded_read',
-                        'Context Mode could not retrieve wide Serena reference evidence', '--workspace', workspace],
-                       check=True, stdout=sys.stderr, timeout=10)
+        evidence = announce_excerpt_limits({'route': 'context_mode', **budget_excerpt(excerpt, 2048)}, 2048)
+        return {**counts, 'referenceEvidence': evidence}
+    except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
+        timed_out = isinstance(error, asyncio.TimeoutError)
+        reason = ('Context Mode wide Serena reference query exceeded its 30-second deadline' if timed_out
+                  else 'Context Mode could not retrieve wide Serena reference evidence')
+        banner = publish_context_fallback(workspace, reason)
         preview_paths = files_after[:8]
         while len(json.dumps(preview_paths)) > 1536:
             preview_paths.pop()
-        return {**counts, 'referenceEvidence': {'route': 'bounded_read', 'fileCountAfter': len(files_after),
-                                                'preview': preview_paths}}
+        evidence = announce_excerpt_limits({'route': 'bounded_read', 'fileCountAfter': len(files_after),
+            'preview': preview_paths, 'fallbackBanner': banner, 'excerptLimited': len(preview_paths) < len(files_after)}, 1536)
+        if timed_out:
+            evidence.setdefault('notices', []).insert(0, {'kind': 'context_timeout', 'message': reason})
+        return {**counts, 'referenceEvidence': evidence}
 
 
 def main():

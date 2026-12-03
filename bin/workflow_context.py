@@ -116,6 +116,29 @@ def focus_excerpt(text, query, budget):
     return result
 
 
+def emit_notice(kind, message):
+    print(f'[{kind}] {message}', file=sys.stderr)
+    return {'kind': kind, 'message': message}
+
+
+def publish_context_fallback(workspace, reason):
+    publisher = Path(__file__).with_name('workflow-fallback.py')
+    result = subprocess.run([sys.executable, publisher, 'context_mode', 'bounded_read', reason,
+                             '--workspace', workspace], check=True, stdout=subprocess.PIPE, text=True, timeout=10)
+    banner = result.stdout.strip()
+    print(banner, file=sys.stderr)
+    return banner
+
+
+def announce_excerpt_limits(result, budget):
+    slices = result.get('matches', [result])
+    limited = sum(bool(slice_.get('excerptLimited')) for slice_ in slices)
+    if limited:
+        result['notices'] = [emit_notice('output_limit',
+            f'{limited} evidence excerpt(s) were limited to a shared {budget}-byte serialized budget.')]
+    return result
+
+
 def dependency_summary(file_path, filtered):
     counts = Counter()
     samples = {}
@@ -136,21 +159,21 @@ def dependency_summary(file_path, filtered):
     return {'lines': sum(counts.values()), 'byKind': dict(counts), 'samples': samples}
 
 
-def inspect_file(file_path, workspace, state, server, queries, *, budget=EVIDENCE_BYTES, include_vendor=False):
+def inspect_file(file_path, workspace, state, server, queries, *, budget=EVIDENCE_BYTES, include_vendor=False, timeout=30):
     if include_vendor or file_path.suffix != '.log':
-        return _inspect_file(file_path, workspace, state, server, queries, budget)
+        return _inspect_file(file_path, workspace, state, server, queries, budget, timeout)
     with tempfile.TemporaryDirectory(prefix='workflow-log-filter-') as temporary:
         filtered = Path(temporary).resolve() / file_path.name
         summary = dependency_summary(file_path, filtered)
         if not summary['lines']:
-            return _inspect_file(file_path, workspace, state, server, queries, budget)
+            return _inspect_file(file_path, workspace, state, server, queries, budget, timeout)
         result = {'route': 'dependency_summary'}
         if filtered.stat().st_size:
-            result = _inspect_file(filtered, workspace, state, server, queries, budget)
+            result = _inspect_file(filtered, workspace, state, server, queries, budget, timeout)
         return {**result, 'bytes': file_path.stat().st_size, 'dependencyNoise': summary}
 
 
-def _inspect_file(file_path, workspace, state, server, queries, budget):
+def _inspect_file(file_path, workspace, state, server, queries, budget, timeout):
     if isinstance(queries, str):
         queries = [queries]
     size = file_path.stat().st_size
@@ -159,27 +182,31 @@ def _inspect_file(file_path, workspace, state, server, queries, budget):
             raise OSError('Context Mode server unavailable')
         excerpts = asyncio.run(asyncio.wait_for(index_and_search(
             server.resolve(), file_path.parent, state, file_path.name, None, queries, file_path=Path(file_path.name),
-        ), 30))
+        ), timeout))
         if not all(excerpt.strip() for excerpt in excerpts):
             raise ValueError('Context Mode returned no evidence')
         if len(queries) == 1:
-            return {'route': 'context_mode', 'bytes': size, **focus_excerpt(excerpts[0], queries[0], budget)}
+            return announce_excerpt_limits({'route': 'context_mode', 'bytes': size,
+                                            **focus_excerpt(excerpts[0], queries[0], budget)}, budget)
         share = budget // len(queries)
-        return {'route': 'context_mode', 'bytes': size, 'matches': [
+        return announce_excerpt_limits({'route': 'context_mode', 'bytes': size, 'matches': [
             {'query': query, **focus_excerpt(excerpt, query, share)} for query, excerpt in zip(queries, excerpts)
-        ]}
-    except (OSError, RuntimeError, ValueError, asyncio.TimeoutError):
-        publisher = Path(__file__).with_name('workflow-fallback.py')
-        subprocess.run([sys.executable, publisher, 'context_mode', 'bounded_read',
-                        'Context Mode could not retrieve the scoped artifact', '--workspace', workspace],
-                       check=True, stdout=sys.stderr, timeout=10)
+        ]}, budget)
+    except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
+        timed_out = isinstance(error, asyncio.TimeoutError)
+        reason = (f'Context Mode evidence query exceeded its {timeout}-second deadline' if timed_out
+                  else 'Context Mode could not retrieve the scoped artifact')
+        banner = publish_context_fallback(workspace, reason)
         with file_path.open('rb') as stream:
             stream.seek(max(0, size - budget))
             excerpt = stream.read(budget).decode(errors='replace')
         evidence = budget_excerpt(excerpt, budget, tail=True)
         if size > budget:
             evidence['excerptLimited'] = True
-        return {'route': 'bounded_read', 'bytes': size, **evidence}
+        report = announce_excerpt_limits({'route': 'bounded_read', 'bytes': size, 'fallbackBanner': banner, **evidence}, budget)
+        if timed_out:
+            report.setdefault('notices', []).insert(0, {'kind': 'context_timeout', 'message': reason})
+        return report
 
 
 def summarize_diff(file_path):

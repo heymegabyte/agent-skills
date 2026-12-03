@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C8 (0.89) | C7 verified compact dependency summaries without hiding dependency errors. |
+| Context Mode | C9 (0.84) | C8 verified explicit timeout, clipping and fallback notices with matching receipts. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -147,6 +147,22 @@ excerpt. The graph runner path-admission test also passed.
 
 C8 scored 0.89. Make timeout, excerpt truncation and fallback events visible
 to the command consumer and preserve all matched fallback journal rows.
+
+C8 emits stderr notices and structured receipt fields for command timeouts,
+excerpt budget limits and omitted diff rows. `--index-timeout` sets the
+Context Mode deadline within 1–30 seconds. Deadline fallback includes the
+actual limit, and its banner appears in stderr, the receipt and the journal.
+The graph test runner and wide Serena reports use the same notice helpers.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed all eleven tests. They checked the command timeout notice and exit
+124, the context deadline banner and journal match, and the clipping
+notices for search output and diff summaries. The graph runner path test
+also passed.
+
+C9 scored 0.84. Index an approved, captured web research artifact and return
+bounded source evidence without exposing raw fetched pages in the workflow.
 
 ## Local runtime qualification
 

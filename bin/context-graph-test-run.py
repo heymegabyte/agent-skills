@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from workflow_context import DEFAULT_SERVER, EVIDENCE_BYTES, capture_command, first_diagnostic, inspect_file
+from workflow_context import DEFAULT_SERVER, EVIDENCE_BYTES, capture_command, emit_notice, first_diagnostic, inspect_file
 
 
 def select_tests(workspace, evidence):
@@ -36,11 +36,14 @@ def select_tests(workspace, evidence):
     return list(dict.fromkeys(selected))
 
 
-def run(workspace, argv, log):
+def run(workspace, argv, log, notices):
     with log.open("wb") as stream:
         try:
             return capture_command(argv, workspace, stream, 180)
         except subprocess.TimeoutExpired:
+            message = f'{log.stem.capitalize()} test command exceeded its 180-second timeout.'
+            stream.write(f'\n{message}\n'.encode())
+            notices.append(emit_notice('command_timeout', message))
             return 124
         except OSError:
             return 127
@@ -79,9 +82,10 @@ def main():
 
     output = Path(tempfile.mkdtemp(prefix="emdash-graph-tests-"))
     statuses = {}
+    notices = []
     if tests:
         statuses["targeted"] = run(
-            workspace, ["node", "--experimental-strip-types", "--test", *tests], output / "targeted.log",
+            workspace, ["node", "--experimental-strip-types", "--test", *tests], output / "targeted.log", notices,
         )
     if not tests or statuses["targeted"]:
         reason = ("No direct graph-backed test was available" if not tests
@@ -89,8 +93,10 @@ def main():
         if announce(workspace, reason):
             print(json.dumps({"statuses": statuses, "logs": str(output)}))
             return 1
-        statuses["broader"] = run(workspace, ["npm", "run", args.broader_script], output / "broader.log")
+        statuses["broader"] = run(workspace, ["npm", "run", args.broader_script], output / "broader.log", notices)
     report = {"statuses": statuses, "logs": str(output)}
+    if notices:
+        report["notices"] = notices
     verbose = {name for name in statuses if (output / f"{name}.log").stat().st_size > EVIDENCE_BYTES}
     for name in statuses:
         log = output / f"{name}.log"
