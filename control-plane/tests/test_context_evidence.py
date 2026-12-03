@@ -13,6 +13,7 @@ import unittest
 
 BIN = Path(__file__).resolve().parents[2] / 'bin'
 SERVER = os.environ.get('CONTEXT_CANARY_SERVER')
+WEB_URL = os.environ.get('CONTEXT_CANARY_WEB_URL')
 
 
 class ContextEvidenceTests(unittest.TestCase):
@@ -79,6 +80,50 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertFalse(result.stdout)
         self.assertIn(b'inside the workspace', result.stderr)
+
+    def test_research_url_blocks_private_and_credentialed_inputs(self):
+        for url in ('', 'http://example.org', 'https://127.0.0.1', 'https://user:secret@example.org',
+                    'https://service.local', 'https://[::1]'):
+            with self.subTest(url=url):
+                result = subprocess.run([
+                    sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace, '--url', url,
+                ], capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(result.stdout)
+
+    def test_research_fallback_only_uses_explicitly_captured_copy(self):
+        url = 'https://example.org/research'
+        capture = self.workspace / 'captured.txt'
+        capture.write_text('unrelated text\n' * 800 + 'captured marker\n')
+        command = [sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
+                   '--server', self.workspace / 'unavailable.mjs', '--url', url, '--query', 'captured marker']
+        unavailable = subprocess.run(command, capture_output=True, timeout=20)
+        self.assertEqual(unavailable.returncode, 1, unavailable.stderr)
+        self.assertEqual(json.loads(unavailable.stdout)['route'], 'unavailable')
+        self.assertFalse((self.workspace / '.ruflo').exists())
+        result = subprocess.run([*command, '--captured-file', capture.name], capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual((report['sourceUrl'], report['sourceKind'], report['route']), (url, 'captured_file', 'bounded_read'))
+        self.assertIn('captured marker', report['excerpt'])
+        self.assertLessEqual(len(report['excerpt']), 4096)
+        event = json.loads((self.workspace / '.ruflo' / 'fallbacks.jsonl').read_text())
+        self.assertEqual(event['banner'], report['fallbackBanner'])
+        self.assertIn(event['banner'], result.stderr.decode().splitlines())
+
+    @unittest.skipUnless(SERVER and WEB_URL, 'requires the pinned runtime and approved RFC 9110 URL')
+    def test_native_research_returns_bounded_source_linked_evidence(self):
+        result = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
+            '--server', SERVER, '--url', WEB_URL, '--query', 'Idempotent Methods', '--query', 'Conditional Requests',
+        ], capture_output=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['sourceUrl'], WEB_URL)
+        self.assertEqual(report['route'], 'context_mode', result.stderr)
+        self.assertEqual([hit['query'] for hit in report['matches']], ['Idempotent Methods', 'Conditional Requests'])
+        self.assertTrue(all(hit['excerpt'].lower().count(hit['query'].lower()) > 1 for hit in report['matches']))
+        self.assertLessEqual(sum(len(json.dumps(hit['excerpt'])) - 2 for hit in report['matches']), 4096)
 
     def test_context_deadline_kills_unresponsive_server_group(self):
         index_and_search = runpy.run_path(str(BIN / 'workflow_context.py'))['index_and_search']

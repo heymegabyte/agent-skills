@@ -2,13 +2,15 @@
 """Retrieve a bounded Context Mode slice from a local file or approved command output."""
 
 import argparse
+from ipaddress import ip_address
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlsplit
 
-from workflow_context import DEFAULT_SERVER, capture_command, emit_notice, first_diagnostic, inspect_file, summarize_diff
+from workflow_context import DEFAULT_SERVER, capture_command, emit_notice, first_diagnostic, inspect_file, inspect_url, summarize_diff
 
 
 def main():
@@ -20,8 +22,10 @@ def main():
     parser.add_argument('--server', type=Path, default=DEFAULT_SERVER)
     parser.add_argument('--timeout', type=int, default=180, help='Command timeout in seconds (1–180)')
     parser.add_argument('--index-timeout', type=int, default=30, help='Context Mode deadline in seconds (1–30)')
+    parser.add_argument('--captured-file', type=Path, help='In-workspace copy of the requested URL for fallback')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--file', type=Path)
+    mode.add_argument('--url', help='Approved public HTTPS research source')
     mode.add_argument('--run', nargs=argparse.REMAINDER, help='Final option: approved command and arguments')
     args = parser.parse_args()
     queries = list(dict.fromkeys(query.strip() for query in args.query))
@@ -34,14 +38,45 @@ def main():
     workspace = args.workspace.resolve(strict=True)
     if not workspace.is_dir():
         parser.error('Workspace must be a directory')
+
+    def scoped_file(path):
+        artifact = (workspace / path).resolve(strict=True)
+        if not artifact.is_relative_to(workspace) or not artifact.is_file():
+            parser.error('Artifact must be a regular file inside the workspace')
+        return artifact
+
+    if args.captured_file is not None and args.url is None:
+        parser.error('A captured web artifact requires an explicit source URL')
+    if args.url is not None:
+        try:
+            parsed = urlsplit(args.url)
+            host = parsed.hostname or ''
+            if (parsed.scheme != 'https' or not host or parsed.username is not None or parsed.password is not None
+                    or parsed.port not in (None, 443) or any(char.isspace() or not char.isprintable() for char in args.url)
+                    or '\\' in args.url or '%' in host or len(args.url) > 2048):
+                raise ValueError('Provide a public HTTPS URL without credentials')
+            try:
+                address = ip_address(host)
+            except ValueError:
+                if '.' not in host.rstrip('.') or host.rstrip('.').endswith(('.localhost', '.local', '.internal')):
+                    raise ValueError('Provide a public HTTPS hostname')
+            else:
+                if not address.is_global:
+                    raise ValueError('Provide a public HTTPS address')
+        except ValueError as error:
+            parser.error(str(error))
     with tempfile.TemporaryDirectory(prefix='workflow-context-') as folder:
         state = Path(folder).resolve()
+        if args.url is not None:
+            captured = scoped_file(args.captured_file) if args.captured_file else None
+            report = inspect_url(args.url, workspace, state / 'index', args.server, queries or ['summary'],
+                                 args.index_timeout, captured)
+            print(json.dumps(report))
+            return report['status']
         status = 0
         timeout_notice = None
         if args.file is not None:
-            file_path = (workspace / args.file).resolve(strict=True)
-            if not file_path.is_relative_to(workspace) or not file_path.is_file():
-                parser.error('Artifact must be a regular file inside the workspace')
+            file_path = scoped_file(args.file)
         else:
             file_path = state / 'command.log'
             with file_path.open('wb') as stream:

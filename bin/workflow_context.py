@@ -40,7 +40,7 @@ def capture_command(argv, workspace, stream, timeout):
             child.wait()
 
 
-async def index_and_search(server, workspace, state, source, content, queries, *, file_path=None):
+async def index_and_search(server, workspace, state, source, content, queries, *, file_path=None, url=None):
     worker = await asyncio.create_subprocess_exec(
         'node', str(server), '--agent', 'codex', cwd=workspace,
         env={**os.environ, 'CONTEXT_MODE_DATA_DIR': str(state)},
@@ -70,7 +70,16 @@ async def index_and_search(server, workspace, state, source, content, queries, *
                                       'clientInfo': {'name': 'workflow-context', 'version': '1'}}, 1)
         await request('notifications/initialized')
         artifact = {'path': str(file_path)} if file_path is not None else {'content': content}
-        await request('tools/call', {'name': 'ctx_index', 'arguments': {'source': source, **artifact}}, 2)
+        if url is not None:
+            artifact = {'url': url}
+        indexed = await request('tools/call', {'name': 'ctx_index', 'arguments': {'source': source, **artifact}}, 2)
+        if url is not None:
+            entries = indexed.get('content', [])
+            summary = entries[0].get('text', '') if entries else ''
+            index = re.match(r'^Indexed 1 source\(s\), [1-9][0-9]* chunk\(s\) from (s[0-9a-z]+)\.', summary)
+            if not index:
+                raise RuntimeError('Context Mode could not index a readable web source')
+            source = index[1]
         excerpts = []
         for identifier, query in enumerate(queries, 3):
             result = await request('tools/call', {'name': 'ctx_search', 'arguments': {
@@ -137,6 +146,41 @@ def announce_excerpt_limits(result, budget):
         result['notices'] = [emit_notice('output_limit',
             f'{limited} evidence excerpt(s) were limited to a shared {budget}-byte serialized budget.')]
     return result
+
+
+def inspect_url(url, workspace, state, server, queries, timeout, captured_file=None):
+    try:
+        if not server.is_file():
+            raise OSError('Context Mode server unavailable')
+        excerpts = asyncio.run(asyncio.wait_for(index_and_search(
+            server.resolve(), workspace, state, 'public-research', None, queries, url=url,
+        ), timeout))
+        if not all(excerpt.strip() for excerpt in excerpts):
+            raise ValueError('Context Mode returned no research evidence')
+        share = EVIDENCE_BYTES // len(queries)
+        return announce_excerpt_limits({'status': 0, 'route': 'context_mode', 'sourceUrl': url, 'matches': [
+            {'query': query, **focus_excerpt(excerpt, query, share)} for query, excerpt in zip(queries, excerpts)
+        ]}, EVIDENCE_BYTES)
+    except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
+        timed_out = isinstance(error, asyncio.TimeoutError)
+        reason = (f'Context Mode public research query exceeded its {timeout}-second deadline' if timed_out
+                  else 'Context Mode could not retrieve the public research source')
+        if captured_file is None:
+            return {'status': 1, 'route': 'unavailable', 'sourceUrl': url,
+                    'notices': [emit_notice('context_timeout' if timed_out else 'source_unavailable', reason)]}
+        banner = publish_context_fallback(workspace, reason)
+        size = captured_file.stat().st_size
+        with captured_file.open('rb') as stream:
+            stream.seek(max(0, size - EVIDENCE_BYTES))
+            excerpt = stream.read(EVIDENCE_BYTES).decode(errors='replace')
+        report = {'status': 0, 'route': 'bounded_read', 'sourceUrl': url, 'sourceKind': 'captured_file',
+                  'fallbackBanner': banner, **budget_excerpt(excerpt, EVIDENCE_BYTES, tail=True)}
+        if size > EVIDENCE_BYTES:
+            report['excerptLimited'] = True
+        report = announce_excerpt_limits(report, EVIDENCE_BYTES)
+        if timed_out:
+            report.setdefault('notices', []).insert(0, {'kind': 'context_timeout', 'message': reason})
+        return report
 
 
 def dependency_summary(file_path, filtered):

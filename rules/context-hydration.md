@@ -52,6 +52,9 @@ Unified diffs return a structured summary by default. Add `--expand-diff`
 with a targeted `--query` for a bounded patch excerpt.
 Log reports summarize recognizable dependency notices, progress, and vendor
 frames. Add `--include-vendor` to search those lines directly.
+For approved public research, use `--url HTTPS_URL` with targeted queries.
+An explicitly supplied in-workspace `--captured-file` is eligible for the
+bounded fallback and is identified as a captured copy in the receipt.
 
 ## Post-verification fixed point
 

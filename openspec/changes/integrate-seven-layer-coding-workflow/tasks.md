@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C9 (0.84) | C8 verified explicit timeout, clipping and fallback notices with matching receipts. |
+| Context Mode | C10 (0.89) | C9 verified native public research retrieval and an explicitly captured fallback. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -163,6 +163,23 @@ also passed.
 
 C9 scored 0.84. Index an approved, captured web research artifact and return
 bounded source evidence without exposing raw fetched pages in the workflow.
+
+C9 adds `--url` for approved public HTTPS sources. The pinned native
+fetcher indexes the page privately and returns the readable source handle
+for bounded searches. Receipts include the requested URL. URL input rejects
+credentials and private literal addresses. On failure, only an explicit
+`--captured-file` inside the workspace qualifies for bounded fallback.
+
+With `CONTEXT_CANARY_SERVER` and `CONTEXT_CANARY_WEB_URL` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed all fourteen tests. The pinned runtime returned two bounded
+excerpts from RFC 9110. Separate tests verified private URL rejection,
+unavailable-source failure without a capture, and journaled fallback to the
+caller-selected capture.
+
+C10 scored 0.89. Verify session-scoped retrieval and cleanup across repeated
+local and web evidence operations so earlier artifacts cannot be mistaken
+for current evidence.
 
 ## Local runtime qualification
 
