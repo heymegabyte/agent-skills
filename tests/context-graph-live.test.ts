@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { bindCodebaseMemoryCli, queryContextGraph } from '../bin/context-graph.ts';
@@ -48,6 +48,19 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     "test('broader fixture ran', () => {});",
   ].join('\n') + '\n');
   writeFileSync(join(checkout, '.gitignore'), '.ruflo/fallbacks.jsonl\n');
+  const referenceFiles = {
+    'docs/adr/0001-release.md': '# Release decision\nRelease [the marker](../../marker.ts).\n',
+    'Dockerfile': 'FROM node:22\nCOPY marker.ts /app/marker.ts\n',
+    'deploy/service.yml': 'kind: Deployment\nmetadata:\n  name: fixture\nspec:\n  command: [node, marker.ts]\n',
+    '.github/workflows/release.yml': 'name: Release\njobs:\n  publish:\n    steps:\n      - run: node marker.ts\n',
+    'docs/related.md': 'The old marker.ts.bak mentions graphMarker by name only.\n',
+  };
+  for (const [path, body] of Object.entries(referenceFiles)) {
+    const destination = join(checkout, path);
+    mkdirSync(dirname(destination), { recursive: true });
+    writeFileSync(destination, body);
+  }
+
   const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args]);
   git('init', '-q');
   git('add', '.');
@@ -167,7 +180,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const runImpact = () => spawnSync(process.execPath, [
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
     binary, statePath, 'query', checkpointId, 'fixture', checkout, 'impact',
-    JSON.stringify({ paths: ['marker.ts'], args: { function_name: 'graphMarker', include_tests: true } }),
+    JSON.stringify({ paths: ['marker.ts'], args: { function_name: 'graphMarker', include_tests: true, code_path: 'marker.ts', references: Object.keys(referenceFiles) } }),
   ], { ...options, timeout: 90_000 });
   const impact = runImpact();
   assert.equal(impact.status, 0, impact.stderr || impact.stdout || impact.error?.message);
@@ -176,6 +189,16 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const trace = JSON.stringify(impactEvidence.callPathsAndImpact.structuredContent);
   assert.match(trace, /graphLeaf/);
   assert.match(trace, /graphEntry/);
+  assert.deepEqual(
+    impactEvidence.sourceReferences.map(({ path, line, target, graphName }: Record<string, unknown>) => (
+      [path, line, target, graphName]
+    )), [
+      ['docs/adr/0001-release.md', 2, 'marker.ts', 'graphMarker'],
+      ['Dockerfile', 2, 'marker.ts', 'graphMarker'],
+      ['deploy/service.yml', 5, 'marker.ts', 'graphMarker'],
+      ['.github/workflows/release.yml', 5, 'marker.ts', 'graphMarker'],
+    ],
+  );
   assert.deepEqual(impactEvidence.testPlan.directTests, ['marker.test.ts']);
   const selected = spawnSync('python3', [
     join(import.meta.dirname, '../bin/context-graph-test-run.py'), '--workspace', checkout,

@@ -4,6 +4,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
 import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
+import { confirmedGraphDefinition, literalReferences, relativeGraphPath } from './context-graph-references.ts';
 import { loadRunState } from './orchestration-run-state.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
 
@@ -68,10 +69,15 @@ async function main() {
   }
 
   const impactModes = ['calls', 'data_flow', 'cross_service', 'topology', 'deploy', 'run'];
-  const { function_name: target, mode = 'calls' } = args;
+  const { function_name: target, mode = 'calls', code_path: codePath, references } = args;
   if (tool === 'impact' && (
     typeof target !== 'string' || !target.trim() || target.length > 200 || !impactModes.includes(mode)
   )) throw new Error('Impact query requires one exact function or resource name and a supported mode');
+  if (tool === 'impact' && (codePath !== undefined || references !== undefined) && (
+    !relativeGraphPath(codePath) || !paths.includes(codePath) || !Array.isArray(references)
+    || references.length < 1 || references.length > 12 || !references.every(relativeGraphPath)
+  )) throw new Error('Impact references require a covered code path and up to 12 explicit source paths');
+
 
   try {
     const { state, context, graph } = loadGraphContext(statePath, taskId);
@@ -108,8 +114,17 @@ async function main() {
           directTests = testFilesFromGraph(found.structuredContent, callers);
         }
       }
+      let sourceReferences;
+      if (codePath && references) {
+        if (!confirmedGraphDefinition(dependencies.structuredContent, codePath, target)) {
+          throw new Error('Codebase Memory did not confirm the requested code definition');
+        }
+        sourceReferences = literalReferences(context.worktree.worktreeRoot, codePath, target, references);
+        assertContextWorktree(context.worktree, captureContextWorktree(repoId, checkout));
+      }
       reply = {
         dependencies, callPathsAndImpact,
+        ...(sourceReferences ? { sourceReferences } : {}),
         ...(directTests ? { testPlan: { worktree: context.worktree, directTests } } : {}),
       };
     } else {

@@ -1,0 +1,59 @@
+/** Attach literal source references to an already verified Codebase Memory node. */
+
+import { constants, fstatSync, openSync, readSync, realpathSync, closeSync } from 'node:fs';
+import { isAbsolute, posix, resolve, sep } from 'node:path';
+
+const MAX_SOURCE_BYTES = 64 * 1024;
+
+export function relativeGraphPath(path: unknown): path is string {
+  return typeof path === 'string' && path.length > 0 && path.length <= 240
+    && !isAbsolute(path) && !path.includes('\\') && !path.split('/').some((part) => !part || part === '.' || part === '..');
+}
+
+function sourceText(root: string, reference: string): string | undefined {
+  if (!relativeGraphPath(reference)) return;
+  const file = resolve(root, reference);
+  const actual = realpathSync(file);
+  if (actual !== file || !actual.startsWith(root + sep)) throw new Error('Impact reference is outside the verified worktree');
+  const fd = openSync(actual, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stats = fstatSync(fd);
+    if (!stats.isFile() || stats.size > MAX_SOURCE_BYTES) throw new Error('Impact reference exceeds source read limits');
+    const data = Buffer.alloc(MAX_SOURCE_BYTES + 1);
+    let offset = 0;
+    while (offset < data.length) {
+      const count = readSync(fd, data, offset, data.length - offset, null);
+      if (count === 0) break;
+      offset += count;
+    }
+    if (offset > MAX_SOURCE_BYTES) throw new Error('Impact reference exceeds source read limits');
+    return new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(0, offset));
+  } finally {
+    closeSync(fd);
+  }
+}
+
+export function literalReferences(root: string, target: string, graphName: string, references: readonly string[]) {
+  const edges = [];
+  for (const file of [...new Set(references)]) {
+    const text = sourceText(root, file);
+    if (text === undefined) continue;
+    const relative = posix.relative(posix.dirname(file), target);
+    const matches = [...new Set([target, `./${target}`, relative, `./${relative}`])]
+      .filter(Boolean).map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const pattern = new RegExp(`(?:^|[^A-Za-z0-9_./-])(?:${matches.join('|')})(?=$|[^A-Za-z0-9_./-])`);
+    const lines = text.split(/\r?\n/);
+    const number = lines.findIndex((line) => pattern.test(line));
+    if (number >= 0) edges.push({ kind: 'explicit_file_reference', path: file, line: number + 1, target, graphName });
+  }
+  return edges;
+}
+
+export function confirmedGraphDefinition(data: unknown, target: string, symbol: string) {
+  const table = data as { cols?: unknown; groups?: unknown } | null;
+  if (!table || !Array.isArray(table.cols) || !Array.isArray(table.groups)) return false;
+  const nameColumn = table.cols.indexOf('name');
+  return nameColumn >= 0 && table.groups.some((group) =>
+    group?.file === target && Array.isArray(group.rows)
+    && group.rows.some((row: unknown) => Array.isArray(row) && row[nameColumn] === symbol));
+}

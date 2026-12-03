@@ -311,6 +311,14 @@ or data-flow mode for the corresponding impact question. On exit 75,
 surface the returned graph fallback banner in chat and use Serena or
 scoped rg. Check the current source before editing.
 
+To connect a confirmed node to architecture or deployment evidence,
+include its exact `code_path` and a bounded `references` list in the
+impact arguments. The code path must be in indexed coverage. Supply
+specific ADR, policy, Docker, Kubernetes, CI, or route files for the
+same worktree. The result attaches source paths and line numbers for
+literal references to the code file. Review the cited line to establish
+what the reference means for the planned change.
+
 For targeted Node tests, set `"include_tests":true` in the impact
 arguments and keep the result as a private JSON file. The plan uses
 only test-labelled direct callers resolved to test files by the graph.

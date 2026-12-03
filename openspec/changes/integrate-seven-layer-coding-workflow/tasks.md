@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M3 | M2 verified direct graph-backed test selection and broader-suite escalation. |
+| Codebase Memory | M4 | M3 verified source-backed ADR and infrastructure links to a guarded code node. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -429,3 +429,18 @@ test rejects test paths outside the selected worktree.
 M3 scored 0.86. The native graph can represent documentation candidates
 and infrastructure relationships. Verify specific source-backed
 edges rather than treating textual similarity as authoritative.
+
+M3 attaches literal file references to a Codebase Memory definition
+confirmed by exact symbol and indexed code path. The live fixture
+returned line-level references from an ADR, Dockerfile, Kubernetes
+manifest and CI workflow. It excluded a decoy filename suffix. A
+separate native probe confirmed an indexed ADR and REFERENCES_FILE
+edge in full mode, while its deployment directory was excluded.
+References from directly read files are labelled as source evidence
+rather than assertions about deployed topology. The helper test
+rejects a symlink as a reference.
+
+The regression fixture also reverified the existing stale-graph and
+broader-test-suite events. M4 scored 0.85. Native graph degree can
+identify high fan-in candidates, but complexity needs a verified
+metric or explicit evidence separate from graph degree.
