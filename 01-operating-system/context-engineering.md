@@ -151,7 +151,11 @@ printf '%s\n' '{"query":"dependency timeout"}' |
 
 Use `vector` or `hybrid` with an explicit numeric vector for the corpus
 model. Use `facts` with an exact namespace and review the answer, status,
-and evidence. Exit 75 means the fallback was journaled. Surface its banner
+and evidence. For an exact constraint, use `lookup` with `subject` and
+`relation` in the JSON input. Both fact operations accept an optional
+committed `revision`. Treat `UNKNOWN` or `CONFLICT` as a source finding,
+and use the final evidence IDs for a Query-1 answer. Exit 75 means the
+fallback was journaled. Surface its banner
 verbatim in chat before using bounded ripgrep for local text or an
 authorized Cognee lookup for durable knowledge. Stop dispatch on a
 publication error.

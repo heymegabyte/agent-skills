@@ -22,6 +22,15 @@ class XerjQueryTests(unittest.TestCase):
             ("/_facts/fixture/_ask", {"question": "question"}),
         )
 
+    def test_exact_fact_lookup_pins_relation_subject_and_optional_revision(self):
+        path, payload = xerj.build_query(
+            "lookup", "repo_facts", None, None, 5, subject="Fixture A", relation="height", revision=2,
+        )
+        self.assertEqual(path, "/_facts/repo_facts/_lookup")
+        self.assertEqual(payload, {"subject": "Fixture A", "relation": "height", "revision": 2})
+        with self.assertRaises(ValueError):
+            xerj.build_query("lookup", "repo_facts", None, None, 5, subject="A", relation="", revision=True)
+
     def test_hybrid_uses_one_index_and_two_bounded_query_legs(self):
         path, payload = xerj.build_query("hybrid", "repo-docs", "pytest", [1, 0], 4)
         self.assertEqual(path, "/repo-docs/_search")

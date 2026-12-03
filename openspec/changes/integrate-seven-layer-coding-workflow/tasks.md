@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X2 | X1 verified all four local read paths and a logged ripgrep fallback. |
+| XERJ | X3 | X2 verified revision-pinned exact lookup and a grounded Query-1 answer with competing facts. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -168,3 +168,16 @@ X2 scored 0.89. The verified facts API can support constrained local
 relationships. To preserve ownership, each fact set needs a source and
 query contract distinct from durable company knowledge, with no automatic
 mirror into Cognee.
+
+X2 adds an exact subject/relation lookup and optional committed revisions
+for both fact operations. At revision 6, the fixture returned fact f1 for
+the requested subject and height relation, and UNKNOWN for another
+subject's missing weight. Query-1 returned 170 cm, a program, and final
+evidence f1 despite competing height and weight facts. The first live
+model query timed out at the search timeout and triggered the journaled
+fallback. With the dedicated 30-second model-inference deadline, the
+bounded fixture passed. No company memories were written.
+
+X3 scored 0.88. A tracked-file allowlist can preserve corpus scope and avoid
+indexing generated or private files. The native index lifecycle still
+needs a verification run that proves removed documents stop appearing.

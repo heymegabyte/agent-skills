@@ -11,15 +11,24 @@ import subprocess
 import sys
 
 
-def build_query(mode, scope, text, vector, limit):
+def build_query(mode, scope, text, vector, limit, *, subject=None, relation=None, revision=None):
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,62}", scope):
         raise ValueError("provide one exact index or namespace name")
     if not 1 <= limit <= 10:
         raise ValueError("limit must be between 1 and 10")
+    facts_mode = mode in ("facts", "lookup")
+    if revision is not None and (not facts_mode or type(revision) is not int or revision < 1):
+        raise ValueError("revision must be a positive integer for a facts query")
+    revision_arg = {} if revision is None else {"revision": revision}
+    if mode == "lookup":
+        if any(not isinstance(value, str) or not 1 <= len(value.strip()) <= 200
+               for value in (subject, relation)):
+            raise ValueError("provide a subject and relation of up to 200 characters each")
+        return f"/_facts/{scope}/_lookup", {"subject": subject, "relation": relation, **revision_arg}
     if mode != "vector" and (not isinstance(text, str) or not 1 <= len(text.strip()) <= 500):
         raise ValueError("provide a query of up to 500 characters")
     if mode == "facts":
-        return f"/_facts/{scope}/_ask", {"question": text}
+        return f"/_facts/{scope}/_ask", {"question": text, **revision_arg}
     term = {"match": {"text": text}}
     if mode in ("vector", "hybrid"):
         if not isinstance(vector, list) or not 1 <= len(vector) <= 4096 or any(
@@ -38,7 +47,8 @@ def build_query(mode, scope, text, vector, limit):
 
 
 def local_query(port, path, payload):
-    connection = HTTPConnection("127.0.0.1", port, timeout=12)
+    timeout = 30 if path.endswith("/_ask") else 12
+    connection = HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         connection.request("POST", path, json.dumps(payload), {"Content-Type": "application/json"})
         response = connection.getresponse()
@@ -48,7 +58,12 @@ def local_query(port, path, payload):
         if len(raw) > 262144:
             return None, "XERJ response exceeded the evidence limit"
         result = json.loads(raw)
-        key, expected_type = ("final_status", str) if path.startswith("/_facts/") else ("hits", dict)
+        if path.endswith("/_lookup"):
+            key, expected_type = "status", str
+        elif path.endswith("/_ask"):
+            key, expected_type = "final_status", str
+        else:
+            key, expected_type = "hits", dict
         if not isinstance(result, dict) or not isinstance(result.get(key), expected_type):
             return None, "XERJ returned an unexpected query response"
         return result, None
@@ -64,7 +79,7 @@ def local_query(port, path, payload):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("keyword", "vector", "hybrid", "facts"))
+    parser.add_argument("mode", choices=("keyword", "vector", "hybrid", "facts", "lookup"))
     parser.add_argument("--scope", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--limit", type=int, default=5)
@@ -77,7 +92,10 @@ def main():
         request = json.loads(raw)
         if not isinstance(request, dict) or not 1 <= args.port <= 65535:
             raise ValueError("provide a JSON object and a valid local TCP port")
-        path, payload = build_query(args.mode, args.scope, request.get("query"), request.get("vector"), args.limit)
+        path, payload = build_query(
+            args.mode, args.scope, request.get("query"), request.get("vector"), args.limit,
+            subject=request.get("subject"), relation=request.get("relation"), revision=request.get("revision"),
+        )
     except (ValueError, OverflowError) as error:
         parser.error(str(error))
     result, reason = local_query(args.port, path, payload)
