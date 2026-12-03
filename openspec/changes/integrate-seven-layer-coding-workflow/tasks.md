@@ -13,7 +13,7 @@
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
-| Cognee | G1 | Durable store and approved scope need qualification. |
+| Cognee | G1 | Isolated graph write and cross-process recall passed. The workflow consumer and approved company scope are pending. |
 | XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
@@ -281,3 +281,19 @@ X10 scored 0.84. Source-backed local retrieval and durable company
 memory can be assigned distinct write ownership. A live end-to-end
 check still needs the Cognee G1 consumer before duplicate-write
 avoidance can be verified across both layers.
+
+G1 preflight installed Cognee 1.6.11 with the GLiNER extra in an isolated
+Python 3.12 environment. The PyPI proxy returned HTTP 404 for the selected
+LanceDB wheel. The same package pin installed from canonical PyPI. The
+first synthetic write stopped at migration startup after a model-download
+certificate error. Using the platform trust store restored HTTPS
+validation. The retry used the native no-LLM graph extraction path,
+explicit local BGE embeddings, and a new disposable store.
+
+The writer extracted entities and relationships for one fictional
+decision. A separate Python process with Hugging Face offline mode
+recalled the same decision as one graph result. Telemetry and LLM API
+keys were disabled. No company record was read or written. While the
+canary was incomplete, the workflow emitted a logged Cognee fallback
+and used the existing OpenSpec documentation for RTK custody evidence.
+G1 still needs its durable workflow consumer and approved store scope.
