@@ -48,6 +48,8 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     'export function checkMarker() { assert.equal(graphMarker(), 41); }',
     "test('graph marker', checkMarker);",
   ].join('\n') + '\n');
+  writeFileSync(join(checkout, 'graph_shared.py'), 'def shared_marker():\n    return 42\n');
+  writeFileSync(join(checkout, 'graph_consumer.py'), 'from graph_shared import shared_marker\n\nassert shared_marker() == 42\n');
   writeFileSync(join(checkout, 'package.json'), JSON.stringify({
     scripts: { verify: 'node --test broader.test.mjs' },
   }));
@@ -183,6 +185,37 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     node: process.execPath, binary, statePath, taskId: 'query',
     checkpointId, repoId: 'fixture', checkout: indexedWorktree.worktreeRoot,
   });
+  if (process.env.SERENA_CANARY_UVX) {
+    const bindingPath = join(root, 'serena-binding.json');
+    const receipt = JSON.parse(binding.stdout);
+    const command = [join(import.meta.dirname, '../bin/serena-task-rename.py'),
+      '--workspace', checkout, '--base', indexedWorktree.commit, '--path', 'graph_shared.py',
+      '--symbol', 'shared_marker', '--new-name', 'renamed_marker', '--shared-interface',
+      '--owned-path', 'graph_shared.py', '--owned-path', 'graph_consumer.py', '--language-server', 'python',
+      '--graph-binding', bindingPath];
+    writeFileSync(bindingPath, JSON.stringify({ ...receipt, checkpointId: 'stale-checkpoint' }));
+    const rejected = spawnSync('python3', [...command, '--uvx', join(root, 'must-not-run')], { ...options, timeout: 100_000 });
+    assert.equal(rejected.status, 75, rejected.stderr || rejected.error?.message);
+    assert.equal(rejected.stdout, '');
+    assert.match(rejected.stderr, /\[FALLBACK: codebase_memory -> serena_or_grep \| Codebase Memory impact evidence is stale/);
+    assert.doesNotMatch(rejected.stderr, /FALLBACK: serena/);
+    writeFileSync(bindingPath, binding.stdout);
+    const uvxLauncher = join(root, 'serena-uvx');
+    const runtimeKeys = ['HOME', 'XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'UV_CACHE_DIR', 'UV_PYTHON_INSTALL_DIR'];
+    // Keep the graph store isolated while Serena uses the provisioned offline runtime.
+    writeFileSync(uvxLauncher, [
+      '#!/usr/bin/env python3', 'import json, os, sys',
+      `for key, value in json.loads(${JSON.stringify(JSON.stringify(runtimeKeys.map((key) => [key, process.env[key] ?? null])))}):`,
+      '    if value is None: os.environ.pop(key, None)', '    else: os.environ[key] = value',
+      `os.execv(${JSON.stringify(process.env.SERENA_CANARY_UVX)}, [${JSON.stringify(process.env.SERENA_CANARY_UVX)}, *sys.argv[1:]])`,
+    ].join('\n') + '\n', { mode: 0o700 });
+    const edited = spawnSync('python3', [...command, '--uvx', uvxLauncher], { ...options, timeout: 120_000 });
+    assert.equal(edited.status, 0, edited.stderr || edited.error?.message);
+    assert.match(edited.stderr, /Codebase Memory checked graph_shared.py shared_marker/);
+    assert.match(edited.stdout, /renamed_marker/);
+    assert.match(edited.stdout, /graph_consumer.py/);
+    assert.match(readFileSync(join(checkout, 'graph_shared.py'), 'utf8'), /def shared_marker/);
+  }
   const fresh = runQuery(checkpointId);
   assert.equal(fresh.status, 0, fresh.stderr || fresh.error?.message);
   assert.match(JSON.stringify(JSON.parse(fresh.stdout).structuredContent), /graphMarker/);

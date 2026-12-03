@@ -4,7 +4,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bindCodebaseMemoryCli, GraphIndexUnavailableError, queryContextGraph } from './context-graph.ts';
 import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
-import { confirmedGraphDefinition, contractReferences, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
+import { qualifiedGraphDefinition, contractReferences, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
 import { moduleHotspots, sourceDecisionCount } from './context-graph-hotspots.ts';
 import { orderedGraphSlices, type ChangeSlice } from './context-graph-plan.ts';
 import { loadRunState } from './orchestration-run-state.ts';
@@ -91,7 +91,7 @@ async function main() {
     typeof target !== 'string' || !target.trim() || target.length > 200 || !impactModes.includes(mode)
   )) throw new Error('Impact query requires one exact function or resource name and a supported mode');
   if (tool === 'impact' && (codePath !== undefined || references !== undefined || renameCheck !== undefined) && (
-    !relativeGraphPath(codePath) || !paths.includes(codePath) || (references === undefined && renameCheck === undefined)
+    !relativeGraphPath(codePath) || !paths.includes(codePath)
     || (references !== undefined && (
       !Array.isArray(references) || references.length < 1 || references.length > 12 || !references.every(relativeGraphPath)
     ))
@@ -122,9 +122,13 @@ async function main() {
           include_connected: true, limit: 12, max_output_tokens: 1024,
         },
       });
+      const qualified = codePath ? qualifiedGraphDefinition(dependencies.structuredContent, codePath, target) : undefined;
+      if (codePath && !qualified) {
+        throw new Error('Codebase Memory did not confirm the requested code definition');
+      }
       const callPathsAndImpact = await queryContextGraph({
         ...common, tool: 'trace_path', args: {
-          function_name: target, direction: 'both', depth: 2, mode, limit: 30, max_output_tokens: 1536,
+          function_name: qualified ?? target, direction: 'both', depth: 2, mode, limit: 30, max_output_tokens: 1536,
           ...(args.include_tests === true ? { include_tests: true } : {}),
         },
       });
@@ -149,9 +153,6 @@ async function main() {
       let sourceReferences;
       let renameEvidence;
       if (codePath && (references || renameCheck)) {
-        if (!confirmedGraphDefinition(dependencies.structuredContent, codePath, target)) {
-          throw new Error('Codebase Memory did not confirm the requested code definition');
-        }
         const root = context.worktree.worktreeRoot;
         if (references) sourceReferences = literalReferences(root, codePath, target, references);
         if (renameCheck) renameEvidence = {
@@ -164,6 +165,7 @@ async function main() {
       }
       reply = {
         dependencies, callPathsAndImpact, graphDiagnostics,
+        ...(codePath ? { graphDefinition: { path: codePath, symbol: target } } : {}),
         ...(sourceReferences ? { sourceReferences } : {}),
         ...(renameEvidence ? { renameEvidence } : {}),
         ...(directTests ? { testPlan: { worktree: context.worktree, directTests } } : {}),

@@ -116,6 +116,37 @@ def publish_fallback(root, reason):
     return 75
 
 
+def graph_preflight(binding_path, root, owned, source_path, symbol):
+    binding = json.loads(binding_path.read_bytes())
+    fields = ('binary', 'statePath', 'taskId', 'checkpointId', 'repoId', 'checkout')
+    if (not isinstance(binding, dict) or any(not isinstance(binding.get(key), str) or not binding[key]
+            for key in (*fields, 'node')) or Path(binding['checkout']).resolve() != root
+            or not all(Path(binding[key]).is_absolute() for key in ('node', 'binary', 'statePath'))):
+        raise ValueError('Graph binding must identify this checkout and its current checkpoint')
+    if git(root, 'status', '--porcelain', '--untracked-files=normal'):
+        raise ValueError('Shared interface graph evidence requires a clean source checkout')
+    query = Path(__file__).with_name('context-graph-query.ts')
+    result = subprocess.run([
+        binding['node'], '--experimental-strip-types', query, *(binding[key] for key in fields),
+        'impact', json.dumps({'paths': sorted(owned), 'args': {'function_name': symbol, 'code_path': source_path}}),
+    ], cwd=root, capture_output=True, timeout=70)
+    if result.returncode == 75:
+        sys.stderr.buffer.write(result.stdout)
+        return False
+    result.check_returncode()
+    impact = json.loads(result.stdout)
+    if impact.get('graphDefinition') != {'path': source_path, 'symbol': symbol}:
+        raise ValueError('Graph impact did not attest the shared interface')
+    trace = impact['callPathsAndImpact']['structuredContent']
+    if any(trace.get(f'{direction}_total_relation') != 'eq' or type(trace.get(f'{direction}_total')) is not int
+           for direction in ('callers', 'callees')):
+        raise ValueError('Shared interface impact trace did not report complete indexed totals')
+    print(f'Codebase Memory checked {source_path} {symbol}: '
+          f'{trace["callers_total"]} indexed callers, {trace["callees_total"]} indexed callees within two hops.',
+          file=sys.stderr)
+    return True
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--workspace', type=Path, required=True)
@@ -128,6 +159,8 @@ def main():
     cli.add_argument('--owned-path', action='append', required=True)
     cli.add_argument('--language-server', action='append', default=[])
     cli.add_argument('--ignore-path', action='append', default=[])
+    cli.add_argument('--shared-interface', action='store_true')
+    cli.add_argument('--graph-binding', type=Path)
     cli.add_argument('--uvx', default='uvx')
     cli.add_argument('--typecheck', nargs=argparse.REMAINDER)
     args = cli.parse_args()
@@ -144,6 +177,11 @@ def main():
             or (args.new_name is not None and not re.fullmatch(r'[^\W\d]\w{0,199}', args.new_name))
             or (args.signature_patch is not None) != bool(args.typecheck)):
         raise ValueError('Rename requires the current base, an owned source file, and valid symbol names')
+    if args.shared_interface and not args.graph_binding:
+        raise ValueError('Shared interface edits require a guarded graph binding')
+    if args.graph_binding and not graph_preflight(args.graph_binding, root, owned, args.path,
+                                                args.symbol.rsplit('/', 1)[-1]):
+        return 75
 
     with tempfile.TemporaryDirectory(prefix='serena-rename-') as temp:
         checkout = Path(temp).resolve() / 'checkout'

@@ -49,13 +49,15 @@ export function literalReferences(root: string, target: string, graphName: strin
   return edges;
 }
 
-export function confirmedGraphDefinition(data: unknown, target: string, symbol: string) {
-  const table = data as { cols?: unknown; groups?: unknown } | null;
-  if (!table || !Array.isArray(table.cols) || !Array.isArray(table.groups)) return false;
+export function qualifiedGraphDefinition(data: unknown, target: string, symbol: string): string | undefined {
+  const table = data as { cols?: unknown; groups?: unknown; truncated?: unknown; has_more?: unknown } | null;
+  if (!table || !Array.isArray(table.cols) || !Array.isArray(table.groups)) return;
   const nameColumn = table.cols.indexOf('name');
-  return nameColumn >= 0 && table.groups.some((group) =>
-    group?.file === target && Array.isArray(group.rows)
-    && group.rows.some((row: unknown) => Array.isArray(row) && row[nameColumn] === symbol));
+  if (nameColumn < 0 || table.truncated === true || table.has_more === true) return;
+  const names = table.groups.flatMap((group) => group?.file === target && typeof group.qn_prefix === 'string'
+    && Array.isArray(group.rows) ? group.rows.filter((row: unknown) => Array.isArray(row) && row[nameColumn] === symbol)
+      .map(() => group.qn_prefix ? `${group.qn_prefix}.${symbol}` : symbol) : []);
+  if (names.length === 1) return names[0];
 }
 
 export function contractReferences(root: string, literals: readonly string[], files: readonly string[]) {

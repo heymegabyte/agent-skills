@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S5 (0.86) | S4 verified an explicit TypeScript scope in a mixed-language checkout and excluded an archived symbol. |
+| Serena | S6 (0.90) | S5 verified the guarded graph preflight before a task-scoped shared-interface rename. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -119,6 +119,23 @@ the active symbol and omitted a duplicate in the ignored archive.
 
 S5 scored 0.86. A pre-edit graph impact check can use the leased source
 checkpoint and pass only a verified scope to the isolated Serena operation.
+
+S5 adds `--shared-interface --graph-binding FILE` to the isolated Serena
+command. The binding is the JSON issued by `context-graph-query --binding`
+or `--dispatch-binding`. The graph query checks the clean source checkout,
+the current checkpoint, the exact source definition, and coverage for owned
+paths before the Serena process starts. Its bounded call counts are advisory
+and exclude relationships the index did not resolve.
+
+The combined v0.12.1 Codebase Memory and pinned Serena live canary rejected
+a stale binding before invoking Serena, then verified one indexed caller and
+produced the shared definition and caller rename patch for a current binding.
+`npm run context:verify` passed 20 tests with two opt-in skips. The separate
+`node --experimental-strip-types --test tests/context-graph-live.test.ts`
+run enabled `CBM_CANARY_BINARY`, `CBM_CANARY_TYPESCRIPT`, and `SERENA_CANARY_UVX`.
+
+S6 scored 0.90. Run a task-selected syntax, type or lint check on the
+isolated rename before releasing the patch, and prove a failure withholds it.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from

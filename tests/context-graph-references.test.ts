@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { confirmedGraphDefinition, literalReferences } from '../bin/context-graph-references.ts';
+import { literalReferences, qualifiedGraphDefinition } from '../bin/context-graph-references.ts';
 
 test('impact references require explicit scoped file evidence', (t) => {
   const temp = mkdtempSync(join(tmpdir(), 'graph-references-'));
@@ -19,8 +19,10 @@ test('impact references require explicit scoped file evidence', (t) => {
 });
 
 test('graph node confirmation needs the exact symbol and code path', () => {
-  const graph = { cols: ['label', 'name'], groups: [{ file: 'src/index.ts', rows: [['Function', 'run']] }] };
-  assert.equal(confirmedGraphDefinition(graph, 'src/index.ts', 'run'), true);
-  assert.equal(confirmedGraphDefinition(graph, 'src/other.ts', 'run'), false);
-  assert.equal(confirmedGraphDefinition(graph, 'src/index.ts', 'runner'), false);
+  const graph = { cols: ['label', 'name'], groups: [{ file: 'src/index.ts', qn_prefix: 'project.index', rows: [['Function', 'run']] }] };
+  assert.equal(qualifiedGraphDefinition(graph, 'src/index.ts', 'run'), 'project.index.run');
+  assert.equal(qualifiedGraphDefinition(graph, 'src/other.ts', 'run'), undefined);
+  assert.equal(qualifiedGraphDefinition(graph, 'src/index.ts', 'runner'), undefined);
+  assert.equal(qualifiedGraphDefinition({ ...graph, groups: [...graph.groups, ...graph.groups] }, 'src/index.ts', 'run'), undefined);
+  assert.equal(qualifiedGraphDefinition({ ...graph, has_more: true }, 'src/index.ts', 'run'), undefined);
 });
