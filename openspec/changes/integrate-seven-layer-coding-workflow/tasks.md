@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X1 | Local endpoint and supported search modes need qualification. |
+| XERJ | X2 | X1 verified all four local read paths and a logged ripgrep fallback. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -156,3 +156,15 @@ expected results for keyword, vector, and hybrid queries against three
 synthetic documents. The binary was installed in the private context-tools
 directory. Neurosymbolic fact lookup, workflow registration, and the
 ordered fallback still need verification.
+
+X1 added a loopback-only query command for one named index or namespace.
+The pinned server passed keyword, vector, and hybrid queries through that
+entry point. The release-matched, SHA-256-verified Query-1 bundle answered
+the bounded synthetic question with `170 cm` and cited fact `f1`. A separate
+endpoint timeout selected the logged route, then a scoped ripgrep lookup
+found the requested heading. The fixture wrote no durable memory.
+
+X2 scored 0.89. The verified facts API can support constrained local
+relationships. To preserve ownership, each fact set needs a source and
+query contract distinct from durable company knowledge, with no automatic
+mirror into Cognee.

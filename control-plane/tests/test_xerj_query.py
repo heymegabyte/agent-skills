@@ -1,0 +1,33 @@
+"""Check scope and operation boundaries for the local XERJ query entry point."""
+
+import importlib.util
+from pathlib import Path
+import unittest
+
+
+spec = importlib.util.spec_from_file_location(
+    "xerj_query", Path(__file__).resolve().parents[2] / "bin" / "xerj-query.py",
+)
+xerj = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(xerj)
+
+
+class XerjQueryTests(unittest.TestCase):
+    def test_namespace_is_exact_and_query_paths_are_disjoint(self):
+        for scope in ("*", "team-*", "a/_facts/b", "a,b"):
+            with self.subTest(scope=scope), self.assertRaises(ValueError):
+                xerj.build_query("keyword", scope, "fixture", None, 5)
+        self.assertEqual(
+            xerj.build_query("facts", "fixture", "question", None, 5),
+            ("/_facts/fixture/_ask", {"question": "question"}),
+        )
+
+    def test_hybrid_uses_one_index_and_two_bounded_query_legs(self):
+        path, payload = xerj.build_query("hybrid", "repo-docs", "pytest", [1, 0], 4)
+        self.assertEqual(path, "/repo-docs/_search")
+        self.assertEqual(payload["size"], 4)
+        legs = payload["query"]["hybrid"]["queries"]
+        self.assertEqual(legs[0]["query"], {"match": {"text": "pytest"}})
+        self.assertEqual(legs[1]["query"]["knn"]["k"], 4)
+        with self.assertRaises(ValueError):
+            xerj.build_query("vector", "repo-docs", None, [float("nan")], 4)

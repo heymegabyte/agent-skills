@@ -135,6 +135,27 @@ and classification requires 7,168 MiB with a 2,048-token context limit.
 Requests fall back on contention or insufficient free memory. Other
 applications keep their existing GPU controls.
 
+## Local search across a scoped XERJ corpus
+
+Run XERJ on a loopback listener with a data directory for the approved
+corpus. Use the installed release's `--facts-model-dir` option when the
+corpus has a curated facts namespace. Keep document retrieval in XERJ and
+durable company decisions with the designated knowledge owner. This query
+entry point performs no indexing or memory writes.
+
+```bash
+printf '%s\n' '{"query":"dependency timeout"}' |
+  python3 "$SKILLS_CHECKOUT/bin/xerj-query.py" keyword \
+    --scope "$XERJ_INDEX" --port "$XERJ_PORT"
+```
+
+Use `vector` or `hybrid` with an explicit numeric vector for the corpus
+model. Use `facts` with an exact namespace and review the answer, status,
+and evidence. Exit 75 means the fallback was journaled. Surface its banner
+verbatim in chat before using bounded ripgrep for local text or an
+authorized Cognee lookup for durable knowledge. Stop dispatch on a
+publication error.
+
 ## Symbol lookup fallback
 
 Use Serena's `find_symbol` and `find_referencing_symbols` in the active project
