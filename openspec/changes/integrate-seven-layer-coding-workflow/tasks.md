@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M2 | M1 verified guarded dependency and caller/callee impact query with a stale-index fallback. |
+| Codebase Memory | M3 | M2 verified direct graph-backed test selection and broader-suite escalation. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -412,3 +412,20 @@ M2 scored 0.88. Verified graph navigation can help prioritize existing
 tests. The next check should preserve test ownership, distinguish direct
 evidence from inferred candidates and expand to the appropriate suite
 when targeted verification fails.
+
+M2 emits an advisory test plan from direct, test-labelled graph callers
+resolved to concrete Node test files. The runner binds the plan to the
+worktree and base revision, keeps private logs, and runs the specified
+existing npm suite on a failed test or an empty plan. A broader pass
+preserves the original targeted failure. The pinned Codebase Memory
+fast index excludes tests, so the live fixture used full indexing.
+
+The fixture selected one direct test. That test exited 1 and produced
+the broader-suite fallback banner and matching journal event. The
+broader fixture exited 0, and the runner retained exit 1. The original
+stale-checkpoint path also emitted its matching fallback. A focused
+test rejects test paths outside the selected worktree.
+
+M3 scored 0.86. The native graph can represent documentation candidates
+and infrastructure relationships. Verify specific source-backed
+edges rather than treating textual similarity as authoritative.

@@ -33,9 +33,24 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     'export function graphMarker() { return graphLeaf(); }',
     'export function graphEntry() { return graphMarker(); }',
   ].join('\n') + '\n');
+  writeFileSync(join(checkout, 'marker.test.ts'), [
+    "import assert from 'node:assert/strict';",
+    "import test from 'node:test';",
+    "import { graphMarker } from './marker.ts';",
+    'export function checkMarker() { assert.equal(graphMarker(), 41); }',
+    "test('graph marker', checkMarker);",
+  ].join('\n') + '\n');
+  writeFileSync(join(checkout, 'package.json'), JSON.stringify({
+    scripts: { verify: 'node --test broader.test.mjs' },
+  }));
+  writeFileSync(join(checkout, 'broader.test.mjs'), [
+    "import test from 'node:test';",
+    "test('broader fixture ran', () => {});",
+  ].join('\n') + '\n');
+  writeFileSync(join(checkout, '.gitignore'), '.ruflo/fallbacks.jsonl\n');
   const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args]);
   git('init', '-q');
-  git('add', 'marker.ts');
+  git('add', '.');
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
   const options = {
     cwd: checkout,
@@ -51,7 +66,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     JSON.parse(execFileSync(binary, ['cli', '--quiet', '--json', tool, JSON.stringify(args)], options));
   const project = 'live_graph_fixture';
   const indexedWorktree = captureContextWorktree('fixture', checkout);
-  const indexed = await call('index_repository', { repo_path: checkout, name: project, mode: 'fast' });
+  const indexed = await call('index_repository', { repo_path: checkout, name: project, mode: 'full' });
   assert.equal(indexed.structuredContent.status, 'indexed');
   const coverage = await call('check_index_coverage', { project, paths: ['marker.ts'], format: 'json' });
   const input: Parameters<typeof queryContextGraph>[0] = {
@@ -152,7 +167,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const runImpact = () => spawnSync(process.execPath, [
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
     binary, statePath, 'query', checkpointId, 'fixture', checkout, 'impact',
-    JSON.stringify({ paths: ['marker.ts'], args: { function_name: 'graphMarker' } }),
+    JSON.stringify({ paths: ['marker.ts'], args: { function_name: 'graphMarker', include_tests: true } }),
   ], { ...options, timeout: 90_000 });
   const impact = runImpact();
   assert.equal(impact.status, 0, impact.stderr || impact.stdout || impact.error?.message);
@@ -161,6 +176,20 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const trace = JSON.stringify(impactEvidence.callPathsAndImpact.structuredContent);
   assert.match(trace, /graphLeaf/);
   assert.match(trace, /graphEntry/);
+  assert.deepEqual(impactEvidence.testPlan.directTests, ['marker.test.ts']);
+  const selected = spawnSync('python3', [
+    join(import.meta.dirname, '../bin/context-graph-test-run.py'), '--workspace', checkout,
+    '--broader-script', 'verify',
+  ], { ...options, input: impact.stdout, timeout: 30_000 });
+  assert.equal(selected.status, 1, selected.stderr || selected.stdout);
+  const [testBanner, testReceipt] = selected.stdout.trim().split('\n');
+  assert.equal(testBanner, '[FALLBACK: codebase_memory -> broader_test_suite | Graph-selected tests exited 1]');
+  const testOutput = JSON.parse(testReceipt);
+  t.after(() => rmSync(testOutput.logs, { force: true, recursive: true }));
+  assert.deepEqual(testOutput.statuses, { targeted: 1, broader: 0 });
+  assert.match(readFileSync(join(testOutput.logs, 'targeted.log'), 'utf8'), /graph marker/);
+  assert.match(readFileSync(join(testOutput.logs, 'broader.log'), 'utf8'), /broader fixture ran/);
+
 
   const callMcp = async () => {
     const messages = [
@@ -228,7 +257,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(impactFallback.status, 75, impactFallback.stderr);
   const expectedBanner = '[FALLBACK: codebase_memory -> serena_or_grep | Codebase Memory impact evidence is stale for the active checkout]';
   assert.equal(impactFallback.stdout.trim(), `${expectedBanner}\nserena_or_grep`);
-  const event = JSON.parse(readFileSync(join(checkout, '.ruflo/fallbacks.jsonl'), 'utf8'));
+  const event = JSON.parse(readFileSync(join(checkout, '.ruflo/fallbacks.jsonl'), 'utf8').trim().split('\n').at(-1)!);
   assert.equal(event.banner, expectedBanner);
 
 });

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Run direct Node test callers first, escalating through an owned npm script."""
+
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+
+def select_tests(workspace, evidence):
+    plan = evidence.get("testPlan", {})
+    binding = plan.get("worktree", {})
+    head = subprocess.check_output(
+        ["git", "-C", str(workspace), "rev-parse", "--verify", "HEAD"], text=True, timeout=10,
+    ).strip()
+    if binding.get("worktreeRoot") != str(workspace) or binding.get("commit") != head:
+        return []
+    paths = plan.get("directTests")
+    if not isinstance(paths, list) or len(paths) > 12:
+        return []
+    selected = []
+    for name in paths:
+        if not isinstance(name, str) or not re.search(r"\.(test|spec)\.[cm]?[jt]s$", name):
+            continue
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts:
+            continue
+        resolved = (workspace / path).resolve()
+        if resolved.is_relative_to(workspace) and resolved.is_file():
+            selected.append(str(resolved))
+    return list(dict.fromkeys(selected))
+
+
+def run(workspace, argv, log):
+    with log.open("wb") as stream:
+        try:
+            result = subprocess.run(
+                argv, cwd=workspace, stdin=subprocess.DEVNULL, stdout=stream,
+                stderr=subprocess.STDOUT, timeout=180, check=False,
+            )
+            return result.returncode if result.returncode >= 0 else 128 - result.returncode
+        except subprocess.TimeoutExpired:
+            return 124
+        except OSError:
+            return 127
+
+
+def announce(workspace, reason):
+    publisher = Path(__file__).with_name("workflow-fallback.py")
+    return subprocess.run([
+        sys.executable, str(publisher), "codebase_memory", "broader_test_suite", reason,
+        "--workspace", str(workspace),
+    ], check=False).returncode
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workspace", type=Path, required=True)
+    parser.add_argument("--broader-script", required=True, help="Existing npm suite owned by the workspace")
+    args = parser.parse_args()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9:_-]{0,79}", args.broader_script):
+        parser.error("provide a valid npm script name")
+    workspace = args.workspace.resolve(strict=True)
+    try:
+        scripts = json.loads((workspace / "package.json").read_bytes()).get("scripts", {})
+        if not isinstance(scripts.get(args.broader_script), str):
+            raise ValueError("broader npm script is missing")
+        raw = sys.stdin.buffer.read(131073)
+        if len(raw) > 131072:
+            raise ValueError("impact evidence exceeds its size limit")
+        tests = select_tests(workspace, json.loads(raw))
+    except (OSError, TypeError, AttributeError, ValueError, subprocess.SubprocessError) as error:
+        parser.error(str(error))
+
+    output = Path(tempfile.mkdtemp(prefix="emdash-graph-tests-"))
+    statuses = {}
+    if tests:
+        statuses["targeted"] = run(
+            workspace, ["node", "--experimental-strip-types", "--test", *tests], output / "targeted.log",
+        )
+    if not tests or statuses["targeted"]:
+        reason = ("No direct graph-backed test was available" if not tests
+                  else f"Graph-selected tests exited {statuses['targeted']}")
+        if announce(workspace, reason):
+            print(json.dumps({"statuses": statuses, "logs": str(output)}))
+            return 1
+        statuses["broader"] = run(workspace, ["npm", "run", args.broader_script], output / "broader.log")
+    print(json.dumps({"statuses": statuses, "logs": str(output)}))
+    return statuses.get("targeted", 0) or statuses.get("broader", 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

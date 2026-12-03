@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
+import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
 import { loadRunState } from './orchestration-run-state.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
 
@@ -47,6 +48,8 @@ function writeBinding(argv: string[], requireDispatch = false) {
   process.stdout.write(JSON.stringify(binding) + '\n');
 }
 
+const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 async function main() {
   const argv = process.argv.slice(2);
   if (argv[0] === '--binding' || argv[0] === '--dispatch-binding') {
@@ -78,22 +81,40 @@ async function main() {
       project: graph.project, generation: graph.generation,
       paths, call: bindCodebaseMemoryCli(binary, checkout),
     };
-    const reply = tool === 'impact'
-      ? {
-        dependencies: await queryContextGraph({
-          ...common, tool: 'search_graph',
-          args: {
-            name_pattern: `^${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
-            include_connected: true, limit: 12, max_output_tokens: 1024,
-          },
-        }),
-        callPathsAndImpact: await queryContextGraph({
-          ...common, tool: 'trace_path', args: {
-            function_name: target, direction: 'both', depth: 2, mode, limit: 30, max_output_tokens: 1536,
-          },
-        }),
+    let reply: unknown;
+    if (tool === 'impact') {
+      const dependencies = await queryContextGraph({
+        ...common, tool: 'search_graph',
+        args: {
+          name_pattern: `^${escapePattern(target)}$`,
+          include_connected: true, limit: 12, max_output_tokens: 1024,
+        },
+      });
+      const callPathsAndImpact = await queryContextGraph({
+        ...common, tool: 'trace_path', args: {
+          function_name: target, direction: 'both', depth: 2, mode, limit: 30, max_output_tokens: 1536,
+          ...(args.include_tests === true ? { include_tests: true } : {}),
+        },
+      });
+      let directTests: string[] | undefined;
+      if (args.include_tests === true) {
+        const callers = directTestCallers(callPathsAndImpact.structuredContent);
+        directTests = [];
+        if (callers.length) {
+          const found = await queryContextGraph({
+            ...common, tool: 'search_graph',
+            args: { qn_pattern: `^(${callers.map(escapePattern).join('|')})$`, limit: 24, max_output_tokens: 1536 },
+          });
+          directTests = testFilesFromGraph(found.structuredContent, callers);
+        }
       }
-      : await queryContextGraph({ ...common, tool, args });
+      reply = {
+        dependencies, callPathsAndImpact,
+        ...(directTests ? { testPlan: { worktree: context.worktree, directTests } } : {}),
+      };
+    } else {
+      reply = await queryContextGraph({ ...common, tool, args });
+    }
     if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired during query');
     if (loadRunState(statePath).stateDigest !== state.stateDigest) throw new Error('Graph query state changed during query');
     process.stdout.write(JSON.stringify(reply) + '\n');

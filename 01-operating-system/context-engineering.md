@@ -311,6 +311,23 @@ or data-flow mode for the corresponding impact question. On exit 75,
 surface the returned graph fallback banner in chat and use Serena or
 scoped rg. Check the current source before editing.
 
+For targeted Node tests, set `"include_tests":true` in the impact
+arguments and keep the result as a private JSON file. The plan uses
+only test-labelled direct callers resolved to test files by the graph.
+Use an index that includes tests. A fast index may omit them.
+
+```bash
+python3 bin/context-graph-test-run.py --workspace "$WORKTREE" \
+  --broader-script context:verify < "$IMPACT_RESULT"
+```
+
+The runner checks the worktree and base commit, then runs the selected
+tests. A failing targeted run or an empty plan emits a fallback and
+runs the specified existing npm suite. The report preserves the
+targeted failure if the suite passes and gives private log paths.
+Use Context Mode for bulky log inspection. Complete the task's required
+verification regardless of the advisory test selection.
+
 Use the existing durable run state to bind a query to a verified index. Supply the host-selected executable, state path, task ID, current checkpoint digest, repository ID, checkout, tool and bounded request.
 
 ```bash

@@ -14,7 +14,7 @@ import sys
 ROUTES = {
     "ruflo": ("direct_agent_loop",),
     "serena": ("codebase_memory_or_rg",),
-    "codebase_memory": ("serena_or_grep",),
+    "codebase_memory": ("serena_or_grep", "broader_test_suite"),
     "context_mode": ("bounded_read",),
     "cognee": ("xerj_or_local_docs",),
     "xerj": ("rg_or_cognee",),
