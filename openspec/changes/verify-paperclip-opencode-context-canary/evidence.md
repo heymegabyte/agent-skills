@@ -184,3 +184,16 @@ override. These readbacks support retention of the
 `spend_logs_metadata` object. A separate imported Python probe stalled
 and was interrupted. The readbacks establish the configured retention
 path, while a real attributed row still requires a registered request.
+
+### Historical exact-ID ledger control
+
+The earlier [spend-hook qualification](https://github.com/heymegabyte/agent-skills/pull/23)
+identifies Paperclip run `c3031205-b0aa-4f3a-b1a5-3bedb20a0d5d`.
+Running the documented read-only query against the live LiteLLM
+ledger returned two rows matched by that exact UUID in
+`metadata.spend_logs_metadata`. They totaled $0.000555716,
+6,287 prompt tokens and 127 completion tokens. This independently
+verifies persistence of an actual registered run ID and the current
+query against retained gateway records. The historical run used
+OpenCode 1.18.35. The newer combined three-tool canary used 1.19.5 and
+still has only the usage-and-time spend match. No new inference ran.
