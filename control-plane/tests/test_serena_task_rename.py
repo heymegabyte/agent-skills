@@ -41,7 +41,57 @@ class SerenaTaskRename(unittest.TestCase):
         self.assertEqual(result.stderr.decode().strip(), banner)
         event = json.loads((self.root / '.ruflo' / 'fallbacks.jsonl').read_text())
         self.assertEqual(event['banner'], banner)
+        self.assertEqual(event['file'], 'module.py')
+        self.assertEqual(event['language'], 'auto (.py)')
         self.assertFalse(self.git('status', '--porcelain'))
+
+    def test_incomplete_index_rejects_successful_native_reply(self):
+        (self.root / 'module.ts').write_text('export function old_name() { return 1; }\n')
+        self.git('add', 'module.ts')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'typescript file')
+        worker = self.root / 'fake-serena'
+        worker.write_text('''#!/usr/bin/env python3
+import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    if request.get('id') is not None:
+        if request['method'] == 'tools/call':
+            print('WARNING typescript_language_server:_log_cross_file_indexing_wait_outcome: TypeScript cross-file indexing did not complete within 30s; proceeding', file=sys.stderr, flush=True)
+        print(json.dumps({'jsonrpc': '2.0', 'id': request['id'], 'result': {'isError': False}}), flush=True)
+''')
+        worker.chmod(0o700)
+        command = [sys.executable, str(SCRIPT), '--workspace', str(self.root),
+                   '--base', self.git('rev-parse', 'HEAD').decode().strip(),
+                   '--path', 'module.ts', '--owned-path', 'module.ts', '--symbol', 'old_name',
+                   '--new-name', 'new_name', '--uvx', str(worker), '--language-server', 'typescript',
+                   '--check', sys.executable, '-c', 'raise SystemExit(5)']
+        result = subprocess.run(command, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 75, result.stderr)
+        self.assertFalse(result.stdout)
+        event = json.loads((self.root / '.ruflo' / 'fallbacks.jsonl').read_text())
+        self.assertIn('TypeScript indexing did not complete', event['reason'])
+        self.assertEqual(event['file'], 'module.ts')
+        self.assertEqual(event['language'], 'typescript')
+        self.assertEqual(event['banner'], result.stderr.decode().strip())
+
+    @unittest.skipUnless(os.environ.get('SERENA_CANARY_UVX'), 'requires pinned Serena in the uvx cache')
+    def test_native_unsupported_file_reports_path_and_language(self):
+        (self.root / 'unsupported.txt').write_text('old_name\n')
+        self.git('add', 'unsupported.txt')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'unsupported file')
+        command = [sys.executable, str(SCRIPT), '--workspace', str(self.root),
+                   '--base', self.git('rev-parse', 'HEAD').decode().strip(),
+                   '--path', 'unsupported.txt', '--owned-path', 'unsupported.txt', '--symbol', 'old_name',
+                   '--new-name', 'new_name', '--uvx', os.environ['SERENA_CANARY_UVX'], '--language-server', 'python',
+                   '--check', sys.executable, 'client.py']
+        result = subprocess.run(command, capture_output=True, timeout=150)
+        self.assertEqual(result.returncode, 75, result.stderr)
+        self.assertFalse(result.stdout)
+        event = json.loads((self.root / '.ruflo' / 'fallbacks.jsonl').read_text())
+        self.assertIn('ignored or unsupported', event['reason'])
+        self.assertEqual(event['file'], 'unsupported.txt')
+        self.assertEqual(event['language'], 'python')
+        self.assertEqual(event['banner'], result.stderr.decode().strip())
 
     @unittest.skipUnless(os.environ.get('SERENA_CANARY_UVX'), 'requires pinned Serena in the uvx cache')
     def test_native_rename_exports_only_owned_changes(self):

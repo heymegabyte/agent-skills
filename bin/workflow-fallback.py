@@ -54,6 +54,8 @@ def main():
     parser.add_argument("next_tier")
     parser.add_argument("reason", help="Short user-visible reason with no secrets")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
+    parser.add_argument("--file")
+    parser.add_argument("--language")
     args = parser.parse_args()
     if args.next_tier not in ROUTES[args.service]:
         parser.error("fallback tier does not belong to the specified service")
@@ -68,6 +70,10 @@ def main():
         "reason": reason,
         "banner": banner,
     }
+    if args.file is not None:
+        event["file"] = args.file
+    if args.language is not None:
+        event["language"] = args.language
     try:
         append_event(args.workspace.resolve(strict=True), (json.dumps(event) + "\n").encode())
     except (OSError, ValueError) as error:

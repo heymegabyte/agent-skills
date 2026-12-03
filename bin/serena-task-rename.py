@@ -16,6 +16,10 @@ import tempfile
 SERENA = 'git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc'
 
 
+class SerenaUnavailable(RuntimeError):
+    """An identified language-server condition that invalidates the result."""
+
+
 def git(cwd, *args):
     return subprocess.check_output(['git', '-C', cwd, *args], timeout=45)
 
@@ -39,10 +43,15 @@ async def call_serena(checkout, state, uvx, tool, request, mode='planning'):
             '--context', 'codex', '--agent-interface', 'tools', '--mode', mode,
             '--add-mode', 'no-onboarding', '--project-from-cwd',
             '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false']
-    worker = await asyncio.create_subprocess_exec(
-        *args, cwd=checkout, env=env, stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
-    )
+    diagnostics = tempfile.TemporaryFile()
+    try:
+        worker = await asyncio.create_subprocess_exec(
+            *args, cwd=checkout, env=env, stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=diagnostics,
+        )
+    except BaseException:
+        diagnostics.close()
+        raise
 
     async def send(method, params=None, identifier=None):
         body = {'jsonrpc': '2.0', 'method': method}
@@ -69,16 +78,26 @@ async def call_serena(checkout, state, uvx, tool, request, mode='planning'):
         }, 1)
         await send('notifications/initialized')
         result = await send('tools/call', {'name': tool, 'arguments': request}, 2)
+        end = os.fstat(diagnostics.fileno()).st_size
+        recent = os.pread(diagnostics.fileno(), 32768, max(0, end - 32768)).decode(errors='replace')
+        if re.search(r'typescript_language_server:[^\n]*TypeScript (?:project|cross-file) indexing did not complete within', recent):
+            raise SerenaUnavailable('TypeScript indexing did not complete')
         if result.get('isError') is True:
+            for item in result.get('content', []):
+                message = item.get('text', '')
+                if ('while the path is ignored' in message or 'is ignored, not returning overview' in message):
+                    raise SerenaUnavailable('language server excluded the file as ignored or unsupported')
             raise RuntimeError(f'Serena could not execute {tool}')
         return result
     finally:
         worker.stdin.close()
         try:
             await asyncio.wait_for(worker.wait(), 5)
-        except TimeoutError:
+        except asyncio.TimeoutError:
             worker.kill()
             await worker.wait()
+        finally:
+            diagnostics.close()
 
 
 def tracked_file(checkout, name):
@@ -109,9 +128,17 @@ def references(checkout, state, uvx, request):
     return found
 
 
-def publish_fallback(root, reason):
+def publish_fallback(root, path, languages, error, reason):
+    suffix = PurePosixPath(path).suffix
+    language = ','.join(languages) or f'auto ({suffix or "no extension"})'
+    if isinstance(error, SerenaUnavailable):
+        label = f'{json.dumps(path)} ({json.dumps(language)})'
+        reason = f'Serena {error} for {label[:140]}'
+    elif isinstance(error, asyncio.TimeoutError):
+        reason = f'Serena language-server request timed out for {json.dumps(path)[:120]} ({json.dumps(language)[:55]})'
     publisher = Path(__file__).with_name('workflow-fallback.py')
-    subprocess.run([sys.executable, publisher, 'serena', 'codebase_memory_or_rg', reason, '--workspace', root],
+    subprocess.run([sys.executable, publisher, 'serena', 'codebase_memory_or_rg', reason, '--workspace', root,
+                    '--file', path, '--language', language],
                    check=True, stdout=sys.stderr, timeout=10)
     return 75
 
@@ -223,8 +250,9 @@ def main():
             else:
                 asyncio.run(asyncio.wait_for(call_serena(checkout, state, args.uvx, 'rename_symbol',
                     {**request, 'new_name': args.new_name}, mode='editing'), 90))
-        except (OSError, RuntimeError, ValueError, TimeoutError):
-            return publish_fallback(root, 'Serena could not resolve pre-change call sites' if args.signature_patch else
+        except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
+            return publish_fallback(root, args.path, args.language_server, error,
+                                    'Serena could not resolve pre-change call sites' if args.signature_patch else
                                     'Serena could not complete the task-scoped symbol rename')
         if args.signature_patch:
             patch_path = args.signature_patch.resolve(strict=True)
@@ -242,8 +270,9 @@ def main():
             configure_scope(after_state, args.language_server, args.ignore_path)
             try:
                 after = references(checkout, after_state, args.uvx, request)
-            except (OSError, RuntimeError, ValueError, TimeoutError):
-                return publish_fallback(root, 'Serena could not resolve post-change call sites')
+            except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
+                return publish_fallback(root, args.path, args.language_server, error,
+                                        'Serena could not resolve post-change call sites')
             if before - after:
                 raise ValueError('Signature patch lost previously indexed references')
             after_files = sorted({path for path, _, _ in after})

@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S7 (0.86) | S6 verified that failed or mutating validation withholds the candidate patch. |
+| Serena | S8 (0.91) | S7 verified file and language metadata for a native excluded file and a replayed indexing warning. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -154,6 +154,23 @@ run verified the shared-interface command with the required check enabled.
 
 S7 scored 0.86. Qualify pinned Serena's indexing and unsupported-language
 failures so the existing route can publish the exact task file and language.
+
+S7 journals the exact task file and requested language server IDs when
+Serena falls back. Automatic selection is recorded as `auto` with the file
+extension. Native excluded-file errors and pinned TypeScript indexing
+warnings produce specific notices and withhold patches or success receipts.
+The runtime only reads a bounded tail of Serena diagnostics to recognize the
+warning and omits raw diagnostics from the chat notice and journal.
+
+The live Serena fixture rejected the unsupported text file under the Python
+server. A protocol fixture replayed the pinned indexing warning alongside
+a successful response and verified the same fallback path. With
+`SERENA_CANARY_UVX` and `SERENA_CANARY_TSC` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed all six tests. `test_workflow_fallback.py` passed both journal tests.
+
+S8 scored 0.91. Verify that the native rename patch preserves source bytes
+outside the requested symbol replacements, including imports and line endings.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from
