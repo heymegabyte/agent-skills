@@ -15,7 +15,7 @@
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
 | XERJ | X1 | Local endpoint and supported search modes need qualification. |
-| RTX | T1 | Approved local endpoint, provider selection, and failure routing need qualification. |
+| RTX | T2 | T1 verified against the live OMEN GPU and model catalog, including a missing-model fallback. |
 
 Score each next item after its preceding integration passes. An unverified
 prerequisite is recorded as pending. After S1, S2 scored 0.86. Separate
@@ -50,7 +50,15 @@ private event journal before presenting the same banner in chat.
 OMEN and Legion exposed their local Ollama model catalogs and RTX devices.
 OMEN returned a 768-dimensional synthetic embedding from
 `nomic-embed-text:latest`, and its runtime reported 335,743,549 GPU bytes
-allocated to that model. T1's consumer policy and fallback are still open.
+allocated to that model. The T1 dispatcher then selected RTX for that exact
+model over the existing SSH route and selected the configured cloud tier for
+a deliberately absent model. The second result produced one matched chat and
+journal event. The readiness check sent no task input to any provider.
+
+T2 scored 0.88. Local embeddings have a verified GPU-backed path and fit the
+existing provider boundary. Each additional helper class still needs a measured
+success case and verification that a cloud fallback retains the approved
+request contract.
 
 The fallback foundation is published at `e19e60a3`. Both hosted workflows
 for that commit succeeded. The RTK OpenSpec acceptance link above remains

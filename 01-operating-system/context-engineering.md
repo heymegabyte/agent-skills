@@ -87,6 +87,23 @@ in chat and continue through the existing direct agent loop. Stop dispatch
 if the command fails. The check uses the existing authorized route and does
 not start a daemon or enroll workers.
 
+## RTX readiness before local inference
+
+Check the selected host and model before sending work to local RTX:
+
+```bash
+python3 "$SKILLS_CHECKOUT/bin/rtx-task-route.py" \
+  --host "$RTX_HOST" --model "$RTX_MODEL" --fallback cloud_llm
+```
+
+Use the existing authorized fallback for the task. Select `cloud_llm` for
+cloud-model fallback or `cloud_or_cpu` when the calling workflow already
+owns that alternative. A final `rtx` line means the GPU and requested local
+model were available at probe time. If a fallback is selected, surface the
+preceding banner verbatim in chat before using that route. Stop dispatch if
+the readiness command fails. The probe sends no task input or inference
+request.
+
 ## Symbol lookup fallback
 
 Use Serena's `find_symbol` and `find_referencing_symbols` in the active project
