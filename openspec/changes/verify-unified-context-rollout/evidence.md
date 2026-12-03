@@ -459,3 +459,19 @@ Read-only SSH checks reached Legion, OMEN and Ubuntu. Each exposed RTK
 and Context Mode 2.2.4 package under the managed context-tools
 directory. This is an installation readback. The provider and adapter
 coverage remains as recorded in the host-specific acceptance runs.
+
+### Registry drift after registered qualification
+
+The Paperclip operator read now reports 93 registrations, including
+49 OpenCode-local registrations (five idle and 44 paused). The
+previous count was 47 OpenCode-local. The aggregate remains unsuitable
+as the denominator for the requested 30-worker cohort. A separate
+read-only Ubuntu database lookup found no queued or running native
+Codex, Gemini or runner heartbeats. The latest Codex-local start
+remains the already-qualified launcher startup. The paused Gemini-local
+and runner rows still have no recorded start.
+
+An authenticated Ubuntu SSH session independently confirmed that the
+Coolify LAN address refused TCP port 22 while the configured Mac-to-
+Coolify tunnel still failed the WebSocket handshake. This leaves the
+live LiteLLM retention check unresolved.
