@@ -153,3 +153,13 @@ three plugin entries including the spend hook, the exact scoped
 permissions and the single checkpoint-bound graph server. The paused
 registration still points to its prior launcher. Native request
 attribution and gateway persistence remain to be observed.
+
+A native OpenCode 1.19.5 wire check loaded the pinned spend hook in
+a disposable deny-all profile with the staged dependency tree and a
+loopback LiteLLM-compatible endpoint. The CLI completed successfully
+and the listener captured two requests. Each carried the exact
+synthetic Paperclip run UUID and the original fixture metadata in the
+canonical header. An initial attempt with a fresh unseeded profile
+timed out. The successful control used the same preseeded dependencies
+as the registered canary candidate. The probe made no production
+provider call and did not exercise gateway ledger persistence.
