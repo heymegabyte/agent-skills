@@ -28,7 +28,11 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   mkdirSync(checkout);
   mkdirSync(home, { mode: 0o700 });
   const source = join(checkout, 'marker.ts');
-  writeFileSync(source, 'export function graphMarker() { return 42; }\n');
+  writeFileSync(source, [
+    'export function graphLeaf() { return 42; }',
+    'export function graphMarker() { return graphLeaf(); }',
+    'export function graphEntry() { return graphMarker(); }',
+  ].join('\n') + '\n');
   const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args]);
   git('init', '-q');
   git('add', 'marker.ts');
@@ -145,6 +149,19 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(fresh.status, 0, fresh.stderr || fresh.error?.message);
   assert.match(JSON.stringify(JSON.parse(fresh.stdout).structuredContent), /graphMarker/);
 
+  const runImpact = () => spawnSync(process.execPath, [
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
+    binary, statePath, 'query', checkpointId, 'fixture', checkout, 'impact',
+    JSON.stringify({ paths: ['marker.ts'], args: { function_name: 'graphMarker' } }),
+  ], { ...options, timeout: 90_000 });
+  const impact = runImpact();
+  assert.equal(impact.status, 0, impact.stderr || impact.stdout || impact.error?.message);
+  const impactEvidence = JSON.parse(impact.stdout);
+  assert.match(JSON.stringify(impactEvidence.dependencies.structuredContent), /graphMarker/);
+  const trace = JSON.stringify(impactEvidence.callPathsAndImpact.structuredContent);
+  assert.match(trace, /graphLeaf/);
+  assert.match(trace, /graphEntry/);
+
   const callMcp = async () => {
     const messages = [
       { id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } },
@@ -207,4 +224,11 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.equal(mcpStale.structuredContent, undefined);
   await assert.rejects(queryContextGraph(input), /dirtyFingerprint/);
   await assert.rejects(queryContextGraph({ ...input, indexedWorktree: captureContextWorktree('fixture', checkout) }), /path coverage is incomplete or stale/);
+  const impactFallback = runImpact();
+  assert.equal(impactFallback.status, 75, impactFallback.stderr);
+  const expectedBanner = '[FALLBACK: codebase_memory -> serena_or_grep | Codebase Memory impact evidence is stale for the active checkout]';
+  assert.equal(impactFallback.stdout.trim(), `${expectedBanner}\nserena_or_grep`);
+  const event = JSON.parse(readFileSync(join(checkout, '.ruflo/fallbacks.jsonl'), 'utf8'));
+  assert.equal(event.banner, expectedBanner);
+
 });

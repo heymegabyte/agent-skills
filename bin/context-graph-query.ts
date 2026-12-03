@@ -1,5 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
 import { loadRunState } from './orchestration-run-state.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
@@ -52,7 +54,7 @@ async function main() {
   }
   const [binary, statePath, taskId, checkpointId, repoId, checkout, tool, request] = argv;
   if (!binary || !statePath || !taskId || !checkpointId || !repoId || !checkout || !request
-    || (tool !== 'search_graph' && tool !== 'trace_path' && tool !== 'get_architecture')) {
+    || (tool !== 'search_graph' && tool !== 'trace_path' && tool !== 'get_architecture' && tool !== 'impact')) {
     throw new Error('Usage: context-graph-query BINARY STATE TASK CHECKPOINT REPO CHECKOUT TOOL REQUEST_JSON');
   }
   const { paths, args } = JSON.parse(request);
@@ -62,16 +64,54 @@ async function main() {
     throw new Error('Graph query requires relative coverage paths and a tool argument object');
   }
 
-  const { state, context, graph } = loadGraphContext(statePath, taskId);
-  if (state.checkpoints.at(-1)?.checkpointId !== checkpointId) throw new Error('Graph query checkpoint digest mismatch');
-  const reply = await queryContextGraph({
-    indexedWorktree: context.worktree, repoId, checkout,
-    project: graph.project, generation: graph.generation,
-    tool, paths, args, call: bindCodebaseMemoryCli(binary, checkout),
-  });
-  if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired during query');
-  if (loadRunState(statePath).stateDigest !== state.stateDigest) throw new Error('Graph query state changed during query');
-  process.stdout.write(JSON.stringify(reply) + '\n');
+  const impactModes = ['calls', 'data_flow', 'cross_service', 'topology', 'deploy', 'run'];
+  const { function_name: target, mode = 'calls' } = args;
+  if (tool === 'impact' && (
+    typeof target !== 'string' || !target.trim() || target.length > 200 || !impactModes.includes(mode)
+  )) throw new Error('Impact query requires one exact function or resource name and a supported mode');
+
+  try {
+    const { state, context, graph } = loadGraphContext(statePath, taskId);
+    if (state.checkpoints.at(-1)?.checkpointId !== checkpointId) throw new Error('Graph query checkpoint digest mismatch');
+    const common = {
+      indexedWorktree: context.worktree, repoId, checkout,
+      project: graph.project, generation: graph.generation,
+      paths, call: bindCodebaseMemoryCli(binary, checkout),
+    };
+    const reply = tool === 'impact'
+      ? {
+        dependencies: await queryContextGraph({
+          ...common, tool: 'search_graph',
+          args: {
+            name_pattern: `^${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+            include_connected: true, limit: 12, max_output_tokens: 1024,
+          },
+        }),
+        callPathsAndImpact: await queryContextGraph({
+          ...common, tool: 'trace_path', args: {
+            function_name: target, direction: 'both', depth: 2, mode, limit: 30, max_output_tokens: 1536,
+          },
+        }),
+      }
+      : await queryContextGraph({ ...common, tool, args });
+    if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired during query');
+    if (loadRunState(statePath).stateDigest !== state.stateDigest) throw new Error('Graph query state changed during query');
+    process.stdout.write(JSON.stringify(reply) + '\n');
+  } catch (error) {
+    if (tool !== 'impact') throw error;
+    const message = error instanceof Error ? error.message : '';
+    const reason = /changed|stale|digest|expired|dirtyFingerprint/i.test(message)
+      ? 'Codebase Memory impact evidence is stale for the active checkout'
+      : 'Codebase Memory could not verify the scoped impact query';
+    const publisher = fileURLToPath(new URL('./workflow-fallback.py', import.meta.url));
+    const published = spawnSync('python3', [
+      publisher, 'codebase_memory', 'serena_or_grep', reason, '--workspace', checkout,
+    ], { stdio: 'inherit', timeout: 10_000 });
+    if (published.status !== 0) throw new Error('Graph fallback publication failed');
+    process.stdout.write('serena_or_grep\n');
+    process.exitCode = 75;
+  }
+
 }
 
 main().catch((error: unknown) => {

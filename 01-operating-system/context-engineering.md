@@ -295,6 +295,22 @@ the same chain.
 
 ## Guarded graph queries from a runner
 
+Before editing a core module, route, schema, or shared interface, query
+the current task checkpoint for dependency and impact evidence:
+
+```bash
+node --experimental-strip-types bin/context-graph-query.ts \
+  "$CBM_BINARY" "$RUN_STATE" "$TASK_ID" "$CHECKPOINT_ID" "$REPO_ID" "$WORKTREE" \
+  impact '{"paths":["src/index.ts"],"args":{"function_name":"handleRequest"}}'
+```
+
+Include the relevant coverage paths. The impact query reads connected
+dependencies and two levels of inbound and outbound paths. The default
+trace follows calls. Select the native topology, deploy, run, cross-service,
+or data-flow mode for the corresponding impact question. On exit 75,
+surface the returned graph fallback banner in chat and use Serena or
+scoped rg. Check the current source before editing.
+
 Use the existing durable run state to bind a query to a verified index. Supply the host-selected executable, state path, task ID, current checkpoint digest, repository ID, checkout, tool and bounded request.
 
 ```bash
