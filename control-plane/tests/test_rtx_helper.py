@@ -15,6 +15,16 @@ spec.loader.exec_module(helper)
 
 
 class RtxHelperTests(unittest.TestCase):
+    def test_frontier_work_returns_to_caller_before_any_rtx_activity(self):
+        with patch.object(
+            helper.sys, "argv", ["rtx-helper.py", "classify", "--work-class", "frontier-required"],
+        ), patch.object(helper, "print", create=True) as output, patch.object(
+            helper.subprocess, "run",
+        ) as run, patch.object(helper.sys, "stdin", None):
+            self.assertEqual(helper.main(), 76)
+            output.assert_called_once_with('{"route": "frontier-required"}')
+            run.assert_not_called()
+
     def test_embedding_ranking_breaks_ties_in_input_order(self):
         results = helper.ranking([[1, 0], [1, 0], [0, 1], [2, 0]])
         self.assertEqual([item["index"] for item in results], [0, 2, 1])

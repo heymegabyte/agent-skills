@@ -125,10 +125,16 @@ def classify(host, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("embed", "rerank", "classify"))
-    parser.add_argument("--host", choices=HOSTS, required=True)
-    parser.add_argument("--fallback", choices=("cloud_llm", "cloud_or_cpu"), required=True)
+    parser.add_argument("--work-class", choices=("frontier-required", "throughput-safe"), required=True)
+    parser.add_argument("--host", choices=HOSTS)
+    parser.add_argument("--fallback", choices=("cloud_llm", "cloud_or_cpu"))
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     args = parser.parse_args()
+    if args.work_class == "frontier-required":
+        print(json.dumps({"route": "frontier-required"}))
+        return 76
+    if not args.host or not args.fallback:
+        parser.error("--host and --fallback are required for throughput-safe work")
     try:
         raw = sys.stdin.buffer.read(65537)
         if len(raw) > 65536:

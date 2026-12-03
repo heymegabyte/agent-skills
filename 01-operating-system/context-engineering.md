@@ -109,7 +109,7 @@ For bounded local inference, pass JSON over standard input to the helper:
 ```bash
 printf '%s\n' '{"text":"Example incident","labels":["incident","feature"]}' |
   python3 "$SKILLS_CHECKOUT/bin/rtx-helper.py" classify \
-    --host "$RTX_HOST" --fallback cloud_llm
+    --work-class throughput-safe --host "$RTX_HOST" --fallback cloud_llm
 ```
 
 Use `embed` with a text input, `rerank` with a query and up to eight
@@ -119,6 +119,14 @@ followed by the selected tier. Check the exit status before parsing JSON.
 Surface the banner verbatim in chat, then use that tier through the existing
 authorized caller. The helper sends inputs by SSH to the host's loopback
 model API and keeps no prompt or result journal.
+
+Classify work using the [agent provider policy](../rules/agent-provider-policy.md).
+High-stakes architecture, complex multi-file reasoning, strict tool calls,
+and strict schema generation belong to `frontier-required`. The fixed-label
+helper accepts only bounded, throughput-safe classification. The entry point
+returns exit 76 and the frontier route before reading task input or contacting
+RTX for frontier-required work. The caller continues through its existing
+authorized frontier route.
 
 The workflow admits one helper request at a time per RTX host using the
 fleet SSH account's runtime lock. The lock covers the free-memory check

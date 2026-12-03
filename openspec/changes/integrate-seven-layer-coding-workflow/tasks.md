@@ -15,7 +15,7 @@
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
 | XERJ | X1 | Local endpoint and supported search modes need qualification. |
-| RTX | T4 | T3 verified per-host serialization for the managed RTX helper requests. |
+| RTX | T5 | T4 verified that explicit frontier requests return to the existing provider policy before any RTX activity. |
 
 Score each next item after its preceding integration passes. An unverified
 prerequisite is recorded as pending. After S1, S2 scored 0.86. Separate
@@ -126,3 +126,13 @@ contract test without consuming production VRAM to force exhaustion.
 T4 scored 0.87. An explicit set of frontier-only task classes can use the
 existing provider policy. The evidence still needs to prove those classes
 bypass RTX and retain the authorized frontier selection.
+
+T4 requires the provider policy's classification at the managed helper entry
+point. Frontier-required work returns route ownership to the caller with exit
+76 and no input read, SSH probe, inference request or fallback event. A focused
+test verified those boundaries, and the real CLI returned the expected route.
+The change keeps the caller's existing frontier-provider binding.
+
+T5 scored 0.86. Requests already use finite per-model keep-alive. The next
+step can verify model residency against the existing Ollama runtime without
+preloading unrelated models or introducing a second model scheduler.
