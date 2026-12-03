@@ -104,6 +104,22 @@ preceding banner verbatim in chat before using that route. Stop dispatch if
 the readiness command fails. The probe sends no task input or inference
 request.
 
+For bounded local inference, pass JSON over standard input to the helper:
+
+```bash
+printf '%s\n' '{"text":"Example incident","labels":["incident","feature"]}' |
+  python3 "$SKILLS_CHECKOUT/bin/rtx-helper.py" classify \
+    --host "$RTX_HOST" --fallback cloud_llm
+```
+
+Use `embed` with a text input, `rerank` with a query and up to eight
+candidates, or `classify` for a choice among allowed labels. An exit of zero
+returns JSON. Exit 75 indicates a logged fallback and prints the banner
+followed by the selected tier. Check the exit status before parsing JSON.
+Surface the banner verbatim in chat, then use that tier through the existing
+authorized caller. The helper sends inputs by SSH to the host's loopback
+model API and keeps no prompt or result journal.
+
 ## Symbol lookup fallback
 
 Use Serena's `find_symbol` and `find_referencing_symbols` in the active project

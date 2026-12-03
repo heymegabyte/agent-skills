@@ -15,7 +15,7 @@
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
 | XERJ | X1 | Local endpoint and supported search modes need qualification. |
-| RTX | T2 | T1 verified against the live OMEN GPU and model catalog, including a missing-model fallback. |
+| RTX | T3 | T2 verified against live embeddings, reranking and bounded classification. |
 
 Score each next item after its preceding integration passes. An unverified
 prerequisite is recorded as pending. After S1, S2 scored 0.86. Separate
@@ -95,3 +95,15 @@ hook is driven by learned recommendations and exposes a premium-provider
 fan-out mode. The approved execution graph already handles model/provider
 routing. The integration needs a defined precedence and verified failover
 contract across those two owners before enabling provider selection or fan-out.
+
+T2 routes bounded embedding and reranking work to the existing GPU-backed
+embedding model, and fixed-label helper work to the local instruction model.
+OMEN returned a 768-dimensional embedding and ranked the relevant pytest
+candidate first. Legion returned the expected `test_failure` label and
+reported about 4.92 GB of GPU allocation for the classifier. The classifier's
+first request selected the logged cloud fallback on endpoint failure. A
+separate controlled retry completed locally. No cloud inference occurred.
+
+T3 scored 0.84. The measured allocations and existing GPU inventory provide
+inputs for a bounded admission policy. It needs a host-wide concurrency check
+so simultaneous callers cannot independently claim the same free VRAM.
