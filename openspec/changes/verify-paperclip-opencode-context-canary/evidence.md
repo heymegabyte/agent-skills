@@ -119,3 +119,18 @@ three same-model rows in the window was below one cent
 in the queried correlation fields. The two-row amount is therefore a
 usage-and-time reconciliation of gateway-recorded spend, separate from
 an invoice or an exact run-ID join. No provider request was made.
+
+### Attribution gap in the retained profile
+
+The retained effective profile for the accepted run declared two plugins:
+RTK and Context Mode. It did not load the existing
+`paperclip-opencode-spend.mjs` hook. The native message and step-finish
+records expose token counters and timestamps but no gateway request ID.
+That explains why the preceding reconciliation uses timing and usage.
+
+The existing hook contract test passed on the current source. It covers
+the run UUID in the LiteLLM request header and preservation of existing
+metadata. To verify a direct run-ID join, the next approved disposable
+profile needs to add that hook while preserving the two existing
+plugins and then confirm persisted gateway metadata. The historical
+profile and paused registration were left intact.
