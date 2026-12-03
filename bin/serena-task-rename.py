@@ -3,6 +3,7 @@
 
 import argparse
 import asyncio
+from collections import Counter
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -19,10 +20,10 @@ def git(cwd, *args):
     return subprocess.check_output(['git', '-C', cwd, *args], timeout=45)
 
 
-async def rename(checkout, state, uvx, request):
+async def call_serena(checkout, state, uvx, tool, request, mode='planning'):
     env = {**os.environ, 'SERENA_HOME': str(state)}
     args = [uvx, '--offline', '--from', SERENA, 'serena', 'start-mcp-server',
-            '--context', 'codex', '--agent-interface', 'tools', '--mode', 'editing',
+            '--context', 'codex', '--agent-interface', 'tools', '--mode', mode,
             '--add-mode', 'no-onboarding', '--project-from-cwd',
             '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false']
     worker = await asyncio.create_subprocess_exec(
@@ -54,9 +55,10 @@ async def rename(checkout, state, uvx, request):
             'clientInfo': {'name': 'serena-task-rename', 'version': '1'},
         }, 1)
         await send('notifications/initialized')
-        result = await send('tools/call', {'name': 'rename_symbol', 'arguments': request}, 2)
+        result = await send('tools/call', {'name': tool, 'arguments': request}, 2)
         if result.get('isError') is True:
-            raise RuntimeError('Serena could not rename the requested symbol')
+            raise RuntimeError(f'Serena could not execute {tool}')
+        return result
     finally:
         worker.stdin.close()
         try:
@@ -75,22 +77,52 @@ def tracked_file(checkout, name):
         raise ValueError('Task paths must be exact tracked regular files')
 
 
+def references(checkout, state, uvx, request):
+    result = asyncio.run(asyncio.wait_for(call_serena(
+        checkout, state, uvx, 'find_referencing_symbols', {**request, 'max_answer_chars': 12000},
+    ), 90))
+    groups = json.loads(result.get('structuredContent', {}).get('result', 'null'))
+    found = Counter()
+    if not isinstance(groups, dict):
+        raise ValueError('Serena did not return grouped call-site evidence')
+    for path, kinds in groups.items():
+        if not isinstance(kinds, dict):
+            raise ValueError('Serena returned malformed reference groups')
+        for kind, rows in kinds.items():
+            if not isinstance(rows, list) or not all(isinstance(row, dict)
+                    and isinstance(row.get('name_path'), str) for row in rows):
+                raise ValueError('Serena returned malformed reference rows')
+            found.update((path, kind, row['name_path']) for row in rows)
+    return found
+
+
+def publish_fallback(root, reason):
+    publisher = Path(__file__).with_name('workflow-fallback.py')
+    subprocess.run([sys.executable, publisher, 'serena', 'codebase_memory_or_rg', reason, '--workspace', root],
+                   check=True, stdout=sys.stderr, timeout=10)
+    return 75
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--workspace', type=Path, required=True)
     cli.add_argument('--base', required=True)
     cli.add_argument('--path', required=True)
     cli.add_argument('--symbol', required=True)
-    cli.add_argument('--new-name', required=True)
+    operation = cli.add_mutually_exclusive_group(required=True)
+    operation.add_argument('--new-name')
+    operation.add_argument('--signature-patch', type=Path)
     cli.add_argument('--owned-path', action='append', required=True)
     cli.add_argument('--uvx', default='uvx')
+    cli.add_argument('--typecheck', nargs=argparse.REMAINDER)
     args = cli.parse_args()
     root = args.workspace.resolve(strict=True)
     owned = set(args.owned_path)
     if (args.path not in owned or not re.fullmatch(r'[0-9a-f]{40}', args.base)
             or git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != args.base
             or not re.fullmatch(r'[^\s\x00]{1,200}', args.symbol)
-            or not re.fullmatch(r'[^\W\d]\w{0,199}', args.new_name)):
+            or (args.new_name is not None and not re.fullmatch(r'[^\W\d]\w{0,199}', args.new_name))
+            or (args.signature_patch is not None) != bool(args.typecheck)):
         raise ValueError('Rename requires the current base, an owned source file, and valid symbol names')
 
     with tempfile.TemporaryDirectory(prefix='serena-rename-') as temp:
@@ -101,21 +133,45 @@ def main():
             raise ValueError('Source revision changed during checkout')
         for path in owned:
             tracked_file(checkout, path)
-        request = {'relative_path': args.path, 'name_path': args.symbol, 'new_name': args.new_name}
+        request = {'relative_path': args.path, 'name_path': args.symbol}
+        state = Path(temp) / 'state'
         try:
-            asyncio.run(asyncio.wait_for(rename(checkout, Path(temp) / 'state', args.uvx, request), 90))
+            if args.signature_patch:
+                before = references(checkout, state, args.uvx, request)
+            else:
+                asyncio.run(asyncio.wait_for(call_serena(checkout, state, args.uvx, 'rename_symbol',
+                    {**request, 'new_name': args.new_name}, mode='editing'), 90))
         except (OSError, RuntimeError, ValueError, TimeoutError):
-            publisher = Path(__file__).with_name('workflow-fallback.py')
-            subprocess.run([sys.executable, publisher, 'serena', 'codebase_memory_or_rg',
-                            'Serena could not complete the task-scoped symbol rename', '--workspace', root],
-                           check=True, stdout=sys.stderr, timeout=10)
-            return 75
+            return publish_fallback(root, 'Serena could not resolve pre-change call sites' if args.signature_patch else
+                                    'Serena could not complete the task-scoped symbol rename')
+        if args.signature_patch:
+            patch_path = args.signature_patch.resolve(strict=True)
+            if not patch_path.is_file() or patch_path.stat().st_size > 512 * 1024:
+                raise ValueError('Signature patch must be a regular file within the output limit')
+            git(checkout, 'apply', '--index', '--', str(patch_path))
         changed = git(checkout, 'diff', 'HEAD', '--no-renames', '--name-only', '-z').decode().split('\0')[:-1]
         if args.path not in changed or not set(changed) <= owned:
             raise ValueError('Serena rename did not stay within task ownership')
         for path in changed:
             tracked_file(checkout, path)
         git(checkout, 'diff', '--check', 'HEAD')
+        if args.signature_patch:
+            try:
+                after = references(checkout, Path(temp) / 'after', args.uvx, request)
+            except (OSError, RuntimeError, ValueError, TimeoutError):
+                return publish_fallback(root, 'Serena could not resolve post-change call sites')
+            if before - after:
+                raise ValueError('Signature patch lost previously indexed references')
+            after_files = sorted({path for path, _, _ in after})
+            for path in after_files:
+                tracked_file(checkout, path)
+            subprocess.run(args.typecheck, cwd=checkout, check=True, timeout=90, stdout=sys.stderr)
+            if git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != args.base:
+                raise ValueError('Source revision changed during verification')
+            print(json.dumps({'base': args.base, 'referenceFilesBefore': sorted({path for path, _, _ in before}),
+                              'referenceFilesAfter': after_files, 'referencesBefore': sum(before.values()),
+                              'referencesAfter': sum(after.values()), 'typecheck': 'passed'}))
+            return 0
         patch = git(checkout, 'diff', 'HEAD', '--binary', '--no-ext-diff', '--no-textconv', '--no-color',
                     '--src-prefix=a/', '--dst-prefix=b/')
         if len(patch) > 512 * 1024:

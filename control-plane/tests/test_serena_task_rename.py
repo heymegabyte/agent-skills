@@ -55,3 +55,38 @@ class SerenaTaskRename(unittest.TestCase):
         self.assertEqual((self.root / 'module.py').read_text(), 'def new_name():\n    return 1\n')
         self.assertEqual((self.root / 'client.py').read_text(), 'from module import new_name\n\nassert new_name() == 1\n')
         subprocess.run([sys.executable, 'client.py'], cwd=self.root, check=True, timeout=5)
+
+    @unittest.skipUnless(os.environ.get('SERENA_CANARY_UVX') and os.environ.get('SERENA_CANARY_TSC'),
+                         'requires pinned Serena and a TypeScript compiler')
+    def test_signature_patch_checks_callers_before_reporting_success(self):
+        self.git('rm', '--quiet', 'module.py', 'client.py')
+        (self.root / 'tsconfig.json').write_text('{"compilerOptions":{"strict":true},"include":["*.ts"]}')
+        definition = self.root / 'service.ts'
+        caller = self.root / 'consumer.ts'
+        definition.write_text('export function amount(value: number): number { return value; }\n')
+        caller.write_text("import { amount } from './service';\nexport const total = amount(1);\n")
+        self.git('add', '.')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'typescript fixture')
+        patch = self.root / 'candidate.patch'
+        command = [sys.executable, str(SCRIPT), '--workspace', str(self.root),
+                   '--base', self.git('rev-parse', 'HEAD').decode().strip(),
+                   '--path', 'service.ts', '--symbol', 'amount', '--signature-patch', str(patch),
+                   '--owned-path', 'service.ts', '--owned-path', 'consumer.ts',
+                   '--uvx', os.environ['SERENA_CANARY_UVX'], '--typecheck',
+                   os.environ['SERENA_CANARY_TSC'], '--noEmit', '-p', 'tsconfig.json']
+        definition.write_text('export function amount(value: string): number { return Number(value); }\n')
+        patch.write_bytes(self.git('diff', 'HEAD', '--', 'service.ts', 'consumer.ts'))
+        rejected = subprocess.run(command, capture_output=True, timeout=250)
+        self.assertEqual(rejected.returncode, 1, rejected.stderr)
+        self.assertIn(b'TS2345', rejected.stderr)
+        self.assertFalse(rejected.stdout)
+        caller.write_text("import { amount } from './service';\nexport const total = amount('1');\n")
+        patch.write_bytes(self.git('diff', 'HEAD', '--', 'service.ts', 'consumer.ts'))
+        goal = subprocess.run(command, capture_output=True, timeout=250)
+        self.assertEqual(goal.returncode, 0, goal.stderr)
+        report = json.loads(goal.stdout)
+        self.assertEqual(report['referenceFilesBefore'], ['consumer.ts'])
+        self.assertEqual(report['referenceFilesAfter'], ['consumer.ts'])
+        self.assertEqual(report['referencesBefore'], 2)
+        self.assertEqual(report['referencesAfter'], 2)
+        self.assertEqual(report['typecheck'], 'passed')

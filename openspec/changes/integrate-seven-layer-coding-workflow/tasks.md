@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S3 (0.88) | S2 verified a native rename patch and rejected changes outside the task-owned files. |
+| Serena | S4 (0.88) | S3 verified before-and-after references and rejected an incompatible TypeScript call site. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -66,8 +66,8 @@ the record for the separate fleet rollout.
 
 Serena's disposable editing session used the same pinned build in explicit
 editing mode. Its native rename changed a Python definition and its caller,
-preserved the remaining bytes, and passed `py_compile`. S2 still needs a
-supported task-scoped editing entry point with worktree custody.
+preserved the remaining bytes, and passed `py_compile`. This qualified
+the native rename before the task-scoped workflow was wired.
 
 S2 adds `bin/serena-task-rename.py`. Supply the repository with
 `--workspace`, the current full commit with `--base`, the tracked source
@@ -87,6 +87,22 @@ fixture verified the matched stderr notice and journal entry.
 
 S3 scored 0.88. Reuse Serena's reference queries in the isolated checkout
 to verify signature changes at concrete call sites before broader tests.
+
+S3 accepts `--signature-patch` in place of `--new-name` and a final
+`--typecheck` command covering the affected project. It compares indexed
+references by file, symbol and count across separate Serena sessions,
+checks patch ownership, and runs the targeted compiler before emitting a
+success receipt. The receipt covers the chosen checker and indexed scope.
+
+With `SERENA_CANARY_UVX` and `SERENA_CANARY_TSC` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed all three tests. The TypeScript-only fixture preserved both indexed
+references and rejected an unchanged caller with `TS2345` before passing
+the coordinated patch. An earlier mixed-language fixture could not resolve
+the baseline under the default project selection and emitted the fallback.
+
+S4 scored 0.88. The pinned runtime needs a project-scoped language and
+path selection contract, particularly for mixed-language checkouts.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from
