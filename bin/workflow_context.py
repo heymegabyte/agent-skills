@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,16 @@ def capture_command(argv, workspace, stream, timeout):
 
 
 async def index_and_search(server, workspace, state, source, content, queries, *, file_path=None, url=None):
+    state.mkdir(parents=True, mode=0o700, exist_ok=True)
+    identity = state.lstat()
+    if not stat.S_ISDIR(identity.st_mode) or identity.st_uid != os.getuid() or identity.st_mode & 0o077:
+        raise ValueError('Context Mode session state requires a private, caller-owned directory')
+    with tempfile.TemporaryDirectory(prefix='session-', dir=state) as directory:
+        return await _index_and_search(server, workspace, Path(directory).resolve(), source, content, queries,
+                                       file_path=file_path, url=url)
+
+
+async def _index_and_search(server, workspace, state, source, content, queries, *, file_path, url):
     worker = await asyncio.create_subprocess_exec(
         'node', str(server), '--agent', 'codex', cwd=workspace,
         env={**os.environ, 'CONTEXT_MODE_DATA_DIR': str(state)},

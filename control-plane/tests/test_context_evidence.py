@@ -142,6 +142,37 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertTrue((self.workspace / 'server-started').is_file())
         time.sleep(2)
         self.assertFalse((self.workspace / 'escaped').exists())
+        self.assertEqual(list((self.workspace / 'index').iterdir()), [])
+
+    @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
+    def test_reusing_state_parent_cannot_reuse_a_previous_index(self):
+        index_and_search = runpy.run_path(str(BIN / 'workflow_context.py'))['index_and_search']
+        state = self.workspace / 'index-parent'
+        log = self.workspace / 'same-name.log'
+
+        async def search():
+            return await index_and_search(Path(SERVER), self.workspace, state, log.name, None,
+                                          ['sharedmarker'], file_path=Path(log.name))
+
+        log.write_text('sharedmarker prioronlyvalue\n')
+        [earlier] = asyncio.run(asyncio.wait_for(search(), 20))
+        self.assertIn('sharedmarker prioronlyvalue', earlier)
+        self.assertEqual(list(state.iterdir()), [])
+
+        log.write_text('sharedmarker currentonlyvalue\n')
+        [current] = asyncio.run(asyncio.wait_for(search(), 20))
+        self.assertIn('sharedmarker currentonlyvalue', current)
+        self.assertNotIn('prioronlyvalue', current)
+        self.assertEqual(list(state.iterdir()), [])
+
+    def test_shared_session_directory_is_rejected_before_launch(self):
+        index_and_search = runpy.run_path(str(BIN / 'workflow_context.py'))['index_and_search']
+        state = self.workspace / 'shared-index'
+        state.mkdir(mode=0o755)
+        state.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, 'private, caller-owned directory'):
+            asyncio.run(index_and_search(self.workspace / 'not-launched.mjs', self.workspace, state,
+                                         'fixture', 'sample', ['sample']))
 
     def test_context_deadline_surfaces_specific_fallback_and_receipt(self):
         server = self.workspace / 'unresponsive.mjs'

@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C10 (0.89) | C9 verified native public research retrieval and an explicitly captured fallback. |
+| Context Mode | Complete (C1–C10) | C10 verified ephemeral sessions, fresh same-name evidence, and cleanup after timeouts. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -180,6 +180,18 @@ caller-selected capture.
 C10 scored 0.89. Verify session-scoped retrieval and cleanup across repeated
 local and web evidence operations so earlier artifacts cannot be mistaken
 for current evidence.
+
+C10 requires private caller-owned state and creates a unique disposable
+index directory per operation, even when the caller reuses the state parent.
+All searches remain scoped to the native session and source in that operation.
+The directory is removed after the worker closes or its deadline expires.
+
+With `CONTEXT_CANARY_SERVER` and `CONTEXT_CANARY_WEB_URL` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed all sixteen tests. The repeated same-name test found only current
+content on the second call. Both operations left the state parent empty,
+as did the timeout fixture. Shared state permissions were rejected.
+The pinned Serena regression suite also passed all nine tests.
 
 ## Local runtime qualification
 
