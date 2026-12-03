@@ -3,7 +3,7 @@
 - [x] Preserve the blocked RTK rollout record and acceptance links.
 - [x] Implement canonical route validation and matched fallback banner/JSONL publication.
 - [x] Verify concurrent writes, journal permissions, invalid routes, and symlink failure.
-- [ ] Wire publication into the actual consumer paths and verify chat delivery.
+- [x] Wire publication into the actual consumer paths and verify chat delivery.
 
 ## Service admission
 
@@ -36,6 +36,31 @@ git diff --check
 The existing context suite passed 16 tests and skipped two opt-in runtime
 tests in its default invocation. Test events were written to disposable
 directories. The actual Ruflo event was written to the ignored workspace journal.
+
+## Cross-layer acceptance
+
+The final confidence-gated inventory is 52 verified items. Serena, Codebase
+Memory, Context Mode and XERJ reached ten each. Ruflo verified R1 and
+stopped at R2 (0.76). Cognee verified G1–G6 and stopped at G7 (0.78).
+RTX verified T1–T5 and stopped at T6 (0.78). The later items in those
+three sequences remain outside the confidence gate.
+
+The seven-consumer audit ran the Ruflo task-start check, Serena edit CLI,
+graph test runner, Context Mode evidence CLI, Cognee recall, XERJ query and
+RTX readiness route. Controlled failures used a disposable workspace,
+missing artifacts, a withdrawn local socket and a stub SSH result. Each
+consumer returned one banner matching its journal row. The active chat
+relayed all seven banners. The [Context Engineering procedure](../../../01-operating-system/context-engineering.md)
+requires relaying the emitted banner before acting on the secondary route.
+
+The [RTK acceptance record](../qualify-rtk-native-shell-interception/acceptance.md)
+retains the unfinished rollout as an independent goal.
+
+Earlier requests also remain open pending verification. They cover Langfuse
+Cloud integration coverage across skills and products, Gmail alert fixes and
+mail cleanup, opening unsubscribe links, and removing `alice.claims` and
+`claimyour.site` from managed surfaces. The coding workflow audit does not
+establish completion of those requests.
 
 ## Context Mode workflow
 

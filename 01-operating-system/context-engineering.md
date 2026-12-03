@@ -31,6 +31,21 @@ Before relying on a graph, compare repository identity, worktree root, commit, d
 
 Use local Context Mode only through the authorized host execution boundary. For deliberate composition with RTK, retain raw evidence first when full recovery is required and identify any index of filtered output as filtered. Keep the original operation, executed operation, directory, real exit status or signal, and evidence completeness. If execution might have started, reconcile its outcome before attempting a retry.
 
+## Fallback delivery
+
+Start with the layer that owns the request. Before handing work to a
+defined secondary tier, surface the exact emitted
+`[FALLBACK: <service> -> <next_tier> | <reason>]` line in chat. When an
+authorized workflow command completes its fallback internally, surface the
+banner when the command returns and before relying on the fallback result.
+Read it from the consumer's stdout, stderr, or structured tool result.
+
+The consumer publishes the corresponding event to `.ruflo/fallbacks.jsonl`
+in the active workspace. Reuse that event when relaying the banner. For a
+manual handoff, call `bin/workflow-fallback.py` once before invoking the
+secondary tool. If publication fails, report the error and stop the
+handoff. Retain scoped memory in its designated owner store.
+
 Before compaction or handoff, store a bounded checkpoint with the task record. Include worktree identity and revision, accepted decisions, failures, open questions, tests, next action and evidence references with provenance and expiry. Validate scope and freshness on resume and retrieve raw evidence when the summary lacks a material detail. Local session databases stay on their host.
 
 ## 5 Techniques (Anthropic Engineering)
