@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X6 | X5 verified the local evidence gate and the insufficient-evidence fallback. |
+| XERJ | X7 | X6 verified an explicit managed RTX query vector and local keyword fallback. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -227,3 +227,16 @@ the already-qualified managed host helper and validated corpus model
 contract. Qualify that explicit request bridge before enabling it. The
 separate T6 gate on provider integration for both knowledge engines
 remains halted.
+
+X6 binds an optional XERJ hybrid request to an approved index, model ID
+and vector dimensions while reusing the managed RTX admission path.
+The disposable corpus used document vectors from OMEN. The managed
+query vector had 768 dimensions and ranked the relevant document first.
+A separate request while the host lock was held returned a matched RTX
+fallback event. The subsequent CPU keyword query found the local
+document. No cloud request or durable data write occurred. This is a
+query-side opt-in and leaves the broader T6 provider gate halted.
+
+X7 scored 0.92. The existing query limit and read cap provide clear
+places to bound snippets further. Prove that exact evidence checks
+still inspect the relevant source bytes before presenting excerpts.

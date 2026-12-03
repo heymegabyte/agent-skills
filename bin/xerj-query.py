@@ -89,6 +89,44 @@ def local_query(port, path, payload):
         connection.close()
 
 
+def embedding_contract(path, scope):
+    with path.open("rb") as source:
+        raw = source.read(4097)
+    if len(raw) > 4096:
+        raise ValueError("RTX vector contract exceeds its size limit")
+    contract = json.loads(raw)
+    if (
+        not isinstance(contract, dict) or contract.get("index") != scope
+        or not isinstance(contract.get("model"), str)
+        or type(contract.get("dimensions")) is not int
+        or not 1 <= contract["dimensions"] <= 4096
+    ):
+        raise ValueError("RTX vector contract does not bind the selected index, model and dimensions")
+    return contract
+
+
+def managed_vector(host, workspace, text, contract):
+    helper = Path(__file__).with_name("rtx-helper.py")
+    output = subprocess.run(
+        [sys.executable, str(helper), "embed", "--work-class", "throughput-safe",
+         "--host", host, "--fallback", "cloud_or_cpu", "--workspace", str(workspace)],
+        input=json.dumps({"text": f"search_query: {text}"}), capture_output=True,
+        text=True, check=False,
+    )
+    if output.returncode:
+        print(output.stdout, end="")
+        print(output.stderr, end="", file=sys.stderr)
+        return None, output.returncode
+    result = json.loads(output.stdout)
+    if (
+        not isinstance(result, dict) or result.get("model") != contract["model"]
+        or not isinstance(result.get("embedding"), list)
+        or len(result["embedding"]) != contract["dimensions"]
+    ):
+        raise ValueError("RTX result does not match the corpus embedding model and dimensions")
+    return result["embedding"], 0
+
+
 def local_evidence(result, literals):
     """Return the source path of a hit containing every requested exact literal."""
     hits = result["hits"].get("hits")
@@ -117,6 +155,9 @@ def main():
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--before-web", action="store_true",
                         help="Require source evidence for all supplied exact literals")
+    parser.add_argument("--rtx-host", choices=("omen.megabyte.space", "legion.megabyte.space"))
+    parser.add_argument("--vector-contract", type=Path,
+                        help="Approved local JSON contract with index, model and dimensions")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(65537)
@@ -129,12 +170,21 @@ def main():
             args.mode not in ("keyword", "hybrid") or not request.get("literals")
         ):
             raise ValueError("--before-web requires keyword or hybrid mode and exact literals")
-        path, payload = build_query(
-            args.mode, args.scope, request.get("query"), request.get("vector"), args.limit,
-            subject=request.get("subject"), relation=request.get("relation"), revision=request.get("revision"),
-            literals=request.get("literals"),
-        )
-    except (ValueError, OverflowError) as error:
+        text, vector = request.get("query"), request.get("vector")
+        options = {
+            "subject": request.get("subject"), "relation": request.get("relation"),
+            "revision": request.get("revision"), "literals": request.get("literals"),
+        }
+        if args.rtx_host or args.vector_contract:
+            if not args.rtx_host or not args.vector_contract or args.mode != "hybrid" or vector is not None:
+                raise ValueError("RTX query vectors require hybrid mode, a host and a contract, with no supplied vector")
+            build_query(args.mode, args.scope, text, [1], args.limit, **options)
+            contract = embedding_contract(args.vector_contract, args.scope)
+            vector, status = managed_vector(args.rtx_host, args.workspace, text, contract)
+            if status:
+                return status
+        path, payload = build_query(args.mode, args.scope, text, vector, args.limit, **options)
+    except (OSError, ValueError, OverflowError) as error:
         parser.error(str(error))
     result, reason = local_query(args.port, path, payload)
     if not reason and args.before_web:

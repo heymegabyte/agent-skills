@@ -76,6 +76,8 @@ curl --noproxy '*' -fsS --max-time 40 --max-filesize 1048576 \
 
 def embeddings(host, texts):
     result = request(host, "embed", {"model": EMBED_MODEL, "input": texts, "keep_alive": "30s"})
+    if not isinstance(result, dict) or result.get("model") != EMBED_MODEL:
+        raise ValueError("unexpected embedding model identity")
     vectors = result["embeddings"]
     if len(vectors) != len(texts) or any(
         not isinstance(vector, list) or len(vector) != 768
@@ -159,7 +161,7 @@ def main():
             result = classify(args.host, data)
         else:
             vectors = embeddings(args.host, data)
-            result = {"embedding": vectors[0]} if args.operation == "embed" else {"ranking": ranking(vectors)}
+            result = {"model": EMBED_MODEL, "embedding": vectors[0]} if args.operation == "embed" else {"ranking": ranking(vectors)}
     except subprocess.TimeoutExpired:
         reason = "RTX helper request timed out"
     except subprocess.CalledProcessError as error:

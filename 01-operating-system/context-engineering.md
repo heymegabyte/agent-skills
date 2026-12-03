@@ -163,6 +163,14 @@ verbatim in chat before using bounded ripgrep for local text or an
 authorized Cognee lookup for durable knowledge. Stop dispatch on a
 publication error.
 
+For a corpus with RTX-generated vectors, hybrid queries can obtain the
+query vector using `--rtx-host` and `--vector-contract`. The approved local
+contract names the exact `index`, embedding `model`, and `dimensions` used
+to build that corpus. The helper checks the model reported by Ollama and
+the vector length before querying the index. On an RTX fallback, show the
+returned banner in chat and run keyword search on the same local corpus.
+A contract mismatch stops the request.
+
 When outside research is optional, use `--before-web` with keyword or
 hybrid mode and the exact literals that the answer depends on. A
 `local_evidence` result identifies one named indexed source containing

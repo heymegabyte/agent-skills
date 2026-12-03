@@ -1,6 +1,8 @@
 """Check scope and operation boundaries for the local XERJ query entry point."""
 
 import importlib.util
+import subprocess
+from unittest.mock import patch
 from pathlib import Path
 import unittest
 
@@ -45,6 +47,21 @@ class XerjQueryTests(unittest.TestCase):
         self.assertEqual(len(terms), 3)
         with self.assertRaises(ValueError):
             xerj.build_query("vector", "repo-docs", None, [1, 0], 4, literals=["--reconnect"])
+
+    def test_managed_vector_requires_matching_model_and_dimensions(self):
+        contract = {"model": "fixture", "dimensions": 2}
+        with patch.object(
+            xerj.subprocess, "run",
+            return_value=subprocess.CompletedProcess([], 0, '{"model":"fixture","embedding":[1,2]}', ""),
+        ) as run:
+            self.assertEqual(xerj.managed_vector("fixture", Path.cwd(), "socket recovery", contract), ([1, 2], 0))
+            self.assertIn('"search_query: socket recovery"', run.call_args.kwargs["input"])
+        with patch.object(
+            xerj.subprocess, "run",
+            return_value=subprocess.CompletedProcess([], 0, '{"model":"wrong","embedding":[1,2]}', ""),
+        ):
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                xerj.managed_vector("fixture", Path.cwd(), "socket recovery", contract)
 
     def test_local_evidence_requires_all_exact_literals_in_one_named_source(self):
         def hit(path, text, literals):
