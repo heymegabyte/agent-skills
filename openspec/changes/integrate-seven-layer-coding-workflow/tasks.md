@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S10 (0.84) | S9 verified that wide Serena references return compact evidence through a private Context Mode index. |
+| Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -203,6 +203,25 @@ verified the bounded output and matching journal entry.
 
 S10 scored 0.84. Preserve a verified non-obvious refactor invariant in an
 explicitly selected project document, with source evidence and deduplication.
+
+S10 accepts `--record-invariant FILE` on the native rename route. Pass a
+JSON declaration with `id`, `document`, and `statement`, and include the
+tracked Markdown document in `--owned-path`. The patch contains the note
+and a source link to the renamed symbol only after the task check passes.
+An identical record is idempotent and a conflicting ID blocks export.
+The project document owns this record.
+
+<!-- serena-invariant:validation-preserves-candidate -->
+- A successful validator must leave the tracked candidate diff byte-for-byte
+  unchanged before a Serena patch can be exported.
+  Verified by the mutating-checker case in `test_serena_task_rename.py`.
+
+With `SERENA_CANARY_UVX`, `SERENA_CANARY_TSC`, and
+`SERENA_CANARY_CONTEXT_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed all nine tests. The live native rename exported the note with the
+definition and caller changes. Unit coverage verified ownership, exact
+deduplication and conflict preservation.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from

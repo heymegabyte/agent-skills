@@ -18,9 +18,10 @@ class SerenaTaskRename(unittest.TestCase):
     def setUp(self):
         workspace = tempfile.TemporaryDirectory(prefix='serena-fixture-')
         self.addCleanup(workspace.cleanup)
-        self.root = Path(workspace.name)
+        self.root = Path(workspace.name).resolve()
         (self.root / 'module.py').write_text('def old_name():\n    return 1\n')
         (self.root / 'client.py').write_text('from module import old_name\n\nassert old_name() == 1\n')
+        (self.root / 'invariants.md').write_text('# Project invariants\n')
         (self.root / '.gitignore').write_text('.ruflo/fallbacks.jsonl\n')
         self.git('init', '-q')
         self.git('add', '.')
@@ -115,14 +116,39 @@ for line in sys.stdin:
         self.assertEqual(mutate.returncode, 1, mutate.stderr)
         self.assertIn(b'changed the tracked candidate', mutate.stderr)
         self.assertFalse(mutate.stdout)
-        result = subprocess.run([*command, *check], capture_output=True, timeout=150)
+        with tempfile.TemporaryDirectory(prefix='serena-invariant-') as work:
+            declaration = Path(work) / 'invariant.json'
+            declaration.write_text(json.dumps({'id': 'unit-return', 'document': 'invariants.md',
+                                               'statement': 'The client expects the renamed symbol to return one.'}))
+            result = subprocess.run([*command, '--owned-path', 'invariants.md',
+                                     '--record-invariant', str(declaration), *check], capture_output=True, timeout=150)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.git('status', '--porcelain'))
         self.git('apply', '--check', input=result.stdout)
         self.git('apply', input=result.stdout)
         self.assertEqual((self.root / 'module.py').read_text(), 'def new_name():\n    return 1\n')
         self.assertEqual((self.root / 'client.py').read_text(), 'from module import new_name\n\nassert new_name() == 1\n')
+        note = (self.root / 'invariants.md').read_text()
+        self.assertEqual(note.count('<!-- serena-invariant:unit-return -->'), 1)
+        self.assertIn('Verified against [`new_name`](module.py)', note)
         subprocess.run([sys.executable, 'client.py'], cwd=self.root, check=True, timeout=5)
+
+    def test_invariant_record_is_idempotent_and_conflict_checked(self):
+        record = runpy.run_path(str(SCRIPT))['record_invariant']
+        target = self.root / 'invariants.md'
+        declaration = self.root / 'invariant.json'
+        value = {'id': 'unit-return', 'document': 'invariants.md', 'statement': 'The client expects one.'}
+        declaration.write_text(json.dumps(value))
+        with self.assertRaisesRegex(ValueError, 'owned Markdown'):
+            record(self.root, declaration, set(), 'module.py', 'new_name')
+        record(self.root, declaration, {'invariants.md'}, 'module.py', 'new_name')
+        saved = target.read_bytes()
+        record(self.root, declaration, {'invariants.md'}, 'module.py', 'new_name')
+        self.assertEqual(target.read_bytes(), saved)
+        declaration.write_text(json.dumps({**value, 'statement': 'The client expects two.'}))
+        with self.assertRaisesRegex(ValueError, 'different or duplicate'):
+            record(self.root, declaration, {'invariants.md'}, 'module.py', 'new_name')
+        self.assertEqual(target.read_bytes(), saved)
 
     def test_missing_check_rejects_rename(self):
         result = subprocess.run(self.command, capture_output=True, timeout=10)

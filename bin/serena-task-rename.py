@@ -8,10 +8,12 @@ from itertools import zip_longest
 import json
 import os
 from pathlib import Path, PurePosixPath
+from posixpath import dirname, relpath
 import re
 import subprocess
 import sys
 import tempfile
+from urllib.parse import quote
 
 from workflow_context import index_and_search
 
@@ -215,6 +217,41 @@ def verify_rename_bytes(checkout, paths, name_path, replacement):
                 raise ValueError(f'Native rename changed bytes outside the requested identifier in {path}')
 
 
+def record_invariant(checkout, declaration, owned, source, symbol):
+    with declaration.open('rb') as stream:
+        payload = stream.read(4097)
+    if len(payload) > 4096:
+        raise ValueError('Invariant declaration exceeds the input limit')
+    value = json.loads(payload)
+    if not isinstance(value, dict) or set(value) != {'id', 'document', 'statement'}:
+        raise ValueError('Invariant declaration requires id, document and statement')
+    identifier, document, statement = (value[key] for key in ('id', 'document', 'statement'))
+    if (not all(isinstance(item, str) for item in (identifier, document, statement))
+            or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', identifier) or len(identifier) > 64
+            or document not in owned or document == source or not document.endswith('.md')
+            or not 1 <= len(statement) <= 400 or statement.strip() != statement or not statement.isprintable()):
+        raise ValueError('Invariant requires a stable ID, an owned Markdown document, and one printable statement')
+    tracked_file(checkout, document)
+    marker = f'<!-- serena-invariant:{identifier} -->'
+    relative_source = quote(relpath(source, dirname(document) or '.'), safe='/')
+    entry = [marker, f'- {statement}', f'  Verified against [`{symbol}`]({relative_source}) by the task check.']
+    target = checkout / document
+    with target.open('rb') as stream:
+        raw = stream.read(256 * 1024 + 1)
+    if len(raw) > 256 * 1024:
+        raise ValueError('Invariant document exceeds the edit limit')
+    current = raw.decode('utf-8')
+    lines = current.splitlines()
+    positions = [index for index, line in enumerate(lines) if line == marker]
+    if positions:
+        if len(positions) == 1 and lines[positions[0]:positions[0] + len(entry)] == entry:
+            return
+        raise ValueError(f'Invariant {identifier} already has a different or duplicate record')
+    newline = '\r\n' if '\r\n' in current else '\n'
+    separator = '' if not current else newline if current.endswith('\n') else newline * 2
+    target.write_bytes(raw + (separator + newline.join(entry) + newline).encode())
+
+
 def reference_report(before, after, workspace, state, server):
     files_before = sorted({path for path, _, _ in before})
     files_after = sorted({path for path, _, _ in after})
@@ -262,6 +299,7 @@ def main():
     cli.add_argument('--ignore-path', action='append', default=[])
     cli.add_argument('--shared-interface', action='store_true')
     cli.add_argument('--graph-binding', type=Path)
+    cli.add_argument('--record-invariant', type=Path)
     cli.add_argument('--context-mode-server', type=Path, default=Path.home() / '.local' / 'share' /
                      'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs')
     cli.add_argument('--uvx', default='uvx')
@@ -270,6 +308,8 @@ def main():
     args = cli.parse_args()
     if not args.check:
         cli.error('A task validation command is required')
+    if args.record_invariant and not args.new_name:
+        cli.error('Invariant records are exported with native rename patches')
     if (len(args.language_server) > 8 or len(args.ignore_path) > 64
             or any(not re.fullmatch(r'[a-z][a-z0-9_]{0,39}', name) for name in args.language_server)
             or any(not 1 <= len(path) <= 240 or '\0' in path or '\n' in path for path in args.ignore_path)
@@ -321,6 +361,8 @@ def main():
             tracked_file(checkout, path)
         if args.new_name:
             verify_rename_bytes(checkout, changed, args.symbol, args.new_name)
+            if args.record_invariant:
+                record_invariant(checkout, args.record_invariant, owned, args.path, args.new_name)
         git(checkout, '-c', 'core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol',
             'diff', '--check', 'HEAD')
         if args.signature_patch:
