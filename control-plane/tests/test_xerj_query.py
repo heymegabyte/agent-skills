@@ -110,7 +110,27 @@ class XerjQueryTests(unittest.TestCase):
             with patch.object(xerj.subprocess, "check_output", return_value=revision), patch.object(
                 xerj.subprocess, "run", return_value=subprocess.CompletedProcess([], 0),
             ):
-                self.assertEqual(xerj.check_receipt(receipt, workspace, 1234), ("fixture", None))
+                self.assertEqual(xerj.check_receipt(receipt, workspace, 1234), (json.loads(receipt.read_text()), None))
+
+    def test_source_verification_refuses_mismatch_and_symlink_escape(self):
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            (workspace / "docs").mkdir()
+            source = workspace / "docs" / "note.md"
+            source.write_text("use --reconnect")
+            receipt = {"paths": ["docs"], "revision": "a" * 40}
+            hit = {"_source": {"path": "docs/note.md", "text": "use --reconnect"}}
+            result = {"hits": {"hits": [hit]}}
+            verified = xerj.verify_source(workspace, receipt, result, "docs/note.md")
+            self.assertEqual(verified["revision"], receipt["revision"])
+            self.assertEqual(len(verified["sha256"]), 64)
+            source.write_text("use --reconnect-always")
+            self.assertIsNone(xerj.verify_source(workspace, receipt, result, "docs/note.md"))
+            source.unlink()
+            outside = workspace / "outside.md"
+            outside.write_text("use --reconnect")
+            source.symlink_to(outside)
+            self.assertIsNone(xerj.verify_source(workspace, receipt, result, "docs/note.md"))
 
     def test_hybrid_uses_one_index_and_two_bounded_query_legs(self):
         path, payload = xerj.build_query("hybrid", "repo-docs", "pytest", [1, 0], 4)

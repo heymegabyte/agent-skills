@@ -2,11 +2,14 @@
 """Query one explicitly named index or facts namespace on a local XERJ node."""
 
 import argparse
+from hashlib import sha256
 from http.client import HTTPConnection, HTTPException
 import json
 import math
+import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 
@@ -203,7 +206,42 @@ def check_receipt(path, workspace, port):
             raise ValueError("git diff failed")
     except (OSError, ValueError, subprocess.SubprocessError):
         return None, "XERJ index freshness could not be verified"
-    return index, None
+    return receipt, None
+
+
+def verify_source(workspace, receipt, result, evidence_path):
+    """Check indexed text byte for byte against a scoped, regular checkout file."""
+    path = Path(evidence_path)
+    if path.is_absolute() or not path.parts or any(part.startswith(".") for part in path.parts) or not any(
+        path.is_relative_to(Path(approved)) for approved in receipt["paths"]
+    ):
+        return None
+    source = next((
+        hit["_source"] for hit in result["hits"]["hits"] if isinstance(hit, dict)
+        and isinstance(hit.get("_source"), dict) and hit["_source"].get("path") == evidence_path
+    ), {})
+    text = source.get("text")
+    if not isinstance(text, str):
+        return None
+    try:
+        directory = os.open(workspace.resolve(), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            for part in path.parts[:-1]:
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                os.close(directory)
+                directory = child
+            descriptor = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+            with os.fdopen(descriptor, "rb") as file:
+                if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                    return None
+                raw = file.read(65537)
+        finally:
+            os.close(directory)
+        if len(raw) > 65536 or raw != text.encode("utf-8"):
+            return None
+    except (OSError, ValueError):
+        return None
+    return {"sha256": sha256(raw).hexdigest(), "revision": receipt["revision"]}
 
 
 def fallback(workspace, reason):
@@ -231,6 +269,8 @@ def main():
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--before-web", action="store_true",
                         help="Require source evidence for all supplied exact literals")
+    parser.add_argument("--verify-source", action="store_true",
+                        help="Check matched source bytes in the receipt-bound checkout")
     parser.add_argument("--rtx-host", choices=("omen.megabyte.space", "legion.megabyte.space"))
     parser.add_argument("--vector-contract", type=Path,
                         help="Approved local JSON contract with index, model and dimensions")
@@ -244,17 +284,20 @@ def main():
         request = json.loads(raw)
         if not isinstance(request, dict) or not 1 <= args.port <= 65535:
             raise ValueError("provide a JSON object and a valid local TCP port")
-        if args.before_web and (
+        if args.verify_source and not args.receipt:
+            raise ValueError("--verify-source requires a Git document receipt")
+        if (args.before_web or args.verify_source) and (
             args.mode not in ("keyword", "hybrid") or not request.get("literals")
         ):
-            raise ValueError("--before-web requires keyword or hybrid mode and exact literals")
-        scope = args.scope
+            raise ValueError("source checks require keyword or hybrid mode and exact literals")
+        scope, receipt = args.scope, None
         if args.receipt:
             if args.mode in ("facts", "lookup"):
                 raise ValueError("Git document receipts cannot select facts namespaces")
-            scope, reason = check_receipt(args.receipt, args.workspace, args.port)
+            receipt, reason = check_receipt(args.receipt, args.workspace, args.port)
             if reason:
                 return fallback(args.workspace, reason)
+            scope = receipt["index"]
         text, vector = request.get("query"), request.get("vector")
         options = {
             "subject": request.get("subject"), "relation": request.get("relation"),
@@ -273,15 +316,22 @@ def main():
         parser.error(str(error))
     result, reason = local_query(args.port, path, payload)
     if not reason and args.receipt:
-        verified_scope, reason = check_receipt(args.receipt, args.workspace, args.port)
-        if not reason and verified_scope != scope:
+        current_receipt, reason = check_receipt(args.receipt, args.workspace, args.port)
+        if not reason and current_receipt != receipt:
             reason = "XERJ active index receipt changed during the query"
-    if not reason and args.before_web:
+    if not reason and (args.before_web or args.verify_source):
         evidence_path = local_evidence(result, request["literals"])
         if evidence_path is None:
             reason = "XERJ did not return one source covering all requested literals"
         else:
-            result["local_evidence"] = {"path": evidence_path, "literals": request["literals"]}
+            evidence = {"path": evidence_path, "literals": request["literals"]}
+            if args.verify_source:
+                checked = verify_source(args.workspace, receipt, result, evidence_path)
+                if checked is None:
+                    reason = "XERJ result did not match the current scoped source file"
+                else:
+                    evidence["source_verified"] = checked
+            result["local_evidence"] = evidence
     if reason:
         return fallback(args.workspace, reason)
     if args.mode in ("keyword", "vector", "hybrid"):

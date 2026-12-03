@@ -184,6 +184,13 @@ all of them. Inspect that source and end the lookup if it answers the
 question. If no hit qualifies, follow the emitted local fallback first.
 Use outside research only when still needed and authorized for the task.
 
+For critical claims used to edit code or policy, add `--verify-source`
+to a receipt-backed keyword or hybrid query with the exact literals.
+The query compares the whole indexed document with the current scoped
+checkout file before clipping the excerpt. A successful result carries
+the verified source digest and Git revision. Read the surrounding source
+before deciding what to edit.
+
 To refresh a reviewed document corpus, publish from committed files under
 specific repository-relative paths:
 

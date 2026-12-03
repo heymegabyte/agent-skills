@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X9 | X8 verified stale-workspace and offline notices plus successful refresh recovery. |
+| XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -268,3 +268,16 @@ queries after the revision changed.
 X9 scored 0.90. The index already returns a source path and the receipt
 binds it to one worktree. Verify critical literals against current source
 files, with containment checks and no expansion to unrelated paths.
+
+X9 adds receipt-backed source verification for critical literal claims.
+It compares the full hit against a regular worktree file inside the
+approved receipt paths. The verified result includes a SHA-256 and
+revision. In the live fixture, the initial result matched the source
+bytes. A deliberately changed document in the disposable index kept its
+literal hits and count but failed the source check and emitted the
+matching fallback event. The unit test also rejected a symlink.
+
+X10 scored 0.84. Source-backed local retrieval and durable company
+memory can be assigned distinct write ownership. A live end-to-end
+check still needs the Cognee G1 consumer before duplicate-write
+avoidance can be verified across both layers.
