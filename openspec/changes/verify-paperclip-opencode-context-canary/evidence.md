@@ -134,3 +134,22 @@ metadata. To verify a direct run-ID join, the next approved disposable
 profile needs to add that hook while preserving the two existing
 plugins and then confirm persisted gateway metadata. The historical
 profile and paused registration were left intact.
+
+### Spend-attributed launcher staged
+
+A separate private Ubuntu candidate
+`launch-paperclip-canary-spend.mjs` preserves the accepted disposable
+launcher and adds the pinned spend hook. The earlier launcher's
+environment allowlist omitted `PAPERCLIP_RUN_ID` from the OpenCode
+child, so the candidate explicitly forwards the already-validated run
+ID. The candidate SHA-256 is
+`a87aa97613b18f5f93d125bee42c779d75783e64072bc7c84a291ead0c14a13f`.
+The spend hook SHA-256 is
+`dfb08dd2edb3e09a98a5edaafbd3de1d0a3eab43ea9400ee0f3aba04b54746c3`.
+
+The provider-free native effective-config check passed on detached
+fixture `5bd05ab5915eec97cdeafb0ee82824a3ba6b0684`. It verified the
+three plugin entries including the spend hook, the exact scoped
+permissions and the single checkpoint-bound graph server. The paused
+registration still points to its prior launcher. Native request
+attribution and gateway persistence remain to be observed.
