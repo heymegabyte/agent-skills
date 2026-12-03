@@ -116,6 +116,45 @@ class CogneeMemoryTests(unittest.TestCase):
                 **base, "verification": "Traceback (most recent call last):\n  fake frame",
             }))
 
+    def test_conflicting_values_require_explicit_retention_of_the_accepted_record(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            memory, "operate", AsyncMock(return_value={"dataset": "repo__fixture", "stored": True,
+                    "cognee_dataset_id": "dataset-id", "cognee_data_id": "data-id"}),
+        ) as operate:
+            args = (None, Path(temp), "repo__fixture", "decision", "repo", "docs/decision.md", 0.9)
+            first = memory.remember_once(*args, claim=("queue/retention", "3 days"))
+            with self.assertRaisesRegex(memory.ClaimConflict, first["id"]):
+                memory.remember_once(*args, claim=("queue/retention", "5 days"))
+            retained = memory.remember_once(
+                *args, claim=("queue/retention", "5 days"), keep_existing=first["id"],
+            )
+            self.assertEqual(retained["resolution"], "retained")
+            self.assertFalse(retained["stored"])
+            operate.assert_awaited_once()
+
+    def test_reviewed_replacement_uses_the_same_native_document_and_keeps_provenance(self):
+        original = {"dataset": "repo__fixture", "stored": True,
+                    "cognee_dataset_id": "dataset-id", "cognee_data_id": "data-id"}
+        replacement = {"stored": True, "cognee_dataset_id": "dataset-id", "cognee_data_id": "data-id"}
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            memory, "operate", AsyncMock(return_value=original),
+        ) as operate, patch.object(
+            memory, "replace_claim", AsyncMock(return_value=replacement),
+        ) as update:
+            args = (None, Path(temp), "repo__fixture", "decision", "repo", "docs/decision.md", 0.9)
+            first = memory.remember_once(*args, claim=("queue/retention", "3 days"))
+            second = memory.remember_once(
+                *args, claim=("queue/retention", "5 days"), replace_existing=first["id"],
+            )
+            self.assertEqual(second["resolution"], "replaced")
+            operate.assert_awaited_once()
+            update.assert_awaited_once()
+            self.assertEqual(update.call_args.args[1]["data_id"], "data-id")
+            pointer = next((Path(temp) / ".workflow-writes").glob("claim-*"))
+            receipt = json.loads(pointer.read_text())
+            self.assertEqual(receipt["history"][0]["id"], first["id"])
+            self.assertEqual(receipt["history"][0]["source"], "docs/decision.md")
+
     def test_failed_write_does_not_delegate_a_possible_second_write(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(
             memory.sys, "argv", ["cognee-memory.py", "remember", "--store", temp, "--dataset", "fixture",

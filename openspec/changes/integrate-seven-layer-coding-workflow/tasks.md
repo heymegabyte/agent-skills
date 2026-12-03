@@ -13,7 +13,7 @@
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
-| Cognee | G6 | G5 verified durable intake classification and pre-write raw diagnostic rejection. |
+| Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
@@ -369,3 +369,22 @@ G6 scored 0.84. A declared entity/relation identity can surface
 conflicting values using the existing write lock. The next change
 needs to prove that competing values do not silently accumulate and
 that any resolution preserves the approved source history.
+
+G6 handles declared single-valued entity/relation keys. Competing
+values return the current workflow record ID before write dispatch.
+A reviewed decision can retain that ID or replace its Cognee document
+in place. The pending reservation prevents blind replay, and the
+receipt retains the superseded ID, value digest and source.
+
+The live synthetic queue fixture verified initial write, conflict
+refusal, explicit retention, and explicit replacement. The native
+document ID stayed the same, and a separate recall returned nine days
+without the superseded three-day value. The prior source and record
+ID remained in the receipt. No fallback or real company write ran.
+
+G7 scored 0.78 and halted at the confidence gate. The qualified
+managed RTX path is a bounded task helper. Cognee's extraction and
+ingestion still need an approved native GPU endpoint that honors
+that path's admission controls, and local structured extraction
+parity is unverified. The disposable CPU path remains the verified
+Cognee runtime.

@@ -176,6 +176,14 @@ task evidence or Context Mode. When a finding matters beyond the task,
 store the concise conclusion and its provenance. Both write paths
 check for raw diagnostics before opening a durable store.
 
+For a single-valued fact, declare `--claim-key entity/relation` and
+`--claim-value`. A competing value returns the accepted record ID
+without adding another claim. After review, use `--keep-existing` with
+that ID to retain it, or `--replace-existing` with that ID to update the
+same Cognee document. The private receipt keeps the superseded record's
+ID and source reference. An interrupted replacement requires
+reconciliation before another write.
+
 The local route uses cached extraction and embedding models. It performs
 no automatic writes to other memory stores. For exit 75, show the
 returned banner in chat and use XERJ or scoped local documentation as
