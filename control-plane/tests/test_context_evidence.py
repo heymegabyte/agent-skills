@@ -139,6 +139,28 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertGreater(log['bytes'], 4096)
 
     @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
+    def test_noisy_search_cannot_consume_later_query_budgets(self):
+        payload = ('routineflood "quoted" \\ café ⚡\n' * 1900
+                   + 'specificmarker anchored detail\nnextmarker second detail\nlastmarker final detail\n')
+        (self.workspace / 'noisy.log').write_text(payload)
+        queries = ['routineflood', 'specificmarker', 'nextmarker', 'lastmarker']
+        result = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace, '--server', SERVER,
+            '--file', 'noisy.log', *(part for query in queries for part in ('--query', query)),
+        ], capture_output=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['route'], 'context_mode', result.stderr)
+        matches = report['matches']
+        self.assertEqual([match['query'] for match in matches], queries)
+        self.assertTrue(matches[0]['excerptLimited'])
+        sizes = [len(json.dumps(match['excerpt'])) - 2 for match in matches]
+        self.assertTrue(all(size <= 1024 for size in sizes))
+        self.assertLessEqual(sum(sizes), 4096)
+        for match, expected in zip(matches[1:], ('anchored detail', 'second detail', 'final detail')):
+            self.assertIn(f'{match["query"]} {expected}', match['excerpt'])
+
+    @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
     def test_real_assertion_location_and_first_diff_hunk(self):
         workspace = self.workspace
         test = workspace / 'failure.test.mjs'

@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C5 (0.88) | C4 verified compact failure and first-hunk locations without returning full artifacts. |
+| Context Mode | C6 (0.89) | C5 verified a shared serialized byte budget and preserved later exact matches under search noise. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -101,6 +101,21 @@ test also passed.
 
 C5 scored 0.88. Bound aggregate search evidence and verify a noisy hit cannot
 displace a later targeted query's evidence.
+
+C5 divides a 4096-byte serialized excerpt budget among queries. The graph
+runner shares that budget across verbose stages. When leading context
+would hide a literal match, the bounded window moves to the matching line.
+The receipt marks limited excerpts and keeps the original artifact size.
+The earlier per-query character cap is superseded by this shared budget.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed seven tests. The noisy fixture verified quoted and multibyte log
+content stayed within the serialized budget and preserved all three
+later source lines. The graph runner path-admission test also passed.
+
+C6 scored 0.89. Summarize the changed files and hunk sizes of a unified
+diff before expanding any patch content.
 
 ## Local runtime qualification
 

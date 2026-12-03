@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from workflow_context import DEFAULT_SERVER, capture_command, first_diagnostic, inspect_file
+from workflow_context import DEFAULT_SERVER, EVIDENCE_BYTES, capture_command, first_diagnostic, inspect_file
 
 
 def select_tests(workspace, evidence):
@@ -91,13 +91,15 @@ def main():
             return 1
         statuses["broader"] = run(workspace, ["npm", "run", args.broader_script], output / "broader.log")
     report = {"statuses": statuses, "logs": str(output)}
+    verbose = {name for name in statuses if (output / f"{name}.log").stat().st_size > EVIDENCE_BYTES}
     for name in statuses:
         log = output / f"{name}.log"
         if statuses[name] and (diagnostic := first_diagnostic(log, workspace)):
             report.setdefault("diagnostics", {})[name] = diagnostic
-        if log.stat().st_size > 4096:
+        if name in verbose:
             with tempfile.TemporaryDirectory(prefix="workflow-log-index-") as state:
-                evidence = inspect_file(log.resolve(), workspace, Path(state), args.context_mode_server, args.log_query)
+                evidence = inspect_file(log.resolve(), workspace, Path(state), args.context_mode_server,
+                                        args.log_query, budget=EVIDENCE_BYTES // len(verbose))
             report.setdefault("evidence", {})[name] = evidence
     print(json.dumps(report))
     return statuses.get("targeted", 0) or statuses.get("broader", 0)

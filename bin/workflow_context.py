@@ -13,6 +13,7 @@ from urllib.parse import unquote
 
 
 DEFAULT_SERVER = Path.home() / '.local' / 'share' / 'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs'
+EVIDENCE_BYTES = 4096
 
 
 def stop_process_group(pid):
@@ -78,7 +79,36 @@ async def index_and_search(server, workspace, state, source, content, queries, *
             await worker.wait()
 
 
-def inspect_file(file_path, workspace, state, server, queries):
+def budget_excerpt(text, budget, *, tail=False):
+    def excerpt(length):
+        return text[len(text) - length:] if tail else text[:length]
+
+    if len(json.dumps(text)) - 2 <= budget:
+        return {'excerpt': text}
+    low, high = 0, min(budget, len(text))
+    while low < high:
+        middle = (low + high + 1) // 2
+        if len(json.dumps(excerpt(middle))) - 2 <= budget:
+            low = middle
+        else:
+            high = middle - 1
+    return {'excerpt': excerpt(low), 'excerptLimited': True}
+
+
+def focus_excerpt(text, query, budget):
+    result = budget_excerpt(text, budget)
+    match = re.compile(re.escape(query), re.IGNORECASE)
+    body_offset = text.find('\n') + 1 if text.startswith('Query "') else 0
+    if result.get('excerptLimited') and not match.search(result['excerpt'], body_offset):
+        if hit := match.search(text, body_offset):
+            start = text.rfind('\n', body_offset, hit.start()) + 1 or body_offset
+            if len(json.dumps(text[start:hit.end()])) - 2 > budget:
+                start = hit.start()
+            return {**budget_excerpt(text[start:], budget), 'excerptLimited': True}
+    return result
+
+
+def inspect_file(file_path, workspace, state, server, queries, *, budget=EVIDENCE_BYTES):
     if isinstance(queries, str):
         queries = [queries]
     size = file_path.stat().st_size
@@ -91,9 +121,10 @@ def inspect_file(file_path, workspace, state, server, queries):
         if not all(excerpt.strip() for excerpt in excerpts):
             raise ValueError('Context Mode returned no evidence')
         if len(queries) == 1:
-            return {'route': 'context_mode', 'bytes': size, 'excerpt': excerpts[0][:4096]}
+            return {'route': 'context_mode', 'bytes': size, **focus_excerpt(excerpts[0], queries[0], budget)}
+        share = budget // len(queries)
         return {'route': 'context_mode', 'bytes': size, 'matches': [
-            {'query': query, 'excerpt': excerpt[:2048]} for query, excerpt in zip(queries, excerpts)
+            {'query': query, **focus_excerpt(excerpt, query, share)} for query, excerpt in zip(queries, excerpts)
         ]}
     except (OSError, RuntimeError, ValueError, asyncio.TimeoutError):
         publisher = Path(__file__).with_name('workflow-fallback.py')
@@ -101,9 +132,12 @@ def inspect_file(file_path, workspace, state, server, queries):
                         'Context Mode could not retrieve the scoped artifact', '--workspace', workspace],
                        check=True, stdout=sys.stderr, timeout=10)
         with file_path.open('rb') as stream:
-            stream.seek(max(0, size - 4096))
-            excerpt = stream.read(4096).decode(errors='replace')
-        return {'route': 'bounded_read', 'bytes': size, 'excerpt': excerpt}
+            stream.seek(max(0, size - budget))
+            excerpt = stream.read(budget).decode(errors='replace')
+        evidence = budget_excerpt(excerpt, budget, tail=True)
+        if size > budget:
+            evidence['excerptLimited'] = True
+        return {'route': 'bounded_read', 'bytes': size, **evidence}
 
 
 def first_diagnostic(file_path, workspace):
