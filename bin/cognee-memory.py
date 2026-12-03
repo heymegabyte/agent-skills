@@ -106,9 +106,27 @@ def remember_once(cognee, store, dataset, text, scope, source, confidence):
         return {**result, "duplicate": False, "id": fingerprint}
 
 
+def kickoff_query(brief):
+    return (
+        "Retrieve relevant domain rules, naming conventions, and prior architectural decisions "
+        "for this task. Preserve source and confidence when available. Task: " + brief.strip()
+    )
+
+
+def kickoff_context(result):
+    limit = 1800
+    return {
+        "dataset": result["dataset"], "purpose": "task_kickoff",
+        "evidence": [
+            {"text": text[:limit], "truncated": len(text) > limit}
+            for text in result["results"][:2]
+        ],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("remember", "recall"))
+    parser.add_argument("operation", choices=("remember", "recall", "kickoff"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--scope", choices=("repo", "agent", "company"))
@@ -125,13 +143,16 @@ def main():
         or not args.source.isprintable() or args.confidence is None or not 0 <= args.confidence <= 1
     ):
         parser.error("remember requires --scope, a printable --source, and --confidence from 0 to 1")
+    if args.operation == "kickoff" and not args.scope:
+        parser.error("kickoff requires one explicit store, dataset and scope")
     dataset = f"{args.scope}__{args.dataset}" if args.scope else args.dataset
     try:
         text = sys.stdin.buffer.read(8193).decode("utf-8")
     except UnicodeError:
         parser.error("provide UTF-8 input")
-    if not text.strip() or len(text.encode()) > 8192:
-        parser.error("provide nonempty input up to 8192 bytes")
+    maximum = 2048 if args.operation == "kickoff" else 8192
+    if not text.strip() or len(text.encode()) > maximum:
+        parser.error(f"provide nonempty input up to {maximum} bytes")
     try:
         store = private_store(args.store, args.operation == "remember")
         with redirect_stdout(sys.stderr):
@@ -142,16 +163,19 @@ def main():
         if args.operation == "remember":
             result = remember_once(cognee, store, dataset, text.strip(), args.scope, args.source, args.confidence)
         else:
+            query = kickoff_query(text) if args.operation == "kickoff" else text
             with redirect_stdout(sys.stderr):
-                result = asyncio.run(operate(cognee, "recall", dataset, text))
+                result = asyncio.run(operate(cognee, "recall", dataset, query))
     except Exception:
         if args.operation == "remember":
             print("Cognee write failed after dispatch. Check the dataset before retrying or writing elsewhere.",
                   file=sys.stderr)
             return 1
         return fallback(args.workspace, "Cognee recall failed for the selected dataset")
-    if args.operation == "recall" and not result["results"]:
+    if args.operation != "remember" and not result["results"]:
         return fallback(args.workspace, "Cognee returned no evidence in the selected dataset")
+    if args.operation == "kickoff":
+        result = kickoff_context(result)
     print(json.dumps(result))
     return 0
 

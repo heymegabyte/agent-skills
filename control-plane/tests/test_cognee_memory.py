@@ -1,7 +1,8 @@
 """Check private store scope and the write/fallback boundary."""
 
 import importlib.util
-from io import BytesIO, TextIOWrapper
+import json
+from io import BytesIO, StringIO, TextIOWrapper
 from pathlib import Path
 import tempfile
 import unittest
@@ -49,6 +50,25 @@ class CogneeMemoryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "reconciliation"):
                 memory.remember_once(*args)
             operate.assert_awaited_once()
+
+    def test_kickoff_recalls_one_scope_and_bounds_its_evidence(self):
+        result = {"dataset": "repo__fixture", "results": ["a" * 1801, "second", "third"]}
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            memory.sys, "argv", ["cognee-memory.py", "kickoff", "--store", temp, "--dataset", "fixture",
+                                 "--scope", "repo"],
+        ), patch.object(memory.sys, "stdin", TextIOWrapper(BytesIO(b"review fixture"))), patch.object(
+            memory, "configure",
+        ), patch.object(memory, "operate", AsyncMock(return_value=result)) as operate, patch.object(
+            memory.sys, "stdout", new_callable=StringIO,
+        ) as output:
+            self.assertEqual(memory.main(), 0)
+            self.assertEqual(operate.call_args.args[1:3], ("recall", "repo__fixture"))
+            self.assertIn("naming conventions", operate.call_args.args[-1])
+            payload = json.loads(output.getvalue())
+            self.assertEqual(payload["purpose"], "task_kickoff")
+            self.assertEqual(len(payload["evidence"]), 2)
+            self.assertEqual(len(payload["evidence"][0]["text"]), 1800)
+            self.assertTrue(payload["evidence"][0]["truncated"])
 
     def test_failed_write_does_not_delegate_a_possible_second_write(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(

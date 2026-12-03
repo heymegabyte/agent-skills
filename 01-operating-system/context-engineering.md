@@ -148,6 +148,12 @@ printf '%s\n' 'What governs the current release approval?' |
     --store "$COGNEE_STORE" --scope company --dataset "$COGNEE_DATASET"
 ```
 
+At task kickoff, run `kickoff` with the approved store, scope and dataset
+before implementation. Send a short task brief on standard input. This
+read-only lookup asks for relevant domain rules, names and prior design
+decisions, then returns up to two bounded evidence excerpts. Use only
+relevant results and verify implementation details in current source.
+
 For a new `remember` request, supply `--scope repo|agent|company`,
 `--source` with the decision's reference, and `--confidence` from 0 to 1.
 Recall with the same scope. The store serializes writes and records the

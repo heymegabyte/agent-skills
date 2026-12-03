@@ -13,7 +13,7 @@
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
-| Cognee | G3 | G2 verified scoped provenance, stable content identity, and deduplication. |
+| Cognee | G4 | G3 verified scoped, read-only kickoff context and the local-docs fallback. |
 | XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
@@ -328,3 +328,17 @@ of a pending write. No fallback or real company ingestion ran.
 G3 scored 0.90. Scoped recall fits the existing kickoff and hydration
 process. The check needs to show the caller sees a bounded relevant
 result or an explicit local-docs fallback before work begins.
+
+G3 adds a read-only kickoff command to the task workflow. It accepts
+one explicit scope and a bounded brief, recalls relevant domain rules,
+names and architecture decisions, and presents at most two
+1,800-character excerpts. The live synthetic kickoff returned the prior
+decision and its source without adding a write receipt. A missing
+store produced a matching fallback event followed by a scoped OpenSpec
+lookup. The cold local startup took substantially longer than the
+lookup itself. No company records were read or written.
+
+G4 scored 0.91. The verified write path can accept a reviewed
+completion finding with provenance. The next change should verify
+that only approved, durable findings are saved, including retry
+behavior without a duplicate write.
