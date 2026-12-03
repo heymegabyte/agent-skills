@@ -135,6 +135,25 @@ and classification requires 7,168 MiB with a 2,048-token context limit.
 Requests fall back on contention or insufficient free memory. Other
 applications keep their existing GPU controls.
 
+## Durable knowledge in Cognee
+
+Use the staged Cognee Python environment with `bin/cognee-memory.py`.
+Supply one explicitly approved private store and dataset. Use `remember`
+only for a deliberate durable decision or convention and pass its text
+on standard input. Use `recall` for a scoped question:
+
+```bash
+printf '%s\n' 'What governs the current release approval?' |
+  "$COGNEE_PYTHON" "$SKILLS_CHECKOUT/bin/cognee-memory.py" recall \
+    --store "$COGNEE_STORE" --dataset "$COGNEE_DATASET"
+```
+
+The local route uses cached extraction and embedding models. It performs
+no automatic writes to other memory stores. For exit 75, show the
+returned banner in chat and use XERJ or scoped local documentation as
+appropriate. If a write fails after dispatch, check that dataset before
+retrying or storing the text elsewhere.
+
 ## Local search across a scoped XERJ corpus
 
 Run XERJ on a loopback listener with a data directory for the approved

@@ -13,7 +13,7 @@
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
-| Cognee | G1 | Isolated graph write and cross-process recall passed. The workflow consumer and approved company scope are pending. |
+| Cognee | G2 | G1 verified the explicit private-dataset writer, cross-process recall, and local-docs fallback. |
 | XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
@@ -297,3 +297,17 @@ keys were disabled. No company record was read or written. While the
 canary was incomplete, the workflow emitted a logged Cognee fallback
 and used the existing OpenSpec documentation for RTK custody evidence.
 G1 still needs its durable workflow consumer and approved store scope.
+
+G1 now has an explicit workflow command on the staged Cognee runtime.
+The command selects one private dataset for a deliberate write or recall
+and disables telemetry, session caching, and automatic improvement. A
+disposable live run wrote a synthetic decision, then recalled it through
+a separate process using the cached local models. A missing-store
+request produced a matched fallback event and the caller used the
+existing OpenSpec record. The write-failure test verifies there is no
+automatic replay if dispatch may already have persisted data. No real
+company records were ingested.
+
+G2 scored 0.87. Scoped operation and cross-process persistence are
+verified. The next change should qualify stable identity and source
+metadata so repeat submissions cannot cause a duplicate durable write.
