@@ -22,6 +22,7 @@ class ContextEvidenceTests(unittest.TestCase):
         result = subprocess.run([
             sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
             '--server', self.workspace / 'unavailable.mjs', '--query', 'lastmarker',
+            '--query', 'startmarker',
             '--run', sys.executable, '-c', 'print("startmarker" + "x" * 9000 + "lastmarker"); raise SystemExit(7)',
         ], capture_output=True, timeout=45)
         self.assertEqual(result.returncode, 7, result.stderr)
@@ -35,17 +36,21 @@ class ContextEvidenceTests(unittest.TestCase):
 
     @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
     def test_native_artifact_and_graph_runner_return_compact_evidence(self):
-        payload = 'routine log entry\n' * 1100 + 'contextfailuremarker\n'
+        payload = 'contextstartmarker\n' + 'routine log entry\n' * 1100 + 'contextfailuremarker\n'
         (self.workspace / 'build.log').write_text(payload)
         direct = subprocess.run([
             sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
-            '--server', SERVER, '--query', 'contextfailuremarker', '--file', 'build.log',
+            '--server', SERVER, '--query', 'contextfailuremarker', '--query', 'contextstartmarker',
+            '--query', 'contextfailuremarker', '--file', 'build.log',
         ], capture_output=True, timeout=45)
         self.assertEqual(direct.returncode, 0, direct.stderr)
         evidence = json.loads(direct.stdout)
         self.assertEqual(evidence['route'], 'context_mode', direct.stderr)
-        self.assertIn('contextfailuremarker', evidence['excerpt'])
-        self.assertLess(len(evidence['excerpt']), len(payload) // 3)
+        matches = evidence['matches']
+        self.assertEqual([match['query'] for match in matches], ['contextfailuremarker', 'contextstartmarker'])
+        for match in matches:
+            self.assertIn(match['query'], match['excerpt'])
+            self.assertLessEqual(len(match['excerpt']), 2048)
 
         def git(*args):
             return subprocess.check_output(['git', *args], cwd=self.workspace)

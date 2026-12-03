@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C2 (0.9) | C1 verified scoped artifact and graph test log routing with a journaled bounded fallback. |
+| Context Mode | C3 (0.88) | C2 verified distinct compact queries over one private artifact index. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -55,6 +55,20 @@ the notice to its journal row. The graph runner path admission test passed.
 
 C2 scored 0.90. Reuse the native index within a private evidence session
 for multiple compact queries over the same artifact.
+
+C2 accepts repeatable `--query` arguments and deduplicates them in caller
+order. One private `ctx_index` call supplies up to four separately bounded
+`ctx_search` slices, with the 2048-character cap applied per query. Existing
+single-query consumers retain their current result shape. If Context Mode
+is unavailable, a single journaled fallback returns the bounded tail.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed both tests. The pinned runtime returned the markers from opposite
+ends of one build artifact in caller order and collapsed the repeated query.
+
+C3 scored 0.88. Bound command and tool-process lifetimes together, verify
+the working directory, and confirm private temp state is cleaned on timeout.
 
 ## Local runtime qualification
 

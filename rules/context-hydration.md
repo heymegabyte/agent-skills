@@ -44,7 +44,8 @@ Stop loading when additional sources are duplicative and unlikely to change thos
 For verbose tests, builds, logs, or in-workspace documents, use
 `python3 bin/context-evidence.py --workspace ROOT --query TERM --file PATH`
 or end the command with `--run COMMAND [ARGS...]` for an approved local
-command. Read the bounded evidence slice and retain exact results through
+command. Repeat `--query` for up to four slices from one indexed artifact.
+Read the bounded evidence slice and retain exact results through
 the runner's artifact path when verification needs them. The graph test
 runner applies the same Context Mode route to verbose test logs.
 

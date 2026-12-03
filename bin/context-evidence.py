@@ -14,14 +14,15 @@ from workflow_context import DEFAULT_SERVER, inspect_file
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workspace', type=Path, required=True)
-    parser.add_argument('--query', required=True)
+    parser.add_argument('--query', action='append', required=True, help='Repeat for up to four scoped queries')
     parser.add_argument('--server', type=Path, default=DEFAULT_SERVER)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--file', type=Path)
     mode.add_argument('--run', nargs=argparse.REMAINDER, help='Final option: approved command and arguments')
     args = parser.parse_args()
-    if not args.query.strip() or len(args.query) > 200 or args.run == []:
-        parser.error('Provide a bounded search query and a nonempty command when using --run')
+    queries = list(dict.fromkeys(query.strip() for query in args.query))
+    if len(queries) > 4 or any(not query or len(query) > 200 for query in queries) or args.run == []:
+        parser.error('Provide one to four bounded queries and a nonempty command when using --run')
     workspace = args.workspace.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix='workflow-context-') as folder:
         state = Path(folder).resolve()
@@ -43,7 +44,7 @@ def main():
                 except OSError:
                     stream.write(b'Could not start the requested command.\n')
                     status = 127
-        print(json.dumps({'status': status, **inspect_file(file_path, workspace, state / 'index', args.server, args.query)}))
+        print(json.dumps({'status': status, **inspect_file(file_path, workspace, state / 'index', args.server, queries)}))
         return status
 
 

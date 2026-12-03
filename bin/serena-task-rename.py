@@ -267,8 +267,8 @@ def reference_report(before, after, workspace, state, server):
     try:
         if server is None or not server.is_file():
             raise OSError('Context Mode server unavailable')
-        excerpt = asyncio.run(asyncio.wait_for(index_and_search(
-            server.resolve(), workspace, state, 'serena-reference-evidence', '\n\n'.join(rows), marker,
+        [excerpt] = asyncio.run(asyncio.wait_for(index_and_search(
+            server.resolve(), workspace, state, 'serena-reference-evidence', '\n\n'.join(rows), [marker],
         ), 30))
         if preview not in excerpt:
             raise ValueError('Context Mode did not retrieve the reference summary')

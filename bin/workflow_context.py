@@ -11,7 +11,7 @@ import sys
 DEFAULT_SERVER = Path.home() / '.local' / 'share' / 'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs'
 
 
-async def index_and_search(server, workspace, state, source, content, query, *, file_path=None):
+async def index_and_search(server, workspace, state, source, content, queries, *, file_path=None):
     worker = await asyncio.create_subprocess_exec(
         'node', str(server), '--agent', 'codex', cwd=workspace,
         env={**os.environ, 'CONTEXT_MODE_DATA_DIR': str(state)},
@@ -42,10 +42,13 @@ async def index_and_search(server, workspace, state, source, content, query, *, 
         await request('notifications/initialized')
         artifact = {'path': str(file_path)} if file_path is not None else {'content': content}
         await request('tools/call', {'name': 'ctx_index', 'arguments': {'source': source, **artifact}}, 2)
-        result = await request('tools/call', {'name': 'ctx_search', 'arguments': {
-            'scope': 'session', 'source': source, 'queries': [query],
-        }}, 3)
-        return '\n'.join(item['text'] for item in result.get('content', []) if isinstance(item.get('text'), str))
+        excerpts = []
+        for identifier, query in enumerate(queries, 3):
+            result = await request('tools/call', {'name': 'ctx_search', 'arguments': {
+                'scope': 'session', 'source': source, 'queries': [query],
+            }}, identifier)
+            excerpts.append('\n'.join(item['text'] for item in result.get('content', []) if isinstance(item.get('text'), str)))
+        return excerpts
     finally:
         worker.stdin.close()
         try:
@@ -55,17 +58,23 @@ async def index_and_search(server, workspace, state, source, content, query, *, 
             await worker.wait()
 
 
-def inspect_file(file_path, workspace, state, server, query):
+def inspect_file(file_path, workspace, state, server, queries):
+    if isinstance(queries, str):
+        queries = [queries]
     size = file_path.stat().st_size
     try:
         if not server.is_file():
             raise OSError('Context Mode server unavailable')
-        excerpt = asyncio.run(asyncio.wait_for(index_and_search(
-            server.resolve(), file_path.parent, state, file_path.name, None, query, file_path=Path(file_path.name),
+        excerpts = asyncio.run(asyncio.wait_for(index_and_search(
+            server.resolve(), file_path.parent, state, file_path.name, None, queries, file_path=Path(file_path.name),
         ), 30))
-        if not excerpt.strip():
+        if not all(excerpt.strip() for excerpt in excerpts):
             raise ValueError('Context Mode returned no evidence')
-        return {'route': 'context_mode', 'bytes': size, 'excerpt': excerpt[:4096]}
+        if len(queries) == 1:
+            return {'route': 'context_mode', 'bytes': size, 'excerpt': excerpts[0][:4096]}
+        return {'route': 'context_mode', 'bytes': size, 'matches': [
+            {'query': query, 'excerpt': excerpt[:2048]} for query, excerpt in zip(queries, excerpts)
+        ]}
     except (OSError, RuntimeError, ValueError, asyncio.TimeoutError):
         publisher = Path(__file__).with_name('workflow-fallback.py')
         subprocess.run([sys.executable, publisher, 'context_mode', 'bounded_read',
