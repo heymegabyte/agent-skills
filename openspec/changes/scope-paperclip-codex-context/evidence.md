@@ -56,3 +56,27 @@ agent registration would expose the same checkpoint to unrelated tasks.
 A read-only database check found `b9f5a080-f913-44e2-be63-7f157183e44e`
 was still the latest run for this registration. No new run or
 registration change was made during this inspection.
+
+## Paperclip to OpenClaw correlation contract
+
+The installed `@paperclipai/adapter-openclaw-gateway` `2026.1005.0`
+sets the gateway RPC idempotency key from the actual Paperclip run ID.
+Its resolver can construct a run-specific key of
+`agent:<agent-id>:paperclip:run:<run-id>` or retain issue continuity
+with the issue strategy. The gateway call starts after the adapter's
+dispatch boundary. Installed `execute.js` SHA-256 begins
+`085e056f469f`.
+
+A synthetic assertion using the installed exports verified that two run
+IDs produce distinct run keys, the issue strategy builds its stable issue
+key, and templated values cannot replace the selected session key or
+Paperclip run ID. It also verified removal of the templated `paperclip`
+object before the RPC. No gateway connection or provider call was made.
+
+These identifiers are compatible with the existing [gateway admission
+contract](../bind-gateway-context-dispatch/design.md). An approach using
+that adapter still needs a trusted coordinator to prepare admission for
+the real Paperclip run ID and selected session key before the first
+gateway request. Passing a checkpoint in the prompt or templated
+metadata supplies no admission. The current Codex-local registration
+continues to require its own invocation-local binding.
