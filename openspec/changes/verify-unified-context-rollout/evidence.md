@@ -442,3 +442,18 @@ Paperclip OpenCode canary qualified LiteLLM. Cloudflare AI Gateway
 qualification still requires an explicitly approved route consistent with
 the local-compute policy. This recheck changed no registration or provider
 traffic.
+
+### Independent Zen LAN reachability and host installation readback
+
+The configured Mac-to-Zen SSH connection still failed during the
+Cloudflare WebSocket handshake. Ubuntu has a direct LAN route to Zen's
+inventory address, `10.0.0.162`, but a separate TCP connection to
+port 22 from Ubuntu timed out. This tests the documented LAN path
+independently of the Cloudflare proxy and leaves Zen execution
+unverified.
+
+Read-only SSH checks reached Legion, OMEN and Ubuntu. Each exposed RTK
+1.2.1 on the login PATH and had the Codebase Memory 0.12.1 executable
+and Context Mode 2.2.4 package under the managed context-tools
+directory. This is an installation readback. The provider and adapter
+coverage remains as recorded in the host-specific acceptance runs.
