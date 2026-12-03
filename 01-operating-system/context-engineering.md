@@ -16,6 +16,8 @@ The [canonical policy](../policies/operational-prompt-hydration.md) delegates ev
 | Need | Route |
 | --- | --- |
 | Literal or exact lines | Use scoped rg or direct reads. |
+| Fast retrieval across a scoped local reference corpus | Use XERJ keyword, hybrid, vector or curated fact lookup. Follow evidence to current source. |
+| Durable domain entities, approved design decisions and company relationships | Use Cognee in the designated private scope. |
 | Known symbol or its references | Start with Serena before opening large source files. Follow the symbol lookup fallback below if Serena is unavailable. |
 | Callers, dependencies, cross-service relationships or likely test impact | Query Codebase Memory in the current worktree. Follow results to current source and verify with compiler and test tooling. |
 | Large logs, documents, API results or investigation evidence | Index once in local Context Mode with a source reference, then retrieve bounded excerpts. Compute counts and comparisons over complete structured inputs. |
@@ -194,9 +196,13 @@ retrying or storing the text elsewhere.
 
 Run XERJ on a loopback listener with a data directory for the approved
 corpus. Use the installed release's `--facts-model-dir` option when the
-corpus has a curated facts namespace. Keep document retrieval in XERJ and
-durable company decisions with the designated knowledge owner. This query
-entry point performs no indexing or memory writes.
+corpus has a curated facts namespace. XERJ owns local reference retrieval.
+Cognee owns durable company entities, relationships and decisions. Refresh
+an approved XERJ corpus independently of Cognee writes. Use source
+references to connect evidence with decisions without automatically
+mirroring a memory to the other service. The XERJ query entry point
+performs no indexing or memory writes. Fallback lookup is read-only and
+uses the established banner and journal.
 
 ```bash
 printf '%s\n' '{"query":"dependency timeout"}' |

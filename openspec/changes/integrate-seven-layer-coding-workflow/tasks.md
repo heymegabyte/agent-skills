@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
-| XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
+| XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -388,3 +388,13 @@ ingestion still need an approved native GPU endpoint that honors
 that path's admission controls, and local structured extraction
 parity is unverified. The disposable CPU path remains the verified
 Cognee runtime.
+
+X10 verified the documented ownership boundary through both live local
+runtimes. The XERJ generation indexed one approved driver reference
+and returned only that source. It did not return the fictional Cedar
+decision. Cognee independently returned the accepted Cedar decision
+and did not return the driver's reference flag. XERJ refresh left the
+Cognee claim receipt unchanged, and both lookup paths left their
+write counts unchanged. The test did not trigger a fallback.
+
+All ten XERJ items are verified. No next-item score applies.
