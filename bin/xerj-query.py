@@ -11,11 +11,17 @@ import subprocess
 import sys
 
 
-def build_query(mode, scope, text, vector, limit, *, subject=None, relation=None, revision=None):
+def build_query(mode, scope, text, vector, limit, *, subject=None, relation=None, revision=None, literals=None):
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,62}", scope):
         raise ValueError("provide one exact index or namespace name")
     if not 1 <= limit <= 10:
         raise ValueError("limit must be between 1 and 10")
+    if literals is not None and (
+        mode not in ("keyword", "hybrid") or not isinstance(literals, list) or not 1 <= len(literals) <= 8
+        or any(not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", value)
+               for value in literals)
+    ):
+        raise ValueError("provide one to eight exact literals for keyword or hybrid search")
     facts_mode = mode in ("facts", "lookup")
     if revision is not None and (not facts_mode or type(revision) is not int or revision < 1):
         raise ValueError("revision must be a positive integer for a facts query")
@@ -30,6 +36,11 @@ def build_query(mode, scope, text, vector, limit, *, subject=None, relation=None
     if mode == "facts":
         return f"/_facts/{scope}/_ask", {"question": text, **revision_arg}
     term = {"match": {"text": text}}
+    if literals:
+        term = {"bool": {"should": [
+            term, *[{"term": {"literals": {"value": value, "boost": 4}}}
+                    for value in sorted(set(literals))],
+        ], "minimum_should_match": 1}}
     if mode in ("vector", "hybrid"):
         if not isinstance(vector, list) or not 1 <= len(vector) <= 4096 or any(
             type(value) not in (int, float) or not math.isfinite(value) for value in vector
@@ -41,7 +52,7 @@ def build_query(mode, scope, text, vector, limit, *, subject=None, relation=None
     elif mode == "vector":
         query = knn
     else:
-        query = {"hybrid": {"queries": [{"query": term, "weight": 1}, {"query": knn, "weight": 1}],
+        query = {"hybrid": {"queries": [{"query": term, "weight": 2 if literals else 1}, {"query": knn, "weight": 1}],
                             "fusion": "rrf"}}
     return f"/{scope}/_search", {"query": query, "size": limit, "_source": ["text", "path"]}
 
@@ -95,6 +106,7 @@ def main():
         path, payload = build_query(
             args.mode, args.scope, request.get("query"), request.get("vector"), args.limit,
             subject=request.get("subject"), relation=request.get("relation"), revision=request.get("revision"),
+            literals=request.get("literals"),
         )
     except (ValueError, OverflowError) as error:
         parser.error(str(error))

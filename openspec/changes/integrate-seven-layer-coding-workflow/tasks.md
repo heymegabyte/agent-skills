@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X4 | X3 verified committed-document scope and refresh after deletion. |
+| XERJ | X5 | X4 verified literal-first hybrid ranking with paraphrase retention. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -199,3 +199,17 @@ X4 scored 0.89. The live hybrid query already combines BM25 and vector
 ranking in one scoped index. A more discriminating fixture can test exact
 flags and error codes against semantic paraphrases and retain reproducible
 evidence for the selected ranking behavior.
+
+X4 adds optional exact literal clauses inside hybrid's lexical leg, with
+an independent vector leg. The document generator maps and extracts
+supported error codes, flags, and inline dotted config keys in its new
+schema generation. The live fixture gave the distractor the strongest
+vector, and lexical-only search missed the paraphrase. For each of the
+three supplied literals, hybrid search ranked the exact document first
+and retained the paraphrase. The refresh canary also passed with the new
+schema. The deliberately authored vectors test ranking mechanics.
+
+X5 scored 0.91. The existing scoped XERJ entry point can make a local
+look-up before research. Verification should show an adequate local hit
+ends the lookup, and that missing local evidence earns a clear fallback
+before any outside request.

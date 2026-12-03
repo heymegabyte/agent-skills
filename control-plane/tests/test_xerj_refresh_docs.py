@@ -21,6 +21,13 @@ class XerjRefreshTests(unittest.TestCase):
             with self.subTest(path=name):
                 self.assertFalse(xerj.approved_path(name))
 
+    def test_snapshot_extracts_indexable_literals_from_the_committed_blob(self):
+        data = b"E_CONNRESET: use --reconnect and set `network.retry_count`."
+        responses = [b"rev", b"100644 blob obj\tdocs/guide.md\0", str(len(data)).encode(), data]
+        with patch.object(xerj, "git", side_effect=responses):
+            _, records = xerj.snapshot(Path.cwd(), ["docs"])
+        self.assertEqual(records[0]["literals"], ["--reconnect", "E_CONNRESET", "network.retry_count"])
+
     def test_snapshot_rejects_private_key_before_network_access(self):
         responses = [b"rev", b"100644 blob obj\tdocs/guide.md\0", b"29", b"-----BEGIN PRIVATE KEY-----"]
         with patch.object(xerj, "git", side_effect=responses):

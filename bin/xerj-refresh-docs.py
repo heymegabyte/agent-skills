@@ -17,6 +17,12 @@ DOC_EXTENSIONS = {".md", ".mdx", ".rst", ".adoc"}
 EXCLUDED = {"build", "dist", "coverage", "node_modules", "secrets", "credentials", "vendor"}
 MAX_FILES = 100
 MAX_FILE_BYTES = 65536
+INDEX_SCHEMA = 2
+LITERAL = re.compile(
+    r"(?<![A-Za-z0-9_-])(--[a-zA-Z][a-zA-Z0-9_-]{1,78}|"
+    r"[A-Z][A-Z0-9]*_[A-Z0-9_]{2,78}|[A-Z]{2,10}[0-9]{2,10})(?![A-Za-z0-9_-])"
+    r"|`([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+)`"
+)
 SECRET_MARKER = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}"
     r"|\b(?:sk_live_|xox[baprs]-)[A-Za-z0-9-]{16,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"
@@ -55,7 +61,8 @@ def snapshot(workspace, paths):
         text = git(workspace, "cat-file", "blob", blob.decode()).decode()
         if SECRET_MARKER.search(text):
             raise ValueError("approved corpus contains a credential-like value")
-        records.append({"path": path, "text": text})
+        literals = sorted({match[0] or match[1] for match in LITERAL.findall(text) if len(match[0] or match[1]) <= 80})
+        records.append({"path": path, "text": text, "literals": literals[:256]})
     return revision, records
 
 
@@ -75,7 +82,9 @@ def call(port, method, path, body=None, content_type="application/json"):
 def stage(port, index, records):
     status, _ = call(port, "GET", f"/{index}/_count")
     if status == 404:
-        mapping = {"mappings": {"properties": {"text": {"type": "text"}, "path": {"type": "keyword"}}}}
+        mapping = {"mappings": {"properties": {
+            "text": {"type": "text"}, "path": {"type": "keyword"}, "literals": {"type": "keyword"},
+        }}}
         status, _ = call(port, "PUT", f"/{index}", json.dumps(mapping))
         if status not in (200, 201):
             raise ValueError(f"XERJ index creation returned HTTP {status}")
@@ -127,7 +136,9 @@ def main():
         with os.fdopen(os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_WRONLY, 0o600), "w") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
             revision, records = snapshot(args.workspace, args.path)
-            identity = json.dumps({"revision": revision, "paths": sorted(set(args.path))}, sort_keys=True)
+            identity = json.dumps({
+                "schema": INDEX_SCHEMA, "revision": revision, "paths": sorted(set(args.path)),
+            }, sort_keys=True)
             index = f"{args.prefix}-{sha256(identity.encode()).hexdigest()[:24]}"
             stage(args.port, index, records)
             if git(args.workspace, "rev-parse", "HEAD").decode().strip() != revision:

@@ -150,7 +150,10 @@ printf '%s\n' '{"query":"dependency timeout"}' |
 ```
 
 Use `vector` or `hybrid` with an explicit numeric vector for the corpus
-model. Use `facts` with an exact namespace and review the answer, status,
+model. For error codes, flags, and config keys, pass exact spellings in
+the optional `literals` array on keyword or hybrid requests. The corpus
+must map `literals` as a keyword field. Hybrid queries strengthen the
+lexical leg while retaining the vector leg for paraphrases. Use `facts` with an exact namespace and review the answer, status,
 and evidence. For an exact constraint, use `lookup` with `subject` and
 `relation` in the JSON input. Both fact operations accept an optional
 committed `revision`. Treat `UNKNOWN` or `CONFLICT` as a source finding,
@@ -173,7 +176,7 @@ after the approved source revision changes. A refresh publishes the
 receipt only after the complete document count is confirmed. The command
 excludes generated, hidden, credential-named, and non-document paths, and
 rejects detected credential-like content. Review the corpus before
-indexing. This command refreshes text and source paths. Hybrid/vector
+indexing. This command refreshes text, source paths, and supported literal terms. Hybrid/vector
 queries use a corpus with explicit indexed vectors.
 
 ## Symbol lookup fallback

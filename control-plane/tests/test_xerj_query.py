@@ -31,6 +31,21 @@ class XerjQueryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             xerj.build_query("lookup", "repo_facts", None, None, 5, subject="A", relation="", revision=True)
 
+    def test_exact_literals_strengthen_lexical_leg_without_filtering_vector_results(self):
+        _, payload = xerj.build_query(
+            "hybrid", "repo-docs", "socket recovery", [1, 0], 4,
+            literals=["E_CONNRESET", "--reconnect", "E_CONNRESET"],
+        )
+        lexical, vector = payload["query"]["hybrid"]["queries"]
+        self.assertEqual(lexical["weight"], 2)
+        self.assertEqual(vector["query"]["knn"]["k"], 4)
+        terms = lexical["query"]["bool"]["should"]
+        self.assertEqual(terms[1]["term"]["literals"]["value"], "--reconnect")
+        self.assertEqual(terms[2]["term"]["literals"]["value"], "E_CONNRESET")
+        self.assertEqual(len(terms), 3)
+        with self.assertRaises(ValueError):
+            xerj.build_query("vector", "repo-docs", None, [1, 0], 4, literals=["--reconnect"])
+
     def test_hybrid_uses_one_index_and_two_bounded_query_legs(self):
         path, payload = xerj.build_query("hybrid", "repo-docs", "pytest", [1, 0], 4)
         self.assertEqual(path, "/repo-docs/_search")
