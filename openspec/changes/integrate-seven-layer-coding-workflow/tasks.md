@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M6 (0.85) | M5 verified an explicit same-project refresh and rejected the old generation after a source commit. |
+| Codebase Memory | M7 (0.84) | M6 verified a second-hop dependency through the checkpoint-bound impact report. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -478,3 +478,19 @@ canary passed using the local v0.12.1 binary and TypeScript v5.9.3.
 M6 scored 0.85. The existing guarded native trace is a suitable basis
 for bounded multi-hop diagnostics. Verify multi-hop results on a live
 fixture and qualify the evidence when a service edge is unresolved.
+
+M6 labels native impact diagnostics with trace mode, depth, and result
+limit. Service-oriented modes qualify the indexed relationships and
+call for source and deployment verification of service boundaries.
+The v0.12.1 live canary proved that the guarded impact response located
+the terminal dependency at hop 2. The synthetic fixture verifies a
+call chain. It does not assert deployed service topology.
+
+`npm run context:verify` passed 19 tests with two opt-in skips. The
+separate `node --experimental-strip-types --test tests/context-graph-live.test.ts`
+run passed with `CBM_CANARY_BINARY` set to v0.12.1 and
+`CBM_CANARY_TYPESCRIPT` set to TypeScript v5.9.3. The stale-coverage and
+broader-suite fallback events also matched their fixture journals.
+
+M7 scored 0.84. Use scoped, literal source evidence to cross-check graph
+candidates for shared endpoint and environment-variable renames.

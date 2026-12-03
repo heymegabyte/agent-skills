@@ -110,6 +110,12 @@ async function main() {
           ...(args.include_tests === true ? { include_tests: true } : {}),
         },
       });
+      const graphDiagnostics = {
+        source: 'codebase_memory', mode, depth: 2, resultLimit: 30,
+        scope: (mode === 'calls' || mode === 'data_flow')
+          ? 'Indexed relationships within the trace bounds.'
+          : 'Indexed relationships within the trace bounds. Verify service boundaries against source and deployment configuration.',
+      };
       let directTests: string[] | undefined;
       if (args.include_tests === true) {
         const callers = directTestCallers(callPathsAndImpact.structuredContent);
@@ -131,7 +137,7 @@ async function main() {
         assertContextWorktree(context.worktree, captureContextWorktree(repoId, checkout));
       }
       reply = {
-        dependencies, callPathsAndImpact,
+        dependencies, callPathsAndImpact, graphDiagnostics,
         ...(sourceReferences ? { sourceReferences } : {}),
         ...(directTests ? { testPlan: { worktree: context.worktree, directTests } } : {}),
       };

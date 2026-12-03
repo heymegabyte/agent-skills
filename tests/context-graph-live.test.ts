@@ -29,7 +29,8 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   mkdirSync(home, { mode: 0o700 });
   const source = join(checkout, 'marker.ts');
   writeFileSync(source, [
-    'export function graphLeaf() { return 42; }',
+    'export function graphTerminal() { return 42; }',
+    'export function graphLeaf() { return graphTerminal(); }',
     'export function graphMarker() { return graphLeaf(); }',
     'export function graphEntry() { return graphMarker(); }',
     'export function choosePath(value: number) {',
@@ -209,6 +210,11 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const trace = JSON.stringify(impactEvidence.callPathsAndImpact.structuredContent);
   assert.match(trace, /graphLeaf/);
   assert.match(trace, /graphEntry/);
+  const callees = impactEvidence.callPathsAndImpact.structuredContent.callees;
+  const terminal = callees.groups.flatMap((group: { rows: unknown[][] }) => group.rows)
+    .find((row: unknown[]) => row[callees.cols.indexOf('name')] === 'graphTerminal');
+  assert.equal(terminal?.[callees.cols.indexOf('hop')], 2);
+  assert.equal(impactEvidence.graphDiagnostics.depth, 2);
   assert.deepEqual(
     impactEvidence.sourceReferences.map(({ path, line, target, graphName }: Record<string, unknown>) => (
       [path, line, target, graphName]
