@@ -128,6 +128,18 @@ export async function queryContextGraph(input: {
   if (!input.project.trim() || !input.generation.trim() || paths.length < 1 || paths.length > 128) {
     throw new Error('Codebase Memory requires an explicit project, generation and bounded path coverage');
   }
+  let args = input.args;
+  if (input.tool === 'trace_path') {
+    const { depth = 2, limit = 30, max_output_tokens = 1536 } = args;
+    for (const [key, value, ceiling] of [
+      ['depth', depth, 4], ['limit', limit, 30], ['max_output_tokens', max_output_tokens, 1536],
+    ] as const) {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > ceiling) {
+        throw new Error(`Codebase Memory trace ${key} must be an integer from 1 to ${ceiling}`);
+      }
+    }
+    args = { ...args, depth, limit, max_output_tokens };
+  }
   const assertWorktree = () => assertContextWorktree(input.indexedWorktree, captureContextWorktree(input.repoId, input.checkout));
   const checked = async (tool: Parameters<CallGraph>[0], args: Record<string, unknown>) => {
     const reply = await input.call(tool, { ...args, project: input.project, format: 'json' });
@@ -137,7 +149,7 @@ export async function queryContextGraph(input: {
   assertWorktree();
   await assertProjectRoot(checked, input.project, input.indexedWorktree.worktreeRoot);
   await assertPathCoverage(checked, input.project, paths, input.generation);
-  const reply = await checked(input.tool, input.args);
+  const reply = await checked(input.tool, args);
   await assertPathCoverage(checked, input.project, paths, input.generation);
   assertWorktree();
   return reply;

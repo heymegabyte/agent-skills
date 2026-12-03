@@ -18,6 +18,7 @@ test('graph guard binds project and rejects wrong roots, stale coverage and gene
   let root = indexedWorktree.worktreeRoot;
   let freshness = 'metadata_match';
   let changeGenerationAfterQuery = false;
+  let traceArgs: Record<string, unknown> | undefined;
   const input: Parameters<typeof queryContextGraph>[0] = {
     checkout, indexedWorktree, repoId: 'fixture', project: 'selected', generation: 'g1',
     paths: ['src/a.ts'], tool: 'trace_path', args: { project: 'untrusted', function_name: 'a' },
@@ -30,11 +31,19 @@ test('graph guard binds project and rejects wrong roots, stale coverage and gene
         metadata: { generation: changeGenerationAfterQuery && calls.includes('trace_path') ? 'g2' : 'g1', generation_matches: true, hash_records_complete: true },
         paths: [{ requested_path: 'src/a.ts', status: 'no_recorded_issue', freshness }],
       } };
+      traceArgs = args;
       return { structuredContent: { callers_total: 1 } };
     },
   };
   assert.deepEqual((await queryContextGraph(input)).structuredContent, { callers_total: 1 });
+  assert.deepEqual(traceArgs, {
+    project: 'selected', format: 'json', function_name: 'a', depth: 2, limit: 30, max_output_tokens: 1536,
+  });
   assert.deepEqual(calls.splice(0), ['index_status', 'check_index_coverage', 'trace_path', 'check_index_coverage']);
+  await assert.rejects(queryContextGraph({ ...input, args: { ...input.args, depth: 5 } }), /depth must be an integer from 1 to 4/);
+  await assert.rejects(queryContextGraph({ ...input, args: { ...input.args, limit: 31 } }), /limit must be an integer from 1 to 30/);
+  await assert.rejects(queryContextGraph({ ...input, args: { ...input.args, max_output_tokens: 1537 } }), /max_output_tokens must be an integer from 1 to 1536/);
+  assert.deepEqual(calls, []);
   root = tmpdir();
   await assert.rejects(queryContextGraph(input), /project root mismatch/);
   assert.deepEqual(calls.splice(0), ['index_status']);

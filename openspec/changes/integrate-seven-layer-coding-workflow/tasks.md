@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M8 (0.91) | M7 verified literal endpoint and environment-key evidence in source, OpenAPI and deployment files. |
+| Codebase Memory | M9 (0.83) | M8 verified shared guarded trace bounds through the live MCP adapter. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -513,3 +513,18 @@ passed and reverified the stale-graph and broader-suite fallback journals.
 M8 scored 0.91. The impact mode already uses depth two. Apply a bounded
 default and hard ceiling at the shared trace adapter and test the direct
 trace entry point so caller arguments cannot bypass the cap.
+
+M8 defaults guarded traces to depth 2 and rejects requests above depth 4,
+30 results, or 1536 output tokens before dispatching to the native index.
+The checkpoint CLI and MCP adapter share the guard. A direct call to the
+vendor MCP outside the checkpoint workflow uses vendor limits.
+
+`npm run context:verify` passed 19 tests with two opt-in skips. The separate
+`node --experimental-strip-types --test tests/context-graph-live.test.ts`
+run used v0.12.1 and proved that a default trace reached hop 2, omitted
+hop 3, and rejected depth 5 through the checkpoint MCP adapter. The
+existing stale-graph and broader-suite fallback journals also matched.
+
+M9 scored 0.83. Direct graph edges between explicitly selected changes
+can inform an advisory order. Check candidate identities and surface
+cycles and incomplete coverage before allowing an ordering claim.

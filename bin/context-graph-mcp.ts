@@ -23,7 +23,7 @@ const toolName = 'query_checkpoint_graph';
 const tools = [{
   name: toolName,
   annotations: { readOnlyHint: true },
-  description: 'Query local Codebase Memory using the host-bound task checkpoint and current worktree.',
+  description: 'Query local Codebase Memory using the host-bound task checkpoint and current worktree. Traces default to depth 2 and accept at most depth 4, 30 results and 1536 output tokens.',
   inputSchema: {
     type: 'object', additionalProperties: false, required: ['tool', 'paths', 'args'],
     properties: {

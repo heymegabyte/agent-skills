@@ -253,7 +253,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.match(readFileSync(join(testOutput.logs, 'broader.log'), 'utf8'), /broader fixture ran/);
 
 
-  const callMcp = async () => {
+  const callMcp = async (includeTrace = false) => {
     const messages = [
       { id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } },
       { method: 'notifications/initialized' },
@@ -264,6 +264,12 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
         },
       } },
     ];
+    if (includeTrace) for (const [id, args] of [
+      [4, { function_name: 'graphEntry', direction: 'outbound' }],
+      [5, { function_name: 'graphEntry', direction: 'outbound', depth: 5 }],
+    ] as const) messages.push({ id, method: 'tools/call', params: {
+      name: 'query_checkpoint_graph', arguments: { tool: 'trace_path', paths: input.paths, args },
+    } });
     const mcp = join(import.meta.dirname, '../bin/context-graph-mcp.ts');
     const bindingArgs = [binary, statePath, 'query', checkpointId, 'fixture', checkout];
     const protocolInput = messages.map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg })).join('\n') + '\n';
@@ -290,11 +296,16 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     assert.equal(processResult.status, 0, processResult.stderr || processResult.error?.message);
     return processResult.stdout.trim().split('\n').map((line) => JSON.parse(line));
   };
-  const mcpFresh = await callMcp();
+  const mcpFresh = await callMcp(true);
   assert.equal(mcpFresh[0].result.protocolVersion, '2025-03-26');
   assert.deepEqual(mcpFresh[1].result.tools.map((tool: { name: string }) => tool.name), ['query_checkpoint_graph']);
   assert.equal(mcpFresh[1].result.tools[0].annotations.readOnlyHint, true);
   assert.match(JSON.stringify(mcpFresh[2].result.structuredContent), /graphMarker/);
+  const defaultTrace = JSON.stringify(mcpFresh[3].result.structuredContent);
+  assert.match(defaultTrace, /graphLeaf/);
+  assert.doesNotMatch(defaultTrace, /graphTerminal/);
+  assert.equal(mcpFresh[4].result.isError, true);
+  assert.equal(mcpFresh[4].result.structuredContent, undefined);
 
   const mismatched = runQuery('stale-checkpoint');
   assert.equal(mismatched.status, 1);
