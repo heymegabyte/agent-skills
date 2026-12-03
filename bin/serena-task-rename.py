@@ -20,6 +20,19 @@ def git(cwd, *args):
     return subprocess.check_output(['git', '-C', cwd, *args], timeout=45)
 
 
+def configure_scope(state, languages, ignored_paths):
+    if not languages:
+        return
+    project = state / 'project'
+    project.mkdir(parents=True)
+    (state / 'serena_config.yml').write_text(json.dumps({
+        'projects': [], 'project_serena_folder_location': str(project),
+    }))
+    (project / 'project.yml').write_text(json.dumps({
+        'project_name': 'task-checkout', 'language_servers': languages, 'ignored_paths': ignored_paths,
+    }))
+
+
 async def call_serena(checkout, state, uvx, tool, request, mode='planning'):
     env = {**os.environ, 'SERENA_HOME': str(state)}
     args = [uvx, '--offline', '--from', SERENA, 'serena', 'start-mcp-server',
@@ -113,9 +126,16 @@ def main():
     operation.add_argument('--new-name')
     operation.add_argument('--signature-patch', type=Path)
     cli.add_argument('--owned-path', action='append', required=True)
+    cli.add_argument('--language-server', action='append', default=[])
+    cli.add_argument('--ignore-path', action='append', default=[])
     cli.add_argument('--uvx', default='uvx')
     cli.add_argument('--typecheck', nargs=argparse.REMAINDER)
     args = cli.parse_args()
+    if (len(args.language_server) > 8 or len(args.ignore_path) > 64
+            or any(not re.fullmatch(r'[a-z][a-z0-9_]{0,39}', name) for name in args.language_server)
+            or any(not 1 <= len(path) <= 240 or '\0' in path or '\n' in path for path in args.ignore_path)
+            or (args.ignore_path and not args.language_server)):
+        cli.error('Index scoping requires explicit language-server IDs and bounded ignore patterns')
     root = args.workspace.resolve(strict=True)
     owned = set(args.owned_path)
     if (args.path not in owned or not re.fullmatch(r'[0-9a-f]{40}', args.base)
@@ -135,6 +155,7 @@ def main():
             tracked_file(checkout, path)
         request = {'relative_path': args.path, 'name_path': args.symbol}
         state = Path(temp) / 'state'
+        configure_scope(state, args.language_server, args.ignore_path)
         try:
             if args.signature_patch:
                 before = references(checkout, state, args.uvx, request)
@@ -156,8 +177,10 @@ def main():
             tracked_file(checkout, path)
         git(checkout, 'diff', '--check', 'HEAD')
         if args.signature_patch:
+            after_state = Path(temp) / 'after'
+            configure_scope(after_state, args.language_server, args.ignore_path)
             try:
-                after = references(checkout, Path(temp) / 'after', args.uvx, request)
+                after = references(checkout, after_state, args.uvx, request)
             except (OSError, RuntimeError, ValueError, TimeoutError):
                 return publish_fallback(root, 'Serena could not resolve post-change call sites')
             if before - after:

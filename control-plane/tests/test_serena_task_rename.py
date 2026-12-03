@@ -1,6 +1,8 @@
+import asyncio
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -59,8 +61,9 @@ class SerenaTaskRename(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('SERENA_CANARY_UVX') and os.environ.get('SERENA_CANARY_TSC'),
                          'requires pinned Serena and a TypeScript compiler')
     def test_signature_patch_checks_callers_before_reporting_success(self):
-        self.git('rm', '--quiet', 'module.py', 'client.py')
-        (self.root / 'tsconfig.json').write_text('{"compilerOptions":{"strict":true},"include":["*.ts"]}')
+        (self.root / 'tsconfig.json').write_text('{"compilerOptions":{"strict":true},"include":["**/*.ts"],"exclude":["archived"]}')
+        (self.root / 'archived').mkdir()
+        (self.root / 'archived' / 'consumer.ts').write_text("import { amount } from '../service';\nexport const total = amount(1);\n")
         definition = self.root / 'service.ts'
         caller = self.root / 'consumer.ts'
         definition.write_text('export function amount(value: number): number { return value; }\n')
@@ -72,6 +75,7 @@ class SerenaTaskRename(unittest.TestCase):
                    '--base', self.git('rev-parse', 'HEAD').decode().strip(),
                    '--path', 'service.ts', '--symbol', 'amount', '--signature-patch', str(patch),
                    '--owned-path', 'service.ts', '--owned-path', 'consumer.ts',
+                   '--language-server', 'typescript', '--ignore-path', '/archived/',
                    '--uvx', os.environ['SERENA_CANARY_UVX'], '--typecheck',
                    os.environ['SERENA_CANARY_TSC'], '--noEmit', '-p', 'tsconfig.json']
         definition.write_text('export function amount(value: string): number { return Number(value); }\n')
@@ -90,3 +94,14 @@ class SerenaTaskRename(unittest.TestCase):
         self.assertEqual(report['referencesBefore'], 2)
         self.assertEqual(report['referencesAfter'], 2)
         self.assertEqual(report['typecheck'], 'passed')
+        tool = runpy.run_path(str(SCRIPT))
+        with tempfile.TemporaryDirectory(prefix='serena-scope-') as state:
+            root = Path(state).resolve() / 'state'
+            tool['configure_scope'](root, ['typescript'], ['/archived/'])
+            found = asyncio.run(asyncio.wait_for(tool['call_serena'](
+                self.root, root, os.environ['SERENA_CANARY_UVX'], 'find_symbol',
+                {'relative_path': '.', 'name_path_pattern': 'total', 'max_matches': 10},
+            ), 90))
+        symbols = found['structuredContent']['result']
+        self.assertIn('consumer.ts', symbols)
+        self.assertNotIn('archived/', symbols)

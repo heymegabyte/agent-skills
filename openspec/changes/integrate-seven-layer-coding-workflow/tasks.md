@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S4 (0.88) | S3 verified before-and-after references and rejected an incompatible TypeScript call site. |
+| Serena | S5 (0.86) | S4 verified an explicit TypeScript scope in a mixed-language checkout and excluded an archived symbol. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -103,6 +103,22 @@ the baseline under the default project selection and emitted the fallback.
 
 S4 scored 0.88. The pinned runtime needs a project-scoped language and
 path selection contract, particularly for mixed-language checkouts.
+
+S4 accepts repeatable `--language-server` and native gitignore-style
+`--ignore-path` arguments. Explicit scope uses generated configuration in
+the disposable Serena state. It leaves checkout and persistent config
+files untouched. Both signature observations use the same scope. These
+settings constrain Serena's project scans. The compiler and language
+server can still follow imports under their own project rules.
+
+With `SERENA_CANARY_UVX` and `SERENA_CANARY_TSC` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed all three tests. The mixed Python and TypeScript fixture used the
+TypeScript server for the signature check. A Serena symbol search found
+the active symbol and omitted a duplicate in the ignored archive.
+
+S5 scored 0.86. A pre-edit graph impact check can use the leased source
+checkpoint and pass only a verified scope to the isolated Serena operation.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from
