@@ -83,3 +83,17 @@ The registered run used the verified fresh-home launcher, the scoped profile and
 Paperclip's LiteLLM usage receipt reported $0.00 for both cost fields and the cost ledger recorded zero cents. The receipt listed 4,563 input tokens, 7,808 cached input tokens and 816 output tokens. The run meets both cost thresholds on reported data. No independent invoice charge was verified. The local launcher receipt and native session database establish the run binding. Paperclip's runner instance and native session ID columns were empty. The disposable worker was returned to paused through the supported API with automatic heartbeats disabled and its evidence retained. This qualifies one registered route. The production roster and per-worker rollout remain open.
 
 The existing interval-driven RTK collector exported the registered run to Langfuse. A check-only query found exactly one observation, `4510aa138188ad6b`, for trace `4510aa138188ad6b5eb5b76572a79c3c` and issued no duplicate write. An independent Cloud metadata read matched the Paperclip run ID, all seven command counters and all eight native provider usage fields to the digest-verified local projection. The native OpenCode stream separates the adapter's 816 output tokens into 436 output and 380 reasoning tokens. The observation verifies telemetry attribution for the registered canary. It does not provide an independent monetary charge.
+
+### Paperclip budget and cost readback
+
+The canary remains paused. A read-only query of the live Paperclip
+database found one cost event for run
+`8c41e290-d9a3-4d94-9261-3bcfe9d78b99`. It is marked reported and
+records zero whole cents, 4,563 input tokens and 816 output tokens.
+The active agent policy is a 50-cent monthly UTC billed-spend hard
+stop. The installed budget service checks the observed balance before
+starting another run. That check cannot establish a per-run ceiling.
+
+The 10-cent acceptance target and under-one-cent ideal remain distinct
+from the monthly policy. A whole-cent Paperclip event cannot independently
+establish sub-cent billed spend. No new provider call was made.
