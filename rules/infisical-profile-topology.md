@@ -1,0 +1,45 @@
+# Infisical Profile Topology — Per-Repo(=Domain) + Per-Host, install.doctor-Provisioned
+
+Secrets resolve through `get-secret` (zx) → **Infisical** (`app.infisical.com`, universal-auth) with a
+narrow offline chezmoi-age fallback. The estate maps secrets to TWO axes: a **per-host machine identity**
+and a **per-project profile whose name = the site's domain**. install.doctor provisions the host binding;
+agent-skills + the project repo declare the thin per-repo variable set. (Brian directive, bz.rocks 2026-12-02.)
+
+Cross-links: `[[secret-provisioning]]` · `[[fleet-secret-handling]]` · `[[secret-auto-provisioning]]` · `[[cloudflare-native-provisioning]]` · `[[domain-named-project-dns]]` · `[[secret-hygiene]]` · `[[cloudflare-lock-in-is-leverage]]` · `[[machine-recovery-repo]]`
+
+## The topology
+
+- **GH repo name = the website domain** (`bz.rocks`, `projectsites.dev`, …) — the repo IS the project identity (extends `[[domain-named-project-dns]]`).
+- **One Infisical project/profile per repo/domain** — carries that site's few project-specific vars (its own API keys/tokens).
+- **One Infisical host identity per machine** — `<host>.megabyte.space` (e.g. `macos.megabyte.space`), bound in `~/.infisical.json` (`workspaceId`, `hostId`, `defaultEnvironment: "prod"`, `secretPath: "/"`). The host identity carries the BROAD shared set — the "mostly-loaded profile."
+- **Hosts are mostly-loaded; projects are thin** — a dev host resolves the shared estate secrets via its host identity; an individual project repo adds only the handful of vars unique to it.
+
+## get-secret resolution (the runtime contract)
+
+- `get-secret NAME` → Infisical via the host identity's universal-auth (project `workspaceId`, env `prod`, path `/`). Client secret lives in the macOS keychain / `~/.config/infisical/universal-auth-client-secret`.
+- Offline fallback is **host-scoped only**: `~/.local/share/chezmoi/home/.chezmoitemplates/secrets-<hostname>/` (age), for a tiny `offlineSecretNames` allowlist. The non-host `…/secrets/*` dir is the age SOURCE for provisioning INTO Infisical — **NOT a runtime resolver**: a key sitting only there is NOT resolvable by `get-secret`.
+- Quarantined names (e.g. `CLOUDFLARE_API_KEY`) fail closed until a FRESH rotated value is installed (`[[cloudflare-native-provisioning]]`).
+
+## install.doctor's job (auto-provision)
+
+- On host bootstrap, install.doctor sets up the Infisical host identity, `~/.infisical.json` binding, and the universal-auth client secret so `get-secret` works with zero manual steps — the host comes up "mostly-loaded."
+- A new project/domain repo gets an Infisical project named for the domain + its thin var set; the consuming host identity is granted read. Codify both the host provisioning (install.doctor) and the per-repo var manifest (project repo) so a fresh clone + fresh host reproduce the secret estate (`[[machine-recovery-repo]]`).
+
+## Adding a provider key the right way (e.g. a Fal key)
+
+- Create the key at the provider, then load it into the right Infisical scope so `get-secret` resolves it:
+  `infisical secrets set FAL_ADMIN_API_KEY="…" --projectId <workspaceId> --env prod` (host-shared set) OR the domain project.
+- Never leave a provider key only in `…/.chezmoitemplates/secrets/*`, a committed `.env`, or a repo `.dev.vars` as the single source — those don't flow to `get-secret` on other hosts (`[[secret-hygiene]]`).
+
+## CF-native media generation is the PREFERRED rail (no BYOK key needed)
+
+- **MiniMax video models run on Cloudflare Workers AI / AI Gateway** — `minimax/h3` (text-to-video, 768P/2K) and a 480P/768P text + first/last-frame + reference-to-video model — **billed through Cloudflare**, callable via the AI Gateway REST API / Workers AI binding. Prefer this over a Fal/MiniMax BYOK key for video (`[[cloudflare-lock-in-is-leverage]]`).
+- Needs a CF API token scoped **Workers AI: Read** + **AI Gateway: Edit**. The default estate token is **zone-scoped only** (401 on `/ai/run` AND `/ai-gateway/*`); the global key is quarantined. Mint a scoped token (`dash.cloudflare.com/profile/api-tokens`), store it in Infisical, create a **domain-named gateway** (`bz-rocks`), then route `…/ai-gateway/run/<acct>/bz-rocks/workers-ai/@cf/minimax/h3` (or the REST `/ai/run` through the gateway).
+- **Fal AI IS a native AI Gateway provider** (`/ai-gateway/usage/providers/fal/`) — use BYOK per `[[cloudflare-native-provisioning]]` § AI Gateway BYOK ONLY for models that exist exclusively on Fal; otherwise prefer the CF-billed Workers AI MiniMax/video catalog.
+
+## Anti-patterns
+
+- Treating `…/.chezmoitemplates/secrets/*` as the runtime store — it's the provisioning source; `get-secret` reads Infisical.
+- A provider key living only in one repo's `.dev.vars` — it won't resolve on CI/other hosts; load it into the host identity or domain project.
+- Reaching for a Fal/MiniMax BYOK key when the CF-billed Workers AI MiniMax video catalog + a scoped CF token would do (CF-native, one credential, observable through AI Gateway).
+- Using the zone-scoped estate token for Workers AI / AI Gateway (401) or resurrecting the quarantined global key instead of minting a scoped token.
