@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 
+from workflow_context import DEFAULT_SERVER, inspect_file
+
 
 def select_tests(workspace, evidence):
     plan = evidence.get("testPlan", {})
@@ -60,9 +62,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, required=True)
     parser.add_argument("--broader-script", required=True, help="Existing npm suite owned by the workspace")
+    parser.add_argument("--context-mode-server", default=DEFAULT_SERVER, type=Path)
+    parser.add_argument("--log-query", default="fail")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9:_-]{0,79}", args.broader_script):
         parser.error("provide a valid npm script name")
+    if not args.log_query.strip() or len(args.log_query) > 200:
+        parser.error("provide a nonempty log query of at most 200 characters")
     workspace = args.workspace.resolve(strict=True)
     try:
         scripts = json.loads((workspace / "package.json").read_bytes()).get("scripts", {})
@@ -88,7 +94,14 @@ def main():
             print(json.dumps({"statuses": statuses, "logs": str(output)}))
             return 1
         statuses["broader"] = run(workspace, ["npm", "run", args.broader_script], output / "broader.log")
-    print(json.dumps({"statuses": statuses, "logs": str(output)}))
+    report = {"statuses": statuses, "logs": str(output)}
+    for name in statuses:
+        log = output / f"{name}.log"
+        if log.stat().st_size > 4096:
+            with tempfile.TemporaryDirectory(prefix="workflow-log-index-") as state:
+                evidence = inspect_file(log.resolve(), workspace, Path(state), args.context_mode_server, args.log_query)
+            report.setdefault("evidence", {})[name] = evidence
+    print(json.dumps(report))
     return statuses.get("targeted", 0) or statuses.get("broader", 0)
 
 

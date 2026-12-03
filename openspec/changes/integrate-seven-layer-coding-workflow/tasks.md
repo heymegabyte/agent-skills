@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
+| Context Mode | C2 (0.9) | C1 verified scoped artifact and graph test log routing with a journaled bounded fallback. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -36,6 +36,25 @@ git diff --check
 The existing context suite passed 16 tests and skipped two opt-in runtime
 tests in its default invocation. Test events were written to disposable
 directories. The actual Ruflo event was written to the ignored workspace journal.
+
+## Context Mode workflow
+
+C1 adds `bin/context-evidence.py` for scoped local documents and approved
+commands. It captures command output privately and uses v2.2.4 native
+`ctx_index` and `ctx_search` for a bounded slice. Verbose graph test logs
+use the same reader and preserve their exact artifact paths and statuses.
+Context Mode labels a path-based index by filename, so the reader uses the
+same label for retrieval. An unavailable index publishes the fallback and
+returns at most 4096 bytes from the artifact tail.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed both tests. The native run searched a 20 KB build log and a verbose
+graph test log. The unavailable-server run preserved exit 7 and matched
+the notice to its journal row. The graph runner path admission test passed.
+
+C2 scored 0.90. Reuse the native index within a private evidence session
+for multiple compact queries over the same artifact.
 
 ## Local runtime qualification
 

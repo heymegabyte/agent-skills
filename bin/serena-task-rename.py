@@ -15,7 +15,7 @@ import sys
 import tempfile
 from urllib.parse import quote
 
-from workflow_context import index_and_search
+from workflow_context import DEFAULT_SERVER, index_and_search
 
 
 SERENA = 'git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc'
@@ -300,8 +300,7 @@ def main():
     cli.add_argument('--shared-interface', action='store_true')
     cli.add_argument('--graph-binding', type=Path)
     cli.add_argument('--record-invariant', type=Path)
-    cli.add_argument('--context-mode-server', type=Path, default=Path.home() / '.local' / 'share' /
-                     'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs')
+    cli.add_argument('--context-mode-server', type=Path, default=DEFAULT_SERVER)
     cli.add_argument('--uvx', default='uvx')
     cli.add_argument('--check', '--typecheck', dest='check', nargs=argparse.REMAINDER, required=True,
                      help='Final arguments: command and arguments for the project syntax, type, or lint check')

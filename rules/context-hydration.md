@@ -41,6 +41,13 @@ Architecture may begin only when the agent can state the desired outcome and exp
 
 Stop loading when additional sources are duplicative and unlikely to change those items. Never use file count, token volume, or indiscriminate history loading as a proxy for understanding.
 
+For verbose tests, builds, logs, or in-workspace documents, use
+`python3 bin/context-evidence.py --workspace ROOT --query TERM --file PATH`
+or end the command with `--run COMMAND [ARGS...]` for an approved local
+command. Read the bounded evidence slice and retain exact results through
+the runner's artifact path when verification needs them. The graph test
+runner applies the same Context Mode route to verbose test logs.
+
 ## Post-verification fixed point
 
 After the explicit outcome passes, refresh the context receipt and generate the strongest remaining improvements in parallel. Deduplicate them against source, OpenSpec, shipped behavior, and prior rounds; rank confidence and net value after risk, cost, maintenance, and reuse. Implement every authorized, in-scope candidate with confidence at least `0.8` and positive net value, verify it, refresh context, and repeat. Stop after two consecutive refreshed rounds produce no new qualifying candidate, or at an authority, approval, credential, destructive, paid, external-communication, or material product-direction boundary. Recommendations do not create authority.

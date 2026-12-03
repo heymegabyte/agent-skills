@@ -2,16 +2,17 @@
 
 import importlib.util
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 
-spec = importlib.util.spec_from_file_location(
-    "context_graph_test_run", Path(__file__).resolve().parents[2] / "bin" / "context-graph-test-run.py",
-)
-runner = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(runner)
+entrypoint = Path(__file__).resolve().parents[2] / "bin" / "context-graph-test-run.py"
+with patch.object(sys, 'path', [str(entrypoint.parent), *sys.path]):
+    spec = importlib.util.spec_from_file_location("context_graph_test_run", entrypoint)
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
 
 
 class ContextGraphTestRunTests(unittest.TestCase):

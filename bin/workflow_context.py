@@ -3,9 +3,15 @@
 import asyncio
 import json
 import os
+from pathlib import Path
+import subprocess
+import sys
 
 
-async def index_and_search(server, workspace, state, source, content, query):
+DEFAULT_SERVER = Path.home() / '.local' / 'share' / 'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs'
+
+
+async def index_and_search(server, workspace, state, source, content, query, *, file_path=None):
     worker = await asyncio.create_subprocess_exec(
         'node', str(server), '--agent', 'codex', cwd=workspace,
         env={**os.environ, 'CONTEXT_MODE_DATA_DIR': str(state)},
@@ -34,7 +40,8 @@ async def index_and_search(server, workspace, state, source, content, query):
         await request('initialize', {'protocolVersion': '2025-03-26', 'capabilities': {},
                                       'clientInfo': {'name': 'workflow-context', 'version': '1'}}, 1)
         await request('notifications/initialized')
-        await request('tools/call', {'name': 'ctx_index', 'arguments': {'source': source, 'content': content}}, 2)
+        artifact = {'path': str(file_path)} if file_path is not None else {'content': content}
+        await request('tools/call', {'name': 'ctx_index', 'arguments': {'source': source, **artifact}}, 2)
         result = await request('tools/call', {'name': 'ctx_search', 'arguments': {
             'scope': 'session', 'source': source, 'queries': [query],
         }}, 3)
@@ -46,3 +53,25 @@ async def index_and_search(server, workspace, state, source, content, query):
         except asyncio.TimeoutError:
             worker.kill()
             await worker.wait()
+
+
+def inspect_file(file_path, workspace, state, server, query):
+    size = file_path.stat().st_size
+    try:
+        if not server.is_file():
+            raise OSError('Context Mode server unavailable')
+        excerpt = asyncio.run(asyncio.wait_for(index_and_search(
+            server.resolve(), file_path.parent, state, file_path.name, None, query, file_path=Path(file_path.name),
+        ), 30))
+        if not excerpt.strip():
+            raise ValueError('Context Mode returned no evidence')
+        return {'route': 'context_mode', 'bytes': size, 'excerpt': excerpt[:4096]}
+    except (OSError, RuntimeError, ValueError, asyncio.TimeoutError):
+        publisher = Path(__file__).with_name('workflow-fallback.py')
+        subprocess.run([sys.executable, publisher, 'context_mode', 'bounded_read',
+                        'Context Mode could not retrieve the scoped artifact', '--workspace', workspace],
+                       check=True, stdout=sys.stderr, timeout=10)
+        with file_path.open('rb') as stream:
+            stream.seek(max(0, size - 4096))
+            excerpt = stream.read(4096).decode(errors='replace')
+        return {'route': 'bounded_read', 'bytes': size, 'excerpt': excerpt}
