@@ -4,7 +4,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
 import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
-import { confirmedGraphDefinition, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
+import { confirmedGraphDefinition, contractReferences, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
 import { moduleHotspots, sourceDecisionCount } from './context-graph-hotspots.ts';
 import { loadRunState } from './orchestration-run-state.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
@@ -77,14 +77,23 @@ async function main() {
   )) throw new Error('Hotspot review requires up to four relative module paths and bounded positive thresholds');
 
   const impactModes = ['calls', 'data_flow', 'cross_service', 'topology', 'deploy', 'run'];
-  const { function_name: target, mode = 'calls', code_path: codePath, references } = args;
+  const { function_name: target, mode = 'calls', code_path: codePath, references, rename_check: renameCheck } = args;
   if (tool === 'impact' && (
     typeof target !== 'string' || !target.trim() || target.length > 200 || !impactModes.includes(mode)
   )) throw new Error('Impact query requires one exact function or resource name and a supported mode');
-  if (tool === 'impact' && (codePath !== undefined || references !== undefined) && (
-    !relativeGraphPath(codePath) || !paths.includes(codePath) || !Array.isArray(references)
-    || references.length < 1 || references.length > 12 || !references.every(relativeGraphPath)
+  if (tool === 'impact' && (codePath !== undefined || references !== undefined || renameCheck !== undefined) && (
+    !relativeGraphPath(codePath) || !paths.includes(codePath) || (references === undefined && renameCheck === undefined)
+    || (references !== undefined && (
+      !Array.isArray(references) || references.length < 1 || references.length > 12 || !references.every(relativeGraphPath)
+    ))
   )) throw new Error('Impact references require a covered code path and up to 12 explicit source paths');
+  if (tool === 'impact' && renameCheck !== undefined && (
+    !renameCheck || !Array.isArray(renameCheck.literals) || renameCheck.literals.length < 1 || renameCheck.literals.length > 4
+    || !renameCheck.literals.every((literal: unknown) => typeof literal === 'string' && literal.length <= 160
+      && /^(?:\/[A-Za-z0-9_./%:-]*|[A-Z_][A-Z0-9_]*)$/.test(literal))
+    || ![renameCheck.contract_paths, renameCheck.infrastructure_paths].every((files) =>
+      Array.isArray(files) && files.length >= 1 && files.length <= 6 && files.every(relativeGraphPath))
+  )) throw new Error('Rename cross-check requires endpoint or environment literals and explicit contract and infrastructure paths');
 
 
   try {
@@ -129,16 +138,25 @@ async function main() {
         }
       }
       let sourceReferences;
-      if (codePath && references) {
+      let renameEvidence;
+      if (codePath && (references || renameCheck)) {
         if (!confirmedGraphDefinition(dependencies.structuredContent, codePath, target)) {
           throw new Error('Codebase Memory did not confirm the requested code definition');
         }
-        sourceReferences = literalReferences(context.worktree.worktreeRoot, codePath, target, references);
+        const root = context.worktree.worktreeRoot;
+        if (references) sourceReferences = literalReferences(root, codePath, target, references);
+        if (renameCheck) renameEvidence = {
+          source: contractReferences(root, renameCheck.literals, [codePath]),
+          contracts: contractReferences(root, renameCheck.literals, renameCheck.contract_paths),
+          infrastructure: contractReferences(root, renameCheck.literals, renameCheck.infrastructure_paths),
+          scope: 'Literal matches in the selected files. Dynamic references require separate verification.',
+        };
         assertContextWorktree(context.worktree, captureContextWorktree(repoId, checkout));
       }
       reply = {
         dependencies, callPathsAndImpact, graphDiagnostics,
         ...(sourceReferences ? { sourceReferences } : {}),
+        ...(renameEvidence ? { renameEvidence } : {}),
         ...(directTests ? { testPlan: { worktree: context.worktree, directTests } } : {}),
       };
     } else if (tool === 'hotspots') {

@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M7 (0.84) | M6 verified a second-hop dependency through the checkpoint-bound impact report. |
+| Codebase Memory | M8 (0.91) | M7 verified literal endpoint and environment-key evidence in source, OpenAPI and deployment files. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -494,3 +494,22 @@ broader-suite fallback events also matched their fixture journals.
 
 M7 scored 0.84. Use scoped, literal source evidence to cross-check graph
 candidates for shared endpoint and environment-variable renames.
+
+M7 adds `impact` argument `rename_check` with `literals`, `contract_paths`
+and `infrastructure_paths`. Supply an indexed `code_path` and exact
+`function_name`. The report confirms that graph definition and checks
+up to four literal endpoint paths or uppercase environment keys in the
+source and the explicitly selected contract and infrastructure files.
+It returns line numbers and matching-line totals without config values.
+Dynamic names and files outside the selected scope need separate checks.
+
+The live v0.12.1 canary matched the endpoint in OpenAPI and the environment
+key in the deployment manifest. It excluded longer lookalikes and kept
+the environment value out of the report. `npm run context:verify` passed
+19 tests with two opt-in skips. The separately enabled
+`node --experimental-strip-types --test tests/context-graph-live.test.ts`
+passed and reverified the stale-graph and broader-suite fallback journals.
+
+M8 scored 0.91. The impact mode already uses depth two. Apply a bounded
+default and hard ceiling at the shared trace adapter and test the direct
+trace entry point so caller arguments cannot bypass the cap.

@@ -33,6 +33,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     'export function graphLeaf() { return graphTerminal(); }',
     'export function graphMarker() { return graphLeaf(); }',
     'export function graphEntry() { return graphMarker(); }',
+    'export const markerContract = ["/api/marker", "MARKER_HOST"];',
     'export function choosePath(value: number) {',
     '  if (value === 1) return 1;',
     '  if (value === 2) return 2;',
@@ -61,7 +62,9 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     'deploy/service.yml': 'kind: Deployment\nmetadata:\n  name: fixture\nspec:\n  command: [node, marker.ts]\n',
     '.github/workflows/release.yml': 'name: Release\njobs:\n  publish:\n    steps:\n      - run: node marker.ts\n',
     'docs/related.md': 'The old marker.ts.bak mentions graphMarker by name only.\n',
+    'api/openapi.yml': 'paths:\n  /api/marker:\n  /api/marker/extra:\n',
   };
+  referenceFiles['deploy/service.yml'] += '  env:\n    MARKER_HOST: test.invalid\n    MARKER_HOST_OTHER: unused.invalid\n';
   for (const [path, body] of Object.entries(referenceFiles)) {
     const destination = join(checkout, path);
     mkdirSync(dirname(destination), { recursive: true });
@@ -187,7 +190,12 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const runImpact = () => spawnSync(process.execPath, [
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
     binary, statePath, 'query', checkpointId, 'fixture', checkout, 'impact',
-    JSON.stringify({ paths: ['marker.ts'], args: { function_name: 'graphMarker', include_tests: true, code_path: 'marker.ts', references: Object.keys(referenceFiles) } }),
+    JSON.stringify({ paths: ['marker.ts'], args: {
+      function_name: 'graphMarker', include_tests: true, code_path: 'marker.ts', references: Object.keys(referenceFiles),
+      rename_check: {
+        literals: ['/api/marker', 'MARKER_HOST'], contract_paths: ['api/openapi.yml'], infrastructure_paths: ['deploy/service.yml'],
+      },
+    } }),
   ], { ...options, timeout: 90_000 });
   const hotspots = spawnSync(process.execPath, [
     '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
@@ -215,6 +223,11 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     .find((row: unknown[]) => row[callees.cols.indexOf('name')] === 'graphTerminal');
   assert.equal(terminal?.[callees.cols.indexOf('hop')], 2);
   assert.equal(impactEvidence.graphDiagnostics.depth, 2);
+  const rename = impactEvidence.renameEvidence;
+  assert.deepEqual(rename.source[0].literals.map(({ total }: { total: number }) => total), [1, 1]);
+  assert.deepEqual(rename.contracts[0].literals[0], { literal: '/api/marker', lines: [2], total: 1 });
+  assert.deepEqual(rename.infrastructure[0].literals[1], { literal: 'MARKER_HOST', lines: [7], total: 1 });
+  assert.doesNotMatch(JSON.stringify(rename), /test\.invalid/);
   assert.deepEqual(
     impactEvidence.sourceReferences.map(({ path, line, target, graphName }: Record<string, unknown>) => (
       [path, line, target, graphName]

@@ -57,3 +57,20 @@ export function confirmedGraphDefinition(data: unknown, target: string, symbol: 
     group?.file === target && Array.isArray(group.rows)
     && group.rows.some((row: unknown) => Array.isArray(row) && row[nameColumn] === symbol));
 }
+
+export function contractReferences(root: string, literals: readonly string[], files: readonly string[]) {
+  const patterns = [...new Set(literals)].map((literal) => {
+    const escaped = literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const endpoint = literal.startsWith('/');
+    const adjacent = endpoint ? 'A-Za-z0-9_./%:-' : 'A-Za-z0-9_';
+    const boundary = endpoint ? '|:(?=\\s|$)' : '';
+    return { literal, pattern: new RegExp(`(?:^|[^${adjacent}])${escaped}(?=$|[^${adjacent}]${boundary})`) };
+  });
+  return [...new Set(files)].map((path) => {
+    const lines = readScopedGraphSource(root, path)?.split(/\r?\n/) ?? [];
+    return { path, literals: patterns.map(({ literal, pattern }) => {
+      const matches = lines.flatMap((line, index) => pattern.test(line) ? [index + 1] : []);
+      return { literal, lines: matches.slice(0, 20), total: matches.length };
+    }) };
+  });
+}
