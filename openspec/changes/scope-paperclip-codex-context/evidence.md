@@ -116,3 +116,15 @@ and one blocked. The only runner registration is paused, selects
 OpenCode and has no run history. Neither row supplies a disposable
 registered Codex fixture. The budget readback reports configuration
 alone and does not prove that provider inference is free.
+
+## Deployed launcher isolation canary
+
+The deployed Ubuntu launcher matched SHA-256
+`d265f492068003fd229cc403d7a44174bd1a928e7ae1fe9065d36945d0aa26a7`.
+With the installed Node and pinned Context Mode server, two independent
+stdio sessions each completed a real `ctx_stats` call. Their synthetic
+Paperclip run IDs created distinct mode-0700 directories in a disposable
+root. A third launch with its run directory symlinked to the first
+exited 2 before MCP startup. The disposable root was removed after the
+probe. This verifies isolation in the deployed launcher without using
+provider inference. The registered-worker tool receipt remains open.
