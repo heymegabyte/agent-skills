@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X7 | X6 verified an explicit managed RTX query vector and local keyword fallback. |
+| XERJ | X8 | X7 verified bounded retrieval presentation with full-source evidence checks. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -240,3 +240,15 @@ query-side opt-in and leaves the broader T6 provider gate halted.
 X7 scored 0.92. The existing query limit and read cap provide clear
 places to bound snippets further. Prove that exact evidence checks
 still inspect the relevant source bytes before presenting excerpts.
+
+X7 caps displayed document hits and source characters, anchors excerpts
+around exact literals or query terms, and identifies source-relative
+offsets when text is clipped. Fact answers retain their evidence shape.
+The live hybrid fixture returned one 80-character excerpt around the
+error code and verified a required config-key literal outside that
+excerpt against full returned source. There was no fallback.
+
+X8 scored 0.91. The committed-revision receipt and the existing
+endpoint fallback can support clear stale-index warnings. Qualification
+needs to prove a changed checkout cannot be silently treated as current
+and that a valid receipt remains usable.

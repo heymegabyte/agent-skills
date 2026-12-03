@@ -163,6 +163,12 @@ verbatim in chat before using bounded ripgrep for local text or an
 authorized Cognee lookup for durable knowledge. Stop dispatch on a
 publication error.
 
+Document search defaults to five hits and 480 displayed source
+characters per hit. Use `--limit` (1–10) and `--snippet-chars` (80–1,000)
+for a tighter or wider view. Clipped hits include the source-character
+range and a truncation flag. Evidence checks use the full returned
+source before shortening its presentation.
+
 For a corpus with RTX-generated vectors, hybrid queries can obtain the
 query vector using `--rtx-host` and `--vector-contract`. The approved local
 contract names the exact `index`, embedding `model`, and `dimensions` used

@@ -76,6 +76,19 @@ class XerjQueryTests(unittest.TestCase):
         self.assertIsNone(xerj.local_evidence({"hits": {"hits": rows[:2]}}, tokens))
         self.assertEqual(xerj.local_evidence({"hits": {"hits": rows}}, tokens), "docs/answer.md")
 
+    def test_bounds_results_and_anchors_snippets_without_losing_source_location(self):
+        text = "filler " * 100 + "E_CONNRESET. " + "filler " * 100 + "network.retry_count."
+        hit = {"_source": {"path": "docs/guide.md", "text": text,
+                           "literals": ["E_CONNRESET", "network.retry_count"]}}
+        result = {"hits": {"hits": [hit, {"_source": {"text": "other"}}]}}
+        self.assertEqual(xerj.local_evidence(result, hit["_source"]["literals"]), "docs/guide.md")
+        xerj.limit_search_presentation(result, 1, 80, "socket recovery", hit["_source"]["literals"])
+        self.assertEqual(len(result["hits"]["hits"]), 1)
+        self.assertEqual(len(hit["_source"]["text"]), 80)
+        self.assertIn("E_CONNRESET", hit["_source"]["text"])
+        self.assertEqual(text[hit["snippet"]["start"]:hit["snippet"]["end"]], hit["_source"]["text"])
+        self.assertEqual(hit["snippet"]["source_characters"], len(text))
+
     def test_hybrid_uses_one_index_and_two_bounded_query_legs(self):
         path, payload = xerj.build_query("hybrid", "repo-docs", "pytest", [1, 0], 4)
         self.assertEqual(path, "/repo-docs/_search")

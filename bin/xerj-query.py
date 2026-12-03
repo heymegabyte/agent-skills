@@ -146,12 +146,35 @@ def local_evidence(result, literals):
     return None
 
 
+def limit_search_presentation(result, limit, snippet_chars, query, literals):
+    matches = result["hits"].get("hits")
+    if not isinstance(matches, list):
+        return
+    result["hits"]["hits"] = matches[:limit]
+    terms = literals or re.findall(r"[A-Za-z0-9_]{3,}", query or "")[:8]
+    for hit in result["hits"]["hits"]:
+        source = hit.get("_source") if isinstance(hit, dict) else None
+        text = source.get("text") if isinstance(source, dict) else None
+        if not isinstance(text, str) or len(text) <= snippet_chars:
+            continue
+        anchor = next((
+            match.start() for term in terms
+            if (match := re.search(re.escape(term), text, re.IGNORECASE))
+        ), 0)
+        start = min(max(0, anchor - snippet_chars // 4), len(text) - snippet_chars)
+        end = start + snippet_chars
+        source["text"] = text[start:end]
+        hit["snippet"] = {"start": start, "end": end, "source_characters": len(text), "truncated": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("keyword", "vector", "hybrid", "facts", "lookup"))
     parser.add_argument("--scope", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--limit", type=int, default=5)
+    parser.add_argument("--snippet-chars", type=int, default=480,
+                        help="Maximum displayed source characters per document, from 80 to 1000")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--before-web", action="store_true",
                         help="Require source evidence for all supplied exact literals")
@@ -159,6 +182,8 @@ def main():
     parser.add_argument("--vector-contract", type=Path,
                         help="Approved local JSON contract with index, model and dimensions")
     args = parser.parse_args()
+    if not 80 <= args.snippet_chars <= 1000:
+        parser.error("--snippet-chars must be between 80 and 1000")
     try:
         raw = sys.stdin.buffer.read(65537)
         if len(raw) > 65536:
@@ -204,6 +229,8 @@ def main():
             return published.returncode
         print("rg_or_cognee")
         return 75
+    if args.mode in ("keyword", "vector", "hybrid"):
+        limit_search_presentation(result, args.limit, args.snippet_chars, text, request.get("literals"))
     print(json.dumps(result))
     return 0
 
