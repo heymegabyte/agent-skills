@@ -10,7 +10,7 @@
 | Service | First incomplete item | Evidence or blocker |
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
-| Serena | S8 (0.91) | S7 verified file and language metadata for a native excluded file and a replayed indexing warning. |
+| Serena | S9 (0.84) | S8 verified that native rename patches preserve bytes outside the declared substitutions. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
@@ -171,6 +171,21 @@ passed all six tests. `test_workflow_fallback.py` passed both journal tests.
 
 S8 scored 0.91. Verify that the native rename patch preserves source bytes
 outside the requested symbol replacements, including imports and line endings.
+
+S8 compares changed source files against the checkout-filtered base.
+Native rename export requires the same surrounding bytes, the declared
+identifier substitution, and unchanged file metadata. The separately
+supplied signature-patch path retains its reference and validation checks.
+
+With `SERENA_CANARY_UVX` and `SERENA_CANARY_TSC` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_serena_task_rename.py`
+passed all seven tests. The byte guard accepted a CRLF-preserving rename
+and rejected line-ending normalization, whitespace drift, and an unrelated
+import change. The native rename and fallback canaries also passed.
+
+S9 scored 0.84. Route wide reference evidence to the pinned Context Mode
+index and retrieve compact slices without weakening Serena's completeness
+checks or adding a durable duplicate memory write.
 
 Ruflo's mirror install failed with HTTP 502 for ONNX Runtime. The direct-loop
 event was logged and shown in chat before continuing. An isolated install from

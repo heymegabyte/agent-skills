@@ -4,6 +4,7 @@
 import argparse
 import asyncio
 from collections import Counter
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -195,6 +196,23 @@ def checked_patch(checkout, command):
     return patch
 
 
+def verify_rename_bytes(checkout, paths, name_path, replacement):
+    original = re.sub(r'\[\d+\]$', '', name_path.rsplit('/', 1)[-1])
+    if not re.fullmatch(r'\w+', original) or original == replacement:
+        raise ValueError('Native rename requires distinct original and replacement identifier tokens')
+    if git(checkout, 'diff', 'HEAD', '--summary'):
+        raise ValueError('Native rename changed file metadata')
+    token_pattern = re.compile(r'\w+|[^\w]+')
+    for path in paths:
+        before = git(checkout, 'cat-file', '--filters', f'HEAD:{path}').decode(errors='surrogateescape')
+        after = (checkout / path).read_bytes().decode(errors='surrogateescape')
+        original_tokens = (match.group() for match in token_pattern.finditer(before))
+        edited_tokens = (match.group() for match in token_pattern.finditer(after))
+        for pair in zip_longest(original_tokens, edited_tokens):
+            if pair[0] != pair[1] and pair != (original, replacement):
+                raise ValueError(f'Native rename changed bytes outside the requested identifier in {path}')
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--workspace', type=Path, required=True)
@@ -264,7 +282,10 @@ def main():
             raise ValueError('Serena rename did not stay within task ownership')
         for path in changed:
             tracked_file(checkout, path)
-        git(checkout, 'diff', '--check', 'HEAD')
+        if args.new_name:
+            verify_rename_bytes(checkout, changed, args.symbol, args.new_name)
+        git(checkout, '-c', 'core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol',
+            'diff', '--check', 'HEAD')
         if args.signature_patch:
             after_state = Path(temp) / 'after'
             configure_scope(after_state, args.language_server, args.ignore_path)

@@ -128,6 +128,22 @@ for line in sys.stdin:
         self.assertIn(b'--check', result.stderr)
         self.assertFalse(result.stdout)
 
+    def test_rename_byte_guard_preserves_crlf_and_rejects_formatting_drift(self):
+        verify = runpy.run_path(str(SCRIPT))['verify_rename_bytes']
+        source = self.root / 'module.py'
+        before = b'# old_name remains here\r\nfrom os import path  # unused\r\n\r\ndef old_name():\r\n    return 1\r\n'
+        source.write_bytes(before)
+        self.git('-c', 'core.autocrlf=false', 'add', 'module.py')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'CRLF fixture')
+        after = before.replace(b'def old_name', b'def new_name')
+        source.write_bytes(after)
+        verify(self.root, ['module.py'], 'old_name', 'new_name')
+        for drift in (after.replace(b'\r\n', b'\n'), after.replace(b'  # unused', b' # unused'),
+                      after.replace(b'from os import path', b'from pathlib import Path')):
+            source.write_bytes(drift)
+            with self.assertRaisesRegex(ValueError, 'outside the requested identifier'):
+                verify(self.root, ['module.py'], 'old_name', 'new_name')
+
     @unittest.skipUnless(os.environ.get('SERENA_CANARY_UVX') and os.environ.get('SERENA_CANARY_TSC'),
                          'requires pinned Serena and a TypeScript compiler')
     def test_signature_patch_checks_callers_before_reporting_success(self):
