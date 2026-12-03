@@ -319,6 +319,22 @@ same worktree. The result attaches source paths and line numbers for
 literal references to the code file. Review the cited line to establish
 what the reference means for the planned change.
 
+Before planning a refactor, use `hotspots` with the same binding and
+up to four covered module paths. The report keeps incoming graph-edge
+counts by function separate from source decision counts by module:
+
+```json
+{"paths":["src/index.ts"],"args":{"min_incoming":3,"min_decisions":3}}
+```
+
+The thresholds select candidates for review. Check call paths for the
+meaning of incoming links. For JavaScript and TypeScript, complexity
+counts control-flow decisions and short-circuit expressions in the parsed
+source. The query uses the workspace TypeScript compiler or an explicit
+`typescript_module` from an approved installation. Other languages and
+unavailable parsers report unmeasured complexity. A partial graph result
+only describes the returned rows.
+
 For targeted Node tests, set `"include_tests":true` in the impact
 arguments and keep the result as a private JSON file. The plan uses
 only test-labelled direct callers resolved to test files by the graph.

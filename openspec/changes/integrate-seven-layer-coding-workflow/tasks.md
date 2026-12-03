@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M4 | M3 verified source-backed ADR and infrastructure links to a guarded code node. |
+| Codebase Memory | M5 | M4 verified separate graph fan-in and source decision metrics. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -444,3 +444,18 @@ The regression fixture also reverified the existing stale-graph and
 broader-test-suite events. M4 scored 0.85. Native graph degree can
 identify high fan-in candidates, but complexity needs a verified
 metric or explicit evidence separate from graph degree.
+
+M4 verified a worktree-bound hotspot report over covered module paths.
+It reports incoming Codebase Memory edges by function separately from
+source decision counts. The native branch nodes undercounted the
+fixture's conditionals, so JavaScript and TypeScript decisions are
+measured from parsed source using the workspace or explicitly
+configured TypeScript compiler. Unsupported sources report unmeasured
+complexity. The real fixture identified the high fan-in function and
+counted three decision points. The pinned file filter required a
+literal path, and output rows were checked against that exact path.
+
+M5 scored 0.89. Existing generation receipts, worktree checks and the
+native index operation can support verified refresh. The next check
+should prove that a committed change advances the index and that a
+previous receipt is rejected until the new generation is available.

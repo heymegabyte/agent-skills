@@ -4,7 +4,8 @@ import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
 import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
-import { confirmedGraphDefinition, literalReferences, relativeGraphPath } from './context-graph-references.ts';
+import { confirmedGraphDefinition, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
+import { moduleHotspots, sourceDecisionCount } from './context-graph-hotspots.ts';
 import { loadRunState } from './orchestration-run-state.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
 
@@ -58,7 +59,7 @@ async function main() {
   }
   const [binary, statePath, taskId, checkpointId, repoId, checkout, tool, request] = argv;
   if (!binary || !statePath || !taskId || !checkpointId || !repoId || !checkout || !request
-    || (tool !== 'search_graph' && tool !== 'trace_path' && tool !== 'get_architecture' && tool !== 'impact')) {
+    || (tool !== 'search_graph' && tool !== 'trace_path' && tool !== 'get_architecture' && tool !== 'impact' && tool !== 'hotspots')) {
     throw new Error('Usage: context-graph-query BINARY STATE TASK CHECKPOINT REPO CHECKOUT TOOL REQUEST_JSON');
   }
   const { paths, args } = JSON.parse(request);
@@ -67,6 +68,13 @@ async function main() {
     || !args || typeof args !== 'object' || Array.isArray(args)) {
     throw new Error('Graph query requires relative coverage paths and a tool argument object');
   }
+
+  const { min_incoming: minIncoming = 3, min_decisions: minDecisions = 3, typescript_module: compiler } = args;
+  if (tool === 'hotspots' && (
+    paths.length > 4 || !paths.every(relativeGraphPath)
+    || (compiler !== undefined && (typeof compiler !== 'string' || !isAbsolute(compiler)))
+    || ![minIncoming, minDecisions].every((threshold) => Number.isInteger(threshold) && threshold >= 1 && threshold <= 100)
+  )) throw new Error('Hotspot review requires up to four relative module paths and bounded positive thresholds');
 
   const impactModes = ['calls', 'data_flow', 'cross_service', 'topology', 'deploy', 'run'];
   const { function_name: target, mode = 'calls', code_path: codePath, references } = args;
@@ -127,6 +135,20 @@ async function main() {
         ...(sourceReferences ? { sourceReferences } : {}),
         ...(directTests ? { testPlan: { worktree: context.worktree, directTests } } : {}),
       };
+    } else if (tool === 'hotspots') {
+      const modules = [];
+      for (const path of new Set<string>(paths)) {
+        const match = await queryContextGraph({
+          ...common, tool: 'search_graph', paths: [path],
+          args: { file_pattern: path, limit: 80, max_output_tokens: 2048 },
+        });
+        const source = readScopedGraphSource(context.worktree.worktreeRoot, path);
+        const complexity = source === undefined ? null
+          : sourceDecisionCount(context.worktree.worktreeRoot, path, source, compiler);
+        modules.push(moduleHotspots(match.structuredContent, path, minIncoming, complexity, minDecisions));
+      }
+      assertContextWorktree(context.worktree, captureContextWorktree(repoId, checkout));
+      reply = { modules, thresholds: { minIncoming, minDecisions } };
     } else {
       reply = await queryContextGraph({ ...common, tool, args });
     }
@@ -134,11 +156,12 @@ async function main() {
     if (loadRunState(statePath).stateDigest !== state.stateDigest) throw new Error('Graph query state changed during query');
     process.stdout.write(JSON.stringify(reply) + '\n');
   } catch (error) {
-    if (tool !== 'impact') throw error;
+    if (tool !== 'impact' && tool !== 'hotspots') throw error;
     const message = error instanceof Error ? error.message : '';
+    const queryKind = tool === 'impact' ? 'impact' : 'hotspot';
     const reason = /changed|stale|digest|expired|dirtyFingerprint/i.test(message)
-      ? 'Codebase Memory impact evidence is stale for the active checkout'
-      : 'Codebase Memory could not verify the scoped impact query';
+      ? `Codebase Memory ${queryKind} evidence is stale for the active checkout`
+      : `Codebase Memory could not verify the scoped ${queryKind} query`;
     const publisher = fileURLToPath(new URL('./workflow-fallback.py', import.meta.url));
     const published = spawnSync('python3', [
       publisher, 'codebase_memory', 'serena_or_grep', reason, '--workspace', checkout,

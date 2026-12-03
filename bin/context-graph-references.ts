@@ -10,7 +10,7 @@ export function relativeGraphPath(path: unknown): path is string {
     && !isAbsolute(path) && !path.includes('\\') && !path.split('/').some((part) => !part || part === '.' || part === '..');
 }
 
-function sourceText(root: string, reference: string): string | undefined {
+export function readScopedGraphSource(root: string, reference: string): string | undefined {
   if (!relativeGraphPath(reference)) return;
   const file = resolve(root, reference);
   const actual = realpathSync(file);
@@ -36,7 +36,7 @@ function sourceText(root: string, reference: string): string | undefined {
 export function literalReferences(root: string, target: string, graphName: string, references: readonly string[]) {
   const edges = [];
   for (const file of [...new Set(references)]) {
-    const text = sourceText(root, file);
+    const text = readScopedGraphSource(root, file);
     if (text === undefined) continue;
     const relative = posix.relative(posix.dirname(file), target);
     const matches = [...new Set([target, `./${target}`, relative, `./${relative}`])]

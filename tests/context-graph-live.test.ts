@@ -32,6 +32,12 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     'export function graphLeaf() { return 42; }',
     'export function graphMarker() { return graphLeaf(); }',
     'export function graphEntry() { return graphMarker(); }',
+    'export function choosePath(value: number) {',
+    '  if (value === 1) return 1;',
+    '  if (value === 2) return 2;',
+    '  if (value === 3) return 3;',
+    '  return 0;',
+    '}',
   ].join('\n') + '\n');
   writeFileSync(join(checkout, 'marker.test.ts'), [
     "import assert from 'node:assert/strict';",
@@ -182,6 +188,20 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     binary, statePath, 'query', checkpointId, 'fixture', checkout, 'impact',
     JSON.stringify({ paths: ['marker.ts'], args: { function_name: 'graphMarker', include_tests: true, code_path: 'marker.ts', references: Object.keys(referenceFiles) } }),
   ], { ...options, timeout: 90_000 });
+  const hotspots = spawnSync(process.execPath, [
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
+    binary, statePath, 'query', checkpointId, 'fixture', checkout, 'hotspots',
+    JSON.stringify({ paths: ['marker.ts'], args: { min_incoming: 2, min_decisions: 3, typescript_module: process.env.CBM_CANARY_TYPESCRIPT } }),
+  ], { ...options, timeout: 90_000 });
+  assert.equal(hotspots.status, 0, hotspots.stderr || hotspots.stdout);
+  const [module] = JSON.parse(hotspots.stdout).modules;
+  assert.equal(module.path, 'marker.ts');
+  if (process.env.CBM_CANARY_TYPESCRIPT) {
+    assert.equal(module.sourceDecisions, 3);
+    assert.equal(module.highDecisionCount, true);
+  }
+  assert.equal(module.complete, true);
+  assert.ok(module.highFanIn.find(({ symbol }: { symbol: string }) => symbol === 'graphMarker'));
   const impact = runImpact();
   assert.equal(impact.status, 0, impact.stderr || impact.stdout || impact.error?.message);
   const impactEvidence = JSON.parse(impact.stdout);
