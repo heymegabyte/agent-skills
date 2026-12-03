@@ -228,6 +228,16 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   assert.deepEqual(rename.contracts[0].literals[0], { literal: '/api/marker', lines: [2], total: 1 });
   assert.deepEqual(rename.infrastructure[0].literals[1], { literal: 'MARKER_HOST', lines: [7], total: 1 });
   assert.doesNotMatch(JSON.stringify(rename), /test\.invalid/);
+  const symbols = ['graphEntry', 'graphMarker', 'graphLeaf'].map((name) => `${project}.marker.${name}`);
+  const planned = runWorker([
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-query.ts'),
+    binary, statePath, 'query', checkpointId, 'fixture', checkout, 'change_plan',
+    JSON.stringify({ paths: ['marker.ts'], args: { slices: symbols.map((symbol) => ({ symbol, path: 'marker.ts' })) } }),
+  ]);
+  assert.equal(planned.status, 0, planned.stderr || planned.stdout || planned.error?.message);
+  const plan = JSON.parse(planned.stdout);
+  assert.deepEqual(plan.order, [...symbols].reverse());
+  assert.deepEqual(plan.dependencies[2].outsideSelection, [`${project}.marker.graphTerminal`]);
   assert.deepEqual(
     impactEvidence.sourceReferences.map(({ path, line, target, graphName }: Record<string, unknown>) => (
       [path, line, target, graphName]

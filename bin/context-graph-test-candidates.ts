@@ -3,7 +3,7 @@
 type Group = { qn_prefix?: unknown; file?: unknown; rows?: unknown };
 type Grouped = { cols?: unknown; groups?: unknown };
 
-function groupedRows(value: unknown) {
+export function groupedRows(value: unknown) {
   const table = value as Grouped | null;
   if (!table || !Array.isArray(table.cols) || !Array.isArray(table.groups)) return [];
   const cols = table.cols;
@@ -11,6 +11,7 @@ function groupedRows(value: unknown) {
     if (!group || typeof group.qn_prefix !== 'string' || !Array.isArray(group.rows)) return [];
     return group.rows.filter(Array.isArray).map((row) => ({
       name: row[cols.indexOf('name')],
+      label: row[cols.indexOf('label')],
       hop: row[cols.indexOf('hop')],
       test: row[cols.indexOf('test')],
       qnPrefix: group.qn_prefix,

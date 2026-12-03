@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M9 (0.83) | M8 verified shared guarded trace bounds through the live MCP adapter. |
+| Codebase Memory | M10 (0.87) | M9 verified an advisory dependency order and surfaced calls outside the selected slices. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -528,3 +528,21 @@ existing stale-graph and broader-suite fallback journals also matched.
 M9 scored 0.83. Direct graph edges between explicitly selected changes
 can inform an advisory order. Check candidate identities and surface
 cycles and incomplete coverage before allowing an ordering claim.
+
+M9 adds the guarded CLI `change_plan` operation. Pass `args.slices`
+with two to four qualified `symbol` and covered `path` pairs. Exact
+graph definitions and complete direct call traces support a stable,
+callee-first advisory order. A cycle returns the blocked set without
+an order, and incomplete evidence triggers the graph fallback.
+External callers and dependencies still need verification before dispatch.
+
+The live v0.12.1 canary returned the three selected definitions in
+dependency order and listed the unselected downstream callee separately.
+`npm run context:verify` passed 20 tests with two opt-in skips, including
+cycle and incomplete-evidence checks. The separate opt-in
+`node --experimental-strip-types --test tests/context-graph-live.test.ts`
+run also reverified the stale-graph and broader-suite fallback journals.
+
+M10 scored 0.87. Verify a missing or corrupt index with a disposable
+native fixture and route the failure through the matched fallback
+publisher. A new graph receipt must pass the existing coverage guard.

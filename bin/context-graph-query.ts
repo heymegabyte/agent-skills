@@ -6,6 +6,7 @@ import { bindCodebaseMemoryCli, queryContextGraph } from './context-graph.ts';
 import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
 import { confirmedGraphDefinition, contractReferences, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
 import { moduleHotspots, sourceDecisionCount } from './context-graph-hotspots.ts';
+import { orderedGraphSlices, type ChangeSlice } from './context-graph-plan.ts';
 import { loadRunState } from './orchestration-run-state.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
 
@@ -59,7 +60,7 @@ async function main() {
   }
   const [binary, statePath, taskId, checkpointId, repoId, checkout, tool, request] = argv;
   if (!binary || !statePath || !taskId || !checkpointId || !repoId || !checkout || !request
-    || (tool !== 'search_graph' && tool !== 'trace_path' && tool !== 'get_architecture' && tool !== 'impact' && tool !== 'hotspots')) {
+    || !['search_graph', 'trace_path', 'get_architecture', 'impact', 'hotspots', 'change_plan'].includes(tool)) {
     throw new Error('Usage: context-graph-query BINARY STATE TASK CHECKPOINT REPO CHECKOUT TOOL REQUEST_JSON');
   }
   const { paths, args } = JSON.parse(request);
@@ -70,6 +71,14 @@ async function main() {
   }
 
   const { min_incoming: minIncoming = 3, min_decisions: minDecisions = 3, typescript_module: compiler } = args;
+  const slices: ChangeSlice[] = args.slices;
+  if (tool === 'change_plan' && (
+    !Array.isArray(slices) || slices.length < 2 || slices.length > 4
+    || !slices.every((slice) => slice && typeof slice.symbol === 'string'
+      && slice.symbol.length <= 200 && slice.symbol.includes('.')
+      && relativeGraphPath(slice.path) && paths.includes(slice.path))
+    || new Set(slices.map(({ symbol }) => symbol)).size !== slices.length
+  )) throw new Error('Graph change plan requires two to four unique qualified symbols and covered source paths');
   if (tool === 'hotspots' && (
     paths.length > 4 || !paths.every(relativeGraphPath)
     || (compiler !== undefined && (typeof compiler !== 'string' || !isAbsolute(compiler)))
@@ -159,6 +168,16 @@ async function main() {
         ...(renameEvidence ? { renameEvidence } : {}),
         ...(directTests ? { testPlan: { worktree: context.worktree, directTests } } : {}),
       };
+    } else if (tool === 'change_plan') {
+      const definitions = await queryContextGraph({
+        ...common, tool: 'search_graph', args: {
+          qn_pattern: `^(${slices.map(({ symbol }) => escapePattern(symbol)).join('|')})$`, limit: 12,
+        },
+      });
+      const traces = await Promise.all(slices.map(async ({ symbol }) => (await queryContextGraph({
+        ...common, tool: 'trace_path', args: { function_name: symbol, direction: 'outbound', mode: 'calls', depth: 1 },
+      })).structuredContent));
+      reply = orderedGraphSlices(slices, definitions.structuredContent, traces);
     } else if (tool === 'hotspots') {
       const modules = [];
       for (const path of new Set<string>(paths)) {
@@ -173,16 +192,16 @@ async function main() {
       }
       assertContextWorktree(context.worktree, captureContextWorktree(repoId, checkout));
       reply = { modules, thresholds: { minIncoming, minDecisions } };
-    } else {
+    } else if (tool === 'search_graph' || tool === 'trace_path' || tool === 'get_architecture') {
       reply = await queryContextGraph({ ...common, tool, args });
     }
     if (Date.parse(context.expiresAt) <= Date.now()) throw new Error('Graph query checkpoint expired during query');
     if (loadRunState(statePath).stateDigest !== state.stateDigest) throw new Error('Graph query state changed during query');
     process.stdout.write(JSON.stringify(reply) + '\n');
   } catch (error) {
-    if (tool !== 'impact' && tool !== 'hotspots') throw error;
+    if (tool !== 'impact' && tool !== 'hotspots' && tool !== 'change_plan') throw error;
     const message = error instanceof Error ? error.message : '';
-    const queryKind = tool === 'impact' ? 'impact' : 'hotspot';
+    const queryKind = { impact: 'impact', hotspots: 'hotspot', change_plan: 'change plan' }[tool];
     const reason = /changed|stale|digest|expired|dirtyFingerprint/i.test(message)
       ? `Codebase Memory ${queryKind} evidence is stale for the active checkout`
       : `Codebase Memory could not verify the scoped ${queryKind} query`;

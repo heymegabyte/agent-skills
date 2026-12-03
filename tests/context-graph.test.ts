@@ -5,7 +5,23 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { queryContextGraph } from '../bin/context-graph.ts';
+import { orderedGraphSlices } from '../bin/context-graph-plan.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
+
+test('change planning withholds an order for cyclic or incomplete graph evidence', () => {
+  const slices = ['a', 'b'].map((name) => ({ symbol: `project.module.${name}`, path: 'module.ts' }));
+  const definitions = { has_more: false, truncated: false, cols: ['name', 'label'], groups: [{
+    qn_prefix: 'project.module', file: 'module.ts', rows: [['a', 'Function'], ['b', 'Function']],
+  }] };
+  const cycle = slices.map(({ symbol }, index) => ({
+    function: symbol, mode: 'calls', direction: 'outbound', callees_total: 1, callees_total_relation: 'eq',
+    callees: { cols: ['name', 'hop'], groups: [{ qn_prefix: 'project.module', rows: [[index === 0 ? 'b' : 'a', 1]] }] },
+  }));
+  const result = orderedGraphSlices(slices, definitions, cycle);
+  assert.equal(result.order, null);
+  assert.deepEqual(result.cycleAffected, slices.map(({ symbol }) => symbol));
+  assert.throws(() => orderedGraphSlices(slices, definitions, [{ ...cycle[0], callees_total: 2 }, cycle[1]]), /incomplete/);
+});
 
 test('graph guard binds project and rejects wrong roots, stale coverage and generation changes', async (t) => {
   const checkout = mkdtempSync(join(tmpdir(), 'context-graph-'));
