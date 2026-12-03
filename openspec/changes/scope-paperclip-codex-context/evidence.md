@@ -33,3 +33,26 @@ While the registered worker was idle with no queued or running heartbeat, the su
 Automation run `b9f5a080-f913-44e2-be63-7f157183e44e` was queued before the adapter update but started 52 seconds after publication. The native evidence launcher created the expected private mode-0700 directory for its actual Paperclip run ID. Paperclip recorded success and exit 0 in 56.770 seconds. The retained 890,827-byte log matched SHA-256 `98c6d524b5a63961f0feecf7346f232df4b7af343d954bb59009c942cb5ff2ae`. The native stream contained one thread start and four completed shell items, with no completed MCP tool call. The per-run evidence directory remained empty. This verifies registered Context Mode startup following the explicit override. It does not establish tool execution or registered task-bound graph access.
 
 The same readback now reports assignment `92b7cfe1-ac6f-4767-be40-f22cfe9f0e3c` as succeeded with exit 0. Its log digest and byte count match the earlier timeout snapshot. The current registry outcome supersedes the earlier observed status. The older native log still has no Context Mode receipt.
+
+## Installed adapter admission seam
+
+The active Ubuntu package is `@paperclipai/adapter-codex-local`
+`2026.1005.0`. The installed exec adapter reads the working directory
+from `context.paperclipWorkspace` and passes `ctx.config` to
+`buildCodexExecArgs`. That builder reads `config.extraArgs` or
+`config.args`. The workspace context is a separate input and the exec
+call site does not derive extra arguments from it. The examined
+`execute.js` and `codex-args.js` digests begin with `51289ca3d7f7`
+and `486f435b52af`, respectively.
+
+For this adapter the remaining integration point is a trusted,
+invocation-local binding after Paperclip has resolved the execution
+workspace and before the adapter launches Codex. It must check the
+actual Paperclip run ID and the admitted checkpoint against that
+workspace. The earlier argument preflight is sufficient to test
+transport after binding, but globally appending its graph flags to the
+agent registration would expose the same checkpoint to unrelated tasks.
+
+A read-only database check found `b9f5a080-f913-44e2-be63-7f157183e44e`
+was still the latest run for this registration. No new run or
+registration change was made during this inspection.
