@@ -145,8 +145,16 @@ on standard input. Use `recall` for a scoped question:
 ```bash
 printf '%s\n' 'What governs the current release approval?' |
   "$COGNEE_PYTHON" "$SKILLS_CHECKOUT/bin/cognee-memory.py" recall \
-    --store "$COGNEE_STORE" --dataset "$COGNEE_DATASET"
+    --store "$COGNEE_STORE" --scope company --dataset "$COGNEE_DATASET"
 ```
+
+For a new `remember` request, supply `--scope repo|agent|company`,
+`--source` with the decision's reference, and `--confidence` from 0 to 1.
+Recall with the same scope. The store serializes writes and records the
+outcome by content identity. A repeat returns the prior identity. An
+incomplete write needs reconciliation before another dispatch. The source
+and confidence tags guide recall. Check current implementation evidence
+before acting on a remembered decision.
 
 The local route uses cached extraction and embedding models. It performs
 no automatic writes to other memory stores. For exit 75, show the

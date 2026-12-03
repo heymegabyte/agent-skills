@@ -13,7 +13,7 @@
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
-| Cognee | G2 | G1 verified the explicit private-dataset writer, cross-process recall, and local-docs fallback. |
+| Cognee | G3 | G2 verified scoped provenance, stable content identity, and deduplication. |
 | XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
@@ -311,3 +311,20 @@ company records were ingested.
 G2 scored 0.87. Scoped operation and cross-process persistence are
 verified. The next change should qualify stable identity and source
 metadata so repeat submissions cannot cause a duplicate durable write.
+
+G2 requires scope, source and confidence for new writes. Scope
+namespaces the selected dataset, and source and confidence travel
+with the memory in Cognee. The private workflow ledger stores only
+content IDs and dispatch status. It reserves the ID before calling
+Cognee and holds an exclusive store write lock. A pending identity
+requires reconciliation instead of a second write.
+
+The live fixture wrote a fictional company-scoped decision, returned
+the same ID for the repeat submission, and recalled the original
+decision, source reference and confidence from a separate process.
+Unit tests verified one dispatch for repeated content and no replay
+of a pending write. No fallback or real company ingestion ran.
+
+G3 scored 0.90. Scoped recall fits the existing kickoff and hydration
+process. The check needs to show the caller sees a bounded relevant
+result or an explicit local-docs fallback before work begins.

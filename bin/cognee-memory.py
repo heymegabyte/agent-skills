@@ -4,6 +4,8 @@
 import argparse
 import asyncio
 from contextlib import redirect_stdout
+import fcntl
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -11,6 +13,7 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 
 
 def fallback(workspace, reason):
@@ -64,15 +67,65 @@ async def operate(cognee, operation, dataset, text):
     return {"dataset": dataset, "results": [item.text for item in results if isinstance(item.text, str)]}
 
 
+def write_receipt(path, status):
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(status + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+            os.replace(temporary, path)
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def remember_once(cognee, store, dataset, text, scope, source, confidence):
+    """Reserve a content identity before dispatch and retain uncertain outcomes."""
+    ledger = private_store(store / ".workflow-writes", True)
+    fingerprint = sha256(json.dumps([dataset, text], ensure_ascii=False).encode()).hexdigest()
+    receipt = ledger / fingerprint
+    with os.fdopen(os.open(ledger / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if receipt.is_symlink():
+            raise ValueError("write receipt cannot be a symbolic link")
+        if receipt.exists():
+            status = receipt.read_text().strip()
+            if status == "stored":
+                return {"dataset": dataset, "stored": True, "duplicate": True, "id": fingerprint}
+            raise ValueError("earlier write needs reconciliation")
+        write_receipt(receipt, "pending")
+        tagged = f"Scope: {scope}\nSource: {source}\nConfidence: {confidence:.6g}\n\n{text}"
+        with redirect_stdout(sys.stderr):
+            result = asyncio.run(operate(cognee, "remember", dataset, tagged))
+        write_receipt(receipt, "stored")
+        return {**result, "duplicate": False, "id": fingerprint}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("remember", "recall"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--dataset", required=True)
+    parser.add_argument("--scope", choices=("repo", "agent", "company"))
+    parser.add_argument("--source", help="Provenance reference for a durable write")
+    parser.add_argument("--confidence", type=float, help="Confidence for a durable write, from 0 to 1")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,59}", args.dataset):
         parser.error("provide one named dataset using lowercase letters, digits, and underscores")
+    if args.scope and "__" in args.dataset:
+        parser.error("scoped dataset names cannot contain the namespace separator __")
+    if args.operation == "remember" and (
+        not args.scope or not args.source or not args.source.strip() or len(args.source) > 240
+        or not args.source.isprintable() or args.confidence is None or not 0 <= args.confidence <= 1
+    ):
+        parser.error("remember requires --scope, a printable --source, and --confidence from 0 to 1")
+    dataset = f"{args.scope}__{args.dataset}" if args.scope else args.dataset
     try:
         text = sys.stdin.buffer.read(8193).decode("utf-8")
     except UnicodeError:
@@ -86,8 +139,11 @@ def main():
     except (ImportError, OSError, ValueError):
         return fallback(args.workspace, "The private Cognee store or local runtime is unavailable")
     try:
-        with redirect_stdout(sys.stderr):
-            result = asyncio.run(operate(cognee, args.operation, args.dataset, text))
+        if args.operation == "remember":
+            result = remember_once(cognee, store, dataset, text.strip(), args.scope, args.source, args.confidence)
+        else:
+            with redirect_stdout(sys.stderr):
+                result = asyncio.run(operate(cognee, "recall", dataset, text))
     except Exception:
         if args.operation == "remember":
             print("Cognee write failed after dispatch. Check the dataset before retrying or writing elsewhere.",
