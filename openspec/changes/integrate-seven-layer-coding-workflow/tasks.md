@@ -13,7 +13,7 @@
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
-| Cognee | G4 | G3 verified scoped, read-only kickoff context and the local-docs fallback. |
+| Cognee | G5 | G4 verified reviewed completion write-back with provenance and retry deduplication. |
 | XERJ | X10 | X9 verified exact checkout-byte confirmation before relying on a critical indexed claim. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
@@ -342,3 +342,17 @@ G4 scored 0.91. The verified write path can accept a reviewed
 completion finding with provenance. The next change should verify
 that only approved, durable findings are saved, including retry
 behavior without a duplicate write.
+
+G4 adds an explicit completion write-back for reviewed post-mortems,
+bug root causes and design decisions. It requires completed and reviewed
+status, a durable finding, concrete verification and the existing
+provenance arguments. Validation runs before opening the store.
+The live synthetic root-cause case created one record. The repeat
+returned the same ID without a second dispatch, and later recall
+returned the finding, its verification and source. The fixture wrote
+no company records and triggered no fallback.
+
+G5 scored 0.93. The completion path already requires reviewed evidence.
+The next check can protect both manual and completion writes from
+transient scratch/debug input while permitting the concise findings
+needed for future work.

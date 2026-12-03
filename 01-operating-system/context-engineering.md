@@ -162,6 +162,14 @@ incomplete write needs reconciliation before another dispatch. The source
 and confidence tags guide recall. Check current implementation evidence
 before acting on a remembered decision.
 
+At task completion, use `complete` to store a reviewed post-mortem,
+bug root cause, or approved design decision. The JSON input includes
+`completed`, `reviewed`, `kind`, `finding`, and `verification`. Set both
+status fields to true only after review, choose `post_mortem`,
+`root_cause`, or `design_decision`, and pass the existing scope, source,
+and confidence arguments. The write uses the same deduplication path
+as `remember`.
+
 The local route uses cached extraction and embedding models. It performs
 no automatic writes to other memory stores. For exit 75, show the
 returned banner in chat and use XERJ or scoped local documentation as

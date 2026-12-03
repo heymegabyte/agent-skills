@@ -70,6 +70,30 @@ class CogneeMemoryTests(unittest.TestCase):
             self.assertEqual(len(payload["evidence"][0]["text"]), 1800)
             self.assertTrue(payload["evidence"][0]["truncated"])
 
+    def test_completion_requires_review_and_supporting_evidence_before_opening_store(self):
+        record = {
+            "completed": True, "reviewed": False, "kind": "root_cause",
+            "finding": "The cache expired", "verification": "observed in fixture",
+        }
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            memory.sys, "argv", ["cognee-memory.py", "complete", "--store", temp, "--dataset", "fixture",
+                                 "--scope", "repo", "--source", "docs/decision.md", "--confidence", "0.9"],
+        ), patch.object(memory.sys, "stdin", TextIOWrapper(BytesIO(json.dumps(record).encode()))), patch.object(
+            memory, "private_store",
+        ) as store, patch.object(memory.sys, "stderr"):
+            with self.assertRaises(SystemExit) as stopped:
+                memory.main()
+            self.assertEqual(stopped.exception.code, 2)
+            store.assert_not_called()
+
+    def test_completion_categories_preserve_verification_in_a_stable_record(self):
+        for kind in ("post_mortem", "root_cause", "design_decision"):
+            with self.subTest(kind=kind):
+                record = {"completed": True, "reviewed": True, "kind": kind,
+                          "finding": " A fictional finding. ", "verification": " Synthetic assertion. "}
+                text = memory.completed_finding(json.dumps(record))
+                self.assertEqual(text, f"Kind: {kind}\nFinding: A fictional finding.\nVerification: Synthetic assertion.")
+
     def test_failed_write_does_not_delegate_a_possible_second_write(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(
             memory.sys, "argv", ["cognee-memory.py", "remember", "--store", temp, "--dataset", "fixture",

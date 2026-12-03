@@ -124,9 +124,25 @@ def kickoff_context(result):
     }
 
 
+def completed_finding(payload):
+    record = json.loads(payload)
+    if not isinstance(record, dict) or record.get("completed") is not True or record.get("reviewed") is not True:
+        raise ValueError("completion write-back requires a completed, reviewed finding")
+    kind = record.get("kind")
+    if kind not in ("post_mortem", "root_cause", "design_decision"):
+        raise ValueError("choose post_mortem, root_cause, or design_decision")
+    finding, verification = record.get("finding"), record.get("verification")
+    if (
+        not isinstance(finding, str) or not 1 <= len(finding.strip()) <= 3500
+        or not isinstance(verification, str) or not 1 <= len(verification.strip()) <= 600
+    ):
+        raise ValueError("provide a concise finding and the verification that supports it")
+    return f"Kind: {kind}\nFinding: {finding.strip()}\nVerification: {verification.strip()}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("remember", "recall", "kickoff"))
+    parser.add_argument("operation", choices=("remember", "recall", "kickoff", "complete"))
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--scope", choices=("repo", "agent", "company"))
@@ -138,11 +154,12 @@ def main():
         parser.error("provide one named dataset using lowercase letters, digits, and underscores")
     if args.scope and "__" in args.dataset:
         parser.error("scoped dataset names cannot contain the namespace separator __")
-    if args.operation == "remember" and (
+    writing = args.operation in ("remember", "complete")
+    if writing and (
         not args.scope or not args.source or not args.source.strip() or len(args.source) > 240
         or not args.source.isprintable() or args.confidence is None or not 0 <= args.confidence <= 1
     ):
-        parser.error("remember requires --scope, a printable --source, and --confidence from 0 to 1")
+        parser.error("writes require --scope, a printable --source, and --confidence from 0 to 1")
     if args.operation == "kickoff" and not args.scope:
         parser.error("kickoff requires one explicit store, dataset and scope")
     dataset = f"{args.scope}__{args.dataset}" if args.scope else args.dataset
@@ -153,26 +170,31 @@ def main():
     maximum = 2048 if args.operation == "kickoff" else 8192
     if not text.strip() or len(text.encode()) > maximum:
         parser.error(f"provide nonempty input up to {maximum} bytes")
+    if args.operation == "complete":
+        try:
+            text = completed_finding(text)
+        except ValueError as error:
+            parser.error(str(error))
     try:
-        store = private_store(args.store, args.operation == "remember")
+        store = private_store(args.store, writing)
         with redirect_stdout(sys.stderr):
             cognee = configure(store)
     except (ImportError, OSError, ValueError):
         return fallback(args.workspace, "The private Cognee store or local runtime is unavailable")
     try:
-        if args.operation == "remember":
+        if writing:
             result = remember_once(cognee, store, dataset, text.strip(), args.scope, args.source, args.confidence)
         else:
             query = kickoff_query(text) if args.operation == "kickoff" else text
             with redirect_stdout(sys.stderr):
                 result = asyncio.run(operate(cognee, "recall", dataset, query))
     except Exception:
-        if args.operation == "remember":
+        if writing:
             print("Cognee write failed after dispatch. Check the dataset before retrying or writing elsewhere.",
                   file=sys.stderr)
             return 1
         return fallback(args.workspace, "Cognee recall failed for the selected dataset")
-    if args.operation != "remember" and not result["results"]:
+    if not writing and not result["results"]:
         return fallback(args.workspace, "Cognee returned no evidence in the selected dataset")
     if args.operation == "kickoff":
         result = kickoff_context(result)
