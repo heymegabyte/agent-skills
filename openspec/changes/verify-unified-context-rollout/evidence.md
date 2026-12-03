@@ -423,3 +423,22 @@ The paused row is a permission fixture. The separate verified Hydrogen gateway p
 The two production-facing Paperclip gateway registrations that select `fleet-cli/gemini` target OpenClaw agents `computer-use` and `media`. An authenticated native `agents.list` readback from the running Ubuntu gateway returned both IDs among its 35 agents. The canonical projector validated the exact context policy in both managed instruction entries. Paperclip had no retained heartbeats or unfinished assigned issues for either row at readback. This establishes the actual registration-to-gateway mapping and policy persistence for both candidates. A prior provider canary used a QA gateway agent. Neither named Paperclip registration has a native tool receipt, and the evidence does not identify which one supplies the requested single production Gemini slot.
 
 Paperclip accepted an unsaved native Gemini ACP candidate in the active Ubuntu execution environment. The proposed command used Antigravity 1.5.22 with the terminal sandbox enabled, deny-all and noninteractive deny, the Hydrogen High model selector, and the existing detached fixture checkout. The prospective adapter endpoint returned HTTP 200 and confirmed the ACP engine, working directory, supported Node runtime, resolvable command and ACP engine availability. It warned `gemini_acp_credentials_not_detected`. The installed check detects configured key or account-auth environment settings and does not run a provider turn. This warning leaves provider admission unverified within Paperclip and does not contradict the earlier authenticated Antigravity call outside it. No fixture, live profile or registration changed. The private `prospective-native-acp.json` receipt records the check codes and binary digest.
+
+### Paperclip roster and routing authority recheck
+
+The read-only Paperclip operator count returned 90 registrations, including
+47 OpenCode-local (five idle and 42 paused), one idle Codex-local and one
+paused Gemini-local. The canonical scheduling manifest lists five enabled
+projects and three runner instances. It carries project-to-agent mappings,
+so it does not identify the requested 30 Paperclip OpenCode worker slots.
+The registry count confirms the earlier totals and supplies no approved
+worker membership.
+
+The rollout objective names Cloudflare AI Gateway for OpenCode. The active
+runtime and provider policies designate LiteLLM for local OpenCode DeepSeek
+and prohibit Cloudflare AI Gateway for local compute. The fleet guide now
+matches the runtime policy on the default and direct fallback. The real
+Paperclip OpenCode canary qualified LiteLLM. Cloudflare AI Gateway
+qualification still requires an explicitly approved route consistent with
+the local-compute policy. This recheck changed no registration or provider
+traffic.
