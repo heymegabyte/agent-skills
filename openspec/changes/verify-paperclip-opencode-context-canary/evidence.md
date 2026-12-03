@@ -97,3 +97,25 @@ starting another run. That check cannot establish a per-run ceiling.
 The 10-cent acceptance target and under-one-cent ideal remain distinct
 from the monthly policy. A whole-cent Paperclip event cannot independently
 establish sub-cent billed spend. No new provider call was made.
+
+### Independent gateway spend reconciliation
+
+A read-only LiteLLM ledger query returned three successful
+DeepSeek V4 Pro rows inside the Paperclip heartbeat window. Two
+uniquely matched the run's two native OpenCode assistant messages by
+prompt tokens including cache reads and completion tokens including
+reasoning. Both gateway requests ended before their matching native
+message completed.
+
+| Gateway prompt tokens | Gateway completion tokens | Recorded USD |
+| ---: | ---: | ---: |
+| 5,715 | 281 | 0.001234380 |
+| 6,656 | 535 | 0.000604604 |
+| | Total | 0.001838984 |
+
+The third row had a different token signature. Even the total of all
+three same-model rows in the window was below one cent
+($0.002523640). The ledger did not return a row with the Paperclip UUID
+in the queried correlation fields. The two-row amount is therefore a
+usage-and-time reconciliation of gateway-recorded spend, separate from
+an invoice or an exact run-ID join. No provider request was made.
