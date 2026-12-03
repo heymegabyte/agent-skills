@@ -374,6 +374,16 @@ assert.equal(JSON.parse(successes[0].value.binding).checkpointId, checkpointId);
 assert.equal(results.find(result => result.status === 'rejected').reason.code, 'EEXIST');
 await assert.rejects(consumeGraphAdmission(options), { code: 'EEXIST' });
 await readFile(file + '.consumed');
+const paperclipRunId = randomUUID();
+const paperclipSession = id => 'agent:fleet-graph:paperclip:run:' + id;
+const paperclipOptions = { ...options, runId: paperclipRunId, sessionKey: paperclipSession(paperclipRunId) };
+await publishGraphAdmission(admissionRoot, { ...launchable, runId: paperclipRunId,
+  sessionKey: paperclipOptions.sessionKey });
+await assert.rejects(consumeGraphAdmission({ ...paperclipOptions, sessionKey: paperclipSession(randomUUID()) }), /identity/);
+await assert.rejects(access(join(admissionRoot, paperclipRunId + '.consumed')), { code: 'ENOENT' });
+const paperclipBinding = await consumeGraphAdmission(paperclipOptions);
+assert.equal(paperclipBinding.checkout, checkout);
+assert.equal(JSON.parse(paperclipBinding.binding).checkpointId, checkpointId);
 const strictId = randomUUID();
 await publishGraphAdmission(admissionRoot, { ...record, runId: strictId, model: 'opencode-deepseek',
   expiresAt: new Date(Date.now() + 60000).toISOString() });

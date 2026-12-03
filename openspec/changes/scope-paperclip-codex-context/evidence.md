@@ -97,3 +97,11 @@ binding. Any managed route for the graph would need to carry that scope
 through authorization and demonstrate that Codex actually loads it
 without dropping the registration's existing permission controls.
 This source inspection made no change to the managed MCP settings.
+
+The existing durable-state integration test now exercises the installed
+adapter's run-session key shape at the gateway admission boundary. The
+matching run ID with another run's session key is denied without
+consuming the admission. The correct identity can then consume it and
+returns the exact fixture checkout and checkpoint. The focused test
+passed locally. This covers production admission logic with synthetic
+identities. It does not bind or dispatch a live Paperclip run.
