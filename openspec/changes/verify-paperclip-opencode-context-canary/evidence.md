@@ -176,3 +176,11 @@ object. A provider-free attempt to exercise the installed parser and
 mounted configuration could not connect on either retry because the
 SSH WebSocket handshake failed. Active retention and a persisted UUID
 remain unverified.
+
+The Coolify SSH path recovered. The mounted LiteLLM configuration
+excludes only `proxy_server_request` from spend metadata. The
+`LiteLLM_Config` database table contained no `general_settings`
+override. These readbacks support retention of the
+`spend_logs_metadata` object. A separate imported Python probe stalled
+and was interrupted. The readbacks establish the configured retention
+path, while a real attributed row still requires a registered request.
