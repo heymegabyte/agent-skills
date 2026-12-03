@@ -9,7 +9,7 @@ interface GraphReply {
   isError?: boolean;
   structuredContent?: unknown;
 }
-type CallGraph = (tool: GraphTool | 'index_status' | 'check_index_coverage', args: Record<string, unknown>) => Promise<GraphReply>;
+type CallGraph = (tool: GraphTool | 'index_status' | 'check_index_coverage' | 'index_repository', args: Record<string, unknown>) => Promise<GraphReply>;
 
 const execute = promisify(execFile);
 
@@ -19,7 +19,7 @@ export function bindCodebaseMemoryCli(binary: string, checkout: string, env = pr
     const { stdout } = await execute(binary, ['cli', '--quiet', '--json', tool, JSON.stringify(args)], {
       cwd: checkout,
       env,
-      timeout: 15_000,
+      timeout: tool === 'index_repository' ? 90_000 : 15_000,
       maxBuffer: 1024 * 1024,
     });
     const reply = record(JSON.parse(stdout));
@@ -59,19 +59,57 @@ async function assertPathCoverage(call: CallGraph, project: string, paths: strin
   return metadata.generation;
 }
 
-export async function observeContextGraph(input: {
-  checkout: string; repoId: string; project: string; paths: readonly string[]; call: CallGraph;
-}) {
+function observationPaths(input: { project: string; paths: readonly string[] }) {
   const paths = [...new Set(input.paths)];
   if (!input.project.trim() || paths.length < 1 || paths.length > 128
     || paths.some((path) => !path || isAbsolute(path) || path.split(/[\\/]/).includes('..'))) {
     throw new Error('Codebase Memory requires an explicit project and bounded relative path coverage');
   }
+  return paths;
+}
+
+export async function observeContextGraph(input: {
+  checkout: string; repoId: string; project: string; paths: readonly string[]; call: CallGraph;
+}) {
+  const paths = observationPaths(input);
   const worktree = captureContextWorktree(input.repoId, input.checkout);
   await assertProjectRoot(input.call, input.project, worktree.worktreeRoot);
   const generation = await assertPathCoverage(input.call, input.project, paths);
   assertContextWorktree(worktree, captureContextWorktree(input.repoId, input.checkout));
   return { worktree, graph: { project: input.project, generation, scope: 'worktree' } };
+}
+
+export async function refreshContextGraph(input: Parameters<typeof observeContextGraph>[0] & {
+  previousGeneration: string;
+}) {
+  const paths = observationPaths(input);
+  const worktree = captureContextWorktree(input.repoId, input.checkout);
+  await assertProjectRoot(input.call, input.project, worktree.worktreeRoot);
+  const coverage = await input.call('check_index_coverage', {
+    project: input.project, format: 'json', paths, path_limit: paths.length,
+  });
+  if (coverage.isError) throw new Error('Codebase Memory failed: check_index_coverage');
+  const baseline = record(coverage.structuredContent);
+  const metadata = record(baseline.metadata);
+  const mode = metadata.index_mode;
+  if (baseline.project !== input.project || metadata.generation !== input.previousGeneration
+    || metadata.generation_matches !== true
+    || (mode !== 'fast' && mode !== 'moderate' && mode !== 'full')) {
+    throw new Error('Codebase Memory refresh requires a verified baseline generation and index mode');
+  }
+  assertContextWorktree(worktree, captureContextWorktree(input.repoId, input.checkout));
+  const refreshed = await input.call('index_repository', {
+    name: input.project, repo_path: worktree.worktreeRoot, mode,
+  });
+  if (refreshed.isError || record(refreshed.structuredContent).status !== 'indexed') {
+    throw new Error('Codebase Memory refresh did not finish indexing');
+  }
+  const observed = await observeContextGraph(input);
+  assertContextWorktree(worktree, observed.worktree);
+  if (observed.graph.generation === input.previousGeneration) {
+    throw new Error('Codebase Memory refresh did not advance the graph generation');
+  }
+  return observed;
 }
 
 export async function queryContextGraph(input: {

@@ -48,6 +48,7 @@ export async function dispatchGraphTurn({
       const checkpoint = await prepareGraphCheckpoint({
         ...admission, repoId: admission.repoId, project: preparation.project, paths: preparation.paths,
         call: bindCodebaseMemoryCli(preparation.binary, admission.checkout, graphEnv),
+        previousGeneration: preparation.previousGeneration,
         context: { ...preparation.context, expiresAt: admission.expiresAt },
       });
       await publishGraphAdmission(admissionRoot, { ...admission, ...checkpoint });

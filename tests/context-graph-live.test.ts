@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { bindCodebaseMemoryCli, queryContextGraph } from '../bin/context-graph.ts';
+import { bindCodebaseMemoryCli, observeContextGraph, queryContextGraph } from '../bin/context-graph.ts';
 import { dispatchGraphTurn } from '../control-plane/openclaw-fleet/graph-dispatch.mjs';
 import { prepareGraphCheckpoint } from '../bin/context-graph-checkpoint.ts';
 import { claimRepositoryIntegrationWriterLease, createRunState, digest, dispatchReadyTaskInRun, registerDurableTask, saveRunState } from '../bin/orchestration-run-state.ts';
@@ -303,4 +303,19 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   const event = JSON.parse(readFileSync(join(checkout, '.ruflo/fallbacks.jsonl'), 'utf8').trim().split('\n').at(-1)!);
   assert.equal(event.banner, expectedBanner);
 
+  git('add', 'marker.ts');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'replace marker');
+  await assert.rejects(observeContextGraph(input), /path coverage is incomplete or stale/);
+  const refreshed = await prepareGraphCheckpoint({ ...preparation, previousGeneration: input.generation });
+  assert.notEqual(refreshed.checkpointId, checkpointId);
+  const observation = await observeContextGraph(input);
+  assert.notEqual(observation.graph.generation, input.generation);
+  const current = {
+    ...input, indexedWorktree: observation.worktree, generation: observation.graph.generation,
+    args: { name_pattern: 'replacementMarker|graphMarker', limit: 5 },
+  };
+  await assert.rejects(queryContextGraph({ ...current, generation: input.generation }), /coverage is incomplete or stale/);
+  const result = JSON.stringify(await queryContextGraph(current));
+  assert.match(result, /replacementMarker/);
+  assert.doesNotMatch(result, /graphMarker/);
 });

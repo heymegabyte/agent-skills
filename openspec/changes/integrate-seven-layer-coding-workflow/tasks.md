@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | S2 | S1 verified with native MCP symbol and reference lookup, then scoped ripgrep when neither primary nor scoped graph lookup was available in the active session. |
-| Codebase Memory | M5 | M4 verified separate graph fan-in and source decision metrics. |
+| Codebase Memory | M6 (0.85) | M5 verified an explicit same-project refresh and rejected the old generation after a source commit. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
@@ -459,3 +459,22 @@ M5 scored 0.89. Existing generation receipts, worktree checks and the
 native index operation can support verified refresh. The next check
 should prove that a committed change advances the index and that a
 previous receipt is rejected until the new generation is available.
+
+M5 lets a coordinator supply `preparation.previousGeneration` for a leased
+graph dispatch. The owner checks the worktree and existing project root,
+preserves the index mode, and reuses the native index operation on the same
+project. Codebase Memory v0.12.1 attempts manifest-based incremental repair
+and retains authority to rebuild when its planner cannot establish safety.
+The CLI receipt does not expose which internal path the fixture used. The
+checkpoint requires an advanced generation, fresh coverage for the owned
+paths, and an unchanged worktree across refresh.
+
+The live canary committed a replacement function, rejected stale coverage
+before refresh, issued a fresh checkpoint, rejected the previous generation,
+and returned the replacement symbol. `npm run context:verify` passed 19
+tests with two opt-in tests skipped. The separate opt-in Codebase Memory
+canary passed using the local v0.12.1 binary and TypeScript v5.9.3.
+
+M6 scored 0.85. The existing guarded native trace is a suitable basis
+for bounded multi-hop diagnostics. Verify multi-hop results on a live
+fixture and qualify the evidence when a service edge is unresolved.

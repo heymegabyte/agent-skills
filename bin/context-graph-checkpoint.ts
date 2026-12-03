@@ -1,5 +1,5 @@
 import type { ContextCheckpoint } from './context-checkpoint.ts';
-import { observeContextGraph } from './context-graph.ts';
+import { observeContextGraph, refreshContextGraph } from './context-graph.ts';
 import { loadRunState, recordContextCheckpointAtPath } from './orchestration-run-state.ts';
 
 export async function prepareGraphCheckpoint(input: Parameters<typeof observeContextGraph>[0] & {
@@ -8,6 +8,7 @@ export async function prepareGraphCheckpoint(input: Parameters<typeof observeCon
   dispatchId: string;
   attempt: number;
   leaseId: string;
+  previousGeneration?: string;
   context: Omit<ContextCheckpoint, 'worktree' | 'graph'>;
 }) {
   const state = loadRunState(input.statePath);
@@ -19,7 +20,9 @@ export async function prepareGraphCheckpoint(input: Parameters<typeof observeCon
     || !(Date.parse(lease.expiresAt) > Date.now())) {
     throw new Error('Graph checkpoint requires a running dispatch and current repository lease');
   }
-  const observed = await observeContextGraph(input);
+  const observed = input.previousGeneration === undefined
+    ? await observeContextGraph(input)
+    : await refreshContextGraph({ ...input, previousGeneration: input.previousGeneration });
   const recordedAt = new Date().toISOString();
   const expiry = Math.min(Date.parse(lease.expiresAt), Date.parse(input.context.expiresAt));
   if (!(expiry > Date.parse(recordedAt))) throw new Error('Graph checkpoint expired during preparation');
