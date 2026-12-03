@@ -167,10 +167,63 @@ def limit_search_presentation(result, limit, snippet_chars, query, literals):
         hit["snippet"] = {"start": start, "end": end, "source_characters": len(text), "truncated": True}
 
 
+def check_receipt(path, workspace, port):
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(8193)
+        receipt = json.loads(raw)
+        if len(raw) > 8192 or not isinstance(receipt, dict):
+            raise ValueError("invalid receipt")
+        index, revision, paths = receipt["index"], receipt["revision"], receipt["paths"]
+        if (
+            not isinstance(index, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,62}", index)
+            or not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision)
+            or not isinstance(paths, list) or not paths
+            or any(not isinstance(item, str) or not Path(item).parts or Path(item).is_absolute()
+                   or any(part.startswith(".") for part in Path(item).parts) for item in paths)
+            or receipt["workspace"] != str(workspace.resolve()) or receipt["port"] != port
+        ):
+            raise ValueError("invalid receipt binding")
+    except (KeyError, OSError, ValueError):
+        return None, "XERJ index receipt is unavailable or does not bind this workspace and endpoint"
+    git = ["git", "--literal-pathspecs", "-C", str(workspace)]
+    try:
+        head = subprocess.check_output(
+            [*git, "rev-parse", "HEAD"], stderr=subprocess.DEVNULL, timeout=5, text=True,
+        ).strip()
+        if head != revision:
+            return None, "XERJ index is stale because the checkout revision changed"
+        dirty = subprocess.run(
+            [*git, "diff", "--quiet", "HEAD", "--", *paths],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False,
+        ).returncode
+        if dirty == 1:
+            return None, "XERJ index is stale because tracked corpus files changed"
+        if dirty:
+            raise ValueError("git diff failed")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None, "XERJ index freshness could not be verified"
+    return index, None
+
+
+def fallback(workspace, reason):
+    publisher = Path(__file__).with_name("workflow-fallback.py")
+    published = subprocess.run(
+        [sys.executable, str(publisher), "xerj", "rg_or_cognee", reason, "--workspace", str(workspace)],
+        check=False,
+    )
+    if published.returncode:
+        return published.returncode
+    print("rg_or_cognee")
+    return 75
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("keyword", "vector", "hybrid", "facts", "lookup"))
-    parser.add_argument("--scope", required=True)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--scope", help="Exact unmanaged index or facts namespace")
+    selection.add_argument("--receipt", type=Path, help="Verified Git document index receipt")
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--snippet-chars", type=int, default=480,
@@ -195,6 +248,13 @@ def main():
             args.mode not in ("keyword", "hybrid") or not request.get("literals")
         ):
             raise ValueError("--before-web requires keyword or hybrid mode and exact literals")
+        scope = args.scope
+        if args.receipt:
+            if args.mode in ("facts", "lookup"):
+                raise ValueError("Git document receipts cannot select facts namespaces")
+            scope, reason = check_receipt(args.receipt, args.workspace, args.port)
+            if reason:
+                return fallback(args.workspace, reason)
         text, vector = request.get("query"), request.get("vector")
         options = {
             "subject": request.get("subject"), "relation": request.get("relation"),
@@ -203,15 +263,19 @@ def main():
         if args.rtx_host or args.vector_contract:
             if not args.rtx_host or not args.vector_contract or args.mode != "hybrid" or vector is not None:
                 raise ValueError("RTX query vectors require hybrid mode, a host and a contract, with no supplied vector")
-            build_query(args.mode, args.scope, text, [1], args.limit, **options)
-            contract = embedding_contract(args.vector_contract, args.scope)
+            build_query(args.mode, scope, text, [1], args.limit, **options)
+            contract = embedding_contract(args.vector_contract, scope)
             vector, status = managed_vector(args.rtx_host, args.workspace, text, contract)
             if status:
                 return status
-        path, payload = build_query(args.mode, args.scope, text, vector, args.limit, **options)
+        path, payload = build_query(args.mode, scope, text, vector, args.limit, **options)
     except (OSError, ValueError, OverflowError) as error:
         parser.error(str(error))
     result, reason = local_query(args.port, path, payload)
+    if not reason and args.receipt:
+        verified_scope, reason = check_receipt(args.receipt, args.workspace, args.port)
+        if not reason and verified_scope != scope:
+            reason = "XERJ active index receipt changed during the query"
     if not reason and args.before_web:
         evidence_path = local_evidence(result, request["literals"])
         if evidence_path is None:
@@ -219,16 +283,7 @@ def main():
         else:
             result["local_evidence"] = {"path": evidence_path, "literals": request["literals"]}
     if reason:
-        publisher = Path(__file__).with_name("workflow-fallback.py")
-        published = subprocess.run(
-            [sys.executable, str(publisher), "xerj", "rg_or_cognee", reason,
-             "--workspace", str(args.workspace)],
-            check=False,
-        )
-        if published.returncode:
-            return published.returncode
-        print("rg_or_cognee")
-        return 75
+        return fallback(args.workspace, reason)
     if args.mode in ("keyword", "vector", "hybrid"):
         limit_search_presentation(result, args.limit, args.snippet_chars, text, request.get("literals"))
     print(json.dumps(result))

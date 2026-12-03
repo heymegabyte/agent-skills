@@ -1,6 +1,8 @@
 """Check scope and operation boundaries for the local XERJ query entry point."""
 
 import importlib.util
+import json
+import tempfile
 import subprocess
 from unittest.mock import patch
 from pathlib import Path
@@ -88,6 +90,27 @@ class XerjQueryTests(unittest.TestCase):
         self.assertIn("E_CONNRESET", hit["_source"]["text"])
         self.assertEqual(text[hit["snippet"]["start"]:hit["snippet"]["end"]], hit["_source"]["text"])
         self.assertEqual(hit["snippet"]["source_characters"], len(text))
+
+    def test_current_receipt_requires_revision_workspace_port_and_clean_scope(self):
+        revision = "a" * 40
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            receipt = workspace / "receipt.json"
+            receipt.write_text(json.dumps({
+                "index": "fixture", "revision": revision, "paths": ["docs"],
+                "workspace": str(workspace.resolve()), "port": 1234,
+            }))
+            self.assertIn("does not bind", xerj.check_receipt(receipt, workspace, 4321)[1])
+            with patch.object(xerj.subprocess, "check_output", return_value="b" * 40):
+                self.assertIn("revision changed", xerj.check_receipt(receipt, workspace, 1234)[1])
+            with patch.object(xerj.subprocess, "check_output", return_value=revision), patch.object(
+                xerj.subprocess, "run", return_value=subprocess.CompletedProcess([], 1),
+            ):
+                self.assertIn("tracked corpus", xerj.check_receipt(receipt, workspace, 1234)[1])
+            with patch.object(xerj.subprocess, "check_output", return_value=revision), patch.object(
+                xerj.subprocess, "run", return_value=subprocess.CompletedProcess([], 0),
+            ):
+                self.assertEqual(xerj.check_receipt(receipt, workspace, 1234), ("fixture", None))
 
     def test_hybrid_uses_one_index_and_two_bounded_query_legs(self):
         path, payload = xerj.build_query("hybrid", "repo-docs", "pytest", [1, 0], 4)

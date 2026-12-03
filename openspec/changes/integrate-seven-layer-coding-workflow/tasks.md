@@ -14,7 +14,7 @@
 | Codebase Memory | M1 | Installed v0.12.1 and registered in Codex. Impact-query routing and ordered fallback are pending. |
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
-| XERJ | X8 | X7 verified bounded retrieval presentation with full-source evidence checks. |
+| XERJ | X9 | X8 verified stale-workspace and offline notices plus successful refresh recovery. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
@@ -252,3 +252,19 @@ X8 scored 0.91. The committed-revision receipt and the existing
 endpoint fallback can support clear stale-index warnings. Qualification
 needs to prove a changed checkout cannot be silently treated as current
 and that a valid receipt remains usable.
+
+X8 emits distinct fallback events for a receipt whose revision no longer
+matches, modified tracked files in the indexed paths, and an unreachable
+endpoint. The refreshed receipt binds the workspace, local port, and
+approved paths. Receipt-backed queries check that binding both before and
+after the search. Exact unmanaged scopes remain available for separately
+managed corpora and fact namespaces.
+
+The live fixture exercised dirty tracked content, a new committed revision,
+and a stopped node. Each condition produced a matching chat and journal
+event. A current receipt worked, and a newly published receipt resumed
+queries after the revision changed.
+
+X9 scored 0.90. The index already returns a source path and the receipt
+binds it to one worktree. Verify critical literals against current source
+files, with containment checks and no expansion to unrelated paths.

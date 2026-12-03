@@ -192,8 +192,11 @@ python3 "$SKILLS_CHECKOUT/bin/xerj-refresh-docs.py" \
   --port "$XERJ_PORT" --prefix "$XERJ_CORPUS" --receipt "$XERJ_RECEIPT" docs
 ```
 
-Use the exact `index` in the verified receipt for keyword queries. Re-run
-after the approved source revision changes. A refresh publishes the
+Pass `--receipt "$XERJ_RECEIPT"` in place of `--scope` for queries that
+need current repository evidence. The query checks the checkout revision,
+tracked changes under the indexed paths, and the endpoint binding before
+and after the search. A stale or unavailable index emits the local
+fallback. Re-run the refresh after the approved source revision changes. A refresh publishes the
 receipt only after the complete document count is confirmed. The command
 excludes generated, hidden, credential-named, and non-document paths, and
 rejects detected credential-like content. Review the corpus before

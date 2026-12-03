@@ -143,7 +143,10 @@ def main():
             stage(args.port, index, records)
             if git(args.workspace, "rev-parse", "HEAD").decode().strip() != revision:
                 raise ValueError("source revision changed during refresh")
-            report = {"index": index, "revision": revision, "documents": len(records)}
+            report = {
+                "index": index, "revision": revision, "documents": len(records),
+                "workspace": str(args.workspace.resolve()), "paths": sorted(set(args.path)), "port": args.port,
+            }
             publish(args.receipt, report)
         print(json.dumps(report))
     except (OSError, HTTPException, ValueError, subprocess.SubprocessError) as error:
