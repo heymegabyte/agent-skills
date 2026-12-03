@@ -1,6 +1,7 @@
 """Index and retrieve a bounded evidence slice through a private Context Mode session."""
 
 import asyncio
+from collections import Counter
 from contextlib import suppress
 import json
 import os
@@ -15,6 +16,12 @@ from urllib.parse import unquote
 
 DEFAULT_SERVER = Path.home() / '.local' / 'share' / 'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs'
 EVIDENCE_BYTES = 4096
+DEPENDENCY_LINES = (
+    ('deprecations', re.compile(r'^(?:npm\s+warn\s+deprecated\b|(?:pnpm\s+)?WARN\s+deprecated\b)', re.I)),
+    ('packageProgress', re.compile(r'^Progress: resolved \d+, reused \d+, downloaded \d+, added \d+')),
+    ('packageCache', re.compile(r'^(?:Requirement already satisfied:|Using cached\s+\S+\.(?:whl|tar\.gz)\b)')),
+    ('vendorFrames', re.compile(r'^(?:at\s|File\s+").*(?:/node_modules/|/site-packages/)')),
+)
 
 
 def stop_process_group(pid):
@@ -109,7 +116,41 @@ def focus_excerpt(text, query, budget):
     return result
 
 
-def inspect_file(file_path, workspace, state, server, queries, *, budget=EVIDENCE_BYTES):
+def dependency_summary(file_path, filtered):
+    counts = Counter()
+    samples = {}
+    with file_path.open('rb') as source, filtered.open('wb') as primary:
+        while raw := source.readline(4096):
+            line = raw.decode(errors='replace').strip()
+            category = next((name for name, pattern in DEPENDENCY_LINES if pattern.match(line)), None)
+            if category:
+                counts[category] += 1
+                if category not in samples:
+                    samples[category] = budget_excerpt(line, 192)['excerpt']
+            else:
+                primary.write(raw)
+            while raw and not raw.endswith(b'\n'):
+                raw = source.readline(4096)
+                if not category:
+                    primary.write(raw)
+    return {'lines': sum(counts.values()), 'byKind': dict(counts), 'samples': samples}
+
+
+def inspect_file(file_path, workspace, state, server, queries, *, budget=EVIDENCE_BYTES, include_vendor=False):
+    if include_vendor or file_path.suffix != '.log':
+        return _inspect_file(file_path, workspace, state, server, queries, budget)
+    with tempfile.TemporaryDirectory(prefix='workflow-log-filter-') as temporary:
+        filtered = Path(temporary).resolve() / file_path.name
+        summary = dependency_summary(file_path, filtered)
+        if not summary['lines']:
+            return _inspect_file(file_path, workspace, state, server, queries, budget)
+        result = {'route': 'dependency_summary'}
+        if filtered.stat().st_size:
+            result = _inspect_file(filtered, workspace, state, server, queries, budget)
+        return {**result, 'bytes': file_path.stat().st_size, 'dependencyNoise': summary}
+
+
+def _inspect_file(file_path, workspace, state, server, queries, budget):
     if isinstance(queries, str):
         queries = [queries]
     size = file_path.stat().st_size
@@ -192,7 +233,9 @@ def first_diagnostic(file_path, workspace):
         with suppress(OSError, RuntimeError, ValueError):
             candidate = Path(name).resolve()
             if candidate.is_relative_to(workspace):
-                return str(candidate.relative_to(workspace))
+                relative = candidate.relative_to(workspace)
+                if not {'node_modules', 'site-packages'}.intersection(relative.parts):
+                    return str(relative)
         return None
 
     with file_path.open('rb') as stream:

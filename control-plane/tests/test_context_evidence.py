@@ -161,6 +161,49 @@ class ContextEvidenceTests(unittest.TestCase):
             self.assertIn(f'{match["query"]} {expected}', match['excerpt'])
 
     @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
+    def test_dependency_chatter_is_summarized_and_errors_remain_searchable(self):
+        log = self.workspace / 'dependencies.log'
+        payload = ('npm warn deprecated package@1.0: vendorchattermarker\n' * 400
+                   + 'Progress: resolved 48, reused 32, downloaded 0, added 7\n' * 100
+                   + '    at run (/project/node_modules/vendor/index.js:30:4)\n' * 60
+                   + 'npm error ERESOLVE workspacefailuremarker dependency tree conflict\n')
+        log.write_text(payload)
+        command = [sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
+                   '--server', SERVER, '--file', log.name]
+        result = subprocess.run([*command, '--query', 'workspacefailuremarker'], capture_output=True, timeout=45)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['route'], 'context_mode', result.stderr)
+        self.assertIn('workspacefailuremarker dependency tree conflict', report['excerpt'])
+        self.assertNotIn('vendorchattermarker', report['excerpt'])
+        self.assertEqual(report['dependencyNoise']['byKind'], {
+            'deprecations': 400, 'packageProgress': 100, 'vendorFrames': 60,
+        })
+        self.assertEqual(report['dependencyNoise']['lines'], 560)
+        self.assertEqual(report['bytes'], len(payload.encode()))
+
+        expanded = subprocess.run([*command, '--include-vendor', '--query', 'vendorchattermarker'],
+                                  capture_output=True, timeout=45)
+        self.assertEqual(expanded.returncode, 0, expanded.stderr)
+        detail = json.loads(expanded.stdout)
+        self.assertEqual(detail['route'], 'context_mode', expanded.stderr)
+        self.assertIn('package@1.0: vendorchattermarker', detail['excerpt'])
+        self.assertNotIn('dependencyNoise', detail)
+
+    def test_vendor_only_log_keeps_summary_when_no_search_is_needed(self):
+        (self.workspace / 'dependency.log').write_text('Requirement already satisfied: fixture\n' * 120)
+        result = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', self.workspace,
+            '--server', self.workspace / 'unavailable.mjs', '--file', 'dependency.log',
+        ], capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['route'], 'dependency_summary')
+        self.assertEqual(report['dependencyNoise']['byKind'], {'packageCache': 120})
+        self.assertNotIn('excerpt', report)
+
+    @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
     def test_real_assertion_location_and_first_diff_hunk(self):
         workspace = self.workspace
         test = workspace / 'failure.test.mjs'

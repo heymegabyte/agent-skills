@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C7 (0.87) | C6 verified structured multi-file diff summaries and explicit patch expansion. |
+| Context Mode | C8 (0.89) | C7 verified compact dependency summaries without hiding dependency errors. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -131,6 +131,22 @@ The separate pinned Context Mode fixture verified explicit expansion.
 
 C7 scored 0.87. Isolate recognizable third-party diagnostics from workspace
 action items and retain a compact vendor summary for investigation.
+
+C7 separates recognizable dependency deprecation notices, package progress,
+cache messages and vendor stack frames from the primary `.log` excerpts.
+The report retains category counts and bounded examples. Dependency errors
+stay searchable. `--include-vendor` explicitly searches the original log.
+The graph test runner retains its original artifacts for exact recovery.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed all ten tests. The live fixture summarized 560 vendor lines, kept
+the dependency-resolution error searchable, and retrieved the warning
+when requested. The vendor-only fixture emitted a summary without a raw
+excerpt. The graph runner path-admission test also passed.
+
+C8 scored 0.89. Make timeout, excerpt truncation and fallback events visible
+to the command consumer and preserve all matched fallback journal rows.
 
 ## Local runtime qualification
 

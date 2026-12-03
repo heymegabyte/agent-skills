@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--query', action='append', default=[], help='Repeat for up to four scoped queries')
     parser.add_argument('--expand-diff', action='store_true', help='Also retrieve query excerpts from unified diffs')
+    parser.add_argument('--include-vendor', action='store_true', help='Include dependency notices and frames in log searches')
     parser.add_argument('--server', type=Path, default=DEFAULT_SERVER)
     parser.add_argument('--timeout', type=int, default=180, help='Command timeout in seconds (1–180)')
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -58,7 +59,8 @@ def main():
         if (diff := summarize_diff(file_path)) is not None:
             report['diffSummary'] = diff
         if diff is None or args.expand_diff:
-            report.update(inspect_file(file_path, workspace, state / 'index', args.server, queries or ['error']))
+            report.update(inspect_file(file_path, workspace, state / 'index', args.server, queries or ['error'],
+                                       include_vendor=args.include_vendor))
         else:
             report['route'] = 'diff_summary'
         if timed_out:

@@ -50,6 +50,8 @@ the runner's artifact path when verification needs them. The graph test
 runner applies the same Context Mode route to verbose test logs.
 Unified diffs return a structured summary by default. Add `--expand-diff`
 with a targeted `--query` for a bounded patch excerpt.
+Log reports summarize recognizable dependency notices, progress, and vendor
+frames. Add `--include-vendor` to search those lines directly.
 
 ## Post-verification fixed point
 
