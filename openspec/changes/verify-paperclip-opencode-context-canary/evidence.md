@@ -163,3 +163,16 @@ canonical header. An initial attempt with a fresh unseeded profile
 timed out. The successful control used the same preseeded dependencies
 as the registered canary candidate. The probe made no production
 provider call and did not exercise gateway ledger persistence.
+
+### Installed gateway retention path
+
+The installed LiteLLM 1.106.6 proxy source reads the lowercase spend
+header and places its parsed object under `spend_logs_metadata`.
+The spend writer applies the configured
+`general_settings.spend_logs_metadata_fields` retention policy before
+writing. The nested UUID query is therefore the appropriate direct
+ledger check, provided the active retention policy keeps the metadata
+object. A provider-free attempt to exercise the installed parser and
+mounted configuration could not connect on either retry because the
+SSH WebSocket handshake failed. Active retention and a persisted UUID
+remain unverified.
