@@ -15,7 +15,7 @@
 | Context Mode | C1 | Installed v2.2.4 and registered in Codex. Verbose output routing and bounded fallback need a consumer canary. |
 | Cognee | G1 | Durable store and approved scope need qualification. |
 | XERJ | X1 | Local endpoint and supported search modes need qualification. |
-| RTX | T5 | T4 verified that explicit frontier requests return to the existing provider policy before any RTX activity. |
+| RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
 
 Score each next item after its preceding integration passes. An unverified
 prerequisite is recorded as pending. After S1, S2 scored 0.86. Separate
@@ -136,3 +136,23 @@ The change keeps the caller's existing frontier-provider binding.
 T5 scored 0.86. Requests already use finite per-model keep-alive. The next
 step can verify model residency against the existing Ollama runtime without
 preloading unrelated models or introducing a second model scheduler.
+
+T5 verified the existing 30-second keep-alive without preloading a second
+model. OMEN showed only the embedding model and later an empty model list.
+Legion started with an empty list and showed only the classifier after the
+cold request. The request timed out and emitted a matching fallback event.
+The classifier then expired, and the model list became empty again. This
+verifies residency and expiry and records the cold-start limitation.
+
+T6 scored 0.78 and halted at the gate. Cognee has no verified embedding
+consumer in the active environment. XERJ has a local search canary, but
+its native embedding configuration and an authorized path to the RTX hosts
+have not been qualified. Wiring the providers now would duplicate or bypass
+the existing local admission controls.
+
+X1 preflight verified release `v1.0.0-rc.105` against the published SHA-256
+sidecar. A disposable loopback node with feedback disabled returned the
+expected results for keyword, vector, and hybrid queries against three
+synthetic documents. The binary was installed in the private context-tools
+directory. Neurosymbolic fact lookup, workflow registration, and the
+ordered fallback still need verification.
