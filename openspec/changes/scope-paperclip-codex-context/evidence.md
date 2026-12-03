@@ -80,3 +80,20 @@ the real Paperclip run ID and selected session key before the first
 gateway request. Passing a checkpoint in the prompt or templated
 metadata supplies no admission. The current Codex-local registration
 continues to require its own invocation-local binding.
+
+## Controller-managed MCP delivery
+
+The installed Paperclip controller assembles managed MCP configuration
+after resolving the run and issue. It filters company gateways by the
+agent, project and issue and resolves their connection access for the
+actual run. It passes the resulting managed configuration in
+`adapterContext.paperclipManagedMcp` to the guarded adapter invocation.
+
+The Codex exec adapter writes those HTTP gateways to the effective
+`CODEX_HOME` TOML before launch. The current registration's
+`--ignore-user-config` means this delivery cannot be assumed to load.
+The controller's gateway selection also does not establish a checkpoint
+binding. Any managed route for the graph would need to carry that scope
+through authorization and demonstrate that Codex actually loads it
+without dropping the registration's existing permission controls.
+This source inspection made no change to the managed MCP settings.
