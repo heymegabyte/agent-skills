@@ -5,9 +5,11 @@ from contextlib import suppress
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
+from urllib.parse import unquote
 
 
 DEFAULT_SERVER = Path.home() / '.local' / 'share' / 'emdash-context-tools' / 'context-mode-2.2.4-4f77b4f6b398db60' / 'server.mjs'
@@ -102,3 +104,69 @@ def inspect_file(file_path, workspace, state, server, queries):
             stream.seek(max(0, size - 4096))
             excerpt = stream.read(4096).decode(errors='replace')
         return {'route': 'bounded_read', 'bytes': size, 'excerpt': excerpt}
+
+
+def first_diagnostic(file_path, workspace):
+    """Extract bounded fields from a failure or the first unified diff hunk."""
+    diagnostic = {}
+    pending_message = False
+    diff_path = None
+    traceback_location = None
+    in_traceback = False
+
+    def relative_location(name):
+        with suppress(OSError, RuntimeError, ValueError):
+            candidate = Path(name).resolve()
+            if candidate.is_relative_to(workspace):
+                return str(candidate.relative_to(workspace))
+        return None
+
+    with file_path.open('rb') as stream:
+        while raw := stream.readline(4096):
+            if len(raw) == 4096 and not raw.endswith(b'\n'):
+                # Ignore one oversized line without retaining it or parsing its continuation.
+                while raw and not raw.endswith(b'\n'):
+                    raw = stream.readline(4096)
+                continue
+            line = raw.decode(errors='replace').strip()
+            if line == 'Traceback (most recent call last):':
+                in_traceback = True
+                traceback_location = None
+            if in_traceback:
+                frame = re.match(r'^File "(.+)", line (\d+)', line)
+                if frame and (path := relative_location(frame[1])):
+                    traceback_location = {'path': path, 'line': int(frame[2])}
+            if line.startswith('+++ b/') and not diagnostic:
+                diff_path = line[6:].split('\t')[0]
+            if diff_path and not diagnostic:
+                hunk = re.match(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@', line)
+                if hunk:
+                    return {'kind': 'diff', 'path': diff_path[:240], 'line': int(hunk[1])}
+            test = re.match(r'^not ok \d+\s*-\s*(.+)', line)
+            if test:
+                if diagnostic.get('test'):
+                    break
+                diagnostic.update(kind='failure', test=test[1][:240])
+            if pending_message and line and line != '...':
+                diagnostic.setdefault('message', line[:512])
+                pending_message = False
+            error = re.match(r'^(?:[A-Za-z]+Error(?: \[[A-Z_]+\])?:|error:)\s*(.+)$', line)
+            if error:
+                diagnostic.setdefault('kind', 'failure')
+                if error[1] in ('|-', '|', '>-'):
+                    pending_message = True
+                else:
+                    diagnostic.setdefault('message', error[1].strip("'\"")[:512])
+                if in_traceback and traceback_location:
+                    diagnostic.update(traceback_location)
+                    break
+            field = re.match(r'^(expected|actual|operator):\s*(.+)$', line)
+            if field and diagnostic.get('kind') == 'failure':
+                diagnostic.setdefault(field[1], field[2][:256])
+            location = re.search(r'(file://[^)]+?):(\d+):(\d+)', line)
+            if location and diagnostic.get('kind') == 'failure' and 'path' not in diagnostic:
+                if path := relative_location(unquote(location[1][7:])):
+                    diagnostic.update(path=path, line=int(location[2]), column=int(location[3]))
+            if line == '...' and diagnostic.get('test'):
+                break
+    return diagnostic or None

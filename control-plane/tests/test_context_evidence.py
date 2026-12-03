@@ -34,6 +34,7 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertIn('lastmarker', report['excerpt'])
         self.assertNotIn('startmarker', report['excerpt'])
         self.assertLessEqual(len(report['excerpt']), 4096)
+
         event = json.loads((self.workspace / '.ruflo' / 'fallbacks.jsonl').read_text())
         self.assertEqual(event['banner'], result.stderr.decode().strip())
 
@@ -136,3 +137,49 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertEqual(log['route'], 'context_mode', run.stderr)
         self.assertIn('contextfailuremarker', log['excerpt'])
         self.assertGreater(log['bytes'], 4096)
+
+    @unittest.skipUnless(SERVER, 'requires the pinned Context Mode server')
+    def test_real_assertion_location_and_first_diff_hunk(self):
+        workspace = self.workspace
+        test = workspace / 'failure.test.mjs'
+        test.write_text(
+            'import test from "node:test";\nimport assert from "node:assert/strict";\n'
+            'test("first failure", () => { console.log("routine line\\n".repeat(900)); '
+            'assert.equal(7, 9, "fixture mismatch"); });\n'
+            'test("second failure", () => { assert.equal(2, 3, "other mismatch"); });\n'
+        )
+        failed = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', workspace,
+            '--server', SERVER, '--query', 'fixture mismatch', '--run',
+            'node', '--test', '--test-reporter=tap', test.name,
+        ], capture_output=True, timeout=45)
+        self.assertEqual(failed.returncode, 1, failed.stderr)
+        report = json.loads(failed.stdout)
+        diagnostic = report['diagnostic']
+        self.assertEqual(diagnostic['test'], 'first failure')
+        self.assertEqual(diagnostic['message'], 'fixture mismatch')
+        self.assertEqual(diagnostic['path'], test.name)
+        self.assertEqual(diagnostic['line'], 3)
+        self.assertEqual((diagnostic['actual'], diagnostic['expected']), ('7', '9'))
+        self.assertLessEqual(len(report['excerpt']), 4096)
+
+        python = workspace / 'failure.py'
+        python.write_text('def inner():\n    raise ValueError("python failure marker")\n\ninner()\n')
+        traceback = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', workspace,
+            '--server', SERVER, '--query', 'python failure marker', '--run', sys.executable, python.name,
+        ], capture_output=True, timeout=45)
+        self.assertEqual(traceback.returncode, 1, traceback.stderr)
+        self.assertEqual(json.loads(traceback.stdout)['diagnostic'], {
+            'kind': 'failure', 'message': 'python failure marker', 'path': 'failure.py', 'line': 2,
+        })
+
+        diff = workspace / 'candidate.diff'
+        diff.write_text('diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -4,1 +4,1 @@\n-old\n+new\n'
+                        'diff --git a/b.ts b/b.ts\n--- a/b.ts\n+++ b/b.ts\n@@ -8,1 +8,1 @@\n-before\n+after\n')
+        inspected = subprocess.run([
+            sys.executable, BIN / 'context-evidence.py', '--workspace', workspace,
+            '--server', SERVER, '--query', 'new', '--file', diff.name,
+        ], capture_output=True, timeout=45)
+        self.assertEqual(inspected.returncode, 0, inspected.stderr)
+        self.assertEqual(json.loads(inspected.stdout)['diagnostic'], {'kind': 'diff', 'path': 'a.ts', 'line': 4})

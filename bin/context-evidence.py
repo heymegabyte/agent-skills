@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from workflow_context import DEFAULT_SERVER, capture_command, inspect_file
+from workflow_context import DEFAULT_SERVER, capture_command, first_diagnostic, inspect_file
 
 
 def main():
@@ -49,7 +49,10 @@ def main():
                 except OSError:
                     stream.write(b'Could not start the requested command.\n')
                     status = 127
-        report = {'status': status, **inspect_file(file_path, workspace, state / 'index', args.server, queries)}
+        report = {'status': status}
+        if (diagnostic := first_diagnostic(file_path, workspace)):
+            report['diagnostic'] = diagnostic
+        report.update(inspect_file(file_path, workspace, state / 'index', args.server, queries))
         if timed_out:
             report['timedOut'] = True
         print(json.dumps(report))

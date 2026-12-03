@@ -12,7 +12,7 @@
 | Ruflo | R2 (halted at 0.76) | R1 verified against both an absent swarm and a disposable active swarm with a running daemon. |
 | Serena | Complete (S1–S10) | S10 verified an owned, deduplicated project invariant in the validated rename patch. |
 | Codebase Memory | Complete (M1–M10) | M10 verified missing and corrupt native stores, surfaced notices through CLI and MCP, and used scoped ripgrep. |
-| Context Mode | C4 (0.89) | C3 verified bounded process groups, scoped reads and cleanup after a timeout. |
+| Context Mode | C5 (0.88) | C4 verified compact failure and first-hunk locations without returning full artifacts. |
 | Cognee | G7 (halted at 0.78) | G6 verified explicit retention and replacement without stacking contradictory values. |
 | XERJ | Complete (X1–X10) | X10 verified distinct XERJ reference and Cognee durable-memory ownership. |
 | RTX | T6 (halted at 0.78) | T5 verified model-specific loading and expiry on OMEN and Legion. |
@@ -85,6 +85,22 @@ symlink was rejected. The graph runner path-admission test also passed.
 
 C4 scored 0.89. Extract the first actionable assertion and source location
 from a noisy failure while preserving the full artifact for exact recovery.
+
+C4 places bounded diagnostic fields ahead of the Context Mode excerpt.
+The reader recognizes Node TAP failures, workspace frames in Python
+tracebacks, and the first new-side hunk of a unified diff. Unrecognized
+records still use the existing excerpt path. The graph test runner also
+reports the failed stage's diagnostic and retains the original log.
+
+With `CONTEXT_CANARY_SERVER` configured,
+`python3 -m unittest discover -s control-plane/tests -p test_context_evidence.py`
+passed all six tests. The live fixtures verified the first Node assertion
+and actual and expected fields, the innermost workspace frame in a Python
+traceback, and the first hunk of a two-file diff. The graph path-admission
+test also passed.
+
+C5 scored 0.88. Bound aggregate search evidence and verify a noisy hit cannot
+displace a later targeted query's evidence.
 
 ## Local runtime qualification
 

@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from workflow_context import DEFAULT_SERVER, capture_command, inspect_file
+from workflow_context import DEFAULT_SERVER, capture_command, first_diagnostic, inspect_file
 
 
 def select_tests(workspace, evidence):
@@ -93,6 +93,8 @@ def main():
     report = {"statuses": statuses, "logs": str(output)}
     for name in statuses:
         log = output / f"{name}.log"
+        if statuses[name] and (diagnostic := first_diagnostic(log, workspace)):
+            report.setdefault("diagnostics", {})[name] = diagnostic
         if log.stat().st_size > 4096:
             with tempfile.TemporaryDirectory(prefix="workflow-log-index-") as state:
                 evidence = inspect_file(log.resolve(), workspace, Path(state), args.context_mode_server, args.log_query)
