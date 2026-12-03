@@ -197,3 +197,14 @@ verifies persistence of an actual registered run ID and the current
 query against retained gateway records. The historical run used
 OpenCode 1.18.35. The newer combined three-tool canary used 1.19.5 and
 still has only the usage-and-time spend match. No new inference ran.
+
+### Retained evidence after registry history changed
+
+A later read-only Ubuntu database check still found the disposable
+registration paused with its active 50-cent hard stop. It now had zero
+heartbeat rows, and the accepted run's cost event was absent. The
+earlier ledger readback remains historical evidence. The latest query
+did not establish why the rows disappeared. The retained run log
+independently matched the published 35,796-byte size and SHA-256
+`b12a0cc12993344b4eefed890d27ca1786f7dc40e02e18061a02d2a16b75748b`.
+The private native run directory also remained present.

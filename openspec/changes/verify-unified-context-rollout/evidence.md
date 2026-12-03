@@ -475,3 +475,9 @@ An authenticated Ubuntu SSH session independently confirmed that the
 Coolify LAN address refused TCP port 22 while the configured Mac-to-
 Coolify tunnel still failed the WebSocket handshake. This leaves the
 live LiteLLM retention check unresolved.
+
+The Ubuntu registry's 49 OpenCode rows expose no explicit cohort
+metadata key. Six rows have a purpose value. Four identify disposable
+qualification and two identify portfolio triage. The other 43 have no
+purpose. Excluding explicitly disposable rows therefore still does
+not resolve the requested 30-worker cohort.
