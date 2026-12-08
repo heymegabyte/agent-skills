@@ -191,14 +191,11 @@ def parse_output_stream(output_file):
         if kind == 'result':
             if item.get('subtype') == 'error_max_turns' or item.get('terminal_reason') == 'max_turns':
                 num_turns = item.get('num_turns') or len(tool_summaries) or 1
-                summary_msg = f"Completed {num_turns} execution turns in this heartbeat window."
+                summary_msg = f"Heartbeat stopped at the provider turn limit after {num_turns} execution turns. Work may be incomplete."
                 if tool_summaries:
                     summary_msg += " Actions: " + "; ".join(tool_summaries[-5:])
-                if not any(pt.strip() for pt in parts):
-                    parts.append(summary_msg)
-                if not any(pt.strip() for pt in post_command_parts):
-                    non_empty = [pt for pt in parts if pt.strip()]
-                    post_command_parts.append(non_empty[-1] if non_empty else summary_msg)
+                parts.append(summary_msg)
+                post_command_parts.insert(0, summary_msg)
                 session = item.get('session_id', session)
                 continue
             if item.get('is_error') or item.get('terminal_reason') == 'api_error':

@@ -1156,7 +1156,7 @@ function parseOutputStream(rawStdout        )                     {
     if (kind === "result") {
       if (item.subtype === "error_max_turns" || item.terminal_reason === "max_turns") {
         const numTurns = Number(item.num_turns ?? toolSummaries.length) || 1;
-        let summaryMsg = `Completed ${numTurns} execution turns in this heartbeat window.`;
+        let summaryMsg = `Heartbeat stopped at the provider turn limit after ${numTurns} execution turns. Work may be incomplete.`;
         if (toolSummaries.length > 0) {
           summaryMsg += ` Actions: ${toolSummaries.slice(-8).join("; ")}`;
         }
@@ -1164,13 +1164,8 @@ function parseOutputStream(rawStdout        )                     {
         const cleanPost = postCommandParts.filter(
           (pt) => pt.trim().length > 0 && !narrationRe.test(pt.trim()),
         );
-        if (cleanPost.length === 0) {
-          postCommandParts.length = 0;
-          postCommandParts.push(summaryMsg);
-        }
-        if (!parts.some((pt) => pt.trim().length > 0 && !narrationRe.test(pt.trim()))) {
-          parts.push(summaryMsg);
-        }
+        postCommandParts.splice(0, postCommandParts.length, summaryMsg, ...cleanPost);
+        parts.push(summaryMsg);
         if (typeof item.session_id === "string") session = item.session_id;
         continue;
       }
