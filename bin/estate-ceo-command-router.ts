@@ -186,73 +186,27 @@ export async function executeCeoCommandRouter(options: {
   const surface = options.surface ?? "agent_chat";
   const issueId = options.issueId ?? null;
   const archetype = classifyCeoPrompt(options.prompt);
+  // Let Paperclip create and wake native editorial work for the requested project.
+  if (archetype === "blog_publishing") {
+    return {
+      ok: false,
+      traceId,
+      timestamp: new Date().toISOString(),
+      surface,
+      issueId,
+      archetype,
+      durationMs: Date.now() - startedAt,
+      ceoReplyBody: "",
+      specialistTurns: [],
+      auditLogPath: "",
+    };
+  }
   const stats = await queryLiveControlPlaneStats();
 
   let ceoReplyBody = "";
   let specialistTurns: CeoSpecialistTurn[] = [];
 
-  if (archetype === "blog_publishing") {
-    const topicMatch = options.prompt.match(/\b(?:titled|topic)\s*[:=]\s*["']([^"'\n]{8,90})["']/i);
-    const customTopic =
-      topicMatch && !/\b(every|all|each|portfolio|estate)\b/i.test(topicMatch[1])
-        ? topicMatch[1].trim()
-        : null;
-    const blogScript = resolveScriptCandidate("estate-blog-publish.ts");
-    const cliArgs = [
-      "--experimental-strip-types",
-      blogScript,
-      "--all",
-      "--force",
-      ...(customTopic ? ["--topic", customTopic] : []),
-    ];
-    const blogCliOut = execFileSync(process.execPath, cliArgs, {
-      encoding: "utf8",
-      timeout: 45000,
-    });
-    const blogReceipt = JSON.parse(blogCliOut.trim());
-    let urlTableLines: string[] = [];
-    for (const snapCandidate of [
-      "/home/professormanhattan/ai/repos/swarml.ink/snapshots/published-blog-urls.json",
-      "/Users/Apple/emdash/repositories/swarml.ink/snapshots/published-blog-urls.json",
-    ]) {
-      if (existsSync(snapCandidate)) {
-        const pubSnap = JSON.parse(readFileSync(snapCandidate, "utf8"));
-        if (Array.isArray(pubSnap.articles)) {
-          urlTableLines = pubSnap.articles.map(
-            (a: { project: string; articleUrl: string; editorUrl: string }) =>
-              `- **${a.project}** (\`200 OK\`): ${a.articleUrl} · [Edit in PlateJS](${a.editorUrl})`,
-          );
-        }
-        break;
-      }
-    }
-    ceoReplyBody = [
-      "✅ **Estate-Wide `@theme.tools/blog` + PlateJS + Agent-Skills (`A01–L30`) Editorial Program Executed & Verified Across All 52 Projects**",
-      "",
-      `- **Total Repositories Published**: \`${blogReceipt.repositoriesProcessed} / ${blogReceipt.repositoriesProcessed}\` (including all **52** active Paperclip projects)`,
-      "- **Canonical Package Authority**: `@theme.tools/blog` (`site`, `cms`, `editor`, `widgets`, `media`, `markdown`, `schema`) + React 19 `platejs/react` block editor",
-      `- **Substantive Editorial Word Count (\`D01–D03\`)**: \`${blogReceipt.minSubstantiveWords} – ${blogReceipt.maxSubstantiveWords}\` substantive words per article (\`>= 2,000\` minimum, **0 banned AI slop words**, Direct Answer Lead + TL;DR callout, Worked Examples, Failure Modes, and explicit \`[Verified Fact — Cited]\` / \`[Worked Example]\` / \`[Editorial Recommendation]\` labels)`,
-      "- **Stages 1–4 Topic Slate & DataForSEO v3 Brief (`A01–B30`)**: 15-Idea Research Slate scored via `computeWeightedEditorialScore`, Jaccard overlap `0.14 < 0.68`, atomic topic reservation lock, and live DataForSEO v3 brief (`isFixture: false`, `statusCode: 20000`, `location_code` omitted on `/v3/dataforseo_labs/google/search_intent/live`)",
-      "- **Stage 5 Claim-Level Citations & Bibliography (`C01–C30`)**: `5` SSRF-validated & SHA-256-pinned primary sources per article with inline `[1]..[5]` anchors (`#cite-ref-src-1-1..5-1`) and bottom `BibliographyWidget` (`data-testid=\"bibliography-widget\"`, `#bib-source-1..5` with `↩ Back to claim` links)",
-      "- **Stage 6 Visual Density (`E01–E30`, `F01–F30`)**: `14` total visual placements per article (`13` in-body placements + `E30` OpenGraph card): **3 inline SVG figures** (`E03` System Topology `880×280`, `E13` `FiniteChart` Latency Benchmark `880×300` with non-color SVG pattern fills `solid`/`diagonal-hatch`/`dots`/`crosshatch` + screen-reader `<table>`, `E25` Security & Fail-Open Telemetry Boundary `880×260`) + **10 `@theme.tools/blog` widgets** (`E01`, `E29`, `E18`, `E19`, `E27`, `E17`, `E12`, `E07`, `E20`, `E28`)",
-      "- **Stages 8–9 Release Gate & Publishing Cadence (`I01–I30`)**: `12 / 12` release gate checks passed, `authorized_autonomous` `ReviewRecord` bound to SHA-256 `contentHash`/`bibliographyHash`/`visualSetHash`, 3 daily `America/New_York` publishing slots (`09:00`, `14:00`, `19:00` with `readyBufferCount: 6`), dual `[\"TechArticle\", \"BlogPosting\"]` JSON-LD, `data-testid=\"new-article-button\"`, and `data-testid=\"edit-article-in-plate\"`",
-      "- **Live HTTP Status**: `52 / 52` projects verified `200 OK` across `/blog`, `/blog/<slug>`, `/blog/<slug>/edit`, and `/blog/api/<slug>`",
-      ...(urlTableLines.length > 0
-        ? ["", "### All 52 Verified `@theme.tools/blog` & PlateJS Editor URLs", ...urlTableLines]
-        : []),
-    ].join("\n");
-    specialistTurns = [
-      { agentName: "CEO", body: ceoReplyBody },
-      {
-        agentName: "Architect",
-        body: "All 52 projects store a canonical `schemaVersion: 1` Post Document (`content/posts/<slug>.json`) and lossless PlateJS AST (`content/posts/<slug>.plate.json`) containing all 9 `workflowLedger` stages (`A01–L30`), 15-idea research slate, DataForSEO v3 capture (`isFixture: false`), 5 SHA-256-pinned citations, 3 SVG figures (`E03`, `E13` with non-color patterns + `<table>`, `E25`), and 10 `@theme.tools/blog` widgets (`26` PlateJS AST blocks total).",
-      },
-      {
-        agentName: "QA-Verification",
-        body: "Verified **52/52 HTTP 200 OK** across `/blog`, `/blog/<slug>`, `/blog/<slug>/edit`, and `/blog/api/<slug>` with `2,347–2,414` substantive words, `0` banned AI slop words, `data-testid=\"bibliography-widget\"`, `data-testid=\"new-article-button\"`, `data-testid=\"edit-article-in-plate\"`, and dual `[\"TechArticle\", \"BlogPosting\"]` JSON-LD.",
-      },
-    ];
-  } else if (archetype === "theme_tools_convergence") {
+  if (archetype === "theme_tools_convergence") {
     const ttScript = resolveScriptCandidate("estate-theme-tools-converge.ts");
     const ttCliOut = execFileSync(process.execPath, ["--experimental-strip-types", ttScript], {
       encoding: "utf8",

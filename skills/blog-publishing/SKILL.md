@@ -17,6 +17,13 @@ stage: stable
 
 Canonical skill for producing, verifying, rendering, and authoring reference-grade editorial articles across the Megabyte Labs ecosystem (`theme.tools`, `ui.theme.tools`, and adopting site repositories).
 
+## Paperclip CEO requests
+
+- Preserve the original request and create or reuse one goal-linked Paperclip issue per requested canonical host. Bind each issue to the owning project, source repository, and authorized release workflow. Ask for the target if the request and project context leave it ambiguous.
+- Assign a publication owner and record the next action. Use the site's charter, current editorial inventory, primary research, and review policy. Keep a draft or blocked issue when any release prerequisite is missing.
+- Release only the approved revision through the site's authorized publisher. A direct CEO request does not grant authority over other hosts or bypass editorial approval.
+- Before closing the issue, read back the new article, blog index, and feed on the exact host. Record the canonical URL, released revision, and verification evidence. A previous article or snapshot cannot verify a new release.
+
 ## Ownership & Package Boundaries
 
 - **Shared Package (`@theme-tools/blog` in `theme.tools/packages/blog`)**: Owns the 14 Zod v4 contracts (`./schema`), 15-idea topic strategy (`./topic-strategy`), DataForSEO v3 client and capture validator (`./dataforseo`), SSRF-safe evidence & citation ledger (`./evidence`), 30 visual applications `E01–E30` (`./visuals`), shared editorial components (`./components`), zero-editor-runtime static HTML renderer (`./renderer`), lazy-loaded Plate/Slate authoring shell (`./editor`), 9-stage editorial workflow & 12-check release gate (`./workflow`), 3-slot scheduler (`./publishing`), RBAC & OAuth/magic-link security (`./auth`), analytics (`./analytics`), and legacy MDX/HTML migration (`./migration`).

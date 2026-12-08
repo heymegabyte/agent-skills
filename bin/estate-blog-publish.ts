@@ -2407,6 +2407,7 @@ function main(): void {
 const invokedPath = process.argv[1] ? fs.realpathSync(process.argv[1]) : "";
 const selfPath = fs.realpathSync(new URL(import.meta.url));
 if (invokedPath && invokedPath === selfPath) {
-  main();
+  console.error("Legacy editorial publishing is disabled. Use the requested project's authorized editorial release workflow.");
+  process.exitCode = 78;
 }
 
