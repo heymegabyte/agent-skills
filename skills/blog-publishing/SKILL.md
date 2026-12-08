@@ -20,7 +20,9 @@ Canonical skill for producing, verifying, rendering, and authoring reference-gra
 ## Paperclip CEO requests
 
 - Preserve the original request and create or reuse one goal-linked Paperclip issue per requested canonical host. Bind each issue to the owning project, source repository, and authorized release workflow. Ask for the target if the request and project context leave it ambiguous.
-- Assign a publication owner and record the next action. Use the site's charter, current editorial inventory, primary research, and review policy. Keep a draft or blocked issue when any release prerequisite is missing.
+- Reuse the latest durable brief, sources, and verification evidence. In the first three tool actions of an existing Paperclip issue, record the next deliverable, its owner, or the exact blocker. Save a draft, handoff, or dependency record before ending the heartbeat.
+- Delegate drafting early to a named writer and track it in a child issue when the release already has a parent issue. Use the site's charter, editorial inventory, primary research, and review policy. A missing keyword, review, or release prerequisite blocks the affected stage. Continue any documented research and draft work that can proceed independently.
+- Record the draft's issue document and revision, the named publication owner, and the next executable action on the release issue. A heartbeat summary cannot replace those records.
 - Release only the approved revision through the site's authorized publisher. A direct CEO request does not grant authority over other hosts or bypass editorial approval.
 - Before closing the issue, read back the new article, blog index, and feed on the exact host. Record the canonical URL, released revision, and verification evidence. A previous article or snapshot cannot verify a new release.
 
