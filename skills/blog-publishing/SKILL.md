@@ -24,7 +24,7 @@ Canonical skill for producing, verifying, rendering, and authoring reference-gra
 - Delegate drafting early to a named writer and track it in a child issue when the release already has a parent issue. Use the site's charter, editorial inventory, primary research, and review policy. A missing keyword, review, or release prerequisite blocks the affected stage. Continue any documented research and draft work that can proceed independently.
 - Record the draft's issue document and revision, the named publication owner, and the next executable action on the release issue. A heartbeat summary cannot replace those records.
 - Release only the approved revision through the site's authorized publisher. A direct CEO request does not grant authority over other hosts or bypass editorial approval.
-- Before closing the issue, read back the new article, blog index, and feed on the exact host. Record the canonical URL, released revision, and verification evidence. A previous article or snapshot cannot verify a new release.
+- Before closing the issue, read back the new article, blog index, and feed on the exact host. Record the canonical URL, released revision, and verification evidence. A previous article or snapshot cannot verify a new release. For the Swarmlink publication route, use `scripts/verify-blog-ledger.ts --release --manifest <candidate-manifest> --only <exact-host>`. Require the exact article canonical URL, an index link, a feed entry, and a 404 for a fresh unpublished slug. Attach the authorized publisher’s revision receipt separately.
 
 ## Ownership & Package Boundaries
 
