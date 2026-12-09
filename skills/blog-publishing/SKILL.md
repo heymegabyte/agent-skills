@@ -25,6 +25,7 @@ Canonical skill for producing, verifying, rendering, and authoring reference-gra
 - Record the draft's issue document and revision, the named publication owner, and the next executable action on the release issue. A heartbeat summary cannot replace those records.
 - Release only the approved revision through the site's authorized publisher. A direct CEO request does not grant authority over other hosts or bypass editorial approval.
 - Before closing the issue, read back the new article, blog index, and feed on the exact host. Record the canonical URL, released revision, and verification evidence. A previous article or snapshot cannot verify a new release. For the Swarmlink publication route, use `scripts/verify-blog-ledger.ts --release --manifest <candidate-manifest> --only <exact-host>`. Require the exact article canonical URL, an index link, a feed entry, and a 404 for a fresh unpublished slug. Attach the authorized publisher’s revision receipt separately.
+- When the site uses Paperclip board approval for first publication, request approval for the final candidate document SHA-256, canonical host, slug, and exact release issue. The release executor reads the native decision and its issue linkage from Paperclip, checks the site grant, and records the resulting durable revision receipt. Preserve the draft and dependency when the exact decision or authorized executor is missing.
 
 ## Ownership & Package Boundaries
 
