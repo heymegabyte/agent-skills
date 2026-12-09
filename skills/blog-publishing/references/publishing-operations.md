@@ -20,6 +20,14 @@ Implementation modules: `@theme-tools/blog/publishing`, `@theme-tools/blog/auth`
 3. Runs post-publish smoke checks (HTTP 200, canonical URL match, zero broken citation anchors, valid JSON-LD).
 4. Automatically rolls back `publishedRevisionId` to `previousPublishedRevisionId` if the smoke check fails.
 
+### Interrupted Paperclip publications
+
+Resume from the host-bound release issue. Read the latest durable checkpoint and the authorized publisher's receipt or revision readback for the exact canonical host, slug, and approved candidate digest.
+
+- If the approved revision committed, finish live verification and attach the existing receipt.
+- If the publisher confirms the approved revision never committed, use its documented idempotent release path with the same revision and operation key.
+- If the outcome is uncertain, persist the exact dependency on the release issue and leave the write pending. Provider turn exhaustion alone cannot establish whether the write committed.
+
 ## 3. Authentication vs. Site Authorization (`K01–K25`)
 
 - **OAuth & Magic-Link Hardening**:
