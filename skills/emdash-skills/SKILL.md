@@ -44,6 +44,7 @@ Load `CONVENTIONS.md` for stack defaults and `_router.md` for category skill rou
 25. `blog-publishing` (`skills/blog-publishing`) — 2,000–3,000+ substantive word reference articles (`@theme.tools/blog`)
 26. `openclaw-integration` (`openclaw-integration`) — Serene 4-harness OpenClaw + Paperclip + `cr` integration
 27. `tri-harness-deepseek-ollama-routing` (`skills/tri-harness-deepseek-ollama-routing`) — DeepSeek & Ollama quota offload
+28. `autonomous-service-provisioning` (`skills/autonomous-service-provisioning`) — Idempotent vendor/service provisioning with an explicit autonomous-vs-approval boundary, secret hygiene, live verification, and cost caps
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
