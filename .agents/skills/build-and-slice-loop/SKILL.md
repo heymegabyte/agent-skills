@@ -154,6 +154,6 @@ Use this skill's `config/theme-tools-skill-map.json` packages before local imple
 
 ## Temporary workspace closeout
 
-Before closing a task, inventory the Git worktrees, scratch directories, and build outputs it created. Save unpublished commits, local edits, and verification evidence in a durable location before retiring a workspace. Check for active processes and concurrent owners. Remove finished worktrees with `git worktree remove` and delete disposable task directories. Record the path and reason for anything retained.
+Follow the [local workspace lifecycle](../../../rules/parallel-multi-swarm-orchestration.md#local-workspace-lifecycle). Check both Git and Emdash counts before allocating, during long runs, and at closeout. Reuse idle capacity and retire finished work promptly after verifying integration or recovery. Keep evidence outside the checkout and preserve local edits, unpublished history, and retained-path receipts.
 
 For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).

@@ -1,180 +1,147 @@
 #!/usr/bin/env bash
-# bin/worktree-pool.sh — Pre-warmed worktree pool for parallel agent isolation.
-#
-# Usage:
-#   worktree-pool.sh init [count]     Create N worktrees (default: 6)
-#   worktree-pool.sh acquire [label]  Pop a worktree, returns its path
-#   worktree-pool.sh release <path>   Reset and return worktree to pool
-#   worktree-pool.sh status           Show pool status
-#   worktree-pool.sh cleanup          Remove all pool worktrees
-#
-# Worktrees live at .claude/worktrees/pool-{1..N}/
-# The pool file at .claude/.worktree-pool tracks which are free/in-use.
-
+# Manage bounded, reusable worktrees for local agent execution.
 set -euo pipefail
 
-POOL_DIR=".claude/worktrees"
-POOL_FILE=".claude/.worktree-pool"
-DEFAULT_COUNT=6
 ACTION="${1:-status}"
 ARG="${2:-}"
+ROOT=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+cd "$ROOT"
+POOL_DIR=".claude/worktrees"
+POOL_FILE=".claude/.worktree-pool"
+LOCK_DIR=".claude/.worktree-pool.lock"
+MAX_LINKED="${AGENT_SKILLS_MAX_LINKED_WORKTREES:-12}"
+UPSTREAM="refs/remotes/origin/main"
 
-_init_pool_file() {
-  if [[ ! -f "$POOL_FILE" ]]; then
-    echo "{}" >"$POOL_FILE"
-  fi
+fail() {
+  printf '[worktree-pool] %s\n' "$*" >&2
+  exit 1
 }
 
-_list_free() {
-  _init_pool_file
-  python3 -c "
+[[ "$MAX_LINKED" =~ ^[1-9][0-9]*$ ]] || fail "The linked worktree budget must be a positive integer."
+
+linked_count() {
+  git worktree list --porcelain | awk '/^worktree / { n++ } END { print (n ? n - 1 : 0) }'
+}
+
+pool_state() {
+  python3 - "$POOL_FILE" "$@" <<'PY'
+from pathlib import Path
+from datetime import datetime, timezone
 import json
-with open('$POOL_FILE') as f:
-    pool = json.load(f)
-for name, state in sorted(pool.items()):
-    if state.get('status') == 'free':
-        print(f'{name}|{state.get(\"path\",\"\")}|{state.get(\"branch\",\"\")}')
-" 2>/dev/null
+import os
+import sys
+
+path, action, *args = sys.argv[1:]
+file = Path(path)
+pool = json.loads(file.read_text()) if file.exists() else {}
+if action == "status":
+    for name, state in sorted(pool.items()):
+        print(f"{name}: {state['status']} {state.get('label', '')}".rstrip())
+    sys.exit()
+if action == "free":
+    for name, state in sorted(pool.items()):
+        if state["status"] == "free":
+            print(name)
+    sys.exit()
+name, *values = args
+if action == "get":
+    print(pool.get(name, {}).get("status", "unknown"))
+    sys.exit()
+now = datetime.now(timezone.utc).isoformat()
+if action == "add":
+    pool[name] = {"status": "free", "path": values[0], "created": now}
+elif action == "acquire":
+    pool[name].update(status="in-use", label=values[0], acquired_at=now)
+elif action == "release":
+    pool[name].update(status="free", released_at=now)
+    pool[name].pop("label", None)
+    pool[name].pop("acquired_at", None)
+elif action == "remove":
+    pool.pop(name, None)
+temporary = file.with_suffix(".pending")
+temporary.write_text(json.dumps(pool, indent=2) + "\n")
+os.replace(temporary, file)
+PY
 }
 
-init() {
-  local count="${ARG:-$DEFAULT_COUNT}"
-  mkdir -p "$POOL_DIR"
-  _init_pool_file
-
-  for i in $(seq 1 "$count"); do
-    local name="pool-${i}"
-    local path="$POOL_DIR/$name"
-    local branch
-    branch="worktree-${name}-$(date +%s)"
-
-    if [[ -d "$path" ]]; then
-      echo "[worktree-pool] $name already exists, skipping" >&2
-      continue
-    fi
-
-    git worktree add "$path" -b "$branch" 2>/dev/null || {
-      echo "[worktree-pool] Failed to create $name" >&2
-      continue
-    }
-
-    python3 -c "
-import json
-with open('$POOL_FILE') as f:
-    pool = json.load(f)
-pool['$name'] = {'status': 'free', 'path': '$path', 'branch': '$branch', 'created': '$(date -u +%Y-%m-%dT%H:%M:%SZ)'}
-with open('$POOL_FILE', 'w') as f:
-    json.dump(pool, f, indent=2)
-"
-    echo "[worktree-pool] Created $name → $path" >&2
-  done
-  echo "[worktree-pool] Pool initialized with $(status_count) worktrees" >&2
+clean_and_integrated() {
+  local path="$1"
+  local changes nested
+  changes=$(git -C "$path" status --porcelain --untracked-files=normal --ignored=matching) || return 1
+  [[ -z "$changes" ]] || return 1
+  nested=$(git worktree list --porcelain | awk -v prefix="worktree $ROOT/$path/" 'index($0, prefix) == 1')
+  [[ -z "$nested" ]] && git -C "$path" merge-base --is-ancestor HEAD "$UPSTREAM"
 }
 
-acquire() {
-  local label="${ARG:-agent-$(date +%s)}"
-  local free
-  free=$(_list_free | head -1)
-
-  if [[ -z "$free" ]]; then
-    echo "[worktree-pool] NO FREE WORKTREES. Create more with: worktree-pool.sh init" >&2
-    exit 1
-  fi
-
-  local name path
-  name=$(echo "$free" | cut -d'|' -f1)
-  path=$(echo "$free" | cut -d'|' -f2)
-
-  python3 -c "
-import json
-with open('$POOL_FILE') as f:
-    pool = json.load(f)
-pool['$name']['status'] = 'in-use'
-pool['$name']['label'] = '$label'
-pool['$name']['acquired_at'] = '$(date -u +%Y-%m-%dT%H:%M:%SZ)'
-with open('$POOL_FILE', 'w') as f:
-    json.dump(pool, f, indent=2)
-"
-
-  # Reset worktree to clean state
-  cd "$path" && git checkout main 2>/dev/null && git pull 2>/dev/null || true
-
-  echo "[worktree-pool] Acquired $name → $path (label: $label)" >&2
-  echo "$path"
-}
-
-release() {
-  local path="${ARG}"
-  if [[ -z "$path" ]]; then
-    echo "[worktree-pool] Usage: worktree-pool.sh release <path>" >&2
-    exit 1
-  fi
-
-  local name
-  name=$(basename "$path")
-
-  # Reset to main
-  cd "$path" && git checkout main 2>/dev/null && git reset --hard origin/main 2>/dev/null || true
-
-  python3 -c "
-import json
-with open('$POOL_FILE') as f:
-    pool = json.load(f)
-if '$name' in pool:
-    pool['$name']['status'] = 'free'
-    pool['$name'].pop('label', None)
-    pool['$name'].pop('acquired_at', None)
-    pool['$name']['released_at'] = '$(date -u +%Y-%m-%dT%H:%M:%SZ)'
-with open('$POOL_FILE', 'w') as f:
-    json.dump(pool, f, indent=2)
-"
-  echo "[worktree-pool] Released $name ← $path" >&2
-}
-
-status_count() {
-  _list_free | wc -l | tr -d ' '
-}
-
-status() {
-  _init_pool_file
-  echo "╭─ Worktree Pool ───────────────────────╮"
-  python3 -c "
-import json
-with open('$POOL_FILE') as f:
-    pool = json.load(f)
-free = sum(1 for s in pool.values() if s.get('status') == 'free')
-in_use = sum(1 for s in pool.values() if s.get('status') == 'in-use')
-print(f'  Free: {free}  |  In-Use: {in_use}  |  Total: {len(pool)}')
-for name, state in sorted(pool.items()):
-    status = state.get('status', '?')
-    icon = '🟢' if status == 'free' else '🔴'
-    label = state.get('label', '')
-    print(f'  {icon} {name}: {status} {label}')
-print('╰──────────────────────────────────────╯')
-" 2>/dev/null
-}
-
-cleanup() {
-  for dir in "$POOL_DIR"/pool-*; do
-    if [[ -d "$dir" ]]; then
-      local name
-      name=$(basename "$dir")
-      git worktree remove "$dir" --force 2>/dev/null || true
-      echo "[worktree-pool] Removed $name" >&2
-    fi
-  done
-  rm -f "$POOL_FILE"
-  echo "[worktree-pool] Cleanup complete" >&2
+lock_pool() {
+  mkdir -p .claude
+  mkdir "$LOCK_DIR" 2>/dev/null || fail "Pool state is locked by another operation."
+  trap 'rmdir "$LOCK_DIR"' EXIT
 }
 
 case "$ACTION" in
-  init) init ;;
-  acquire) acquire ;;
-  release) release ;;
-  status) status ;;
-  cleanup) cleanup ;;
+  init)
+    lock_pool
+    count="${ARG:-2}"
+    [[ "$count" =~ ^[1-9][0-9]*$ ]] || fail "A positive pool size is required."
+    mkdir -p "$POOL_DIR"
+    for ((index = 1; index <= count; index++)); do
+      name="pool-$index"
+      path="$POOL_DIR/$name"
+      [[ -d "$path" ]] && continue
+      (
+        allocation_lock="$(git rev-parse --path-format=absolute --git-common-dir)/agent-worktree-allocation.lock"
+        mkdir "$allocation_lock" 2>/dev/null || fail "Another allocator reserved repository worktree capacity."
+        trap 'rmdir "$allocation_lock"' EXIT
+        [[ $(linked_count) -lt "$MAX_LINKED" ]] || fail "Repository worktree budget reached ($MAX_LINKED). Reuse or retire finished worktrees."
+        git worktree add -b "worktree-$name-$(date +%s)-$$" "$path" "$UPSTREAM" >&2
+      )
+      pool_state add "$name" "$path"
+    done
+    ;;
+  acquire)
+    lock_pool
+    for name in $(pool_state free); do
+      path="$POOL_DIR/$name"
+      clean_and_integrated "$path" || continue
+      git -C "$path" merge --ff-only "$UPSTREAM" >&2
+      pool_state acquire "$name" "${ARG:-agent-$$}"
+      printf '%s\n' "$ROOT/$path"
+      exit 0
+    done
+    fail "No idle, integrated worktree is available."
+    ;;
+  release)
+    lock_pool
+    name=${ARG##*/}
+    [[ "$name" =~ ^pool-[1-9][0-9]*$ && $(pool_state get "$name") == "in-use" ]] \
+      || fail "A leased pool worktree is required."
+    path="$POOL_DIR/$name"
+    [[ "$ARG" == "$path" || "$ARG" == "$ROOT/$path" ]] || fail "The path does not identify the leased worktree."
+    clean_and_integrated "$path" || fail "Preserved $path because it contains unpublished or local work."
+    if [[ $(pool_state free | wc -l | tr -d ' ') -ge 2 ]]; then
+      git worktree remove "$path" || fail "Git refused to retire $path."
+      pool_state remove "$name"
+    else
+      pool_state release "$name"
+    fi
+    ;;
+  cleanup)
+    lock_pool
+    for name in $(pool_state free); do
+      path="$POOL_DIR/$name"
+      if clean_and_integrated "$path" && git worktree remove "$path"; then
+        pool_state remove "$name"
+      else
+        printf '[worktree-pool] Retained %s\n' "$path" >&2
+      fi
+    done
+    ;;
+  status)
+    printf 'Linked repository worktrees: %s / %s\n' "$(linked_count)" "$MAX_LINKED"
+    pool_state status
+    ;;
   *)
-    echo "Usage: worktree-pool.sh {init|acquire|release|status|cleanup} [arg]" >&2
-    exit 1
+    fail "Usage: worktree-pool.sh {init|acquire|release|status|cleanup} [arg]"
     ;;
 esac

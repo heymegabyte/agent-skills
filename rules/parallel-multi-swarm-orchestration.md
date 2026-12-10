@@ -31,6 +31,13 @@ paths: []
 5. **Extract reusable value concurrently.** Assign a dedicated owner during implementation to examine reusable application and Cloudflare-native code for `theme.tools`, host and system configuration for `install.doctor`, and transferable agent procedures for `agent-skills`. Track each admitted write as an independently owned change with verification. Keep affected documentation and consumers current. Carry forward evidence-backed opportunities that require separate authority or dependencies.
 6. **Verify and converge.** Verify requested work and admitted improvements using the applicable repository and production gates. Refresh evidence and check for remaining justified improvements before closure. Follow the [improvement evidence contract](evidence-gated-autonomous-orchestration.md) for convergence and recovery. Commit, push, publish, or change external state under applicable authorization and record the exact state of any pending edge.
 
+## Local workspace lifecycle
+
+- Count linked Git worktrees by canonical repository and registered Emdash workspaces before allocating, every 15 minutes during a run, and at task and round closeout. Record the two counts independently. Include worktrees under scratch and evidence directories.
+- Start with a budget of 12 linked worktrees per repository and at most two idle worktrees. Reuse verified idle capacity. At the budget, retire completed checkouts or wait for a lease. Record any operator-approved temporary increase and its expiry. Size the pool for admitted local work.
+- Close a finished workspace as soon as its change is integrated or its recoverable disposition is verified. Check active sessions, process working directories, locks, nested checkouts, and references before removal. Keep actively used, dirty, or unpublished checkouts while reconciling them. Verify exact origin/main ancestry or reviewed patch equivalence when claiming integration, and retain verified refs, bundles or patches and any needed local files when continuing separately.
+- Use supported Emdash operations for app-managed state and non-force Git worktree removal for linked directories. For adopted Git worktrees, verify Emdash reconciles the removal. Record the before and after counts, retained paths, and the reason for each retained checkout. Keep build evidence outside disposable checkout roots.
+
 ## Placement and funded overflow
 
 - Keep one queue, execution identity and owner per accepted OpenSpec change. When Paperclip owns execution, use its supported claim and environment controls for admission. Supervisors propose placements and model routers select inference routes under that ownership.

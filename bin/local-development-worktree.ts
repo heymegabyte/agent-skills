@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { withRepositoryWorktreeCapacity } from './repository-worktree-budget.ts';
 
 export function createDetachedDevelopmentWorktree(
   checkout: string,
@@ -34,9 +35,17 @@ export function createDetachedDevelopmentWorktree(
     : frozenBaseRevision;
   if (!commit) throw new Error('No integrated prerequisite revision contains the frozen base and every prerequisite');
 
-  const lease = mkdtempSync(join(realpathSync(worktreeRoot), 'development-task-'));
-  const directory = join(lease, 'checkout');
-  git(checkout, 'worktree', 'add', '--detach', directory, commit);
+  const directory = withRepositoryWorktreeCapacity(checkout, () => {
+    const lease = mkdtempSync(join(realpathSync(worktreeRoot), 'development-task-'));
+    const path = join(lease, 'checkout');
+    try {
+      git(checkout, 'worktree', 'add', '--detach', path, commit);
+    } catch (error) {
+      if (!existsSync(path)) rmdirSync(lease);
+      throw error;
+    }
+    return path;
+  });
   if (git(directory, 'rev-parse', 'HEAD') !== commit
     || git(directory, 'status', '--porcelain=v1', '--untracked-files=all')) {
     throw new Error(`Worktree did not start clean at the selected commit: ${directory}`);

@@ -1,3 +1,4 @@
+import { withRepositoryWorktreeCapacity } from './repository-worktree-budget.ts';
 import { existsSync, lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -60,7 +61,7 @@ export function prepareReconciliationWorktree(input: { editCheckout: string; wor
   const editStatus = git(editCheckout, ['status', '--porcelain=v1']).stdout;
   git(editCheckout, ['fetch', remote, branch]);
   const baseCommit = git(editCheckout, ['rev-parse', '--verify', `${remote}/${branch}`]).stdout;
-  git(editCheckout, ['worktree', 'add', '--detach', worktree, baseCommit]);
+  withRepositoryWorktreeCapacity(editCheckout, () => git(editCheckout, ['worktree', 'add', '--detach', worktree, baseCommit]));
   if (git(worktree, ['status', '--porcelain=v1']).stdout) throw new Error('new reconciliation worktree is not clean');
   return { worktree, baseCommit, editStatus };
 }
@@ -121,7 +122,7 @@ export function prepareWorkerBundleWorktree(input: {
     parent = commit;
   }
   if (parent !== head) throw new Error('Worker bundle history did not settle on its advertised HEAD');
-  source(['worktree', 'add', '--detach', worktree, head]);
+  withRepositoryWorktreeCapacity(input.editCheckout, () => source(['worktree', 'add', '--detach', worktree, head]));
   if (git(worktree, ['status', '--porcelain=v1']).stdout) throw new Error('Worker bundle checkout is not clean');
   const changedPaths = [...changed].sort();
   return { worktree, baseCommit: input.baseCommit, replayedCommits, integratedCommit: head,
