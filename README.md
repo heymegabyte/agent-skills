@@ -18,7 +18,7 @@
 <br/>
 
 <div align="center">
-  <code>23 categories</code> · <code>218 doctrine rules</code> · <code>55 agents</code> · <code>37 commands</code> · <code>37 platform variants</code><br/>
+  <code>23 categories</code> · <code>219 doctrine rules</code> · <code>55 agents</code> · <code>37 commands</code> · <code>37 platform variants</code><br/>
   <a href="https://agent.megabyte.space"><strong>Showcase Website</strong></a>
 </div>
 
