@@ -1294,24 +1294,10 @@ function runPaperclipControlPlaneMcpServer() {
       },
     },
     {
-      name: "paperclip_fleet_status",
-      title: "Get Unified Paperclip + OpenClaw + cr + 8-Pillar Telemetry Fleet Status",
-      description: "Return live counts of Paperclip agents, issues, tool connections, secrets, and 8-pillar telemetry readiness.",
-      inputSchema: { type: "object", properties: {} },
-      annotations: { readOnlyHint: true },
-    },
-    {
       name: "paperclip_memory_wiki_sync",
       title: "Sync Paperclip Backlog, 8-Pillar Telemetry & @theme.tools 28 Packages to OpenClaw Memory Wiki",
       description: "Compile active Paperclip backlog, Sovereign 8-Pillar Telemetry architecture, and @theme.tools 28 canonical libraries into ~/.openclaw/wiki.",
       inputSchema: { type: "object", properties: {} },
-    },
-    {
-      name: "paperclip_finops_budget_status",
-      title: "Get Paperclip Fleet Usage FinOps Budget & Hard-Stop Governance Status",
-      description: "Inspect Paperclip budget_policies (hard_stop_enabled), cost_events, and agent_runtime_state token/cost ledger.",
-      inputSchema: { type: "object", properties: {} },
-      annotations: { readOnlyHint: true },
     },
   ];
 
@@ -1381,37 +1367,6 @@ function runPaperclipControlPlaneMcpServer() {
         RETURNING id;
       `);
       return { content: [{ type: "text", text: JSON.stringify({ ok: Boolean(res), commentId: res }) }] };
-    }
-    if (name === "paperclip_fleet_status") {
-      const out = runPaperclipSql(`
-        SELECT json_build_object(
-          'agents', (SELECT count(*) FROM agents WHERE company_id = '${COMPANY_ID}' AND status <> 'terminated'),
-          'tool_connections_ok', (SELECT count(*) FROM tool_connections WHERE company_id = '${COMPANY_ID}' AND status = 'active' AND health_status = 'ok'),
-          'tool_connections_local_stdio', (SELECT count(*) FROM tool_connections WHERE company_id = '${COMPANY_ID}' AND transport = 'local_stdio'),
-          'tool_applications_active', (SELECT count(*) FROM tool_applications WHERE company_id = '${COMPANY_ID}' AND status = 'active'),
-          'tool_runtime_slots_ok', (SELECT count(*) FROM tool_runtime_slots WHERE company_id = '${COMPANY_ID}' AND health_status = 'ok'),
-          'stdio_templates_ok', (SELECT count(*) FROM tool_stdio_command_templates WHERE company_id = '${COMPANY_ID}' AND status = 'active'),
-          'tool_catalog_entries', (SELECT count(*) FROM tool_catalog_entries WHERE company_id = '${COMPANY_ID}'),
-          'company_skill_source_entries', (SELECT count(*) FROM company_skill_source_entries WHERE company_id = '${COMPANY_ID}'),
-          'connection_grants_active', (SELECT count(*) FROM connection_grants WHERE company_id = '${COMPANY_ID}' AND status = 'active'),
-          'company_memberships', (SELECT count(*) FROM company_memberships WHERE company_id = '${COMPANY_ID}'),
-          'project_workspaces', (SELECT count(*) FROM project_workspaces WHERE company_id = '${COMPANY_ID}'),
-          'company_secrets', (SELECT count(*) FROM company_secrets WHERE company_id = '${COMPANY_ID}'),
-          'company_secret_versions', (SELECT count(*) FROM company_secret_versions),
-          'open_issues', (SELECT count(*) FROM issues WHERE company_id = '${COMPANY_ID}' AND status NOT IN ('done', 'cancelled')),
-          'db_size', pg_size_pretty(pg_database_size(current_database())),
-          'paperclip_plugins_ready', (SELECT count(*) FROM plugins WHERE status = 'ready'),
-          'paperclip_plugins_configured', (SELECT count(*) FROM plugin_config WHERE company_id = '${COMPANY_ID}'),
-          'openclaw_plugins_enabled', 56,
-          'openclaw_plugins_total', 66,
-          'voicekit_credits_usd', 17000,
-          'elevenlabs_enabled', false,
-          'cloudflare_zones_hardened', 59,
-          'telemetry_pillars', 8,
-          'theme_tools_packages', 28
-        )::text;
-      `);
-      return { content: [{ type: "text", text: out }] };
     }
     if (name === "paperclip_memory_wiki_sync") {
       const wikiDir = path.join(HOME_DIR, ".openclaw", "wiki");
@@ -1492,18 +1447,6 @@ function runPaperclipControlPlaneMcpServer() {
           },
         ],
       };
-    }
-    if (name === "paperclip_finops_budget_status") {
-      const out = runPaperclipSql(`
-        SELECT json_build_object(
-          'total_budget_policies', (SELECT count(*) FROM budget_policies WHERE company_id = '${COMPANY_ID}'),
-          'hard_stop_enabled_policies', (SELECT count(*) FROM budget_policies WHERE company_id = '${COMPANY_ID}' AND hard_stop_enabled = true),
-          'cost_events_count', (SELECT count(*) FROM cost_events WHERE company_id = '${COMPANY_ID}'),
-          'total_cost_cents', (SELECT COALESCE(sum(cost_cents), 0) FROM cost_events WHERE company_id = '${COMPANY_ID}'),
-          'agents_tracked', (SELECT count(*) FROM agent_runtime_state WHERE company_id = '${COMPANY_ID}')
-        )::text;
-      `);
-      return { content: [{ type: "text", text: out }] };
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
