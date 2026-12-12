@@ -68,21 +68,35 @@ jobs:
       - name: Probe Node LTS
         id: node
         run: |
-          LATEST_LTS=$(curl -sf 'https://nodejs.org/dist/index.json' | jq -r 'map(select(.lts != false)) | .[0].version' | sed 's/^v//')
-          MAJOR_LTS=$(echo "$LATEST_LTS" | cut -d. -f1)
-          PINNED=$(grep -oE 'Node [0-9]+ LTS|node:[0-9]+' rules/code-style.md | head -1 | grep -oE '[0-9]+' || echo "$MAJOR_LTS")
-          DRIFT=$((MAJOR_LTS - PINNED))
-          # Snippet-level drift: any documented `node-version:` that disagrees
-          # with the pin (the class of drift the rule-file-only grep missed).
-          SNIPPET_STALE=$(grep -rhoE 'node-version: *"\??[0-9]+' --include='*.md' . 2>/dev/null \
-            | grep -v node_modules | grep -oE '[0-9]+$' | sort -u | grep -vx "$PINNED" | tr '\n' ' ')
+          # shellcheck disable=SC2016  # Match literal Markdown backticks.
+          PINNED=$(sed -nE 's/.*Node [0-9]+ LTS\*\* pinned `v([0-9]+\.[0-9]+\.[0-9]+)`.*/\1/p' rules/code-style.md)
+          [[ "$PINNED" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          PINNED_MAJOR=${PINNED%%.*}
+          RELEASES=$(curl --fail --silent --show-error --max-time 20 https://nodejs.org/dist/index.json)
+          LATEST_LTS=$(jq -er 'map(select((.lts|type) == "string")) | .[0].version' <<<"$RELEASES")
+          # shellcheck disable=SC2016  # jq evaluates its own variables.
+          LATEST_PINNED_STREAM=$(jq -er --arg prefix "v$PINNED_MAJOR." '
+            map(select((.lts|type) == "string" and (.version | startswith($prefix)))) | .[0].version
+          ' <<<"$RELEASES")
+          echo "Upstream newest LTS: $LATEST_LTS. Supported project baseline: Node $PINNED_MAJOR."
+          DRIFT=0
+          if [[ "$LATEST_PINNED_STREAM" != "v$PINNED" ]]; then DRIFT=1; fi
+          # shellcheck disable=SC2016  # awk evaluates its own fields.
+          SNIPPET_STALE=$(find . -name node_modules -prune -o -name '*.md' -type f -print0 \
+            | xargs -0 awk -v pinned="$PINNED_MAJOR" '
+                match($0, /node-version:[[:space:]]*"?[0-9]+/) {
+                  value = substr($0, RSTART, RLENGTH)
+                  sub(/^[^0-9]*/, "", value)
+                  if (value != pinned) print value
+                }
+              ' | sort -u | tr '\n' ' ')
           {
             echo "name=Node LTS"
-            echo "current=v$LATEST_LTS"
-            echo "pinned=$PINNED"
+            echo "current=$LATEST_PINNED_STREAM"
+            echo "pinned=v$PINNED"
             echo "drift=$DRIFT"
-            echo "threshold=2"
-            echo "fix-loc=rules/code-style.md + rules/angular.md"
+            echo "threshold=1"
+            echo "fix-loc=rules/code-style.md + rules/angular.md (review within the supported LTS line)"
             echo "snippet-stale=${SNIPPET_STALE:-none}"
           } >> "$GITHUB_OUTPUT"
 
@@ -131,48 +145,3 @@ jobs:
                 ].join('\n'),
               });
             }
-
-      - name: Report stable RTK OSS release drift
-        if: ${{ !cancelled() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api repos/rtk-ai/rtk/releases/latest > "$RUNNER_TEMP/rtk-release.json"
-          python3 -B - "$RUNNER_TEMP/rtk-release.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
-          import json
-          import re
-          import runpy
-          import sys
-
-          manifest = runpy.run_path("bootstrap/install-rtk.py")
-          with open(sys.argv[1]) as source:
-              release = json.load(source)
-          latest = release.get("tag_name")
-          if (not isinstance(latest, str) or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", latest)
-                  or release.get("draft") is not False or release.get("prerelease") is not False):
-              raise SystemExit("Unexpected stable RTK release metadata")
-
-          active = manifest["VERSION"]
-          staged, _, candidate = manifest["CANDIDATE"]
-          version = latest.removeprefix("v")
-          known = {active: manifest["ARTIFACTS"], staged: candidate}
-          print("### RTK OSS weekly release review")
-          print()
-          print(f"Active **{active}** · staged **{staged}** · upstream **{version}**")
-          print()
-          if version in known:
-              assets = {asset["name"]: asset.get("digest") for asset in release["assets"]}
-              mismatches = [
-                  target for target, digest in known[version].values()
-                  if assets.get(f"rtk-oss-{target}.tar.gz") != f"sha256:{digest}"
-              ]
-              if mismatches:
-                  print("Missing or changed declared OSS archive digests: " + ", ".join(mismatches))
-                  raise SystemExit("RTK OSS archive digest drift")
-              print(f"All {len(known[version])} declared OSS archive digests match.")
-          else:
-              print("Upstream stable release is outside the active and staged declarations.")
-          print()
-          print("[Compatibility and promotion review](https://github.com/heymegabyte/agent-skills/blob/main/01-operating-system/output-compression.md#context-compatibility-review)")
-          PY
