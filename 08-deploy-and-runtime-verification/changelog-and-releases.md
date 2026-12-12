@@ -78,6 +78,16 @@ Treat a dry run as evidence of local archive acceptance and routing. After an
 authorized publish, verify the registry archive digest and install the exact
 version in a clean consumer before recording adoption.
 
+For theme.tools packages, build the distribution before running the canonical
+pnpm pack path with lifecycle scripts disabled. A raw npm pack can leave
+`workspace:` dependencies in the manifest. Read the packed manifest and
+verify the package identity, resolved workspace pins, and runtime and type
+export targets. Install the exact archive and required workspace archives in
+a fresh consumer with a frozen lockfile, then import the public subpath and
+exercise a product test. Imports through a sibling checkout or an unpacked
+compiled JavaScript file are diagnostic evidence. Record the archive and
+lockfile digests with the clean consumer result.
+
 For an installed release toolchain that includes the clean-checkout gate, run
 `theme-verify-release-head <full-git-sha>` after build and verification and
 immediately before deployment. It checks local `HEAD`, remote `origin/main`,

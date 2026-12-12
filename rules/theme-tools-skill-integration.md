@@ -18,6 +18,9 @@ Every skill applies this contract proportionally to its task. Read `config/theme
 
 Do not manufacture a shared abstraction when evidence shows the work is truly product-specific. Record that classification and proceed locally.
 
+For shared package artifact qualification and registry outages, use the
+[package release procedure](../08-deploy-and-runtime-verification/changelog-and-releases.md#package-artifact-qualification).
+
 ## Visual work
 
 - Search ui.theme.tools before creating or copying components. Preserve the UniversalSite/editorial authorities and package boundaries.
