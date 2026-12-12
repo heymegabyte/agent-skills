@@ -56,6 +56,13 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   session → Codex). Spend Claude's quota ONLY where it uniquely wins — that is how you maximize the Claude accounts'
   real capability, not by routing everything to them.
 
+### Durable agents and runner placement
+
+- Reuse a durable agent with the right role and LLC scope. Create a new durable agent only for a distinct role, trust boundary, or capability. Save its definition in agent-skills and its execution settings in the owning configuration.
+- Route model selection and approved provider fallback through LiteLLM. Allocate concurrency and authorized workspace placement through the scheduler and runners. A model alias or an available runner does not require another agent identity.
+- Before consolidating existing registrations, verify one durable agent can acquire each required runner and requested model, under the applicable trust and workspace policy. Recheck assignment, isolation, budget, and recovery behavior. Keep placement-specific registrations until their work is drained and equivalent routing has been demonstrated.
+- Treat qualification fixtures as temporary. Verify their assignments, active runs, routine ownership, and project leadership. Hand off remaining work where needed, retire the fixture through the lifecycle API, and read back its terminal state. Preserve history and reconcile a timed-out retirement before retrying.
+
 ### Research expansion (beginning-of-build research) → `bin/research-orchestrator.sh`
 
 - The Phase 0 / prompt-expansion research that used to reach for the OpenAI/Anthropic **APIs** now
