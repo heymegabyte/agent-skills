@@ -54,10 +54,16 @@ screenshots, OCR output, prompts and evidence.
 
 Store secrets directly through the approved broker with the exact
 organization, project, environment and path. Pass credential values by a
-private transport or standard input. The legacy estate-wide
-`bin/provision-oauth.sh` workflow requires a reviewed scoped replacement
-before use for this rollout. Its generic callbacks and command-line secret
-inputs do not satisfy the deployment contract here.
+private transport or standard input. For Cloudflare Workers awaiting
+initial activation, use `install.doctor/scripts/stage-worker-oauth-secrets.mjs`.
+Run its draft preflight with the exact account, Worker, serving version,
+D1 binding, origin and callback URLs. Provide the approved rollout
+reference before staging. Stream the exact OAuth bindings through the
+broker on standard input. Verify the version receipt and serving allocation
+before handing off for activation. If a provider response is ambiguous,
+reconcile the version tag before repeating the operation. Use the
+post.vision Cloudflare readiness audit for deployed schema and binding
+readback.
 
 ## Verify the release
 
