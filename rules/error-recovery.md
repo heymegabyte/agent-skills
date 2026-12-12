@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-12
 superseded_by: null
 name: "error-recovery"
 priority: 2
@@ -17,11 +17,29 @@ Classify failures (transient/code/config/deploy/data/auth) and apply the matchin
 
 ## Failure classification
 
-- **Transient** (rate limit/timeout) — retry exponential backoff, max 3
+- **Transient read** (rate limit or timeout) — retry with exponential backoff, up to three attempts
 - **Code bug** — read → diagnose → fix → test
 - **Config** (missing env/binding) — `.env.local` → `wrangler.jsonc` → fix
 - **Architecture mismatch** — stop → reassess → propose
 - **External down** — status → fallback → note
+
+## Recover uncertain writes and runs
+
+- A timeout or lost response after a write leaves the outcome unknown. Query
+  the authoritative service with the original tenant, operation identity and
+  idempotency key. Reuse a verified receipt. Retry with the same key only
+  after the operation is proven absent or the service guarantees deduplication
+  for the original key and scope. If neither condition holds, retain the
+  ownership fence and record the evidence needed to resume.
+- An expired controller lease or a closed SSH connection does not prove that
+  a remote process exited. Require a trusted worker receipt bound to the
+  tenant, run, lease, host boot and process birth identity. Verify new work
+  could no longer enter that scope and the owned scope drained. A shared
+  endpoint or workspace path cannot establish run ownership.
+- Before resuming interrupted Git work, verify the recovered HEAD, staged
+  changes, unstaged changes and untracked files. Recover into an isolated
+  workspace. Compare artifact digests and preserve concurrent work before
+  releasing the original reservation or opening a replacement run.
 
 ## Self-heal protocol
 
@@ -32,7 +50,7 @@ Classify failures (transient/code/config/deploy/data/auth) and apply the matchin
 
 ## Never
 
-- Retry the same failed command
+- Repeat a deterministic failure without addressing its cause
 - Suppress errors without logging
 - Use `--force` / `--no-verify` to bypass
 - Ignore TypeScript errors
