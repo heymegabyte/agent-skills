@@ -25,6 +25,38 @@ Cross-links: `[[secret-provisioning]]` · `[[fleet-secret-handling]]` · `[[secr
 - On host bootstrap, install.doctor sets up the Infisical host identity, `~/.infisical.json` binding, and the universal-auth client secret so `get-secret` works with zero manual steps — the host comes up "mostly-loaded."
 - A new project/domain repo gets an Infisical project named for the domain + its thin var set; the consuming host identity is granted read. Codify both the host provisioning (install.doctor) and the per-repo var manifest (project repo) so a fresh clone + fresh host reproduce the secret estate (`[[machine-recovery-repo]]`).
 
+## Google Cloud and Workspace credential bootstrap
+
+Bind every bootstrap request to the verified legal entity, product, Google
+project and parent, service account, and exact Infisical organization,
+project, environment, and workload folder. Use the read-only install.doctor
+Google and Infisical preflights with reviewed metadata. Their passing results
+verify the destination. Verify workload access and denied cross-tenant access
+separately through authorized, bounded provider calls.
+
+Prefer short-lived federation or impersonation where the provider supports
+it. If a downloadable service account key is necessary, obtain approval
+for the exact account, use and destination. Send the value directly through
+the approved secret broker without printing it, passing it as an argument,
+or writing it to a workspace, recording, evidence file or Git. Verify
+authorized retrieval and a non-destructive provider operation. Verify denial
+from an unauthorized workload and rehearse rotation, revocation and recovery.
+Keep Google administrative credentials separate from application OAuth
+client bindings and provider tokens.
+
+Use supported provider APIs first. For authorized console-only steps,
+use browse.tools and save a parameterized recipe after confirming the
+result with exact provider readback. Recipes must validate origin, account,
+project and callbacks, detect duplicates, redact values, and resume from a
+verified checkpoint. Stop at provider-required reauthentication, consent and
+administrator approval. Record only value-free outcomes and the exact next
+checkpoint.
+
+Host implementation and fixtures live in install.doctor at
+`openspec/changes/qualify-google-credential-scope`. Post.vision owns its
+application callback configuration and integration evidence. Missing scope
+or provider access leaves credential creation pending.
+
 ## Adding a provider key the right way (e.g. a Fal key)
 
 - Create the key at the provider, then load it into the right Infisical scope so `get-secret` resolves it:
