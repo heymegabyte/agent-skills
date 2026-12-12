@@ -25,7 +25,7 @@ Use this reference for explicitly authorized maintenance of an existing Angular 
 Build inside an **Nx monorepo running Angular 22** with **Angular CLI MCP**. Standalone only. Signals only. No NgModules.
 
 - **Angular 22** pinned `22.x` in `package.json` + `angular.json`. **Nx 23** wrapper (Angular-22 support landed Nx 23.1; Nx 22 can't build Ng22); `nx.json` at root; apps under `apps/`, libs under `libs/`.
-- **Node 24 LTS** pinned `v24.16.0` (`.nvmrc` = `24`, `engines.node` = `>=24.16`, `node-version` = `24` in CI) — Nx 23 + native TS executors require it; no ts-node/tsx/nodemon shims.
+- **Node 24 LTS** pinned `v24.24.0` (`.nvmrc` = `24`, `engines.node` = `>=24.24`, `node-version` = `24` in CI) — Nx 23 + native TS executors require it; no ts-node/tsx/nodemon shims.
 - **Standalone components** ONLY (NgModules banned). `provideRouter` / `provideHttpClient` / `provideAnimationsAsync` in `app.config.ts`.
 - **Signals** (`signal`, `computed`, `effect`, `linkedSignal`, `resource`) for state. NO RxJS subjects for component state.
 - **Typed Reactive Forms** (`FormGroup<T>`, `FormControl<T>`) + **NGX Formly** for schema-driven forms, Zod-backed (`zod-to-json-schema`). No template-driven forms.
