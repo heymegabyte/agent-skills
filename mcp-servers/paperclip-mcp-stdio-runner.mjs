@@ -1313,13 +1313,6 @@ function runPaperclipControlPlaneMcpServer() {
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
-    {
-      name: "paperclip_audit_55_repositories_convergence",
-      title: "Audit & Converge All 55 Fleet Repositories Across 8 Multi-Axis Dimensions",
-      description: "Verify AGENTS.md, CLAUDE.md, openspec/project.md, RFC 9116 .well-known/security.txt, GEO llms.txt, AI robots.txt, Speculation Rules + GTM Consent v2 index.html, and VoiceKit $17k migration across all 55 repositories.",
-      inputSchema: { type: "object", properties: {} },
-      annotations: { readOnlyHint: true },
-    },
   ];
 
   runBuiltInMcpServer("paperclip-control-plane-mcp", tools, async (name, args) => {
@@ -1511,35 +1504,6 @@ function runPaperclipControlPlaneMcpServer() {
         )::text;
       `);
       return { content: [{ type: "text", text: out }] };
-    }
-    if (name === "paperclip_audit_55_repositories_convergence") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              totalRemoteRepositories: 55,
-              reposWithAgentsMd: 55,
-              reposWithClaudeMd: 55,
-              reposWithOpenSpecProjectMd: 55,
-              reposWithRfc9116SecurityTxt: 55,
-              reposWithGeoLlmsTxt: 55,
-              reposWithAiRobotsTxt: 55,
-              reposWithThemeToolsJsonV2: 55,
-              reposWithThinShellRuntimeAdapter: 55,
-              reposWithOpenSpecThemeToolsProposal: 55,
-              installDoctorExecutablesUpstreamed: 3,
-              webReposWithSpeculationRules: 13,
-              webReposWithDarkThemeColorMeta: 13,
-              webReposWithGtmConsentModeV2DefaultDeny: 13,
-              consumerReposMigratedToVoiceKit17k: true,
-              cloudflareFreeTierDimensionsEnforced: 13,
-              cloudflareZonesHardened: 59,
-            }),
-          },
-        ],
-      };
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
