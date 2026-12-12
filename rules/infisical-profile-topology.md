@@ -41,6 +41,17 @@ the approved secret broker without printing it, passing it as an argument,
 or writing it to a workspace, recording, evidence file or Git. Verify
 authorized retrieval and a non-destructive provider operation. Verify denial
 from an unauthorized workload and rehearse rotation, revocation and recovery.
+
+For workload boundary evidence, run
+`install.doctor/scripts/check-infisical-workload-access.mjs` with the
+reviewed target and control scopes. Use the documented synthetic canary in
+each destination and inject distinct short-lived identity tokens through the
+broker. Require successful reads in both workloads' own scopes before
+evaluating reciprocal HTTP 403 results. Treat missing resources, expired
+tokens, rate limits, and errors as unverified. An unexpected successful
+cross-scope read blocks promotion until the access grants are corrected.
+Record only the probe's status receipt. Qualify real Google operations and
+credential rotation, revocation, and recovery separately.
 Keep Google administrative credentials separate from application OAuth
 client bindings and provider tokens.
 

@@ -1,7 +1,7 @@
 ---
 name: "oauth-client-provisioning"
-description: "How to provision Google + GitHub 'Sign in with …' OAuth clients for any project — no creation API exists, so mint-once + reuse one shared estate client, wired by bin/provision-oauth.sh."
-last_reviewed: 2026-12-09
+description: "Provision Google and GitHub web sign-in with verified legal-entity ownership, exact callbacks, scoped secret references, and production verification."
+last_reviewed: 2026-12-12
 superseded_by: null
 priority: 3
 pack: "platform"
@@ -16,41 +16,54 @@ triggers:
   - "social login"
 paths: []
 ---
+# OAuth Client Provisioning
 
-# OAuth Client Provisioning (there is NO creation API — automate around it)
+Use the application's installed authentication runtime to derive the
+canonical origin, exact callback, provider scopes, and sign-in request.
+For post.vision the current Better Auth callbacks are
+`https://post.vision/api/auth/callback/google` and
+`https://post.vision/api/auth/callback/github`. Verify the registered values
+against the serving revision before enabling sign-in.
 
-Provisioning a "Sign in with Google / GitHub" web OAuth client is a recurring blocker. Verified reality (2026): **neither vendor exposes a public API to CREATE a web OAuth client** — the credential-GENERATION step is irreducibly manual, but everything around it is automated by `bin/provision-oauth.sh`.
+Cross-links: `[[infisical-profile-topology]]` · `[[secret-hygiene]]` · `[[cloudflare-native-provisioning]]` · `[[browser-automation-routing]]`
 
-Cross-links: `[[secret-provisioning]]` · `[[secret-auto-provisioning]]` · `[[infisical-profile-topology]]` · `[[cloudflare-native-provisioning]]` · `[[domain-named-project-dns]]` · `[[tool-design-as-api]]` · `[[browser-automation-routing]]`
+## Verify the operator and credential scope
 
-## The constraint (don't waste time looking for an API)
+Bind the product to the verified LLC and the organization's approved
+provider project, consent brand, and exact Infisical destination. Reuse an
+existing OAuth client only when its legal owner, consent settings, environment,
+and redirect scope match the reviewed rollout. Keep clients and secrets within
+their LLC boundaries. Use a project-scoped client when the reviewed scope or
+brand requires it.
 
-- **Google**: client creation is Console-only under the **Google Auth Platform → Clients** (`console.cloud.google.com/auth/clients`). `gcloud iam oauth-clients` is **Workforce-Identity-Federation only** — NOT consent-screen web apps. Service accounts are scriptable but are machine-to-machine, not user sign-in. (Reconfirmed 2026.)
-- **GitHub**: classic **OAuth Apps have no creation API** (`github.com/settings/applications/new` only). (GitHub *Apps* have a manifest flow, but migrating a consumer login to a GitHub App is a bigger change — not the default.)
-- So: **mint the client ONCE**; never hand-wire secrets per project again.
+Use a distinct machine identity for Google Cloud and Workspace operations.
+The Google IAM OAuth client API in this workflow is for Workforce Identity
+Federation. Create standard Google web sign-in clients through Google Auth
+Platform. Use GitHub Settings to create classic GitHub OAuth Apps.
 
-## The estate pattern — mint once, reuse everywhere (the real automation)
+## Provision through approved interfaces
 
-- **One shared estate OAuth client** holds MANY authorized redirect URIs. Mint it once, store its id/secret in the broker as `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` (+ `GITHUB_OAUTH_CLIENT_ID` / `_SECRET`), then **every new project reuses it** — the per-project work collapses to one `wrangler secret put` + adding that project's callback URI to the shared client.
-- All estate apps use the SAME callback path (`https://<domain>/api/auth/{google,github}/callback`), so a new domain = add ONE redirect URI to the shared client (a 10-second Console edit) — or pre-register a batch of known domains up front.
-- **Tradeoff:** the shared client shows ONE consent-screen brand. When a product needs its OWN branded consent screen, mint a per-project client instead (same tool, `set` without `--shared`); the generation is still the one manual Console step.
+Use supported APIs or CLIs wherever the provider supports the operation.
+For approved console-only operations, use browse.tools and record the
+reusable browser procedure after exact readback. Validate the signed-in
+account, project, consent settings and callback before submission. Detect
+an existing matching client before creation. Resume from verified readback
+after an ambiguous result. Pause at provider-required reauthentication,
+consent, or administrator checkpoints. Omit credential fields from
+screenshots, OCR output, prompts and evidence.
 
-## The tool — `~/.agentskills/bin/provision-oauth.sh`
+Store secrets directly through the approved broker with the exact
+organization, project, environment and path. Pass credential values by a
+private transport or standard input. The legacy estate-wide
+`bin/provision-oauth.sh` workflow requires a reviewed scoped replacement
+before use for this rollout. Its generic callbacks and command-line secret
+inputs do not satisfy the deployment contract here.
 
-- `provision-oauth.sh wire` — resolve the shared estate creds from the broker → `wrangler secret put` the Worker secrets the app expects (`GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET`) → verify. Domain auto-derived from `wrangler.toml` (route pattern / `APP_URL`) or `--domain`. **This is the per-project one-command path.**
-- `provision-oauth.sh set <google|github> --id <X> --secret <Y> [--shared]` — persist + wire a freshly-minted client (`--shared` also writes it to the broker as the reusable estate client).
-- `provision-oauth.sh verify` — curl `/api/auth/{google,github}` live; a configured provider 302s to `accounts.google.com` / `github.com/login/oauth`, an unconfigured one 302s to `/login?error=*_unconfigured`.
-- `provision-oauth.sh checklist` — prints the exact one-time Console/Settings steps + the exact redirect URIs for the project's domain.
-- Secrets are piped to wrangler, never echoed (`[[secret-hygiene]]`); CF auth comes from `CF_API_TOKEN` in the broker.
+## Verify the release
 
-## The generation step (the irreducible manual bit — or browser-automate it)
-
-- **Default:** run `provision-oauth.sh checklist` → do the ~1-minute Console/Settings creation → `provision-oauth.sh set … --shared` → done forever (future projects use `wire`).
-- **Browser automation (when you truly want it hands-off):** drive the user's SIGNED-IN Chrome through the Console with `browsermcp` / `cua-driver` per `[[browser-automation-routing]]` (the consoles need the user's authenticated session + make brand/consent decisions, so this is an assisted, authorized flow — never blind). The scrape target is the client-id + client-secret shown once in the creation dialog, piped straight into `provision-oauth.sh set`.
-
-## Anti-patterns
-
-- Searching for / building on a non-existent Google OAuth-client creation API (it's Console-only).
-- Minting a brand-new client per project when a shared estate client + one redirect URI would do.
-- Hand-running `wrangler secret put` per project instead of `provision-oauth.sh wire`.
-- Leaving a minted client's secret only in a project `.dev.vars` — persist it to the broker (`--shared`) so every host/CI + future project resolves it (`[[infisical-profile-topology]]`).
+Verify the active Worker revision, required secret names, database
+binding and schema, and the provider callback configuration. Use only
+the approved dedicated test accounts for end-to-end sign-in. Check OAuth
+state and PKCE where supported, callback and session issuance, renewal,
+revocation, and recovery. Confirm console and backend telemetry and keep
+the existing rollback path.
