@@ -2,9 +2,9 @@
   "_generated_by": "bin/gen-harness-manifests.mjs — do not edit directly",
   "policy": {
     "id": "operational-prompt-hydration",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "source": "policies/operational-prompt-hydration.md",
-    "source_digest": "sha256:744bfa524fdb62d604b603a7dcd39092ce3b1f202dfb552d61ce2435586cc0a7"
+    "source_digest": "sha256:0eb902481d733e86770ae77d95ffde6ac71f594cbde7feea8bb48a6e306b77f5"
   },
   "name": "heymegabyte-skills",
   "version": "7.2.1",
