@@ -120,6 +120,17 @@ provider. Use the provider's deployment timestamp or active status rather than
 the position of an entry in a history list. Check the live routes and compare
 immutable asset hashes when the same compiled files should be served.
 
+If a serving Worker has no source tag, first record its active version ID
+and traffic share. Use the provider's authorized read interface for that
+exact version when module readback is available. Hash the module bytes
+within the authenticated environment. Compare names and hashes with an
+isolated rebuild of the candidate source. Verify serving routes, runtime
+settings and binding identities separately. Record only necessary proof
+such as hashes and binding types, keeping module contents and secret
+values out of shared evidence. Use an opaque provider ETag and matching
+homepage to narrow candidates. Establish source identity through the
+exact serving artifacts before reconciling a divergent branch.
+
 If production CSP blocks a test script, keep the policy in place. Load audited,
 pinned test instrumentation through the browser harness in a clean context.
 Report the original harness failure and the resulting accessibility checks.
