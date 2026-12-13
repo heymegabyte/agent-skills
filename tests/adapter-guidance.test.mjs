@@ -65,3 +65,10 @@ test('payment receipt example survives redelivery and preserves unfinished work'
     db.close();
   }
 });
+
+test('all repository prompts carry the manual dispatch and profile rules', () => {
+  const clause = read('AGENTS.md').split('\n').find(line => line.startsWith('Keep GitHub Actions disabled'));
+  assert.ok(clause?.includes('Reserve workflow_dispatch for explicit one-off AI commands'));
+  assert.ok(clause.includes('rules/infisical-profile-topology.md'));
+  for (const file of ['GEMINI.md', 'CLAUDE.md', 'CODEX.md']) assert.ok(read(file).includes(clause), file);
+});

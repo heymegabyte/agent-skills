@@ -16,3 +16,7 @@
 - Verified 52 skill mirrors and three manifests. The extracted npm archive includes 541 required files after repairing sibling links and the process command dependency.
 - The integrated Node suite passed 64 checks. Platform policy and agent profile suites passed 20 and four checks respectively. The gateway passed 39 tests and 23 golden cases.
 - Scope covers selected runbook claims, shared descriptors and distribution. Historical inventory, live provider access and downstream application behavior require separate verification.
+
+## Dispatch follow-up
+
+The [Gemini instruction file](https://geminicli.com/docs/cli/gemini-md/) mentioned the default but omitted the one-off restriction on [manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) and the profile reference. A sixth test failed against GEMINI.md and passed after projecting the shared clause. No workflow settings changed.
