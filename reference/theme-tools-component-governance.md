@@ -23,7 +23,7 @@ User directive, 2026-10-31. This rule supersedes older instructions that make pe
 ## Build naturally SELECTS the full catalog (never a hand-picked handful)
 
 - **Every consuming project wires the FULL `@theme.tools/blog` catalog so the build auto-selects the right component for a need — never hand-wire a few.** `@theme.tools/blog` exposes **~100 components** (widgets + media + multimedia render fns + the component registry), NOT ~14 — the catalog is large; rotate/leverage it fully in blog content AND chrome.
-- **Config pattern (do this per consumer):** add the tsconfig `paths` alias for `@theme.tools/blog/*` (mirror in vitest `resolve.alias` + esbuild honors it) AND import the **component registry** — `renderComponent` / `COMPONENT_TYPES` / `ALL_BLOG_CSS` — so all components are available by default, not a curated subset. The build picks by type; you don't hand-import each one.
+- Import the registry (`renderComponent`, `COMPONENT_TYPES`, `ALL_BLOG_CSS`) through the public `@theme.tools/blog` package. Keep TypeScript, tests, and bundlers on the same library version. Follow the [shared library workflow](../rules/theme-tools-skill-integration.md#when-a-consumer-is-missing-an-export) if an export is unavailable.
 - **Anti-pattern (kill on sight):** "using only a handful of the available components." Using ≤a few when ~100 exist is DRIFT — a re-prompt to "use theme.tools more" means the catalog was under-leveraged.
 - OnePrompt-preview payload discipline (don't ship the whole catalog into every _live preview iframe_, § OnePrompt) is a RUNTIME concern, orthogonal to this BUILD-time availability — both hold.
 

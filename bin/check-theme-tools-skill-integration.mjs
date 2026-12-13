@@ -16,7 +16,7 @@ if (mapping.version !== 1 || mapping.defaultContract !== "rules/theme-tools-skil
 const canonical = discoverSkills(root).map(({ dir, path }) => ({ id: dir, file: join(root, path) }));
 for (const skill of canonical) {
   const body = readFileSync(skill.file, "utf8");
-  if (!body.includes(contractMarker)) failures.push(`${skill.id}: missing required ecosystem contract reference`);
+  if (!body.includes(contractMarker) || !body.includes(mapping.defaultContract)) failures.push(`${skill.id}: missing required ecosystem contract reference`);
   if (body.includes("`.tools/telemetry`")) failures.push(`${skill.id}: invalid telemetry package name`);
   const route = mapping.skills[skill.id];
   if (!route) failures.push(`${skill.id}: missing config/theme-tools-skill-map.json entry`);
@@ -32,7 +32,7 @@ for (const skill of canonical) {
 }
 
 const providerTemplate = readFileSync(join(root, "forge-templates/SKILL.md.tpl"), "utf8");
-if (!providerTemplate.includes(contractMarker)) failures.push("forge-templates/SKILL.md.tpl: generated provider skills do not inherit contract");
+if (!providerTemplate.includes(contractMarker) || !providerTemplate.includes(mapping.defaultContract)) failures.push("forge-templates/SKILL.md.tpl: generated provider skills do not inherit contract");
 if (!mapping.skills["provider-api-skill"]) failures.push("provider-api-skill: missing generated-skill mapping");
 
 const stalePolicyFiles = [
@@ -55,6 +55,15 @@ for (const relative of stalePolicyFiles) {
 const contract = readFileSync(join(root, "rules/theme-tools-skill-integration.md"), "utf8");
 for (const term of ["@theme.tools/telemetry", "Sentry", "PostHog", "GA4", "GTM", "Langfuse", "ui.theme.tools", "thin configuration", "browser at representative desktop and mobile widths", "Fix observed issues and recheck before release"]) {
   if (!contract.includes(term)) failures.push(`shared contract: missing ${term}`);
+}
+
+for (const term of [
+  "implement and test the change in `heymegabyte/theme.tools` first",
+  "public package exports",
+  "Do not copy source files, assemble a private subset",
+  "clean frozen install without a sibling checkout",
+]) {
+  if (!contract.includes(term)) failures.push(`shared library workflow: missing ${term}`);
 }
 
 if (failures.length) {
