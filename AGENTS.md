@@ -6,6 +6,8 @@ Follow the active client's role in `rules/agent-provider-policy.md`. Claude lead
 
 Keep GitHub Actions disabled by default. Run checks and releases independently of Actions. Reserve workflow_dispatch for explicit one-off AI commands, parallel where independent. Follow control-plane/FLEET.md and rules/infisical-profile-topology.md.
 
+Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
+
 This repository contains 23 skill categories, 55 agents, and 151 reference docs for autonomous product building.
 
 ## Scoped shared platform

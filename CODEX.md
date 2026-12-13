@@ -6,6 +6,8 @@ Follow the active client's role in `rules/agent-provider-policy.md`. Claude lead
 
 Keep GitHub Actions disabled by default. Run checks and releases independently of Actions. Reserve workflow_dispatch for explicit one-off AI commands, parallel where independent. Follow control-plane/FLEET.md and rules/infisical-profile-topology.md.
 
+Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
+
 ## Role (this harness = Codex)
 
 Codex's lane in the fleet: independent heavy researcher, architecture challenger & OpenSpec critic, adversarial reviewer, QA/verification, and system/ops + Paperclip coordination. Delegate throughput-safe implementation to OpenCode/DeepSeek; spend Codex on frontier judgment and independent review. Full role contract + provider boundaries: `rules/agent-provider-policy.md`.

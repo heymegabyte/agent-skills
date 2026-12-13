@@ -11,6 +11,17 @@ paths:
 
 # Always
 
+## Periodic resource cleanup
+
+- Before opening another tab or window, launching a program or process, or starting a service, review existing resources. Reuse a suitable task-owned resource first.
+- Track what each agent starts, its purpose and owner. Keep stable tab, window, job or service IDs and process start times. Never record secrets.
+- Repeat every 15 minutes during active work, at phase changes and at closeout, including failures, retries, cancellations and handoffs.
+- Close finished Browser MCP tabs, windows and temporary browser sessions by verified ID. Preserve user tabs, drafts, sign-in prompts and pending approvals. Restore focus when appropriate.
+- Quit a task-launched program only after verifying all its windows are idle and owned by the task. Never quit a shared browser to close one tab.
+- Gracefully stop unused task-owned child processes, temporary servers and services. Recheck the process identity and active dependents first. Verify exit or release afterward.
+- Preserve user-owned, shared, supervised, persistent and production resources. Age, a name, port, PID or current focus alone cannot prove ownership or inactivity.
+- Coordinate cleanup across agents. Keep active work and handoffs intact. On uncertain ownership, leave the resource running and note what remains and why.
+
 > **Context hydration:** substantial agents use the available window aggressively—up to 900K related
 > tokens on 1M-context models—from exact repository source, Context7, scoped AI Search, and current
 > primary evidence. Skill-catalog 2% description compression is discovery-only; fully load every

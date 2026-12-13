@@ -33,6 +33,8 @@ paths: []
 
 ## Local workspace lifecycle
 
+Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
+
 - Count linked Git worktrees by canonical repository and registered Emdash workspaces before allocating, every 15 minutes during a run, and at task and round closeout. Record the two counts independently. Include worktrees under scratch and evidence directories.
 - Start with a budget of 12 linked worktrees per repository and at most two idle worktrees. Reuse verified idle capacity. At the budget, retire completed checkouts or wait for a lease. Record any operator-approved temporary increase and its expiry. Size the pool for admitted local work.
 - Close a finished workspace as soon as its change is integrated or its recoverable disposition is verified. Check active sessions, process working directories, locks, nested checkouts, and references before removal. Keep actively used, dirty, or unpublished checkouts while reconciling them. Verify exact origin/main ancestry or reviewed patch equivalence when claiming integration, and retain verified refs, bundles or patches and any needed local files when continuing separately.

@@ -12,6 +12,8 @@ Brian Zalewski. Principal SE, 14yr. Megabyte Labs / HeyMegabyte. Solo AI builder
 
 Read `control-plane/FLEET.md` and the matching `machines/` profile for host operations. Keep GitHub Actions disabled by default. Run checks and releases independently of Actions. Reserve workflow_dispatch for explicit one-off AI commands, parallel where independent. Follow control-plane/FLEET.md and rules/infisical-profile-topology.md. The persistent Ubuntu Proxmox VM prefers Codex for setup. OpenClaw orchestrates Claw Router subscription CLIs and direct OpenCode/DeepSeek. Local CLI compute never uses Cloudflare AI Gateway. Main is normal; feature branches are exceptional.
 
+Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
+
 ## Identity
 
 - One person with AI builds what took twenty.

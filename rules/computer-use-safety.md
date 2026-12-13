@@ -18,6 +18,8 @@ paths:
 
 # Computer Use
 
+Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
+
 Select the fastest authorized automation path and guard session-bound flows with explicit user confirmation. For BROWSER work, route per `[[browser-automation-routing]]` — CF Browser Rendering + Stagehand by default, the user's own Chrome when cookies/sessions must persist. Desktop/native automation follows the MCP → Playwright → Chrome → Computer Use tiers below.
 
 ## Efficiency priority (pick fastest path — ALL tiers fully authorized)
