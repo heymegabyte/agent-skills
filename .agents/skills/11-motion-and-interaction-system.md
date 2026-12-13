@@ -15,129 +15,144 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 11 — Motion and Interaction System
 
-Apply meaning-first CSS animations (scroll-driven, View Transitions, `@starting-style`) with mandatory `prefers-reduced-motion` on every animated surface.
+Use shared motion primitives from the theme.tools UI catalog (package `@theme-tools/ui`). Begin with an operable, static interface. Add motion only when it serves a clear purpose.
 
 ## Motion serves one of three purposes
 
-1. **Feedback** — confirm user action (button press, form submit, save)
-2. **Continuity** — preserve spatial context across state changes (page transition, modal open)
-3. **Delight** — express brand personality (hero parallax, signature reveal)
-
-Anything else = AI slop; cut it.
+1. Feedback confirms a real action, including the difference between pending and saved.
+2. Continuity preserves orientation during a change of route or state.
+3. Delight reinforces the product identity without competing with the task.
 
 ## 3-Tier Hierarchy
 
-- **Tier 1 — Functional** — feedback on every interaction (hover, focus, active, tap). Duration 100–200ms. Transform/opacity only.
-- **Tier 2 — Choreographic** — page transitions, modal entrance, section reveal. Duration 300–500ms. View Transitions or `@starting-style`.
-- **Tier 3 — Cinematic** — hero parallax, signature reveal, scroll-driven storytelling. Duration ≥600ms. Scroll-timeline.
-
-Never stack 3 tiers on same surface. One cinematic per page.
+- Functional feedback is immediate. Use 100–200 ms for a small visual response and show focus instantly.
+- Use the shared 333 ms ease-out for coordinated changes. Keep individual entrance sequences, including delays, within the 600 ms house budget.
+- Reserve one prominent effect for a page. Keep controls responsive and provide a visible pause or stop action for sustained automatic movement.
 
 ## Mandatory `prefers-reduced-motion`
 
-EVERY animation MUST honor `prefers-reduced-motion: reduce` — snap to final state, never hide content.
+Keep the resting state visible. Opt into nonessential movement only with [no preference](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion). A near-zero duration can leave a delay, transform or hidden fill state active.
 
 ```css
+:root {
+  --motion-duration: 333ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  html, .scroll-region { scroll-behavior: auto; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none; }
 }
 ```
 
+Observe preference changes in JavaScript when using video, canvas, smooth scrolling or the Web Animations API. Cancel outstanding callbacks and settle into the correct state on changes or unmount. Never depend on an animation event to commit data or enable a control.
+
 ## View Transitions API
 
-- Same-document SPA: `document.startViewTransition(() => updateDOM())`
-- Cross-document MPA: `@view-transition { navigation: auto; }` in CSS
-- Per-element: `view-transition-name: hero-image;` on persistent elements
-- Chrome 126+, Safari 18+, Firefox 144 (Oct 2025)
+- For same-document routing, use the router integration when present. Check `document.startViewTransition` and motion preference before starting a transition. The update callback must resolve after the new DOM commits. Avoid a second navigation if the animation is skipped.
+- For cross-document transitions, both eligible same-origin documents opt in with `@view-transition { navigation: auto; }`. The old meta tag is unnecessary. Support for one transition mode does not imply support for the other.
+- Give each participating rendered element a unique [transition name](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/view-transition-name) in each snapshot. Preserve history, scroll restoration, title and a meaningful focus destination with transitions disabled.
 
 ```css
-::view-transition-old(root), ::view-transition-new(root) {
-  animation-duration: 0.3s;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: var(--motion-duration);
+    animation-timing-function: var(--motion-ease);
+  }
 }
 ```
 
 ## Scroll-Driven Animations
 
-- `animation-timeline: scroll()` (root scroller) or `view()` (element-in-viewport)
-- Off-main-thread on Chrome stable + Safari 26 (2025)
-- Firefox unsupported — pair with `prefers-reduced-motion` AND `duration:1ms` fallback
+Use `scroll(root block)` for document progress. The default `scroll()` uses the nearest scroll container. A `view()` timeline follows its subject through the scrollport. Set [animation-timeline](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/animation-timeline) after the shorthand, which resets it.
 
 ```css
-@keyframes fade-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-.reveal { animation: fade-up linear; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+@keyframes lift-accent {
+  from { transform: translateY(0.5rem); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
+    .reveal-accent {
+      animation: lift-accent auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
 ```
 
-## `@starting-style` (DOM-insert animation)
+Apply this to decoration. Keep headings, forms, anchor targets and the largest contentful element immediately readable. Test nested scrollers and browsers without timeline support.
 
-Baseline 2026 — animates from explicit starting state to default state when element enters DOM.
+## `@starting-style` for inserted content
+
+Keep the starting declaration after the final rule at equal specificity. The example enhances an inserted status message. Provide an existing live region for the actual announcement.
 
 ```css
-.toast { opacity: 1; transform: translateY(0); transition: opacity 0.3s, transform 0.3s; }
-@starting-style { .toast { opacity: 0; transform: translateY(-10px); } }
+.toast { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { transition: opacity 180ms ease-out, transform 180ms ease-out; }
+  @starting-style {
+    .toast { opacity: 0.7; transform: translateY(-0.25rem); }
+  }
+}
 ```
 
-## Container Scroll-State Queries (Baseline 2026)
+## Container scroll-state queries
 
-`@container scroll-state(stuck: top)` — replaces JS scroll-listener-based sticky styling.
+A [scroll-state query](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Conditional_rules/Container_scroll-state_queries) styles a descendant. The sticky container itself needs a non-auto inset. Keep the base navigation legible without the enhancement.
 
 ```css
-.nav { container-type: scroll-state; }
-@container scroll-state(stuck: top) { .nav { box-shadow: 0 4px 12px rgba(0,0,0,0.4); } }
+.nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  container-type: scroll-state;
+}
+.nav-inner { background: var(--color-bg, #060610); }
+@container scroll-state(stuck: top) {
+  .nav-inner { box-shadow: 0 4px 12px rgb(0 0 0 / 40%); }
+}
 ```
 
-## Micro-Interactions (Tier 1 patterns)
+## Micro-interactions
 
-- **Button press** — `transform: scale(0.98)` on `:active`, 100ms
-- **Hover** — `transform: translateY(-1px)` + color shift, 200ms
-- **Focus-visible** — 3px brand-accent ring, 2px offset, 0ms (instant)
-- **Tap** — haptic feedback via `navigator.vibrate(10)` if supported
-- **Toggle** — animated check/cross morph via `<svg>` path interpolation
-- **Loading** — pulse 1.2s ease-in-out infinite
+- Show the selected, pending, saved and failed states in text or accessible semantics. Keep visual focus independent of hover and pressed states.
+- Use optional short feedback on deliberate activation. Keep keyboard, touch and pointer outcomes equivalent. Haptics and audio are optional, user-controlled enhancements.
+- Use determinate progress when measurable. For uncertain waits, show a status message and useful recovery controls.
 
-## Stagger sequences (no JS needed)
+## Stagger sequences
+
+Use an animation delay for a keyframe animation. Cap the cumulative delay so late items remain responsive. Unsupported browsers show the final static state.
 
 ```css
-.list-item { animation: fade-up 0.4s ease-out backwards; }
-/* OR use sibling-index() (Baseline 2026) */
-.list-item { transition-delay: calc((sibling-index() - 1) * 80ms); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-delay: calc(sibling-index() * 1ms)) {
+    .list-accent {
+      animation: lift-accent var(--motion-duration) var(--motion-ease) backwards;
+      animation-delay: min(160ms, calc((sibling-index() - 1) * 40ms));
+    }
+  }
+}
 ```
 
 ## Performance constraints
 
-- Animate `transform` + `opacity` ONLY on hot paths
-- `will-change` sparingly (transform, opacity only when actually animated)
-- Drop GPU layers after animation completes
-- INP target ≤100ms per `_kernel/standards.md#cwv` — animations must not block input
+- Favor opacity and transforms on hot paths. Inspect layout, paint and compositing with a trace before adding temporary `will-change`. Remove it after use.
+- Target INP ≤100 ms for this experience. The [web performance threshold](https://web.dev/articles/inp) is ≤200 ms at the 75th percentile per device group. Measure real interactions separately from animation duration.
 
-## Interaction polish (every interactive element)
+## Interaction polish
 
-Per `10-experience-and-design-system` § 4-state distinction:
-
-- Default → neutral
-- Hover → underline-sweep + color shift + `translateY(-1px)`
-- Focus-visible → 3px brand-accent ring 2px offset (distinct from hover)
-- Active → `scale(0.98)` + immediate color confirm
-
-Audit gate: Playwright cycles each interactive through 4 states → diff ≥3px pixel-difference or fail.
+Test rest, hover with a capable pointer, visible keyboard focus and active press. Then verify selected, disabled, loading, error and success states where applicable. Assert the actual result, accessible state, visible focus and stable layout. Screenshot differences support review.
 
 ## Banned motion
 
-- ❌ Uniform fade-in on every element (AI slop tell)
-- ❌ Parallax on every section (one cinematic per page)
-- ❌ Spinning loaders that don't progress
-- ❌ Auto-playing video with sound
-- ❌ Carousel auto-rotate (manual swipe only — accessibility)
-- ❌ Scroll-jacking that breaks browser back button
-- ❌ Animations that block input (INP >100ms)
-- ❌ Easter eggs on critical conversion paths
+Reject scroll hijacking, hidden content awaiting JavaScript, input-blocking transitions, autoplay with sound, uncontrolled loops and decorative surprises during checkout. Provide explicit previous and next controls in addition to swipe gestures.
 
-## See submodules: view-transitions.md, scroll-driven.md, micro-interactions.md, reduced-motion.md, build-breaking-rules.md.
+## See submodules
+
+Read [build-breaking-rules.md](../../11-motion-and-interaction-system/build-breaking-rules.md) for release checks. Apply the single-owner contract below across independently scoped changes.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

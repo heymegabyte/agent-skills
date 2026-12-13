@@ -12,307 +12,152 @@ compatibility:
   agentskills: ">=1.0.0"
 ---
 
-# 11 — Build-Breaking Motion + Interaction Rules
+# 11 — Motion and interaction release checks
 
-Migrated from `~/.claude/rules/always.md` 2026-05-03.
+Apply each relevant test in production output and record the release, route, viewport, browser and observed result. A missing required test is unverified. Run at 375, 390, 768, 1024, 1280 and 1920 CSS pixels with normal and reduced motion. Check essential content with JavaScript disabled.
 
-## Every stat block
+## Stat blocks
 
-`150+ Publications`, `30+ Years`, `$2.4M raised`:
+- Render verified final numbers, units and signs in initial HTML. Keep a stable accessible value while an optional decorative counter runs once. Avoid repeated live announcements.
+- Use elapsed time from `requestAnimationFrame`, cap the count-up at 1.6 s and restore the final value on cancellation. Check zero, decimals, negative numbers, localized formats and reduced motion.
 
-- IntersectionObserver + rAF roll-in counter ≤1.6s ease-out; respects `prefers-reduced-motion`
-- `+` / `%` / `x` suffix renders OUTSIDE animated digit node
+## Interactive states
 
-## Every site (interactive 2 — 4 distinct states + universal underline-hover)
+Exercise rest, hover, focus-visible and active on real interactive controls. Check keyboard equivalents, selected state, target size and activation. Keep independent controls outside a wrapping link. Do not turn static tiles into extra tab stops.
 
-All 4 distinct + animated states required per button/link/input/tile: `:active`, `:hover`, `:focus`, `:focus-visible`. Build gate: visual-qa subagent verifies via DOM snapshot at 6 breakpoints.
+### Single underline
 
-**Tile-as-link** — entire tile is click target with hover lift, not just inner chip.
+Use one visible text decoration for inline links, including wrapped lines. Increase thickness or change offset on hover and visible focus. For a short navigation label use the isolated sweep in `10-experience-and-design-system/SKILL.md`. Verify the compiled cascade, high contrast and keyboard focus.
 
-### Universal underline-hover for body+heading `<a>` (***EXACTLY ONE UNDERLINE — NEVER TWO — UNIVERSAL — BUILD-BREAKING***)
+## Desktop click feedback
 
-- Block MUST live at END of global stylesheet, OUTSIDE `@layer components` — Tailwind v4 layer order (base < components < utilities) means `text-decoration:none` inside components LOSES to Tailwind's `underline` utility, producing double-underline (fail)
-- Auto-apply selectors set `text-decoration:none !important` + `position:relative` + transition ONLY — NEVER set `color` (hardcoded color overrides Tailwind parent classes, causing invisible dark-on-dark links)
-- `::after` MUST use `background:currentColor` (NEVER a hardcoded brand var) — sweep matches link's text color in any context
+Keep the native cursor. Never add a trailing pointer or ring. A shared ripple may appear on primary mouse activation with fine input, sufficient width and no motion reduction. Keep it noninteractive and hidden from assistive technology. Remove it on completion, cancellation, preference change or unmount. Check rapid repeated input leaves no residue.
 
-```css
-.underline-hover, .blog-paragraph a, main p a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg)) {
-  position:relative;
-  text-decoration:none !important;
-  transition:color .2s ease,opacity .2s ease
-}
-.underline-hover::after, ...::after {
-  content:""; position:absolute; z-index:1;
-  left:51%; right:51%; bottom:-2px;
-  background:currentColor; height:1px;
-  opacity:.6;
-  transition:left .3s ease-out,right .3s ease-out,opacity .2s ease;
-  pointer-events:none
-}
-.underline-hover:hover::after, .underline-hover:focus-visible::after {
-  left:0; right:0; opacity:1
-}
-```
+## Image hover
 
-## Every desktop site (***CLICK RIPPLE ONLY — UNIVERSAL — megabyte.space reference***)
+Reserve media dimensions before load. Keep border width, padding and neighboring layout stable. An outline can provide focus without changing layout. Compare the layout box and adjacent content before and after hover. A transformed image’s visual rectangle can change without causing reflow.
 
-Desktop-only: `(min-width:768px) and (pointer:fine)` AND NOT `prefers-reduced-motion:reduce`.
+## Card hover
 
-- **NEVER** hide native cursor; **NO** cursor-ring/follower/dot/halo (removed 2026-05-02)
-- `mousedown` spawns `<span class="cursor-ripple">` at click coords: 8px→60px expand, `border:1.5px solid var(--brand-accent)`, `position:fixed`, `pointer-events:none`, `z-index:9999`, `mix-blend-mode:difference`, opacity 0.6→0, 0.6s ease-out, removed on `animationend`
-- Touch/`pointer:coarse` AND reduced-motion BOTH skip the ENTIRE system (no init)
-- Template ships `src/lib/cursor.ts` + global CSS (ripple-only, ring code deleted) — never hand-rolled per site
-
-Build gate `validate-cursor.mjs`: assert NO `.cursor-ring` element in DOM, AND `body{cursor:none}` rule absent, AND ripple spawns on mousedown.
-
-## Every image hover (***NO LAYOUT-AFFECTING PROPERTIES — UNIVERSAL — BUILD-BREAKING***)
-
-`<img>` / `<picture>` / `<svg>` `:hover` / `:focus` MUST NOT mutate `border | outline | padding | margin | width | height | border-width | inset | top | left | right | bottom`.
-
-Allowed: `transform` (scale/translate), `filter` (brightness/saturate/blur), `box-shadow` (incl. `inset 0 0 0 2px var(--brand-accent)`), `opacity`. Default state must reserve final box (e.g. always-on `border:2px solid transparent`).
-
-Build gate `validate-image-hover.mjs`: triggers `:hover` on every image, samples bounding-rect before+after — any dimension shift >0px = fail; CSS grep rejects `img:hover{border|outline|padding|margin|width|height: ...}`.
-
-## Every card hover (***NO WHITE-FLASH ON FIRST HOVER — UNIVERSAL — BUILD-BREAKING***)
-
-Card components MUST NOT flash white/transparent on first hover. Root cause: hover transitions on `background-color` or `box-shadow` without explicit FROM-state cause browser to interpolate from `initial` (transparent/none).
+Record the first hover and focus against both themes. Verify no unintended flash, cropped focus, displaced content or inaccessible labels. Check image decoding, compositing and underlying surfaces before assigning a cause.
 
 ### Required pattern
 
-```css
-.card {
-  background-color: var(--card-bg);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-}
-.card:hover {
-  background-color: var(--card-bg-hover);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-  transform: translateY(-3px);
-}
-```
-
-- `will-change: transform, box-shadow` only when hover frequency justifies
-- Prefer `transform:translateY` over `top/margin` for lift; prefer `opacity` change on pseudo-element overlay over `background-color` change
-
-Validator (`validate-card-hover-no-flicker.mjs`): Playwright records 30fps video of cursor entering card; any single frame >20% brighter than rest-state followed by darker frames = white-flicker fail.
-
-## Every page transition
-
-View Transitions API cross-fade 220ms ease-out, `html{background-color:var(--bg-primary)}` — NEVER allow a white frame between routes.
-
-## Every entrance animation
-
-`animate.css` bundled globally (NOT CDN, no FOUT); prefer its classes (`animate__fadeInUp` / `animate__zoomIn` / `animate__slideInLeft`) for entrance/exit. Custom `@keyframes` only when `animate.css` insufficient.
-
-## Every site (***ADVANCED BROWSER API INTEGRATION — MINIMUM 3 APIS BEYOND DOM — UNIVERSAL — BUILD-BREAKING***)
-
-Every generated site MUST implement ≥3 advanced browser APIs providing genuine interactive value.
-
-### Mandatory baseline (all sites)
-
-1. **Web Audio API** — UI feedback sounds on primary CTA: button click 80ms 220Hz→440Hz; hover 20ms 880Hz 0.02 gain; total audio budget ≤200KB; opt-in respects `prefers-reduced-motion` + localStorage audio-mute toggle; `AudioContext` lazy-init on first user gesture (iOS); `gainNode.gain.value = 0.03`; implementation: `src/lib/audio.ts`
-2. **IntersectionObserver v2** — upgrade to `trackVisibility:true, delay:100` for above-fold lazy-load of heavy assets (video, Three.js canvas, podcast player)
-3. **Pointer Events API** — replace all `mouseenter`/`mouseleave` with `pointerenter`/`pointerleave`; card tilt on `pointermove`: `transform:perspective(800px) rotateX(${-y*6}deg) rotateY(${x*6}deg)` (x/y normalized to [-1,1]); disable when `prefers-reduced-motion`
-
-### Required 4th API choice (pick by site type)
-
-- **WebGL/Three.js** — tech/SaaS: hero particle field (Three.js instanced mesh, 2000 particles, `requestAnimationFrame`, GPU-composited)
-- **Web Speech API** — service businesses: "Press / to search" voice command on desktop, graceful degradation when unavailable
-- **Vibration API** — mobile-local-business: 40ms pulse on booking confirmation, 10ms on nav tap, 0ms on error
-- **Web Share API** — content/blog: `navigator.share({title,text,url})` on mobile, fallback to `Clipboard API` copy
-- **Payment Request API** — e-commerce/SaaS: native browser payment sheet on "Buy Now" on supported browsers
-- **Gamepad API** — portfolio/interactive: konami-code easter egg (↑↑↓↓←→←→BA) triggering brand-moment animation + particle explosion
-
-Validator (`validate-advanced-apis.mjs`): grep dist/ JS bundle for `AudioContext|webkitAudioContext` + one of `PointerEvent|pointermove|pointerenter` + one type-specific API — any missing = fail.
-
-## Every entrance animation (***DURATION CAP 600ms + TRANSFORM/OPACITY ONLY — UNIVERSAL — BUILD-BREAKING***)
-
-All entrance/exit/reveal animations MUST:
-
-- (a) Complete within 600ms total
-- (b) Animate ONLY `transform` and `opacity` (GPU-composited) — NEVER `height`, `margin`, `padding`, `font-size`, `width`, `left`, `top`, `right`, `bottom`
-
-- Allowed: `transform:translateY(20px) scale(0.96)` + `opacity:0→1`
-- Forbidden: `height:0→auto` transitions (use `max-height` with fixed px + `overflow:hidden` if unavoidable)
-- Stagger delay max 80ms per sibling (3 items = 0/80/160ms — never 0/200/400ms)
-
-Build gate `validate-animation-timing.mjs`: parse dist/ CSS for `@keyframes` + `transition` + `animation` duration values — fail any individual step >600ms.
-
-## Every font load (***FONT-DISPLAY SWAP + METRIC MATCHING — UNIVERSAL — BUILD-BREAKING***)
-
-- All web fonts MUST use `font-display:swap` in `@font-face` to prevent FOIT
-- `<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/{primary}.woff2">` in `<head>` BEFORE any `<link rel="stylesheet">`
-- Google Fonts: use `?display=swap` param
-- Fallback fonts MUST use metric-adjusted system fonts (`size-adjust` + `ascent-override` + `descent-override` + `line-gap-override`) to minimize FOUT CLS
+Keep the shared card surface opaque and change only the intended feedback. The example uses semantic properties from `10-experience-and-design-system/design-tokens.md`.
 
 ```css
-@font-face { font-family: 'Inter-Fallback'; src: local('Arial'); size-adjust: 100.06%; ascent-override: 90%; descent-override: 22%; line-gap-override: 0%; }
+.action-card {
+  display: block;
+  background-color: var(--color-bg-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-control-border);
+}
+.action-card:is(:hover, :focus-visible) { border-color: var(--color-action); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .action-card { transition: transform 160ms ease-out; }
+  .action-card:hover { transform: translateY(-2px); }
+}
 ```
 
-Then `font-family: 'Inter', 'Inter-Fallback', sans-serif`.
+## Page transitions
 
-Build gate: Lighthouse `font-display:optional|swap` audit — any FOIT-causing font = fail; CLS from font-swap must be <0.05.
+Set the root background before rendering. Exercise direct entry, internal links, back, forward, failed navigation, slow data, scroll restoration and route focus with and without transition support. Inspect frames for unintended flashes.
 
-## Every site (anti-FOUC + universal in-viewport fadeIn — ***NO TEXT JUMPING ON LOAD***)
+## Entrances
 
-Every module MUST fadeIn ONCE when entering viewport (IntersectionObserver + animate.css `animate__fadeInUp animate__faster`, single trigger).
+Use shared native styles for inserted content. Keep the resting state visible. Load any additional animation library only for a demonstrated need, and avoid shipping competing entrance systems.
 
-- Text MUST start at `opacity:0` (`@starting-style` OR `.reveal-init{opacity:0;transform:translateY(20px)}`) until JS attaches observer — NEVER flash visible then jump
-- INLINE `<script>` in `<head>` (BEFORE any CSS `<link>`, blocking, not defer/async) adds `js-reveal-active` to `<html>` before first paint
-- CSS: `html.js-reveal-active .reveal:not(.is-visible){opacity:0;transform:translateY(20px)}`; JS toggles `.is-visible` on `entry.isIntersecting`
-- `prefers-reduced-motion:reduce` — observer MUST check `matchMedia(...).matches` and call `el.classList.add('is-visible')` synchronously on ALL reveal elements on DOMContentLoaded — NEVER leave content hidden for reduced-motion users
-- Safety timeout: after 1500ms, if ANY `.reveal:not(.is-visible)` exists, auto-add `is-visible` to ALL (catches IntersectionObserver failures, SSR, noJS)
+## Browser capability checks
 
-Validator: post-deploy E2E screenshots at t=0, t=200ms, t=2s — assert no text element has opacity <0.1 after 2s; assert no CLS spike between frames.
+Select enhancements for observable user outcomes. Verify the fallback when support, permission or connectivity is absent. Counting API names in minified JavaScript cannot establish behavior.
 
-## Every `<img>` (***LAZY LOADING + DIMENSIONS + FETCHPRIORITY — UNIVERSAL — BUILD-BREAKING***)
+### Baseline behavior
 
-Every `<img>` in dist/ MUST have:
+- Create or resume [Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices) only after opt-in and user activation. Honor mute. Keep visual status independent of sound.
+- Use IntersectionObserver for optional work near the viewport. Reserve visibility tracking for actual visibility measurement. Never delay initial critical media behind an observer.
+- Handle [pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events), cancellation, touch scrolling and keyboard activation. Limit pointer-driven transforms to decorative artwork. Disable them on reduced motion or coarse input.
 
-- (a) `width` and `height` attributes set to natural dimensions (prevents CLS)
-- (b) `loading="lazy"` on every non-ATF image
-- (c) ATF images: `loading="eager" fetchpriority="high"` — NEVER `loading="lazy"` on hero/above-fold
-- (d) `decoding="async"` on all non-hero images
+### Product-specific APIs
 
-### Required shapes
+- For WebGL, test static art when context creation fails, stop work offscreen and dispose resources on unmount.
+- Keep typed search available with speech recognition. Obtain permission and disclose remote processing when applicable.
+- Treat vibration as optional and provide independent visual feedback. Avoid gamepad-only actions or shortcuts that intercept normal navigation.
+- Trigger Web Share on deliberate activation. Handle cancellation separately from failure and provide a readable link when unavailable.
+- Keep a working approved checkout when a browser payment sheet is unavailable. Exercise cancellation and duplicate actions in a test environment.
 
-- **Hero** — `<img src="/assets/hero.webp" width="1920" height="1080" loading="eager" fetchpriority="high" decoding="sync" alt="…">`
-- **Card** — `<img src="/assets/card.webp" width="800" height="600" loading="lazy" decoding="async" alt="…">`
+## Timing and rendering
 
-WebP primary with `<picture>` AVIF source:
+Keep entrance, exit and reveal sequences within 600 ms including delays. Prefer 333 ms for shared choreography. Use at most 80 ms between adjacent items and cap the total. Avoid clipping dynamic content behind fixed maximum heights. Inspect long tasks, layout, paint and frame delivery during interactions.
+
+## Font loading
+
+- Serve licensed, subset WOFF2 assets. Choose `font-display: swap` for brand text where appropriate and measure fallback rendering. Derive metric overrides from the actual font pair.
+- Preload only genuinely critical fonts, matching URL, type and cross-origin mode. Verify one transfer, readable fallback on failure and no overlapping text. The house target for font-related CLS is below 0.05.
+
+## First paint and viewport effects
+
+Ensure content is legible before scripts run. Test blocked JavaScript, failed imports, reduced motion at load and a live preference change. Avoid a global hiding class or timeout that conceals content until initialization. Inspect cold-load frames and layout shifts.
+
+## Image loading
+
+Supply intrinsic dimensions, meaningful alternatives and accurate responsive candidates. Prioritize the measured largest contentful image. Defer offscreen images. Check resource timing and actual selected widths across viewports and display densities.
+
+### Responsive example
+
+For a full-width informative hero, replace paths and alternative text with verified project assets. For React use `srcSet` and `fetchPriority`. Adjust `sizes` for any constrained container.
 
 ```html
-<picture><source type="image/avif" srcset="…"><img …></picture>
+<img src="/assets/harbor-1280.webp" width="1280" height="720"
+     srcset="/assets/harbor-640.webp 640w, /assets/harbor-1280.webp 1280w, /assets/harbor-1920.webp 1920w"
+     sizes="100vw" loading="eager" fetchpriority="high"
+     alt="Harbor entrance seen from the east pier">
 ```
 
-Every hero MUST have `srcset` at 640/1280/1920:
+## Hero video
 
-```html
-srcset="/assets/hero-640.webp 640w, /assets/hero-1280.webp 1280w, /assets/hero-1920.webp 1920w" sizes="100vw"
-```
+- Start with a legible poster and reserved aspect ratio. Include accessible controls, captions and descriptions for meaningful media. Keep purely decorative visuals separate from the controls.
+- A decorative preview must work as a still. Use muted, inline video with an appropriate preload hint. Gate playback on motion preference, visibility and user intent. Handle rejected `play()` promises.
+- Provide pause or stop for sustained automatic movement. Stop on preference changes and remember manual pauses. Verify poster fallback with blocked playback, failed sources and slow connections. Verify codecs and transfer size on target devices.
 
-Validator (`validate-img-attributes.mjs`): any `<img>` without `width` = fail; without `loading` = fail; ATF `<img>` with `loading="lazy"` = fail; ATF `<img>` without `fetchpriority="high"` = fail.
+## Third-party scripts
 
-## Every hero `<video>` (***AUTOPLAY ATTRIBUTES + PRELOAD METADATA — UNIVERSAL — BUILD-BREAKING***)
+Use deferred execution for ordered classic scripts and async for independent scripts. Modules defer by default. Respect consent and the deployed content security policy. Verify the core task when external services are delayed or unavailable.
 
-Every background/hero `<video>` MUST have exactly: `autoplay muted loop playsinline preload="metadata"` — all five.
+## Critical CSS
 
-- `autoplay` without `muted` is browser-blocked; `playsinline` prevents iOS fullscreen hijack; `preload="metadata"` saves bandwidth
-- NEVER `preload="auto"` on background videos
-- ALWAYS include `poster="/assets/video-poster.webp"`
-- `aria-hidden="true"` when purely decorative
+Follow `08-deploy-and-runtime-verification/critical-css.md`. Deliver required initial CSS in the head. Verify computed styles before hydration, the real request waterfall, rendering policy and measured LCP. Avoid inline load handlers and arbitrary minimum style sizes.
 
-When `prefers-reduced-motion:reduce`, pause via JS:
+## View transitions
 
-```js
-const mql = matchMedia("(prefers-reduced-motion: reduce)");
-if (mql.matches) video.pause()
-```
+Use the patterns in [SKILL.md](SKILL.md). Support internal navigation without animation. Confirm both documents opt in for eligible cross-document transitions. Do not require obsolete meta tags or forced snapshots.
 
-MUST be self-hosted in R2 as `.mp4` (H.264 baseline, ≤8MB) + `.webm` (VP9):
+### Transition treatments
 
-```html
-<source src="/assets/hero.webm" type="video/webm">
-<source src="/assets/hero.mp4" type="video/mp4">
-```
+Keep names unique for source and destination elements. Use shared motion only where it clarifies continuity. Test duplicate names, interrupted navigations, directionality and reduced motion. Never repeat the navigation to retry a failed animation.
 
-Validator (`validate-video-attributes.mjs`): every `<video>` — assert `muted`, `playsinline`, `preload` is `metadata` or `none` (never `auto`), `poster` set.
+## Scroll timelines
 
-## Every third-party script (***DEFER OR ASYNC — UNIVERSAL — BUILD-BREAKING***)
+Verify the intended timeline, scroll container and animation range. Check long and short pages, nested scrolling, anchor navigation and reduced motion. A decorative progress bar must not intercept input or be mistaken for task progress.
 
-Every external `<script src>` in `<head>` MUST use `defer` or `async`.
+## Component isolation
 
-- `defer` for DOM-dependent ordered scripts (analytics, tag managers)
-- `async` for independent scripts (chat widgets, pixels)
-- GTM: `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXX">`
-- `type="module"` scripts are implicitly deferred
-- EXCEPTION: anti-FOUC inline `<script>` (no src) MUST remain synchronous and blocking — all other inline scripts referencing DOM MUST move to `DOMContentLoaded`
-
-Build gate `validate-script-defer.mjs`: every `<script src>` without `defer` | `async` | `type="module"` outside FOUC whitelist = fail.
-
-## Every site (***CRITICAL CSS INLINED ≤14KB — UNIVERSAL — BUILD-BREAKING***)
-
-ATF CSS MUST be inlined in `<style>` within `<head>` before any `<link rel="stylesheet">` — max 14KB compressed.
-
-- Build step runs `critical` npm package (or `penthouse`) against each route URL → inlines in `<style id="critical-css">`
-- Full stylesheet `<link>` gets `media="print" onload="this.media='all'"` + `<noscript><link rel="stylesheet" href="/styles.css"></noscript>` fallback
-- Critical CSS must include: `body`/`html`, typography base, nav background, hero section, H1 styles, above-fold CTA button
-- NEVER inline ALL CSS; NEVER skip critical inlining
-
-Build gate: Lighthouse "Eliminate render-blocking resources" — zero `<link rel="stylesheet">` in critical path.
-
-Validator (`validate-critical-css.mjs`): assert `<head>` contains `<style id="critical-css">` with `length > 500` AND full stylesheet `<link>` has `media="print"`.
-
-## Every site (***LATEST-TECH FLEX #1 — VIEW TRANSITIONS ON EVERY NAV — UNIVERSAL — BUILD-BREAKING***)
-
-Every site MUST use `document.startViewTransition()` for ALL internal navigation — never page reloads or instant swaps.
-
-Per-route: `<meta name="view-transition" content="same-origin">` + `@view-transition{navigation:auto}` CSS.
-
-### Required treatments
-
-- Cross-fade for unrelated routes (default)
-- Shared-element morph for hero→detail (`view-transition-name:hero-<slug>` on source + destination images)
-- Slide-from-right for forward nav; slide-from-left for back nav
-- Fallback (Safari pre-18.2): instant swap with `@supports not (view-transition-name:x)`
-
-Validator (`validate-view-transitions.mjs`): assert `@view-transition` CSS rule + ≥2 `view-transition-name` declarations + `<meta name="view-transition">` in `<head>`.
-
-## Every site (***LATEST-TECH FLEX #2 — SCROLL-DRIVEN ANIMATIONS NATIVE — UNIVERSAL — BUILD-BREAKING***)
-
-Every site MUST use CSS-native `animation-timeline:view()` AND `animation-timeline:scroll()` for scroll-progress bars, parallax sections, sticky hero zoom-outs, and section reveals — NOT JS IntersectionObserver where CSS suffices.
-
-JS-driven scroll animations permitted ONLY for: (a) audio-reactive heroes, (b) WebGL particle fields, (c) interactive scrubbers requiring exact position.
-
-Fallback (Safari): IntersectionObserver behind `@supports not (animation-timeline:view())`.
-
-Validator (`validate-scroll-driven-css.mjs`): assert `animation-timeline:` CSS rules in `dist/**/*.css` ≥3 occurrences AND scroll-progress indicator on every long-form page (`<progress data-scroll-progress>` OR CSS-only fixed bar).
-
-## Every site (***LATEST-TECH FLEX #3 — CSS @SCOPE FOR COMPONENT ISOLATION — UNIVERSAL — BUILD-BREAKING***)
-
-Every component CSS MUST use `@scope` to isolate selectors to component subtree; cascade layers (`@layer`) in tandem for predictable specificity: `@layer reset,base,components,utilities`.
+Start with a component class and the shared layer order. Use [scope limits](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@scope) where they help prevent styling nested content. Test nested instances with and without enhancement.
 
 ```css
-@scope (.card) to (.card-content > *) {
-  h2 { ... }
-  p { ... }
+.story-card__title { line-height: 1.2; }
+@scope (.story-card) to (.story-card__body) {
+  .story-card__title { text-wrap: balance; }
 }
 ```
 
-Validator (`validate-css-scope.mjs`): assert ≥3 `@scope` blocks in `dist/**/*.css` AND `@layer` declarations at top of main stylesheet.
+## Popovers and anchor positioning
 
-## Every site (***LATEST-TECH FLEX #4 — POPOVER + ANCHOR POSITIONING NATIVE — UNIVERSAL — BUILD-BREAKING***)
+Use native nonmodal popovers for appropriate disclosures. Test light dismissal, keyboard navigation and accessible naming. Enhance positioning with `position-anchor` and `position-area`, checking viewport collision and zoom. Use `showModal()` for modal dialogs and verify focus placement, Escape and return.
 
-Every site with tooltips/dropdowns/menus/modals MUST use native Popover API (`<button popovertarget="menu">` + `<div popover="auto">`) AND native CSS anchor positioning (`position-anchor:--trigger;inset-area:bottom span-left`) — NOT third-party Floating UI/Popper.js where Popover suffices.
+## Speculative loading
 
-Modals via `<dialog>` + `showModal()` (native focus trap + Esc handling).
+Limit prefetching or prerendering to approved, safe public destinations. Exclude actions, personalized routes, costly queries and sensitive links. Check request counts, transfer budgets, activation-dependent analytics and ordinary navigation when speculation is disabled. Avoid broad wildcard rules.
 
-Validator (`validate-popover-api.mjs`): assert dist HTML contains ≥2 `popovertarget=` attributes AND `position-anchor` CSS rule present OR no third-party `floating-ui`/`popper` script tags.
+## Invoker commands
 
-## Every site (***LATEST-TECH FLEX #5 — SPECULATION RULES API — UNIVERSAL — BUILD-BREAKING***)
-
-Every site MUST ship Speculation Rules block in `<head>`:
-
-```html
-<script type="speculationrules">
-{
-  "prerender": [{"where": {"href_matches": "/about|/services|/contact|/pricing"}}],
-  "prefetch": [{"where": {"href_matches": "/*"}, "eagerness": "moderate"}]
-}
-</script>
-```
-
-- Nav links + hero CTA destinations → `prerender`; footer + body links → `prefetch`
-- Chromium-only; graceful no-op in Safari/Firefox
-
-Validator (`validate-speculation-rules.mjs`): assert `<script type="speculationrules">` in every route HTML + valid JSON + ≥1 prerender + ≥1 prefetch rule.
-
-## Every site (***LATEST-TECH FLEX #6 — HTML INVOKER COMMANDS — UNIVERSAL — BUILD-BREAKING***)
-
-Every site with ≥1 `<dialog>` OR `<div popover>` MUST use HTML invoker commands on corresponding buttons:
-
-```html
-<button commandfor="filter-modal" command="show-modal">Filter</button>
-```
-
-Validator (`validate-invoker-commands.mjs`): assert when `<dialog>` OR `<div popover>` exists, ≥1 corresponding `<button command="...">` exists.
+Use `commandfor` and `command="show-modal"` for a supported dialog trigger. Use `popovertarget` for a native popover toggle. In the shared component provide a functional fallback when invoker commands are unavailable. Test that one activation opens exactly one target and focus returns on dismissal.

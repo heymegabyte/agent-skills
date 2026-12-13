@@ -25,7 +25,7 @@
  *   node bin/sync-mirrors.mjs           # rewrite drifted targets, print report
  *   node bin/sync-mirrors.mjs --check   # exit 1 if any target has drifted (CI/lefthook)
  */
-import { readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,10 +62,9 @@ const MANAGED = [
   {
     name: 'desc-stack',
     // The compact stack descriptor inside those same frontmatter descriptions.
-    // Alternation matches both the legacy Angular/Stripe-only form and the canonical.
-    pattern:
-      /CF Workers\+Hono, (?:Angular|React 19\+Vite \/ Angular 22\+Spartan), D1, Drizzle, Clerk, (?:Stripe|Square\/Stripe)\./g,
-    canonical: 'CF Workers+Hono, React 19+Vite / Angular 22+Spartan, D1, Drizzle, Clerk, Square/Stripe.',
+    // Match only the compact descriptor, including the optional legacy totals.
+    pattern: /CF Workers\+Hono, (?:Angular|React 19\+Vite \/ Angular 22\+Spartan), D1, Drizzle, Clerk, (?:Stripe|Square\/Stripe)\.(?: \d+ reference docs, \d+ agents\.)?/g,
+    canonical: 'Cloudflare Workers and Hono, React 19 with Vite and ui.theme.tools, D1, Drizzle, Better Auth and Stripe.',
   },
   {
     name: 'lint-line',
@@ -88,9 +87,9 @@ function walk(dir) {
     if (SKIP_DIRS.has(name) && (name !== 'skills' || dir === ROOT)) continue;
     const p = join(dir, name);
     let st;
-    try { st = statSync(p); } catch { continue; }
+    try { st = lstatSync(p); } catch { continue; }
     if (st.isDirectory()) { walk(p); continue; }
-    if (SKIP_EXT.test(name)) continue;
+    if (!st.isFile() || SKIP_EXT.test(name)) continue;
     let content;
     try { content = readFileSync(p, 'utf8'); } catch { continue; }
     let out = content;

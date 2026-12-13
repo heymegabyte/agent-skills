@@ -4,6 +4,8 @@
 
 Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Keep GitHub Actions disabled by default and run verification independently.
 
+Review temporary tabs, windows, programs, processes and services before opening more, every 15 minutes and at closeout. Clean up only verified idle task-owned resources. See `~/.agentskills/rules/always.md` under Periodic resource cleanup.
+
 ## Role (this harness = Gemini)
 
 Gemini focuses on long-context research, cross-repository review and visual QA. Follow the assigned role and OpenSpec authority in `rules/agent-provider-policy.md`.

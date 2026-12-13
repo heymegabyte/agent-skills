@@ -15,27 +15,19 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 10 — Experience and Design System
 
-Build anti-AI-slop premium interfaces: dark-first OKLCH color, fluid `clamp()` type, DTCG tokens, View Transitions on every public-facing surface.
+Build from the existing theme.tools catalog. The UI brand is `@theme.tools/ui`. The installed package names are `@theme-tools/ui` and `@theme-tools/themes`. Check actual package exports before importing. Keep application-specific composition in the consumer.
 
-**Apple Test** — after every design: two elements compete → remove one; crowded → add whitespace; busy type → reduce sizes, increase weight contrast; final feel: effortless, inevitable.
+## CSS patterns
 
-## CSS Patterns
-
-- Overlay `rgba(0,0,0,0.81)` · Text shadow `1px 1px 1px rgba(255,255,255,0.333)` · Box shadow `2px 2px 2px rgba(0,0,0,0.69)`
-- Border-radius 5px interactive, 10px containers (never 0, never pill)
-- Hero padding 40px · Max text 720px · Line-height 1.4
-- Letter-spacing: 0.4px labels, 0.5px nav, 1px titles, 1.4px CTAs
-- CTA uppercase always · Button 700 always · Reference: Linear, Notion, Stripe
+- Start with a clear primary action, readable copy and a consistent grid. Resolve competing emphasis through hierarchy and spacing before adding effects.
+- Use shared radius, elevation and spacing roles. Let an interactive control remain recognizable without a shadow or hover. Keep line length, wrapping and labels usable in every supported language.
 
 ## Typography
 
-- Body: Sora 400/500 · Headings: Space Grotesk 600/700 · Mono: JetBrains Mono 400/500 · Display: Clash Display 700 (hero only)
-- Variable fonts: WOFF2, subset, self-host (never Google Fonts CDN), `font-display:swap`
-- Body min 16px (prefer 18) · Line-height 1.6 body, 1.1-1.2 headings · Letter-spacing -0.02em >2rem · Max 65ch
-- Never skip levels. Scale: Minor Third 1.2 general, Perfect Fourth 1.333 marketing
-- `text-wrap:balance` headings, `text-wrap:pretty` paragraphs
-- Kinetic gradient type (hero/display only): `background: var(--gradient-primary); background-size: 220% 220%; background-clip: text` (+ `-webkit-` pair), `color: transparent`, slow `background-position` pan 8-12s ease infinite alternate
-- Gate the pan behind `@media (prefers-reduced-motion: no-preference)` — reduced-motion gets the static gradient fill; keep a solid `color` fallback where clip is unsupported
+- Use licensed Sora for body text, Space Grotesk for headings and JetBrains Mono for code. Self-host subset WOFF2 with measured fallback metrics. Check that all required scripts and weights render correctly.
+- Start body text at 1rem with a 1.6 line height and reading width around 65ch. Use relative units for headings. Preserve semantic heading order independently of the visual scale.
+- Use balanced wrapping for short headings and progressive enhancements for paragraphs. Check 200% text resizing, narrow viewports and text-spacing overrides. Confirm that fluid bounds do not suppress zoom.
+- Keep a solid foreground for unsupported clipping, forced colors and print. If using decorative text gradients, verify every stop over the actual background and respect motion preferences.
 
 ```css
 :root {
@@ -51,90 +43,66 @@ Build anti-AI-slop premium interfaces: dark-first OKLCH color, fluid `clamp()` t
 }
 ```
 
-## Color (Dark Default)
+## Color and themes
 
-```css
-:root {
-  color-scheme: light dark;
-  --bg-primary: #060610; --bg-secondary: #0a0a1a; --bg-tertiary: #121225;
-  --bg-card: #0f0f1f; --bg-elevated: #1a1a35;
-  --text-primary: #f0f0f5; --text-secondary: #a0a0b5; --text-muted: #606080;
-  --accent-cyan: #00E5FF; --accent-blue: #50AAE3; --accent-purple: #8B5CF6;
-  --gradient-primary: linear-gradient(135deg, #00E5FF, #50AAE3);
-  --gradient-accent: linear-gradient(135deg, #50AAE3, #8B5CF6);
-  --border-subtle: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3); --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5); --shadow-glow: 0 0 20px rgba(0,229,255,0.15);
-}
-```
+- Use [design-tokens.md](../../10-experience-and-design-system/design-tokens.md) for semantic roles, light overrides and exact brand anchors. Keep cyan `#00E5FF` and blue `#50AAE3` on the dark `#060610` canvas with `#7C3AED` as an accent. Verify foreground roles independently.
+- Match `color-scheme` to the active theme. Support explicit dark and light selections and a system mode that reacts to preference changes. Keep an explicit selection stable across reloads when storage is available.
+- Author new ramps in OKLCH. Preserve fallbacks for unsupported color syntax. Verify rendered text, borders, focus and filled-action foregrounds across actual backgrounds. Mixing colors or changing lightness alone cannot certify contrast.
+- Check normal text ≥4.5:1, large text ≥3:1 and essential non-text cues ≥3:1. Use the shared accessibility guidance in `07-quality-and-verification/accessibility-gate.md` for definitions and exceptions.
 
-- Never `#000` (use `#060610`) · Never `#fff` (use `#f0f0f5`)
-- Cyan: primary CTAs · Blue: secondary · Gradients on buttons only · 6% borders · Subtle glow on primary interactive
-- Elevation via lightness not shadows: base → surface 1 → surface 2 → surface 3
-- `color-scheme:light dark` · `data-theme="dark|light"` user override · `localStorage` persistence · `prefers-color-scheme` system default · Always provide toggle
-- OKLCH is the authoring space — perceptually uniform ramps, hue-true shifts · relative color `oklch(from var(--brand) l c calc(h + 30))` for derived accents
-- Derive shades via `color-mix(in oklch, …)`, never hand-picked hex neighbors: hover `color-mix(in oklch, var(--accent-cyan) 85%, white)` · pressed `…80%, black` · wash `…12%, transparent`
-- `light-dark()` for theme-aware one-liners · dark-ONLY surfaces (cockpit, editor) set `color-scheme: dark` — native controls/scrollbars/autofill render dark, no white flash
-- Contrast 4.5:1 normal, 3:1 large/UI (WCAG 2.2 AA) · Target size min 24×24 px (2.5.8) · Focus 2px thick, 3:1 contrast (2.4.13)
-
-## CSS Architecture (2026)
+## CSS architecture
 
 ```css
 @layer reset, base, tokens, components, utilities, overrides;
 ```
 
-- Native nesting (Baseline 2023, `&` syntax) · size container queries `container-type: inline-size` + `@container (min-width: 28rem)` (Baseline 2023) — component-owned breakpoints
-- Style queries `@container style(--variant: featured)` — Chrome 111+ / Safari 18+, Firefox pending (verify at caniuse); enhancement-only, base styles ship first
-- `:has()` parent selection (Baseline 2023) replaces state JS — `form:has(:invalid) [type=submit]`, `.grid:has(.card:hover) .card:not(:hover)` sibling-dim
-- Declare layer order ONCE at bundle top — later layers win (utilities beat components); un-layered styles beat ALL layers, so layer everything
-- `@scope` bounded styling · Scroll-state queries `@container scroll-state(stuck: top)` (Baseline 2026)
-- Anchor positioning (`anchor-name` / `position-anchor` / `position-area`) replaces Floating UI — Chrome/Edge 133+ first, cross-engine newer (verify at caniuse) · @oddbird polyfill v0.7+ for the tail
-- Popover API `popover` + `popovertarget` (Baseline 2024) — top-layer, light-dismiss, focus-managed, zero JS; pair with anchor positioning for menus/tooltips
-- CSS `if()` · Typed `attr()` · `sibling-index()` / `sibling-count()` stagger: `transition-delay: calc((sibling-index() - 1) * 40ms)`
-- `appearance:base-select` native `<select>` (Chrome 135+) · `@supports` for progressive enhancement
-- **Baseline 2026**: `@scope` · Anchor positioning · Scroll-state queries · `@starting-style` · `interpolate-size: allow-keywords` · `field-sizing: content` · `text-wrap: pretty` · `@property`
+- Declare layer order before competing styles. Normal unlayered author declarations outrank layered normal rules. Important declarations reverse the layer priority. Inspect the compiled stylesheet when integrating utilities.
+- Start with working base styles. Use size queries on a containing element for component layout. A container query changes descendants. Use `@scope` for bounded enhancements where supported.
+- Use [feature queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@supports) and real browser tests for style and scroll-state queries, typed attributes, CSS conditions, anchor positioning, native select styling, intrinsic sizing and sibling-based delays. A supported declaration cannot prove a complete interaction works.
+- Use `:has()` for visual state where appropriate. Keep validation messages and form behavior programmatically available. A popover is nonmodal. Provide keyboard behavior for menus and use a modal dialog where other interaction must be blocked.
 
-## W3C DTCG Design Tokens (2025.10 Stable)
+## DTCG design tokens
 
-- JSON `.tokens` / `.tokens.json`, MIME `application/design-tokens+json`
-- Token: `$value` (required), `$type`, `$description`, `$deprecated`, `$extensions`
-- Types: color | dimension | duration | fontFamily | fontWeight | cubicBezier | number + composites (shadow, border, gradient, typography, transition)
-- Aliasing: `"$value": "{base.color}"` · `$ref` JSON Pointer · Group `$type` inheritance · `$root` for base + variants · `$extends` for deep merge
-- Full Display P3, OKLCH, CSS Color Module 4; naming: no `$` prefix, no `{}` / `.` in names
-- Tools: Tokens Studio, Style Dictionary, Penpot, Figma
+- Target the [2025.10 format](https://www.designtokens.org/tr/2025.10/format/). The Design Tokens Community Group publishes this specification. Check format, color and resolver support in each tool.
+- Use `.tokens.json` for token inputs. A token has `$value` and an explicit or inherited type where required. Preserve descriptions, deprecation notes and namespaced extensions.
+- Use structured values for colors, dimensions and durations. Keep names free of periods and braces and reserve leading dollar signs for specification properties. Distinguish whole-token references such as `{base.color}` from JSON Pointer references.
+- Resolve groups, aliases, root tokens and context overrides deterministically. Fail on cycles and unresolved targets. Verify CSS and TypeScript outputs against the same source.
 
-## AI-Ready Design Documentation
+## Design documentation
 
-- `DESIGN.md`: plain-text markdown; sections: Visual Theme, Color Palette, Typography, Spacing + Layout, Components, Elevation
-- Atomic docs: context-rich units per component with states, variants, props, constraints, a11y, rationale
-- MCP servers (Figma Dev Mode MCP) for programmatic access
+- Record visual intent, semantics, typography, spacing, elevation and component usage in `DESIGN.md`. Include the component import, props, variants, constraints, accessibility behavior, rendered examples and rationale.
+- Capture concrete component states in [Storybook](https://storybook.js.org/docs/writing-stories). Use authorized [Figma MCP](https://developers.figma.com/docs/figma-mcp-server/) context when available. Reconcile design references against installed code.
 
 ### Shared components and live build presentation
 
-- Reuse the canonical **Storybook** components and approved tokens/themes across OnePrompt and projectsites.dev. Define stable section slots and typed content/asset contracts so agents can work independently without duplicating component systems.
-- Show the cached/precompiled theme shell immediately, then update the isolated preview iframe with accepted granular patches. Keep research/build state visible and truthful; preserve the host editor's framework-owned DOM and use the generated site's renderer/HMR. Use the shared React and @theme.tools/ui stack for site templates and administration surfaces.
-- Prefer native CSS/Web Animations/View Transitions for the reveal. Respect reduced motion and keyboard focus; never delay real build work to stage an animation. WASM/SWC belongs in a browser worker only if measured transform savings justify it.
-- The assembly, ordering and reconnect contract lives in `rules/event-sourced-build-progress.md`; completion lives in `06-build-and-slice-loop/SKILL.md`.
+- Reuse approved themes, components and typed section slots across OnePrompt and projectsites.dev. Render the cached preview shell first. Label stale or pending output accurately.
+- Update the preview through its renderer in an isolated iframe. Keep the editor's React-managed DOM intact. Preserve focus through accepted changes and make motion optional. Use worker-side transforms only after profiling.
+- Follow `rules/event-sourced-build-progress.md` for event ordering and reconnect behavior and `06-build-and-slice-loop/SKILL.md` for completion.
 
 ## Layout
 
-- Container 1140px (wide 1400, narrow 720), padding `clamp(1rem,3vw,3rem)`
-- Sections `clamp(4rem,8vw,8rem)`, border between; grid `auto-fit minmax(280px,1fr)`, 1fr at 768px
-- Patterns: Hero (full-viewport, centered) · Features (3-col icon+heading+desc) · Alternating (zigzag) · Pricing (3-tier highlighted) · FAQ (accordion) · CTA (full-width dark) · Footer (4-col stack)
-- SaaS: Single-CTA 13.5%; Hero / Proof / Features / Demo / Testimonials / Pricing / FAQ / CTA; bento grid for feature showcases
-- Bento: `repeat(auto-fill, minmax(240px, 1fr))` + `grid-auto-flow: dense`; 1-2 anchor cards `grid-column: span 2` (hero metric also `grid-row: span 2`) — never uniform tiles
-- Bento anchors carry an accent wash `linear-gradient(135deg, rgba(0,229,255,.08), transparent 60%)` + border-hover; collapse spans via container query ≤480px, not viewport
-- Asymmetry with order: ONE dominant cell per visual row, constant gap `clamp(0.75rem, 2cqi, 1.5rem)`, internal baselines aligned
+- Use reading, standard and wide containers around 720, 1140 and 1400 CSS pixels. Share gutters from [cinematic-doctrine.md](../../10-experience-and-design-system/cinematic-doctrine.md). Fit the component to its available width.
+- Compose hero, proof, features, demo, testimonials, pricing, FAQ and conversion sections only where they serve actual content. Give the visitor one clear next step.
+- Keep visual order consistent with reading and keyboard order. Avoid dense packing that reorders focusable cards. Promote an anchor card only when two columns fit.
+
+```css
+.feature-region { container-type: inline-size; }
+.feature-grid {
+  display: grid;
+  gap: clamp(0.75rem, 2cqi, 1.5rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.feature-grid > * { min-inline-size: 0; overflow-wrap: anywhere; }
+@container (min-width: 32rem) {
+  .feature-grid > .featured { grid-column: span 2; }
+}
+```
 
 ## Components
 
-- **Cards** — bg-card, border-subtle, 12px radius, hover: border-hover + shadow-glow
-- **Buttons** — Primary gradient #060610 text, 600 weight, 8px radius, hover 0.9, active scale(0.98), focus 3px cyan. Secondary: transparent, border, hover cyan
-- **Nav** — sticky, `rgba(6,6,16,0.85)`, `blur(16px)`
-- **Forms** — bg-secondary, border-subtle, 8px, focus cyan + glow
-- **Glass** — `backdrop-filter: blur(16px) saturate(140%)` + `rgba(10,10,26,0.6)` bg + 1px top `--border-subtle`; `@supports` solid fallback; ≤3 blurred surfaces per view (GPU)
-- **Grain** — tiled SVG `feTurbulence` data-URI at 3-5% opacity, `mix-blend-mode: overlay`, `pointer-events:none` — kills gradient banding; never a runtime filter over scrolling areas
-- **Shared UI** — Compose React views from `@theme.tools/ui`. Lazy-load expensive tables, editors and charts when the user needs them.
+- Use card surfaces and subtle borders for grouping. For controls use a visible boundary, explicit labels, a tested foreground and clear selected, unavailable, pending and failure states.
+- Keep sticky navigation readable on an opaque background. Treat blur and decorative grain as optional. Inspect paint cost and contrast while scrolling and under high contrast settings.
+- Load expensive charts, tables and editors on demand. Reserve space, announce loading and expose a retry action on failure. Document all applicable interaction states.
 
 ## Route-shell continuity (BUILD-BREAKING)
 
@@ -144,32 +112,47 @@ Build anti-AI-slop premium interfaces: dark-first OKLCH color, fluid `clamp()` t
 - A deliberately different shell requires explicit user approval and documented rationale. Silence is not approval.
 - Verification gate: on every changed route, assert the canonical logo source resolves, nav labels/order and destinations match the established shell, current-page state is present, mobile and keyboard behavior work, and screenshots at desktop/mobile show recognizable shell parity.
 
-## Interaction (every interactive element)
+## Interaction
 
-`cursor:pointer`, hover state, focus-visible (3px cyan, 2px offset), active (scale 0.98), transition (0.2s color, 0.1s transform). WCAG 2.2 — min 24×24px targets, focus not obscured by sticky headers, dragging alternatives required, accessible auth.
+- Use native controls and accessible names. Aim for 44 × 44 CSS pixels on primary actions. Check the WCAG 2.2 AA 24 × 24 minimum with its documented exceptions, drag alternatives and accessible authentication.
+- Preserve native focus when custom styling is unavailable. `:focus-visible` follows browser heuristics. Check the ring against both themes, forced colors, rounded corners and clipping ancestors.
+- Account for sticky headers and footers with scroll padding on the actual scroll container. Verify tabbing in both directions. AA requires that author content does not entirely obscure the focused component. The house goal is complete visibility with a 3px contrasting outline and 2px offset. Focus Appearance 2.4.13 is AAA.
 
-- Rings on `:focus-visible` only (keyboard), never bare `:focus` — and via `outline` + `outline-offset`, which survive `overflow:hidden` + `border-radius` where box-shadow clips
-- Focus-Not-Obscured (2.4.11 AA): `html { scroll-padding-top: calc(var(--nav-h) + 1rem) }` (+ `scroll-padding-bottom` for sticky footers) so tab/anchor targets never land under sticky chrome
+### Four interaction states
 
-### 4-state distinction (NON-NEGOTIABLE)
+Check resting, hover, focus-visible and pressed states. Test focus while hovered and while activating a control. Assert the intended action, programmatic state, visible feedback and focus location. An arbitrary pixel count cannot establish usability.
 
-Every link/button/card MUST visually differ across `:default | :hover | :focus-visible | :active` — NEVER let two states look identical.
+### Underline sweep
 
-- Default → neutral · Hover → underline-sweep + color shift + `translateY(-1px)` · Focus-visible → 3px cyan ring 2px offset (distinct from hover) · Active → `scale(0.98)` + immediate color confirm
-
-Audit gate: Playwright cycles each interactive element through 4 states → screenshots → diff ≥3px pixel-difference between adjacent states or fail.
-
-### Underline-sweep (text links default)
+Keep a persistent underline for running text. Reserve the animated single line for short, already recognizable navigation labels. Use one underline strategy per element and check the final cascade and forced colors.
 
 ```css
-.underline-hover{position:relative}
-.underline-hover::after{content:"";position:absolute;z-index:1;left:51%;right:51%;bottom:0;background:var(--brand-accent);height:1px;transition:left .3s ease-out,right .3s ease-out}
-.underline-hover:hover::after,.underline-hover:focus-visible::after{left:0;right:0}
+.prose a { text-decoration: underline; text-underline-offset: 0.16em; }
+.prose a:is(:hover, :focus-visible) { text-decoration-thickness: 0.14em; }
+.nav-label { position: relative; display: inline-block; text-decoration: none; }
+.nav-label::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.nav-label:is(:hover, :focus-visible, [aria-current="page"])::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .nav-label::after { transition: transform 180ms ease-out; }
+}
+@media (forced-colors: active) {
+  .nav-label { text-decoration: underline; }
+  .nav-label::after { display: none; }
+}
 ```
 
-`var(--brand-accent)` / theme equivalent — never hard-coded #hex.
+## See submodules
 
-## See submodules: design-tokens.md, build-breaking-rules.md, cinematic-doctrine.md.
+Read [design-tokens.md](../../10-experience-and-design-system/design-tokens.md), [build-breaking-rules.md](../../10-experience-and-design-system/build-breaking-rules.md) and [cinematic-doctrine.md](../../10-experience-and-design-system/cinematic-doctrine.md). Keep one owner per change when applying the dispatch contract below.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

@@ -95,3 +95,17 @@ test('project entries share client-neutral routing without assigning Codex to Op
   }
   assert.doesNotMatch(entries[0], /this harness = Codex/);
 });
+
+test('both mirror layouts rebase sibling guides with anchors, leaving other URLs intact', t => {
+  const cwd = fixture(t);
+  const dir = '10-experience-and-design-system';
+  const src = join(cwd, dir, 'SKILL.md');
+  writeFileSync(src, read(src) + '\n[Tokens](./design-tokens.md#color) [More](https://example.org/design-tokens.md)\n');
+  const result = run(cwd,'codex-skills');
+  assert.equal(result.status, 0, result.stderr);
+  for (const [file, prefix] of [[dir + '.md','../../'],['experience-and-design-system/SKILL.md','../../../']]) {
+    const body = read(join(cwd, '.agents/skills', file));
+    assert.ok(body.includes('[Tokens](' + prefix + dir + '/design-tokens.md#color)'));
+    assert.ok(body.includes('[More](https://example.org/design-tokens.md)'));
+  }
+});

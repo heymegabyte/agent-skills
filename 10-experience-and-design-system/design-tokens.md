@@ -7,48 +7,40 @@ description: "Emdash brand tokens (#060610/#00E5FF/#50AAE3/#7C3AED). HSL scales 
 
 # Design Tokens
 
-## Color Scale Generation (HSL manipulation)
+Treat the theme.tools catalog as the source of truth. The corresponding packages are `@theme-tools/themes` and `@theme-tools/ui`. Author semantic roles once, resolve each theme and generate CSS and typed references together. These excerpts illustrate the contract.
 
-```typescript
-// scripts/generate-tokens.ts
-function hexToHsl(hex: string): [number, number, number] {
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min) return [0, 0, l * 100];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h = 0;
-  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-  else if (max === g) h = ((b - r) / d + 2) / 6;
-  else h = ((r - g) / d + 4) / 6;
-  return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
-}
+## Color scale generation
 
-function generateScale(hex: string): Record<string, string> {
-  const [h, s] = hexToHsl(hex);
-  // Tailwind-style 50-950 scale: lightest → darkest
-  const lightnesses: Record<string, number> = {
-    '50': 97, '100': 94, '200': 86, '300': 76, '400': 64,
-    '500': 50, '600': 40, '700': 32, '800': 24, '900': 17, '950': 10,
-  };
-  const scale: Record<string, string> = {};
-  for (const [step, l] of Object.entries(lightnesses)) {
-    scale[step] = `hsl(${h}, ${s}%, ${l}%)`;
-  }
-  return scale;
+- Keep approved 500 anchors exact. For new ramps use OKLCH with gamut checks and test actual contrast after rendering. Preserve legacy HSL steps 50–950 during migration when existing consumers rely on them.
+- The 50–950 numbering and 4 px spacing are house conventions. An equal numerical step cannot guarantee equal perceived contrast. Check hover, selected, error and disabled states independently.
+- In the [DTCG 2025.10 format](https://www.designtokens.org/tr/2025.10/format/), use structured color, dimension and duration values. Preserve aliases until resolving the theme. Verify circular and missing references fail the build.
+
+```json
+{
+  "cyan": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0, 0.8980392156862745, 1],
+      "hex": "#00e5ff"
+    }
+  },
+  "action": { "$type": "color", "$value": "{cyan}" },
+  "space": { "$type": "dimension", "$value": { "value": 4, "unit": "px" } },
+  "motion": { "$type": "duration", "$value": { "value": 333, "unit": "ms" } }
 }
 ```
 
-## Token File: CSS Custom Properties
+## Token file for CSS custom properties
+
+This sample retains HSL compatibility names. Persist an explicit theme on the root. For system mode resolve the preference before first paint using the shared app theme controller. Keep the server and hydration state consistent.
 
 ```css
 /* src/styles/tokens.css */
 
 /* === Color Tokens (Dark-First) === */
 :root {
+  color-scheme: dark;
   /* Brand primaries */
   --color-bg: #060610;
   --color-bg-secondary: #0a0a1a;
@@ -89,7 +81,6 @@ function generateScale(hex: string): Record<string, string> {
   --color-purple-300: hsl(263, 83%, 76%);
   --color-purple-400: hsl(263, 83%, 64%);
   --color-purple-500: #7C3AED;
-  --color-purple-50: hsl(263, 83%, 97%);
   --color-purple-600: hsl(263, 83%, 40%);
   --color-purple-700: hsl(263, 83%, 32%);
   --color-purple-800: hsl(263, 83%, 24%);
@@ -99,7 +90,7 @@ function generateScale(hex: string): Record<string, string> {
   /* Text */
   --color-text: #f0f0f5;
   --color-text-secondary: #a0a0b5;
-  --color-text-muted: #606080;
+  --color-text-muted: #a0a0b5;
 
   /* Borders */
   --color-border: rgba(255, 255, 255, 0.06);
@@ -107,10 +98,13 @@ function generateScale(hex: string): Record<string, string> {
 
   /* Semantic */
   --color-action: var(--color-cyan-500);
+  --color-on-action: #060610;
+  --color-focus: var(--color-cyan-500);
+  --color-control-border: #a0a0b5;
   --color-action-hover: var(--color-cyan-400);
   --color-success: #22c55e;
   --color-warning: #eab308;
-  --color-error: #ef4444;
+  --color-error: #ff8787;
 
   /* === Spacing (4px base) === */
   --space-1: 4px;
@@ -124,7 +118,7 @@ function generateScale(hex: string): Record<string, string> {
   --space-24: 96px;
   --space-32: 128px;
 
-  /* === Typography (modular scale 1.25 — minor third) === */
+  /* === Typography (modular scale 1.25 — major third) === */
   --text-xs: 0.75rem;     /* 12px */
   --text-sm: 0.875rem;    /* 14px */
   --text-base: 1rem;      /* 16px */
@@ -163,14 +157,23 @@ function generateScale(hex: string): Record<string, string> {
   /* === Transitions === */
   --duration-fast: 100ms;
   --duration-normal: 200ms;
-  --duration-slow: 300ms;
-  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-slow: 333ms;
+  --ease-default: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
 }
 
 /* === Light Theme Overrides === */
-[data-theme="light"] {
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-action: #00576c;
+  --color-action-hover: #003f54;
+  --color-on-action: #f8f9fa;
+  --color-focus: #00576c;
+  --color-control-border: #57576c;
+  --color-success: #12612d;
+  --color-warning: #754600;
+  --color-error: #a11930;
   --color-bg: #f8f9fa;
   --color-bg-secondary: #f0f1f3;
   --color-bg-tertiary: #e8e9eb;
@@ -178,7 +181,7 @@ function generateScale(hex: string): Record<string, string> {
   --color-bg-elevated: #ffffff;
   --color-text: #1a1a2e;
   --color-text-secondary: #4a4a6a;
-  --color-text-muted: #8a8aa0;
+  --color-text-muted: #57576c;
   --color-border: rgba(0, 0, 0, 0.08);
   --color-border-hover: rgba(0, 0, 0, 0.16);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -189,40 +192,24 @@ function generateScale(hex: string): Record<string, string> {
 }
 ```
 
-## Token File: TypeScript Constants
+## Token file for TypeScript references
+
+Generate typed CSS variable references so a theme switch updates existing elements. For non-CSS consumers use resolved values generated from the same token graph. Do not pass CSS variable strings to APIs expecting resolved numeric colors.
 
 ```typescript
-// src/styles/tokens.ts
 export const colors = {
-  bg: '#060610',
-  bgSecondary: '#0a0a1a',
-  bgTertiary: '#121225',
-  bgCard: '#0f0f1f',
-  bgElevated: '#1a1a35',
-  cyan: { 50: 'hsl(187,100%,97%)', 500: '#00E5FF', 900: 'hsl(187,100%,17%)' },
-  blue: { 50: 'hsl(207,70%,97%)', 500: '#50AAE3', 900: 'hsl(207,70%,17%)' },
-  purple: { 50: 'hsl(263,83%,97%)', 500: '#7C3AED', 900: 'hsl(263,83%,17%)' },
-  text: '#f0f0f5',
-  textSecondary: '#a0a0b5',
-  textMuted: '#606080',
-  action: '#00E5FF',
-  success: '#22c55e',
-  warning: '#eab308',
-  error: '#ef4444',
+  bg: 'var(--color-bg)',
+  bgCard: 'var(--color-bg-card)',
+  text: 'var(--color-text)',
+  textMuted: 'var(--color-text-muted)',
+  action: 'var(--color-action)',
+  onAction: 'var(--color-on-action)',
+  focus: 'var(--color-focus)',
 } as const;
 
-export const spacing = {
-  1: '4px', 2: '8px', 3: '12px', 4: '16px', 6: '24px',
-  8: '32px', 12: '48px', 16: '64px', 24: '96px', 32: '128px',
-} as const;
-
-export const fontSize = {
-  xs: '0.75rem', sm: '0.875rem', base: '1rem', lg: '1.25rem',
-  xl: '1.563rem', '2xl': '1.953rem', '3xl': '2.441rem',
-  '4xl': '3.052rem', hero: '3.815rem',
-} as const;
-
-export const radius = { sm: '4px', md: '8px', lg: '12px', full: '9999px' } as const;
+export const spacing = { 1: 'var(--space-1)', 4: 'var(--space-4)', 6: 'var(--space-6)' } as const;
+export const fontSize = { base: 'var(--text-base)', hero: 'var(--text-hero)' } as const;
+export const radius = { md: 'var(--radius-md)', lg: 'var(--radius-lg)' } as const;
 
 export type ColorToken = keyof typeof colors;
 export type SpacingToken = keyof typeof spacing;
@@ -233,24 +220,28 @@ export type RadiusToken = keyof typeof radius;
 ## Usage
 
 ```css
-/* Apply tokens */
 .card {
+  color: var(--color-text);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   box-shadow: var(--shadow-md);
-  transition: border-color var(--duration-normal) var(--ease-default),
-              box-shadow var(--duration-normal) var(--ease-default);
 }
-.card:hover {
-  border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-glow-cyan);
+.primary-action {
+  background: var(--color-action);
+  color: var(--color-on-action);
+  border: 1px solid var(--color-control-border);
+}
+.primary-action:hover { background: var(--color-action-hover); }
+.primary-action:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .primary-action:focus-visible { outline-color: Highlight; }
 }
 ```
 
 ## Conventions
 
-- **Dark-first** — all tokens defined for dark; light is the override, not the default.
-- `prefers-color-scheme: light` maps to `[data-theme="light"]`.
-- **Never hardcode colors** — always reference tokens.
+- Use one owner for token names. Choose the fluid scale in the design guide or the fixed 1.25 major-third reference here through theme configuration. Never load competing definitions for the same role.
+- Distinguish decorative borders from essential controls. Verify normal text ≥4.5:1, large text and essential non-text contrast ≥3:1 in both themes. Check gradients, overlays, forced colors and focus against their actual surroundings.
+- Confirm the computed style changes when switching themes without remounting. Verify anchors, light and dark aliases, token units, output parity and missing variables in the shared package tests.

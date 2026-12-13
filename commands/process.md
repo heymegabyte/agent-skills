@@ -1,34 +1,33 @@
 ---
-description: Chain the full Superpowers process flow — brainstorm → plan → worktree → build → review → finish — on one slash command
+description: Plan, implement, review and verify an authorized change with one owner per OpenSpec change.
 argument-hint: <task-description>
 disable-model-invocation: true
 ---
 
-<!-- <SUBAGENT-STOP>: skip this skill when running inside a subagent. Meta-skills must not leak into spawned subagent contexts. -->
+<!-- <SUBAGENT-STOP>: This manual command belongs to the coordinating session. -->
 <SUBAGENT-STOP/>
 
-Run the full process chain from `20-superpowers` (vendored from obra/Superpowers, MIT), compressed to house style. This is the keystone command — from a one-line task description to a merged, deployed, verified change.
+Use the task supplied in `$ARGUMENTS` or the user's current request. Resolve paths from the shared repository root. When reading this guide outside Claude, apply the same steps directly without requiring slash commands.
 
-## The chain (inviolable order)
+## The chain
 
-1. `20/brainstorming` — explore intent, requirements, and design BEFORE any code. Present design → get approval → write `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`.
-2. `20/writing-plans` — turn the approved design into a written plan with bite-sized verifiable steps.
-3. `20/using-git-worktrees` — isolate the workspace (`EnterWorktree` or `git worktree`). Skip if already in one.
-4. `20/subagent-driven-development` — one implementer subagent per independent task, task review after each, whole-branch review at the end.
-5. `20/requesting-code-review` — dispatch the `code-reviewer` agent + Agent Diversity Review gate (`[[agent-selection]]`).
-6. `20/receiving-code-review` — verify feedback technically, then act. Push back if wrong.
-7. `20/finishing-a-development-branch` — merge + push + clean up. Auto-push per `[[no-staging-doctrine]]`.
+1. **Scope the outcome.** Check the user's intent, current instructions and actual project files. Use [_router.md](../_router.md) and [Skill Profiles](../SKILL_PROFILES.md) for focused context. Classify the request under `rules/openspec-operating-contract.md`.
+2. **Plan durable work.** Reconcile existing specifications before creating or updating an OpenSpec change. Use `rules/context-hydration.md` for material work. A frontier architect defines outcomes, dependencies, acceptance tests and ownership.
+3. **Protect concurrent work.** Check status and existing worktrees. Reuse suitable isolation under `rules/parallel-multi-swarm-orchestration.md`. Preserve other contributors' changes.
+4. **Implement by change.** Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each independent change to one owner through tests, documentation and verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM. Parallelize across independent changes.
+5. **Review evidence.** Use `rules/evidence-gated-autonomous-orchestration.md` to determine the required independence. Select a qualified reviewer from the [agent library](../_router.md#agent-library). Report concrete findings to the owner.
+6. **Reconcile and verify.** The owner checks findings against source and tests, fixes confirmed problems and repeats affected checks. Revalidate the integrated tree and record verified outcomes and gaps in the change.
+7. **Deliver within authority.** Follow `rules/main-only-branch.md` and `rules/production-delivery-closure.md`. For authorized releases verify the deployed revision and live behavior. Report blocked steps and preserve unpublished work. Retire only finished, recoverable workspaces under the workspace lifecycle rules.
 
 ## Shortcuts
 
-- Truly trivial (typo, one-line, no risk) → skip brainstorm/plan, go straight to worktree (if needed) → build → finish.
-- Solo work with no human reviewer → skip requesting/receiving review; Agent Diversity Review gate alone suffices.
-- Already in an isolated worktree from a prior task → skip step 3.
-- The `using-superpowers` skill-check (brainstorm before ANY creative work) is now native to this command — you don't need to invoke it separately.
+- Read-only questions and reviews need no synthetic change or publication. Record the read-only classification.
+- For a small durable edit, reuse the relevant change, current isolated workspace and focused checks. Keep applicable review and delivery gates.
+- If a required provider or approval is missing, record the gap, use a permitted fallback where available and continue independent work.
 
 ## See
 
-- `20-superpowers/SKILL.md` — the pack dispatcher with the decision flow + agent map
-- `SKILL_PROFILES.md` § Process skills — add these per project type
-- `[[no-staging-doctrine]]` — auto-push is the default here
-- `[[main-only-branch]]` — worktrees for isolation, main always committed
+- [OpenSpec operating contract](../rules/openspec-operating-contract.md)
+- [Change ownership](../rules/openspec-change-ownership.md)
+- [Provider roles](../rules/agent-provider-policy.md)
+- [Delivery checks](../rules/production-delivery-closure.md)

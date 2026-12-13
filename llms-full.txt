@@ -113,7 +113,9 @@ Canonical: `_kernel/standards.md#brand` — cite, never restate. Font roles: Sor
 
 Dark theme FIRST. Purple for cosmic/space only.
 
-## Owned Domains
+## Domain inventory
+
+Historical project names for routing. Verify ownership and current deployment scope before acting.
 
 - megabyte.space
 - projectsites.dev
@@ -153,7 +155,7 @@ Dark theme FIRST. Purple for cosmic/space only.
 - **Database** — D1 / Neon
 - **ORM** — Drizzle v1-rc (rc.4; NOT GA as of 2026-10 — production-proven, no stable tag/down-migrations yet)
 - **Validation** — Zod 4
-- **Auth** — Clerk Core 3 (SaaS) / Authentik (self-hosted)
+- **Auth** — Better Auth by default. Preserve existing Clerk M2M integrations and established self-hosted identity contracts.
 - **Payments** — Stripe + Link DEFAULT for all money flows (Billing for SaaS, pin `2026-09-30.endive` — stripe-node 23.0.0, verified 2026-10-05; endive = new breaking major after dahlia; Connect payouts; IBP 2.6%+30¢) / Square only on prompt request
 - **Email** — Amazon SES (sole transactional rail) + Listmonk (bulk); SendGrid break-glass
 - **Jobs** — Inngest v4 / CF Workflows v2
@@ -169,44 +171,13 @@ Dark theme FIRST. Purple for cosmic/space only.
   - **Tier 2 — CF-Native Absorbed Open-Source Engines (15)**: `@theme.tools/workflows` (workflow automation + trigger/action pieces + React Flow DAG), `@theme.tools/integrations` (unified OAuth2/PKCE connectors + DO refresh locks + 2-way sync), `@theme.tools/social` (multi-network social media scheduler & thread splitter), `@theme.tools/scheduling` (edge calendar booking & availability solver), `@theme.tools/signing` (WebCrypto PDF e-signature & audit seal), `@theme.tools/forms` (conversational multi-step forms & micro-surveys), `@theme.tools/links` (`<5ms` KV shortlinks, QR & attribution), `@theme.tools/keys` (scoped API keys & DO sliding-window ratelimit), `@theme.tools/notifications` (in-app notification bell + SES/Listmonk router), `@theme.tools/crm` (edge CRM & kanban deal/donor pipeline), `@theme.tools/inbox` (`Cloudflare Agents` + Email Routing support helpdesk), `@theme.tools/billing` (integer micro-USD usage metering & DO credit wallet), `@theme.tools/status` (synthetic probes & `/status` badges), `@theme.tools/kb` (AI Search `/docs` & `/changelog`), `@theme.tools/dataplane` (watermarked PDF data rooms).
   - **Tier 3 — Foundational Cross-Site Utility Libraries (8)**: `@theme.tools/telemetry` (7-rail observability + Langfuse `2500ms` fail-open), `@theme.tools/auth` (Better Auth + Infisical Agent Vault + RBAC), `@theme.tools/flags` (D1/KV `feature_flags` + `isFlagOn()`), `@theme.tools/agent-ui` (`Cloudflare Agents` + `AG-UI` + `json-render` + `MCP Apps`), `@theme.tools/seo-geo` (dynamic OG images, JSON-LD, `sitemap.xml`/`llms.txt`), `@theme.tools/media-video` (Remotion storyboards + CF Containers render), `@theme.tools/crawl-research` (SSRF-safe scraper + DataForSEO + Form 990/Wayback), `@theme.tools/i18n-a11y` (ACS B16001 locale + WCAG 2.2 AA contrast & `0.333s` motion).
 
-## Angular Version Changes
+## Legacy Angular projects
 
-### Angular 22 (Jun 2026)
+Maintain existing consumers against their actual [supported Angular version](https://angular.dev/reference/releases). Use the [update guide](https://angular.dev/update-guide) for migrations. Keep new application surfaces on the unified React and Vite stack.
 
-- Signal Forms stable (was experimental in 21)
-- Angular ARIA stable — accessible headless components (was dev preview in 21)
-- Legacy structural directives (`*ngIf` / `*ngFor` / `*ngSwitch`) removed — built-in `@if` / `@for` / `@switch` only
+## TypeScript compiler selection
 
-### Angular 21 (Nov 2025)
-
-- Zoneless by default (CLI scaffolds without Zone.js, `provideZonelessChangeDetection()` no longer needed)
-- Vitest default test runner (replaces Karma/Jest)
-- Signal Forms experimental (signal-based reactive forms API)
-- Angular Aria library dev preview (8 patterns, 13 components, signals-based)
-- MCP server in CLI for AI-assisted dev
-
-### Angular 20 (May 2025)
-
-- `effect()` + `linkedSignal` + `toSignal` stable
-- HttpResource
-- `@if` / `@for` / `@switch` / `@defer` control flow (deprecated v20, removed v22)
-- Incremental hydration stable
-- Host bindings type-checked
-
-### Defaults
-
-- Standalone-only (no NgModules)
-- Signal stores per feature
-- `providedIn:'root'`
-
-## TypeScript 5.9 (Q1 2026)
-
-- Stable TC39 Decorator Metadata
-- `strictInference` flag
-- 10–20% build perf gains
-- Conditional type narrowing improvements
-
-TS 7.0 (GA Jul 8 2026): native Go compiler, ~8–12× faster type-check/build — now the default for typecheck/build. Caveat: the stable programmatic API lands in 7.1 (stable ~2026-11-24, beta 10/6), so typescript-eslint / ts-morph / custom transformers still need TS 6.x aliased until then. Breaking tsconfig defaults: `rootDir`→`./`, `types`→`[]`, `es5`/`baseUrl` removed.
+Check the pinned compiler, editor service and type-aware lint versions separately. Run the repository's [strict profile](https://www.typescriptlang.org/tsconfig/strict.html) and test declarations in a consuming package. Verify flags against the installed compiler. Measure clean and incremental build changes on the same inputs before claiming a speedup.
 
 ## Drizzle v1 Patterns
 
@@ -214,85 +185,34 @@ TS 7.0 (GA Jul 8 2026): native Go compiler, ~8–12× faster type-check/build �
 - Plural snake_case tables (`users`, `blog_posts`)
 - `$inferSelect` / `$inferInsert` for types
 - `createInsertSchema` / `createSelectSchema` for Zod (now `drizzle-orm/zod` — no separate `drizzle-zod` package)
-- Batch API (not `BEGIN` — D1 doesn't support transactions)
+- Use the [D1 batch API](https://developers.cloudflare.com/d1/worker-api/d1-database/) for ordered statements in one transaction. A failed statement rolls back the batch. Omit explicit SQL transaction control.
 - Prepared statements for repeated queries
 - Node.js compat polyfill in wrangler.jsonc (`"compatibility_flags": ["nodejs_compat"]`)
 
 ### v1 migration
 
-- `journal.json` removed
-- SQL files / snapshots grouped separately — run `drizzle-kit up` to migrate
-- `drizzle-kit drop` removed
-- RQBv2: relations defined in one place instead of per-table
+Read the [Drizzle migration guide](https://orm.drizzle.team/docs/upgrade-v1) and match [schema exports](https://orm.drizzle.team/docs/zod) to the installed release. Preserve migration history and evaluate generated SQL against a disposable copy before changing the target database.
 
-## CF Workers Limits (2026)
+## Workers limits and storage
 
-### Requests + CPU
+- Check the target plan, trigger and compatibility date against [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). Budget CPU separately from elapsed time. Verify artifact size, memory, subrequests and static asset counts against the actual build.
+- Check [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) per database and account. For [replicated reads](https://developers.cloudflare.com/d1/best-practices/read-replication/) use sessions for consistency. Measure latency and verify read-after-write behavior.
+- Review [Vectorize constraints](https://developers.cloudflare.com/vectorize/platform/limits/) for dimensions, result counts and metadata. Budget [Workflows steps and retries](https://developers.cloudflare.com/workflows/reference/limits/) against the configured deployment.
 
-- **Free** — 100K req/day, 10ms CPU
-- **Paid** — unlimited req, 30s CPU default / 5min max
+## Containers and Agents
 
-### Resources
+- Use [Containers](https://developers.cloudflare.com/containers/pricing/) when the workload requires a native process. Compare image size, startup delay, concurrency, storage, network and billed runtime against the actual workload.
+- For [Cloudflare Agents](https://developers.cloudflare.com/agents/) verify the current SDK exports, bindings and persistence model. Exercise reconnects, interrupted streams, duplicate requests and isolated tenant state before release.
 
-- **Memory** — 128MB/isolate
-- **Worker size** — 64 MiB uncompressed (Free + Paid; Sep 2026 — replaced the old 3MB-gz/10MB-gz caps)
-- **Subrequests** — 50 free / 10K paid
-- **Static assets** — 20K free / 100K paid
-- **WebSocket msg** — 32MiB
-- **D1 storage** — 250GB → 1TB (paid)
-- **Cron** — 5 free / 250 paid
+## Workers Builds
 
-### D1 features
-
-- Global read replication (beta): routes reads to nearest replica, 40–60% latency decrease
-- Jurisdiction: `--jurisdiction eu|fedramp` at creation for GDPR/FedRAMP compliance
-
-### Other
-
-- **Vectorize** — 10M vectors/index, topK 50
-- **Workflows** — 10K steps default / 25K max (configurable in wrangler; was 1024), `pause()` / `resume()` in local dev
-
-## CF Containers (GA Apr 13 2026)
-
-Full Linux containers co-located with Workers.
-
-- **Instance types** — lite / basic / standard-1 / standard-2
-- **Billing** — 25 GiB-hours + 375 vCPU-min + 200 GB-hours on Workers Paid ($5/mo)
-- **Active-only CPU billing**
-- **Use for** — heavy background jobs, FFmpeg, headless Chrome, per-agent sandboxing
-- **Sandbox SDK** — GA same day; isolated code execution with TypeScript API, live preview URLs, persistent interpreters
-
-## CF Agents SDK (Agents Week 2026)
-
-- **AIChatAgent** — streaming chat, auto persistence, resumable streams, tool support
-- **MCPAgent** — build MCP servers
-- **Durable Objects** — stateful micro-server with SQL DB, WebSockets, scheduling
-- **Dynamic Workers** (GA) — V8 isolate sandboxing, 100x faster than containers, DO Facets with isolated SQLite
-- **CF Sandboxes** (GA) — persistent agent environments with shell + filesystem + background processes, Outbound Workers for zero-trust egress
-- **CF Mesh** — private networking for users/nodes/agents/Workers
-- **Flagship** (GA) — native feature flags sub-ms evaluation via KV + DOs
-- **Agent Memory** — managed persistent memory binding
-- **Artifacts** — git-compatible versioned storage
-- **Workflows v2** — 50K concurrency, 300/s creation rate
-- **Browser Run** — CDP access, human-in-the-loop, session recordings, 4x concurrency
-- **CF AI Platform** — unified inference binding for 14+ model providers
-- **CF Email Service** (beta) — native send/receive/process binding
-- **`cf` CLI** — unified CLI across entire CF platform (replaces wrangler-only)
-
-## Workers Builds (Native CI/CD)
-
-- Connects to GitHub repo, auto-deploys on push, supports preview URLs per branch
-- Enable in CF dashboard → Workers → project → Settings → Git
-- `wrangler deploy` still preferred for Brian's direct deploys
-- Branch preview URLs: `<branch>.<worker>.workers.dev`
-- Build cache: Bun install cached between builds
-- Use GH Actions only for E2E tests + Lighthouse — not for deploy
+Choose one authorized deployment path. Check [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) branch triggers before a direct deployment. Avoid publishing the same revision twice. Leave GitHub Actions disabled by default. Reserve [manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) for explicit one-off commands.
 
 ## Pricing Defaults
 
-- **SaaS** — Free + $50/mo Pro
-- **Nonprofits** — $10 / $25 / $50 / $100 / $250 / $500 presets
-- **Stripe** — 2.9% + $0.30 per card, +0.7% per recurring (Billing)
+- Confirm approved prices and currency before displaying a SaaS offer. A planning assumption cannot establish a production price.
+- Use the [donation guide](06-build-and-slice-loop/stripe-first-donations.md) for preset amounts, recurrence and explicit consent.
+- Check the actual account agreement and [Stripe pricing](https://stripe.com/pricing). Model processing and Billing charges separately. Never promise a net amount from a universal fee estimate.
 
 ## Deploy & Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate
 
@@ -307,38 +227,16 @@ Full Linux containers co-located with Workers.
   - **`questionl.ink`**: `/logos/08-sacred-dialectic-lissajous-ideogram.png` (`08-sacred-dialectic-lissajous-transparent.png`, recolored to the website's `#060610` canvas, `#0B0B18` card, `#00E5FF` cyan, and `#7C3AED` violet OKLCH palette with zero pink/magenta; Question-Mark Equalizer Waveform icon from Edition 10 adapted to `#060610`/`#00E5FF`/`#7C3AED` with Lissajous orbital rings for `/favicon.svg`, `/apple-touch-icon.png`, `/android-chrome-192x192.png`, `/android-chrome-512x512.png`, `/icon-192.png`, `/icon-512.png`, and `home.megabyte.space` `/icons/question-link.png` — used ONLY for the app icon & favicon, while the navbar displays only the `QUESTIONL.INK` wordmark without the icon; and `1200x630` `/og.png` & `/featured-image.png` with `"Train repositories by answering questions"`).
   - **`radiant.website`**: `/logos/06-chromatic-raytrace-spectrogram-ideogram.png` (square horizontal-line gradient spectrogram `/favicon.svg` & `/apple-touch-icon.png`, and `home.megabyte.space` `/icons/radiant-website.png`).
 
-```bash
-npx wrangler deploy
-curl -X POST "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" \
-  -H "Authorization: Bearer ${CF_API_TOKEN}" -H "Content-Type: application/json" \
-  --data '{"purge_everything":true}'
-```
-
-One-liner: `npx wrangler deploy && curl -sX POST "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache" -H "Authorization: Bearer ${CF_API_TOKEN}" -H "Content-Type: application/json" -d '{"purge_everything":true}'`
+Use the repository release command under the current release lease. Confirm the environment, candidate revision and rollback plan first. Check both HTTP status and API success for the authorized purge. Verify the deployed version, expected content type and actual response content at each required URL.
 
 ## Test
 
-```bash
-PROD_URL=https://domain.com npx playwright test
-npx tsc --noEmit && npx eslint . --max-warnings=0 && npx prettier --check .
-```
+- Use the repository lockfile and scripts for strict type checking, lint, format, unit and [Playwright](https://playwright.dev/docs/test-projects) checks. Verify the configured base URL before running production smoke tests.
+- Use isolated fixtures and approved synthetic tenants. Read the [Vitest configuration](https://vitest.dev/config/clearmocks) when repeat runs leak mock history. Clearing calls and resetting implementations are different operations.
 
-Vitest 5: requires Node ≥22.12 + Vite ≥6.4; clearMocks now defaults true (mock history no longer leaks across tests); 4.1 line gets security backports.
+## Secrets and Cloudflare credentials
 
-## Secrets
-
-```bash
-get-secret SECRET_NAME  # chezmoi, 185 age-encrypted secrets
-# Shared env: use `CLAUDE_ENV_FILE` when set, otherwise the active project's `.env.local`
-```
-
-All MCP secrets: active project env file or `get-secret`. Check env vars first, then chezmoi.
-
-## CF Credentials
-
-- `get-secret CLOUDFLARE_EMAIL`
-- `get-secret CLOUDFLARE_API_TOKEN`
-- `get-secret CLOUDFLARE_ACCOUNT_ID`
+Use project-approved secret references and client-native permission controls. Confirm the intended account, project, environment and scope without printing values. Keep production secrets out of client bundles, transcripts, test data and repository files. Follow the [Workers secrets guide](https://developers.cloudflare.com/workers/configuration/secrets/).
 
 ## Infrastructure
 
@@ -361,7 +259,9 @@ All MCP secrets: active project env file or `get-secret`. Check env vars first, 
 - dagu — every 1min
 - ghorg reclone — 4:30am
 
-## Self-Hosted (70+ on Coolify)
+## Self-hosted inventory
+
+Treat the service list as a routing aid. Verify current ownership and availability in the approved service inventory.
 
 `{service}.megabyte.space` pattern, behind CF Tunnels + Authentik SSO.
 
@@ -381,45 +281,21 @@ Full list via Coolify API.
 
 ## MCP Servers
 
-- **Cloudflare** (OAuth)
-- **CF Code Mode** (2 tools: search + execute, ~1K tokens for entire CF API)
-- **Playwright** (stdio)
-- **Sentry** (HTTP/OAuth)
-- **PostHog** (SSE/OAuth)
-- **Gmail/Calendar/Drive** (OAuth)
-- **Stripe** (OAuth)
-- **Slack** (OAuth)
-- **Canva** (OAuth)
-- **GitHub** (HTTP)
-- **Coolify** (stdio)
-- **Firecrawl** (stdio)
-- **n8n** (stdio)
-- **Home Assistant** (stdio)
-- **DeepSeek** (stdio)
-- **Postiz** (HTTP)
-- **Notion** (stdio)
-- **Supermemory** (HTTP)
-- **WordPress** (stdio)
-- **Plane** (stdio)
-- **Omi** (Docker)
-- **Context7** (stdio)
-- **Sequential Thinking** (stdio)
-- **Computer Use** (native)
+Resolve the current tool surface from the active client's authorized configuration. Use the [MCP estate skill](mcp-estate-control-plane/SKILL.md) for service routing. A server name alone cannot establish transport, account access or permissions.
+
+- Compare canonical service IDs, aliases, command or endpoint, scope, enabled state and effective tool permissions. Preserve native restrictions and local-only capabilities.
+- Record registration, discovery and a permitted read-only outcome separately. A trusted workspace and user sign-in may be required. Keep incomplete checks visible.
+- For Claude see [MCP configuration](https://code.claude.com/docs/en/mcp). For other hosts follow the [client guide](reference/multi-harness-portability.md).
 
 ## MCP Rate Limits
 
-- **Stripe** — 25/sec
-- **GitHub** — 5000/hr
-- **Firecrawl** — 1/sec/domain
-- **Postiz** — 100/day
+Upstream quotas remain in effect through a connector. Check current [Stripe](https://docs.stripe.com/rate-limits) account and endpoint limits, [GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) primary and secondary limits, and [Firecrawl](https://docs.firecrawl.dev/rate-limits) plan concurrency. For other providers inspect the active plan. Honor retry instructions, bound concurrency and confirm the outcome before retrying a write.
 
 ## Media Generation
 
 ### Tools
 
-- **Logo** — Ideogram 4.0 (open-weight, Apache 2.0; v3 endpoint remains valid; `IDEOGRAM_API_KEY`)
-- **Images** — GPT Image 2 (`OPENAI_API_KEY`)
-- **Video** — Sora 2 (`OPENAI_API_KEY`)
+Choose an available, authorized production tool by asset type and usage rights. Check current [image generation capabilities](https://developers.openai.com/api/docs/guides/image-generation), [model retirements](https://developers.openai.com/api/docs/deprecations) and [Ideogram documentation](https://docs.ideogram.ai/) before selecting a provider. Keep internal CLI subscriptions and metered product usage separate.
 
 ### Targets
 
@@ -432,18 +308,13 @@ Full list via Coolify API.
 
 ## Analytics
 
-- **GA4/GTM** — GCP service account via `get-secret`
-- **PostHog** — `{service}.megabyte.space` pattern
-- **Sentry** — same pattern
+Use shared telemetry adapters for server-side Sentry and Workers tracing. Confirm the selected PostHog project and consent settings. Add GA4 and GTM where the product requires them. Verify one representative event at the destination and check for duplicate collection.
 
 ## Key Integrations
 
-- **CF AI Search** — namespace binding Apr 2026, per-tenant/per-agent RAG, runtime instance CRUD
-- **Stagehand v3** — direct CDP, 44% faster, CF Browser Run native
-- **CF Agents SDK**
-- **Inngest v4** — `step.ai.infer`, realtime, Standard Schema
-- **Mem0** — persistent AI memory
-- **Flagship** — feature flags
+Resolve shared packages from `config/theme-tools-skill-map.json`. Check actual exports in the pinned workspace. The brand `@theme.tools/ui` can correspond to the package `@theme-tools/ui`. Preserve the consuming project's import specifier and verify it with a build.
+
+Treat search, browser automation, background workflows, feature flags and persistent memory as independent capabilities. Verify each selected integration with a bounded fixture.
 
 ## Breakpoints
 
@@ -462,34 +333,22 @@ const BREAKPOINTS = [
 
 ```typescript
 import { Hono } from 'hono';
-import { createFactory } from 'hono/factory';
-import { secureHeaders } from 'hono/secure-headers';
-import { cors } from 'hono/cors';
-type Env = { DB: D1Database; KV: KVNamespace; AI: Ai; VECTORIZE: VectorizeIndex; AI_SEARCH: AiSearchNamespace; TURNSTILE_SECRET: string; SITE_NAME: string; SITE_DESCRIPTION: string; INNGEST_SIGNING_KEY: string; };
-const app = new Hono<{ Bindings: Env }>();
-app.use('*', secureHeaders());
-app.use('/api/*', cors({ origin: ['https://domain.com'] }));
-// Method chaining (preserves RPC type inference — never split into controllers)
-app.get('/api/items', authMiddleware, handler).post('/api/items', authMiddleware, createHandler);
-// Reusable middleware chains: const factory = createFactory<{ Bindings: Env }>(); const authChain = factory.createMiddleware(authMiddleware);
+
+const app = new Hono().get('/api/health', (c) =>
+  c.json({ status: 'ok', timestamp: new Date().toISOString() }),
+);
+
+export type AppType = typeof app;
 export default app;
 ```
 
+This minimal route confirms process liveness. Record the deployed revision and dependency readiness separately before accepting a release.
+
 ## Hono Patterns
 
-- `createFactory<{ Bindings: Env }>()` for reusable typed middleware chains
-- Method chaining `app.use().get().post()` preserves RPC type inference — never separate controller files
-- `hc<AppType>(BASE_URL)` for typed client
-- `@hono/zod-validator` on all bodies
-- `app.onError()` + `app.notFound()` centralized
-- Split large apps: `app.route('/path', subApp)`
-
-### Conventions
-
-- Error envelope: `{ error: string, code?: string, details?: unknown }`
-- Rate limit public endpoints: KV-based per-IP
-- Turnstile on all forms
-- `GET /health` returns `{status, version, timestamp}`
+- Keep chained route types for [RPC](https://hono.dev/docs/guides/rpc) inference. Validate bindings and requests at the boundary. Set the response status explicitly on each error path.
+- Centralize `app.onError` and `app.notFound`. Use [HTTP problem details](https://www.rfc-editor.org/rfc/rfc9457.html) with safe messages and correlation IDs.
+- Use shared request policy and server-side Turnstile validation where required. Avoid relying on eventually consistent caches for exact enforcement.
 
 ## Security Headers (OWASP Top 10:2025)
 
@@ -553,524 +412,211 @@ report-uri /api/csp-report;
 
 Prefer nonce-based strict CSP with `strict-dynamic`. Test with `Content-Security-Policy-Report-Only` first.
 
-## Inngest v4 Patterns (BREAKING — Mar 16, 2026)
+## Inngest v4 patterns
 
-### v3 → v4 breaking
-
-- EventSchemas removed → `eventType()` per-event with Standard Schema (Zod/Valibot/ArkType)
-- serve options → client constructor
-- Default mode → cloud (set `isDev:true` for local)
-- `step.invoke()` no longer accepts string IDs
-- CF Workers: `inngest/cloudflare` adapter + `inngest.setEnvVars(c.env)`
-
-### Setup
-
-- Mount: `app.on(['GET','PUT','POST'], '/api/inngest', (c) => { inngest.setEnvVars(c.env); return serve({ client: inngest, functions })(c.req.raw); })`
-- Step functions: `step.run('id', fn)` (each step idempotent, retried independently)
-- Delays: `step.sleep('id', '1 day')`
-- External triggers: `step.waitForEvent('id', { event: 'stripe/paid', timeout: '7d' })`
-- Fan-out: `step.sendEvent('id', items.map(...))`
-- Cron: `{ cron: '0 9 * * *' }`
-- Concurrency: `{ concurrency: { limit: 5 } }`
-- Retries: `{ retries: 3 }` default exponential backoff
-- Max duration: 2hr
-- Parallel step optimization + checkpointing default-on (~50% fewer HTTP requests)
-
-### New v4
-
-- `step.ai.infer('id', { model, body })` offloads inference to Inngest infra (zero compute during wait)
-- `step.realtime.publish(channel, data)` durable pub/sub
-- `useRealtime(channel)` React hook
-- Local dev: `npx inngest-cli dev` with `INNGEST_DEV=1`
-
-### Dedup
-
-- Inngest auto-deduplicates by event ID within 24h
-- Use D1 UNIQUE constraint for external side effects
-- `onFailure` callback → Sentry + Slack
+- Verify the [function signature and triggers](https://www.inngest.com/docs/reference/functions/create) in the installed SDK. Validate incoming event data and preserve stable function and step IDs.
+- Test waiting, retry, timeout, fan-out and concurrency with a controlled event. Keep local development explicitly separate from production.
+- Select [idempotency keys](https://www.inngest.com/docs/guides/handling-idempotency) for the operation. Event deduplication has a time window. Persist business outcomes independently and reconcile uncertain external writes before retrying.
 
 ## Patterns
 
-- **Zod** — `Schema.safeParse(input)` → if `!success` return 400 with `error.flatten()`
-- **Turnstile** — `<div class="cf-turnstile" data-sitekey="${SITE_KEY}" data-theme="dark">` + server POST to siteverify
-- **Stripe webhook** — verify sig → deduplicate via KV (`webhook:${event.id}`) → process → set TTL 604800
+- For Zod validation return a safe field-level summary. Apply server-side validation even when a browser widget has already validated the input.
+- A completed payment form, redirect or client-side success message cannot establish payment settlement. Verify trusted provider state.
 
 ## Stripe Webhook Events
 
-- `checkout.session.completed` → provision
-- `customer.subscription.created` → record
-- `customer.subscription.updated` → plan change
-- `customer.subscription.deleted` → revoke
-- `invoice.payment_succeeded` → confirm
-- `invoice.payment_failed` → dunning
-- `customer.subscription.trial_will_end` → notify
+- Verify the signature over the original request bytes with the supported SDK. Handle invalid events before parsing domain fields or writing the receipt. Follow [Stripe webhook guidance](https://docs.stripe.com/webhooks).
+- For Checkout use [payment status and asynchronous payment events](https://docs.stripe.com/checkout/fulfillment) to decide when to fulfill. Test delayed success, failure and repeated delivery.
+- For subscriptions, reconcile the current object, invoice and entitlement state. An older or out-of-order event must not reverse a newer decision.
 
 ## Webhook Pattern
 
-```typescript
-app.post('/api/webhooks/stripe', async (c) => {
-  const event = stripe.webhooks.constructEvent(body, sig!, SECRET);
-  if (await c.env.KV.get(`webhook:${event.id}`)) return c.json({ received: true });
-  // Process...
-  await c.env.KV.put(`webhook:${event.id}`, 'processed', { expirationTtl: 604800 });
-  return c.json({ received: true });
-});
+Use an atomic database constraint for delivery identity. [Workers KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) cannot provide an atomic check followed by a write. The following inbox records verified deliveries. Keep a separate unique business key for fulfillment because multiple events can refer to the same order.
+
+```sql
+CREATE TABLE stripe_inbox (
+  account_id TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  object_id TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'processing', 'done', 'failed')),
+  PRIMARY KEY (account_id, event_id)
+);
 ```
+
+1. Resolve the receiving account from the verified event and trusted configuration. Insert the event with `ON CONFLICT(account_id,event_id) DO NOTHING`.
+2. Acknowledge after durable acceptance. Return a retriable failure if the durable write fails. Preserve existing pending work on duplicates.
+3. Have a worker claim pending work atomically, retrieve verified provider state and apply the intended effect once per business key. Use a separate lease with expiry for interrupted claims.
+4. Record completion only after confirming the effect. Monitor failed and stale work. Reconcile ambiguous outcomes before releasing the lease or retrying.
 
 ## SEO (Every Page)
 
-### Order
-
-1. Keyphrase FIRST
-2. Title 50–60 chars
-3. Meta desc 120–156 chars
-4. One H1
-5. Canonical
-
-### Requirements
-
-- 4+ JSON-LD schemas
-- OG 1200x630
-- 2+ internal links
-- 1+ outbound
-- Keyphrase density 0.5–3%
-
-### Required schema types
-
-- Organization
-- WebSite
-- WebPage
-- SoftwareApplication
-- FAQPage
-- BreadcrumbList
-- Article
-- Product
-
-JSON-LD boosts LLM accuracy 16% → 54% (AI search visibility for ChatGPT / Perplexity / Google AI Overviews).
+- Give each indexable page a distinct [title](https://developers.google.com/search/docs/appearance/title-link), clear main heading, appropriate canonical URL and accurate [description](https://developers.google.com/search/docs/appearance/snippet). Treat lengths as editorial targets.
+- Use relevant internal links and useful references. Write for the person searching. Avoid keyword quotas and unsupported visibility claims.
+- Provide branded social previews. Use [structured data](https://developers.google.com/search/docs/appearance/structured-data/sd-policies) only for visible, supported content. A fixed schema count cannot prove eligibility.
 
 ## Quality Bar
 
-- E2E 0 failures
-- WCAG 2.2 AA
-- Lighthouse a11y ≥95, perf ≥75
-- CSP (Trusted Types cross-browser since Feb 2026 — add `require-trusted-types-for 'script'`)
-- Flesch ≥60
-- Yoast GREEN
-- Images <200KB WebP
-- No placeholders
-- No dead forms
-- ADA Title II (extended by DOJ interim rule 2026-04-20): 50K+ pop due 2027-04-26, small/special districts 2028-04-26. Legal floor WCAG 2.1 AA; our house bar stays 2.2 AA
-- Chrome LNA (v142+): public sites accessing local network need `Access-Control-Allow-Private-Network` header
+- Run end-to-end journeys at the six project breakpoints. Check real submissions, empty and failure states, dead links, console errors and placeholder content.
+- Target WCAG 2.2 AA, zero automated violations and manual keyboard and assistive technology review. Consult the [accessibility guide](07-quality-and-verification/accessibility-gate.md) for applicability.
+- Local [Lighthouse](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring) targets are performance ≥90 and accessibility, best practices and SEO ≥95 each. Retain lab and field evidence separately.
+- Check the deployed CSP and Trusted Types behavior against supported browsers. Treat [local network permission](https://developer.chrome.com/blog/local-network-access) as a browser-specific user decision.
+- Meet Yoast checks where applicable. Review readability for the target audience and measure delivered image sizes.
 
-## Bun Native Clients (1.3+)
+## Runtime and identity compatibility
 
-- **`Bun.sql`** — unified tagged template API: ``sql`SELECT * FROM users WHERE id = ${id}` ``. Supports PostgreSQL, MySQL/MariaDB, SQLite. Zero deps, auto SQL injection prevention. Replaces `pg` / `mysql2` / `better-sqlite3`.
-- **`Bun.redis`** — 7.9x faster than ioredis. 66 commands. Auto-reconnect, command timeouts, message queuing. Replaces `ioredis` / `redis` npm packages.
-- **`Bun.s3`** — built-in S3 client with backpressure handling. Replaces `@aws-sdk/client-s3`. Note: CF Workers use R2 binding directly, not S3 client.
+- Pin the chosen Node or Bun version. Exercise database, storage and network clients in the deployed runtime before relying on runtime-specific features.
+- Use Better Auth for new projects. For a retained Clerk integration, inventory the installed SDK, affected flows and tenant assumptions. Verify current migration instructions before changing API versions. Keep service authentication separate from interactive sign-in.
 
-## Clerk Core 3 (Mar 2026 — Breaking)
+## Stripe releases, metering and entitlements
 
-### Breaking changes
+- Record the SDK, API version and webhook endpoint version. Test changes against stored fixtures and the documented [upgrade procedure](https://docs.stripe.com/upgrades).
+- For [metered billing](https://docs.stripe.com/billing/subscriptions/metered-billing), confirm customer mapping, units, event time and deduplication. Reconcile delayed events against billed usage before closing a period.
+- Enforce access decisions server-side. Reconcile current entitlements after subscription changes. Keep application traffic controls separate from Stripe API quotas.
 
-- `@clerk/clerk-react` → `@clerk/react`
-- `@clerk/clerk-expo` → `@clerk/expo`
-- `<Protect>` / `<SignedIn>` / `<SignedOut>` → unified `<Show when="signed-in|signed-out" />`
-- `getToken()` now throws `ClerkOfflineError` (was null)
-- `@clerk/types` deprecated (import from SDK packages)
-- ~50KB gzipped bundle reduction
-- Upgrade: `npx @clerk/upgrade` codemod, requires Node 20.9+
+## Playwright (v1.63+ project target)
 
-### Clerk CLI (Apr 22 2026)
-
-- `clerk init` — framework detect + scaffold
-- `clerk config` — auth settings
-- `clerk api` — BAPI access
-- `clerk deploy` — coming
-
-### API Keys GA (Apr 17 2026)
-
-Machine auth — users create delegated API keys for programmatic access. Billing active.
-
-### SCIM / Directory Sync GA (Apr 16 2026)
-
-- Auto user create / update / deactivate from IdP
-- Custom attribute mapping (beta) into `publicMetadata`
-- Role assignment from IdP groups
-- No extra charge with enterprise connection
-
-## Stripe (Versioned Releases)
-
-Semiannual named releases ("Acacia" → "Dahlia") + monthly additive updates. Pin via `stripe-version` header.
-
-### Highlights
-
-- **Agentic Commerce Suite** — AI agents pay on behalf of users, Shared Payment Tokens (new auth surface to model)
-- **AI billing** — markup % on token usage
-- **Adaptive Pricing** — local currency in 150+ countries
-- **Decimal quantities** on invoices
-
-### Billing Meter API v2 (GA)
-
-- Required for all metered prices, token/API-call billing, real-time streaming events
-- `POST /v1/billing/meters` + `POST /v1/billing/meter_events`
-
-### Entitlements API (GA)
-
-- Feature objects attached to Products, active entitlements returned on subscription
-- Check at API boundary: `GET /v1/entitlements/active_entitlements?customer={id}`
-- Use for plan-tier feature gating
-
-### Stripe Rate Limit binding
-
-CF Workers native, arbitrary identifiers (orgId/tenantId) for per-tenant rate limiting.
-
-## Playwright (v1.63+)
-
-### Defaults
-
-- 6 breakpoints: 375, 390, 768, 1024, 1280, 1920
-- axe-core 0 violations
-- No sleeps — `waitFor` / `toBeVisible()`
-- `data-testid` / role / text selectors
-- Stagehand AI fallback (AOM not DOM)
-- AI agents: Planner + Generator + Healer
-- Parallel-safe + deterministic
-- `PROD_URL` env var
-
-### Version highlights
-
-- **v1.57** — Chrome for Testing default (was Chromium), `testConfig.webServer.wait` regex
-- **v1.58** — Timeline Speedboard, Cmd+F in UI mode / Trace Viewer
-- **v1.59** — `page.screencast` (video receipts, action annotations), `browser.bind` (MCP to live browser), Trace CLI for agent debugging
-- **MCP server** — 20+ tools (`browser_click`, `browser_snapshot`, etc.)
-
-### Stagehand v3 (2026)
-
-- Removed Playwright dep
-- Direct CDP
-- 44% faster on iframes / shadow DOM
-- `act` / `extract` / `observe` / `agent` primitives
-- Element caching
-- CF Browser Run native: `@cloudflare/browser-run` + Stagehand
+- Use [projects](https://playwright.dev/docs/test-projects) for the six viewports and supported browser engines. Viewport presets alone do not emulate physical devices.
+- Prefer accessible locators and retrying assertions. Isolate test data, verify the base URL and retain traces for failures. Test keyboard and focus behavior alongside automated accessibility checks.
+- Check the installed version before relying on agents, MCP tools or Stagehand. Inspect a real run to confirm browser control, navigation and action results. Keep the expected user-visible outcome independent from the automation tool.
 
 ## Claude Code — Skills
 
-- Skill locations: managed > personal `~/.claude/skills/` > project `.claude/skills/` > plugin
-- Description auto-invocation truncated at 1536 chars
-- After compaction: most recent invocation re-attached up to 5000 tokens each, 25K budget total
-- Live change detection: file edits take effect in current session
-- `disable-model-invocation: true` = user-only, NOT in description context
-- Dynamic injection: `` !`command` `` syntax runs before skill loads
-- Path-scoped rules: use `globs:` format (not `paths:` — known bugs), triggers on Read only not Write
+- Check [native skill discovery](https://code.claude.com/docs/en/skills) in the current workspace. Compare managed, user, project and plugin names. Use the plugin namespace where required.
+- Put concrete triggers and the expected outcome in the description. Keep long examples in referenced files. Confirm the selected path after edits and after context compaction.
+- `disable-model-invocation: true` reserves invocation for the user. `user-invocable: false` hides a skill from the command menu while leaving it available to the model.
+- Review dynamic shell substitutions before enabling a skill. They can run during prompt preparation. Use the active client's own rule syntax, including [paths in Claude rules](https://code.claude.com/docs/en/memory).
+- For other clients see [skill discovery and portability](reference/multi-harness-portability.md). Verify that a representative prompt selects the intended skill and that its relative resources resolve.
 
 ## Claude Code — Hooks
 
 ### Basics
 
-- 28 event types
-- 5 handler types: command / http / mcp_tool / prompt / agent
-- Exit 0 = success
-- Exit 2 = blocking error fed to Claude
-- Other non-zero = non-blocking
-- Hooks > CLAUDE.md (deterministic vs advisory)
-- `CLAUDE_ENV_FILE` available on SessionStart / CwdChanged / FileChanged only
-- `asyncRewake`: runs background, wakes Claude on exit 2
+- Inspect the installed build and [hook reference](https://code.claude.com/docs/en/hooks) for supported event and handler combinations. A declared hook requires an observed event before it counts as enforced.
+- For command hooks, exit 0 indicates successful execution. Exit 2 has event-specific blocking or feedback semantics. Treat unexpected failures as diagnostics and check the actual outcome.
+- Keep stdout valid for the selected response format. Put diagnostics on stderr. Read a hook's environment file only when the event supplies it and the file is trusted.
 
-### Events (28)
+### Events
 
-- SessionStart
-- SessionEnd
-- InstructionsLoaded
-- UserPromptSubmit
-- UserPromptExpansion
-- PreToolUse
-- PostToolUse (includes `duration_ms`)
-- PostToolUseFailure
-- PostToolBatch
-- PermissionRequest
-- PermissionDenied (`retry:true` for alternate approach)
-- Stop
-- StopFailure
-- SubagentStart
-- SubagentStop
-- TaskCreated
-- TaskCompleted
-- CwdChanged
-- FileChanged
-- ConfigChange
-- PreCompact (can block)
-- PostCompact
-- Notification
-- TeammateIdle
-- WorktreeCreate
-- WorktreeRemove
-- Elicitation
-- ElicitationResult
+- Use session events for initialization and cleanup. Use prompt submission for request preparation. Preserve the original request when enriching context.
+- Distinguish checks before tool execution, results after execution and failures. A post-execution notice cannot undo a completed side effect.
+- Bound completion hooks and test their stop conditions. Verify both a rejected action and a permitted action in a disposable fixture.
 
 ### Extras
 
-- `type: "mcp_tool"` chains MCP operations from hook handlers without Bash
-- Conditional `if` field: permission-rule syntax e.g. `"if": "Bash(git commit *)"` scopes handlers to specific commands
-- Plugin skills support frontmatter-defined hooks
+- Limit matchers to the intended tools. Keep network and MCP handlers within existing approval boundaries.
+- Async handlers cannot hold a synchronous decision open. Verify the installed build's `asyncRewake` behavior before depending on a later notification.
+- Provide equivalent explicit checks on hosts that lack the relevant lifecycle event.
 
 ## Claude Code — Settings Precedence
 
-### Precedence (highest first)
+### Precedence
 
-1. Managed
-2. CLI args
-3. Local project `.claude/settings.local.json`
-4. Shared project `.claude/settings.json`
-5. User `~/.claude/settings.json`
+For most overlapping settings, check managed policy, explicit command-line flags, project-local settings, shared project settings, then user settings. Consult [settings and precedence](https://code.claude.com/docs/en/settings) for exceptions and merged values.
 
-### Notes
+### Verification
 
-- Array values merge across scopes
-- Verify active: `/status`
-- `$defaults` in autoMode: append custom allow/deny alongside built-ins instead of replacing
-- `sandbox.network.deniedDomains` for granular network blocking
-- `cleanupPeriodDays` sweeps tasks / snapshots / backups
-
-### New settings
-
-- `effortLevel` (low / medium / high / xhigh)
-- `attribution.commit` + `attribution.pr` (replaces deprecated `includeCoAuthoredBy`)
-- `worktree.symlinkDirectories` + `worktree.sparsePaths`
-- `viewMode` (default / verbose / focus)
-- `allowedMcpServers` / `deniedMcpServers`
-- `modelOverrides` (map model IDs to Bedrock ARNs / Vertex)
-- `availableModels` (restrict model picker)
-- `managed-settings.d/` drop-in directory for layered policy
-- `permissions.defaultMode: "auto"` now stable
+- Inspect active settings and their sources in the installed CLI. Distinguish `.claude/settings.local.json`, `.claude/settings.json` and `~/.claude/settings.json`.
+- Preserve managed restrictions and denials when reconciling scopes. Match effective permissions for the actual project, agent and tool.
+- Check model, effort, sandbox, attribution and worktree options against the deployed release. Preserve explicit project exceptions and native defaults.
 
 ## Claude Code — Memory
 
-- CLAUDE.md = your rules (loaded every session)
-- Auto memory `~/.claude/projects/<project>/memory/` = Claude's observations (first 200 lines / 25KB of MEMORY.md)
-- Topic files loaded on demand
-- Auto Dream: converts relative dates, deletes contradicted facts
-- After `/compact`: project-root CLAUDE.md survives, nested CLAUDE.md files don't auto-reload
-- CLAUDE.md target: under 200 lines
+- Use [project and user memory](https://code.claude.com/docs/en/memory) for concise guidance. Keep durable repository requirements versioned and scope nested rules to relevant paths.
+- Auto memory is separate from project instructions. Keep its index small and put additional detail in topic files. Inspect the active memory sources after compaction or a workspace change.
+- Never store secrets in memory. Confirm which context a plugin receives by testing it separately from an open checkout.
 
 ## Claude Code — Agents
 
-### Locations + invocation
+### Locations and invocation
 
-- Subagent locations: managed > `--agents` CLI > `.claude/agents/` > `~/.claude/agents/` > plugin
-- Brian's custom agents: `~/.agentskills/agents/` (28 agents, referenced via `--agents` or symlinked)
-- @ mention invocation with typeahead
-- `isolation: worktree` auto-cleans if no changes
-- Agent teams (experimental): `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, 3–5 teammates, 5–6 tasks each
+- Inspect the active [subagent catalog](https://code.claude.com/docs/en/sub-agents) for managed, CLI, project, user and plugin profiles. Resolve name conflicts before delegating.
+- Inspect `agents/` for this library's profiles. Several filenames are aliases. Verify the declared name and effective tools instead of counting paths as distinct roles.
+- Assign each change to one owner. Use a separate worktree for independent changes when appropriate. Preserve unpublished work during cleanup.
 
-### Model + frontmatter
+### Model and frontmatter
 
-- Model resolution: env `CLAUDE_CODE_SUBAGENT_MODEL` > invocation param > frontmatter > main model
-- Agent frontmatter `mcpServers` loaded for main-thread agents via `--agent`
-- Agent `hooks:` fire in `--agent` mode
-- Forked subagents: `CLAUDE_CODE_FORK_SUBAGENT=1` for true process isolation
+- Select the model using the active client's supported fields and provider policy. Confirm the observed model and fallback in the run record.
+- A plugin subagent can ignore `hooks`, `mcpServers` and `permissionMode`. Enforce permission restrictions through supported host settings and verify the resulting tool list.
+- Verify preloaded skills by exact name and scope. Test direct invocation separately from delegation.
 
-### Built-in subagents
+### Built-ins and teams
 
-- **Explore** — Haiku, read-only codebase exploration
-- **Plan** — read-only research + planning
-- **general-purpose** — full tools
-
-### Extras
-
-- `initialPrompt` frontmatter: auto-submits first turn on spawn
-- Agent persistent memory: `~/.claude/agent-memory/` (opt-in per subagent)
-- `/agents` UI: Running tab (live view + stop) + Library tab (create, color, memory scope)
-- `Monitor` tool: streams background watcher events as live transcript messages (replaces Bash sleep loops)
-- Plugin `bin/` added to Bash PATH automatically
+- Use read-only exploration or planning roles for evidence gathering. Review the available tool set before assigning an implementation task.
+- [Agent teams](https://code.claude.com/docs/en/agent-teams) have separate coordination and cleanup requirements. Check feature availability and give each owner a bounded deliverable.
+- Scope persistent agent memory deliberately. Track active workers and their temporary resources until handoff or verified cleanup.
 
 ## Claude Code — Slash Commands
 
-### Built-in
-
-- `/help`
-- `/clear`
-- `/compact`
-- `/status`
-- `/login`
-- `/logout`
-- `/config`
-- `/permissions`
-- `/sandbox`
-- `/hooks`
-- `/agents`
-- `/memory`
-- `/cost`
-- `/fast`
-- `/model`
-- `/plan`
-- `/bug`
-- `/vim`
-
-### Extended
-
-- `/ultrareview` — deep multi-agent code review
-- `/ultraplan` — comprehensive planning
-- `/tui` — terminal UI mode
-- `/theme` — custom themes, `~/.claude/themes/` JSON
-- `/loop` — repeat prompt/command on interval
-- `/recap` — conversation summary
-- `/focus` — narrow context
-- `/less-permission-prompts` — reduce confirmations
-- `/plugin` — install / marketplace / tag
-- `/usage` — merged cost + stats
-- `/doctor` — config diagnostics, duplicate MCP detection
-- `/fork` — branch conversation
-- `/export` — save transcript
-- `/remote-control` — claude.ai sync
-- `/team-onboarding` — ramp-up guide from project context
+- Start with `/help` and the installed [commands reference](https://code.claude.com/docs/en/commands). Check `/status`, `/permissions`, `/memory`, `/agents` and `/mcp` where available.
+- Separate built-in commands from installed skills, repository commands and plugin namespaces. Confirm availability before including a command in a procedure.
+- Check what diagnostics or exports contain before sharing them. Confirm the destination and authorization before starting remote review, recurring work or a new session.
 
 ## Claude Code — Plugins
 
-`/plugin` command (public beta).
+### Structure and verification
 
-### Structure
+- Keep `.claude-plugin/plugin.json` and marketplace metadata separate from the plugin-root component directories. Resolve declared paths relative to the plugin root.
+- Validate both manifests using the [portability guide](reference/multi-harness-portability.md). Check warnings as well as exit status. Plugin-root `CLAUDE.md` does not load as project context on install.
+- Use the [plugin manifest reference](https://code.claude.com/docs/en/plugins-reference) to verify custom paths, defaults and version-specific behavior. Check the installed catalog after updates.
+- Review hooks, monitors, tools and included executables before enabling them. Preserve marketplace restrictions and pin the intended release.
 
-- `.claude-plugin/plugin.json`
-- `commands/`
-- `agents/`
-- `skills/`
-- `hooks/`
-- `themes/`
-- `monitors/`
-- `.mcp.json`
-- `.lsp.json`
-- `bin/`
-- `settings.json`
+## Claude Code — Environment
 
-### Notes
-
-- Install: `/plugin marketplace add user/repo`
-- `claude plugin tag` creates release git tags
-- Marketplaces are git repos with `marketplace.json` — no centralized registry
-- `blockedMarketplaces` / `strictKnownMarketplaces` for policy
-- Plugin monitors: `monitors/monitors.json` auto-armed at session start
-- Plugin `bin/` added to Bash PATH automatically
-
-## Claude Code — Key Env Vars
-
-- `CLAUDE_CODE_EFFORT_LEVEL` (low / medium / high / max / auto)
-- `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` (default 10)
-- `CLAUDE_CODE_AUTO_COMPACT_WINDOW`
-- `CLAUDE_CODE_DISABLE_AUTO_MEMORY`
-- `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`
-- `CLAUDE_CODE_FORK_SUBAGENT`
-- `ENABLE_PROMPT_CACHING_1H` (2x cost)
-- `FORCE_PROMPT_CACHING_5M` (1.25x cost)
-- `CLAUDE_CODE_RESUME_THRESHOLD_MINUTES`
-- `CLAUDE_CODE_ENABLE_AWAY_SUMMARY`
-- `CLAUDE_CODE_COORDINATOR_MODE`
-- `TRACEPARENT` (W3C, injected into Bash subprocesses for distributed tracing)
+Check the [environment variable reference](https://code.claude.com/docs/en/env-vars) for the installed version. Verify model effort, context management, memory and team support using resolved settings. Record names and effective behavior only. Use the subscription wrapper for internal CLI work.
 
 ## Claude Agent SDK
 
-Renamed from "Claude Code SDK".
-
-### Python
-
-- `SessionStore` protocol (5 methods)
-- Top-level `skills` option
-
-### TypeScript
-
-- `agentProgressSummaries` for periodic AI-generated subagent progress
-- `taskBudget` for token-paced tool use
-
-### Both
-
-- Distributed tracing via `TRACEPARENT` / `TRACESTATE`
-- Parallel MCP reconnection
-
-### Endpoints
-
-- `POST /v1/agents` — create persistent agent
-- `POST /v1/sessions` — stateful conversations
-- `POST /v1/environments` — sandboxed execution
-
-### Agent Memory GA (Apr 23 2026)
-
-Managed persistent memory across sessions.
-
-### `ant` CLI (Apr 8 2026)
-
-- `ant agent create`
-- `ant session run`
+- For embedded agent execution select the [Python](https://platform.claude.com/docs/en/agent-sdk/python) or [TypeScript](https://platform.claude.com/docs/en/agent-sdk/typescript) SDK deliberately. Verify options against the installed package.
+- Configure working directory, setting sources, permission callbacks and tool availability explicitly. Test progress, cancellation and final outcomes on controlled tasks.
+- [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) uses hosted environments and sessions. Treat its endpoints, persistence and access controls as a separate integration. Do not infer hosted capabilities from a local SDK install.
 
 ## MCP Streamable HTTP
 
-New default transport (spec 2025-03-26), replaces deprecated HTTP+SSE.
-
-- Single endpoint, bidirectional, resumable streams, session management
-- All new MCP servers should use Streamable HTTP
-- Stdio still valid for local tools
+- Check [transport support](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) for the negotiated protocol version. Local subprocess servers can use stdio. Remote servers commonly use Streamable HTTP.
+- Keep protocol output separate from process diagnostics. Verify the exact configured endpoint and supported JSON or event-stream responses. Resumption is optional.
+- Verify initialization and [tool discovery](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) before a permitted read-only smoke test. Record unavailable transport, missing trust, pending account authorization, policy denial and tool errors separately.
 
 ## Prompt Cache Optimization
 
-### Deterministic order (92% prefix reuse)
+### Stable prefixes
 
-1. Tools
-2. System
-3. CLAUDE.md
-4. Rules (alpha)
-5. Skill descriptions
-6. MEMORY.md
-7. Conversation
+Keep shared tools and instructions stable where the client permits. Append request-specific context after reusable content. Preserve evidence freshness and permission boundaries. Provider-specific ordering of rules and memory must be observed in the actual adapter.
 
-### Cache TTL + cost
+### Measurement
 
-- **5min** — 1.25x cost
-- **1hr** — 2x cost
-- **Reads** — 0.1x (90% savings)
-
-### Min cacheable
-
-- Opus 4.8 / 4.7 / 4.6 — 4096 tokens
-- Sonnet 4.6 — 2048 tokens
-
-### Other
-
-- Workspace-level isolation since Feb 5 2026
-- 2M token task: ~$1.15 vs $6.00 with good cache hits
+- Compare repeated, equivalent workloads using observed cache writes, reads, input usage and latency. Report the model, request shape, measurement window and sample count.
+- Consult [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) for current model minimums, TTL choices and billing terms. Distinguish subscription CLI usage from metered product API usage.
+- Report unavailable usage as unknown. A smaller input alone cannot establish a cache hit, a billed saving or a latency improvement.
 
 ## Domain Due Diligence
 
-- **Payments** — PCI DSS v4.0 (mandatory Mar 2025 — script inventory 6.4.3, WAF mandatory, real-time tamper detection 11.6.1), tax, fees, refunds
-- **Health** — HIPAA, encryption, HHS May 2026 deadline
-- **Education** — COPPA / FERPA
-- **PII** — GDPR / CCPA 2026 (dark pattern rules codified, GPC signal mandatory in 12 US states), deletion endpoint
-- **Marketplace** — Stripe Connect, disputes
-- **Nonprofit** — 501c3, donation receipts
-- **AI features** — EU AI Act Art. 50 (Aug 2, 2026 — users must know they're talking to AI, GPAI labeling)
-- **Supply chain** — EU CRA SBOM requirement (Sept 2026 enforcement, 24hr vuln reporting)
+Confirm the product, role, location, data categories and applicable dates before stating a compliance obligation. Use these sources to determine which specialist review is needed.
+
+- Payments and donations — identify the payment flow and applicable [PCI documents](https://www.pcisecuritystandards.org/document_library/). Verify charitable claims and [acknowledgment requirements](https://www.irs.gov/charities-non-profits/charitable-organizations/charitable-contributions-written-acknowledgments) for the actual organization.
+- Health and education — determine [HIPAA entity status](https://www.hhs.gov/hipaa/for-professionals/covered-entities/index.html), [FERPA applicability](https://studentprivacy.ed.gov/ferpa) and [COPPA scope](https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions) separately.
+- Privacy — map processing, retention, rights requests and opt-outs against the applicable [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) and [California privacy rules](https://oag.ca.gov/privacy/ccpa).
+- EU products — check product classification, operator role, exemptions and phased dates under the [AI Act](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) and [Cyber Resilience Act](https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act).
 
 ## Emergency
 
-- **Site down** → `wrangler deployments list` → `wrangler rollback`
-- **D1 corrupt** → `wrangler d1 time-travel restore --database-id DB_ID --timestamp TIMESTAMP` (30-day PIT)
-- **D1 long-term backup** → D1 → R2
-- **Secret leaked** → `wrangler secret put KEY`
-- **CI stuck** → `gh run cancel RUN_ID`
-- **Cache poisoned** → purge all
+- Identify affected users, the active release, the last verified version and recent changes. Preserve the timeline and confirm rollback authority.
+- Check binding and data compatibility before a [Worker rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/). Verify the actual serving version and affected journey afterward.
+- For suspected data loss, protect recent writes and verify the database, available [D1 recovery window](https://developers.cloudflare.com/d1/reference/time-travel/) and recovery point. Require explicit restore authorization before modifying production data.
+- For exposed secrets notify the responsible owner and follow the approved incident process. Keep values out of reports.
+- Inspect the exact run and its owner before cancellation. Use the authorized [cache purge](https://developers.cloudflare.com/cache/how-to/purge-cache/) scope and verify the returned bytes.
 
 ## Common Failures
 
-- **`binding not found`** → add to wrangler.toml / wrangler.jsonc
-- **Turnstile invalid-input** → check `TURNSTILE_SECRET`
-- **`ERR_BLOCKED_BY_CSP`** → add domain to CSP
-- **Playwright flaky** → replace sleep with `waitFor`
-- **D1 "no such table"** → `wrangler d1 migrations apply`
-- **Angular SSR on Workers** → use `@angular/ssr` CF adapter
-- **Hono RPC type loss** → use method chaining not separate controllers
-- **CPU exceeded** → split into `ctx.waitUntil()`
-- **Memory exceeded** → stream instead of buffer
+- Missing binding or table — compare deployed environment, bindings and migration history. Verify the target before applying any migration.
+- Turnstile — check [server-side validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) and user-visible retry behavior. Preserve the validation requirement.
+- CSP — identify the blocked resource and its necessity before changing policy. Keep unapproved resources blocked.
+- Flaky browser flow — use [Playwright actionability](https://playwright.dev/docs/actionability) and retrying assertions tied to the actual user outcome.
+- Hono RPC inference — preserve the route type across [handler registration and the client](https://hono.dev/docs/guides/rpc). Type-check the consuming entry point.
+- Worker CPU or memory limits — profile the expensive step, reduce the work and stream large responses. [waitUntil](https://developers.cloudflare.com/workers/runtime-apis/context/) extends the lifetime of background work without granting extra CPU. Use a queue when durable processing is required.
 
 ## Linting
 
-- **TypeScript / JS** — oxlint + ESLint flat config (`eslint.config.ts`) + typescript-eslint + angular-eslint + Prettier; type-aware linting stable since 1.75 — most ESLint rule coverage now runs in oxlint first
+- **TypeScript / JS** — oxlint + ESLint flat config (`eslint.config.ts`) + typescript-eslint + Prettier; type-aware linting stable since 1.75 — most ESLint rule coverage now runs in oxlint first
 - **Python** — Ruff + mypy
 - **Bash** — ShellCheck + shfmt
 - **YAML** — yamllint

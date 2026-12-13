@@ -1,106 +1,80 @@
-# AI Search / GEO — 2026 Practice
+# AI search and discoverability
 
-## Bots to Address Explicitly
+Help readers and search services find accurate public answers. Track access, indexing, citations, referrals and completed user tasks separately. None establishes all the others.
 
-`robots.txt` must take a position on every AI crawler. Default = unmanaged risk.
+## Crawler policy
 
-```
-User-agent: GPTBot
-Allow: /
-User-agent: Claude-User
-Allow: /
-User-agent: Claude-SearchBot
-Allow: /
-User-agent: ClaudeBot
-Disallow: /train
-Allow: /
-User-agent: PerplexityBot
-Allow: /
-User-agent: Google-Extended
-Allow: /
-User-agent: CCBot
-Allow: /
-User-agent: Bytespider
-Disallow: /
-```
+Before editing robots.txt, inventory the current origin, paths, publisher permissions and explicit user-agent rules. Decide separately whether to permit search crawling, model development and user-requested retrieval. Keep existing exclusions when adding a specific group. A specific group can take precedence over the wildcard group.
 
-### Three Anthropic bots exist — address each separately
+| Service | Search and retrieval | Other uses |
+| --- | --- | --- |
+| [OpenAI](https://developers.openai.com/api/docs/bots) | OAI-SearchBot supports search. ChatGPT-User handles some user-initiated visits where robots rules may not apply. | GPTBot controls a separate model-development crawl. |
+| [Google](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) | Googlebot covers Google Search. Apply the documented indexing and preview controls for Search. | Google-Extended is a separate robots control token for specified Gemini uses. It has no distinct HTTP user-agent string. |
+| [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawler) | PerplexityBot handles search crawling. Perplexity-User supports individual user requests. | Verify the provider’s handling of each request type before choosing controls. |
+| [Common Crawl](https://commoncrawl.org/ccbot) | CCBot collects content for a shared web corpus. | Treat corpus access as a separate publisher decision. |
 
-- **ClaudeBot** — training (most blockable)
-- **Claude-User** — user-initiated fetches (block at your peril; this is real users)
-- **Claude-SearchBot** — search index population
+### Anthropic controls
 
-### Top blocked agents by traffic (Cloudflare Radar via Calvano, 2025)
+Follow [Anthropic’s crawler documentation](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler). Claude-SearchBot improves search results, Claude-User retrieves pages for users and ClaudeBot collects material that can support model training. Record the decision for each.
 
-- GPTBot — 5.20%
-- CCBot — 5.14%
-- ClaudeBot — 4.59%
-- Bytespider — 4.41%
-- Google-Extended — 4.23%
+### Traffic evidence
 
-## What AI Crawlers Actually See
+- Use a defined time period, origin and verified bot classification. Separate successful article requests, errors and denied requests. Compare local traffic with [Cloudflare Radar](https://radar.cloudflare.com/ai-insights) only where definitions and denominators match.
+- Review unfamiliar agents such as Bytespider against current publisher policy and reliable identification. A user-agent string alone cannot establish identity. Keep private data behind access controls.
+- Check the deployed robots.txt response and representative allowed and excluded paths with the applicable [matching rules](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec). Repeat after CDN, routing or provider-policy changes.
 
-- **ChatGPT / Claude on direct fetch** — do NOT parse JSON-LD. They see rendered HTML body text.
-- **Google AI Overviews / Bing Copilot** — DO index JSON-LD via their existing crawl pipeline.
-- **Perplexity** — pulls from indexed snippets; JSON-LD helps surface in those snippets.
+## What crawlers can retrieve
 
-**Conclusion:** keep JSON-LD (it boosts the SERP → AI pipeline), but the on-page HTML body MUST also contain the same structured facts as visible text + readable headings.
+- Inspect the initial HTTP response, rendered page and canonical target. Ensure the title, primary answer, supporting evidence and links are available without hovering, scrolling through an infinite feed or signing in to a public article.
+- Use crawlable links, semantic headings and visible text for essential facts. Keep structured data consistent with that text. Avoid assumptions about whether a particular assistant runs scripts or reads every JSON-LD field.
+- Follow [Google’s AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide). Review indexability, snippet settings and useful content. No dedicated AI markup is required for Google Search.
 
-## Page Structure for AI Citation
+## Page structure for useful answers
 
-1. **Lead paragraph answers the query in <40 words.** AI chatbots quote the first quotable paragraph.
-2. **40-60 word quotable blocks** below each H2 — these are the citation magnets.
-3. **5+ JSON-LD blocks per route** — WebSite + Organization + WebPage + BreadcrumbList + **FAQPage** (minimum). Add LocalBusiness / Product / BlogPosting / HowTo / Person by page type.
-4. **Author schema** (`Person` with `sameAs`) + `dateModified` on every content page (EEAT).
-5. **Claim citations** — `citation: CreativeWork[]` array on Article / BlogPosting / FAQPage JSON-LD.
-6. **Concise H1** matches the user query.
-7. **Internal links** to related pages (chains pages for AI to "follow up" topics).
+1. Write a concise H1 and answer the actual question first. Try an opening under 40 words when the explanation remains accurate.
+2. Use descriptive headings. A 40–60 word summary can introduce a complex section. Expand with original evidence, examples and limits rather than repeating the same formula.
+3. Link claims to inspected sources. Name the author or responsible organization and show the date of meaningful revisions.
+4. Describe real page entities using supported properties. Connect related pages through relevant links. A single graph and several scripts are both valid ways to organize accurate JSON-LD.
+5. Track a dated sample of questions, language, region, provider, cited URLs and outcomes. Use [Bing AI Performance](https://blogs.bing.com/webmaster/February-2026/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview) where available. A citation count alone cannot establish placement, trust or referral visits.
 
-## FAQPage Schema (Highest AI Citation Rate)
+## Frequently asked questions
 
-Mandate on every content / product / service page. Minimum 5 Q&A blocks. Each `answerCount` ≥1.
+Keep real questions and complete answers visible to readers. [Google retired FAQ rich results](https://developers.google.com/search/updates) in 2026. Do not require FAQPage markup, a fixed number of answers or a promised AI citation rate.
 
-```jsonld
+For a documented consumer of [FAQPage](https://schema.org/FAQPage), generate markup from the same published content. For example, the visible question “Where can I see my invoices?” with the answer “Open Billing and select Invoices.” could be represented as follows if that path exists.
+
+```json
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is X?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "<40-60 word direct answer>"
-      }
+  "mainEntity": [{
+    "@type": "Question",
+    "name": "Where can I see my invoices?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Open Billing and select Invoices."
     }
-  ]
+  }]
 }
 ```
 
 ## llms.txt
 
-**Optional.** <0.3% adoption among top 1000 sites (Rankability, 2025). Server logs show major LLM crawlers (GPTBot, ClaudeBot, PerplexityBot) do NOT request it. Keep `llms.txt` for dev-tool DX (Cursor, Claude Code love it), but NOT a build-breaking gate.
+- Treat [llms.txt](https://llmstxt.org/) as a proposed documentation index. Ship it when the project or a consuming tool needs it. Preserve ordinary navigation, robots directives and XML sitemaps.
+- Link canonical public documents and omit private, stale or restricted content. If producing llms-full.txt, check redistribution rights, size and parity. Rebuild and test links alongside the source documents.
 
-If shipping `llms.txt` — `/llms.txt` summary index + `/llms-full.txt` long-form content.
+## Experience, expertise, authority and trust
 
-## EEAT 2026
+- Explain who created the work, how it was produced and why it is useful. [Google’s people-first guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) treats these as quality considerations. Do not report an invented E-E-A-T score.
+- Use a real byline, relevant credentials and first-hand evidence. Provide a responsible publisher and contact path. Link verified profiles through sameAs only where appropriate. Do not invent employment or education.
+- Show [publication and modification dates](https://developers.google.com/search/docs/appearance/structured-data/article) accurately. A rebuild alone does not justify refreshing the displayed date. Explain material corrections.
 
-December 2025 Google core update rewarded sites with visible expertise. Required signals:
+## Quantitative claims
 
-- **Author bio** with credentials + photo + `sameAs` links to LinkedIn / X / scholar profiles
-- **Person schema** in JSON-LD with `jobTitle`, `worksFor`, `alumniOf`, `sameAs`
-- **dateModified** prominent on every article (not just JSON-LD)
-- **Ownership statement** (publisher / organization, address, contact) in footer + Organization schema
-- **Citations** to peer-reviewed sources or primary data, not other AI summaries
+Apply [the citation policy](../rules/citations.md). Check quantities, prices, comparisons and time claims for source, period, unit, population and denominator. Use APA author-date references for applicable long-form content, source links for marketing and the [publishing workflow](https://github.com/heymegabyte/agent-skills/blob/main/skills/blog-publishing/SKILL.md) for blog citations. A pattern scan can flag a number but cannot verify its meaning.
 
-## Quantitative Claims (Anti-Slop)
+## Common mistakes and checks
 
-Every %, $, ratio, comparison cites APA 7th inline `(Author, Year)` + reference list entry. Build gate greps `\d+%|\$\d+[MBK]|\d+x` for missing cites. See `rules/citations.md`.
-
-## Common Mistakes
-
-- JSON-LD describing facts that aren't in the visible HTML — LLMs don't trust schemas they can't verify
-- Generic FAQs ("What is your refund policy?") instead of topic-specific. Use queries real users ask.
-- Author "Admin" or no author at all — destroys EEAT
-- Stuffing all 5+ JSON-LD blocks into one giant `@graph` — Google handles it, but some validators reject
-- Forgetting `inLanguage` + `isAccessibleForFree:true` on public content
+- Compare rendered claims with structured data. Remove unsupported ratings, invisible offers and copied statistics without sources.
+- Test canonical links, precise page language, attribution and access conditions. Use inLanguage or isAccessibleForFree only where supported and accurate.
+- Separate crawler requests from human referrals. Label samples and repeat checks across dates. Record inaccessible or absent reports as unknown.

@@ -127,6 +127,7 @@
     "control-plane/FLEET.md",
     "control-plane/INSTRUCTION-POLICY.md",
     "platforms.json",
+    "commands/process.md",
     "reference/conditional-ci-gates.md",
     "config/prompt-hydration-entrypoints.json",
     "control-plane/DURABLE-EXECUTION.md",

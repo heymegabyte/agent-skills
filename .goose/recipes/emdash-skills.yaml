@@ -1,5 +1,5 @@
 name: emdash-skills
-description: "23-category product-building OS. CF Workers+Hono, React 19+Vite / Angular 22+Spartan, D1, Drizzle, Clerk, Square/Stripe."
+description: "23-category product-building OS. Cloudflare Workers and Hono, React 19 with Vite and ui.theme.tools, D1, Drizzle, Better Auth and Stripe."
 version: "2.0.0"
 
 instructions: |
