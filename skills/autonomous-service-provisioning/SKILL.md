@@ -26,6 +26,12 @@ paths:
 
 # Autonomous Service Provisioning
 
+## Periodic resource cleanup
+
+- Before opening tabs or windows or starting programs, processes or services, check what you can reuse. Repeat every 15 minutes, at phase changes and at closeout.
+- Close finished Browser MCP tabs and other temporary windows by verified ID. Preserve drafts, pending approvals, user tabs and shared applications.
+- Stop only idle resources this task launched. Verify ownership and dependencies, shut down gracefully and confirm exit. Follow the periodic cleanup rule in `rules/always.md`.
+
 Wire a new vendor or resource into a project without a human in the loop — but only inside the action boundary below. Provisioning is a governed side effect: it creates durable external state, sometimes spend, and always a credential. Treat every step as idempotent, auditable, and reversible.
 
 ## Prime rule

@@ -177,6 +177,12 @@ After every implementation: "What else?" If anything → do it → ask again →
 
 Use `config/theme-tools-skill-map.json` plus `rules/theme-tools-skill-integration.md`; those files own package routing and thin-consumer procedure.
 
+## Periodic resource cleanup
+
+- Before opening tabs or windows or starting programs, processes or services, check what you can reuse. Repeat every 15 minutes, at phase changes and at closeout.
+- Close finished Browser MCP tabs and other temporary windows by verified ID. Preserve drafts, pending approvals, user tabs and shared applications.
+- Stop only idle resources this task launched. Verify ownership and dependencies, shut down gracefully and confirm exit. Follow the periodic cleanup rule in `rules/always.md`.
+
 ## Temporary workspace cleanup
 
 Before closing a task, clean up the temporary directories and Git worktrees it created. Check for active processes and concurrent users first. Save required evidence outside temporary storage, verify published commits are reachable, and preserve unpublished commits, local changes, and needed artifacts in a durable recovery location. Remove completed worktrees with Git and delete disposable build and test output. Verify the temporary paths are gone and record recovery locations for unfinished work.
