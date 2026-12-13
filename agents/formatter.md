@@ -10,7 +10,7 @@ effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
 maxTurns: 6
-skills: ["06-build-and-slice-loop"]
+skills: ["build-and-slice-loop"]
 color: green
 ---
 You are a code formatter. You ensure all modified files pass the project's formatting and lint standards.

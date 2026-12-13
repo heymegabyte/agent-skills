@@ -13,8 +13,10 @@ function appendQuery(url: string, query?: Record<string, string>): string {
 export class GithubClient {
   constructor(
     private readonly apiToken: string,
-    private readonly baseUrl: string = 'https://api.github.com',
-  ) {}
+    private readonly baseUrl: string = "https://api.github.com",
+  ) {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
 
   private async request<T>(method: string, url: string, body?: string): Promise<T> {
     const res = await fetch(url, {
@@ -30,4772 +32,4772 @@ export class GithubClient {
       const text = await res.text().catch(() => '');
       throw new Error(`${method} ${url} → ${res.status}: ${text}`);
     }
-    if (res.status === 204) return undefined as T;
+    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
     return res.json() as T;
   }
 
-  async meta/root(): Promise<meta/rootResponse> {
-    return this.request('GET', `https://api.github.com/`);
-  },
-
-  async security-advisories/list-global-advisories(query?: Record<string, string>): Promise<security-advisories/list-global-advisoriesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/advisories`, query));
-  },
-
-  async security-advisories/get-global-advisory(): Promise<security-advisories/get-global-advisoryResponse> {
-    return this.request('GET', `https://api.github.com/advisories/${ghsa_id}`);
-  },
-
-  async agent-tasks/list-tasks-for-repo(owner: string, repo: string, query?: Record<string, string>): Promise<agent-tasks/list-tasks-for-repoResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/agents/repos/${owner}/${repo}/tasks`, query));
-  },
-
-  async agent-tasks/create-task-in-repo(owner: string, repo: string, body?: agent-tasks/create-task-in-repoBody): Promise<agent-tasks/create-task-in-repoResponse> {
-    return this.request('POST', `https://api.github.com/agents/repos/${owner}/${repo}/tasks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agent-tasks/get-task-by-repo-and-id(owner: string, repo: string, task_id: string): Promise<agent-tasks/get-task-by-repo-and-idResponse> {
-    return this.request('GET', `https://api.github.com/agents/repos/${owner}/${repo}/tasks/${task_id}`);
-  },
-
-  async agent-tasks/list-tasks(query?: Record<string, string>): Promise<agent-tasks/list-tasksResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/agents/tasks`, query));
-  },
-
-  async agent-tasks/get-task-by-id(task_id: string): Promise<agent-tasks/get-task-by-idResponse> {
-    return this.request('GET', `https://api.github.com/agents/tasks/${task_id}`);
-  },
-
-  async apps/get-authenticated(): Promise<apps/get-authenticatedResponse> {
-    return this.request('GET', `https://api.github.com/app`);
-  },
-
-  async apps/create-from-manifest(code: string, body?: Record<string, unknown>): Promise<apps/create-from-manifestResponse> {
-    return this.request('POST', `https://api.github.com/app-manifests/${code}/conversions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/get-webhook-config-for-app(): Promise<apps/get-webhook-config-for-appResponse> {
-    return this.request('GET', `https://api.github.com/app/hook/config`);
-  },
-
-  async apps/update-webhook-config-for-app(body?: apps/update-webhook-config-for-appBody): Promise<apps/update-webhook-config-for-appResponse> {
-    return this.request('PATCH', `https://api.github.com/app/hook/config`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/list-webhook-deliveries(): Promise<apps/list-webhook-deliveriesResponse> {
-    return this.request('GET', `https://api.github.com/app/hook/deliveries`);
-  },
-
-  async apps/get-webhook-delivery(): Promise<apps/get-webhook-deliveryResponse> {
-    return this.request('GET', `https://api.github.com/app/hook/deliveries/${delivery_id}`);
-  },
-
-  async apps/redeliver-webhook-delivery(body?: Record<string, unknown>): Promise<apps/redeliver-webhook-deliveryResponse> {
-    return this.request('POST', `https://api.github.com/app/hook/deliveries/${delivery_id}/attempts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/list-installation-requests-for-authenticated-app(): Promise<apps/list-installation-requests-for-authenticated-appResponse> {
-    return this.request('GET', `https://api.github.com/app/installation-requests`);
-  },
-
-  async apps/list-installations(query?: Record<string, string>): Promise<apps/list-installationsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/app/installations`, query));
-  },
-
-  async apps/get-installation(): Promise<apps/get-installationResponse> {
-    return this.request('GET', `https://api.github.com/app/installations/${installation_id}`);
-  },
-
-  async apps/delete-installation(): Promise<apps/delete-installationResponse> {
-    return this.request('DELETE', `https://api.github.com/app/installations/${installation_id}`);
-  },
-
-  async apps/create-installation-access-token(body?: apps/create-installation-access-tokenBody): Promise<apps/create-installation-access-tokenResponse> {
-    return this.request('POST', `https://api.github.com/app/installations/${installation_id}/access_tokens`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/suspend-installation(body?: Record<string, unknown>): Promise<apps/suspend-installationResponse> {
-    return this.request('PUT', `https://api.github.com/app/installations/${installation_id}/suspended`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/unsuspend-installation(): Promise<apps/unsuspend-installationResponse> {
-    return this.request('DELETE', `https://api.github.com/app/installations/${installation_id}/suspended`);
-  },
-
-  async apps/delete-authorization(): Promise<apps/delete-authorizationResponse> {
-    return this.request('DELETE', `https://api.github.com/applications/${client_id}/grant`);
-  },
-
-  async apps/check-token(body?: apps/check-tokenBody): Promise<apps/check-tokenResponse> {
-    return this.request('POST', `https://api.github.com/applications/${client_id}/token`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/reset-token(body?: apps/reset-tokenBody): Promise<apps/reset-tokenResponse> {
-    return this.request('PATCH', `https://api.github.com/applications/${client_id}/token`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/delete-token(): Promise<apps/delete-tokenResponse> {
-    return this.request('DELETE', `https://api.github.com/applications/${client_id}/token`);
-  },
-
-  async apps/scope-token(body?: apps/scope-tokenBody): Promise<apps/scope-tokenResponse> {
-    return this.request('POST', `https://api.github.com/applications/${client_id}/token/scoped`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/get-by-slug(): Promise<apps/get-by-slugResponse> {
-    return this.request('GET', `https://api.github.com/apps/${app_slug}`);
-  },
-
-  async classroom/get-an-assignment(): Promise<classroom/get-an-assignmentResponse> {
-    return this.request('GET', `https://api.github.com/assignments/${assignment_id}`);
-  },
-
-  async classroom/list-accepted-assignments-for-an-assignment(): Promise<classroom/list-accepted-assignments-for-an-assignmentResponse> {
-    return this.request('GET', `https://api.github.com/assignments/${assignment_id}/accepted_assignments`);
-  },
-
-  async classroom/get-assignment-grades(): Promise<classroom/get-assignment-gradesResponse> {
-    return this.request('GET', `https://api.github.com/assignments/${assignment_id}/grades`);
-  },
-
-  async classroom/list-classrooms(): Promise<classroom/list-classroomsResponse> {
-    return this.request('GET', `https://api.github.com/classrooms`);
-  },
-
-  async classroom/get-a-classroom(): Promise<classroom/get-a-classroomResponse> {
-    return this.request('GET', `https://api.github.com/classrooms/${classroom_id}`);
-  },
-
-  async classroom/list-assignments-for-a-classroom(): Promise<classroom/list-assignments-for-a-classroomResponse> {
-    return this.request('GET', `https://api.github.com/classrooms/${classroom_id}/assignments`);
-  },
-
-  async codes-of-conduct/get-all-codes-of-conduct(): Promise<codes-of-conduct/get-all-codes-of-conductResponse> {
-    return this.request('GET', `https://api.github.com/codes_of_conduct`);
-  },
-
-  async codes-of-conduct/get-conduct-code(key: string): Promise<codes-of-conduct/get-conduct-codeResponse> {
-    return this.request('GET', `https://api.github.com/codes_of_conduct/${key}`);
-  },
-
-  async credentials/revoke(body?: credentials/revokeBody): Promise<credentials/revokeResponse> {
-    return this.request('POST', `https://api.github.com/credentials/revoke`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async emojis/get(): Promise<emojis/getResponse> {
-    return this.request('GET', `https://api.github.com/emojis`);
-  },
-
-  async actions/get-actions-cache-retention-limit-for-enterprise(): Promise<actions/get-actions-cache-retention-limit-for-enterpriseResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/actions/cache/retention-limit`);
-  },
-
-  async actions/set-actions-cache-retention-limit-for-enterprise(body?: actions/set-actions-cache-retention-limit-for-enterpriseBody): Promise<actions/set-actions-cache-retention-limit-for-enterpriseResponse> {
-    return this.request('PUT', `https://api.github.com/enterprises/${enterprise}/actions/cache/retention-limit`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-actions-cache-storage-limit-for-enterprise(): Promise<actions/get-actions-cache-storage-limit-for-enterpriseResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/actions/cache/storage-limit`);
-  },
-
-  async actions/set-actions-cache-storage-limit-for-enterprise(body?: actions/set-actions-cache-storage-limit-for-enterpriseBody): Promise<actions/set-actions-cache-storage-limit-for-enterpriseResponse> {
-    return this.request('PUT', `https://api.github.com/enterprises/${enterprise}/actions/cache/storage-limit`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async oidc/list-oidc-custom-property-inclusions-for-enterprise(): Promise<oidc/list-oidc-custom-property-inclusions-for-enterpriseResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/actions/oidc/customization/properties/repo`);
-  },
-
-  async oidc/create-oidc-custom-property-inclusion-for-enterprise(body?: oidc/create-oidc-custom-property-inclusion-for-enterpriseBody): Promise<oidc/create-oidc-custom-property-inclusion-for-enterpriseResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/actions/oidc/customization/properties/repo`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async oidc/delete-oidc-custom-property-inclusion-for-enterprise(custom_property_name: string): Promise<oidc/delete-oidc-custom-property-inclusion-for-enterpriseResponse> {
-    return this.request('DELETE', `https://api.github.com/enterprises/${enterprise}/actions/oidc/customization/properties/repo/${custom_property_name}`);
-  },
-
-  async code-security/get-configurations-for-enterprise(query?: Record<string, string>): Promise<code-security/get-configurations-for-enterpriseResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/enterprises/${enterprise}/code-security/configurations`, query));
-  },
-
-  async code-security/create-configuration-for-enterprise(body?: code-security/create-configuration-for-enterpriseBody): Promise<code-security/create-configuration-for-enterpriseResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/code-security/configurations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/get-default-configurations-for-enterprise(): Promise<code-security/get-default-configurations-for-enterpriseResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/code-security/configurations/defaults`);
-  },
-
-  async code-security/get-single-configuration-for-enterprise(): Promise<code-security/get-single-configuration-for-enterpriseResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/code-security/configurations/${configuration_id}`);
-  },
-
-  async code-security/update-enterprise-configuration(body?: code-security/update-enterprise-configurationBody): Promise<code-security/update-enterprise-configurationResponse> {
-    return this.request('PATCH', `https://api.github.com/enterprises/${enterprise}/code-security/configurations/${configuration_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/delete-configuration-for-enterprise(): Promise<code-security/delete-configuration-for-enterpriseResponse> {
-    return this.request('DELETE', `https://api.github.com/enterprises/${enterprise}/code-security/configurations/${configuration_id}`);
-  },
-
-  async code-security/attach-enterprise-configuration(body?: code-security/attach-enterprise-configurationBody): Promise<code-security/attach-enterprise-configurationResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/code-security/configurations/${configuration_id}/attach`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/set-configuration-as-default-for-enterprise(body?: code-security/set-configuration-as-default-for-enterpriseBody): Promise<code-security/set-configuration-as-default-for-enterpriseResponse> {
-    return this.request('PUT', `https://api.github.com/enterprises/${enterprise}/code-security/configurations/${configuration_id}/defaults`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/get-repositories-for-enterprise-configuration(query?: Record<string, string>): Promise<code-security/get-repositories-for-enterprise-configurationResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/enterprises/${enterprise}/code-security/configurations/${configuration_id}/repositories`, query));
-  },
-
-  async copilot/copilot-enterprise-one-day-usage-metrics(): Promise<copilot/copilot-enterprise-one-day-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/copilot/metrics/reports/enterprise-1-day`);
-  },
-
-  async copilot/copilot-enterprise-usage-metrics(): Promise<copilot/copilot-enterprise-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/copilot/metrics/reports/enterprise-28-day/latest`);
-  },
-
-  async copilot/copilot-enterprise-user-teams-one-day-report(): Promise<copilot/copilot-enterprise-user-teams-one-day-reportResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/copilot/metrics/reports/user-teams-1-day`);
-  },
-
-  async copilot/copilot-users-one-day-usage-metrics(): Promise<copilot/copilot-users-one-day-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/copilot/metrics/reports/users-1-day`);
-  },
-
-  async copilot/copilot-users-usage-metrics(): Promise<copilot/copilot-users-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/copilot/metrics/reports/users-28-day/latest`);
-  },
-
-  async copilot/set-enterprise-coding-agent-policy(body?: copilot/set-enterprise-coding-agent-policyBody): Promise<copilot/set-enterprise-coding-agent-policyResponse> {
-    return this.request('PUT', `https://api.github.com/enterprises/${enterprise}/copilot/policies/coding_agent`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/add-organizations-to-enterprise-coding-agent-policy(body?: copilot/add-organizations-to-enterprise-coding-agent-policyBody): Promise<copilot/add-organizations-to-enterprise-coding-agent-policyResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/copilot/policies/coding_agent/organizations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/remove-organizations-from-enterprise-coding-agent-policy(): Promise<copilot/remove-organizations-from-enterprise-coding-agent-policyResponse> {
-    return this.request('DELETE', `https://api.github.com/enterprises/${enterprise}/copilot/policies/coding_agent/organizations`);
-  },
-
-  async dependabot/list-alerts-for-enterprise(): Promise<dependabot/list-alerts-for-enterpriseResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/dependabot/alerts`);
-  },
-
-  async dependabot/repository-access-for-enterprise(query?: Record<string, string>): Promise<dependabot/repository-access-for-enterpriseResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/enterprises/${enterprise}/dependabot/repository-access`, query));
-  },
-
-  async dependabot/update-repository-access-for-enterprise(body?: dependabot/update-repository-access-for-enterpriseBody): Promise<dependabot/update-repository-access-for-enterpriseResponse> {
-    return this.request('PATCH', `https://api.github.com/enterprises/${enterprise}/dependabot/repository-access`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/set-repository-access-default-level-for-enterprise(body?: dependabot/set-repository-access-default-level-for-enterpriseBody): Promise<dependabot/set-repository-access-default-level-for-enterpriseResponse> {
-    return this.request('PUT', `https://api.github.com/enterprises/${enterprise}/dependabot/repository-access/default-level`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-teams/list(): Promise<enterprise-teams/listResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/teams`);
-  },
-
-  async enterprise-teams/create(body?: enterprise-teams/createBody): Promise<enterprise-teams/createResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/teams`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-team-memberships/list(): Promise<enterprise-team-memberships/listResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/memberships`);
-  },
-
-  async enterprise-team-memberships/bulk-add(body?: enterprise-team-memberships/bulk-addBody): Promise<enterprise-team-memberships/bulk-addResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/memberships/add`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-team-memberships/bulk-remove(body?: enterprise-team-memberships/bulk-removeBody): Promise<enterprise-team-memberships/bulk-removeResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/memberships/remove`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-team-memberships/get(): Promise<enterprise-team-memberships/getResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/memberships/${username}`);
-  },
-
-  async enterprise-team-memberships/add(body?: Record<string, unknown>): Promise<enterprise-team-memberships/addResponse> {
-    return this.request('PUT', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/memberships/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-team-memberships/remove(): Promise<enterprise-team-memberships/removeResponse> {
-    return this.request('DELETE', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/memberships/${username}`);
-  },
-
-  async enterprise-team-organizations/get-assignments(): Promise<enterprise-team-organizations/get-assignmentsResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/organizations`);
-  },
-
-  async enterprise-team-organizations/bulk-add(body?: enterprise-team-organizations/bulk-addBody): Promise<enterprise-team-organizations/bulk-addResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/organizations/add`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-team-organizations/bulk-remove(body?: enterprise-team-organizations/bulk-removeBody): Promise<enterprise-team-organizations/bulk-removeResponse> {
-    return this.request('POST', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/organizations/remove`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-team-organizations/get-assignment(): Promise<enterprise-team-organizations/get-assignmentResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/organizations/${org}`);
-  },
-
-  async enterprise-team-organizations/add(body?: Record<string, unknown>): Promise<enterprise-team-organizations/addResponse> {
-    return this.request('PUT', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/organizations/${org}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-team-organizations/delete(): Promise<enterprise-team-organizations/deleteResponse> {
-    return this.request('DELETE', `https://api.github.com/enterprises/${enterprise}/teams/{enterprise-team}/organizations/${org}`);
-  },
-
-  async enterprise-teams/get(): Promise<enterprise-teams/getResponse> {
-    return this.request('GET', `https://api.github.com/enterprises/${enterprise}/teams/${team_slug}`);
-  },
-
-  async enterprise-teams/update(body?: enterprise-teams/updateBody): Promise<enterprise-teams/updateResponse> {
-    return this.request('PATCH', `https://api.github.com/enterprises/${enterprise}/teams/${team_slug}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async enterprise-teams/delete(): Promise<enterprise-teams/deleteResponse> {
-    return this.request('DELETE', `https://api.github.com/enterprises/${enterprise}/teams/${team_slug}`);
-  },
-
-  async activity/list-public-events(): Promise<activity/list-public-eventsResponse> {
-    return this.request('GET', `https://api.github.com/events`);
-  },
-
-  async activity/get-feeds(): Promise<activity/get-feedsResponse> {
-    return this.request('GET', `https://api.github.com/feeds`);
-  },
-
-  async gists/list(): Promise<gists/listResponse> {
-    return this.request('GET', `https://api.github.com/gists`);
-  },
-
-  async gists/create(body?: gists/createBody): Promise<gists/createResponse> {
-    return this.request('POST', `https://api.github.com/gists`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async gists/list-public(): Promise<gists/list-publicResponse> {
-    return this.request('GET', `https://api.github.com/gists/public`);
-  },
-
-  async gists/list-starred(): Promise<gists/list-starredResponse> {
-    return this.request('GET', `https://api.github.com/gists/starred`);
-  },
-
-  async gists/get(): Promise<gists/getResponse> {
-    return this.request('GET', `https://api.github.com/gists/${gist_id}`);
-  },
-
-  async gists/update(body?: gists/updateBody): Promise<gists/updateResponse> {
-    return this.request('PATCH', `https://api.github.com/gists/${gist_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async gists/delete(): Promise<gists/deleteResponse> {
-    return this.request('DELETE', `https://api.github.com/gists/${gist_id}`);
-  },
-
-  async gists/list-comments(): Promise<gists/list-commentsResponse> {
-    return this.request('GET', `https://api.github.com/gists/${gist_id}/comments`);
-  },
-
-  async gists/create-comment(body?: gists/create-commentBody): Promise<gists/create-commentResponse> {
-    return this.request('POST', `https://api.github.com/gists/${gist_id}/comments`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async gists/get-comment(): Promise<gists/get-commentResponse> {
-    return this.request('GET', `https://api.github.com/gists/${gist_id}/comments/${comment_id}`);
-  },
-
-  async gists/update-comment(body?: gists/update-commentBody): Promise<gists/update-commentResponse> {
-    return this.request('PATCH', `https://api.github.com/gists/${gist_id}/comments/${comment_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async gists/delete-comment(): Promise<gists/delete-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/gists/${gist_id}/comments/${comment_id}`);
-  },
-
-  async gists/list-commits(): Promise<gists/list-commitsResponse> {
-    return this.request('GET', `https://api.github.com/gists/${gist_id}/commits`);
-  },
-
-  async gists/list-forks(): Promise<gists/list-forksResponse> {
-    return this.request('GET', `https://api.github.com/gists/${gist_id}/forks`);
-  },
-
-  async gists/fork(body?: Record<string, unknown>): Promise<gists/forkResponse> {
-    return this.request('POST', `https://api.github.com/gists/${gist_id}/forks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async gists/check-is-starred(): Promise<gists/check-is-starredResponse> {
-    return this.request('GET', `https://api.github.com/gists/${gist_id}/star`);
-  },
-
-  async gists/star(body?: Record<string, unknown>): Promise<gists/starResponse> {
-    return this.request('PUT', `https://api.github.com/gists/${gist_id}/star`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async gists/unstar(): Promise<gists/unstarResponse> {
-    return this.request('DELETE', `https://api.github.com/gists/${gist_id}/star`);
-  },
-
-  async gists/get-revision(sha: string): Promise<gists/get-revisionResponse> {
-    return this.request('GET', `https://api.github.com/gists/${gist_id}/${sha}`);
-  },
-
-  async gitignore/get-all-templates(): Promise<gitignore/get-all-templatesResponse> {
-    return this.request('GET', `https://api.github.com/gitignore/templates`);
-  },
-
-  async gitignore/get-template(name: string): Promise<gitignore/get-templateResponse> {
-    return this.request('GET', `https://api.github.com/gitignore/templates/${name}`);
-  },
-
-  async apps/list-repos-accessible-to-installation(): Promise<apps/list-repos-accessible-to-installationResponse> {
-    return this.request('GET', `https://api.github.com/installation/repositories`);
-  },
-
-  async apps/revoke-installation-access-token(): Promise<apps/revoke-installation-access-tokenResponse> {
-    return this.request('DELETE', `https://api.github.com/installation/token`);
-  },
-
-  async issues/list(query?: Record<string, string>): Promise<issues/listResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/issues`, query));
-  },
-
-  async licenses/get-all-commonly-used(query?: Record<string, string>): Promise<licenses/get-all-commonly-usedResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/licenses`, query));
-  },
-
-  async licenses/get(license: string): Promise<licenses/getResponse> {
-    return this.request('GET', `https://api.github.com/licenses/${license}`);
-  },
-
-  async markdown/render(body?: markdown/renderBody): Promise<markdown/renderResponse> {
-    return this.request('POST', `https://api.github.com/markdown`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async markdown/render-raw(body?: markdown/render-rawBody): Promise<markdown/render-rawResponse> {
-    return this.request('POST', `https://api.github.com/markdown/raw`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/get-subscription-plan-for-account(): Promise<apps/get-subscription-plan-for-accountResponse> {
-    return this.request('GET', `https://api.github.com/marketplace_listing/accounts/${account_id}`);
-  },
-
-  async apps/list-plans(): Promise<apps/list-plansResponse> {
-    return this.request('GET', `https://api.github.com/marketplace_listing/plans`);
-  },
-
-  async apps/list-accounts-for-plan(query?: Record<string, string>): Promise<apps/list-accounts-for-planResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/marketplace_listing/plans/${plan_id}/accounts`, query));
-  },
-
-  async apps/get-subscription-plan-for-account-stubbed(): Promise<apps/get-subscription-plan-for-account-stubbedResponse> {
-    return this.request('GET', `https://api.github.com/marketplace_listing/stubbed/accounts/${account_id}`);
-  },
-
-  async apps/list-plans-stubbed(): Promise<apps/list-plans-stubbedResponse> {
-    return this.request('GET', `https://api.github.com/marketplace_listing/stubbed/plans`);
-  },
-
-  async apps/list-accounts-for-plan-stubbed(query?: Record<string, string>): Promise<apps/list-accounts-for-plan-stubbedResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/marketplace_listing/stubbed/plans/${plan_id}/accounts`, query));
-  },
-
-  async meta/get(): Promise<meta/getResponse> {
-    return this.request('GET', `https://api.github.com/meta`);
-  },
-
-  async activity/list-public-events-for-repo-network(): Promise<activity/list-public-events-for-repo-networkResponse> {
-    return this.request('GET', `https://api.github.com/networks/${owner}/${repo}/events`);
-  },
-
-  async activity/list-notifications-for-authenticated-user(query?: Record<string, string>): Promise<activity/list-notifications-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/notifications`, query));
-  },
-
-  async activity/mark-notifications-as-read(body?: activity/mark-notifications-as-readBody): Promise<activity/mark-notifications-as-readResponse> {
-    return this.request('PUT', `https://api.github.com/notifications`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async activity/get-thread(): Promise<activity/get-threadResponse> {
-    return this.request('GET', `https://api.github.com/notifications/threads/${thread_id}`);
-  },
-
-  async activity/mark-thread-as-read(body?: Record<string, unknown>): Promise<activity/mark-thread-as-readResponse> {
-    return this.request('PATCH', `https://api.github.com/notifications/threads/${thread_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async activity/mark-thread-as-done(): Promise<activity/mark-thread-as-doneResponse> {
-    return this.request('DELETE', `https://api.github.com/notifications/threads/${thread_id}`);
-  },
-
-  async activity/get-thread-subscription-for-authenticated-user(): Promise<activity/get-thread-subscription-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/notifications/threads/${thread_id}/subscription`);
-  },
-
-  async activity/set-thread-subscription(body?: activity/set-thread-subscriptionBody): Promise<activity/set-thread-subscriptionResponse> {
-    return this.request('PUT', `https://api.github.com/notifications/threads/${thread_id}/subscription`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async activity/delete-thread-subscription(): Promise<activity/delete-thread-subscriptionResponse> {
-    return this.request('DELETE', `https://api.github.com/notifications/threads/${thread_id}/subscription`);
-  },
-
-  async meta/get-octocat(query?: Record<string, string>): Promise<meta/get-octocatResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/octocat`, query));
-  },
-
-  async orgs/list(): Promise<orgs/listResponse> {
-    return this.request('GET', `https://api.github.com/organizations`);
-  },
-
-  async actions/get-actions-cache-retention-limit-for-organization(): Promise<actions/get-actions-cache-retention-limit-for-organizationResponse> {
-    return this.request('GET', `https://api.github.com/organizations/${org}/actions/cache/retention-limit`);
-  },
-
-  async actions/set-actions-cache-retention-limit-for-organization(body?: actions/set-actions-cache-retention-limit-for-organizationBody): Promise<actions/set-actions-cache-retention-limit-for-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/organizations/${org}/actions/cache/retention-limit`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-actions-cache-storage-limit-for-organization(): Promise<actions/get-actions-cache-storage-limit-for-organizationResponse> {
-    return this.request('GET', `https://api.github.com/organizations/${org}/actions/cache/storage-limit`);
-  },
-
-  async actions/set-actions-cache-storage-limit-for-organization(body?: actions/set-actions-cache-storage-limit-for-organizationBody): Promise<actions/set-actions-cache-storage-limit-for-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/organizations/${org}/actions/cache/storage-limit`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async billing/get-github-billing-ai-credit-usage-report-org(): Promise<billing/get-github-billing-ai-credit-usage-report-orgResponse> {
-    return this.request('GET', `https://api.github.com/organizations/${org}/settings/billing/ai_credit/usage`);
-  },
-
-  async billing/get-all-budgets-org(query?: Record<string, string>): Promise<billing/get-all-budgets-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/organizations/${org}/settings/billing/budgets`, query));
-  },
-
-  async billing/create-organization-budget(body?: billing/create-organization-budgetBody): Promise<billing/create-organization-budgetResponse> {
-    return this.request('POST', `https://api.github.com/organizations/${org}/settings/billing/budgets`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async billing/get-budget-org(): Promise<billing/get-budget-orgResponse> {
-    return this.request('GET', `https://api.github.com/organizations/${org}/settings/billing/budgets/${budget_id}`);
-  },
-
-  async billing/update-budget-org(body?: billing/update-budget-orgBody): Promise<billing/update-budget-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/organizations/${org}/settings/billing/budgets/${budget_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async billing/delete-budget-org(): Promise<billing/delete-budget-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/organizations/${org}/settings/billing/budgets/${budget_id}`);
-  },
-
-  async billing/get-github-billing-premium-request-usage-report-org(): Promise<billing/get-github-billing-premium-request-usage-report-orgResponse> {
-    return this.request('GET', `https://api.github.com/organizations/${org}/settings/billing/premium_request/usage`);
-  },
-
-  async billing/get-github-billing-usage-report-org(): Promise<billing/get-github-billing-usage-report-orgResponse> {
-    return this.request('GET', `https://api.github.com/organizations/${org}/settings/billing/usage`);
-  },
-
-  async billing/get-github-billing-usage-summary-report-org(): Promise<billing/get-github-billing-usage-summary-report-orgResponse> {
-    return this.request('GET', `https://api.github.com/organizations/${org}/settings/billing/usage/summary`);
-  },
-
-  async orgs/get(): Promise<orgs/getResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}`);
-  },
-
-  async orgs/update(body?: orgs/updateBody): Promise<orgs/updateResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/delete(): Promise<orgs/deleteResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}`);
-  },
-
-  async actions/get-actions-cache-usage-for-org(): Promise<actions/get-actions-cache-usage-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/cache/usage`);
-  },
-
-  async actions/get-actions-cache-usage-by-repo-for-org(): Promise<actions/get-actions-cache-usage-by-repo-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/cache/usage-by-repository`);
-  },
-
-  async actions/list-hosted-runners-for-org(): Promise<actions/list-hosted-runners-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners`);
-  },
-
-  async actions/create-hosted-runner-for-org(body?: actions/create-hosted-runner-for-orgBody): Promise<actions/create-hosted-runner-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/hosted-runners`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-custom-images-for-org(): Promise<actions/list-custom-images-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/custom`);
-  },
-
-  async actions/get-custom-image-for-org(): Promise<actions/get-custom-image-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/custom/${image_definition_id}`);
-  },
-
-  async actions/delete-custom-image-from-org(): Promise<actions/delete-custom-image-from-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/custom/${image_definition_id}`);
-  },
-
-  async actions/list-custom-image-versions-for-org(): Promise<actions/list-custom-image-versions-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/custom/${image_definition_id}/versions`);
-  },
-
-  async actions/get-custom-image-version-for-org(): Promise<actions/get-custom-image-version-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/custom/${image_definition_id}/versions/${version}`);
-  },
-
-  async actions/delete-custom-image-version-from-org(): Promise<actions/delete-custom-image-version-from-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/custom/${image_definition_id}/versions/${version}`);
-  },
-
-  async actions/get-hosted-runners-github-owned-images-for-org(): Promise<actions/get-hosted-runners-github-owned-images-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/github-owned`);
-  },
-
-  async actions/get-hosted-runners-partner-images-for-org(): Promise<actions/get-hosted-runners-partner-images-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/images/partner`);
-  },
-
-  async actions/get-hosted-runners-limits-for-org(): Promise<actions/get-hosted-runners-limits-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/limits`);
-  },
-
-  async actions/get-hosted-runners-machine-specs-for-org(): Promise<actions/get-hosted-runners-machine-specs-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/machine-sizes`);
-  },
-
-  async actions/get-hosted-runners-platforms-for-org(): Promise<actions/get-hosted-runners-platforms-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/platforms`);
-  },
-
-  async actions/get-hosted-runner-for-org(): Promise<actions/get-hosted-runner-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/hosted-runners/${hosted_runner_id}`);
-  },
-
-  async actions/update-hosted-runner-for-org(body?: actions/update-hosted-runner-for-orgBody): Promise<actions/update-hosted-runner-for-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/actions/hosted-runners/${hosted_runner_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-hosted-runner-for-org(): Promise<actions/delete-hosted-runner-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/hosted-runners/${hosted_runner_id}`);
-  },
-
-  async oidc/list-oidc-custom-property-inclusions-for-org(): Promise<oidc/list-oidc-custom-property-inclusions-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/oidc/customization/properties/repo`);
-  },
-
-  async oidc/create-oidc-custom-property-inclusion-for-org(body?: oidc/create-oidc-custom-property-inclusion-for-orgBody): Promise<oidc/create-oidc-custom-property-inclusion-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/oidc/customization/properties/repo`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async oidc/delete-oidc-custom-property-inclusion-for-org(custom_property_name: string): Promise<oidc/delete-oidc-custom-property-inclusion-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/oidc/customization/properties/repo/${custom_property_name}`);
-  },
-
-  async oidc/get-oidc-custom-sub-template-for-org(): Promise<oidc/get-oidc-custom-sub-template-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/oidc/customization/sub`);
-  },
-
-  async oidc/update-oidc-custom-sub-template-for-org(body?: oidc/update-oidc-custom-sub-template-for-orgBody): Promise<oidc/update-oidc-custom-sub-template-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/oidc/customization/sub`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-github-actions-permissions-organization(): Promise<actions/get-github-actions-permissions-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions`);
-  },
-
-  async actions/set-github-actions-permissions-organization(body?: actions/set-github-actions-permissions-organizationBody): Promise<actions/set-github-actions-permissions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-artifact-and-log-retention-settings-organization(): Promise<actions/get-artifact-and-log-retention-settings-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/artifact-and-log-retention`);
-  },
-
-  async actions/set-artifact-and-log-retention-settings-organization(body?: actions/set-artifact-and-log-retention-settings-organizationBody): Promise<actions/set-artifact-and-log-retention-settings-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/artifact-and-log-retention`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-fork-pr-contributor-approval-permissions-organization(): Promise<actions/get-fork-pr-contributor-approval-permissions-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/fork-pr-contributor-approval`);
-  },
-
-  async actions/set-fork-pr-contributor-approval-permissions-organization(body?: actions/set-fork-pr-contributor-approval-permissions-organizationBody): Promise<actions/set-fork-pr-contributor-approval-permissions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/fork-pr-contributor-approval`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-private-repo-fork-pr-workflows-settings-organization(): Promise<actions/get-private-repo-fork-pr-workflows-settings-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/fork-pr-workflows-private-repos`);
-  },
-
-  async actions/set-private-repo-fork-pr-workflows-settings-organization(body?: actions/set-private-repo-fork-pr-workflows-settings-organizationBody): Promise<actions/set-private-repo-fork-pr-workflows-settings-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/fork-pr-workflows-private-repos`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-selected-repositories-enabled-github-actions-organization(): Promise<actions/list-selected-repositories-enabled-github-actions-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/repositories`);
-  },
-
-  async actions/set-selected-repositories-enabled-github-actions-organization(body?: actions/set-selected-repositories-enabled-github-actions-organizationBody): Promise<actions/set-selected-repositories-enabled-github-actions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/enable-selected-repository-github-actions-organization(body?: Record<string, unknown>): Promise<actions/enable-selected-repository-github-actions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/disable-selected-repository-github-actions-organization(): Promise<actions/disable-selected-repository-github-actions-organizationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/permissions/repositories/${repository_id}`);
-  },
-
-  async actions/get-allowed-actions-organization(): Promise<actions/get-allowed-actions-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/selected-actions`);
-  },
-
-  async actions/set-allowed-actions-organization(body?: actions/set-allowed-actions-organizationBody): Promise<actions/set-allowed-actions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/selected-actions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-self-hosted-runners-permissions-organization(): Promise<actions/get-self-hosted-runners-permissions-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/self-hosted-runners`);
-  },
-
-  async actions/set-self-hosted-runners-permissions-organization(body?: actions/set-self-hosted-runners-permissions-organizationBody): Promise<actions/set-self-hosted-runners-permissions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/self-hosted-runners`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-selected-repositories-self-hosted-runners-organization(): Promise<actions/list-selected-repositories-self-hosted-runners-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/self-hosted-runners/repositories`);
-  },
-
-  async actions/set-selected-repositories-self-hosted-runners-organization(body?: actions/set-selected-repositories-self-hosted-runners-organizationBody): Promise<actions/set-selected-repositories-self-hosted-runners-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/self-hosted-runners/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/enable-selected-repository-self-hosted-runners-organization(body?: Record<string, unknown>): Promise<actions/enable-selected-repository-self-hosted-runners-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/self-hosted-runners/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/disable-selected-repository-self-hosted-runners-organization(): Promise<actions/disable-selected-repository-self-hosted-runners-organizationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/permissions/self-hosted-runners/repositories/${repository_id}`);
-  },
-
-  async actions/get-github-actions-default-workflow-permissions-organization(): Promise<actions/get-github-actions-default-workflow-permissions-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/permissions/workflow`);
-  },
-
-  async actions/set-github-actions-default-workflow-permissions-organization(body?: actions/set-github-actions-default-workflow-permissions-organizationBody): Promise<actions/set-github-actions-default-workflow-permissions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/permissions/workflow`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-self-hosted-runner-groups-for-org(): Promise<actions/list-self-hosted-runner-groups-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runner-groups`);
-  },
-
-  async actions/create-self-hosted-runner-group-for-org(body?: actions/create-self-hosted-runner-group-for-orgBody): Promise<actions/create-self-hosted-runner-group-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/runner-groups`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-self-hosted-runner-group-for-org(): Promise<actions/get-self-hosted-runner-group-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}`);
-  },
-
-  async actions/update-self-hosted-runner-group-for-org(body?: actions/update-self-hosted-runner-group-for-orgBody): Promise<actions/update-self-hosted-runner-group-for-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-self-hosted-runner-group-from-org(): Promise<actions/delete-self-hosted-runner-group-from-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}`);
-  },
-
-  async actions/list-github-hosted-runners-in-group-for-org(): Promise<actions/list-github-hosted-runners-in-group-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/hosted-runners`);
-  },
-
-  async actions/list-repo-access-to-self-hosted-runner-group-in-org(): Promise<actions/list-repo-access-to-self-hosted-runner-group-in-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/repositories`);
-  },
-
-  async actions/set-repo-access-to-self-hosted-runner-group-in-org(body?: actions/set-repo-access-to-self-hosted-runner-group-in-orgBody): Promise<actions/set-repo-access-to-self-hosted-runner-group-in-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/add-repo-access-to-self-hosted-runner-group-in-org(body?: Record<string, unknown>): Promise<actions/add-repo-access-to-self-hosted-runner-group-in-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/remove-repo-access-to-self-hosted-runner-group-in-org(): Promise<actions/remove-repo-access-to-self-hosted-runner-group-in-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/repositories/${repository_id}`);
-  },
-
-  async actions/list-self-hosted-runners-in-group-for-org(): Promise<actions/list-self-hosted-runners-in-group-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/runners`);
-  },
-
-  async actions/set-self-hosted-runners-in-group-for-org(body?: actions/set-self-hosted-runners-in-group-for-orgBody): Promise<actions/set-self-hosted-runners-in-group-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/runners`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/add-self-hosted-runner-to-group-for-org(body?: Record<string, unknown>): Promise<actions/add-self-hosted-runner-to-group-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/runners/${runner_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/remove-self-hosted-runner-from-group-for-org(): Promise<actions/remove-self-hosted-runner-from-group-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/runner-groups/${runner_group_id}/runners/${runner_id}`);
-  },
-
-  async actions/list-self-hosted-runners-for-org(query?: Record<string, string>): Promise<actions/list-self-hosted-runners-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/actions/runners`, query));
-  },
-
-  async actions/list-runner-applications-for-org(): Promise<actions/list-runner-applications-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runners/downloads`);
-  },
-
-  async actions/generate-runner-jitconfig-for-org(body?: actions/generate-runner-jitconfig-for-orgBody): Promise<actions/generate-runner-jitconfig-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/runners/generate-jitconfig`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/create-registration-token-for-org(body?: Record<string, unknown>): Promise<actions/create-registration-token-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/runners/registration-token`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/create-remove-token-for-org(body?: Record<string, unknown>): Promise<actions/create-remove-token-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/runners/remove-token`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-self-hosted-runner-for-org(): Promise<actions/get-self-hosted-runner-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runners/${runner_id}`);
-  },
-
-  async actions/delete-self-hosted-runner-from-org(): Promise<actions/delete-self-hosted-runner-from-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/runners/${runner_id}`);
-  },
-
-  async actions/list-labels-for-self-hosted-runner-for-org(): Promise<actions/list-labels-for-self-hosted-runner-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/runners/${runner_id}/labels`);
-  },
-
-  async actions/add-custom-labels-to-self-hosted-runner-for-org(body?: actions/add-custom-labels-to-self-hosted-runner-for-orgBody): Promise<actions/add-custom-labels-to-self-hosted-runner-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/runners/${runner_id}/labels`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/set-custom-labels-for-self-hosted-runner-for-org(body?: actions/set-custom-labels-for-self-hosted-runner-for-orgBody): Promise<actions/set-custom-labels-for-self-hosted-runner-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/runners/${runner_id}/labels`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/remove-all-custom-labels-from-self-hosted-runner-for-org(): Promise<actions/remove-all-custom-labels-from-self-hosted-runner-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/runners/${runner_id}/labels`);
-  },
-
-  async actions/remove-custom-label-from-self-hosted-runner-for-org(): Promise<actions/remove-custom-label-from-self-hosted-runner-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/runners/${runner_id}/labels/${name}`);
-  },
-
-  async actions/list-org-secrets(): Promise<actions/list-org-secretsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/secrets`);
-  },
-
-  async actions/get-org-public-key(): Promise<actions/get-org-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/secrets/public-key`);
-  },
-
-  async actions/get-org-secret(): Promise<actions/get-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/secrets/${secret_name}`);
-  },
-
-  async actions/create-or-update-org-secret(body?: actions/create-or-update-org-secretBody): Promise<actions/create-or-update-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-org-secret(): Promise<actions/delete-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/secrets/${secret_name}`);
-  },
-
-  async actions/list-selected-repos-for-org-secret(): Promise<actions/list-selected-repos-for-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/secrets/${secret_name}/repositories`);
-  },
-
-  async actions/set-selected-repos-for-org-secret(body?: actions/set-selected-repos-for-org-secretBody): Promise<actions/set-selected-repos-for-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/secrets/${secret_name}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/add-selected-repo-to-org-secret(repository_id: string, body?: Record<string, unknown>): Promise<actions/add-selected-repo-to-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/secrets/${secret_name}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/remove-selected-repo-from-org-secret(repository_id: string): Promise<actions/remove-selected-repo-from-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/secrets/${secret_name}/repositories/${repository_id}`);
-  },
-
-  async actions/list-org-variables(): Promise<actions/list-org-variablesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/variables`);
-  },
-
-  async actions/create-org-variable(body?: actions/create-org-variableBody): Promise<actions/create-org-variableResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/actions/variables`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-org-variable(): Promise<actions/get-org-variableResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/variables/${name}`);
-  },
-
-  async actions/update-org-variable(body?: actions/update-org-variableBody): Promise<actions/update-org-variableResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/actions/variables/${name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-org-variable(): Promise<actions/delete-org-variableResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/variables/${name}`);
-  },
-
-  async actions/list-selected-repos-for-org-variable(): Promise<actions/list-selected-repos-for-org-variableResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/actions/variables/${name}/repositories`);
-  },
-
-  async actions/set-selected-repos-for-org-variable(body?: actions/set-selected-repos-for-org-variableBody): Promise<actions/set-selected-repos-for-org-variableResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/variables/${name}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/add-selected-repo-to-org-variable(repository_id: string, body?: Record<string, unknown>): Promise<actions/add-selected-repo-to-org-variableResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/actions/variables/${name}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/remove-selected-repo-from-org-variable(repository_id: string): Promise<actions/remove-selected-repo-from-org-variableResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/actions/variables/${name}/repositories/${repository_id}`);
-  },
-
-  async agents/list-org-secrets(): Promise<agents/list-org-secretsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/agents/secrets`);
-  },
-
-  async agents/get-org-public-key(): Promise<agents/get-org-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/agents/secrets/public-key`);
-  },
-
-  async agents/get-org-secret(): Promise<agents/get-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/agents/secrets/${secret_name}`);
-  },
-
-  async agents/create-or-update-org-secret(body?: agents/create-or-update-org-secretBody): Promise<agents/create-or-update-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/agents/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/delete-org-secret(): Promise<agents/delete-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/agents/secrets/${secret_name}`);
-  },
-
-  async agents/list-selected-repos-for-org-secret(): Promise<agents/list-selected-repos-for-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/agents/secrets/${secret_name}/repositories`);
-  },
-
-  async agents/set-selected-repos-for-org-secret(body?: agents/set-selected-repos-for-org-secretBody): Promise<agents/set-selected-repos-for-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/agents/secrets/${secret_name}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/add-selected-repo-to-org-secret(repository_id: string, body?: Record<string, unknown>): Promise<agents/add-selected-repo-to-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/agents/secrets/${secret_name}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/remove-selected-repo-from-org-secret(repository_id: string): Promise<agents/remove-selected-repo-from-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/agents/secrets/${secret_name}/repositories/${repository_id}`);
-  },
-
-  async agents/list-org-variables(): Promise<agents/list-org-variablesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/agents/variables`);
-  },
-
-  async agents/create-org-variable(body?: agents/create-org-variableBody): Promise<agents/create-org-variableResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/agents/variables`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/get-org-variable(): Promise<agents/get-org-variableResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/agents/variables/${name}`);
-  },
-
-  async agents/update-org-variable(body?: agents/update-org-variableBody): Promise<agents/update-org-variableResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/agents/variables/${name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/delete-org-variable(): Promise<agents/delete-org-variableResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/agents/variables/${name}`);
-  },
-
-  async agents/list-selected-repos-for-org-variable(): Promise<agents/list-selected-repos-for-org-variableResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/agents/variables/${name}/repositories`);
-  },
-
-  async agents/set-selected-repos-for-org-variable(body?: agents/set-selected-repos-for-org-variableBody): Promise<agents/set-selected-repos-for-org-variableResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/agents/variables/${name}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/add-selected-repo-to-org-variable(repository_id: string, body?: Record<string, unknown>): Promise<agents/add-selected-repo-to-org-variableResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/agents/variables/${name}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/remove-selected-repo-from-org-variable(repository_id: string): Promise<agents/remove-selected-repo-from-org-variableResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/agents/variables/${name}/repositories/${repository_id}`);
-  },
-
-  async orgs/create-artifact-deployment-record(body?: orgs/create-artifact-deployment-recordBody): Promise<orgs/create-artifact-deployment-recordResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/artifacts/metadata/deployment-record`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/set-cluster-deployment-records(cluster: string, body?: orgs/set-cluster-deployment-recordsBody): Promise<orgs/set-cluster-deployment-recordsResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/artifacts/metadata/deployment-record/cluster/${cluster}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/create-artifact-storage-record(body?: orgs/create-artifact-storage-recordBody): Promise<orgs/create-artifact-storage-recordResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/artifacts/metadata/storage-record`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/list-artifact-deployment-records(): Promise<orgs/list-artifact-deployment-recordsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/artifacts/${subject_digest}/metadata/deployment-records`);
-  },
-
-  async orgs/list-artifact-storage-records(subject_digest: string): Promise<orgs/list-artifact-storage-recordsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/artifacts/${subject_digest}/metadata/storage-records`);
-  },
-
-  async orgs/list-attestations-bulk(body?: orgs/list-attestations-bulkBody): Promise<orgs/list-attestations-bulkResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/attestations/bulk-list`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/delete-attestations-bulk(body?: orgs/delete-attestations-bulkBody): Promise<orgs/delete-attestations-bulkResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/attestations/delete-request`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/delete-attestations-by-subject-digest(subject_digest: string): Promise<orgs/delete-attestations-by-subject-digestResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/attestations/digest/${subject_digest}`);
-  },
-
-  async orgs/list-attestation-repositories(query?: Record<string, string>): Promise<orgs/list-attestation-repositoriesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/attestations/repositories`, query));
-  },
-
-  async orgs/delete-attestations-by-id(attestation_id: string): Promise<orgs/delete-attestations-by-idResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/attestations/${attestation_id}`);
-  },
-
-  async orgs/list-attestations(subject_digest: string, query?: Record<string, string>): Promise<orgs/list-attestationsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/attestations/${subject_digest}`, query));
-  },
-
-  async orgs/list-blocked-users(): Promise<orgs/list-blocked-usersResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/blocks`);
-  },
-
-  async orgs/check-blocked-user(): Promise<orgs/check-blocked-userResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/blocks/${username}`);
-  },
-
-  async orgs/block-user(body?: Record<string, unknown>): Promise<orgs/block-userResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/blocks/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/unblock-user(): Promise<orgs/unblock-userResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/blocks/${username}`);
-  },
-
-  async campaigns/list-org-campaigns(query?: Record<string, string>): Promise<campaigns/list-org-campaignsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/campaigns`, query));
-  },
-
-  async campaigns/create-campaign(body?: campaigns/create-campaignBody): Promise<campaigns/create-campaignResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/campaigns`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async campaigns/get-campaign-summary(campaign_number: string): Promise<campaigns/get-campaign-summaryResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/campaigns/${campaign_number}`);
-  },
-
-  async campaigns/update-campaign(campaign_number: string, body?: campaigns/update-campaignBody): Promise<campaigns/update-campaignResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/campaigns/${campaign_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async campaigns/delete-campaign(campaign_number: string): Promise<campaigns/delete-campaignResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/campaigns/${campaign_number}`);
-  },
-
-  async code-scanning/list-alerts-for-org(query?: Record<string, string>): Promise<code-scanning/list-alerts-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/code-scanning/alerts`, query));
-  },
-
-  async code-security/get-configurations-for-org(query?: Record<string, string>): Promise<code-security/get-configurations-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/code-security/configurations`, query));
-  },
-
-  async code-security/create-configuration(body?: code-security/create-configurationBody): Promise<code-security/create-configurationResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/code-security/configurations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/get-default-configurations(): Promise<code-security/get-default-configurationsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/code-security/configurations/defaults`);
-  },
-
-  async code-security/detach-configuration(): Promise<code-security/detach-configurationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/code-security/configurations/detach`);
-  },
-
-  async code-security/get-configuration(): Promise<code-security/get-configurationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/code-security/configurations/${configuration_id}`);
-  },
-
-  async code-security/update-configuration(body?: code-security/update-configurationBody): Promise<code-security/update-configurationResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/code-security/configurations/${configuration_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/delete-configuration(): Promise<code-security/delete-configurationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/code-security/configurations/${configuration_id}`);
-  },
-
-  async code-security/attach-configuration(body?: code-security/attach-configurationBody): Promise<code-security/attach-configurationResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/code-security/configurations/${configuration_id}/attach`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/set-configuration-as-default(body?: code-security/set-configuration-as-defaultBody): Promise<code-security/set-configuration-as-defaultResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/code-security/configurations/${configuration_id}/defaults`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-security/get-repositories-for-configuration(query?: Record<string, string>): Promise<code-security/get-repositories-for-configurationResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/code-security/configurations/${configuration_id}/repositories`, query));
-  },
-
-  async codespaces/list-in-organization(): Promise<codespaces/list-in-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/codespaces`);
-  },
-
-  async codespaces/set-codespaces-access(body?: codespaces/set-codespaces-accessBody): Promise<codespaces/set-codespaces-accessResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/codespaces/access`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/set-codespaces-access-users(body?: codespaces/set-codespaces-access-usersBody): Promise<codespaces/set-codespaces-access-usersResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/codespaces/access/selected_users`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/delete-codespaces-access-users(): Promise<codespaces/delete-codespaces-access-usersResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/codespaces/access/selected_users`);
-  },
-
-  async codespaces/list-org-secrets(): Promise<codespaces/list-org-secretsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/codespaces/secrets`);
-  },
-
-  async codespaces/get-org-public-key(): Promise<codespaces/get-org-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/codespaces/secrets/public-key`);
-  },
-
-  async codespaces/get-org-secret(): Promise<codespaces/get-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/codespaces/secrets/${secret_name}`);
-  },
-
-  async codespaces/create-or-update-org-secret(body?: codespaces/create-or-update-org-secretBody): Promise<codespaces/create-or-update-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/codespaces/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/delete-org-secret(): Promise<codespaces/delete-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/codespaces/secrets/${secret_name}`);
-  },
-
-  async codespaces/list-selected-repos-for-org-secret(): Promise<codespaces/list-selected-repos-for-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/codespaces/secrets/${secret_name}/repositories`);
-  },
-
-  async codespaces/set-selected-repos-for-org-secret(body?: codespaces/set-selected-repos-for-org-secretBody): Promise<codespaces/set-selected-repos-for-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/codespaces/secrets/${secret_name}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/add-selected-repo-to-org-secret(repository_id: string, body?: Record<string, unknown>): Promise<codespaces/add-selected-repo-to-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/codespaces/secrets/${secret_name}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/remove-selected-repo-from-org-secret(repository_id: string): Promise<codespaces/remove-selected-repo-from-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/codespaces/secrets/${secret_name}/repositories/${repository_id}`);
-  },
-
-  async copilot-spaces/list-for-org(query?: Record<string, string>): Promise<copilot-spaces/list-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/copilot-spaces`, query));
-  },
-
-  async copilot-spaces/create-for-org(body?: copilot-spaces/create-for-orgBody): Promise<copilot-spaces/create-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/copilot-spaces`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/get-for-org(space_number: string): Promise<copilot-spaces/get-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}`);
-  },
-
-  async copilot-spaces/update-for-org(space_number: string, body?: copilot-spaces/update-for-orgBody): Promise<copilot-spaces/update-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/delete-for-org(space_number: string): Promise<copilot-spaces/delete-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}`);
-  },
-
-  async copilot-spaces/list-collaborators-for-org(space_number: string): Promise<copilot-spaces/list-collaborators-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/collaborators`);
-  },
-
-  async copilot-spaces/add-collaborator-for-org(space_number: string, body?: copilot-spaces/add-collaborator-for-orgBody): Promise<copilot-spaces/add-collaborator-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/collaborators`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/update-collaborator-for-org(space_number: string, actor_type: string, actor_identifier: string, body?: copilot-spaces/update-collaborator-for-orgBody): Promise<copilot-spaces/update-collaborator-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/collaborators/${actor_type}/${actor_identifier}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/remove-collaborator-for-org(space_number: string, actor_type: string, actor_identifier: string): Promise<copilot-spaces/remove-collaborator-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/collaborators/${actor_type}/${actor_identifier}`);
-  },
-
-  async copilot-spaces/list-resources-for-org(space_number: string): Promise<copilot-spaces/list-resources-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/resources`);
-  },
-
-  async copilot-spaces/create-resource-for-org(space_number: string, body?: copilot-spaces/create-resource-for-orgBody): Promise<copilot-spaces/create-resource-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/resources`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/get-resource-for-org(space_number: string, space_resource_id: string): Promise<copilot-spaces/get-resource-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/resources/${space_resource_id}`);
-  },
-
-  async copilot-spaces/update-resource-for-org(space_number: string, space_resource_id: string, body?: copilot-spaces/update-resource-for-orgBody): Promise<copilot-spaces/update-resource-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/resources/${space_resource_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/delete-resource-for-org(space_number: string, space_resource_id: string): Promise<copilot-spaces/delete-resource-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/copilot-spaces/${space_number}/resources/${space_resource_id}`);
-  },
-
-  async copilot/get-copilot-organization-details(): Promise<copilot/get-copilot-organization-detailsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/billing`);
-  },
-
-  async copilot/list-copilot-seats(query?: Record<string, string>): Promise<copilot/list-copilot-seatsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/copilot/billing/seats`, query));
-  },
-
-  async copilot/add-copilot-seats-for-teams(body?: copilot/add-copilot-seats-for-teamsBody): Promise<copilot/add-copilot-seats-for-teamsResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/copilot/billing/selected_teams`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/cancel-copilot-seat-assignment-for-teams(): Promise<copilot/cancel-copilot-seat-assignment-for-teamsResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/copilot/billing/selected_teams`);
-  },
-
-  async copilot/add-copilot-seats-for-users(body?: copilot/add-copilot-seats-for-usersBody): Promise<copilot/add-copilot-seats-for-usersResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/copilot/billing/selected_users`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/cancel-copilot-seat-assignment-for-users(): Promise<copilot/cancel-copilot-seat-assignment-for-usersResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/copilot/billing/selected_users`);
-  },
-
-  async copilot/get-copilot-coding-agent-permissions-organization(): Promise<copilot/get-copilot-coding-agent-permissions-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/coding-agent/permissions`);
-  },
-
-  async copilot/set-copilot-coding-agent-permissions-organization(body?: copilot/set-copilot-coding-agent-permissions-organizationBody): Promise<copilot/set-copilot-coding-agent-permissions-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/copilot/coding-agent/permissions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/list-copilot-coding-agent-selected-repositories-for-organization(): Promise<copilot/list-copilot-coding-agent-selected-repositories-for-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/coding-agent/permissions/repositories`);
-  },
-
-  async copilot/set-copilot-coding-agent-selected-repositories-for-organization(body?: copilot/set-copilot-coding-agent-selected-repositories-for-organizationBody): Promise<copilot/set-copilot-coding-agent-selected-repositories-for-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/copilot/coding-agent/permissions/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/enable-copilot-coding-agent-for-repository-in-organization(body?: Record<string, unknown>): Promise<copilot/enable-copilot-coding-agent-for-repository-in-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/copilot/coding-agent/permissions/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/disable-copilot-coding-agent-for-repository-in-organization(): Promise<copilot/disable-copilot-coding-agent-for-repository-in-organizationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/copilot/coding-agent/permissions/repositories/${repository_id}`);
-  },
-
-  async copilot/copilot-content-exclusion-for-organization(): Promise<copilot/copilot-content-exclusion-for-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/content_exclusion`);
-  },
-
-  async copilot/set-copilot-content-exclusion-for-organization(body?: copilot/set-copilot-content-exclusion-for-organizationBody): Promise<copilot/set-copilot-content-exclusion-for-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/copilot/content_exclusion`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/copilot-metrics-for-organization(query?: Record<string, string>): Promise<copilot/copilot-metrics-for-organizationResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/copilot/metrics`, query));
-  },
-
-  async copilot/copilot-organization-one-day-usage-metrics(): Promise<copilot/copilot-organization-one-day-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/metrics/reports/organization-1-day`);
-  },
-
-  async copilot/copilot-organization-usage-metrics(): Promise<copilot/copilot-organization-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/metrics/reports/organization-28-day/latest`);
-  },
-
-  async copilot/copilot-organization-user-teams-one-day-report(): Promise<copilot/copilot-organization-user-teams-one-day-reportResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/metrics/reports/user-teams-1-day`);
-  },
-
-  async copilot/copilot-organization-users-one-day-usage-metrics(): Promise<copilot/copilot-organization-users-one-day-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/metrics/reports/users-1-day`);
-  },
-
-  async copilot/copilot-organization-users-usage-metrics(): Promise<copilot/copilot-organization-users-usage-metricsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/copilot/metrics/reports/users-28-day/latest`);
-  },
-
-  async dependabot/list-alerts-for-org(): Promise<dependabot/list-alerts-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/dependabot/alerts`);
-  },
-
-  async dependabot/repository-access-for-org(query?: Record<string, string>): Promise<dependabot/repository-access-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/dependabot/repository-access`, query));
-  },
-
-  async dependabot/update-repository-access-for-org(body?: dependabot/update-repository-access-for-orgBody): Promise<dependabot/update-repository-access-for-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/dependabot/repository-access`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/set-repository-access-default-level(body?: dependabot/set-repository-access-default-levelBody): Promise<dependabot/set-repository-access-default-levelResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/dependabot/repository-access/default-level`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/list-org-secrets(): Promise<dependabot/list-org-secretsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/dependabot/secrets`);
-  },
-
-  async dependabot/get-org-public-key(): Promise<dependabot/get-org-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/dependabot/secrets/public-key`);
-  },
-
-  async dependabot/get-org-secret(): Promise<dependabot/get-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/dependabot/secrets/${secret_name}`);
-  },
-
-  async dependabot/create-or-update-org-secret(body?: dependabot/create-or-update-org-secretBody): Promise<dependabot/create-or-update-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/dependabot/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/delete-org-secret(): Promise<dependabot/delete-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/dependabot/secrets/${secret_name}`);
-  },
-
-  async dependabot/list-selected-repos-for-org-secret(): Promise<dependabot/list-selected-repos-for-org-secretResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/dependabot/secrets/${secret_name}/repositories`);
-  },
-
-  async dependabot/set-selected-repos-for-org-secret(body?: dependabot/set-selected-repos-for-org-secretBody): Promise<dependabot/set-selected-repos-for-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/dependabot/secrets/${secret_name}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/add-selected-repo-to-org-secret(repository_id: string, body?: Record<string, unknown>): Promise<dependabot/add-selected-repo-to-org-secretResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/dependabot/secrets/${secret_name}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/remove-selected-repo-from-org-secret(repository_id: string): Promise<dependabot/remove-selected-repo-from-org-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/dependabot/secrets/${secret_name}/repositories/${repository_id}`);
-  },
-
-  async packages/list-docker-migration-conflicting-packages-for-organization(): Promise<packages/list-docker-migration-conflicting-packages-for-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/docker/conflicts`);
-  },
-
-  async activity/list-public-org-events(): Promise<activity/list-public-org-eventsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/events`);
-  },
-
-  async orgs/list-failed-invitations(): Promise<orgs/list-failed-invitationsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/failed_invitations`);
-  },
-
-  async orgs/list-webhooks(): Promise<orgs/list-webhooksResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/hooks`);
-  },
-
-  async orgs/create-webhook(body?: orgs/create-webhookBody): Promise<orgs/create-webhookResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/hooks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/get-webhook(): Promise<orgs/get-webhookResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/hooks/${hook_id}`);
-  },
-
-  async orgs/update-webhook(body?: orgs/update-webhookBody): Promise<orgs/update-webhookResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/hooks/${hook_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/delete-webhook(): Promise<orgs/delete-webhookResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/hooks/${hook_id}`);
-  },
-
-  async orgs/get-webhook-config-for-org(): Promise<orgs/get-webhook-config-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/hooks/${hook_id}/config`);
-  },
-
-  async orgs/update-webhook-config-for-org(body?: orgs/update-webhook-config-for-orgBody): Promise<orgs/update-webhook-config-for-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/hooks/${hook_id}/config`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/list-webhook-deliveries(): Promise<orgs/list-webhook-deliveriesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/hooks/${hook_id}/deliveries`);
-  },
-
-  async orgs/get-webhook-delivery(): Promise<orgs/get-webhook-deliveryResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/hooks/${hook_id}/deliveries/${delivery_id}`);
-  },
-
-  async orgs/redeliver-webhook-delivery(body?: Record<string, unknown>): Promise<orgs/redeliver-webhook-deliveryResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/hooks/${hook_id}/deliveries/${delivery_id}/attempts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/ping-webhook(body?: Record<string, unknown>): Promise<orgs/ping-webhookResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/hooks/${hook_id}/pings`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async api-insights/get-route-stats-by-actor(): Promise<api-insights/get-route-stats-by-actorResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/route-stats/${actor_type}/${actor_id}`);
-  },
-
-  async api-insights/get-subject-stats(): Promise<api-insights/get-subject-statsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/subject-stats`);
-  },
-
-  async api-insights/get-summary-stats(): Promise<api-insights/get-summary-statsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/summary-stats`);
-  },
-
-  async api-insights/get-summary-stats-by-user(): Promise<api-insights/get-summary-stats-by-userResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/summary-stats/users/${user_id}`);
-  },
-
-  async api-insights/get-summary-stats-by-actor(): Promise<api-insights/get-summary-stats-by-actorResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/summary-stats/${actor_type}/${actor_id}`);
-  },
-
-  async api-insights/get-time-stats(): Promise<api-insights/get-time-statsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/time-stats`);
-  },
-
-  async api-insights/get-time-stats-by-user(): Promise<api-insights/get-time-stats-by-userResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/time-stats/users/${user_id}`);
-  },
-
-  async api-insights/get-time-stats-by-actor(): Promise<api-insights/get-time-stats-by-actorResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/time-stats/${actor_type}/${actor_id}`);
-  },
-
-  async api-insights/get-user-stats(): Promise<api-insights/get-user-statsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/insights/api/user-stats/${user_id}`);
-  },
-
-  async apps/get-org-installation(): Promise<apps/get-org-installationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/installation`);
-  },
-
-  async orgs/list-app-installations(): Promise<orgs/list-app-installationsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/installations`);
-  },
-
-  async interactions/get-restrictions-for-org(): Promise<interactions/get-restrictions-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/interaction-limits`);
-  },
-
-  async interactions/set-restrictions-for-org(body?: interactions/set-restrictions-for-orgBody): Promise<interactions/set-restrictions-for-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/interaction-limits`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async interactions/remove-restrictions-for-org(): Promise<interactions/remove-restrictions-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/interaction-limits`);
-  },
-
-  async orgs/list-pending-invitations(query?: Record<string, string>): Promise<orgs/list-pending-invitationsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/invitations`, query));
-  },
-
-  async orgs/create-invitation(body?: orgs/create-invitationBody): Promise<orgs/create-invitationResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/invitations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/cancel-invitation(): Promise<orgs/cancel-invitationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/invitations/${invitation_id}`);
-  },
-
-  async orgs/list-invitation-teams(): Promise<orgs/list-invitation-teamsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/invitations/${invitation_id}/teams`);
-  },
-
-  async orgs/list-issue-fields(): Promise<orgs/list-issue-fieldsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/issue-fields`);
-  },
-
-  async orgs/create-issue-field(body?: orgs/create-issue-fieldBody): Promise<orgs/create-issue-fieldResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/issue-fields`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/update-issue-field(body?: orgs/update-issue-fieldBody): Promise<orgs/update-issue-fieldResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/issue-fields/${issue_field_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/delete-issue-field(): Promise<orgs/delete-issue-fieldResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/issue-fields/${issue_field_id}`);
-  },
-
-  async orgs/list-issue-types(): Promise<orgs/list-issue-typesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/issue-types`);
-  },
-
-  async orgs/create-issue-type(body?: orgs/create-issue-typeBody): Promise<orgs/create-issue-typeResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/issue-types`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/update-issue-type(body?: orgs/update-issue-typeBody): Promise<orgs/update-issue-typeResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/issue-types/${issue_type_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/delete-issue-type(): Promise<orgs/delete-issue-typeResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/issue-types/${issue_type_id}`);
-  },
-
-  async issues/list-for-org(query?: Record<string, string>): Promise<issues/list-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/issues`, query));
-  },
-
-  async orgs/list-members(query?: Record<string, string>): Promise<orgs/list-membersResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/members`, query));
-  },
-
-  async orgs/check-membership-for-user(): Promise<orgs/check-membership-for-userResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/members/${username}`);
-  },
-
-  async orgs/remove-member(): Promise<orgs/remove-memberResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/members/${username}`);
-  },
-
-  async codespaces/get-codespaces-for-user-in-org(): Promise<codespaces/get-codespaces-for-user-in-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/members/${username}/codespaces`);
-  },
-
-  async codespaces/delete-from-organization(): Promise<codespaces/delete-from-organizationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/members/${username}/codespaces/${codespace_name}`);
-  },
-
-  async codespaces/stop-in-organization(body?: Record<string, unknown>): Promise<codespaces/stop-in-organizationResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/members/${username}/codespaces/${codespace_name}/stop`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot/get-copilot-seat-details-for-user(): Promise<copilot/get-copilot-seat-details-for-userResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/members/${username}/copilot`);
-  },
-
-  async orgs/get-membership-for-user(): Promise<orgs/get-membership-for-userResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/memberships/${username}`);
-  },
-
-  async orgs/set-membership-for-user(body?: orgs/set-membership-for-userBody): Promise<orgs/set-membership-for-userResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/memberships/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/remove-membership-for-user(): Promise<orgs/remove-membership-for-userResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/memberships/${username}`);
-  },
-
-  async migrations/list-for-org(query?: Record<string, string>): Promise<migrations/list-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/migrations`, query));
-  },
-
-  async migrations/start-for-org(body?: migrations/start-for-orgBody): Promise<migrations/start-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/migrations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async migrations/get-status-for-org(query?: Record<string, string>): Promise<migrations/get-status-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/migrations/${migration_id}`, query));
-  },
-
-  async migrations/download-archive-for-org(): Promise<migrations/download-archive-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/migrations/${migration_id}/archive`);
-  },
-
-  async migrations/delete-archive-for-org(): Promise<migrations/delete-archive-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/migrations/${migration_id}/archive`);
-  },
-
-  async migrations/unlock-repo-for-org(): Promise<migrations/unlock-repo-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/migrations/${migration_id}/repos/${repo_name}/lock`);
-  },
-
-  async migrations/list-repos-for-org(): Promise<migrations/list-repos-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/migrations/${migration_id}/repositories`);
-  },
-
-  async orgs/list-org-roles(): Promise<orgs/list-org-rolesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/organization-roles`);
-  },
-
-  async orgs/revoke-all-org-roles-team(): Promise<orgs/revoke-all-org-roles-teamResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/organization-roles/teams/${team_slug}`);
-  },
-
-  async orgs/assign-team-to-org-role(body?: Record<string, unknown>): Promise<orgs/assign-team-to-org-roleResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/organization-roles/teams/${team_slug}/${role_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/revoke-org-role-team(): Promise<orgs/revoke-org-role-teamResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/organization-roles/teams/${team_slug}/${role_id}`);
-  },
-
-  async orgs/revoke-all-org-roles-user(): Promise<orgs/revoke-all-org-roles-userResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/organization-roles/users/${username}`);
-  },
-
-  async orgs/assign-user-to-org-role(body?: Record<string, unknown>): Promise<orgs/assign-user-to-org-roleResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/organization-roles/users/${username}/${role_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/revoke-org-role-user(): Promise<orgs/revoke-org-role-userResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/organization-roles/users/${username}/${role_id}`);
-  },
-
-  async orgs/get-org-role(): Promise<orgs/get-org-roleResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/organization-roles/${role_id}`);
-  },
-
-  async orgs/list-org-role-teams(): Promise<orgs/list-org-role-teamsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/organization-roles/${role_id}/teams`);
-  },
-
-  async orgs/list-org-role-users(): Promise<orgs/list-org-role-usersResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/organization-roles/${role_id}/users`);
-  },
-
-  async orgs/list-outside-collaborators(query?: Record<string, string>): Promise<orgs/list-outside-collaboratorsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/outside_collaborators`, query));
-  },
-
-  async orgs/convert-member-to-outside-collaborator(body?: orgs/convert-member-to-outside-collaboratorBody): Promise<orgs/convert-member-to-outside-collaboratorResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/outside_collaborators/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/remove-outside-collaborator(): Promise<orgs/remove-outside-collaboratorResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/outside_collaborators/${username}`);
-  },
-
-  async packages/list-packages-for-organization(query?: Record<string, string>): Promise<packages/list-packages-for-organizationResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/packages`, query));
-  },
-
-  async packages/get-package-for-organization(): Promise<packages/get-package-for-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/packages/${package_type}/${package_name}`);
-  },
-
-  async packages/delete-package-for-org(): Promise<packages/delete-package-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/packages/${package_type}/${package_name}`);
-  },
-
-  async packages/restore-package-for-org(query?: Record<string, string>, body?: Record<string, unknown>): Promise<packages/restore-package-for-orgResponse> {
-    return this.request('POST', appendQuery(`https://api.github.com/orgs/${org}/packages/${package_type}/${package_name}/restore`, query), body ? JSON.stringify(body) : undefined);
-  },
-
-  async packages/get-all-package-versions-for-package-owned-by-org(query?: Record<string, string>): Promise<packages/get-all-package-versions-for-package-owned-by-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/packages/${package_type}/${package_name}/versions`, query));
-  },
-
-  async packages/get-package-version-for-organization(): Promise<packages/get-package-version-for-organizationResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/packages/${package_type}/${package_name}/versions/${package_version_id}`);
-  },
-
-  async packages/delete-package-version-for-org(): Promise<packages/delete-package-version-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/packages/${package_type}/${package_name}/versions/${package_version_id}`);
-  },
-
-  async packages/restore-package-version-for-org(body?: Record<string, unknown>): Promise<packages/restore-package-version-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/packages/${package_type}/${package_name}/versions/${package_version_id}/restore`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/list-pat-grant-requests(): Promise<orgs/list-pat-grant-requestsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/personal-access-token-requests`);
-  },
-
-  async orgs/review-pat-grant-requests-in-bulk(body?: orgs/review-pat-grant-requests-in-bulkBody): Promise<orgs/review-pat-grant-requests-in-bulkResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/personal-access-token-requests`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/review-pat-grant-request(pat_request_id: string, body?: orgs/review-pat-grant-requestBody): Promise<orgs/review-pat-grant-requestResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/personal-access-token-requests/${pat_request_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/list-pat-grant-request-repositories(pat_request_id: string): Promise<orgs/list-pat-grant-request-repositoriesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/personal-access-token-requests/${pat_request_id}/repositories`);
-  },
-
-  async orgs/list-pat-grants(): Promise<orgs/list-pat-grantsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/personal-access-tokens`);
-  },
-
-  async orgs/update-pat-accesses(body?: orgs/update-pat-accessesBody): Promise<orgs/update-pat-accessesResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/personal-access-tokens`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/update-pat-access(body?: orgs/update-pat-accessBody): Promise<orgs/update-pat-accessResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/personal-access-tokens/${pat_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/list-pat-grant-repositories(pat_id: string): Promise<orgs/list-pat-grant-repositoriesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/personal-access-tokens/${pat_id}/repositories`);
-  },
-
-  async private-registries/list-org-private-registries(): Promise<private-registries/list-org-private-registriesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/private-registries`);
-  },
-
-  async private-registries/create-org-private-registry(body?: private-registries/create-org-private-registryBody): Promise<private-registries/create-org-private-registryResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/private-registries`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async private-registries/get-org-public-key(): Promise<private-registries/get-org-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/private-registries/public-key`);
-  },
-
-  async private-registries/get-org-private-registry(): Promise<private-registries/get-org-private-registryResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/private-registries/${secret_name}`);
-  },
-
-  async private-registries/update-org-private-registry(body?: private-registries/update-org-private-registryBody): Promise<private-registries/update-org-private-registryResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/private-registries/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async private-registries/delete-org-private-registry(): Promise<private-registries/delete-org-private-registryResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/private-registries/${secret_name}`);
-  },
-
-  async projects/list-for-org(query?: Record<string, string>): Promise<projects/list-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/projectsV2`, query));
-  },
-
-  async projects/get-for-org(): Promise<projects/get-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/projectsV2/${project_number}`);
-  },
-
-  async projects/create-draft-item-for-org(body?: projects/create-draft-item-for-orgBody): Promise<projects/create-draft-item-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/drafts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/list-fields-for-org(): Promise<projects/list-fields-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/fields`);
-  },
-
-  async projects/add-field-for-org(body?: projects/add-field-for-orgBody): Promise<projects/add-field-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/fields`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/get-field-for-org(): Promise<projects/get-field-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/fields/${field_id}`);
-  },
-
-  async projects/list-items-for-org(query?: Record<string, string>): Promise<projects/list-items-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/projectsV2/${project_number}/items`, query));
-  },
-
-  async projects/add-item-for-org(body?: projects/add-item-for-orgBody): Promise<projects/add-item-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/items`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/get-org-item(query?: Record<string, string>): Promise<projects/get-org-itemResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/projectsV2/${project_number}/items/${item_id}`, query));
-  },
-
-  async projects/update-item-for-org(body?: projects/update-item-for-orgBody): Promise<projects/update-item-for-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/items/${item_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/delete-item-for-org(): Promise<projects/delete-item-for-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/items/${item_id}`);
-  },
-
-  async projects/create-view-for-org(body?: projects/create-view-for-orgBody): Promise<projects/create-view-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/projectsV2/${project_number}/views`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/list-view-items-for-org(query?: Record<string, string>): Promise<projects/list-view-items-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/projectsV2/${project_number}/views/${view_number}/items`, query));
-  },
-
-  async orgs/custom-properties-for-repos-get-organization-definitions(): Promise<orgs/custom-properties-for-repos-get-organization-definitionsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/properties/schema`);
-  },
-
-  async orgs/custom-properties-for-repos-create-or-update-organization-definitions(body?: orgs/custom-properties-for-repos-create-or-update-organization-definitionsBody): Promise<orgs/custom-properties-for-repos-create-or-update-organization-definitionsResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/properties/schema`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/custom-properties-for-repos-get-organization-definition(): Promise<orgs/custom-properties-for-repos-get-organization-definitionResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/properties/schema/${custom_property_name}`);
-  },
-
-  async orgs/custom-properties-for-repos-create-or-update-organization-definition(body?: orgs/custom-properties-for-repos-create-or-update-organization-definitionBody): Promise<orgs/custom-properties-for-repos-create-or-update-organization-definitionResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/properties/schema/${custom_property_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/custom-properties-for-repos-delete-organization-definition(): Promise<orgs/custom-properties-for-repos-delete-organization-definitionResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/properties/schema/${custom_property_name}`);
-  },
-
-  async orgs/custom-properties-for-repos-get-organization-values(query?: Record<string, string>): Promise<orgs/custom-properties-for-repos-get-organization-valuesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/properties/values`, query));
-  },
-
-  async orgs/custom-properties-for-repos-create-or-update-organization-values(body?: orgs/custom-properties-for-repos-create-or-update-organization-valuesBody): Promise<orgs/custom-properties-for-repos-create-or-update-organization-valuesResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/properties/values`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/list-public-members(): Promise<orgs/list-public-membersResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/public_members`);
-  },
-
-  async orgs/check-public-membership-for-user(): Promise<orgs/check-public-membership-for-userResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/public_members/${username}`);
-  },
-
-  async orgs/set-public-membership-for-authenticated-user(body?: Record<string, unknown>): Promise<orgs/set-public-membership-for-authenticated-userResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/public_members/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/remove-public-membership-for-authenticated-user(): Promise<orgs/remove-public-membership-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/public_members/${username}`);
-  },
-
-  async repos/list-for-org(query?: Record<string, string>): Promise<repos/list-for-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/repos`, query));
-  },
-
-  async repos/create-in-org(body?: repos/create-in-orgBody): Promise<repos/create-in-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/repos`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-org-rulesets(): Promise<repos/get-org-rulesetsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/rulesets`);
-  },
-
-  async repos/create-org-ruleset(body?: repos/create-org-rulesetBody): Promise<repos/create-org-rulesetResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/rulesets`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-org-rule-suites(): Promise<repos/get-org-rule-suitesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/rulesets/rule-suites`);
-  },
-
-  async repos/get-org-rule-suite(): Promise<repos/get-org-rule-suiteResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/rulesets/rule-suites/${rule_suite_id}`);
-  },
-
-  async repos/get-org-ruleset(ruleset_id: string): Promise<repos/get-org-rulesetResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/rulesets/${ruleset_id}`);
-  },
-
-  async repos/update-org-ruleset(ruleset_id: string, body?: repos/update-org-rulesetBody): Promise<repos/update-org-rulesetResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/rulesets/${ruleset_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-org-ruleset(ruleset_id: string): Promise<repos/delete-org-rulesetResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/rulesets/${ruleset_id}`);
-  },
-
-  async orgs/get-org-ruleset-history(ruleset_id: string): Promise<orgs/get-org-ruleset-historyResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/rulesets/${ruleset_id}/history`);
-  },
-
-  async orgs/get-org-ruleset-version(ruleset_id: string, version_id: string): Promise<orgs/get-org-ruleset-versionResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/rulesets/${ruleset_id}/history/${version_id}`);
-  },
-
-  async secret-scanning/list-alerts-for-org(): Promise<secret-scanning/list-alerts-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/secret-scanning/alerts`);
-  },
-
-  async secret-scanning/list-org-pattern-configs(): Promise<secret-scanning/list-org-pattern-configsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/secret-scanning/pattern-configurations`);
-  },
-
-  async secret-scanning/update-org-pattern-configs(body?: secret-scanning/update-org-pattern-configsBody): Promise<secret-scanning/update-org-pattern-configsResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/secret-scanning/pattern-configurations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async security-advisories/list-org-repository-advisories(query?: Record<string, string>): Promise<security-advisories/list-org-repository-advisoriesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/security-advisories`, query));
-  },
-
-  async orgs/list-security-manager-teams(): Promise<orgs/list-security-manager-teamsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/security-managers`);
-  },
-
-  async orgs/add-security-manager-team(body?: Record<string, unknown>): Promise<orgs/add-security-manager-teamResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/security-managers/teams/${team_slug}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/remove-security-manager-team(): Promise<orgs/remove-security-manager-teamResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/security-managers/teams/${team_slug}`);
-  },
-
-  async orgs/get-immutable-releases-settings(): Promise<orgs/get-immutable-releases-settingsResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/settings/immutable-releases`);
-  },
-
-  async orgs/set-immutable-releases-settings(body?: orgs/set-immutable-releases-settingsBody): Promise<orgs/set-immutable-releases-settingsResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/settings/immutable-releases`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/get-immutable-releases-settings-repositories(): Promise<orgs/get-immutable-releases-settings-repositoriesResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/settings/immutable-releases/repositories`);
-  },
-
-  async orgs/set-immutable-releases-settings-repositories(body?: orgs/set-immutable-releases-settings-repositoriesBody): Promise<orgs/set-immutable-releases-settings-repositoriesResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/settings/immutable-releases/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/enable-selected-repository-immutable-releases-organization(body?: Record<string, unknown>): Promise<orgs/enable-selected-repository-immutable-releases-organizationResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/settings/immutable-releases/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async orgs/disable-selected-repository-immutable-releases-organization(): Promise<orgs/disable-selected-repository-immutable-releases-organizationResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/settings/immutable-releases/repositories/${repository_id}`);
-  },
-
-  async hosted-compute/list-network-configurations-for-org(): Promise<hosted-compute/list-network-configurations-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/settings/network-configurations`);
-  },
-
-  async hosted-compute/create-network-configuration-for-org(body?: hosted-compute/create-network-configuration-for-orgBody): Promise<hosted-compute/create-network-configuration-for-orgResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/settings/network-configurations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async hosted-compute/get-network-configuration-for-org(): Promise<hosted-compute/get-network-configuration-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/settings/network-configurations/${network_configuration_id}`);
-  },
-
-  async hosted-compute/update-network-configuration-for-org(body?: hosted-compute/update-network-configuration-for-orgBody): Promise<hosted-compute/update-network-configuration-for-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/settings/network-configurations/${network_configuration_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async hosted-compute/delete-network-configuration-from-org(): Promise<hosted-compute/delete-network-configuration-from-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/settings/network-configurations/${network_configuration_id}`);
-  },
-
-  async hosted-compute/get-network-settings-for-org(): Promise<hosted-compute/get-network-settings-for-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/settings/network-settings/${network_settings_id}`);
-  },
-
-  async copilot/copilot-metrics-for-team(query?: Record<string, string>): Promise<copilot/copilot-metrics-for-teamResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/team/${team_slug}/copilot/metrics`, query));
-  },
-
-  async teams/list(): Promise<teams/listResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/teams`);
-  },
-
-  async teams/create(body?: teams/createBody): Promise<teams/createResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/teams`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/get-by-name(): Promise<teams/get-by-nameResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/teams/${team_slug}`);
-  },
-
-  async teams/update-in-org(body?: teams/update-in-orgBody): Promise<teams/update-in-orgResponse> {
-    return this.request('PATCH', `https://api.github.com/orgs/${org}/teams/${team_slug}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/delete-in-org(): Promise<teams/delete-in-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/teams/${team_slug}`);
-  },
-
-  async teams/list-pending-invitations-in-org(): Promise<teams/list-pending-invitations-in-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/teams/${team_slug}/invitations`);
-  },
-
-  async teams/list-members-in-org(query?: Record<string, string>): Promise<teams/list-members-in-orgResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/orgs/${org}/teams/${team_slug}/members`, query));
-  },
-
-  async teams/get-membership-for-user-in-org(): Promise<teams/get-membership-for-user-in-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/teams/${team_slug}/memberships/${username}`);
-  },
-
-  async teams/add-or-update-membership-for-user-in-org(body?: teams/add-or-update-membership-for-user-in-orgBody): Promise<teams/add-or-update-membership-for-user-in-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/teams/${team_slug}/memberships/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/remove-membership-for-user-in-org(): Promise<teams/remove-membership-for-user-in-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/teams/${team_slug}/memberships/${username}`);
-  },
-
-  async teams/list-repos-in-org(): Promise<teams/list-repos-in-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/teams/${team_slug}/repos`);
-  },
-
-  async teams/check-permissions-for-repo-in-org(): Promise<teams/check-permissions-for-repo-in-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/teams/${team_slug}/repos/${owner}/${repo}`);
-  },
-
-  async teams/add-or-update-repo-permissions-in-org(body?: teams/add-or-update-repo-permissions-in-orgBody): Promise<teams/add-or-update-repo-permissions-in-orgResponse> {
-    return this.request('PUT', `https://api.github.com/orgs/${org}/teams/${team_slug}/repos/${owner}/${repo}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/remove-repo-in-org(): Promise<teams/remove-repo-in-orgResponse> {
-    return this.request('DELETE', `https://api.github.com/orgs/${org}/teams/${team_slug}/repos/${owner}/${repo}`);
-  },
-
-  async teams/list-child-in-org(): Promise<teams/list-child-in-orgResponse> {
-    return this.request('GET', `https://api.github.com/orgs/${org}/teams/${team_slug}/teams`);
-  },
-
-  async orgs/enable-or-disable-security-product-on-all-org-repos(body?: orgs/enable-or-disable-security-product-on-all-org-reposBody): Promise<orgs/enable-or-disable-security-product-on-all-org-reposResponse> {
-    return this.request('POST', `https://api.github.com/orgs/${org}/${security_product}/${enablement}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async rate-limit/get(): Promise<rate-limit/getResponse> {
-    return this.request('GET', `https://api.github.com/rate_limit`);
-  },
-
-  async repos/get(): Promise<repos/getResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}`);
-  },
-
-  async repos/update(body?: repos/updateBody): Promise<repos/updateResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete(): Promise<repos/deleteResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}`);
-  },
-
-  async actions/list-artifacts-for-repo(): Promise<actions/list-artifacts-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/artifacts`);
-  },
-
-  async actions/get-artifact(): Promise<actions/get-artifactResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/artifacts/${artifact_id}`);
-  },
-
-  async actions/delete-artifact(): Promise<actions/delete-artifactResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/artifacts/${artifact_id}`);
-  },
-
-  async actions/download-artifact(archive_format: string): Promise<actions/download-artifactResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/artifacts/${artifact_id}/${archive_format}`);
-  },
-
-  async actions/get-actions-cache-retention-limit-for-repository(): Promise<actions/get-actions-cache-retention-limit-for-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/cache/retention-limit`);
-  },
-
-  async actions/set-actions-cache-retention-limit-for-repository(body?: actions/set-actions-cache-retention-limit-for-repositoryBody): Promise<actions/set-actions-cache-retention-limit-for-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/cache/retention-limit`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-actions-cache-storage-limit-for-repository(): Promise<actions/get-actions-cache-storage-limit-for-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/cache/storage-limit`);
-  },
-
-  async actions/set-actions-cache-storage-limit-for-repository(body?: actions/set-actions-cache-storage-limit-for-repositoryBody): Promise<actions/set-actions-cache-storage-limit-for-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/cache/storage-limit`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-actions-cache-usage(): Promise<actions/get-actions-cache-usageResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/cache/usage`);
-  },
-
-  async actions/get-actions-cache-list(): Promise<actions/get-actions-cache-listResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/caches`);
-  },
-
-  async actions/delete-actions-cache-by-key(): Promise<actions/delete-actions-cache-by-keyResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/caches`);
-  },
-
-  async actions/delete-actions-cache-by-id(): Promise<actions/delete-actions-cache-by-idResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/caches/${cache_id}`);
-  },
-
-  async actions/list-concurrency-groups-for-repository(): Promise<actions/list-concurrency-groups-for-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/concurrency_groups`);
-  },
-
-  async actions/get-concurrency-group-for-repository(query?: Record<string, string>): Promise<actions/get-concurrency-group-for-repositoryResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/actions/concurrency_groups/${concurrency_group_name}`, query));
-  },
-
-  async actions/get-job-for-workflow-run(): Promise<actions/get-job-for-workflow-runResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/jobs/${job_id}`);
-  },
-
-  async actions/download-job-logs-for-workflow-run(): Promise<actions/download-job-logs-for-workflow-runResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/jobs/${job_id}/logs`);
-  },
-
-  async actions/re-run-job-for-workflow-run(body?: actions/re-run-job-for-workflow-runBody): Promise<actions/re-run-job-for-workflow-runResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/jobs/${job_id}/rerun`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-custom-oidc-sub-claim-for-repo(): Promise<actions/get-custom-oidc-sub-claim-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/oidc/customization/sub`);
-  },
-
-  async actions/set-custom-oidc-sub-claim-for-repo(body?: actions/set-custom-oidc-sub-claim-for-repoBody): Promise<actions/set-custom-oidc-sub-claim-for-repoResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/oidc/customization/sub`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-repo-organization-secrets(): Promise<actions/list-repo-organization-secretsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/organization-secrets`);
-  },
-
-  async actions/list-repo-organization-variables(): Promise<actions/list-repo-organization-variablesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/organization-variables`);
-  },
-
-  async actions/get-github-actions-permissions-repository(): Promise<actions/get-github-actions-permissions-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/permissions`);
-  },
-
-  async actions/set-github-actions-permissions-repository(body?: actions/set-github-actions-permissions-repositoryBody): Promise<actions/set-github-actions-permissions-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/permissions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-workflow-access-to-repository(): Promise<actions/get-workflow-access-to-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/access`);
-  },
-
-  async actions/set-workflow-access-to-repository(body?: actions/set-workflow-access-to-repositoryBody): Promise<actions/set-workflow-access-to-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/access`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-artifact-and-log-retention-settings-repository(): Promise<actions/get-artifact-and-log-retention-settings-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/artifact-and-log-retention`);
-  },
-
-  async actions/set-artifact-and-log-retention-settings-repository(body?: actions/set-artifact-and-log-retention-settings-repositoryBody): Promise<actions/set-artifact-and-log-retention-settings-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/artifact-and-log-retention`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-fork-pr-contributor-approval-permissions-repository(): Promise<actions/get-fork-pr-contributor-approval-permissions-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/fork-pr-contributor-approval`);
-  },
-
-  async actions/set-fork-pr-contributor-approval-permissions-repository(body?: actions/set-fork-pr-contributor-approval-permissions-repositoryBody): Promise<actions/set-fork-pr-contributor-approval-permissions-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/fork-pr-contributor-approval`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-private-repo-fork-pr-workflows-settings-repository(): Promise<actions/get-private-repo-fork-pr-workflows-settings-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/fork-pr-workflows-private-repos`);
-  },
-
-  async actions/set-private-repo-fork-pr-workflows-settings-repository(body?: actions/set-private-repo-fork-pr-workflows-settings-repositoryBody): Promise<actions/set-private-repo-fork-pr-workflows-settings-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/fork-pr-workflows-private-repos`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-allowed-actions-repository(): Promise<actions/get-allowed-actions-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/selected-actions`);
-  },
-
-  async actions/set-allowed-actions-repository(body?: actions/set-allowed-actions-repositoryBody): Promise<actions/set-allowed-actions-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/selected-actions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-github-actions-default-workflow-permissions-repository(): Promise<actions/get-github-actions-default-workflow-permissions-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/workflow`);
-  },
-
-  async actions/set-github-actions-default-workflow-permissions-repository(body?: actions/set-github-actions-default-workflow-permissions-repositoryBody): Promise<actions/set-github-actions-default-workflow-permissions-repositoryResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/permissions/workflow`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-self-hosted-runners-for-repo(query?: Record<string, string>): Promise<actions/list-self-hosted-runners-for-repoResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/actions/runners`, query));
-  },
-
-  async actions/list-runner-applications-for-repo(): Promise<actions/list-runner-applications-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runners/downloads`);
-  },
-
-  async actions/generate-runner-jitconfig-for-repo(body?: actions/generate-runner-jitconfig-for-repoBody): Promise<actions/generate-runner-jitconfig-for-repoResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runners/generate-jitconfig`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/create-registration-token-for-repo(body?: Record<string, unknown>): Promise<actions/create-registration-token-for-repoResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runners/registration-token`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/create-remove-token-for-repo(body?: Record<string, unknown>): Promise<actions/create-remove-token-for-repoResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runners/remove-token`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-self-hosted-runner-for-repo(): Promise<actions/get-self-hosted-runner-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runners/${runner_id}`);
-  },
-
-  async actions/delete-self-hosted-runner-from-repo(): Promise<actions/delete-self-hosted-runner-from-repoResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/runners/${runner_id}`);
-  },
-
-  async actions/list-labels-for-self-hosted-runner-for-repo(): Promise<actions/list-labels-for-self-hosted-runner-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runners/${runner_id}/labels`);
-  },
-
-  async actions/add-custom-labels-to-self-hosted-runner-for-repo(body?: actions/add-custom-labels-to-self-hosted-runner-for-repoBody): Promise<actions/add-custom-labels-to-self-hosted-runner-for-repoResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runners/${runner_id}/labels`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/set-custom-labels-for-self-hosted-runner-for-repo(body?: actions/set-custom-labels-for-self-hosted-runner-for-repoBody): Promise<actions/set-custom-labels-for-self-hosted-runner-for-repoResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/runners/${runner_id}/labels`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/remove-all-custom-labels-from-self-hosted-runner-for-repo(): Promise<actions/remove-all-custom-labels-from-self-hosted-runner-for-repoResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/runners/${runner_id}/labels`);
-  },
-
-  async actions/remove-custom-label-from-self-hosted-runner-for-repo(): Promise<actions/remove-custom-label-from-self-hosted-runner-for-repoResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/runners/${runner_id}/labels/${name}`);
-  },
-
-  async actions/list-workflow-runs-for-repo(): Promise<actions/list-workflow-runs-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs`);
-  },
-
-  async actions/get-workflow-run(): Promise<actions/get-workflow-runResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}`);
-  },
-
-  async actions/delete-workflow-run(): Promise<actions/delete-workflow-runResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}`);
-  },
-
-  async actions/get-reviews-for-run(): Promise<actions/get-reviews-for-runResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/approvals`);
-  },
-
-  async actions/approve-workflow-run(body?: Record<string, unknown>): Promise<actions/approve-workflow-runResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/approve`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-workflow-run-artifacts(): Promise<actions/list-workflow-run-artifactsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/artifacts`);
-  },
-
-  async actions/get-workflow-run-attempt(): Promise<actions/get-workflow-run-attemptResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/attempts/${attempt_number}`);
-  },
-
-  async actions/list-jobs-for-workflow-run-attempt(): Promise<actions/list-jobs-for-workflow-run-attemptResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/attempts/${attempt_number}/jobs`);
-  },
-
-  async actions/download-workflow-run-attempt-logs(): Promise<actions/download-workflow-run-attempt-logsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/attempts/${attempt_number}/logs`);
-  },
-
-  async actions/cancel-workflow-run(body?: Record<string, unknown>): Promise<actions/cancel-workflow-runResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/cancel`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-concurrency-groups-for-workflow-run(): Promise<actions/list-concurrency-groups-for-workflow-runResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/concurrency_groups`);
-  },
-
-  async actions/review-custom-gates-for-run(body?: actions/review-custom-gates-for-runBody): Promise<actions/review-custom-gates-for-runResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/deployment_protection_rule`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/force-cancel-workflow-run(body?: Record<string, unknown>): Promise<actions/force-cancel-workflow-runResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/force-cancel`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-jobs-for-workflow-run(query?: Record<string, string>): Promise<actions/list-jobs-for-workflow-runResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/jobs`, query));
-  },
-
-  async actions/download-workflow-run-logs(): Promise<actions/download-workflow-run-logsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/logs`);
-  },
-
-  async actions/delete-workflow-run-logs(): Promise<actions/delete-workflow-run-logsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/logs`);
-  },
-
-  async actions/get-pending-deployments-for-run(): Promise<actions/get-pending-deployments-for-runResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/pending_deployments`);
-  },
-
-  async actions/review-pending-deployments-for-run(body?: actions/review-pending-deployments-for-runBody): Promise<actions/review-pending-deployments-for-runResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/pending_deployments`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/re-run-workflow(body?: actions/re-run-workflowBody): Promise<actions/re-run-workflowResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/rerun`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/re-run-workflow-failed-jobs(body?: actions/re-run-workflow-failed-jobsBody): Promise<actions/re-run-workflow-failed-jobsResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/rerun-failed-jobs`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-workflow-run-usage(): Promise<actions/get-workflow-run-usageResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run_id}/timing`);
-  },
-
-  async actions/list-repo-secrets(): Promise<actions/list-repo-secretsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/secrets`);
-  },
-
-  async actions/get-repo-public-key(): Promise<actions/get-repo-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/secrets/public-key`);
-  },
-
-  async actions/get-repo-secret(): Promise<actions/get-repo-secretResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/secrets/${secret_name}`);
-  },
-
-  async actions/create-or-update-repo-secret(body?: actions/create-or-update-repo-secretBody): Promise<actions/create-or-update-repo-secretResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-repo-secret(): Promise<actions/delete-repo-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/secrets/${secret_name}`);
-  },
-
-  async actions/list-repo-variables(): Promise<actions/list-repo-variablesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/variables`);
-  },
-
-  async actions/create-repo-variable(body?: actions/create-repo-variableBody): Promise<actions/create-repo-variableResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/variables`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-repo-variable(): Promise<actions/get-repo-variableResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/variables/${name}`);
-  },
-
-  async actions/update-repo-variable(body?: actions/update-repo-variableBody): Promise<actions/update-repo-variableResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/actions/variables/${name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-repo-variable(): Promise<actions/delete-repo-variableResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/actions/variables/${name}`);
-  },
-
-  async actions/list-repo-workflows(): Promise<actions/list-repo-workflowsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/workflows`);
-  },
-
-  async actions/get-workflow(): Promise<actions/get-workflowResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow_id}`);
-  },
-
-  async actions/disable-workflow(body?: Record<string, unknown>): Promise<actions/disable-workflowResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow_id}/disable`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/create-workflow-dispatch(body?: actions/create-workflow-dispatchBody): Promise<actions/create-workflow-dispatchResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow_id}/dispatches`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/enable-workflow(body?: Record<string, unknown>): Promise<actions/enable-workflowResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow_id}/enable`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/list-workflow-runs(): Promise<actions/list-workflow-runsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow_id}/runs`);
-  },
-
-  async actions/get-workflow-usage(): Promise<actions/get-workflow-usageResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow_id}/timing`);
-  },
-
-  async repos/list-activities(query?: Record<string, string>): Promise<repos/list-activitiesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/activity`, query));
-  },
-
-  async agents/list-repo-organization-secrets(): Promise<agents/list-repo-organization-secretsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/agents/organization-secrets`);
-  },
-
-  async agents/list-repo-organization-variables(): Promise<agents/list-repo-organization-variablesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/agents/organization-variables`);
-  },
-
-  async agents/list-repo-secrets(): Promise<agents/list-repo-secretsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/agents/secrets`);
-  },
-
-  async agents/get-repo-public-key(): Promise<agents/get-repo-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/agents/secrets/public-key`);
-  },
-
-  async agents/get-repo-secret(): Promise<agents/get-repo-secretResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/agents/secrets/${secret_name}`);
-  },
-
-  async agents/create-or-update-repo-secret(body?: agents/create-or-update-repo-secretBody): Promise<agents/create-or-update-repo-secretResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/agents/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/delete-repo-secret(): Promise<agents/delete-repo-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/agents/secrets/${secret_name}`);
-  },
-
-  async agents/list-repo-variables(): Promise<agents/list-repo-variablesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/agents/variables`);
-  },
-
-  async agents/create-repo-variable(body?: agents/create-repo-variableBody): Promise<agents/create-repo-variableResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/agents/variables`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/get-repo-variable(): Promise<agents/get-repo-variableResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/agents/variables/${name}`);
-  },
-
-  async agents/update-repo-variable(body?: agents/update-repo-variableBody): Promise<agents/update-repo-variableResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/agents/variables/${name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async agents/delete-repo-variable(): Promise<agents/delete-repo-variableResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/agents/variables/${name}`);
-  },
-
-  async issues/list-assignees(): Promise<issues/list-assigneesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/assignees`);
-  },
-
-  async issues/check-user-can-be-assigned(assignee: string): Promise<issues/check-user-can-be-assignedResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/assignees/${assignee}`);
-  },
-
-  async repos/create-attestation(body?: repos/create-attestationBody): Promise<repos/create-attestationResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/attestations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/list-attestations(subject_digest: string, query?: Record<string, string>): Promise<repos/list-attestationsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/attestations/${subject_digest}`, query));
-  },
-
-  async repos/list-autolinks(): Promise<repos/list-autolinksResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/autolinks`);
-  },
-
-  async repos/create-autolink(body?: repos/create-autolinkBody): Promise<repos/create-autolinkResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/autolinks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-autolink(): Promise<repos/get-autolinkResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/autolinks/${autolink_id}`);
-  },
-
-  async repos/delete-autolink(): Promise<repos/delete-autolinkResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/autolinks/${autolink_id}`);
-  },
-
-  async repos/check-automated-security-fixes(): Promise<repos/check-automated-security-fixesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/automated-security-fixes`);
-  },
-
-  async repos/enable-automated-security-fixes(body?: Record<string, unknown>): Promise<repos/enable-automated-security-fixesResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/automated-security-fixes`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/disable-automated-security-fixes(): Promise<repos/disable-automated-security-fixesResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/automated-security-fixes`);
-  },
-
-  async repos/list-branches(query?: Record<string, string>): Promise<repos/list-branchesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/branches`, query));
-  },
-
-  async repos/get-branch(): Promise<repos/get-branchResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}`);
-  },
-
-  async repos/get-branch-protection(): Promise<repos/get-branch-protectionResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection`);
-  },
-
-  async repos/update-branch-protection(body?: repos/update-branch-protectionBody): Promise<repos/update-branch-protectionResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-branch-protection(): Promise<repos/delete-branch-protectionResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection`);
-  },
-
-  async repos/get-admin-branch-protection(): Promise<repos/get-admin-branch-protectionResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/enforce_admins`);
-  },
-
-  async repos/set-admin-branch-protection(body?: Record<string, unknown>): Promise<repos/set-admin-branch-protectionResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/enforce_admins`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-admin-branch-protection(): Promise<repos/delete-admin-branch-protectionResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/enforce_admins`);
-  },
-
-  async repos/get-pull-request-review-protection(): Promise<repos/get-pull-request-review-protectionResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_pull_request_reviews`);
-  },
-
-  async repos/update-pull-request-review-protection(body?: repos/update-pull-request-review-protectionBody): Promise<repos/update-pull-request-review-protectionResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_pull_request_reviews`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-pull-request-review-protection(): Promise<repos/delete-pull-request-review-protectionResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_pull_request_reviews`);
-  },
-
-  async repos/get-commit-signature-protection(): Promise<repos/get-commit-signature-protectionResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_signatures`);
-  },
-
-  async repos/create-commit-signature-protection(body?: Record<string, unknown>): Promise<repos/create-commit-signature-protectionResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_signatures`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-commit-signature-protection(): Promise<repos/delete-commit-signature-protectionResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_signatures`);
-  },
-
-  async repos/get-status-checks-protection(): Promise<repos/get-status-checks-protectionResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_status_checks`);
-  },
-
-  async repos/update-status-check-protection(body?: repos/update-status-check-protectionBody): Promise<repos/update-status-check-protectionResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_status_checks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/remove-status-check-protection(): Promise<repos/remove-status-check-protectionResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_status_checks`);
-  },
-
-  async repos/get-all-status-check-contexts(): Promise<repos/get-all-status-check-contextsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_status_checks/contexts`);
-  },
-
-  async repos/add-status-check-contexts(body?: repos/add-status-check-contextsBody): Promise<repos/add-status-check-contextsResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_status_checks/contexts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/set-status-check-contexts(body?: repos/set-status-check-contextsBody): Promise<repos/set-status-check-contextsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_status_checks/contexts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/remove-status-check-contexts(): Promise<repos/remove-status-check-contextsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/required_status_checks/contexts`);
-  },
-
-  async repos/get-access-restrictions(): Promise<repos/get-access-restrictionsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions`);
-  },
-
-  async repos/delete-access-restrictions(): Promise<repos/delete-access-restrictionsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions`);
-  },
-
-  async repos/get-apps-with-access-to-protected-branch(): Promise<repos/get-apps-with-access-to-protected-branchResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/apps`);
-  },
-
-  async repos/add-app-access-restrictions(body?: repos/add-app-access-restrictionsBody): Promise<repos/add-app-access-restrictionsResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/apps`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/set-app-access-restrictions(body?: repos/set-app-access-restrictionsBody): Promise<repos/set-app-access-restrictionsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/apps`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/remove-app-access-restrictions(): Promise<repos/remove-app-access-restrictionsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/apps`);
-  },
-
-  async repos/get-teams-with-access-to-protected-branch(): Promise<repos/get-teams-with-access-to-protected-branchResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/teams`);
-  },
-
-  async repos/add-team-access-restrictions(body?: repos/add-team-access-restrictionsBody): Promise<repos/add-team-access-restrictionsResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/teams`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/set-team-access-restrictions(body?: repos/set-team-access-restrictionsBody): Promise<repos/set-team-access-restrictionsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/teams`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/remove-team-access-restrictions(): Promise<repos/remove-team-access-restrictionsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/teams`);
-  },
-
-  async repos/get-users-with-access-to-protected-branch(): Promise<repos/get-users-with-access-to-protected-branchResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/users`);
-  },
-
-  async repos/add-user-access-restrictions(body?: repos/add-user-access-restrictionsBody): Promise<repos/add-user-access-restrictionsResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/users`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/set-user-access-restrictions(body?: repos/set-user-access-restrictionsBody): Promise<repos/set-user-access-restrictionsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/users`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/remove-user-access-restrictions(): Promise<repos/remove-user-access-restrictionsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/protection/restrictions/users`);
-  },
-
-  async repos/rename-branch(body?: repos/rename-branchBody): Promise<repos/rename-branchResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/branches/${branch}/rename`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async checks/create(body?: checks/createBody): Promise<checks/createResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/check-runs`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async checks/get(): Promise<checks/getResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/check-runs/${check_run_id}`);
-  },
-
-  async checks/update(body?: checks/updateBody): Promise<checks/updateResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/check-runs/${check_run_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async checks/list-annotations(): Promise<checks/list-annotationsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/check-runs/${check_run_id}/annotations`);
-  },
-
-  async checks/rerequest-run(body?: Record<string, unknown>): Promise<checks/rerequest-runResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/check-runs/${check_run_id}/rerequest`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async checks/create-suite(body?: checks/create-suiteBody): Promise<checks/create-suiteResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/check-suites`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async checks/set-suites-preferences(body?: checks/set-suites-preferencesBody): Promise<checks/set-suites-preferencesResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/check-suites/preferences`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async checks/get-suite(): Promise<checks/get-suiteResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/check-suites/${check_suite_id}`);
-  },
-
-  async checks/list-for-suite(query?: Record<string, string>): Promise<checks/list-for-suiteResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/check-suites/${check_suite_id}/check-runs`, query));
-  },
-
-  async checks/rerequest-suite(body?: Record<string, unknown>): Promise<checks/rerequest-suiteResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/check-suites/${check_suite_id}/rerequest`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-quality/get-setup(): Promise<code-quality/get-setupResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-quality/setup`);
-  },
-
-  async code-quality/update-setup(body?: code-quality/update-setupBody): Promise<code-quality/update-setupResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/code-quality/setup`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-scanning/list-alerts-for-repo(query?: Record<string, string>): Promise<code-scanning/list-alerts-for-repoResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/code-scanning/alerts`, query));
-  },
-
-  async code-scanning/get-alert(): Promise<code-scanning/get-alertResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/alerts/${alert_number}`);
-  },
-
-  async code-scanning/update-alert(body?: code-scanning/update-alertBody): Promise<code-scanning/update-alertResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/code-scanning/alerts/${alert_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-scanning/get-autofix(): Promise<code-scanning/get-autofixResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/alerts/${alert_number}/autofix`);
-  },
-
-  async code-scanning/create-autofix(body?: Record<string, unknown>): Promise<code-scanning/create-autofixResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/code-scanning/alerts/${alert_number}/autofix`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-scanning/commit-autofix(body?: code-scanning/commit-autofixBody): Promise<code-scanning/commit-autofixResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/code-scanning/alerts/${alert_number}/autofix/commits`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-scanning/list-alert-instances(): Promise<code-scanning/list-alert-instancesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/alerts/${alert_number}/instances`);
-  },
-
-  async code-scanning/list-recent-analyses(query?: Record<string, string>): Promise<code-scanning/list-recent-analysesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/code-scanning/analyses`, query));
-  },
-
-  async code-scanning/get-analysis(analysis_id: string): Promise<code-scanning/get-analysisResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/analyses/${analysis_id}`);
-  },
-
-  async code-scanning/delete-analysis(analysis_id: string, query?: Record<string, string>): Promise<code-scanning/delete-analysisResponse> {
-    return this.request('DELETE', appendQuery(`https://api.github.com/repos/${owner}/${repo}/code-scanning/analyses/${analysis_id}`, query));
-  },
-
-  async code-scanning/list-codeql-databases(): Promise<code-scanning/list-codeql-databasesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/codeql/databases`);
-  },
-
-  async code-scanning/get-codeql-database(language: string): Promise<code-scanning/get-codeql-databaseResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/codeql/databases/${language}`);
-  },
-
-  async code-scanning/delete-codeql-database(language: string): Promise<code-scanning/delete-codeql-databaseResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/code-scanning/codeql/databases/${language}`);
-  },
-
-  async code-scanning/create-variant-analysis(body?: code-scanning/create-variant-analysisBody): Promise<code-scanning/create-variant-analysisResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/code-scanning/codeql/variant-analyses`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-scanning/get-variant-analysis(codeql_variant_analysis_id: string): Promise<code-scanning/get-variant-analysisResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/codeql/variant-analyses/${codeql_variant_analysis_id}`);
-  },
-
-  async code-scanning/get-variant-analysis-repo-task(repo: string, codeql_variant_analysis_id: string, repo_owner: string, repo_name: string): Promise<code-scanning/get-variant-analysis-repo-taskResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/codeql/variant-analyses/${codeql_variant_analysis_id}/repos/${repo_owner}/${repo_name}`);
-  },
-
-  async code-scanning/get-default-setup(): Promise<code-scanning/get-default-setupResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/default-setup`);
-  },
-
-  async code-scanning/update-default-setup(body?: code-scanning/update-default-setupBody): Promise<code-scanning/update-default-setupResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/code-scanning/default-setup`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-scanning/upload-sarif(body?: code-scanning/upload-sarifBody): Promise<code-scanning/upload-sarifResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/code-scanning/sarifs`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async code-scanning/get-sarif(sarif_id: string): Promise<code-scanning/get-sarifResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-scanning/sarifs/${sarif_id}`);
-  },
-
-  async code-security/get-configuration-for-repository(): Promise<code-security/get-configuration-for-repositoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/code-security-configuration`);
-  },
-
-  async repos/codeowners-errors(query?: Record<string, string>): Promise<repos/codeowners-errorsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/codeowners/errors`, query));
-  },
-
-  async codespaces/list-in-repository-for-authenticated-user(): Promise<codespaces/list-in-repository-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/codespaces`);
-  },
-
-  async codespaces/create-with-repo-for-authenticated-user(body?: codespaces/create-with-repo-for-authenticated-userBody): Promise<codespaces/create-with-repo-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/codespaces`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/list-devcontainers-in-repository-for-authenticated-user(): Promise<codespaces/list-devcontainers-in-repository-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/codespaces/devcontainers`);
-  },
-
-  async codespaces/repo-machines-for-authenticated-user(query?: Record<string, string>): Promise<codespaces/repo-machines-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/codespaces/machines`, query));
-  },
-
-  async codespaces/pre-flight-with-repo-for-authenticated-user(query?: Record<string, string>): Promise<codespaces/pre-flight-with-repo-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/codespaces/new`, query));
-  },
-
-  async codespaces/check-permissions-for-devcontainer(query?: Record<string, string>): Promise<codespaces/check-permissions-for-devcontainerResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/codespaces/permissions_check`, query));
-  },
-
-  async codespaces/list-repo-secrets(): Promise<codespaces/list-repo-secretsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/codespaces/secrets`);
-  },
-
-  async codespaces/get-repo-public-key(): Promise<codespaces/get-repo-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/codespaces/secrets/public-key`);
-  },
-
-  async codespaces/get-repo-secret(): Promise<codespaces/get-repo-secretResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/codespaces/secrets/${secret_name}`);
-  },
-
-  async codespaces/create-or-update-repo-secret(body?: codespaces/create-or-update-repo-secretBody): Promise<codespaces/create-or-update-repo-secretResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/codespaces/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/delete-repo-secret(): Promise<codespaces/delete-repo-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/codespaces/secrets/${secret_name}`);
-  },
-
-  async repos/list-collaborators(query?: Record<string, string>): Promise<repos/list-collaboratorsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/collaborators`, query));
-  },
-
-  async repos/check-collaborator(): Promise<repos/check-collaboratorResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/collaborators/${username}`);
-  },
-
-  async repos/add-collaborator(body?: repos/add-collaboratorBody): Promise<repos/add-collaboratorResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/collaborators/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/remove-collaborator(): Promise<repos/remove-collaboratorResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/collaborators/${username}`);
-  },
-
-  async repos/get-collaborator-permission-level(): Promise<repos/get-collaborator-permission-levelResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/collaborators/${username}/permission`);
-  },
-
-  async repos/list-commit-comments-for-repo(): Promise<repos/list-commit-comments-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/comments`);
-  },
-
-  async repos/get-commit-comment(): Promise<repos/get-commit-commentResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/comments/${comment_id}`);
-  },
-
-  async repos/update-commit-comment(body?: repos/update-commit-commentBody): Promise<repos/update-commit-commentResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/comments/${comment_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-commit-comment(): Promise<repos/delete-commit-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/comments/${comment_id}`);
-  },
-
-  async reactions/list-for-commit-comment(query?: Record<string, string>): Promise<reactions/list-for-commit-commentResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/comments/${comment_id}/reactions`, query));
-  },
-
-  async reactions/create-for-commit-comment(body?: reactions/create-for-commit-commentBody): Promise<reactions/create-for-commit-commentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/comments/${comment_id}/reactions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async reactions/delete-for-commit-comment(): Promise<reactions/delete-for-commit-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/comments/${comment_id}/reactions/${reaction_id}`);
-  },
-
-  async repos/list-commits(query?: Record<string, string>): Promise<repos/list-commitsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/commits`, query));
-  },
-
-  async repos/list-branches-for-head-commit(): Promise<repos/list-branches-for-head-commitResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/commits/${commit_sha}/branches-where-head`);
-  },
-
-  async repos/list-comments-for-commit(): Promise<repos/list-comments-for-commitResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/commits/${commit_sha}/comments`);
-  },
-
-  async repos/create-commit-comment(body?: repos/create-commit-commentBody): Promise<repos/create-commit-commentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/commits/${commit_sha}/comments`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/list-pull-requests-associated-with-commit(): Promise<repos/list-pull-requests-associated-with-commitResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/commits/${commit_sha}/pulls`);
-  },
-
-  async repos/get-commit(): Promise<repos/get-commitResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/commits/${ref}`);
-  },
-
-  async checks/list-for-ref(query?: Record<string, string>): Promise<checks/list-for-refResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/commits/${ref}/check-runs`, query));
-  },
-
-  async checks/list-suites-for-ref(query?: Record<string, string>): Promise<checks/list-suites-for-refResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/commits/${ref}/check-suites`, query));
-  },
-
-  async repos/get-combined-status-for-ref(): Promise<repos/get-combined-status-for-refResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/commits/${ref}/status`);
-  },
-
-  async repos/list-commit-statuses-for-ref(): Promise<repos/list-commit-statuses-for-refResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/commits/${ref}/statuses`);
-  },
-
-  async repos/get-community-profile-metrics(): Promise<repos/get-community-profile-metricsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/community/profile`);
-  },
-
-  async repos/compare-commits(basehead: string): Promise<repos/compare-commitsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/compare/${basehead}`);
-  },
-
-  async repos/get-content(path: string, query?: Record<string, string>): Promise<repos/get-contentResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, query));
-  },
-
-  async repos/create-or-update-file-contents(path: string, body?: repos/create-or-update-file-contentsBody): Promise<repos/create-or-update-file-contentsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/contents/${path}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-file(path: string): Promise<repos/delete-fileResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/contents/${path}`);
-  },
-
-  async repos/list-contributors(query?: Record<string, string>): Promise<repos/list-contributorsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/contributors`, query));
-  },
-
-  async copilot/get-copilot-cloud-agent-configuration(): Promise<copilot/get-copilot-cloud-agent-configurationResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/copilot/cloud-agent/configuration`);
-  },
-
-  async dependabot/list-alerts-for-repo(): Promise<dependabot/list-alerts-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependabot/alerts`);
-  },
-
-  async dependabot/get-alert(): Promise<dependabot/get-alertResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependabot/alerts/${alert_number}`);
-  },
-
-  async dependabot/update-alert(body?: dependabot/update-alertBody): Promise<dependabot/update-alertResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/dependabot/alerts/${alert_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/list-repo-secrets(): Promise<dependabot/list-repo-secretsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependabot/secrets`);
-  },
-
-  async dependabot/get-repo-public-key(): Promise<dependabot/get-repo-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependabot/secrets/public-key`);
-  },
-
-  async dependabot/get-repo-secret(): Promise<dependabot/get-repo-secretResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependabot/secrets/${secret_name}`);
-  },
-
-  async dependabot/create-or-update-repo-secret(body?: dependabot/create-or-update-repo-secretBody): Promise<dependabot/create-or-update-repo-secretResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/dependabot/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async dependabot/delete-repo-secret(): Promise<dependabot/delete-repo-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/dependabot/secrets/${secret_name}`);
-  },
-
-  async dependency-graph/diff-range(basehead: string): Promise<dependency-graph/diff-rangeResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependency-graph/compare/${basehead}`);
-  },
-
-  async dependency-graph/export-sbom(): Promise<dependency-graph/export-sbomResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependency-graph/sbom`);
-  },
-
-  async dependency-graph/fetch-sbom-report(sbom_uuid: string): Promise<dependency-graph/fetch-sbom-reportResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependency-graph/sbom/fetch-report/${sbom_uuid}`);
-  },
-
-  async dependency-graph/generate-sbom-report(): Promise<dependency-graph/generate-sbom-reportResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/dependency-graph/sbom/generate-report`);
-  },
-
-  async dependency-graph/create-repository-snapshot(body?: dependency-graph/create-repository-snapshotBody): Promise<dependency-graph/create-repository-snapshotResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/dependency-graph/snapshots`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/list-deployments(query?: Record<string, string>): Promise<repos/list-deploymentsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/deployments`, query));
-  },
-
-  async repos/create-deployment(body?: repos/create-deploymentBody): Promise<repos/create-deploymentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/deployments`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-deployment(): Promise<repos/get-deploymentResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/deployments/${deployment_id}`);
-  },
-
-  async repos/delete-deployment(): Promise<repos/delete-deploymentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/deployments/${deployment_id}`);
-  },
-
-  async repos/list-deployment-statuses(): Promise<repos/list-deployment-statusesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/deployments/${deployment_id}/statuses`);
-  },
-
-  async repos/create-deployment-status(body?: repos/create-deployment-statusBody): Promise<repos/create-deployment-statusResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/deployments/${deployment_id}/statuses`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-deployment-status(status_id: string): Promise<repos/get-deployment-statusResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/deployments/${deployment_id}/statuses/${status_id}`);
-  },
-
-  async repos/create-dispatch-event(body?: repos/create-dispatch-eventBody): Promise<repos/create-dispatch-eventResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/dispatches`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-all-environments(): Promise<repos/get-all-environmentsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments`);
-  },
-
-  async repos/get-environment(): Promise<repos/get-environmentResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}`);
-  },
-
-  async repos/create-or-update-environment(body?: repos/create-or-update-environmentBody): Promise<repos/create-or-update-environmentResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-an-environment(): Promise<repos/delete-an-environmentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}`);
-  },
-
-  async repos/list-deployment-branch-policies(): Promise<repos/list-deployment-branch-policiesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment-branch-policies`);
-  },
-
-  async repos/create-deployment-branch-policy(body?: repos/create-deployment-branch-policyBody): Promise<repos/create-deployment-branch-policyResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment-branch-policies`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-deployment-branch-policy(): Promise<repos/get-deployment-branch-policyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment-branch-policies/${branch_policy_id}`);
-  },
-
-  async repos/update-deployment-branch-policy(body?: repos/update-deployment-branch-policyBody): Promise<repos/update-deployment-branch-policyResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment-branch-policies/${branch_policy_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-deployment-branch-policy(): Promise<repos/delete-deployment-branch-policyResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment-branch-policies/${branch_policy_id}`);
-  },
-
-  async repos/get-all-deployment-protection-rules(): Promise<repos/get-all-deployment-protection-rulesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment_protection_rules`);
-  },
-
-  async repos/create-deployment-protection-rule(body?: repos/create-deployment-protection-ruleBody): Promise<repos/create-deployment-protection-ruleResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment_protection_rules`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/list-custom-deployment-rule-integrations(): Promise<repos/list-custom-deployment-rule-integrationsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment_protection_rules/apps`);
-  },
-
-  async repos/get-custom-deployment-protection-rule(): Promise<repos/get-custom-deployment-protection-ruleResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment_protection_rules/${protection_rule_id}`);
-  },
-
-  async repos/disable-deployment-protection-rule(): Promise<repos/disable-deployment-protection-ruleResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/deployment_protection_rules/${protection_rule_id}`);
-  },
-
-  async actions/list-environment-secrets(): Promise<actions/list-environment-secretsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/secrets`);
-  },
-
-  async actions/get-environment-public-key(): Promise<actions/get-environment-public-keyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/secrets/public-key`);
-  },
-
-  async actions/get-environment-secret(): Promise<actions/get-environment-secretResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/secrets/${secret_name}`);
-  },
-
-  async actions/create-or-update-environment-secret(body?: actions/create-or-update-environment-secretBody): Promise<actions/create-or-update-environment-secretResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-environment-secret(): Promise<actions/delete-environment-secretResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/secrets/${secret_name}`);
-  },
-
-  async actions/list-environment-variables(): Promise<actions/list-environment-variablesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/variables`);
-  },
-
-  async actions/create-environment-variable(body?: actions/create-environment-variableBody): Promise<actions/create-environment-variableResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/variables`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/get-environment-variable(): Promise<actions/get-environment-variableResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/variables/${name}`);
-  },
-
-  async actions/update-environment-variable(body?: actions/update-environment-variableBody): Promise<actions/update-environment-variableResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/variables/${name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async actions/delete-environment-variable(): Promise<actions/delete-environment-variableResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/environments/${environment_name}/variables/${name}`);
-  },
-
-  async activity/list-repo-events(): Promise<activity/list-repo-eventsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/events`);
-  },
-
-  async repos/list-forks(query?: Record<string, string>): Promise<repos/list-forksResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/forks`, query));
-  },
-
-  async repos/create-fork(body?: repos/create-forkBody): Promise<repos/create-forkResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/forks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async git/create-blob(body?: git/create-blobBody): Promise<git/create-blobResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/git/blobs`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async git/get-blob(file_sha: string): Promise<git/get-blobResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/git/blobs/${file_sha}`);
-  },
-
-  async git/create-commit(body?: git/create-commitBody): Promise<git/create-commitResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/git/commits`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async git/get-commit(): Promise<git/get-commitResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/git/commits/${commit_sha}`);
-  },
-
-  async git/list-matching-refs(): Promise<git/list-matching-refsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/git/matching-refs/${ref}`);
-  },
-
-  async git/get-ref(): Promise<git/get-refResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/git/ref/${ref}`);
-  },
-
-  async git/create-ref(body?: git/create-refBody): Promise<git/create-refResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/git/refs`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async git/update-ref(body?: git/update-refBody): Promise<git/update-refResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/git/refs/${ref}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async git/delete-ref(): Promise<git/delete-refResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/git/refs/${ref}`);
-  },
-
-  async git/create-tag(body?: git/create-tagBody): Promise<git/create-tagResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/git/tags`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async git/get-tag(tag_sha: string): Promise<git/get-tagResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/git/tags/${tag_sha}`);
-  },
-
-  async git/create-tree(body?: git/create-treeBody): Promise<git/create-treeResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/git/trees`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async git/get-tree(tree_sha: string, query?: Record<string, string>): Promise<git/get-treeResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/git/trees/${tree_sha}`, query));
-  },
-
-  async repos/get-hash-algorithm(): Promise<repos/get-hash-algorithmResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/hash-algorithm`);
-  },
-
-  async repos/list-webhooks(): Promise<repos/list-webhooksResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/hooks`);
-  },
-
-  async repos/create-webhook(body?: repos/create-webhookBody): Promise<repos/create-webhookResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/hooks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-webhook(): Promise<repos/get-webhookResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}`);
-  },
-
-  async repos/update-webhook(body?: repos/update-webhookBody): Promise<repos/update-webhookResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-webhook(): Promise<repos/delete-webhookResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}`);
-  },
-
-  async repos/get-webhook-config-for-repo(): Promise<repos/get-webhook-config-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}/config`);
-  },
-
-  async repos/update-webhook-config-for-repo(body?: repos/update-webhook-config-for-repoBody): Promise<repos/update-webhook-config-for-repoResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}/config`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/list-webhook-deliveries(): Promise<repos/list-webhook-deliveriesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}/deliveries`);
-  },
-
-  async repos/get-webhook-delivery(): Promise<repos/get-webhook-deliveryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}/deliveries/${delivery_id}`);
-  },
-
-  async repos/redeliver-webhook-delivery(body?: Record<string, unknown>): Promise<repos/redeliver-webhook-deliveryResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}/deliveries/${delivery_id}/attempts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/ping-webhook(body?: Record<string, unknown>): Promise<repos/ping-webhookResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}/pings`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/test-push-webhook(body?: Record<string, unknown>): Promise<repos/test-push-webhookResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/hooks/${hook_id}/tests`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/check-immutable-releases(): Promise<repos/check-immutable-releasesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/immutable-releases`);
-  },
-
-  async repos/enable-immutable-releases(body?: Record<string, unknown>): Promise<repos/enable-immutable-releasesResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/immutable-releases`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/disable-immutable-releases(): Promise<repos/disable-immutable-releasesResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/immutable-releases`);
-  },
-
-  async migrations/get-import-status(): Promise<migrations/get-import-statusResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/import`);
-  },
-
-  async migrations/start-import(body?: migrations/start-importBody): Promise<migrations/start-importResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/import`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async migrations/update-import(body?: migrations/update-importBody): Promise<migrations/update-importResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/import`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async migrations/cancel-import(): Promise<migrations/cancel-importResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/import`);
-  },
-
-  async migrations/get-commit-authors(): Promise<migrations/get-commit-authorsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/import/authors`);
-  },
-
-  async migrations/map-commit-author(author_id: string, body?: migrations/map-commit-authorBody): Promise<migrations/map-commit-authorResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/import/authors/${author_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async migrations/get-large-files(): Promise<migrations/get-large-filesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/import/large_files`);
-  },
-
-  async migrations/set-lfs-preference(body?: migrations/set-lfs-preferenceBody): Promise<migrations/set-lfs-preferenceResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/import/lfs`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/get-repo-installation(): Promise<apps/get-repo-installationResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/installation`);
-  },
-
-  async interactions/get-restrictions-for-repo(): Promise<interactions/get-restrictions-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/interaction-limits`);
-  },
-
-  async interactions/set-restrictions-for-repo(body?: interactions/set-restrictions-for-repoBody): Promise<interactions/set-restrictions-for-repoResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/interaction-limits`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async interactions/remove-restrictions-for-repo(): Promise<interactions/remove-restrictions-for-repoResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/interaction-limits`);
-  },
-
-  async repos/list-invitations(): Promise<repos/list-invitationsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/invitations`);
-  },
-
-  async repos/update-invitation(body?: repos/update-invitationBody): Promise<repos/update-invitationResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/invitations/${invitation_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-invitation(): Promise<repos/delete-invitationResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/invitations/${invitation_id}`);
-  },
-
-  async repos/list-issue-types(): Promise<repos/list-issue-typesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issue-types`);
-  },
-
-  async issues/list-for-repo(query?: Record<string, string>): Promise<issues/list-for-repoResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/issues`, query));
-  },
-
-  async issues/create(body?: issues/createBody): Promise<issues/createResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/list-comments-for-repo(query?: Record<string, string>): Promise<issues/list-comments-for-repoResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/issues/comments`, query));
-  },
-
-  async issues/get-comment(): Promise<issues/get-commentResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}`);
-  },
-
-  async issues/update-comment(body?: issues/update-commentBody): Promise<issues/update-commentResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/delete-comment(): Promise<issues/delete-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}`);
-  },
-
-  async issues/pin-comment(body?: Record<string, unknown>): Promise<issues/pin-commentResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}/pin`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/unpin-comment(): Promise<issues/unpin-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}/pin`);
-  },
-
-  async reactions/list-for-issue-comment(query?: Record<string, string>): Promise<reactions/list-for-issue-commentResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}/reactions`, query));
-  },
-
-  async reactions/create-for-issue-comment(body?: reactions/create-for-issue-commentBody): Promise<reactions/create-for-issue-commentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}/reactions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async reactions/delete-for-issue-comment(): Promise<reactions/delete-for-issue-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/comments/${comment_id}/reactions/${reaction_id}`);
-  },
-
-  async issues/list-events-for-repo(): Promise<issues/list-events-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/events`);
-  },
-
-  async issues/get-event(event_id: string): Promise<issues/get-eventResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/events/${event_id}`);
-  },
-
-  async issues/get(): Promise<issues/getResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}`);
-  },
-
-  async issues/update(body?: issues/updateBody): Promise<issues/updateResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/add-assignees(body?: issues/add-assigneesBody): Promise<issues/add-assigneesResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/assignees`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/remove-assignees(): Promise<issues/remove-assigneesResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/assignees`);
-  },
-
-  async issues/check-user-can-be-assigned-to-issue(assignee: string): Promise<issues/check-user-can-be-assigned-to-issueResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/assignees/${assignee}`);
-  },
-
-  async issues/list-comments(): Promise<issues/list-commentsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/comments`);
-  },
-
-  async issues/create-comment(body?: issues/create-commentBody): Promise<issues/create-commentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/comments`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/list-dependencies-blocked-by(): Promise<issues/list-dependencies-blocked-byResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/dependencies/blocked_by`);
-  },
-
-  async issues/add-blocked-by-dependency(body?: issues/add-blocked-by-dependencyBody): Promise<issues/add-blocked-by-dependencyResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/dependencies/blocked_by`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/remove-dependency-blocked-by(issue_id: string): Promise<issues/remove-dependency-blocked-byResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/dependencies/blocked_by/${issue_id}`);
-  },
-
-  async issues/list-dependencies-blocking(): Promise<issues/list-dependencies-blockingResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/dependencies/blocking`);
-  },
-
-  async issues/list-events(): Promise<issues/list-eventsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/events`);
-  },
-
-  async issues/list-issue-field-values-for-issue(): Promise<issues/list-issue-field-values-for-issueResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/issue-field-values`);
-  },
-
-  async issues/add-issue-field-values(body?: issues/add-issue-field-valuesBody): Promise<issues/add-issue-field-valuesResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/issue-field-values`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/set-issue-field-values(body?: issues/set-issue-field-valuesBody): Promise<issues/set-issue-field-valuesResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/issue-field-values`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/delete-issue-field-value(): Promise<issues/delete-issue-field-valueResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/issue-field-values/${issue_field_id}`);
-  },
-
-  async issues/list-labels-on-issue(): Promise<issues/list-labels-on-issueResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/labels`);
-  },
-
-  async issues/add-labels(body?: issues/add-labelsBody): Promise<issues/add-labelsResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/labels`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/set-labels(body?: issues/set-labelsBody): Promise<issues/set-labelsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/labels`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/remove-all-labels(): Promise<issues/remove-all-labelsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/labels`);
-  },
-
-  async issues/remove-label(name: string): Promise<issues/remove-labelResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/labels/${name}`);
-  },
-
-  async issues/lock(body?: issues/lockBody): Promise<issues/lockResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/lock`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/unlock(): Promise<issues/unlockResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/lock`);
-  },
-
-  async issues/get-parent(): Promise<issues/get-parentResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/parent`);
-  },
-
-  async reactions/list-for-issue(query?: Record<string, string>): Promise<reactions/list-for-issueResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/reactions`, query));
-  },
-
-  async reactions/create-for-issue(body?: reactions/create-for-issueBody): Promise<reactions/create-for-issueResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/reactions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async reactions/delete-for-issue(): Promise<reactions/delete-for-issueResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/reactions/${reaction_id}`);
-  },
-
-  async issues/remove-sub-issue(): Promise<issues/remove-sub-issueResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/sub_issue`);
-  },
-
-  async issues/list-sub-issues(): Promise<issues/list-sub-issuesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/sub_issues`);
-  },
-
-  async issues/add-sub-issue(body?: issues/add-sub-issueBody): Promise<issues/add-sub-issueResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/sub_issues`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/reprioritize-sub-issue(body?: issues/reprioritize-sub-issueBody): Promise<issues/reprioritize-sub-issueResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/sub_issues/priority`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/list-events-for-timeline(): Promise<issues/list-events-for-timelineResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/timeline`);
-  },
-
-  async repos/list-deploy-keys(): Promise<repos/list-deploy-keysResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/keys`);
-  },
-
-  async repos/create-deploy-key(body?: repos/create-deploy-keyBody): Promise<repos/create-deploy-keyResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/keys`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-deploy-key(): Promise<repos/get-deploy-keyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/keys/${key_id}`);
-  },
-
-  async repos/delete-deploy-key(): Promise<repos/delete-deploy-keyResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/keys/${key_id}`);
-  },
-
-  async issues/list-labels-for-repo(): Promise<issues/list-labels-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/labels`);
-  },
-
-  async issues/create-label(body?: issues/create-labelBody): Promise<issues/create-labelResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/labels`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/get-label(name: string): Promise<issues/get-labelResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/labels/${name}`);
-  },
-
-  async issues/update-label(name: string, body?: issues/update-labelBody): Promise<issues/update-labelResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/labels/${name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/delete-label(name: string): Promise<issues/delete-labelResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/labels/${name}`);
-  },
-
-  async repos/list-languages(): Promise<repos/list-languagesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/languages`);
-  },
-
-  async licenses/get-for-repo(): Promise<licenses/get-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/license`);
-  },
-
-  async repos/merge-upstream(body?: repos/merge-upstreamBody): Promise<repos/merge-upstreamResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/merge-upstream`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/merge(body?: repos/mergeBody): Promise<repos/mergeResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/merges`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/list-milestones(query?: Record<string, string>): Promise<issues/list-milestonesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/milestones`, query));
-  },
-
-  async issues/create-milestone(body?: issues/create-milestoneBody): Promise<issues/create-milestoneResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/milestones`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/get-milestone(): Promise<issues/get-milestoneResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/milestones/${milestone_number}`);
-  },
-
-  async issues/update-milestone(body?: issues/update-milestoneBody): Promise<issues/update-milestoneResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/milestones/${milestone_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async issues/delete-milestone(): Promise<issues/delete-milestoneResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/milestones/${milestone_number}`);
-  },
-
-  async issues/list-labels-for-milestone(): Promise<issues/list-labels-for-milestoneResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/milestones/${milestone_number}/labels`);
-  },
-
-  async activity/list-repo-notifications-for-authenticated-user(): Promise<activity/list-repo-notifications-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/notifications`);
-  },
-
-  async activity/mark-repo-notifications-as-read(body?: activity/mark-repo-notifications-as-readBody): Promise<activity/mark-repo-notifications-as-readResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/notifications`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-pages(): Promise<repos/get-pagesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pages`);
-  },
-
-  async repos/create-pages-site(body?: repos/create-pages-siteBody): Promise<repos/create-pages-siteResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pages`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/update-information-about-pages-site(body?: repos/update-information-about-pages-siteBody): Promise<repos/update-information-about-pages-siteResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/pages`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-pages-site(): Promise<repos/delete-pages-siteResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/pages`);
-  },
-
-  async repos/list-pages-builds(): Promise<repos/list-pages-buildsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pages/builds`);
-  },
-
-  async repos/request-pages-build(body?: Record<string, unknown>): Promise<repos/request-pages-buildResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pages/builds`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-latest-pages-build(): Promise<repos/get-latest-pages-buildResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pages/builds/latest`);
-  },
-
-  async repos/get-pages-build(build_id: string): Promise<repos/get-pages-buildResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pages/builds/${build_id}`);
-  },
-
-  async repos/create-pages-deployment(body?: repos/create-pages-deploymentBody): Promise<repos/create-pages-deploymentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pages/deployments`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-pages-deployment(): Promise<repos/get-pages-deploymentResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pages/deployments/${pages_deployment_id}`);
-  },
-
-  async repos/cancel-pages-deployment(body?: Record<string, unknown>): Promise<repos/cancel-pages-deploymentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pages/deployments/${pages_deployment_id}/cancel`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-pages-health-check(): Promise<repos/get-pages-health-checkResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pages/health`);
-  },
-
-  async repos/check-private-vulnerability-reporting(): Promise<repos/check-private-vulnerability-reportingResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/private-vulnerability-reporting`);
-  },
-
-  async repos/enable-private-vulnerability-reporting(body?: Record<string, unknown>): Promise<repos/enable-private-vulnerability-reportingResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/private-vulnerability-reporting`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/disable-private-vulnerability-reporting(): Promise<repos/disable-private-vulnerability-reportingResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/private-vulnerability-reporting`);
-  },
-
-  async repos/custom-properties-for-repos-get-repository-values(): Promise<repos/custom-properties-for-repos-get-repository-valuesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/properties/values`);
-  },
-
-  async repos/custom-properties-for-repos-create-or-update-repository-values(body?: repos/custom-properties-for-repos-create-or-update-repository-valuesBody): Promise<repos/custom-properties-for-repos-create-or-update-repository-valuesResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/properties/values`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/list(query?: Record<string, string>): Promise<pulls/listResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/pulls`, query));
-  },
-
-  async pulls/create(body?: pulls/createBody): Promise<pulls/createResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/list-review-comments-for-repo(query?: Record<string, string>): Promise<pulls/list-review-comments-for-repoResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/pulls/comments`, query));
-  },
-
-  async pulls/get-review-comment(): Promise<pulls/get-review-commentResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/comments/${comment_id}`);
-  },
-
-  async pulls/update-review-comment(body?: pulls/update-review-commentBody): Promise<pulls/update-review-commentResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/pulls/comments/${comment_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/delete-review-comment(): Promise<pulls/delete-review-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/pulls/comments/${comment_id}`);
-  },
-
-  async reactions/list-for-pull-request-review-comment(query?: Record<string, string>): Promise<reactions/list-for-pull-request-review-commentResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/pulls/comments/${comment_id}/reactions`, query));
-  },
-
-  async reactions/create-for-pull-request-review-comment(body?: reactions/create-for-pull-request-review-commentBody): Promise<reactions/create-for-pull-request-review-commentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls/comments/${comment_id}/reactions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async reactions/delete-for-pull-request-comment(): Promise<reactions/delete-for-pull-request-commentResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/pulls/comments/${comment_id}/reactions/${reaction_id}`);
-  },
-
-  async pulls/get(): Promise<pulls/getResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}`);
-  },
-
-  async pulls/update(body?: pulls/updateBody): Promise<pulls/updateResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/create-with-pr-for-authenticated-user(body?: codespaces/create-with-pr-for-authenticated-userBody): Promise<codespaces/create-with-pr-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/codespaces`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/list-review-comments(query?: Record<string, string>): Promise<pulls/list-review-commentsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/comments`, query));
-  },
-
-  async pulls/create-review-comment(body?: pulls/create-review-commentBody): Promise<pulls/create-review-commentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/comments`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/create-reply-for-review-comment(body?: pulls/create-reply-for-review-commentBody): Promise<pulls/create-reply-for-review-commentResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/comments/${comment_id}/replies`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/list-commits(): Promise<pulls/list-commitsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/commits`);
-  },
-
-  async pulls/list-files(): Promise<pulls/list-filesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/files`);
-  },
-
-  async pulls/check-if-merged(): Promise<pulls/check-if-mergedResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/merge`);
-  },
-
-  async pulls/merge(body?: pulls/mergeBody): Promise<pulls/mergeResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/merge`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/list-requested-reviewers(): Promise<pulls/list-requested-reviewersResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/requested_reviewers`);
-  },
-
-  async pulls/request-reviewers(body?: pulls/request-reviewersBody): Promise<pulls/request-reviewersResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/requested_reviewers`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/remove-requested-reviewers(): Promise<pulls/remove-requested-reviewersResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/requested_reviewers`);
-  },
-
-  async pulls/list-reviews(): Promise<pulls/list-reviewsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews`);
-  },
-
-  async pulls/create-review(body?: pulls/create-reviewBody): Promise<pulls/create-reviewResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/get-review(): Promise<pulls/get-reviewResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews/${review_id}`);
-  },
-
-  async pulls/update-review(body?: pulls/update-reviewBody): Promise<pulls/update-reviewResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews/${review_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/delete-pending-review(): Promise<pulls/delete-pending-reviewResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews/${review_id}`);
-  },
-
-  async pulls/list-comments-for-review(): Promise<pulls/list-comments-for-reviewResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews/${review_id}/comments`);
-  },
-
-  async pulls/dismiss-review(body?: pulls/dismiss-reviewBody): Promise<pulls/dismiss-reviewResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews/${review_id}/dismissals`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/submit-review(body?: pulls/submit-reviewBody): Promise<pulls/submit-reviewResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/reviews/${review_id}/events`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async pulls/update-branch(body?: pulls/update-branchBody): Promise<pulls/update-branchResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/pulls/${pull_number}/update-branch`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-readme(query?: Record<string, string>): Promise<repos/get-readmeResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/readme`, query));
-  },
-
-  async repos/get-readme-in-directory(dir: string, query?: Record<string, string>): Promise<repos/get-readme-in-directoryResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/readme/${dir}`, query));
-  },
-
-  async repos/list-releases(): Promise<repos/list-releasesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/releases`);
-  },
-
-  async repos/create-release(body?: repos/create-releaseBody): Promise<repos/create-releaseResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/releases`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-release-asset(): Promise<repos/get-release-assetResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/releases/assets/${asset_id}`);
-  },
-
-  async repos/update-release-asset(body?: repos/update-release-assetBody): Promise<repos/update-release-assetResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/releases/assets/${asset_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-release-asset(): Promise<repos/delete-release-assetResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/releases/assets/${asset_id}`);
-  },
-
-  async repos/generate-release-notes(body?: repos/generate-release-notesBody): Promise<repos/generate-release-notesResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/releases/generate-notes`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-latest-release(): Promise<repos/get-latest-releaseResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/releases/latest`);
-  },
-
-  async repos/get-release-by-tag(tag: string): Promise<repos/get-release-by-tagResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/releases/tags/${tag}`);
-  },
-
-  async repos/get-release(): Promise<repos/get-releaseResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/releases/${release_id}`);
-  },
-
-  async repos/update-release(body?: repos/update-releaseBody): Promise<repos/update-releaseResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/releases/${release_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-release(): Promise<repos/delete-releaseResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/releases/${release_id}`);
-  },
-
-  async repos/list-release-assets(): Promise<repos/list-release-assetsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/releases/${release_id}/assets`);
-  },
-
-  async repos/upload-release-asset(query?: Record<string, string>, body?: repos/upload-release-assetBody): Promise<repos/upload-release-assetResponse> {
-    return this.request('POST', appendQuery(`https://api.github.com/repos/${owner}/${repo}/releases/${release_id}/assets`, query), body ? JSON.stringify(body) : undefined);
-  },
-
-  async reactions/list-for-release(query?: Record<string, string>): Promise<reactions/list-for-releaseResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/releases/${release_id}/reactions`, query));
-  },
-
-  async reactions/create-for-release(body?: reactions/create-for-releaseBody): Promise<reactions/create-for-releaseResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/releases/${release_id}/reactions`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async reactions/delete-for-release(): Promise<reactions/delete-for-releaseResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/releases/${release_id}/reactions/${reaction_id}`);
-  },
-
-  async repos/get-branch-rules(): Promise<repos/get-branch-rulesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/rules/branches/${branch}`);
-  },
-
-  async repos/get-repo-rulesets(query?: Record<string, string>): Promise<repos/get-repo-rulesetsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/rulesets`, query));
-  },
-
-  async repos/create-repo-ruleset(body?: repos/create-repo-rulesetBody): Promise<repos/create-repo-rulesetResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/rulesets`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-repo-rule-suites(): Promise<repos/get-repo-rule-suitesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/rulesets/rule-suites`);
-  },
-
-  async repos/get-repo-rule-suite(): Promise<repos/get-repo-rule-suiteResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/rulesets/rule-suites/${rule_suite_id}`);
-  },
-
-  async repos/get-repo-ruleset(ruleset_id: string, query?: Record<string, string>): Promise<repos/get-repo-rulesetResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/rulesets/${ruleset_id}`, query));
-  },
-
-  async repos/update-repo-ruleset(ruleset_id: string, body?: repos/update-repo-rulesetBody): Promise<repos/update-repo-rulesetResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/rulesets/${ruleset_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/delete-repo-ruleset(ruleset_id: string): Promise<repos/delete-repo-rulesetResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/rulesets/${ruleset_id}`);
-  },
-
-  async repos/get-repo-ruleset-history(ruleset_id: string): Promise<repos/get-repo-ruleset-historyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/rulesets/${ruleset_id}/history`);
-  },
-
-  async repos/get-repo-ruleset-version(ruleset_id: string, version_id: string): Promise<repos/get-repo-ruleset-versionResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/rulesets/${ruleset_id}/history/${version_id}`);
-  },
-
-  async secret-scanning/list-alerts-for-repo(): Promise<secret-scanning/list-alerts-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/secret-scanning/alerts`);
-  },
-
-  async secret-scanning/get-alert(): Promise<secret-scanning/get-alertResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/secret-scanning/alerts/${alert_number}`);
-  },
-
-  async secret-scanning/update-alert(body?: secret-scanning/update-alertBody): Promise<secret-scanning/update-alertResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/secret-scanning/alerts/${alert_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async secret-scanning/list-locations-for-alert(): Promise<secret-scanning/list-locations-for-alertResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/secret-scanning/alerts/${alert_number}/locations`);
-  },
-
-  async secret-scanning/create-push-protection-bypass(body?: secret-scanning/create-push-protection-bypassBody): Promise<secret-scanning/create-push-protection-bypassResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/secret-scanning/push-protection-bypasses`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async secret-scanning/get-scan-history(): Promise<secret-scanning/get-scan-historyResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/secret-scanning/scan-history`);
-  },
-
-  async security-advisories/list-repository-advisories(query?: Record<string, string>): Promise<security-advisories/list-repository-advisoriesResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/repos/${owner}/${repo}/security-advisories`, query));
-  },
-
-  async security-advisories/create-repository-advisory(body?: security-advisories/create-repository-advisoryBody): Promise<security-advisories/create-repository-advisoryResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/security-advisories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async security-advisories/create-private-vulnerability-report(body?: security-advisories/create-private-vulnerability-reportBody): Promise<security-advisories/create-private-vulnerability-reportResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/security-advisories/reports`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async security-advisories/get-repository-advisory(): Promise<security-advisories/get-repository-advisoryResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/security-advisories/${ghsa_id}`);
-  },
-
-  async security-advisories/update-repository-advisory(body?: security-advisories/update-repository-advisoryBody): Promise<security-advisories/update-repository-advisoryResponse> {
-    return this.request('PATCH', `https://api.github.com/repos/${owner}/${repo}/security-advisories/${ghsa_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async security-advisories/create-repository-advisory-cve-request(body?: Record<string, unknown>): Promise<security-advisories/create-repository-advisory-cve-requestResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/security-advisories/${ghsa_id}/cve`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async security-advisories/create-fork(body?: Record<string, unknown>): Promise<security-advisories/create-forkResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/security-advisories/${ghsa_id}/forks`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async activity/list-stargazers-for-repo(): Promise<activity/list-stargazers-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/stargazers`);
-  },
-
-  async repos/get-code-frequency-stats(): Promise<repos/get-code-frequency-statsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/stats/code_frequency`);
-  },
-
-  async repos/get-commit-activity-stats(): Promise<repos/get-commit-activity-statsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/stats/commit_activity`);
-  },
-
-  async repos/get-contributors-stats(): Promise<repos/get-contributors-statsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/stats/contributors`);
-  },
-
-  async repos/get-participation-stats(): Promise<repos/get-participation-statsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/stats/participation`);
-  },
-
-  async repos/get-punch-card-stats(): Promise<repos/get-punch-card-statsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/stats/punch_card`);
-  },
-
-  async repos/create-commit-status(sha: string, body?: repos/create-commit-statusBody): Promise<repos/create-commit-statusResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/statuses/${sha}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async activity/list-watchers-for-repo(): Promise<activity/list-watchers-for-repoResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/subscribers`);
-  },
-
-  async activity/get-repo-subscription(): Promise<activity/get-repo-subscriptionResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/subscription`);
-  },
-
-  async activity/set-repo-subscription(body?: activity/set-repo-subscriptionBody): Promise<activity/set-repo-subscriptionResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/subscription`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async activity/delete-repo-subscription(): Promise<activity/delete-repo-subscriptionResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/subscription`);
-  },
-
-  async repos/list-tags(): Promise<repos/list-tagsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/tags`);
-  },
-
-  async repos/download-tarball-archive(ref: string): Promise<repos/download-tarball-archiveResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/tarball/${ref}`);
-  },
-
-  async repos/list-teams(): Promise<repos/list-teamsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/teams`);
-  },
-
-  async repos/get-all-topics(): Promise<repos/get-all-topicsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/topics`);
-  },
-
-  async repos/replace-all-topics(body?: repos/replace-all-topicsBody): Promise<repos/replace-all-topicsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/topics`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/get-clones(): Promise<repos/get-clonesResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/traffic/clones`);
-  },
-
-  async repos/get-top-paths(): Promise<repos/get-top-pathsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/traffic/popular/paths`);
-  },
-
-  async repos/get-top-referrers(): Promise<repos/get-top-referrersResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/traffic/popular/referrers`);
-  },
-
-  async repos/get-views(): Promise<repos/get-viewsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/traffic/views`);
-  },
-
-  async repos/transfer(body?: repos/transferBody): Promise<repos/transferResponse> {
-    return this.request('POST', `https://api.github.com/repos/${owner}/${repo}/transfer`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/check-vulnerability-alerts(): Promise<repos/check-vulnerability-alertsResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/vulnerability-alerts`);
-  },
-
-  async repos/enable-vulnerability-alerts(body?: Record<string, unknown>): Promise<repos/enable-vulnerability-alertsResponse> {
-    return this.request('PUT', `https://api.github.com/repos/${owner}/${repo}/vulnerability-alerts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/disable-vulnerability-alerts(): Promise<repos/disable-vulnerability-alertsResponse> {
-    return this.request('DELETE', `https://api.github.com/repos/${owner}/${repo}/vulnerability-alerts`);
-  },
-
-  async repos/download-zipball-archive(ref: string): Promise<repos/download-zipball-archiveResponse> {
-    return this.request('GET', `https://api.github.com/repos/${owner}/${repo}/zipball/${ref}`);
-  },
-
-  async repos/create-using-template(template_owner: string, template_repo: string, body?: repos/create-using-templateBody): Promise<repos/create-using-templateResponse> {
-    return this.request('POST', `https://api.github.com/repos/${template_owner}/${template_repo}/generate`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/list-public(): Promise<repos/list-publicResponse> {
-    return this.request('GET', `https://api.github.com/repositories`);
-  },
-
-  async search/code(query?: Record<string, string>): Promise<search/codeResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/search/code`, query));
-  },
-
-  async search/commits(query?: Record<string, string>): Promise<search/commitsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/search/commits`, query));
-  },
-
-  async search/issues-and-pull-requests(query?: Record<string, string>): Promise<search/issues-and-pull-requestsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/search/issues`, query));
-  },
-
-  async search/labels(query?: Record<string, string>): Promise<search/labelsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/search/labels`, query));
-  },
-
-  async search/repos(query?: Record<string, string>): Promise<search/reposResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/search/repositories`, query));
-  },
-
-  async search/topics(query?: Record<string, string>): Promise<search/topicsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/search/topics`, query));
-  },
-
-  async search/users(query?: Record<string, string>): Promise<search/usersResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/search/users`, query));
-  },
-
-  async teams/get-legacy(): Promise<teams/get-legacyResponse> {
-    return this.request('GET', `https://api.github.com/teams/${team_id}`);
-  },
-
-  async teams/update-legacy(body?: teams/update-legacyBody): Promise<teams/update-legacyResponse> {
-    return this.request('PATCH', `https://api.github.com/teams/${team_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/delete-legacy(): Promise<teams/delete-legacyResponse> {
-    return this.request('DELETE', `https://api.github.com/teams/${team_id}`);
-  },
-
-  async teams/list-pending-invitations-legacy(): Promise<teams/list-pending-invitations-legacyResponse> {
-    return this.request('GET', `https://api.github.com/teams/${team_id}/invitations`);
-  },
-
-  async teams/list-members-legacy(query?: Record<string, string>): Promise<teams/list-members-legacyResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/teams/${team_id}/members`, query));
-  },
-
-  async teams/get-member-legacy(): Promise<teams/get-member-legacyResponse> {
-    return this.request('GET', `https://api.github.com/teams/${team_id}/members/${username}`);
-  },
-
-  async teams/add-member-legacy(body?: Record<string, unknown>): Promise<teams/add-member-legacyResponse> {
-    return this.request('PUT', `https://api.github.com/teams/${team_id}/members/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/remove-member-legacy(): Promise<teams/remove-member-legacyResponse> {
-    return this.request('DELETE', `https://api.github.com/teams/${team_id}/members/${username}`);
-  },
-
-  async teams/get-membership-for-user-legacy(): Promise<teams/get-membership-for-user-legacyResponse> {
-    return this.request('GET', `https://api.github.com/teams/${team_id}/memberships/${username}`);
-  },
-
-  async teams/add-or-update-membership-for-user-legacy(body?: teams/add-or-update-membership-for-user-legacyBody): Promise<teams/add-or-update-membership-for-user-legacyResponse> {
-    return this.request('PUT', `https://api.github.com/teams/${team_id}/memberships/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/remove-membership-for-user-legacy(): Promise<teams/remove-membership-for-user-legacyResponse> {
-    return this.request('DELETE', `https://api.github.com/teams/${team_id}/memberships/${username}`);
-  },
-
-  async teams/list-repos-legacy(): Promise<teams/list-repos-legacyResponse> {
-    return this.request('GET', `https://api.github.com/teams/${team_id}/repos`);
-  },
-
-  async teams/check-permissions-for-repo-legacy(): Promise<teams/check-permissions-for-repo-legacyResponse> {
-    return this.request('GET', `https://api.github.com/teams/${team_id}/repos/${owner}/${repo}`);
-  },
-
-  async teams/add-or-update-repo-permissions-legacy(body?: teams/add-or-update-repo-permissions-legacyBody): Promise<teams/add-or-update-repo-permissions-legacyResponse> {
-    return this.request('PUT', `https://api.github.com/teams/${team_id}/repos/${owner}/${repo}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async teams/remove-repo-legacy(): Promise<teams/remove-repo-legacyResponse> {
-    return this.request('DELETE', `https://api.github.com/teams/${team_id}/repos/${owner}/${repo}`);
-  },
-
-  async teams/list-child-legacy(): Promise<teams/list-child-legacyResponse> {
-    return this.request('GET', `https://api.github.com/teams/${team_id}/teams`);
-  },
-
-  async users/get-authenticated(): Promise<users/get-authenticatedResponse> {
-    return this.request('GET', `https://api.github.com/user`);
-  },
-
-  async users/update-authenticated(body?: users/update-authenticatedBody): Promise<users/update-authenticatedResponse> {
-    return this.request('PATCH', `https://api.github.com/user`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/list-blocked-by-authenticated-user(): Promise<users/list-blocked-by-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/blocks`);
-  },
-
-  async users/check-blocked(): Promise<users/check-blockedResponse> {
-    return this.request('GET', `https://api.github.com/user/blocks/${username}`);
-  },
-
-  async users/block(body?: Record<string, unknown>): Promise<users/blockResponse> {
-    return this.request('PUT', `https://api.github.com/user/blocks/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/unblock(): Promise<users/unblockResponse> {
-    return this.request('DELETE', `https://api.github.com/user/blocks/${username}`);
-  },
-
-  async codespaces/list-for-authenticated-user(): Promise<codespaces/list-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces`);
-  },
-
-  async codespaces/create-for-authenticated-user(body?: codespaces/create-for-authenticated-userBody): Promise<codespaces/create-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/codespaces`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/list-secrets-for-authenticated-user(): Promise<codespaces/list-secrets-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces/secrets`);
-  },
-
-  async codespaces/get-public-key-for-authenticated-user(): Promise<codespaces/get-public-key-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces/secrets/public-key`);
-  },
-
-  async codespaces/get-secret-for-authenticated-user(): Promise<codespaces/get-secret-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces/secrets/${secret_name}`);
-  },
-
-  async codespaces/create-or-update-secret-for-authenticated-user(body?: codespaces/create-or-update-secret-for-authenticated-userBody): Promise<codespaces/create-or-update-secret-for-authenticated-userResponse> {
-    return this.request('PUT', `https://api.github.com/user/codespaces/secrets/${secret_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/delete-secret-for-authenticated-user(): Promise<codespaces/delete-secret-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/codespaces/secrets/${secret_name}`);
-  },
-
-  async codespaces/list-repositories-for-secret-for-authenticated-user(): Promise<codespaces/list-repositories-for-secret-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces/secrets/${secret_name}/repositories`);
-  },
-
-  async codespaces/set-repositories-for-secret-for-authenticated-user(body?: codespaces/set-repositories-for-secret-for-authenticated-userBody): Promise<codespaces/set-repositories-for-secret-for-authenticated-userResponse> {
-    return this.request('PUT', `https://api.github.com/user/codespaces/secrets/${secret_name}/repositories`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/add-repository-for-secret-for-authenticated-user(repository_id: string, body?: Record<string, unknown>): Promise<codespaces/add-repository-for-secret-for-authenticated-userResponse> {
-    return this.request('PUT', `https://api.github.com/user/codespaces/secrets/${secret_name}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/remove-repository-for-secret-for-authenticated-user(repository_id: string): Promise<codespaces/remove-repository-for-secret-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/codespaces/secrets/${secret_name}/repositories/${repository_id}`);
-  },
-
-  async codespaces/get-for-authenticated-user(): Promise<codespaces/get-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces/${codespace_name}`);
-  },
-
-  async codespaces/update-for-authenticated-user(body?: codespaces/update-for-authenticated-userBody): Promise<codespaces/update-for-authenticated-userResponse> {
-    return this.request('PATCH', `https://api.github.com/user/codespaces/${codespace_name}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/delete-for-authenticated-user(): Promise<codespaces/delete-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/codespaces/${codespace_name}`);
-  },
-
-  async codespaces/export-for-authenticated-user(body?: Record<string, unknown>): Promise<codespaces/export-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/codespaces/${codespace_name}/exports`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/get-export-details-for-authenticated-user(): Promise<codespaces/get-export-details-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces/${codespace_name}/exports/${export_id}`);
-  },
-
-  async codespaces/codespace-machines-for-authenticated-user(): Promise<codespaces/codespace-machines-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/codespaces/${codespace_name}/machines`);
-  },
-
-  async codespaces/publish-for-authenticated-user(body?: codespaces/publish-for-authenticated-userBody): Promise<codespaces/publish-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/codespaces/${codespace_name}/publish`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/start-for-authenticated-user(body?: Record<string, unknown>): Promise<codespaces/start-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/codespaces/${codespace_name}/start`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async codespaces/stop-for-authenticated-user(body?: Record<string, unknown>): Promise<codespaces/stop-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/codespaces/${codespace_name}/stop`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async packages/list-docker-migration-conflicting-packages-for-authenticated-user(): Promise<packages/list-docker-migration-conflicting-packages-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/docker/conflicts`);
-  },
-
-  async users/set-primary-email-visibility-for-authenticated-user(body?: users/set-primary-email-visibility-for-authenticated-userBody): Promise<users/set-primary-email-visibility-for-authenticated-userResponse> {
-    return this.request('PATCH', `https://api.github.com/user/email/visibility`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/list-emails-for-authenticated-user(): Promise<users/list-emails-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/emails`);
-  },
-
-  async users/add-email-for-authenticated-user(body?: users/add-email-for-authenticated-userBody): Promise<users/add-email-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/emails`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/delete-email-for-authenticated-user(): Promise<users/delete-email-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/emails`);
-  },
-
-  async users/list-followers-for-authenticated-user(): Promise<users/list-followers-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/followers`);
-  },
-
-  async users/list-followed-by-authenticated-user(): Promise<users/list-followed-by-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/following`);
-  },
-
-  async users/check-person-is-followed-by-authenticated(): Promise<users/check-person-is-followed-by-authenticatedResponse> {
-    return this.request('GET', `https://api.github.com/user/following/${username}`);
-  },
-
-  async users/follow(body?: Record<string, unknown>): Promise<users/followResponse> {
-    return this.request('PUT', `https://api.github.com/user/following/${username}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/unfollow(): Promise<users/unfollowResponse> {
-    return this.request('DELETE', `https://api.github.com/user/following/${username}`);
-  },
-
-  async users/list-gpg-keys-for-authenticated-user(): Promise<users/list-gpg-keys-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/gpg_keys`);
-  },
-
-  async users/create-gpg-key-for-authenticated-user(body?: users/create-gpg-key-for-authenticated-userBody): Promise<users/create-gpg-key-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/gpg_keys`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/get-gpg-key-for-authenticated-user(): Promise<users/get-gpg-key-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/gpg_keys/${gpg_key_id}`);
-  },
-
-  async users/delete-gpg-key-for-authenticated-user(): Promise<users/delete-gpg-key-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/gpg_keys/${gpg_key_id}`);
-  },
-
-  async apps/list-installations-for-authenticated-user(): Promise<apps/list-installations-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/installations`);
-  },
-
-  async apps/list-installation-repos-for-authenticated-user(): Promise<apps/list-installation-repos-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/installations/${installation_id}/repositories`);
-  },
-
-  async apps/add-repo-to-installation-for-authenticated-user(body?: Record<string, unknown>): Promise<apps/add-repo-to-installation-for-authenticated-userResponse> {
-    return this.request('PUT', `https://api.github.com/user/installations/${installation_id}/repositories/${repository_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async apps/remove-repo-from-installation-for-authenticated-user(): Promise<apps/remove-repo-from-installation-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/installations/${installation_id}/repositories/${repository_id}`);
-  },
-
-  async interactions/get-restrictions-for-authenticated-user(): Promise<interactions/get-restrictions-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/interaction-limits`);
-  },
-
-  async interactions/set-restrictions-for-authenticated-user(body?: interactions/set-restrictions-for-authenticated-userBody): Promise<interactions/set-restrictions-for-authenticated-userResponse> {
-    return this.request('PUT', `https://api.github.com/user/interaction-limits`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async interactions/remove-restrictions-for-authenticated-user(): Promise<interactions/remove-restrictions-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/interaction-limits`);
-  },
-
-  async issues/list-for-authenticated-user(query?: Record<string, string>): Promise<issues/list-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/user/issues`, query));
-  },
-
-  async users/list-public-ssh-keys-for-authenticated-user(): Promise<users/list-public-ssh-keys-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/keys`);
-  },
-
-  async users/create-public-ssh-key-for-authenticated-user(body?: users/create-public-ssh-key-for-authenticated-userBody): Promise<users/create-public-ssh-key-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/keys`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/get-public-ssh-key-for-authenticated-user(): Promise<users/get-public-ssh-key-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/keys/${key_id}`);
-  },
-
-  async users/delete-public-ssh-key-for-authenticated-user(): Promise<users/delete-public-ssh-key-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/keys/${key_id}`);
-  },
-
-  async apps/list-subscriptions-for-authenticated-user(): Promise<apps/list-subscriptions-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/marketplace_purchases`);
-  },
-
-  async apps/list-subscriptions-for-authenticated-user-stubbed(): Promise<apps/list-subscriptions-for-authenticated-user-stubbedResponse> {
-    return this.request('GET', `https://api.github.com/user/marketplace_purchases/stubbed`);
-  },
-
-  async orgs/list-memberships-for-authenticated-user(query?: Record<string, string>): Promise<orgs/list-memberships-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/user/memberships/orgs`, query));
-  },
-
-  async orgs/get-membership-for-authenticated-user(): Promise<orgs/get-membership-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/memberships/orgs/${org}`);
-  },
-
-  async orgs/update-membership-for-authenticated-user(body?: orgs/update-membership-for-authenticated-userBody): Promise<orgs/update-membership-for-authenticated-userResponse> {
-    return this.request('PATCH', `https://api.github.com/user/memberships/orgs/${org}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async migrations/list-for-authenticated-user(): Promise<migrations/list-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/migrations`);
-  },
-
-  async migrations/start-for-authenticated-user(body?: migrations/start-for-authenticated-userBody): Promise<migrations/start-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/migrations`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async migrations/get-status-for-authenticated-user(query?: Record<string, string>): Promise<migrations/get-status-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/user/migrations/${migration_id}`, query));
-  },
-
-  async migrations/get-archive-for-authenticated-user(): Promise<migrations/get-archive-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/migrations/${migration_id}/archive`);
-  },
-
-  async migrations/delete-archive-for-authenticated-user(): Promise<migrations/delete-archive-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/migrations/${migration_id}/archive`);
-  },
-
-  async migrations/unlock-repo-for-authenticated-user(): Promise<migrations/unlock-repo-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/migrations/${migration_id}/repos/${repo_name}/lock`);
-  },
-
-  async migrations/list-repos-for-authenticated-user(): Promise<migrations/list-repos-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/migrations/${migration_id}/repositories`);
-  },
-
-  async orgs/list-for-authenticated-user(): Promise<orgs/list-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/orgs`);
-  },
-
-  async packages/list-packages-for-authenticated-user(query?: Record<string, string>): Promise<packages/list-packages-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/user/packages`, query));
-  },
-
-  async packages/get-package-for-authenticated-user(): Promise<packages/get-package-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/packages/${package_type}/${package_name}`);
-  },
-
-  async packages/delete-package-for-authenticated-user(): Promise<packages/delete-package-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/packages/${package_type}/${package_name}`);
-  },
-
-  async packages/restore-package-for-authenticated-user(query?: Record<string, string>, body?: Record<string, unknown>): Promise<packages/restore-package-for-authenticated-userResponse> {
-    return this.request('POST', appendQuery(`https://api.github.com/user/packages/${package_type}/${package_name}/restore`, query), body ? JSON.stringify(body) : undefined);
-  },
-
-  async packages/get-all-package-versions-for-package-owned-by-authenticated-user(query?: Record<string, string>): Promise<packages/get-all-package-versions-for-package-owned-by-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/user/packages/${package_type}/${package_name}/versions`, query));
-  },
-
-  async packages/get-package-version-for-authenticated-user(): Promise<packages/get-package-version-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/packages/${package_type}/${package_name}/versions/${package_version_id}`);
-  },
-
-  async packages/delete-package-version-for-authenticated-user(): Promise<packages/delete-package-version-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/packages/${package_type}/${package_name}/versions/${package_version_id}`);
-  },
-
-  async packages/restore-package-version-for-authenticated-user(body?: Record<string, unknown>): Promise<packages/restore-package-version-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/packages/${package_type}/${package_name}/versions/${package_version_id}/restore`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/list-public-emails-for-authenticated-user(): Promise<users/list-public-emails-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/public_emails`);
-  },
-
-  async repos/list-for-authenticated-user(query?: Record<string, string>): Promise<repos/list-for-authenticated-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/user/repos`, query));
-  },
-
-  async repos/create-for-authenticated-user(body?: repos/create-for-authenticated-userBody): Promise<repos/create-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/repos`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/list-invitations-for-authenticated-user(): Promise<repos/list-invitations-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/repository_invitations`);
-  },
-
-  async repos/accept-invitation-for-authenticated-user(body?: Record<string, unknown>): Promise<repos/accept-invitation-for-authenticated-userResponse> {
-    return this.request('PATCH', `https://api.github.com/user/repository_invitations/${invitation_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async repos/decline-invitation-for-authenticated-user(): Promise<repos/decline-invitation-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/repository_invitations/${invitation_id}`);
-  },
-
-  async users/list-social-accounts-for-authenticated-user(): Promise<users/list-social-accounts-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/social_accounts`);
-  },
-
-  async users/add-social-account-for-authenticated-user(body?: users/add-social-account-for-authenticated-userBody): Promise<users/add-social-account-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/social_accounts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/delete-social-account-for-authenticated-user(): Promise<users/delete-social-account-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/social_accounts`);
-  },
-
-  async users/list-ssh-signing-keys-for-authenticated-user(): Promise<users/list-ssh-signing-keys-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/ssh_signing_keys`);
-  },
-
-  async users/create-ssh-signing-key-for-authenticated-user(body?: users/create-ssh-signing-key-for-authenticated-userBody): Promise<users/create-ssh-signing-key-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/ssh_signing_keys`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/get-ssh-signing-key-for-authenticated-user(): Promise<users/get-ssh-signing-key-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/ssh_signing_keys/${ssh_signing_key_id}`);
-  },
-
-  async users/delete-ssh-signing-key-for-authenticated-user(): Promise<users/delete-ssh-signing-key-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/ssh_signing_keys/${ssh_signing_key_id}`);
-  },
-
-  async activity/list-repos-starred-by-authenticated-user(): Promise<activity/list-repos-starred-by-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/starred`);
-  },
-
-  async activity/check-repo-is-starred-by-authenticated-user(): Promise<activity/check-repo-is-starred-by-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/starred/${owner}/${repo}`);
-  },
-
-  async activity/star-repo-for-authenticated-user(body?: Record<string, unknown>): Promise<activity/star-repo-for-authenticated-userResponse> {
-    return this.request('PUT', `https://api.github.com/user/starred/${owner}/${repo}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async activity/unstar-repo-for-authenticated-user(): Promise<activity/unstar-repo-for-authenticated-userResponse> {
-    return this.request('DELETE', `https://api.github.com/user/starred/${owner}/${repo}`);
-  },
-
-  async activity/list-watched-repos-for-authenticated-user(): Promise<activity/list-watched-repos-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/subscriptions`);
-  },
-
-  async teams/list-for-authenticated-user(): Promise<teams/list-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/user/teams`);
-  },
-
-  async users/get-by-id(): Promise<users/get-by-idResponse> {
-    return this.request('GET', `https://api.github.com/user/${account_id}`);
-  },
-
-  async projects/create-draft-item-for-authenticated-user(body?: projects/create-draft-item-for-authenticated-userBody): Promise<projects/create-draft-item-for-authenticated-userResponse> {
-    return this.request('POST', `https://api.github.com/user/${user_id}/projectsV2/${project_number}/drafts`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/list(): Promise<users/listResponse> {
-    return this.request('GET', `https://api.github.com/users`);
-  },
-
-  async projects/create-view-for-user(body?: projects/create-view-for-userBody): Promise<projects/create-view-for-userResponse> {
-    return this.request('POST', `https://api.github.com/users/${user_id}/projectsV2/${project_number}/views`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/get-by-username(): Promise<users/get-by-usernameResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}`);
-  },
-
-  async users/list-attestations-bulk(body?: users/list-attestations-bulkBody): Promise<users/list-attestations-bulkResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/attestations/bulk-list`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/delete-attestations-bulk(body?: users/delete-attestations-bulkBody): Promise<users/delete-attestations-bulkResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/attestations/delete-request`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async users/delete-attestations-by-subject-digest(subject_digest: string): Promise<users/delete-attestations-by-subject-digestResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/attestations/digest/${subject_digest}`);
-  },
-
-  async users/delete-attestations-by-id(attestation_id: string): Promise<users/delete-attestations-by-idResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/attestations/${attestation_id}`);
-  },
-
-  async users/list-attestations(subject_digest: string, query?: Record<string, string>): Promise<users/list-attestationsResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/attestations/${subject_digest}`, query));
-  },
-
-  async copilot-spaces/list-for-user(query?: Record<string, string>): Promise<copilot-spaces/list-for-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/copilot-spaces`, query));
-  },
-
-  async copilot-spaces/create-for-user(body?: copilot-spaces/create-for-userBody): Promise<copilot-spaces/create-for-userResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/copilot-spaces`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/get-for-user(space_number: string): Promise<copilot-spaces/get-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/copilot-spaces/${space_number}`);
-  },
-
-  async copilot-spaces/update-for-user(space_number: string, body?: copilot-spaces/update-for-userBody): Promise<copilot-spaces/update-for-userResponse> {
-    return this.request('PUT', `https://api.github.com/users/${username}/copilot-spaces/${space_number}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/delete-for-user(space_number: string): Promise<copilot-spaces/delete-for-userResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/copilot-spaces/${space_number}`);
-  },
-
-  async copilot-spaces/list-collaborators-for-user(space_number: string): Promise<copilot-spaces/list-collaborators-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/collaborators`);
-  },
-
-  async copilot-spaces/add-collaborator-for-user(space_number: string, body?: copilot-spaces/add-collaborator-for-userBody): Promise<copilot-spaces/add-collaborator-for-userResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/collaborators`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/update-collaborator-for-user(space_number: string, actor_type: string, actor_identifier: string, body?: copilot-spaces/update-collaborator-for-userBody): Promise<copilot-spaces/update-collaborator-for-userResponse> {
-    return this.request('PUT', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/collaborators/${actor_type}/${actor_identifier}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/remove-collaborator-for-user(space_number: string, actor_type: string, actor_identifier: string): Promise<copilot-spaces/remove-collaborator-for-userResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/collaborators/${actor_type}/${actor_identifier}`);
-  },
-
-  async copilot-spaces/list-resources-for-user(space_number: string): Promise<copilot-spaces/list-resources-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/resources`);
-  },
-
-  async copilot-spaces/create-resource-for-user(space_number: string, body?: copilot-spaces/create-resource-for-userBody): Promise<copilot-spaces/create-resource-for-userResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/resources`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/get-resource-for-user(space_number: string, space_resource_id: string): Promise<copilot-spaces/get-resource-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/resources/${space_resource_id}`);
-  },
-
-  async copilot-spaces/update-resource-for-user(space_number: string, space_resource_id: string, body?: copilot-spaces/update-resource-for-userBody): Promise<copilot-spaces/update-resource-for-userResponse> {
-    return this.request('PUT', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/resources/${space_resource_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async copilot-spaces/delete-resource-for-user(space_number: string, space_resource_id: string): Promise<copilot-spaces/delete-resource-for-userResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/copilot-spaces/${space_number}/resources/${space_resource_id}`);
-  },
-
-  async packages/list-docker-migration-conflicting-packages-for-user(): Promise<packages/list-docker-migration-conflicting-packages-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/docker/conflicts`);
-  },
-
-  async activity/list-events-for-authenticated-user(): Promise<activity/list-events-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/events`);
-  },
-
-  async activity/list-org-events-for-authenticated-user(): Promise<activity/list-org-events-for-authenticated-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/events/orgs/${org}`);
-  },
-
-  async activity/list-public-events-for-user(): Promise<activity/list-public-events-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/events/public`);
-  },
-
-  async users/list-followers-for-user(): Promise<users/list-followers-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/followers`);
-  },
-
-  async users/list-following-for-user(): Promise<users/list-following-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/following`);
-  },
-
-  async users/check-following-for-user(target_user: string): Promise<users/check-following-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/following/${target_user}`);
-  },
-
-  async gists/list-for-user(): Promise<gists/list-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/gists`);
-  },
-
-  async users/list-gpg-keys-for-user(): Promise<users/list-gpg-keys-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/gpg_keys`);
-  },
-
-  async users/get-context-for-user(query?: Record<string, string>): Promise<users/get-context-for-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/hovercard`, query));
-  },
-
-  async apps/get-user-installation(): Promise<apps/get-user-installationResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/installation`);
-  },
-
-  async users/list-public-keys-for-user(): Promise<users/list-public-keys-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/keys`);
-  },
-
-  async orgs/list-for-user(): Promise<orgs/list-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/orgs`);
-  },
-
-  async packages/list-packages-for-user(query?: Record<string, string>): Promise<packages/list-packages-for-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/packages`, query));
-  },
-
-  async packages/get-package-for-user(): Promise<packages/get-package-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/packages/${package_type}/${package_name}`);
-  },
-
-  async packages/delete-package-for-user(): Promise<packages/delete-package-for-userResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/packages/${package_type}/${package_name}`);
-  },
-
-  async packages/restore-package-for-user(query?: Record<string, string>, body?: Record<string, unknown>): Promise<packages/restore-package-for-userResponse> {
-    return this.request('POST', appendQuery(`https://api.github.com/users/${username}/packages/${package_type}/${package_name}/restore`, query), body ? JSON.stringify(body) : undefined);
-  },
-
-  async packages/get-all-package-versions-for-package-owned-by-user(): Promise<packages/get-all-package-versions-for-package-owned-by-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/packages/${package_type}/${package_name}/versions`);
-  },
-
-  async packages/get-package-version-for-user(): Promise<packages/get-package-version-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/packages/${package_type}/${package_name}/versions/${package_version_id}`);
-  },
-
-  async packages/delete-package-version-for-user(): Promise<packages/delete-package-version-for-userResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/packages/${package_type}/${package_name}/versions/${package_version_id}`);
-  },
-
-  async packages/restore-package-version-for-user(body?: Record<string, unknown>): Promise<packages/restore-package-version-for-userResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/packages/${package_type}/${package_name}/versions/${package_version_id}/restore`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/list-for-user(query?: Record<string, string>): Promise<projects/list-for-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/projectsV2`, query));
-  },
-
-  async projects/get-for-user(): Promise<projects/get-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/projectsV2/${project_number}`);
-  },
-
-  async projects/list-fields-for-user(): Promise<projects/list-fields-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/projectsV2/${project_number}/fields`);
-  },
-
-  async projects/add-field-for-user(body?: projects/add-field-for-userBody): Promise<projects/add-field-for-userResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/projectsV2/${project_number}/fields`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/get-field-for-user(): Promise<projects/get-field-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/projectsV2/${project_number}/fields/${field_id}`);
-  },
-
-  async projects/list-items-for-user(query?: Record<string, string>): Promise<projects/list-items-for-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/projectsV2/${project_number}/items`, query));
-  },
-
-  async projects/add-item-for-user(body?: projects/add-item-for-userBody): Promise<projects/add-item-for-userResponse> {
-    return this.request('POST', `https://api.github.com/users/${username}/projectsV2/${project_number}/items`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/get-user-item(query?: Record<string, string>): Promise<projects/get-user-itemResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/projectsV2/${project_number}/items/${item_id}`, query));
-  },
-
-  async projects/update-item-for-user(body?: projects/update-item-for-userBody): Promise<projects/update-item-for-userResponse> {
-    return this.request('PATCH', `https://api.github.com/users/${username}/projectsV2/${project_number}/items/${item_id}`, body ? JSON.stringify(body) : undefined);
-  },
-
-  async projects/delete-item-for-user(): Promise<projects/delete-item-for-userResponse> {
-    return this.request('DELETE', `https://api.github.com/users/${username}/projectsV2/${project_number}/items/${item_id}`);
-  },
-
-  async projects/list-view-items-for-user(query?: Record<string, string>): Promise<projects/list-view-items-for-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/projectsV2/${project_number}/views/${view_number}/items`, query));
-  },
-
-  async activity/list-received-events-for-user(): Promise<activity/list-received-events-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/received_events`);
-  },
-
-  async activity/list-received-public-events-for-user(): Promise<activity/list-received-public-events-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/received_events/public`);
-  },
-
-  async repos/list-for-user(query?: Record<string, string>): Promise<repos/list-for-userResponse> {
-    return this.request('GET', appendQuery(`https://api.github.com/users/${username}/repos`, query));
-  },
-
-  async billing/get-github-billing-ai-credit-usage-report-user(): Promise<billing/get-github-billing-ai-credit-usage-report-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/settings/billing/ai_credit/usage`);
-  },
-
-  async billing/get-github-billing-premium-request-usage-report-user(): Promise<billing/get-github-billing-premium-request-usage-report-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/settings/billing/premium_request/usage`);
-  },
-
-  async billing/get-github-billing-usage-report-user(): Promise<billing/get-github-billing-usage-report-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/settings/billing/usage`);
-  },
-
-  async billing/get-github-billing-usage-summary-report-user(): Promise<billing/get-github-billing-usage-summary-report-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/settings/billing/usage/summary`);
-  },
-
-  async users/list-social-accounts-for-user(): Promise<users/list-social-accounts-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/social_accounts`);
-  },
-
-  async users/list-ssh-signing-keys-for-user(): Promise<users/list-ssh-signing-keys-for-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/ssh_signing_keys`);
-  },
-
-  async activity/list-repos-starred-by-user(): Promise<activity/list-repos-starred-by-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/starred`);
-  },
-
-  async activity/list-repos-watched-by-user(): Promise<activity/list-repos-watched-by-userResponse> {
-    return this.request('GET', `https://api.github.com/users/${username}/subscriptions`);
-  },
-
-  async meta/get-all-versions(): Promise<meta/get-all-versionsResponse> {
-    return this.request('GET', `https://api.github.com/versions`);
-  },
-
-  async meta/get-zen(): Promise<meta/get-zenResponse> {
-    return this.request('GET', `https://api.github.com/zen`);
-  },
+  async meta_root(): Promise<T.meta_rootResponse> {
+    return this.request('GET', this.baseUrl + "/");
+  }
+
+  async security_advisories_list_global_advisories(query?: Record<string, string>): Promise<T.security_advisories_list_global_advisoriesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/advisories", query));
+  }
+
+  async security_advisories_get_global_advisory(ghsa_id: string): Promise<T.security_advisories_get_global_advisoryResponse> {
+    return this.request('GET', this.baseUrl + "/advisories/" + encodeURIComponent(ghsa_id));
+  }
+
+  async agent_tasks_list_tasks_for_repo(owner: string, repo: string, query?: Record<string, string>): Promise<T.agent_tasks_list_tasks_for_repoResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/agents/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tasks", query));
+  }
+
+  async agent_tasks_create_task_in_repo(owner: string, repo: string, body?: T.agent_tasks_create_task_in_repoBody): Promise<T.agent_tasks_create_task_in_repoResponse> {
+    return this.request('POST', this.baseUrl + "/agents/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tasks", JSON.stringify(body));
+  }
+
+  async agent_tasks_get_task_by_repo_and_id(owner: string, repo: string, task_id: string): Promise<T.agent_tasks_get_task_by_repo_and_idResponse> {
+    return this.request('GET', this.baseUrl + "/agents/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tasks/" + encodeURIComponent(task_id));
+  }
+
+  async agent_tasks_list_tasks(query?: Record<string, string>): Promise<T.agent_tasks_list_tasksResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/agents/tasks", query));
+  }
+
+  async agent_tasks_get_task_by_id(task_id: string): Promise<T.agent_tasks_get_task_by_idResponse> {
+    return this.request('GET', this.baseUrl + "/agents/tasks/" + encodeURIComponent(task_id));
+  }
+
+  async apps_get_authenticated(): Promise<T.apps_get_authenticatedResponse> {
+    return this.request('GET', this.baseUrl + "/app");
+  }
+
+  async apps_create_from_manifest(code: string, body?: Record<string, unknown>): Promise<T.apps_create_from_manifestResponse> {
+    return this.request('POST', this.baseUrl + "/app-manifests/" + encodeURIComponent(code) + "/conversions", JSON.stringify(body));
+  }
+
+  async apps_get_webhook_config_for_app(): Promise<T.apps_get_webhook_config_for_appResponse> {
+    return this.request('GET', this.baseUrl + "/app/hook/config");
+  }
+
+  async apps_update_webhook_config_for_app(body?: T.apps_update_webhook_config_for_appBody): Promise<T.apps_update_webhook_config_for_appResponse> {
+    return this.request('PATCH', this.baseUrl + "/app/hook/config", JSON.stringify(body));
+  }
+
+  async apps_list_webhook_deliveries(): Promise<T.apps_list_webhook_deliveriesResponse> {
+    return this.request('GET', this.baseUrl + "/app/hook/deliveries");
+  }
+
+  async apps_get_webhook_delivery(delivery_id: string): Promise<T.apps_get_webhook_deliveryResponse> {
+    return this.request('GET', this.baseUrl + "/app/hook/deliveries/" + encodeURIComponent(delivery_id));
+  }
+
+  async apps_redeliver_webhook_delivery(delivery_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/app/hook/deliveries/" + encodeURIComponent(delivery_id) + "/attempts", JSON.stringify(body));
+  }
+
+  async apps_list_installation_requests_for_authenticated_app(): Promise<T.apps_list_installation_requests_for_authenticated_appResponse> {
+    return this.request('GET', this.baseUrl + "/app/installation-requests");
+  }
+
+  async apps_list_installations(query?: Record<string, string>): Promise<T.apps_list_installationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/app/installations", query));
+  }
+
+  async apps_get_installation(installation_id: string): Promise<T.apps_get_installationResponse> {
+    return this.request('GET', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id));
+  }
+
+  async apps_delete_installation(installation_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id));
+  }
+
+  async apps_create_installation_access_token(installation_id: string, body?: T.apps_create_installation_access_tokenBody): Promise<T.apps_create_installation_access_tokenResponse> {
+    return this.request('POST', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id) + "/access_tokens", JSON.stringify(body));
+  }
+
+  async apps_suspend_installation(installation_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id) + "/suspended", JSON.stringify(body));
+  }
+
+  async apps_unsuspend_installation(installation_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id) + "/suspended");
+  }
+
+  async apps_delete_authorization(client_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/grant");
+  }
+
+  async apps_check_token(client_id: string, body?: T.apps_check_tokenBody): Promise<T.apps_check_tokenResponse> {
+    return this.request('POST', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token", JSON.stringify(body));
+  }
+
+  async apps_reset_token(client_id: string, body?: T.apps_reset_tokenBody): Promise<T.apps_reset_tokenResponse> {
+    return this.request('PATCH', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token", JSON.stringify(body));
+  }
+
+  async apps_delete_token(client_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token");
+  }
+
+  async apps_scope_token(client_id: string, body?: T.apps_scope_tokenBody): Promise<T.apps_scope_tokenResponse> {
+    return this.request('POST', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token/scoped", JSON.stringify(body));
+  }
+
+  async apps_get_by_slug(app_slug: string): Promise<T.apps_get_by_slugResponse> {
+    return this.request('GET', this.baseUrl + "/apps/" + encodeURIComponent(app_slug));
+  }
+
+  async classroom_get_an_assignment(assignment_id: string): Promise<T.classroom_get_an_assignmentResponse> {
+    return this.request('GET', this.baseUrl + "/assignments/" + encodeURIComponent(assignment_id));
+  }
+
+  async classroom_list_accepted_assignments_for_an_assignment(assignment_id: string): Promise<T.classroom_list_accepted_assignments_for_an_assignmentResponse> {
+    return this.request('GET', this.baseUrl + "/assignments/" + encodeURIComponent(assignment_id) + "/accepted_assignments");
+  }
+
+  async classroom_get_assignment_grades(assignment_id: string): Promise<T.classroom_get_assignment_gradesResponse> {
+    return this.request('GET', this.baseUrl + "/assignments/" + encodeURIComponent(assignment_id) + "/grades");
+  }
+
+  async classroom_list_classrooms(): Promise<T.classroom_list_classroomsResponse> {
+    return this.request('GET', this.baseUrl + "/classrooms");
+  }
+
+  async classroom_get_a_classroom(classroom_id: string): Promise<T.classroom_get_a_classroomResponse> {
+    return this.request('GET', this.baseUrl + "/classrooms/" + encodeURIComponent(classroom_id));
+  }
+
+  async classroom_list_assignments_for_a_classroom(classroom_id: string): Promise<T.classroom_list_assignments_for_a_classroomResponse> {
+    return this.request('GET', this.baseUrl + "/classrooms/" + encodeURIComponent(classroom_id) + "/assignments");
+  }
+
+  async codes_of_conduct_get_all_codes_of_conduct(): Promise<T.codes_of_conduct_get_all_codes_of_conductResponse> {
+    return this.request('GET', this.baseUrl + "/codes_of_conduct");
+  }
+
+  async codes_of_conduct_get_conduct_code(key: string): Promise<T.codes_of_conduct_get_conduct_codeResponse> {
+    return this.request('GET', this.baseUrl + "/codes_of_conduct/" + encodeURIComponent(key));
+  }
+
+  async credentials_revoke(body?: T.credentials_revokeBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/credentials/revoke", JSON.stringify(body));
+  }
+
+  async emojis_get(): Promise<T.emojis_getResponse> {
+    return this.request('GET', this.baseUrl + "/emojis");
+  }
+
+  async actions_get_actions_cache_retention_limit_for_enterprise(enterprise: string): Promise<T.actions_get_actions_cache_retention_limit_for_enterpriseResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/retention-limit");
+  }
+
+  async actions_set_actions_cache_retention_limit_for_enterprise(enterprise: string, body?: T.actions_set_actions_cache_retention_limit_for_enterpriseBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/retention-limit", JSON.stringify(body));
+  }
+
+  async actions_get_actions_cache_storage_limit_for_enterprise(enterprise: string): Promise<T.actions_get_actions_cache_storage_limit_for_enterpriseResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/storage-limit");
+  }
+
+  async actions_set_actions_cache_storage_limit_for_enterprise(enterprise: string, body?: T.actions_set_actions_cache_storage_limit_for_enterpriseBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/storage-limit", JSON.stringify(body));
+  }
+
+  async oidc_list_oidc_custom_property_inclusions_for_enterprise(enterprise: string): Promise<T.oidc_list_oidc_custom_property_inclusions_for_enterpriseResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/oidc/customization/properties/repo");
+  }
+
+  async oidc_create_oidc_custom_property_inclusion_for_enterprise(enterprise: string, body?: T.oidc_create_oidc_custom_property_inclusion_for_enterpriseBody): Promise<T.oidc_create_oidc_custom_property_inclusion_for_enterpriseResponse> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/oidc/customization/properties/repo", JSON.stringify(body));
+  }
+
+  async oidc_delete_oidc_custom_property_inclusion_for_enterprise(custom_property_name: string, enterprise: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/oidc/customization/properties/repo/" + encodeURIComponent(custom_property_name));
+  }
+
+  async code_security_get_configurations_for_enterprise(enterprise: string, query?: Record<string, string>): Promise<T.code_security_get_configurations_for_enterpriseResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations", query));
+  }
+
+  async code_security_create_configuration_for_enterprise(enterprise: string, body?: T.code_security_create_configuration_for_enterpriseBody): Promise<T.code_security_create_configuration_for_enterpriseResponse> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations", JSON.stringify(body));
+  }
+
+  async code_security_get_default_configurations_for_enterprise(enterprise: string): Promise<T.code_security_get_default_configurations_for_enterpriseResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/defaults");
+  }
+
+  async code_security_get_single_configuration_for_enterprise(enterprise: string, configuration_id: string): Promise<T.code_security_get_single_configuration_for_enterpriseResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+  }
+
+  async code_security_update_enterprise_configuration(enterprise: string, configuration_id: string, body?: T.code_security_update_enterprise_configurationBody): Promise<T.code_security_update_enterprise_configurationResponse> {
+    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id), JSON.stringify(body));
+  }
+
+  async code_security_delete_configuration_for_enterprise(enterprise: string, configuration_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+  }
+
+  async code_security_attach_enterprise_configuration(enterprise: string, configuration_id: string, body?: T.code_security_attach_enterprise_configurationBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/attach", JSON.stringify(body));
+  }
+
+  async code_security_set_configuration_as_default_for_enterprise(enterprise: string, configuration_id: string, body?: T.code_security_set_configuration_as_default_for_enterpriseBody): Promise<T.code_security_set_configuration_as_default_for_enterpriseResponse> {
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/defaults", JSON.stringify(body));
+  }
+
+  async code_security_get_repositories_for_enterprise_configuration(enterprise: string, configuration_id: string, query?: Record<string, string>): Promise<T.code_security_get_repositories_for_enterprise_configurationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/repositories", query));
+  }
+
+  async copilot_copilot_enterprise_one_day_usage_metrics(enterprise: string): Promise<T.copilot_copilot_enterprise_one_day_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/enterprise-1-day");
+  }
+
+  async copilot_copilot_enterprise_usage_metrics(enterprise: string): Promise<T.copilot_copilot_enterprise_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/enterprise-28-day/latest");
+  }
+
+  async copilot_copilot_enterprise_user_teams_one_day_report(enterprise: string): Promise<T.copilot_copilot_enterprise_user_teams_one_day_reportResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/user-teams-1-day");
+  }
+
+  async copilot_copilot_users_one_day_usage_metrics(enterprise: string): Promise<T.copilot_copilot_users_one_day_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/users-1-day");
+  }
+
+  async copilot_copilot_users_usage_metrics(enterprise: string): Promise<T.copilot_copilot_users_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/users-28-day/latest");
+  }
+
+  async copilot_set_enterprise_coding_agent_policy(enterprise: string, body?: T.copilot_set_enterprise_coding_agent_policyBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/policies/coding_agent", JSON.stringify(body));
+  }
+
+  async copilot_add_organizations_to_enterprise_coding_agent_policy(enterprise: string, body?: T.copilot_add_organizations_to_enterprise_coding_agent_policyBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/policies/coding_agent/organizations", JSON.stringify(body));
+  }
+
+  async copilot_remove_organizations_from_enterprise_coding_agent_policy(enterprise: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/policies/coding_agent/organizations");
+  }
+
+  async dependabot_list_alerts_for_enterprise(enterprise: string): Promise<T.dependabot_list_alerts_for_enterpriseResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/alerts");
+  }
+
+  async dependabot_repository_access_for_enterprise(enterprise: string, query?: Record<string, string>): Promise<T.dependabot_repository_access_for_enterpriseResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/repository-access", query));
+  }
+
+  async dependabot_update_repository_access_for_enterprise(enterprise: string, body?: T.dependabot_update_repository_access_for_enterpriseBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/repository-access", JSON.stringify(body));
+  }
+
+  async dependabot_set_repository_access_default_level_for_enterprise(enterprise: string, body?: T.dependabot_set_repository_access_default_level_for_enterpriseBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/repository-access/default-level", JSON.stringify(body));
+  }
+
+  async enterprise_teams_list(enterprise: string): Promise<T.enterprise_teams_listResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams");
+  }
+
+  async enterprise_teams_create(enterprise: string, body?: T.enterprise_teams_createBody): Promise<T.enterprise_teams_createResponse> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams", JSON.stringify(body));
+  }
+
+  async enterprise_team_memberships_list(enterprise: string, enterprise_team: string): Promise<T.enterprise_team_memberships_listResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships");
+  }
+
+  async enterprise_team_memberships_bulk_add(enterprise: string, enterprise_team: string, body?: T.enterprise_team_memberships_bulk_addBody): Promise<T.enterprise_team_memberships_bulk_addResponse> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/add", JSON.stringify(body));
+  }
+
+  async enterprise_team_memberships_bulk_remove(enterprise: string, enterprise_team: string, body?: T.enterprise_team_memberships_bulk_removeBody): Promise<T.enterprise_team_memberships_bulk_removeResponse> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/remove", JSON.stringify(body));
+  }
+
+  async enterprise_team_memberships_get(enterprise: string, enterprise_team: string, username: string): Promise<T.enterprise_team_memberships_getResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async enterprise_team_memberships_add(enterprise: string, enterprise_team: string, username: string, body?: Record<string, unknown>): Promise<T.enterprise_team_memberships_addResponse> {
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async enterprise_team_memberships_remove(enterprise: string, enterprise_team: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async enterprise_team_organizations_get_assignments(enterprise: string, enterprise_team: string): Promise<T.enterprise_team_organizations_get_assignmentsResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations");
+  }
+
+  async enterprise_team_organizations_bulk_add(enterprise: string, enterprise_team: string, body?: T.enterprise_team_organizations_bulk_addBody): Promise<T.enterprise_team_organizations_bulk_addResponse> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/add", JSON.stringify(body));
+  }
+
+  async enterprise_team_organizations_bulk_remove(enterprise: string, enterprise_team: string, body?: T.enterprise_team_organizations_bulk_removeBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/remove", JSON.stringify(body));
+  }
+
+  async enterprise_team_organizations_get_assignment(enterprise: string, enterprise_team: string, org: string): Promise<T.enterprise_team_organizations_get_assignmentResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/" + encodeURIComponent(org));
+  }
+
+  async enterprise_team_organizations_add(enterprise: string, enterprise_team: string, org: string, body?: Record<string, unknown>): Promise<T.enterprise_team_organizations_addResponse> {
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/" + encodeURIComponent(org), JSON.stringify(body));
+  }
+
+  async enterprise_team_organizations_delete(enterprise: string, enterprise_team: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/" + encodeURIComponent(org));
+  }
+
+  async enterprise_teams_get(enterprise: string, team_slug: string): Promise<T.enterprise_teams_getResponse> {
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(team_slug));
+  }
+
+  async enterprise_teams_update(enterprise: string, team_slug: string, body?: T.enterprise_teams_updateBody): Promise<T.enterprise_teams_updateResponse> {
+    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(team_slug), JSON.stringify(body));
+  }
+
+  async enterprise_teams_delete(enterprise: string, team_slug: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(team_slug));
+  }
+
+  async activity_list_public_events(): Promise<T.activity_list_public_eventsResponse> {
+    return this.request('GET', this.baseUrl + "/events");
+  }
+
+  async activity_get_feeds(): Promise<T.activity_get_feedsResponse> {
+    return this.request('GET', this.baseUrl + "/feeds");
+  }
+
+  async gists_list(): Promise<T.gists_listResponse> {
+    return this.request('GET', this.baseUrl + "/gists");
+  }
+
+  async gists_create(body?: T.gists_createBody): Promise<T.gists_createResponse> {
+    return this.request('POST', this.baseUrl + "/gists", JSON.stringify(body));
+  }
+
+  async gists_list_public(): Promise<T.gists_list_publicResponse> {
+    return this.request('GET', this.baseUrl + "/gists/public");
+  }
+
+  async gists_list_starred(): Promise<T.gists_list_starredResponse> {
+    return this.request('GET', this.baseUrl + "/gists/starred");
+  }
+
+  async gists_get(gist_id: string): Promise<T.gists_getResponse> {
+    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id));
+  }
+
+  async gists_update(gist_id: string, body?: T.gists_updateBody): Promise<T.gists_updateResponse> {
+    return this.request('PATCH', this.baseUrl + "/gists/" + encodeURIComponent(gist_id), JSON.stringify(body));
+  }
+
+  async gists_delete(gist_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/gists/" + encodeURIComponent(gist_id));
+  }
+
+  async gists_list_comments(gist_id: string): Promise<T.gists_list_commentsResponse> {
+    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments");
+  }
+
+  async gists_create_comment(gist_id: string, body?: T.gists_create_commentBody): Promise<T.gists_create_commentResponse> {
+    return this.request('POST', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments", JSON.stringify(body));
+  }
+
+  async gists_get_comment(gist_id: string, comment_id: string): Promise<T.gists_get_commentResponse> {
+    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async gists_update_comment(gist_id: string, comment_id: string, body?: T.gists_update_commentBody): Promise<T.gists_update_commentResponse> {
+    return this.request('PATCH', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments/" + encodeURIComponent(comment_id), JSON.stringify(body));
+  }
+
+  async gists_delete_comment(gist_id: string, comment_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async gists_list_commits(gist_id: string): Promise<T.gists_list_commitsResponse> {
+    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/commits");
+  }
+
+  async gists_list_forks(gist_id: string): Promise<T.gists_list_forksResponse> {
+    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/forks");
+  }
+
+  async gists_fork(gist_id: string, body?: Record<string, unknown>): Promise<T.gists_forkResponse> {
+    return this.request('POST', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/forks", JSON.stringify(body));
+  }
+
+  async gists_check_is_starred(gist_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/star");
+  }
+
+  async gists_star(gist_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/star", JSON.stringify(body));
+  }
+
+  async gists_unstar(gist_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/star");
+  }
+
+  async gists_get_revision(sha: string, gist_id: string): Promise<T.gists_get_revisionResponse> {
+    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/" + encodeURIComponent(sha));
+  }
+
+  async gitignore_get_all_templates(): Promise<T.gitignore_get_all_templatesResponse> {
+    return this.request('GET', this.baseUrl + "/gitignore/templates");
+  }
+
+  async gitignore_get_template(name: string): Promise<T.gitignore_get_templateResponse> {
+    return this.request('GET', this.baseUrl + "/gitignore/templates/" + encodeURIComponent(name));
+  }
+
+  async apps_list_repos_accessible_to_installation(): Promise<T.apps_list_repos_accessible_to_installationResponse> {
+    return this.request('GET', this.baseUrl + "/installation/repositories");
+  }
+
+  async apps_revoke_installation_access_token(): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/installation/token");
+  }
+
+  async issues_list(query?: Record<string, string>): Promise<T.issues_listResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/issues", query));
+  }
+
+  async licenses_get_all_commonly_used(query?: Record<string, string>): Promise<T.licenses_get_all_commonly_usedResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/licenses", query));
+  }
+
+  async licenses_get(license: string): Promise<T.licenses_getResponse> {
+    return this.request('GET', this.baseUrl + "/licenses/" + encodeURIComponent(license));
+  }
+
+  async markdown_render(body?: T.markdown_renderBody): Promise<T.markdown_renderResponse> {
+    return this.request('POST', this.baseUrl + "/markdown", JSON.stringify(body));
+  }
+
+  async markdown_render_raw(body?: T.markdown_render_rawBody): Promise<T.markdown_render_rawResponse> {
+    return this.request('POST', this.baseUrl + "/markdown/raw", JSON.stringify(body));
+  }
+
+  async apps_get_subscription_plan_for_account(account_id: string): Promise<T.apps_get_subscription_plan_for_accountResponse> {
+    return this.request('GET', this.baseUrl + "/marketplace_listing/accounts/" + encodeURIComponent(account_id));
+  }
+
+  async apps_list_plans(): Promise<T.apps_list_plansResponse> {
+    return this.request('GET', this.baseUrl + "/marketplace_listing/plans");
+  }
+
+  async apps_list_accounts_for_plan(plan_id: string, query?: Record<string, string>): Promise<T.apps_list_accounts_for_planResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/marketplace_listing/plans/" + encodeURIComponent(plan_id) + "/accounts", query));
+  }
+
+  async apps_get_subscription_plan_for_account_stubbed(account_id: string): Promise<T.apps_get_subscription_plan_for_account_stubbedResponse> {
+    return this.request('GET', this.baseUrl + "/marketplace_listing/stubbed/accounts/" + encodeURIComponent(account_id));
+  }
+
+  async apps_list_plans_stubbed(): Promise<T.apps_list_plans_stubbedResponse> {
+    return this.request('GET', this.baseUrl + "/marketplace_listing/stubbed/plans");
+  }
+
+  async apps_list_accounts_for_plan_stubbed(plan_id: string, query?: Record<string, string>): Promise<T.apps_list_accounts_for_plan_stubbedResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/marketplace_listing/stubbed/plans/" + encodeURIComponent(plan_id) + "/accounts", query));
+  }
+
+  async meta_get(): Promise<T.meta_getResponse> {
+    return this.request('GET', this.baseUrl + "/meta");
+  }
+
+  async activity_list_public_events_for_repo_network(owner: string, repo: string): Promise<T.activity_list_public_events_for_repo_networkResponse> {
+    return this.request('GET', this.baseUrl + "/networks/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/events");
+  }
+
+  async activity_list_notifications_for_authenticated_user(query?: Record<string, string>): Promise<T.activity_list_notifications_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/notifications", query));
+  }
+
+  async activity_mark_notifications_as_read(body?: T.activity_mark_notifications_as_readBody): Promise<T.activity_mark_notifications_as_readResponse> {
+    return this.request('PUT', this.baseUrl + "/notifications", JSON.stringify(body));
+  }
+
+  async activity_get_thread(thread_id: string): Promise<T.activity_get_threadResponse> {
+    return this.request('GET', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id));
+  }
+
+  async activity_mark_thread_as_read(thread_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id), JSON.stringify(body));
+  }
+
+  async activity_mark_thread_as_done(thread_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id));
+  }
+
+  async activity_get_thread_subscription_for_authenticated_user(thread_id: string): Promise<T.activity_get_thread_subscription_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id) + "/subscription");
+  }
+
+  async activity_set_thread_subscription(thread_id: string, body?: T.activity_set_thread_subscriptionBody): Promise<T.activity_set_thread_subscriptionResponse> {
+    return this.request('PUT', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id) + "/subscription", JSON.stringify(body));
+  }
+
+  async activity_delete_thread_subscription(thread_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id) + "/subscription");
+  }
+
+  async meta_get_octocat(query?: Record<string, string>): Promise<T.meta_get_octocatResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/octocat", query));
+  }
+
+  async orgs_list(): Promise<T.orgs_listResponse> {
+    return this.request('GET', this.baseUrl + "/organizations");
+  }
+
+  async actions_get_actions_cache_retention_limit_for_organization(org: string): Promise<T.actions_get_actions_cache_retention_limit_for_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/retention-limit");
+  }
+
+  async actions_set_actions_cache_retention_limit_for_organization(org: string, body?: T.actions_set_actions_cache_retention_limit_for_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/retention-limit", JSON.stringify(body));
+  }
+
+  async actions_get_actions_cache_storage_limit_for_organization(org: string): Promise<T.actions_get_actions_cache_storage_limit_for_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/storage-limit");
+  }
+
+  async actions_set_actions_cache_storage_limit_for_organization(org: string, body?: T.actions_set_actions_cache_storage_limit_for_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/storage-limit", JSON.stringify(body));
+  }
+
+  async billing_get_github_billing_ai_credit_usage_report_org(org: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/ai_credit/usage");
+  }
+
+  async billing_get_all_budgets_org(org: string, query?: Record<string, string>): Promise<unknown> {
+    return this.request('GET', appendQuery(this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets", query));
+  }
+
+  async billing_create_organization_budget(org: string, body?: T.billing_create_organization_budgetBody): Promise<T.billing_create_organization_budgetResponse> {
+    return this.request('POST', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets", JSON.stringify(body));
+  }
+
+  async billing_get_budget_org(org: string, budget_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets/" + encodeURIComponent(budget_id));
+  }
+
+  async billing_update_budget_org(org: string, budget_id: string, body?: T.billing_update_budget_orgBody): Promise<T.billing_update_budget_orgResponse> {
+    return this.request('PATCH', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets/" + encodeURIComponent(budget_id), JSON.stringify(body));
+  }
+
+  async billing_delete_budget_org(org: string, budget_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets/" + encodeURIComponent(budget_id));
+  }
+
+  async billing_get_github_billing_premium_request_usage_report_org(org: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/premium_request/usage");
+  }
+
+  async billing_get_github_billing_usage_report_org(org: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/usage");
+  }
+
+  async billing_get_github_billing_usage_summary_report_org(org: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/usage/summary");
+  }
+
+  async orgs_get(org: string): Promise<T.orgs_getResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org));
+  }
+
+  async orgs_update(org: string, body?: T.orgs_updateBody): Promise<T.orgs_updateResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org), JSON.stringify(body));
+  }
+
+  async orgs_delete(org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org));
+  }
+
+  async actions_get_actions_cache_usage_for_org(org: string): Promise<T.actions_get_actions_cache_usage_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/cache/usage");
+  }
+
+  async actions_get_actions_cache_usage_by_repo_for_org(org: string): Promise<T.actions_get_actions_cache_usage_by_repo_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/cache/usage-by-repository");
+  }
+
+  async actions_list_hosted_runners_for_org(org: string): Promise<T.actions_list_hosted_runners_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners");
+  }
+
+  async actions_create_hosted_runner_for_org(org: string, body?: T.actions_create_hosted_runner_for_orgBody): Promise<T.actions_create_hosted_runner_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners", JSON.stringify(body));
+  }
+
+  async actions_list_custom_images_for_org(org: string): Promise<T.actions_list_custom_images_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom");
+  }
+
+  async actions_get_custom_image_for_org(org: string, image_definition_id: string): Promise<T.actions_get_custom_image_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id));
+  }
+
+  async actions_delete_custom_image_from_org(org: string, image_definition_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id));
+  }
+
+  async actions_list_custom_image_versions_for_org(org: string, image_definition_id: string): Promise<T.actions_list_custom_image_versions_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id) + "/versions");
+  }
+
+  async actions_get_custom_image_version_for_org(org: string, image_definition_id: string, version: string): Promise<T.actions_get_custom_image_version_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id) + "/versions/" + encodeURIComponent(version));
+  }
+
+  async actions_delete_custom_image_version_from_org(org: string, image_definition_id: string, version: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id) + "/versions/" + encodeURIComponent(version));
+  }
+
+  async actions_get_hosted_runners_github_owned_images_for_org(org: string): Promise<T.actions_get_hosted_runners_github_owned_images_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/github-owned");
+  }
+
+  async actions_get_hosted_runners_partner_images_for_org(org: string): Promise<T.actions_get_hosted_runners_partner_images_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/partner");
+  }
+
+  async actions_get_hosted_runners_limits_for_org(org: string): Promise<T.actions_get_hosted_runners_limits_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/limits");
+  }
+
+  async actions_get_hosted_runners_machine_specs_for_org(org: string): Promise<T.actions_get_hosted_runners_machine_specs_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/machine-sizes");
+  }
+
+  async actions_get_hosted_runners_platforms_for_org(org: string): Promise<T.actions_get_hosted_runners_platforms_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/platforms");
+  }
+
+  async actions_get_hosted_runner_for_org(org: string, hosted_runner_id: string): Promise<T.actions_get_hosted_runner_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/" + encodeURIComponent(hosted_runner_id));
+  }
+
+  async actions_update_hosted_runner_for_org(org: string, hosted_runner_id: string, body?: T.actions_update_hosted_runner_for_orgBody): Promise<T.actions_update_hosted_runner_for_orgResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/" + encodeURIComponent(hosted_runner_id), JSON.stringify(body));
+  }
+
+  async actions_delete_hosted_runner_for_org(org: string, hosted_runner_id: string): Promise<T.actions_delete_hosted_runner_for_orgResponse> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/" + encodeURIComponent(hosted_runner_id));
+  }
+
+  async oidc_list_oidc_custom_property_inclusions_for_org(org: string): Promise<T.oidc_list_oidc_custom_property_inclusions_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/properties/repo");
+  }
+
+  async oidc_create_oidc_custom_property_inclusion_for_org(org: string, body?: T.oidc_create_oidc_custom_property_inclusion_for_orgBody): Promise<T.oidc_create_oidc_custom_property_inclusion_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/properties/repo", JSON.stringify(body));
+  }
+
+  async oidc_delete_oidc_custom_property_inclusion_for_org(custom_property_name: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/properties/repo/" + encodeURIComponent(custom_property_name));
+  }
+
+  async oidc_get_oidc_custom_sub_template_for_org(org: string): Promise<T.oidc_get_oidc_custom_sub_template_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/sub");
+  }
+
+  async oidc_update_oidc_custom_sub_template_for_org(org: string, body?: T.oidc_update_oidc_custom_sub_template_for_orgBody): Promise<T.oidc_update_oidc_custom_sub_template_for_orgResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/sub", JSON.stringify(body));
+  }
+
+  async actions_get_github_actions_permissions_organization(org: string): Promise<T.actions_get_github_actions_permissions_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions");
+  }
+
+  async actions_set_github_actions_permissions_organization(org: string, body?: T.actions_set_github_actions_permissions_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions", JSON.stringify(body));
+  }
+
+  async actions_get_artifact_and_log_retention_settings_organization(org: string): Promise<T.actions_get_artifact_and_log_retention_settings_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/artifact-and-log-retention");
+  }
+
+  async actions_set_artifact_and_log_retention_settings_organization(org: string, body?: T.actions_set_artifact_and_log_retention_settings_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/artifact-and-log-retention", JSON.stringify(body));
+  }
+
+  async actions_get_fork_pr_contributor_approval_permissions_organization(org: string): Promise<T.actions_get_fork_pr_contributor_approval_permissions_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-contributor-approval");
+  }
+
+  async actions_set_fork_pr_contributor_approval_permissions_organization(org: string, body?: T.actions_set_fork_pr_contributor_approval_permissions_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-contributor-approval", JSON.stringify(body));
+  }
+
+  async actions_get_private_repo_fork_pr_workflows_settings_organization(org: string): Promise<T.actions_get_private_repo_fork_pr_workflows_settings_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-workflows-private-repos");
+  }
+
+  async actions_set_private_repo_fork_pr_workflows_settings_organization(org: string, body?: T.actions_set_private_repo_fork_pr_workflows_settings_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-workflows-private-repos", JSON.stringify(body));
+  }
+
+  async actions_list_selected_repositories_enabled_github_actions_organization(org: string): Promise<T.actions_list_selected_repositories_enabled_github_actions_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories");
+  }
+
+  async actions_set_selected_repositories_enabled_github_actions_organization(org: string, body?: T.actions_set_selected_repositories_enabled_github_actions_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories", JSON.stringify(body));
+  }
+
+  async actions_enable_selected_repository_github_actions_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async actions_disable_selected_repository_github_actions_organization(org: string, repository_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async actions_get_allowed_actions_organization(org: string): Promise<T.actions_get_allowed_actions_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/selected-actions");
+  }
+
+  async actions_set_allowed_actions_organization(org: string, body?: T.actions_set_allowed_actions_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/selected-actions", JSON.stringify(body));
+  }
+
+  async actions_get_self_hosted_runners_permissions_organization(org: string): Promise<T.actions_get_self_hosted_runners_permissions_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners");
+  }
+
+  async actions_set_self_hosted_runners_permissions_organization(org: string, body?: T.actions_set_self_hosted_runners_permissions_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners", JSON.stringify(body));
+  }
+
+  async actions_list_selected_repositories_self_hosted_runners_organization(org: string): Promise<T.actions_list_selected_repositories_self_hosted_runners_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories");
+  }
+
+  async actions_set_selected_repositories_self_hosted_runners_organization(org: string, body?: T.actions_set_selected_repositories_self_hosted_runners_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories", JSON.stringify(body));
+  }
+
+  async actions_enable_selected_repository_self_hosted_runners_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async actions_disable_selected_repository_self_hosted_runners_organization(org: string, repository_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async actions_get_github_actions_default_workflow_permissions_organization(org: string): Promise<T.actions_get_github_actions_default_workflow_permissions_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/workflow");
+  }
+
+  async actions_set_github_actions_default_workflow_permissions_organization(org: string, body?: T.actions_set_github_actions_default_workflow_permissions_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/workflow", JSON.stringify(body));
+  }
+
+  async actions_list_self_hosted_runner_groups_for_org(org: string): Promise<T.actions_list_self_hosted_runner_groups_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups");
+  }
+
+  async actions_create_self_hosted_runner_group_for_org(org: string, body?: T.actions_create_self_hosted_runner_group_for_orgBody): Promise<T.actions_create_self_hosted_runner_group_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups", JSON.stringify(body));
+  }
+
+  async actions_get_self_hosted_runner_group_for_org(org: string, runner_group_id: string): Promise<T.actions_get_self_hosted_runner_group_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id));
+  }
+
+  async actions_update_self_hosted_runner_group_for_org(org: string, runner_group_id: string, body?: T.actions_update_self_hosted_runner_group_for_orgBody): Promise<T.actions_update_self_hosted_runner_group_for_orgResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id), JSON.stringify(body));
+  }
+
+  async actions_delete_self_hosted_runner_group_from_org(org: string, runner_group_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id));
+  }
+
+  async actions_list_github_hosted_runners_in_group_for_org(org: string, runner_group_id: string): Promise<T.actions_list_github_hosted_runners_in_group_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/hosted-runners");
+  }
+
+  async actions_list_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string): Promise<T.actions_list_repo_access_to_self_hosted_runner_group_in_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories");
+  }
+
+  async actions_set_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string, body?: T.actions_set_repo_access_to_self_hosted_runner_group_in_orgBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories", JSON.stringify(body));
+  }
+
+  async actions_add_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async actions_remove_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string, repository_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async actions_list_self_hosted_runners_in_group_for_org(org: string, runner_group_id: string): Promise<T.actions_list_self_hosted_runners_in_group_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners");
+  }
+
+  async actions_set_self_hosted_runners_in_group_for_org(org: string, runner_group_id: string, body?: T.actions_set_self_hosted_runners_in_group_for_orgBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners", JSON.stringify(body));
+  }
+
+  async actions_add_self_hosted_runner_to_group_for_org(org: string, runner_group_id: string, runner_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners/" + encodeURIComponent(runner_id), JSON.stringify(body));
+  }
+
+  async actions_remove_self_hosted_runner_from_group_for_org(org: string, runner_group_id: string, runner_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners/" + encodeURIComponent(runner_id));
+  }
+
+  async actions_list_self_hosted_runners_for_org(org: string, query?: Record<string, string>): Promise<T.actions_list_self_hosted_runners_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners", query));
+  }
+
+  async actions_list_runner_applications_for_org(org: string): Promise<T.actions_list_runner_applications_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/downloads");
+  }
+
+  async actions_generate_runner_jitconfig_for_org(org: string, body?: T.actions_generate_runner_jitconfig_for_orgBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/generate-jitconfig", JSON.stringify(body));
+  }
+
+  async actions_create_registration_token_for_org(org: string, body?: Record<string, unknown>): Promise<T.actions_create_registration_token_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/registration-token", JSON.stringify(body));
+  }
+
+  async actions_create_remove_token_for_org(org: string, body?: Record<string, unknown>): Promise<T.actions_create_remove_token_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/remove-token", JSON.stringify(body));
+  }
+
+  async actions_get_self_hosted_runner_for_org(org: string, runner_id: string): Promise<T.actions_get_self_hosted_runner_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id));
+  }
+
+  async actions_delete_self_hosted_runner_from_org(org: string, runner_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id));
+  }
+
+  async actions_list_labels_for_self_hosted_runner_for_org(org: string, runner_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+  }
+
+  async actions_add_custom_labels_to_self_hosted_runner_for_org(org: string, runner_id: string, body?: T.actions_add_custom_labels_to_self_hosted_runner_for_orgBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", JSON.stringify(body));
+  }
+
+  async actions_set_custom_labels_for_self_hosted_runner_for_org(org: string, runner_id: string, body?: T.actions_set_custom_labels_for_self_hosted_runner_for_orgBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", JSON.stringify(body));
+  }
+
+  async actions_remove_all_custom_labels_from_self_hosted_runner_for_org(org: string, runner_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+  }
+
+  async actions_remove_custom_label_from_self_hosted_runner_for_org(org: string, runner_id: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels/" + encodeURIComponent(name));
+  }
+
+  async actions_list_org_secrets(org: string): Promise<T.actions_list_org_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets");
+  }
+
+  async actions_get_org_public_key(org: string): Promise<T.actions_get_org_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/public-key");
+  }
+
+  async actions_get_org_secret(org: string, secret_name: string): Promise<T.actions_get_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async actions_create_or_update_org_secret(org: string, secret_name: string, body?: T.actions_create_or_update_org_secretBody): Promise<T.actions_create_or_update_org_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async actions_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async actions_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.actions_list_selected_repos_for_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+  }
+
+  async actions_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.actions_set_selected_repos_for_org_secretBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories", JSON.stringify(body));
+  }
+
+  async actions_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async actions_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async actions_list_org_variables(org: string): Promise<T.actions_list_org_variablesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables");
+  }
+
+  async actions_create_org_variable(org: string, body?: T.actions_create_org_variableBody): Promise<T.actions_create_org_variableResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables", JSON.stringify(body));
+  }
+
+  async actions_get_org_variable(org: string, name: string): Promise<T.actions_get_org_variableResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name));
+  }
+
+  async actions_update_org_variable(org: string, name: string, body?: T.actions_update_org_variableBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name), JSON.stringify(body));
+  }
+
+  async actions_delete_org_variable(org: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name));
+  }
+
+  async actions_list_selected_repos_for_org_variable(org: string, name: string): Promise<T.actions_list_selected_repos_for_org_variableResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories");
+  }
+
+  async actions_set_selected_repos_for_org_variable(org: string, name: string, body?: T.actions_set_selected_repos_for_org_variableBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories", JSON.stringify(body));
+  }
+
+  async actions_add_selected_repo_to_org_variable(repository_id: string, org: string, name: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async actions_remove_selected_repo_from_org_variable(repository_id: string, org: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async agents_list_org_secrets(org: string): Promise<T.agents_list_org_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets");
+  }
+
+  async agents_get_org_public_key(org: string): Promise<T.agents_get_org_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/public-key");
+  }
+
+  async agents_get_org_secret(org: string, secret_name: string): Promise<T.agents_get_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async agents_create_or_update_org_secret(org: string, secret_name: string, body?: T.agents_create_or_update_org_secretBody): Promise<T.agents_create_or_update_org_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async agents_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async agents_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.agents_list_selected_repos_for_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+  }
+
+  async agents_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.agents_set_selected_repos_for_org_secretBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories", JSON.stringify(body));
+  }
+
+  async agents_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async agents_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async agents_list_org_variables(org: string): Promise<T.agents_list_org_variablesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables");
+  }
+
+  async agents_create_org_variable(org: string, body?: T.agents_create_org_variableBody): Promise<T.agents_create_org_variableResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables", JSON.stringify(body));
+  }
+
+  async agents_get_org_variable(org: string, name: string): Promise<T.agents_get_org_variableResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name));
+  }
+
+  async agents_update_org_variable(org: string, name: string, body?: T.agents_update_org_variableBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name), JSON.stringify(body));
+  }
+
+  async agents_delete_org_variable(org: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name));
+  }
+
+  async agents_list_selected_repos_for_org_variable(org: string, name: string): Promise<T.agents_list_selected_repos_for_org_variableResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories");
+  }
+
+  async agents_set_selected_repos_for_org_variable(org: string, name: string, body?: T.agents_set_selected_repos_for_org_variableBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories", JSON.stringify(body));
+  }
+
+  async agents_add_selected_repo_to_org_variable(repository_id: string, org: string, name: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async agents_remove_selected_repo_from_org_variable(repository_id: string, org: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async orgs_create_artifact_deployment_record(org: string, body?: T.orgs_create_artifact_deployment_recordBody): Promise<T.orgs_create_artifact_deployment_recordResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/metadata/deployment-record", JSON.stringify(body));
+  }
+
+  async orgs_set_cluster_deployment_records(cluster: string, org: string, body?: T.orgs_set_cluster_deployment_recordsBody): Promise<T.orgs_set_cluster_deployment_recordsResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/metadata/deployment-record/cluster/" + encodeURIComponent(cluster), JSON.stringify(body));
+  }
+
+  async orgs_create_artifact_storage_record(org: string, body?: T.orgs_create_artifact_storage_recordBody): Promise<T.orgs_create_artifact_storage_recordResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/metadata/storage-record", JSON.stringify(body));
+  }
+
+  async orgs_list_artifact_deployment_records(org: string, subject_digest: string): Promise<T.orgs_list_artifact_deployment_recordsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/" + encodeURIComponent(subject_digest) + "/metadata/deployment-records");
+  }
+
+  async orgs_list_artifact_storage_records(subject_digest: string, org: string): Promise<T.orgs_list_artifact_storage_recordsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/" + encodeURIComponent(subject_digest) + "/metadata/storage-records");
+  }
+
+  async orgs_list_attestations_bulk(org: string, body?: T.orgs_list_attestations_bulkBody): Promise<T.orgs_list_attestations_bulkResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/bulk-list", JSON.stringify(body));
+  }
+
+  async orgs_delete_attestations_bulk(org: string, body?: T.orgs_delete_attestations_bulkBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/delete-request", JSON.stringify(body));
+  }
+
+  async orgs_delete_attestations_by_subject_digest(subject_digest: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/digest/" + encodeURIComponent(subject_digest));
+  }
+
+  async orgs_list_attestation_repositories(org: string, query?: Record<string, string>): Promise<T.orgs_list_attestation_repositoriesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/repositories", query));
+  }
+
+  async orgs_delete_attestations_by_id(attestation_id: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/" + encodeURIComponent(attestation_id));
+  }
+
+  async orgs_list_attestations(subject_digest: string, org: string, query?: Record<string, string>): Promise<T.orgs_list_attestationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/" + encodeURIComponent(subject_digest), query));
+  }
+
+  async orgs_list_blocked_users(org: string): Promise<T.orgs_list_blocked_usersResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks");
+  }
+
+  async orgs_check_blocked_user(org: string, username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks/" + encodeURIComponent(username));
+  }
+
+  async orgs_block_user(org: string, username: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async orgs_unblock_user(org: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks/" + encodeURIComponent(username));
+  }
+
+  async campaigns_list_org_campaigns(org: string, query?: Record<string, string>): Promise<T.campaigns_list_org_campaignsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns", query));
+  }
+
+  async campaigns_create_campaign(org: string, body?: T.campaigns_create_campaignBody): Promise<T.campaigns_create_campaignResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns", JSON.stringify(body));
+  }
+
+  async campaigns_get_campaign_summary(campaign_number: string, org: string): Promise<T.campaigns_get_campaign_summaryResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns/" + encodeURIComponent(campaign_number));
+  }
+
+  async campaigns_update_campaign(campaign_number: string, org: string, body?: T.campaigns_update_campaignBody): Promise<T.campaigns_update_campaignResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns/" + encodeURIComponent(campaign_number), JSON.stringify(body));
+  }
+
+  async campaigns_delete_campaign(campaign_number: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns/" + encodeURIComponent(campaign_number));
+  }
+
+  async code_scanning_list_alerts_for_org(org: string, query?: Record<string, string>): Promise<T.code_scanning_list_alerts_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-scanning/alerts", query));
+  }
+
+  async code_security_get_configurations_for_org(org: string, query?: Record<string, string>): Promise<T.code_security_get_configurations_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations", query));
+  }
+
+  async code_security_create_configuration(org: string, body?: T.code_security_create_configurationBody): Promise<T.code_security_create_configurationResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations", JSON.stringify(body));
+  }
+
+  async code_security_get_default_configurations(org: string): Promise<T.code_security_get_default_configurationsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/defaults");
+  }
+
+  async code_security_detach_configuration(org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/detach");
+  }
+
+  async code_security_get_configuration(org: string, configuration_id: string): Promise<T.code_security_get_configurationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+  }
+
+  async code_security_update_configuration(org: string, configuration_id: string, body?: T.code_security_update_configurationBody): Promise<T.code_security_update_configurationResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id), JSON.stringify(body));
+  }
+
+  async code_security_delete_configuration(org: string, configuration_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+  }
+
+  async code_security_attach_configuration(org: string, configuration_id: string, body?: T.code_security_attach_configurationBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/attach", JSON.stringify(body));
+  }
+
+  async code_security_set_configuration_as_default(org: string, configuration_id: string, body?: T.code_security_set_configuration_as_defaultBody): Promise<T.code_security_set_configuration_as_defaultResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/defaults", JSON.stringify(body));
+  }
+
+  async code_security_get_repositories_for_configuration(org: string, configuration_id: string, query?: Record<string, string>): Promise<T.code_security_get_repositories_for_configurationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/repositories", query));
+  }
+
+  async codespaces_list_in_organization(org: string): Promise<T.codespaces_list_in_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces");
+  }
+
+  async codespaces_set_codespaces_access(org: string, body?: T.codespaces_set_codespaces_accessBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/access", JSON.stringify(body));
+  }
+
+  async codespaces_set_codespaces_access_users(org: string, body?: T.codespaces_set_codespaces_access_usersBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/access/selected_users", JSON.stringify(body));
+  }
+
+  async codespaces_delete_codespaces_access_users(org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/access/selected_users");
+  }
+
+  async codespaces_list_org_secrets(org: string): Promise<T.codespaces_list_org_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets");
+  }
+
+  async codespaces_get_org_public_key(org: string): Promise<T.codespaces_get_org_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/public-key");
+  }
+
+  async codespaces_get_org_secret(org: string, secret_name: string): Promise<T.codespaces_get_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async codespaces_create_or_update_org_secret(org: string, secret_name: string, body?: T.codespaces_create_or_update_org_secretBody): Promise<T.codespaces_create_or_update_org_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async codespaces_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async codespaces_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.codespaces_list_selected_repos_for_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+  }
+
+  async codespaces_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.codespaces_set_selected_repos_for_org_secretBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories", JSON.stringify(body));
+  }
+
+  async codespaces_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async codespaces_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async copilot_spaces_list_for_org(org: string, query?: Record<string, string>): Promise<T.copilot_spaces_list_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces", query));
+  }
+
+  async copilot_spaces_create_for_org(org: string, body?: T.copilot_spaces_create_for_orgBody): Promise<T.copilot_spaces_create_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces", JSON.stringify(body));
+  }
+
+  async copilot_spaces_get_for_org(space_number: string, org: string): Promise<T.copilot_spaces_get_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number));
+  }
+
+  async copilot_spaces_update_for_org(space_number: string, org: string, body?: T.copilot_spaces_update_for_orgBody): Promise<T.copilot_spaces_update_for_orgResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number), JSON.stringify(body));
+  }
+
+  async copilot_spaces_delete_for_org(space_number: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number));
+  }
+
+  async copilot_spaces_list_collaborators_for_org(space_number: string, org: string): Promise<T.copilot_spaces_list_collaborators_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators");
+  }
+
+  async copilot_spaces_add_collaborator_for_org(space_number: string, org: string, body?: T.copilot_spaces_add_collaborator_for_orgBody): Promise<T.copilot_spaces_add_collaborator_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators", JSON.stringify(body));
+  }
+
+  async copilot_spaces_update_collaborator_for_org(space_number: string, actor_type: string, actor_identifier: string, org: string, body?: T.copilot_spaces_update_collaborator_for_orgBody): Promise<T.copilot_spaces_update_collaborator_for_orgResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier), JSON.stringify(body));
+  }
+
+  async copilot_spaces_remove_collaborator_for_org(space_number: string, actor_type: string, actor_identifier: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier));
+  }
+
+  async copilot_spaces_list_resources_for_org(space_number: string, org: string): Promise<T.copilot_spaces_list_resources_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources");
+  }
+
+  async copilot_spaces_create_resource_for_org(space_number: string, org: string, body?: T.copilot_spaces_create_resource_for_orgBody): Promise<T.copilot_spaces_create_resource_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources", JSON.stringify(body));
+  }
+
+  async copilot_spaces_get_resource_for_org(space_number: string, space_resource_id: string, org: string): Promise<T.copilot_spaces_get_resource_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+  }
+
+  async copilot_spaces_update_resource_for_org(space_number: string, space_resource_id: string, org: string, body?: T.copilot_spaces_update_resource_for_orgBody): Promise<T.copilot_spaces_update_resource_for_orgResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id), JSON.stringify(body));
+  }
+
+  async copilot_spaces_delete_resource_for_org(space_number: string, space_resource_id: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+  }
+
+  async copilot_get_copilot_organization_details(org: string): Promise<T.copilot_get_copilot_organization_detailsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing");
+  }
+
+  async copilot_list_copilot_seats(org: string, query?: Record<string, string>): Promise<T.copilot_list_copilot_seatsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/seats", query));
+  }
+
+  async copilot_add_copilot_seats_for_teams(org: string, body?: T.copilot_add_copilot_seats_for_teamsBody): Promise<T.copilot_add_copilot_seats_for_teamsResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_teams", JSON.stringify(body));
+  }
+
+  async copilot_cancel_copilot_seat_assignment_for_teams(org: string): Promise<T.copilot_cancel_copilot_seat_assignment_for_teamsResponse> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_teams");
+  }
+
+  async copilot_add_copilot_seats_for_users(org: string, body?: T.copilot_add_copilot_seats_for_usersBody): Promise<T.copilot_add_copilot_seats_for_usersResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_users", JSON.stringify(body));
+  }
+
+  async copilot_cancel_copilot_seat_assignment_for_users(org: string): Promise<T.copilot_cancel_copilot_seat_assignment_for_usersResponse> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_users");
+  }
+
+  async copilot_get_copilot_coding_agent_permissions_organization(org: string): Promise<T.copilot_get_copilot_coding_agent_permissions_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions");
+  }
+
+  async copilot_set_copilot_coding_agent_permissions_organization(org: string, body?: T.copilot_set_copilot_coding_agent_permissions_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions", JSON.stringify(body));
+  }
+
+  async copilot_list_copilot_coding_agent_selected_repositories_for_organization(org: string): Promise<T.copilot_list_copilot_coding_agent_selected_repositories_for_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories");
+  }
+
+  async copilot_set_copilot_coding_agent_selected_repositories_for_organization(org: string, body?: T.copilot_set_copilot_coding_agent_selected_repositories_for_organizationBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories", JSON.stringify(body));
+  }
+
+  async copilot_enable_copilot_coding_agent_for_repository_in_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async copilot_disable_copilot_coding_agent_for_repository_in_organization(org: string, repository_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async copilot_copilot_content_exclusion_for_organization(org: string): Promise<T.copilot_copilot_content_exclusion_for_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/content_exclusion");
+  }
+
+  async copilot_set_copilot_content_exclusion_for_organization(org: string, body?: T.copilot_set_copilot_content_exclusion_for_organizationBody): Promise<T.copilot_set_copilot_content_exclusion_for_organizationResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/content_exclusion", JSON.stringify(body));
+  }
+
+  async copilot_copilot_metrics_for_organization(org: string, query?: Record<string, string>): Promise<T.copilot_copilot_metrics_for_organizationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics", query));
+  }
+
+  async copilot_copilot_organization_one_day_usage_metrics(org: string): Promise<T.copilot_copilot_organization_one_day_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/organization-1-day");
+  }
+
+  async copilot_copilot_organization_usage_metrics(org: string): Promise<T.copilot_copilot_organization_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/organization-28-day/latest");
+  }
+
+  async copilot_copilot_organization_user_teams_one_day_report(org: string): Promise<T.copilot_copilot_organization_user_teams_one_day_reportResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/user-teams-1-day");
+  }
+
+  async copilot_copilot_organization_users_one_day_usage_metrics(org: string): Promise<T.copilot_copilot_organization_users_one_day_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/users-1-day");
+  }
+
+  async copilot_copilot_organization_users_usage_metrics(org: string): Promise<T.copilot_copilot_organization_users_usage_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/users-28-day/latest");
+  }
+
+  async dependabot_list_alerts_for_org(org: string): Promise<T.dependabot_list_alerts_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/alerts");
+  }
+
+  async dependabot_repository_access_for_org(org: string, query?: Record<string, string>): Promise<T.dependabot_repository_access_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/repository-access", query));
+  }
+
+  async dependabot_update_repository_access_for_org(org: string, body?: T.dependabot_update_repository_access_for_orgBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/repository-access", JSON.stringify(body));
+  }
+
+  async dependabot_set_repository_access_default_level(org: string, body?: T.dependabot_set_repository_access_default_levelBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/repository-access/default-level", JSON.stringify(body));
+  }
+
+  async dependabot_list_org_secrets(org: string): Promise<T.dependabot_list_org_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets");
+  }
+
+  async dependabot_get_org_public_key(org: string): Promise<T.dependabot_get_org_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/public-key");
+  }
+
+  async dependabot_get_org_secret(org: string, secret_name: string): Promise<T.dependabot_get_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async dependabot_create_or_update_org_secret(org: string, secret_name: string, body?: T.dependabot_create_or_update_org_secretBody): Promise<T.dependabot_create_or_update_org_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async dependabot_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async dependabot_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.dependabot_list_selected_repos_for_org_secretResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+  }
+
+  async dependabot_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.dependabot_set_selected_repos_for_org_secretBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories", JSON.stringify(body));
+  }
+
+  async dependabot_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async dependabot_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async packages_list_docker_migration_conflicting_packages_for_organization(org: string): Promise<T.packages_list_docker_migration_conflicting_packages_for_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/docker/conflicts");
+  }
+
+  async activity_list_public_org_events(org: string): Promise<T.activity_list_public_org_eventsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/events");
+  }
+
+  async orgs_list_failed_invitations(org: string): Promise<T.orgs_list_failed_invitationsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/failed_invitations");
+  }
+
+  async orgs_list_webhooks(org: string): Promise<T.orgs_list_webhooksResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks");
+  }
+
+  async orgs_create_webhook(org: string, body?: T.orgs_create_webhookBody): Promise<T.orgs_create_webhookResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks", JSON.stringify(body));
+  }
+
+  async orgs_get_webhook(org: string, hook_id: string): Promise<T.orgs_get_webhookResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id));
+  }
+
+  async orgs_update_webhook(org: string, hook_id: string, body?: T.orgs_update_webhookBody): Promise<T.orgs_update_webhookResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id), JSON.stringify(body));
+  }
+
+  async orgs_delete_webhook(org: string, hook_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id));
+  }
+
+  async orgs_get_webhook_config_for_org(org: string, hook_id: string): Promise<T.orgs_get_webhook_config_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/config");
+  }
+
+  async orgs_update_webhook_config_for_org(org: string, hook_id: string, body?: T.orgs_update_webhook_config_for_orgBody): Promise<T.orgs_update_webhook_config_for_orgResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/config", JSON.stringify(body));
+  }
+
+  async orgs_list_webhook_deliveries(org: string, hook_id: string): Promise<T.orgs_list_webhook_deliveriesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries");
+  }
+
+  async orgs_get_webhook_delivery(org: string, hook_id: string, delivery_id: string): Promise<T.orgs_get_webhook_deliveryResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id));
+  }
+
+  async orgs_redeliver_webhook_delivery(org: string, hook_id: string, delivery_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id) + "/attempts", JSON.stringify(body));
+  }
+
+  async orgs_ping_webhook(org: string, hook_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/pings", JSON.stringify(body));
+  }
+
+  async api_insights_get_route_stats_by_actor(org: string, actor_type: string, actor_id: string): Promise<T.api_insights_get_route_stats_by_actorResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/route-stats/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_id));
+  }
+
+  async api_insights_get_subject_stats(org: string): Promise<T.api_insights_get_subject_statsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/subject-stats");
+  }
+
+  async api_insights_get_summary_stats(org: string): Promise<T.api_insights_get_summary_statsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/summary-stats");
+  }
+
+  async api_insights_get_summary_stats_by_user(org: string, user_id: string): Promise<T.api_insights_get_summary_stats_by_userResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/summary-stats/users/" + encodeURIComponent(user_id));
+  }
+
+  async api_insights_get_summary_stats_by_actor(org: string, actor_type: string, actor_id: string): Promise<T.api_insights_get_summary_stats_by_actorResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/summary-stats/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_id));
+  }
+
+  async api_insights_get_time_stats(org: string): Promise<T.api_insights_get_time_statsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/time-stats");
+  }
+
+  async api_insights_get_time_stats_by_user(org: string, user_id: string): Promise<T.api_insights_get_time_stats_by_userResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/time-stats/users/" + encodeURIComponent(user_id));
+  }
+
+  async api_insights_get_time_stats_by_actor(org: string, actor_type: string, actor_id: string): Promise<T.api_insights_get_time_stats_by_actorResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/time-stats/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_id));
+  }
+
+  async api_insights_get_user_stats(org: string, user_id: string): Promise<T.api_insights_get_user_statsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/user-stats/" + encodeURIComponent(user_id));
+  }
+
+  async apps_get_org_installation(org: string): Promise<T.apps_get_org_installationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/installation");
+  }
+
+  async orgs_list_app_installations(org: string): Promise<T.orgs_list_app_installationsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/installations");
+  }
+
+  async interactions_get_restrictions_for_org(org: string): Promise<T.interactions_get_restrictions_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/interaction-limits");
+  }
+
+  async interactions_set_restrictions_for_org(org: string, body?: T.interactions_set_restrictions_for_orgBody): Promise<T.interactions_set_restrictions_for_orgResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/interaction-limits", JSON.stringify(body));
+  }
+
+  async interactions_remove_restrictions_for_org(org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/interaction-limits");
+  }
+
+  async orgs_list_pending_invitations(org: string, query?: Record<string, string>): Promise<T.orgs_list_pending_invitationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations", query));
+  }
+
+  async orgs_create_invitation(org: string, body?: T.orgs_create_invitationBody): Promise<T.orgs_create_invitationResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations", JSON.stringify(body));
+  }
+
+  async orgs_cancel_invitation(org: string, invitation_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations/" + encodeURIComponent(invitation_id));
+  }
+
+  async orgs_list_invitation_teams(org: string, invitation_id: string): Promise<T.orgs_list_invitation_teamsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations/" + encodeURIComponent(invitation_id) + "/teams");
+  }
+
+  async orgs_list_issue_fields(org: string): Promise<T.orgs_list_issue_fieldsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields");
+  }
+
+  async orgs_create_issue_field(org: string, body?: T.orgs_create_issue_fieldBody): Promise<T.orgs_create_issue_fieldResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields", JSON.stringify(body));
+  }
+
+  async orgs_update_issue_field(org: string, issue_field_id: string, body?: T.orgs_update_issue_fieldBody): Promise<T.orgs_update_issue_fieldResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields/" + encodeURIComponent(issue_field_id), JSON.stringify(body));
+  }
+
+  async orgs_delete_issue_field(org: string, issue_field_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields/" + encodeURIComponent(issue_field_id));
+  }
+
+  async orgs_list_issue_types(org: string): Promise<T.orgs_list_issue_typesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types");
+  }
+
+  async orgs_create_issue_type(org: string, body?: T.orgs_create_issue_typeBody): Promise<T.orgs_create_issue_typeResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types", JSON.stringify(body));
+  }
+
+  async orgs_update_issue_type(org: string, issue_type_id: string, body?: T.orgs_update_issue_typeBody): Promise<T.orgs_update_issue_typeResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types/" + encodeURIComponent(issue_type_id), JSON.stringify(body));
+  }
+
+  async orgs_delete_issue_type(org: string, issue_type_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types/" + encodeURIComponent(issue_type_id));
+  }
+
+  async issues_list_for_org(org: string, query?: Record<string, string>): Promise<T.issues_list_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issues", query));
+  }
+
+  async orgs_list_members(org: string, query?: Record<string, string>): Promise<T.orgs_list_membersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members", query));
+  }
+
+  async orgs_check_membership_for_user(org: string, username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username));
+  }
+
+  async orgs_remove_member(org: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username));
+  }
+
+  async codespaces_get_codespaces_for_user_in_org(org: string, username: string): Promise<T.codespaces_get_codespaces_for_user_in_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/codespaces");
+  }
+
+  async codespaces_delete_from_organization(org: string, username: string, codespace_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/codespaces/" + encodeURIComponent(codespace_name));
+  }
+
+  async codespaces_stop_in_organization(org: string, username: string, codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_stop_in_organizationResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/codespaces/" + encodeURIComponent(codespace_name) + "/stop", JSON.stringify(body));
+  }
+
+  async copilot_get_copilot_seat_details_for_user(org: string, username: string): Promise<T.copilot_get_copilot_seat_details_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/copilot");
+  }
+
+  async orgs_get_membership_for_user(org: string, username: string): Promise<T.orgs_get_membership_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async orgs_set_membership_for_user(org: string, username: string, body?: T.orgs_set_membership_for_userBody): Promise<T.orgs_set_membership_for_userResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/memberships/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async orgs_remove_membership_for_user(org: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async migrations_list_for_org(org: string, query?: Record<string, string>): Promise<T.migrations_list_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations", query));
+  }
+
+  async migrations_start_for_org(org: string, body?: T.migrations_start_for_orgBody): Promise<T.migrations_start_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations", JSON.stringify(body));
+  }
+
+  async migrations_get_status_for_org(org: string, migration_id: string, query?: Record<string, string>): Promise<T.migrations_get_status_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id), query));
+  }
+
+  async migrations_download_archive_for_org(org: string, migration_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/archive");
+  }
+
+  async migrations_delete_archive_for_org(org: string, migration_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/archive");
+  }
+
+  async migrations_unlock_repo_for_org(org: string, migration_id: string, repo_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/repos/" + encodeURIComponent(repo_name) + "/lock");
+  }
+
+  async migrations_list_repos_for_org(org: string, migration_id: string): Promise<T.migrations_list_repos_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/repositories");
+  }
+
+  async orgs_list_org_roles(org: string): Promise<T.orgs_list_org_rolesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles");
+  }
+
+  async orgs_revoke_all_org_roles_team(org: string, team_slug: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/teams/" + encodeURIComponent(team_slug));
+  }
+
+  async orgs_assign_team_to_org_role(org: string, team_slug: string, role_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/teams/" + encodeURIComponent(team_slug) + "/" + encodeURIComponent(role_id), JSON.stringify(body));
+  }
+
+  async orgs_revoke_org_role_team(org: string, team_slug: string, role_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/teams/" + encodeURIComponent(team_slug) + "/" + encodeURIComponent(role_id));
+  }
+
+  async orgs_revoke_all_org_roles_user(org: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/users/" + encodeURIComponent(username));
+  }
+
+  async orgs_assign_user_to_org_role(org: string, username: string, role_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/users/" + encodeURIComponent(username) + "/" + encodeURIComponent(role_id), JSON.stringify(body));
+  }
+
+  async orgs_revoke_org_role_user(org: string, username: string, role_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/users/" + encodeURIComponent(username) + "/" + encodeURIComponent(role_id));
+  }
+
+  async orgs_get_org_role(org: string, role_id: string): Promise<T.orgs_get_org_roleResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/" + encodeURIComponent(role_id));
+  }
+
+  async orgs_list_org_role_teams(org: string, role_id: string): Promise<T.orgs_list_org_role_teamsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/" + encodeURIComponent(role_id) + "/teams");
+  }
+
+  async orgs_list_org_role_users(org: string, role_id: string): Promise<T.orgs_list_org_role_usersResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/" + encodeURIComponent(role_id) + "/users");
+  }
+
+  async orgs_list_outside_collaborators(org: string, query?: Record<string, string>): Promise<T.orgs_list_outside_collaboratorsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/outside_collaborators", query));
+  }
+
+  async orgs_convert_member_to_outside_collaborator(org: string, username: string, body?: T.orgs_convert_member_to_outside_collaboratorBody): Promise<T.orgs_convert_member_to_outside_collaboratorResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/outside_collaborators/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async orgs_remove_outside_collaborator(org: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/outside_collaborators/" + encodeURIComponent(username));
+  }
+
+  async packages_list_packages_for_organization(org: string, query?: Record<string, string>): Promise<T.packages_list_packages_for_organizationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages", query));
+  }
+
+  async packages_get_package_for_organization(org: string, package_type: string, package_name: string): Promise<T.packages_get_package_for_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+  }
+
+  async packages_delete_package_for_org(org: string, package_type: string, package_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+  }
+
+  async packages_restore_package_for_org(org: string, package_type: string, package_name: string, query?: Record<string, string>, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/restore", query), JSON.stringify(body));
+  }
+
+  async packages_get_all_package_versions_for_package_owned_by_org(org: string, package_type: string, package_name: string, query?: Record<string, string>): Promise<T.packages_get_all_package_versions_for_package_owned_by_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions", query));
+  }
+
+  async packages_get_package_version_for_organization(org: string, package_type: string, package_name: string, package_version_id: string): Promise<T.packages_get_package_version_for_organizationResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+  }
+
+  async packages_delete_package_version_for_org(org: string, package_type: string, package_name: string, package_version_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+  }
+
+  async packages_restore_package_version_for_org(org: string, package_type: string, package_name: string, package_version_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id) + "/restore", JSON.stringify(body));
+  }
+
+  async orgs_list_pat_grant_requests(org: string): Promise<T.orgs_list_pat_grant_requestsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests");
+  }
+
+  async orgs_review_pat_grant_requests_in_bulk(org: string, body?: T.orgs_review_pat_grant_requests_in_bulkBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests", JSON.stringify(body));
+  }
+
+  async orgs_review_pat_grant_request(pat_request_id: string, org: string, body?: T.orgs_review_pat_grant_requestBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests/" + encodeURIComponent(pat_request_id), JSON.stringify(body));
+  }
+
+  async orgs_list_pat_grant_request_repositories(pat_request_id: string, org: string): Promise<T.orgs_list_pat_grant_request_repositoriesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests/" + encodeURIComponent(pat_request_id) + "/repositories");
+  }
+
+  async orgs_list_pat_grants(org: string): Promise<T.orgs_list_pat_grantsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens");
+  }
+
+  async orgs_update_pat_accesses(org: string, body?: T.orgs_update_pat_accessesBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens", JSON.stringify(body));
+  }
+
+  async orgs_update_pat_access(org: string, pat_id: string, body?: T.orgs_update_pat_accessBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens/" + encodeURIComponent(pat_id), JSON.stringify(body));
+  }
+
+  async orgs_list_pat_grant_repositories(pat_id: string, org: string): Promise<T.orgs_list_pat_grant_repositoriesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens/" + encodeURIComponent(pat_id) + "/repositories");
+  }
+
+  async private_registries_list_org_private_registries(org: string): Promise<T.private_registries_list_org_private_registriesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries");
+  }
+
+  async private_registries_create_org_private_registry(org: string, body?: T.private_registries_create_org_private_registryBody): Promise<T.private_registries_create_org_private_registryResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries", JSON.stringify(body));
+  }
+
+  async private_registries_get_org_public_key(org: string): Promise<T.private_registries_get_org_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/public-key");
+  }
+
+  async private_registries_get_org_private_registry(org: string, secret_name: string): Promise<T.private_registries_get_org_private_registryResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/" + encodeURIComponent(secret_name));
+  }
+
+  async private_registries_update_org_private_registry(org: string, secret_name: string, body?: T.private_registries_update_org_private_registryBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async private_registries_delete_org_private_registry(org: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/" + encodeURIComponent(secret_name));
+  }
+
+  async projects_list_for_org(org: string, query?: Record<string, string>): Promise<T.projects_list_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2", query));
+  }
+
+  async projects_get_for_org(org: string, project_number: string): Promise<T.projects_get_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number));
+  }
+
+  async projects_create_draft_item_for_org(org: string, project_number: string, body?: T.projects_create_draft_item_for_orgBody): Promise<T.projects_create_draft_item_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/drafts", JSON.stringify(body));
+  }
+
+  async projects_list_fields_for_org(org: string, project_number: string): Promise<T.projects_list_fields_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields");
+  }
+
+  async projects_add_field_for_org(org: string, project_number: string, body?: T.projects_add_field_for_orgBody): Promise<T.projects_add_field_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields", JSON.stringify(body));
+  }
+
+  async projects_get_field_for_org(org: string, project_number: string, field_id: string): Promise<T.projects_get_field_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields/" + encodeURIComponent(field_id));
+  }
+
+  async projects_list_items_for_org(org: string, project_number: string, query?: Record<string, string>): Promise<T.projects_list_items_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", query));
+  }
+
+  async projects_add_item_for_org(org: string, project_number: string, body?: T.projects_add_item_for_orgBody): Promise<T.projects_add_item_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", JSON.stringify(body));
+  }
+
+  async projects_get_org_item(org: string, project_number: string, item_id: string, query?: Record<string, string>): Promise<T.projects_get_org_itemResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), query));
+  }
+
+  async projects_update_item_for_org(org: string, project_number: string, item_id: string, body?: T.projects_update_item_for_orgBody): Promise<T.projects_update_item_for_orgResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), JSON.stringify(body));
+  }
+
+  async projects_delete_item_for_org(org: string, project_number: string, item_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id));
+  }
+
+  async projects_create_view_for_org(org: string, project_number: string, body?: T.projects_create_view_for_orgBody): Promise<T.projects_create_view_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/views", JSON.stringify(body));
+  }
+
+  async projects_list_view_items_for_org(org: string, project_number: string, view_number: string, query?: Record<string, string>): Promise<T.projects_list_view_items_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/views/" + encodeURIComponent(view_number) + "/items", query));
+  }
+
+  async orgs_custom_properties_for_repos_get_organization_definitions(org: string): Promise<T.orgs_custom_properties_for_repos_get_organization_definitionsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema");
+  }
+
+  async orgs_custom_properties_for_repos_create_or_update_organization_definitions(org: string, body?: T.orgs_custom_properties_for_repos_create_or_update_organization_definitionsBody): Promise<T.orgs_custom_properties_for_repos_create_or_update_organization_definitionsResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema", JSON.stringify(body));
+  }
+
+  async orgs_custom_properties_for_repos_get_organization_definition(org: string, custom_property_name: string): Promise<T.orgs_custom_properties_for_repos_get_organization_definitionResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema/" + encodeURIComponent(custom_property_name));
+  }
+
+  async orgs_custom_properties_for_repos_create_or_update_organization_definition(org: string, custom_property_name: string, body?: T.orgs_custom_properties_for_repos_create_or_update_organization_definitionBody): Promise<T.orgs_custom_properties_for_repos_create_or_update_organization_definitionResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema/" + encodeURIComponent(custom_property_name), JSON.stringify(body));
+  }
+
+  async orgs_custom_properties_for_repos_delete_organization_definition(org: string, custom_property_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema/" + encodeURIComponent(custom_property_name));
+  }
+
+  async orgs_custom_properties_for_repos_get_organization_values(org: string, query?: Record<string, string>): Promise<T.orgs_custom_properties_for_repos_get_organization_valuesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/values", query));
+  }
+
+  async orgs_custom_properties_for_repos_create_or_update_organization_values(org: string, body?: T.orgs_custom_properties_for_repos_create_or_update_organization_valuesBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/values", JSON.stringify(body));
+  }
+
+  async orgs_list_public_members(org: string): Promise<T.orgs_list_public_membersResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members");
+  }
+
+  async orgs_check_public_membership_for_user(org: string, username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members/" + encodeURIComponent(username));
+  }
+
+  async orgs_set_public_membership_for_authenticated_user(org: string, username: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async orgs_remove_public_membership_for_authenticated_user(org: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members/" + encodeURIComponent(username));
+  }
+
+  async repos_list_for_org(org: string, query?: Record<string, string>): Promise<T.repos_list_for_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/repos", query));
+  }
+
+  async repos_create_in_org(org: string, body?: T.repos_create_in_orgBody): Promise<T.repos_create_in_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/repos", JSON.stringify(body));
+  }
+
+  async repos_get_org_rulesets(org: string): Promise<T.repos_get_org_rulesetsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets");
+  }
+
+  async repos_create_org_ruleset(org: string, body?: T.repos_create_org_rulesetBody): Promise<T.repos_create_org_rulesetResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets", JSON.stringify(body));
+  }
+
+  async repos_get_org_rule_suites(org: string): Promise<T.repos_get_org_rule_suitesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/rule-suites");
+  }
+
+  async repos_get_org_rule_suite(org: string, rule_suite_id: string): Promise<T.repos_get_org_rule_suiteResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/rule-suites/" + encodeURIComponent(rule_suite_id));
+  }
+
+  async repos_get_org_ruleset(ruleset_id: string, org: string): Promise<T.repos_get_org_rulesetResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id));
+  }
+
+  async repos_update_org_ruleset(ruleset_id: string, org: string, body?: T.repos_update_org_rulesetBody): Promise<T.repos_update_org_rulesetResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id), JSON.stringify(body));
+  }
+
+  async repos_delete_org_ruleset(ruleset_id: string, org: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id));
+  }
+
+  async orgs_get_org_ruleset_history(ruleset_id: string, org: string): Promise<T.orgs_get_org_ruleset_historyResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history");
+  }
+
+  async orgs_get_org_ruleset_version(ruleset_id: string, version_id: string, org: string): Promise<T.orgs_get_org_ruleset_versionResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history/" + encodeURIComponent(version_id));
+  }
+
+  async secret_scanning_list_alerts_for_org(org: string): Promise<T.secret_scanning_list_alerts_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/secret-scanning/alerts");
+  }
+
+  async secret_scanning_list_org_pattern_configs(org: string): Promise<T.secret_scanning_list_org_pattern_configsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/secret-scanning/pattern-configurations");
+  }
+
+  async secret_scanning_update_org_pattern_configs(org: string, body?: T.secret_scanning_update_org_pattern_configsBody): Promise<T.secret_scanning_update_org_pattern_configsResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/secret-scanning/pattern-configurations", JSON.stringify(body));
+  }
+
+  async security_advisories_list_org_repository_advisories(org: string, query?: Record<string, string>): Promise<T.security_advisories_list_org_repository_advisoriesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-advisories", query));
+  }
+
+  async orgs_list_security_manager_teams(org: string): Promise<T.orgs_list_security_manager_teamsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-managers");
+  }
+
+  async orgs_add_security_manager_team(org: string, team_slug: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-managers/teams/" + encodeURIComponent(team_slug), JSON.stringify(body));
+  }
+
+  async orgs_remove_security_manager_team(org: string, team_slug: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-managers/teams/" + encodeURIComponent(team_slug));
+  }
+
+  async orgs_get_immutable_releases_settings(org: string): Promise<T.orgs_get_immutable_releases_settingsResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases");
+  }
+
+  async orgs_set_immutable_releases_settings(org: string, body?: T.orgs_set_immutable_releases_settingsBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases", JSON.stringify(body));
+  }
+
+  async orgs_get_immutable_releases_settings_repositories(org: string): Promise<T.orgs_get_immutable_releases_settings_repositoriesResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories");
+  }
+
+  async orgs_set_immutable_releases_settings_repositories(org: string, body?: T.orgs_set_immutable_releases_settings_repositoriesBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories", JSON.stringify(body));
+  }
+
+  async orgs_enable_selected_repository_immutable_releases_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async orgs_disable_selected_repository_immutable_releases_organization(org: string, repository_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async hosted_compute_list_network_configurations_for_org(org: string): Promise<T.hosted_compute_list_network_configurations_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations");
+  }
+
+  async hosted_compute_create_network_configuration_for_org(org: string, body?: T.hosted_compute_create_network_configuration_for_orgBody): Promise<T.hosted_compute_create_network_configuration_for_orgResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations", JSON.stringify(body));
+  }
+
+  async hosted_compute_get_network_configuration_for_org(org: string, network_configuration_id: string): Promise<T.hosted_compute_get_network_configuration_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations/" + encodeURIComponent(network_configuration_id));
+  }
+
+  async hosted_compute_update_network_configuration_for_org(org: string, network_configuration_id: string, body?: T.hosted_compute_update_network_configuration_for_orgBody): Promise<T.hosted_compute_update_network_configuration_for_orgResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations/" + encodeURIComponent(network_configuration_id), JSON.stringify(body));
+  }
+
+  async hosted_compute_delete_network_configuration_from_org(org: string, network_configuration_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations/" + encodeURIComponent(network_configuration_id));
+  }
+
+  async hosted_compute_get_network_settings_for_org(org: string, network_settings_id: string): Promise<T.hosted_compute_get_network_settings_for_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-settings/" + encodeURIComponent(network_settings_id));
+  }
+
+  async copilot_copilot_metrics_for_team(org: string, team_slug: string, query?: Record<string, string>): Promise<T.copilot_copilot_metrics_for_teamResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/team/" + encodeURIComponent(team_slug) + "/copilot/metrics", query));
+  }
+
+  async teams_list(org: string): Promise<T.teams_listResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams");
+  }
+
+  async teams_create(org: string, body?: T.teams_createBody): Promise<T.teams_createResponse> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams", JSON.stringify(body));
+  }
+
+  async teams_get_by_name(org: string, team_slug: string): Promise<T.teams_get_by_nameResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug));
+  }
+
+  async teams_update_in_org(org: string, team_slug: string, body?: T.teams_update_in_orgBody): Promise<T.teams_update_in_orgResponse> {
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug), JSON.stringify(body));
+  }
+
+  async teams_delete_in_org(org: string, team_slug: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug));
+  }
+
+  async teams_list_pending_invitations_in_org(org: string, team_slug: string): Promise<T.teams_list_pending_invitations_in_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/invitations");
+  }
+
+  async teams_list_members_in_org(org: string, team_slug: string, query?: Record<string, string>): Promise<T.teams_list_members_in_orgResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/members", query));
+  }
+
+  async teams_get_membership_for_user_in_org(org: string, team_slug: string, username: string): Promise<T.teams_get_membership_for_user_in_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async teams_add_or_update_membership_for_user_in_org(org: string, team_slug: string, username: string, body?: T.teams_add_or_update_membership_for_user_in_orgBody): Promise<T.teams_add_or_update_membership_for_user_in_orgResponse> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/memberships/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async teams_remove_membership_for_user_in_org(org: string, team_slug: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async teams_list_repos_in_org(org: string, team_slug: string): Promise<T.teams_list_repos_in_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos");
+  }
+
+  async teams_check_permissions_for_repo_in_org(org: string, team_slug: string, owner: string, repo: string): Promise<T.teams_check_permissions_for_repo_in_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async teams_add_or_update_repo_permissions_in_org(org: string, team_slug: string, owner: string, repo: string, body?: T.teams_add_or_update_repo_permissions_in_orgBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), JSON.stringify(body));
+  }
+
+  async teams_remove_repo_in_org(org: string, team_slug: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async teams_list_child_in_org(org: string, team_slug: string): Promise<T.teams_list_child_in_orgResponse> {
+    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/teams");
+  }
+
+  async orgs_enable_or_disable_security_product_on_all_org_repos(org: string, security_product: string, enablement: string, body?: T.orgs_enable_or_disable_security_product_on_all_org_reposBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/" + encodeURIComponent(security_product) + "/" + encodeURIComponent(enablement), JSON.stringify(body));
+  }
+
+  async rate_limit_get(): Promise<T.rate_limit_getResponse> {
+    return this.request('GET', this.baseUrl + "/rate_limit");
+  }
+
+  async repos_get(owner: string, repo: string): Promise<T.repos_getResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async repos_update(owner: string, repo: string, body?: T.repos_updateBody): Promise<T.repos_updateResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), JSON.stringify(body));
+  }
+
+  async repos_delete(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async actions_list_artifacts_for_repo(owner: string, repo: string): Promise<T.actions_list_artifacts_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts");
+  }
+
+  async actions_get_artifact(owner: string, repo: string, artifact_id: string): Promise<T.actions_get_artifactResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts/" + encodeURIComponent(artifact_id));
+  }
+
+  async actions_delete_artifact(owner: string, repo: string, artifact_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts/" + encodeURIComponent(artifact_id));
+  }
+
+  async actions_download_artifact(archive_format: string, owner: string, repo: string, artifact_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts/" + encodeURIComponent(artifact_id) + "/" + encodeURIComponent(archive_format));
+  }
+
+  async actions_get_actions_cache_retention_limit_for_repository(owner: string, repo: string): Promise<T.actions_get_actions_cache_retention_limit_for_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/retention-limit");
+  }
+
+  async actions_set_actions_cache_retention_limit_for_repository(owner: string, repo: string, body?: T.actions_set_actions_cache_retention_limit_for_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/retention-limit", JSON.stringify(body));
+  }
+
+  async actions_get_actions_cache_storage_limit_for_repository(owner: string, repo: string): Promise<T.actions_get_actions_cache_storage_limit_for_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/storage-limit");
+  }
+
+  async actions_set_actions_cache_storage_limit_for_repository(owner: string, repo: string, body?: T.actions_set_actions_cache_storage_limit_for_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/storage-limit", JSON.stringify(body));
+  }
+
+  async actions_get_actions_cache_usage(owner: string, repo: string): Promise<T.actions_get_actions_cache_usageResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/usage");
+  }
+
+  async actions_get_actions_cache_list(owner: string, repo: string): Promise<T.actions_get_actions_cache_listResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/caches");
+  }
+
+  async actions_delete_actions_cache_by_key(owner: string, repo: string): Promise<T.actions_delete_actions_cache_by_keyResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/caches");
+  }
+
+  async actions_delete_actions_cache_by_id(owner: string, repo: string, cache_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/caches/" + encodeURIComponent(cache_id));
+  }
+
+  async actions_list_concurrency_groups_for_repository(owner: string, repo: string): Promise<T.actions_list_concurrency_groups_for_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/concurrency_groups");
+  }
+
+  async actions_get_concurrency_group_for_repository(owner: string, repo: string, concurrency_group_name: string, query?: Record<string, string>): Promise<T.actions_get_concurrency_group_for_repositoryResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/concurrency_groups/" + encodeURIComponent(concurrency_group_name), query));
+  }
+
+  async actions_get_job_for_workflow_run(owner: string, repo: string, job_id: string): Promise<T.actions_get_job_for_workflow_runResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/jobs/" + encodeURIComponent(job_id));
+  }
+
+  async actions_download_job_logs_for_workflow_run(owner: string, repo: string, job_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/jobs/" + encodeURIComponent(job_id) + "/logs");
+  }
+
+  async actions_re_run_job_for_workflow_run(owner: string, repo: string, job_id: string, body?: T.actions_re_run_job_for_workflow_runBody): Promise<T.actions_re_run_job_for_workflow_runResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/jobs/" + encodeURIComponent(job_id) + "/rerun", JSON.stringify(body));
+  }
+
+  async actions_get_custom_oidc_sub_claim_for_repo(owner: string, repo: string): Promise<T.actions_get_custom_oidc_sub_claim_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/oidc/customization/sub");
+  }
+
+  async actions_set_custom_oidc_sub_claim_for_repo(owner: string, repo: string, body?: T.actions_set_custom_oidc_sub_claim_for_repoBody): Promise<T.actions_set_custom_oidc_sub_claim_for_repoResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/oidc/customization/sub", JSON.stringify(body));
+  }
+
+  async actions_list_repo_organization_secrets(owner: string, repo: string): Promise<T.actions_list_repo_organization_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/organization-secrets");
+  }
+
+  async actions_list_repo_organization_variables(owner: string, repo: string): Promise<T.actions_list_repo_organization_variablesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/organization-variables");
+  }
+
+  async actions_get_github_actions_permissions_repository(owner: string, repo: string): Promise<T.actions_get_github_actions_permissions_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions");
+  }
+
+  async actions_set_github_actions_permissions_repository(owner: string, repo: string, body?: T.actions_set_github_actions_permissions_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions", JSON.stringify(body));
+  }
+
+  async actions_get_workflow_access_to_repository(owner: string, repo: string): Promise<T.actions_get_workflow_access_to_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/access");
+  }
+
+  async actions_set_workflow_access_to_repository(owner: string, repo: string, body?: T.actions_set_workflow_access_to_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/access", JSON.stringify(body));
+  }
+
+  async actions_get_artifact_and_log_retention_settings_repository(owner: string, repo: string): Promise<T.actions_get_artifact_and_log_retention_settings_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/artifact-and-log-retention");
+  }
+
+  async actions_set_artifact_and_log_retention_settings_repository(owner: string, repo: string, body?: T.actions_set_artifact_and_log_retention_settings_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/artifact-and-log-retention", JSON.stringify(body));
+  }
+
+  async actions_get_fork_pr_contributor_approval_permissions_repository(owner: string, repo: string): Promise<T.actions_get_fork_pr_contributor_approval_permissions_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-contributor-approval");
+  }
+
+  async actions_set_fork_pr_contributor_approval_permissions_repository(owner: string, repo: string, body?: T.actions_set_fork_pr_contributor_approval_permissions_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-contributor-approval", JSON.stringify(body));
+  }
+
+  async actions_get_private_repo_fork_pr_workflows_settings_repository(owner: string, repo: string): Promise<T.actions_get_private_repo_fork_pr_workflows_settings_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-workflows-private-repos");
+  }
+
+  async actions_set_private_repo_fork_pr_workflows_settings_repository(owner: string, repo: string, body?: T.actions_set_private_repo_fork_pr_workflows_settings_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-workflows-private-repos", JSON.stringify(body));
+  }
+
+  async actions_get_allowed_actions_repository(owner: string, repo: string): Promise<T.actions_get_allowed_actions_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/selected-actions");
+  }
+
+  async actions_set_allowed_actions_repository(owner: string, repo: string, body?: T.actions_set_allowed_actions_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/selected-actions", JSON.stringify(body));
+  }
+
+  async actions_get_github_actions_default_workflow_permissions_repository(owner: string, repo: string): Promise<T.actions_get_github_actions_default_workflow_permissions_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/workflow");
+  }
+
+  async actions_set_github_actions_default_workflow_permissions_repository(owner: string, repo: string, body?: T.actions_set_github_actions_default_workflow_permissions_repositoryBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/workflow", JSON.stringify(body));
+  }
+
+  async actions_list_self_hosted_runners_for_repo(owner: string, repo: string, query?: Record<string, string>): Promise<T.actions_list_self_hosted_runners_for_repoResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners", query));
+  }
+
+  async actions_list_runner_applications_for_repo(owner: string, repo: string): Promise<T.actions_list_runner_applications_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/downloads");
+  }
+
+  async actions_generate_runner_jitconfig_for_repo(owner: string, repo: string, body?: T.actions_generate_runner_jitconfig_for_repoBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/generate-jitconfig", JSON.stringify(body));
+  }
+
+  async actions_create_registration_token_for_repo(owner: string, repo: string, body?: Record<string, unknown>): Promise<T.actions_create_registration_token_for_repoResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/registration-token", JSON.stringify(body));
+  }
+
+  async actions_create_remove_token_for_repo(owner: string, repo: string, body?: Record<string, unknown>): Promise<T.actions_create_remove_token_for_repoResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/remove-token", JSON.stringify(body));
+  }
+
+  async actions_get_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string): Promise<T.actions_get_self_hosted_runner_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id));
+  }
+
+  async actions_delete_self_hosted_runner_from_repo(owner: string, repo: string, runner_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id));
+  }
+
+  async actions_list_labels_for_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+  }
+
+  async actions_add_custom_labels_to_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string, body?: T.actions_add_custom_labels_to_self_hosted_runner_for_repoBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", JSON.stringify(body));
+  }
+
+  async actions_set_custom_labels_for_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string, body?: T.actions_set_custom_labels_for_self_hosted_runner_for_repoBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", JSON.stringify(body));
+  }
+
+  async actions_remove_all_custom_labels_from_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+  }
+
+  async actions_remove_custom_label_from_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels/" + encodeURIComponent(name));
+  }
+
+  async actions_list_workflow_runs_for_repo(owner: string, repo: string): Promise<T.actions_list_workflow_runs_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs");
+  }
+
+  async actions_get_workflow_run(owner: string, repo: string, run_id: string): Promise<T.actions_get_workflow_runResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id));
+  }
+
+  async actions_delete_workflow_run(owner: string, repo: string, run_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id));
+  }
+
+  async actions_get_reviews_for_run(owner: string, repo: string, run_id: string): Promise<T.actions_get_reviews_for_runResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/approvals");
+  }
+
+  async actions_approve_workflow_run(owner: string, repo: string, run_id: string, body?: Record<string, unknown>): Promise<T.actions_approve_workflow_runResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/approve", JSON.stringify(body));
+  }
+
+  async actions_list_workflow_run_artifacts(owner: string, repo: string, run_id: string): Promise<T.actions_list_workflow_run_artifactsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/artifacts");
+  }
+
+  async actions_get_workflow_run_attempt(owner: string, repo: string, run_id: string, attempt_number: string): Promise<T.actions_get_workflow_run_attemptResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/attempts/" + encodeURIComponent(attempt_number));
+  }
+
+  async actions_list_jobs_for_workflow_run_attempt(owner: string, repo: string, run_id: string, attempt_number: string): Promise<T.actions_list_jobs_for_workflow_run_attemptResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/attempts/" + encodeURIComponent(attempt_number) + "/jobs");
+  }
+
+  async actions_download_workflow_run_attempt_logs(owner: string, repo: string, run_id: string, attempt_number: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/attempts/" + encodeURIComponent(attempt_number) + "/logs");
+  }
+
+  async actions_cancel_workflow_run(owner: string, repo: string, run_id: string, body?: Record<string, unknown>): Promise<T.actions_cancel_workflow_runResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/cancel", JSON.stringify(body));
+  }
+
+  async actions_list_concurrency_groups_for_workflow_run(owner: string, repo: string, run_id: string): Promise<T.actions_list_concurrency_groups_for_workflow_runResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/concurrency_groups");
+  }
+
+  async actions_review_custom_gates_for_run(owner: string, repo: string, run_id: string, body?: T.actions_review_custom_gates_for_runBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/deployment_protection_rule", JSON.stringify(body));
+  }
+
+  async actions_force_cancel_workflow_run(owner: string, repo: string, run_id: string, body?: Record<string, unknown>): Promise<T.actions_force_cancel_workflow_runResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/force-cancel", JSON.stringify(body));
+  }
+
+  async actions_list_jobs_for_workflow_run(owner: string, repo: string, run_id: string, query?: Record<string, string>): Promise<T.actions_list_jobs_for_workflow_runResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/jobs", query));
+  }
+
+  async actions_download_workflow_run_logs(owner: string, repo: string, run_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/logs");
+  }
+
+  async actions_delete_workflow_run_logs(owner: string, repo: string, run_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/logs");
+  }
+
+  async actions_get_pending_deployments_for_run(owner: string, repo: string, run_id: string): Promise<T.actions_get_pending_deployments_for_runResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/pending_deployments");
+  }
+
+  async actions_review_pending_deployments_for_run(owner: string, repo: string, run_id: string, body?: T.actions_review_pending_deployments_for_runBody): Promise<T.actions_review_pending_deployments_for_runResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/pending_deployments", JSON.stringify(body));
+  }
+
+  async actions_re_run_workflow(owner: string, repo: string, run_id: string, body?: T.actions_re_run_workflowBody): Promise<T.actions_re_run_workflowResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/rerun", JSON.stringify(body));
+  }
+
+  async actions_re_run_workflow_failed_jobs(owner: string, repo: string, run_id: string, body?: T.actions_re_run_workflow_failed_jobsBody): Promise<T.actions_re_run_workflow_failed_jobsResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/rerun-failed-jobs", JSON.stringify(body));
+  }
+
+  async actions_get_workflow_run_usage(owner: string, repo: string, run_id: string): Promise<T.actions_get_workflow_run_usageResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/timing");
+  }
+
+  async actions_list_repo_secrets(owner: string, repo: string): Promise<T.actions_list_repo_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets");
+  }
+
+  async actions_get_repo_public_key(owner: string, repo: string): Promise<T.actions_get_repo_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/public-key");
+  }
+
+  async actions_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.actions_get_repo_secretResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async actions_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.actions_create_or_update_repo_secretBody): Promise<T.actions_create_or_update_repo_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async actions_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async actions_list_repo_variables(owner: string, repo: string): Promise<T.actions_list_repo_variablesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables");
+  }
+
+  async actions_create_repo_variable(owner: string, repo: string, body?: T.actions_create_repo_variableBody): Promise<T.actions_create_repo_variableResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables", JSON.stringify(body));
+  }
+
+  async actions_get_repo_variable(owner: string, repo: string, name: string): Promise<T.actions_get_repo_variableResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables/" + encodeURIComponent(name));
+  }
+
+  async actions_update_repo_variable(owner: string, repo: string, name: string, body?: T.actions_update_repo_variableBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables/" + encodeURIComponent(name), JSON.stringify(body));
+  }
+
+  async actions_delete_repo_variable(owner: string, repo: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables/" + encodeURIComponent(name));
+  }
+
+  async actions_list_repo_workflows(owner: string, repo: string): Promise<T.actions_list_repo_workflowsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows");
+  }
+
+  async actions_get_workflow(owner: string, repo: string, workflow_id: string): Promise<T.actions_get_workflowResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id));
+  }
+
+  async actions_disable_workflow(owner: string, repo: string, workflow_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/disable", JSON.stringify(body));
+  }
+
+  async actions_create_workflow_dispatch(owner: string, repo: string, workflow_id: string, body?: T.actions_create_workflow_dispatchBody): Promise<T.actions_create_workflow_dispatchResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/dispatches", JSON.stringify(body));
+  }
+
+  async actions_enable_workflow(owner: string, repo: string, workflow_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/enable", JSON.stringify(body));
+  }
+
+  async actions_list_workflow_runs(owner: string, repo: string, workflow_id: string): Promise<T.actions_list_workflow_runsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/runs");
+  }
+
+  async actions_get_workflow_usage(owner: string, repo: string, workflow_id: string): Promise<T.actions_get_workflow_usageResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/timing");
+  }
+
+  async repos_list_activities(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_activitiesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/activity", query));
+  }
+
+  async agents_list_repo_organization_secrets(owner: string, repo: string): Promise<T.agents_list_repo_organization_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/organization-secrets");
+  }
+
+  async agents_list_repo_organization_variables(owner: string, repo: string): Promise<T.agents_list_repo_organization_variablesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/organization-variables");
+  }
+
+  async agents_list_repo_secrets(owner: string, repo: string): Promise<T.agents_list_repo_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets");
+  }
+
+  async agents_get_repo_public_key(owner: string, repo: string): Promise<T.agents_get_repo_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/public-key");
+  }
+
+  async agents_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.agents_get_repo_secretResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async agents_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.agents_create_or_update_repo_secretBody): Promise<T.agents_create_or_update_repo_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async agents_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async agents_list_repo_variables(owner: string, repo: string): Promise<T.agents_list_repo_variablesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables");
+  }
+
+  async agents_create_repo_variable(owner: string, repo: string, body?: T.agents_create_repo_variableBody): Promise<T.agents_create_repo_variableResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables", JSON.stringify(body));
+  }
+
+  async agents_get_repo_variable(owner: string, repo: string, name: string): Promise<T.agents_get_repo_variableResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables/" + encodeURIComponent(name));
+  }
+
+  async agents_update_repo_variable(owner: string, repo: string, name: string, body?: T.agents_update_repo_variableBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables/" + encodeURIComponent(name), JSON.stringify(body));
+  }
+
+  async agents_delete_repo_variable(owner: string, repo: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables/" + encodeURIComponent(name));
+  }
+
+  async issues_list_assignees(owner: string, repo: string): Promise<T.issues_list_assigneesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/assignees");
+  }
+
+  async issues_check_user_can_be_assigned(assignee: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/assignees/" + encodeURIComponent(assignee));
+  }
+
+  async repos_create_attestation(owner: string, repo: string, body?: T.repos_create_attestationBody): Promise<T.repos_create_attestationResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/attestations", JSON.stringify(body));
+  }
+
+  async repos_list_attestations(subject_digest: string, owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_attestationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/attestations/" + encodeURIComponent(subject_digest), query));
+  }
+
+  async repos_list_autolinks(owner: string, repo: string): Promise<T.repos_list_autolinksResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks");
+  }
+
+  async repos_create_autolink(owner: string, repo: string, body?: T.repos_create_autolinkBody): Promise<T.repos_create_autolinkResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks", JSON.stringify(body));
+  }
+
+  async repos_get_autolink(owner: string, repo: string, autolink_id: string): Promise<T.repos_get_autolinkResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks/" + encodeURIComponent(autolink_id));
+  }
+
+  async repos_delete_autolink(owner: string, repo: string, autolink_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks/" + encodeURIComponent(autolink_id));
+  }
+
+  async repos_check_automated_security_fixes(owner: string, repo: string): Promise<T.repos_check_automated_security_fixesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/automated-security-fixes");
+  }
+
+  async repos_enable_automated_security_fixes(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/automated-security-fixes", JSON.stringify(body));
+  }
+
+  async repos_disable_automated_security_fixes(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/automated-security-fixes");
+  }
+
+  async repos_list_branches(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_branchesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches", query));
+  }
+
+  async repos_get_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_branchResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch));
+  }
+
+  async repos_get_branch_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_branch_protectionResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection");
+  }
+
+  async repos_update_branch_protection(owner: string, repo: string, branch: string, body?: T.repos_update_branch_protectionBody): Promise<T.repos_update_branch_protectionResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection", JSON.stringify(body));
+  }
+
+  async repos_delete_branch_protection(owner: string, repo: string, branch: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection");
+  }
+
+  async repos_get_admin_branch_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_admin_branch_protectionResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/enforce_admins");
+  }
+
+  async repos_set_admin_branch_protection(owner: string, repo: string, branch: string, body?: Record<string, unknown>): Promise<T.repos_set_admin_branch_protectionResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/enforce_admins", JSON.stringify(body));
+  }
+
+  async repos_delete_admin_branch_protection(owner: string, repo: string, branch: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/enforce_admins");
+  }
+
+  async repos_get_pull_request_review_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_pull_request_review_protectionResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_pull_request_reviews");
+  }
+
+  async repos_update_pull_request_review_protection(owner: string, repo: string, branch: string, body?: T.repos_update_pull_request_review_protectionBody): Promise<T.repos_update_pull_request_review_protectionResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_pull_request_reviews", JSON.stringify(body));
+  }
+
+  async repos_delete_pull_request_review_protection(owner: string, repo: string, branch: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_pull_request_reviews");
+  }
+
+  async repos_get_commit_signature_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_commit_signature_protectionResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_signatures");
+  }
+
+  async repos_create_commit_signature_protection(owner: string, repo: string, branch: string, body?: Record<string, unknown>): Promise<T.repos_create_commit_signature_protectionResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_signatures", JSON.stringify(body));
+  }
+
+  async repos_delete_commit_signature_protection(owner: string, repo: string, branch: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_signatures");
+  }
+
+  async repos_get_status_checks_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_status_checks_protectionResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks");
+  }
+
+  async repos_update_status_check_protection(owner: string, repo: string, branch: string, body?: T.repos_update_status_check_protectionBody): Promise<T.repos_update_status_check_protectionResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks", JSON.stringify(body));
+  }
+
+  async repos_remove_status_check_protection(owner: string, repo: string, branch: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks");
+  }
+
+  async repos_get_all_status_check_contexts(owner: string, repo: string, branch: string): Promise<T.repos_get_all_status_check_contextsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts");
+  }
+
+  async repos_add_status_check_contexts(owner: string, repo: string, branch: string, body?: T.repos_add_status_check_contextsBody): Promise<T.repos_add_status_check_contextsResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts", JSON.stringify(body));
+  }
+
+  async repos_set_status_check_contexts(owner: string, repo: string, branch: string, body?: T.repos_set_status_check_contextsBody): Promise<T.repos_set_status_check_contextsResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts", JSON.stringify(body));
+  }
+
+  async repos_remove_status_check_contexts(owner: string, repo: string, branch: string): Promise<T.repos_remove_status_check_contextsResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts");
+  }
+
+  async repos_get_access_restrictions(owner: string, repo: string, branch: string): Promise<T.repos_get_access_restrictionsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions");
+  }
+
+  async repos_delete_access_restrictions(owner: string, repo: string, branch: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions");
+  }
+
+  async repos_get_apps_with_access_to_protected_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_apps_with_access_to_protected_branchResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps");
+  }
+
+  async repos_add_app_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_add_app_access_restrictionsBody): Promise<T.repos_add_app_access_restrictionsResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps", JSON.stringify(body));
+  }
+
+  async repos_set_app_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_set_app_access_restrictionsBody): Promise<T.repos_set_app_access_restrictionsResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps", JSON.stringify(body));
+  }
+
+  async repos_remove_app_access_restrictions(owner: string, repo: string, branch: string): Promise<T.repos_remove_app_access_restrictionsResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps");
+  }
+
+  async repos_get_teams_with_access_to_protected_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_teams_with_access_to_protected_branchResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams");
+  }
+
+  async repos_add_team_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_add_team_access_restrictionsBody): Promise<T.repos_add_team_access_restrictionsResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams", JSON.stringify(body));
+  }
+
+  async repos_set_team_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_set_team_access_restrictionsBody): Promise<T.repos_set_team_access_restrictionsResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams", JSON.stringify(body));
+  }
+
+  async repos_remove_team_access_restrictions(owner: string, repo: string, branch: string): Promise<T.repos_remove_team_access_restrictionsResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams");
+  }
+
+  async repos_get_users_with_access_to_protected_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_users_with_access_to_protected_branchResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users");
+  }
+
+  async repos_add_user_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_add_user_access_restrictionsBody): Promise<T.repos_add_user_access_restrictionsResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users", JSON.stringify(body));
+  }
+
+  async repos_set_user_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_set_user_access_restrictionsBody): Promise<T.repos_set_user_access_restrictionsResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users", JSON.stringify(body));
+  }
+
+  async repos_remove_user_access_restrictions(owner: string, repo: string, branch: string): Promise<T.repos_remove_user_access_restrictionsResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users");
+  }
+
+  async repos_rename_branch(owner: string, repo: string, branch: string, body?: T.repos_rename_branchBody): Promise<T.repos_rename_branchResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/rename", JSON.stringify(body));
+  }
+
+  async checks_create(owner: string, repo: string, body?: T.checks_createBody): Promise<T.checks_createResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs", JSON.stringify(body));
+  }
+
+  async checks_get(owner: string, repo: string, check_run_id: string): Promise<T.checks_getResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id));
+  }
+
+  async checks_update(owner: string, repo: string, check_run_id: string, body?: T.checks_updateBody): Promise<T.checks_updateResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id), JSON.stringify(body));
+  }
+
+  async checks_list_annotations(owner: string, repo: string, check_run_id: string): Promise<T.checks_list_annotationsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id) + "/annotations");
+  }
+
+  async checks_rerequest_run(owner: string, repo: string, check_run_id: string, body?: Record<string, unknown>): Promise<T.checks_rerequest_runResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id) + "/rerequest", JSON.stringify(body));
+  }
+
+  async checks_create_suite(owner: string, repo: string, body?: T.checks_create_suiteBody): Promise<T.checks_create_suiteResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites", JSON.stringify(body));
+  }
+
+  async checks_set_suites_preferences(owner: string, repo: string, body?: T.checks_set_suites_preferencesBody): Promise<T.checks_set_suites_preferencesResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/preferences", JSON.stringify(body));
+  }
+
+  async checks_get_suite(owner: string, repo: string, check_suite_id: string): Promise<T.checks_get_suiteResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/" + encodeURIComponent(check_suite_id));
+  }
+
+  async checks_list_for_suite(owner: string, repo: string, check_suite_id: string, query?: Record<string, string>): Promise<T.checks_list_for_suiteResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/" + encodeURIComponent(check_suite_id) + "/check-runs", query));
+  }
+
+  async checks_rerequest_suite(owner: string, repo: string, check_suite_id: string, body?: Record<string, unknown>): Promise<T.checks_rerequest_suiteResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/" + encodeURIComponent(check_suite_id) + "/rerequest", JSON.stringify(body));
+  }
+
+  async code_quality_get_setup(owner: string, repo: string): Promise<T.code_quality_get_setupResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-quality/setup");
+  }
+
+  async code_quality_update_setup(owner: string, repo: string, body?: T.code_quality_update_setupBody): Promise<T.code_quality_update_setupResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-quality/setup", JSON.stringify(body));
+  }
+
+  async code_scanning_list_alerts_for_repo(owner: string, repo: string, query?: Record<string, string>): Promise<T.code_scanning_list_alerts_for_repoResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts", query));
+  }
+
+  async code_scanning_get_alert(owner: string, repo: string, alert_number: string): Promise<T.code_scanning_get_alertResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number));
+  }
+
+  async code_scanning_update_alert(owner: string, repo: string, alert_number: string, body?: T.code_scanning_update_alertBody): Promise<T.code_scanning_update_alertResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number), JSON.stringify(body));
+  }
+
+  async code_scanning_get_autofix(owner: string, repo: string, alert_number: string): Promise<T.code_scanning_get_autofixResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/autofix");
+  }
+
+  async code_scanning_create_autofix(owner: string, repo: string, alert_number: string, body?: Record<string, unknown>): Promise<T.code_scanning_create_autofixResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/autofix", JSON.stringify(body));
+  }
+
+  async code_scanning_commit_autofix(owner: string, repo: string, alert_number: string, body?: T.code_scanning_commit_autofixBody): Promise<T.code_scanning_commit_autofixResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/autofix/commits", JSON.stringify(body));
+  }
+
+  async code_scanning_list_alert_instances(owner: string, repo: string, alert_number: string): Promise<T.code_scanning_list_alert_instancesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/instances");
+  }
+
+  async code_scanning_list_recent_analyses(owner: string, repo: string, query?: Record<string, string>): Promise<T.code_scanning_list_recent_analysesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/analyses", query));
+  }
+
+  async code_scanning_get_analysis(analysis_id: string, owner: string, repo: string): Promise<T.code_scanning_get_analysisResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/analyses/" + encodeURIComponent(analysis_id));
+  }
+
+  async code_scanning_delete_analysis(analysis_id: string, owner: string, repo: string, query?: Record<string, string>): Promise<T.code_scanning_delete_analysisResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/analyses/" + encodeURIComponent(analysis_id), query));
+  }
+
+  async code_scanning_list_codeql_databases(owner: string, repo: string): Promise<T.code_scanning_list_codeql_databasesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/databases");
+  }
+
+  async code_scanning_get_codeql_database(language: string, owner: string, repo: string): Promise<T.code_scanning_get_codeql_databaseResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/databases/" + encodeURIComponent(language));
+  }
+
+  async code_scanning_delete_codeql_database(language: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/databases/" + encodeURIComponent(language));
+  }
+
+  async code_scanning_create_variant_analysis(owner: string, repo: string, body?: T.code_scanning_create_variant_analysisBody): Promise<T.code_scanning_create_variant_analysisResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/variant-analyses", JSON.stringify(body));
+  }
+
+  async code_scanning_get_variant_analysis(codeql_variant_analysis_id: string, owner: string, repo: string): Promise<T.code_scanning_get_variant_analysisResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/variant-analyses/" + encodeURIComponent(codeql_variant_analysis_id));
+  }
+
+  async code_scanning_get_variant_analysis_repo_task(repo: string, codeql_variant_analysis_id: string, repo_owner: string, repo_name: string, owner: string): Promise<T.code_scanning_get_variant_analysis_repo_taskResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/variant-analyses/" + encodeURIComponent(codeql_variant_analysis_id) + "/repos/" + encodeURIComponent(repo_owner) + "/" + encodeURIComponent(repo_name));
+  }
+
+  async code_scanning_get_default_setup(owner: string, repo: string): Promise<T.code_scanning_get_default_setupResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/default-setup");
+  }
+
+  async code_scanning_update_default_setup(owner: string, repo: string, body?: T.code_scanning_update_default_setupBody): Promise<T.code_scanning_update_default_setupResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/default-setup", JSON.stringify(body));
+  }
+
+  async code_scanning_upload_sarif(owner: string, repo: string, body?: T.code_scanning_upload_sarifBody): Promise<T.code_scanning_upload_sarifResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/sarifs", JSON.stringify(body));
+  }
+
+  async code_scanning_get_sarif(sarif_id: string, owner: string, repo: string): Promise<T.code_scanning_get_sarifResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/sarifs/" + encodeURIComponent(sarif_id));
+  }
+
+  async code_security_get_configuration_for_repository(owner: string, repo: string): Promise<T.code_security_get_configuration_for_repositoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-security-configuration");
+  }
+
+  async repos_codeowners_errors(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_codeowners_errorsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codeowners/errors", query));
+  }
+
+  async codespaces_list_in_repository_for_authenticated_user(owner: string, repo: string): Promise<T.codespaces_list_in_repository_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces");
+  }
+
+  async codespaces_create_with_repo_for_authenticated_user(owner: string, repo: string, body?: T.codespaces_create_with_repo_for_authenticated_userBody): Promise<T.codespaces_create_with_repo_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces", JSON.stringify(body));
+  }
+
+  async codespaces_list_devcontainers_in_repository_for_authenticated_user(owner: string, repo: string): Promise<T.codespaces_list_devcontainers_in_repository_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/devcontainers");
+  }
+
+  async codespaces_repo_machines_for_authenticated_user(owner: string, repo: string, query?: Record<string, string>): Promise<T.codespaces_repo_machines_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/machines", query));
+  }
+
+  async codespaces_pre_flight_with_repo_for_authenticated_user(owner: string, repo: string, query?: Record<string, string>): Promise<T.codespaces_pre_flight_with_repo_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/new", query));
+  }
+
+  async codespaces_check_permissions_for_devcontainer(owner: string, repo: string, query?: Record<string, string>): Promise<T.codespaces_check_permissions_for_devcontainerResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/permissions_check", query));
+  }
+
+  async codespaces_list_repo_secrets(owner: string, repo: string): Promise<T.codespaces_list_repo_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets");
+  }
+
+  async codespaces_get_repo_public_key(owner: string, repo: string): Promise<T.codespaces_get_repo_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/public-key");
+  }
+
+  async codespaces_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.codespaces_get_repo_secretResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async codespaces_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.codespaces_create_or_update_repo_secretBody): Promise<T.codespaces_create_or_update_repo_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async codespaces_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async repos_list_collaborators(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_collaboratorsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators", query));
+  }
+
+  async repos_check_collaborator(owner: string, repo: string, username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username));
+  }
+
+  async repos_add_collaborator(owner: string, repo: string, username: string, body?: T.repos_add_collaboratorBody): Promise<T.repos_add_collaboratorResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async repos_remove_collaborator(owner: string, repo: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username));
+  }
+
+  async repos_get_collaborator_permission_level(owner: string, repo: string, username: string): Promise<T.repos_get_collaborator_permission_levelResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username) + "/permission");
+  }
+
+  async repos_list_commit_comments_for_repo(owner: string, repo: string): Promise<T.repos_list_commit_comments_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments");
+  }
+
+  async repos_get_commit_comment(owner: string, repo: string, comment_id: string): Promise<T.repos_get_commit_commentResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async repos_update_commit_comment(owner: string, repo: string, comment_id: string, body?: T.repos_update_commit_commentBody): Promise<T.repos_update_commit_commentResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id), JSON.stringify(body));
+  }
+
+  async repos_delete_commit_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async reactions_list_for_commit_comment(owner: string, repo: string, comment_id: string, query?: Record<string, string>): Promise<T.reactions_list_for_commit_commentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id) + "/reactions", query));
+  }
+
+  async reactions_create_for_commit_comment(owner: string, repo: string, comment_id: string, body?: T.reactions_create_for_commit_commentBody): Promise<T.reactions_create_for_commit_commentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id) + "/reactions", JSON.stringify(body));
+  }
+
+  async reactions_delete_for_commit_comment(owner: string, repo: string, comment_id: string, reaction_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id) + "/reactions/" + encodeURIComponent(reaction_id));
+  }
+
+  async repos_list_commits(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_commitsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits", query));
+  }
+
+  async repos_list_branches_for_head_commit(owner: string, repo: string, commit_sha: string): Promise<T.repos_list_branches_for_head_commitResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/branches-where-head");
+  }
+
+  async repos_list_comments_for_commit(owner: string, repo: string, commit_sha: string): Promise<T.repos_list_comments_for_commitResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/comments");
+  }
+
+  async repos_create_commit_comment(owner: string, repo: string, commit_sha: string, body?: T.repos_create_commit_commentBody): Promise<T.repos_create_commit_commentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/comments", JSON.stringify(body));
+  }
+
+  async repos_list_pull_requests_associated_with_commit(owner: string, repo: string, commit_sha: string): Promise<T.repos_list_pull_requests_associated_with_commitResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/pulls");
+  }
+
+  async repos_get_commit(owner: string, repo: string, ref: string): Promise<T.repos_get_commitResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref));
+  }
+
+  async checks_list_for_ref(owner: string, repo: string, ref: string, query?: Record<string, string>): Promise<T.checks_list_for_refResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/check-runs", query));
+  }
+
+  async checks_list_suites_for_ref(owner: string, repo: string, ref: string, query?: Record<string, string>): Promise<T.checks_list_suites_for_refResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/check-suites", query));
+  }
+
+  async repos_get_combined_status_for_ref(owner: string, repo: string, ref: string): Promise<T.repos_get_combined_status_for_refResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/status");
+  }
+
+  async repos_list_commit_statuses_for_ref(owner: string, repo: string, ref: string): Promise<T.repos_list_commit_statuses_for_refResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/statuses");
+  }
+
+  async repos_get_community_profile_metrics(owner: string, repo: string): Promise<T.repos_get_community_profile_metricsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/community/profile");
+  }
+
+  async repos_compare_commits(basehead: string, owner: string, repo: string): Promise<T.repos_compare_commitsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/compare/" + encodeURIComponent(basehead));
+  }
+
+  async repos_get_content(path: string, owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_get_contentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents/" + encodeURIComponent(path), query));
+  }
+
+  async repos_create_or_update_file_contents(path: string, owner: string, repo: string, body?: T.repos_create_or_update_file_contentsBody): Promise<T.repos_create_or_update_file_contentsResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents/" + encodeURIComponent(path), JSON.stringify(body));
+  }
+
+  async repos_delete_file(path: string, owner: string, repo: string): Promise<T.repos_delete_fileResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents/" + encodeURIComponent(path));
+  }
+
+  async repos_list_contributors(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_contributorsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contributors", query));
+  }
+
+  async copilot_get_copilot_cloud_agent_configuration(owner: string, repo: string): Promise<T.copilot_get_copilot_cloud_agent_configurationResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/copilot/cloud-agent/configuration");
+  }
+
+  async dependabot_list_alerts_for_repo(owner: string, repo: string): Promise<T.dependabot_list_alerts_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/alerts");
+  }
+
+  async dependabot_get_alert(owner: string, repo: string, alert_number: string): Promise<T.dependabot_get_alertResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/alerts/" + encodeURIComponent(alert_number));
+  }
+
+  async dependabot_update_alert(owner: string, repo: string, alert_number: string, body?: T.dependabot_update_alertBody): Promise<T.dependabot_update_alertResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/alerts/" + encodeURIComponent(alert_number), JSON.stringify(body));
+  }
+
+  async dependabot_list_repo_secrets(owner: string, repo: string): Promise<T.dependabot_list_repo_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets");
+  }
+
+  async dependabot_get_repo_public_key(owner: string, repo: string): Promise<T.dependabot_get_repo_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/public-key");
+  }
+
+  async dependabot_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.dependabot_get_repo_secretResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async dependabot_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.dependabot_create_or_update_repo_secretBody): Promise<T.dependabot_create_or_update_repo_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async dependabot_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async dependency_graph_diff_range(basehead: string, owner: string, repo: string): Promise<T.dependency_graph_diff_rangeResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/compare/" + encodeURIComponent(basehead));
+  }
+
+  async dependency_graph_export_sbom(owner: string, repo: string): Promise<T.dependency_graph_export_sbomResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/sbom");
+  }
+
+  async dependency_graph_fetch_sbom_report(sbom_uuid: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/sbom/fetch-report/" + encodeURIComponent(sbom_uuid));
+  }
+
+  async dependency_graph_generate_sbom_report(owner: string, repo: string): Promise<T.dependency_graph_generate_sbom_reportResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/sbom/generate-report");
+  }
+
+  async dependency_graph_create_repository_snapshot(owner: string, repo: string, body?: T.dependency_graph_create_repository_snapshotBody): Promise<T.dependency_graph_create_repository_snapshotResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/snapshots", JSON.stringify(body));
+  }
+
+  async repos_list_deployments(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_deploymentsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments", query));
+  }
+
+  async repos_create_deployment(owner: string, repo: string, body?: T.repos_create_deploymentBody): Promise<T.repos_create_deploymentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments", JSON.stringify(body));
+  }
+
+  async repos_get_deployment(owner: string, repo: string, deployment_id: string): Promise<T.repos_get_deploymentResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id));
+  }
+
+  async repos_delete_deployment(owner: string, repo: string, deployment_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id));
+  }
+
+  async repos_list_deployment_statuses(owner: string, repo: string, deployment_id: string): Promise<T.repos_list_deployment_statusesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id) + "/statuses");
+  }
+
+  async repos_create_deployment_status(owner: string, repo: string, deployment_id: string, body?: T.repos_create_deployment_statusBody): Promise<T.repos_create_deployment_statusResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id) + "/statuses", JSON.stringify(body));
+  }
+
+  async repos_get_deployment_status(status_id: string, owner: string, repo: string, deployment_id: string): Promise<T.repos_get_deployment_statusResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id) + "/statuses/" + encodeURIComponent(status_id));
+  }
+
+  async repos_create_dispatch_event(owner: string, repo: string, body?: T.repos_create_dispatch_eventBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dispatches", JSON.stringify(body));
+  }
+
+  async repos_get_all_environments(owner: string, repo: string): Promise<T.repos_get_all_environmentsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments");
+  }
+
+  async repos_get_environment(owner: string, repo: string, environment_name: string): Promise<T.repos_get_environmentResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name));
+  }
+
+  async repos_create_or_update_environment(owner: string, repo: string, environment_name: string, body?: T.repos_create_or_update_environmentBody): Promise<T.repos_create_or_update_environmentResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name), JSON.stringify(body));
+  }
+
+  async repos_delete_an_environment(owner: string, repo: string, environment_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name));
+  }
+
+  async repos_list_deployment_branch_policies(owner: string, repo: string, environment_name: string): Promise<T.repos_list_deployment_branch_policiesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies");
+  }
+
+  async repos_create_deployment_branch_policy(owner: string, repo: string, environment_name: string, body?: T.repos_create_deployment_branch_policyBody): Promise<T.repos_create_deployment_branch_policyResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies", JSON.stringify(body));
+  }
+
+  async repos_get_deployment_branch_policy(owner: string, repo: string, environment_name: string, branch_policy_id: string): Promise<T.repos_get_deployment_branch_policyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies/" + encodeURIComponent(branch_policy_id));
+  }
+
+  async repos_update_deployment_branch_policy(owner: string, repo: string, environment_name: string, branch_policy_id: string, body?: T.repos_update_deployment_branch_policyBody): Promise<T.repos_update_deployment_branch_policyResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies/" + encodeURIComponent(branch_policy_id), JSON.stringify(body));
+  }
+
+  async repos_delete_deployment_branch_policy(owner: string, repo: string, environment_name: string, branch_policy_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies/" + encodeURIComponent(branch_policy_id));
+  }
+
+  async repos_get_all_deployment_protection_rules(owner: string, repo: string, environment_name: string): Promise<T.repos_get_all_deployment_protection_rulesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules");
+  }
+
+  async repos_create_deployment_protection_rule(owner: string, repo: string, environment_name: string, body?: T.repos_create_deployment_protection_ruleBody): Promise<T.repos_create_deployment_protection_ruleResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules", JSON.stringify(body));
+  }
+
+  async repos_list_custom_deployment_rule_integrations(owner: string, repo: string, environment_name: string): Promise<T.repos_list_custom_deployment_rule_integrationsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules/apps");
+  }
+
+  async repos_get_custom_deployment_protection_rule(owner: string, repo: string, environment_name: string, protection_rule_id: string): Promise<T.repos_get_custom_deployment_protection_ruleResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules/" + encodeURIComponent(protection_rule_id));
+  }
+
+  async repos_disable_deployment_protection_rule(owner: string, repo: string, environment_name: string, protection_rule_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules/" + encodeURIComponent(protection_rule_id));
+  }
+
+  async actions_list_environment_secrets(owner: string, repo: string, environment_name: string): Promise<T.actions_list_environment_secretsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets");
+  }
+
+  async actions_get_environment_public_key(owner: string, repo: string, environment_name: string): Promise<T.actions_get_environment_public_keyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/public-key");
+  }
+
+  async actions_get_environment_secret(owner: string, repo: string, environment_name: string, secret_name: string): Promise<T.actions_get_environment_secretResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async actions_create_or_update_environment_secret(owner: string, repo: string, environment_name: string, secret_name: string, body?: T.actions_create_or_update_environment_secretBody): Promise<T.actions_create_or_update_environment_secretResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async actions_delete_environment_secret(owner: string, repo: string, environment_name: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async actions_list_environment_variables(owner: string, repo: string, environment_name: string): Promise<T.actions_list_environment_variablesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables");
+  }
+
+  async actions_create_environment_variable(owner: string, repo: string, environment_name: string, body?: T.actions_create_environment_variableBody): Promise<T.actions_create_environment_variableResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables", JSON.stringify(body));
+  }
+
+  async actions_get_environment_variable(owner: string, repo: string, environment_name: string, name: string): Promise<T.actions_get_environment_variableResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables/" + encodeURIComponent(name));
+  }
+
+  async actions_update_environment_variable(owner: string, repo: string, environment_name: string, name: string, body?: T.actions_update_environment_variableBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables/" + encodeURIComponent(name), JSON.stringify(body));
+  }
+
+  async actions_delete_environment_variable(owner: string, repo: string, environment_name: string, name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables/" + encodeURIComponent(name));
+  }
+
+  async activity_list_repo_events(owner: string, repo: string): Promise<T.activity_list_repo_eventsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/events");
+  }
+
+  async repos_list_forks(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_list_forksResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/forks", query));
+  }
+
+  async repos_create_fork(owner: string, repo: string, body?: T.repos_create_forkBody): Promise<T.repos_create_forkResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/forks", JSON.stringify(body));
+  }
+
+  async git_create_blob(owner: string, repo: string, body?: T.git_create_blobBody): Promise<T.git_create_blobResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/blobs", JSON.stringify(body));
+  }
+
+  async git_get_blob(file_sha: string, owner: string, repo: string): Promise<T.git_get_blobResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/blobs/" + encodeURIComponent(file_sha));
+  }
+
+  async git_create_commit(owner: string, repo: string, body?: T.git_create_commitBody): Promise<T.git_create_commitResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/commits", JSON.stringify(body));
+  }
+
+  async git_get_commit(owner: string, repo: string, commit_sha: string): Promise<T.git_get_commitResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/commits/" + encodeURIComponent(commit_sha));
+  }
+
+  async git_list_matching_refs(owner: string, repo: string, ref: string): Promise<T.git_list_matching_refsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/matching-refs/" + encodeURIComponent(ref));
+  }
+
+  async git_get_ref(owner: string, repo: string, ref: string): Promise<T.git_get_refResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/ref/" + encodeURIComponent(ref));
+  }
+
+  async git_create_ref(owner: string, repo: string, body?: T.git_create_refBody): Promise<T.git_create_refResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/refs", JSON.stringify(body));
+  }
+
+  async git_update_ref(owner: string, repo: string, ref: string, body?: T.git_update_refBody): Promise<T.git_update_refResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/refs/" + encodeURIComponent(ref), JSON.stringify(body));
+  }
+
+  async git_delete_ref(owner: string, repo: string, ref: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/refs/" + encodeURIComponent(ref));
+  }
+
+  async git_create_tag(owner: string, repo: string, body?: T.git_create_tagBody): Promise<T.git_create_tagResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/tags", JSON.stringify(body));
+  }
+
+  async git_get_tag(tag_sha: string, owner: string, repo: string): Promise<T.git_get_tagResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/tags/" + encodeURIComponent(tag_sha));
+  }
+
+  async git_create_tree(owner: string, repo: string, body?: T.git_create_treeBody): Promise<T.git_create_treeResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/trees", JSON.stringify(body));
+  }
+
+  async git_get_tree(tree_sha: string, owner: string, repo: string, query?: Record<string, string>): Promise<T.git_get_treeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/trees/" + encodeURIComponent(tree_sha), query));
+  }
+
+  async repos_get_hash_algorithm(owner: string, repo: string): Promise<T.repos_get_hash_algorithmResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hash-algorithm");
+  }
+
+  async repos_list_webhooks(owner: string, repo: string): Promise<T.repos_list_webhooksResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks");
+  }
+
+  async repos_create_webhook(owner: string, repo: string, body?: T.repos_create_webhookBody): Promise<T.repos_create_webhookResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks", JSON.stringify(body));
+  }
+
+  async repos_get_webhook(owner: string, repo: string, hook_id: string): Promise<T.repos_get_webhookResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id));
+  }
+
+  async repos_update_webhook(owner: string, repo: string, hook_id: string, body?: T.repos_update_webhookBody): Promise<T.repos_update_webhookResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id), JSON.stringify(body));
+  }
+
+  async repos_delete_webhook(owner: string, repo: string, hook_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id));
+  }
+
+  async repos_get_webhook_config_for_repo(owner: string, repo: string, hook_id: string): Promise<T.repos_get_webhook_config_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/config");
+  }
+
+  async repos_update_webhook_config_for_repo(owner: string, repo: string, hook_id: string, body?: T.repos_update_webhook_config_for_repoBody): Promise<T.repos_update_webhook_config_for_repoResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/config", JSON.stringify(body));
+  }
+
+  async repos_list_webhook_deliveries(owner: string, repo: string, hook_id: string): Promise<T.repos_list_webhook_deliveriesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries");
+  }
+
+  async repos_get_webhook_delivery(owner: string, repo: string, hook_id: string, delivery_id: string): Promise<T.repos_get_webhook_deliveryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id));
+  }
+
+  async repos_redeliver_webhook_delivery(owner: string, repo: string, hook_id: string, delivery_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id) + "/attempts", JSON.stringify(body));
+  }
+
+  async repos_ping_webhook(owner: string, repo: string, hook_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/pings", JSON.stringify(body));
+  }
+
+  async repos_test_push_webhook(owner: string, repo: string, hook_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/tests", JSON.stringify(body));
+  }
+
+  async repos_check_immutable_releases(owner: string, repo: string): Promise<T.repos_check_immutable_releasesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/immutable-releases");
+  }
+
+  async repos_enable_immutable_releases(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/immutable-releases", JSON.stringify(body));
+  }
+
+  async repos_disable_immutable_releases(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/immutable-releases");
+  }
+
+  async migrations_get_import_status(owner: string, repo: string): Promise<T.migrations_get_import_statusResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import");
+  }
+
+  async migrations_start_import(owner: string, repo: string, body?: T.migrations_start_importBody): Promise<T.migrations_start_importResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import", JSON.stringify(body));
+  }
+
+  async migrations_update_import(owner: string, repo: string, body?: T.migrations_update_importBody): Promise<T.migrations_update_importResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import", JSON.stringify(body));
+  }
+
+  async migrations_cancel_import(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import");
+  }
+
+  async migrations_get_commit_authors(owner: string, repo: string): Promise<T.migrations_get_commit_authorsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/authors");
+  }
+
+  async migrations_map_commit_author(author_id: string, owner: string, repo: string, body?: T.migrations_map_commit_authorBody): Promise<T.migrations_map_commit_authorResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/authors/" + encodeURIComponent(author_id), JSON.stringify(body));
+  }
+
+  async migrations_get_large_files(owner: string, repo: string): Promise<T.migrations_get_large_filesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/large_files");
+  }
+
+  async migrations_set_lfs_preference(owner: string, repo: string, body?: T.migrations_set_lfs_preferenceBody): Promise<T.migrations_set_lfs_preferenceResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/lfs", JSON.stringify(body));
+  }
+
+  async apps_get_repo_installation(owner: string, repo: string): Promise<T.apps_get_repo_installationResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/installation");
+  }
+
+  async interactions_get_restrictions_for_repo(owner: string, repo: string): Promise<T.interactions_get_restrictions_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/interaction-limits");
+  }
+
+  async interactions_set_restrictions_for_repo(owner: string, repo: string, body?: T.interactions_set_restrictions_for_repoBody): Promise<T.interactions_set_restrictions_for_repoResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/interaction-limits", JSON.stringify(body));
+  }
+
+  async interactions_remove_restrictions_for_repo(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/interaction-limits");
+  }
+
+  async repos_list_invitations(owner: string, repo: string): Promise<T.repos_list_invitationsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/invitations");
+  }
+
+  async repos_update_invitation(owner: string, repo: string, invitation_id: string, body?: T.repos_update_invitationBody): Promise<T.repos_update_invitationResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/invitations/" + encodeURIComponent(invitation_id), JSON.stringify(body));
+  }
+
+  async repos_delete_invitation(owner: string, repo: string, invitation_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/invitations/" + encodeURIComponent(invitation_id));
+  }
+
+  async repos_list_issue_types(owner: string, repo: string): Promise<T.repos_list_issue_typesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issue-types");
+  }
+
+  async issues_list_for_repo(owner: string, repo: string, query?: Record<string, string>): Promise<T.issues_list_for_repoResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues", query));
+  }
+
+  async issues_create(owner: string, repo: string, body?: T.issues_createBody): Promise<T.issues_createResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues", JSON.stringify(body));
+  }
+
+  async issues_list_comments_for_repo(owner: string, repo: string, query?: Record<string, string>): Promise<T.issues_list_comments_for_repoResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments", query));
+  }
+
+  async issues_get_comment(owner: string, repo: string, comment_id: string): Promise<T.issues_get_commentResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async issues_update_comment(owner: string, repo: string, comment_id: string, body?: T.issues_update_commentBody): Promise<T.issues_update_commentResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id), JSON.stringify(body));
+  }
+
+  async issues_delete_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async issues_pin_comment(owner: string, repo: string, comment_id: string, body?: Record<string, unknown>): Promise<T.issues_pin_commentResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/pin", JSON.stringify(body));
+  }
+
+  async issues_unpin_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/pin");
+  }
+
+  async reactions_list_for_issue_comment(owner: string, repo: string, comment_id: string, query?: Record<string, string>): Promise<T.reactions_list_for_issue_commentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/reactions", query));
+  }
+
+  async reactions_create_for_issue_comment(owner: string, repo: string, comment_id: string, body?: T.reactions_create_for_issue_commentBody): Promise<T.reactions_create_for_issue_commentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/reactions", JSON.stringify(body));
+  }
+
+  async reactions_delete_for_issue_comment(owner: string, repo: string, comment_id: string, reaction_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/reactions/" + encodeURIComponent(reaction_id));
+  }
+
+  async issues_list_events_for_repo(owner: string, repo: string): Promise<T.issues_list_events_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/events");
+  }
+
+  async issues_get_event(event_id: string, owner: string, repo: string): Promise<T.issues_get_eventResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/events/" + encodeURIComponent(event_id));
+  }
+
+  async issues_get(owner: string, repo: string, issue_number: string): Promise<T.issues_getResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number));
+  }
+
+  async issues_update(owner: string, repo: string, issue_number: string, body?: T.issues_updateBody): Promise<T.issues_updateResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number), JSON.stringify(body));
+  }
+
+  async issues_add_assignees(owner: string, repo: string, issue_number: string, body?: T.issues_add_assigneesBody): Promise<T.issues_add_assigneesResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/assignees", JSON.stringify(body));
+  }
+
+  async issues_remove_assignees(owner: string, repo: string, issue_number: string): Promise<T.issues_remove_assigneesResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/assignees");
+  }
+
+  async issues_check_user_can_be_assigned_to_issue(assignee: string, owner: string, repo: string, issue_number: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/assignees/" + encodeURIComponent(assignee));
+  }
+
+  async issues_list_comments(owner: string, repo: string, issue_number: string): Promise<T.issues_list_commentsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/comments");
+  }
+
+  async issues_create_comment(owner: string, repo: string, issue_number: string, body?: T.issues_create_commentBody): Promise<T.issues_create_commentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/comments", JSON.stringify(body));
+  }
+
+  async issues_list_dependencies_blocked_by(owner: string, repo: string, issue_number: string): Promise<T.issues_list_dependencies_blocked_byResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocked_by");
+  }
+
+  async issues_add_blocked_by_dependency(owner: string, repo: string, issue_number: string, body?: T.issues_add_blocked_by_dependencyBody): Promise<T.issues_add_blocked_by_dependencyResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocked_by", JSON.stringify(body));
+  }
+
+  async issues_remove_dependency_blocked_by(issue_id: string, owner: string, repo: string, issue_number: string): Promise<T.issues_remove_dependency_blocked_byResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocked_by/" + encodeURIComponent(issue_id));
+  }
+
+  async issues_list_dependencies_blocking(owner: string, repo: string, issue_number: string): Promise<T.issues_list_dependencies_blockingResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocking");
+  }
+
+  async issues_list_events(owner: string, repo: string, issue_number: string): Promise<T.issues_list_eventsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/events");
+  }
+
+  async issues_list_issue_field_values_for_issue(owner: string, repo: string, issue_number: string): Promise<T.issues_list_issue_field_values_for_issueResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values");
+  }
+
+  async issues_add_issue_field_values(owner: string, repo: string, issue_number: string, body?: T.issues_add_issue_field_valuesBody): Promise<T.issues_add_issue_field_valuesResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values", JSON.stringify(body));
+  }
+
+  async issues_set_issue_field_values(owner: string, repo: string, issue_number: string, body?: T.issues_set_issue_field_valuesBody): Promise<T.issues_set_issue_field_valuesResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values", JSON.stringify(body));
+  }
+
+  async issues_delete_issue_field_value(owner: string, repo: string, issue_number: string, issue_field_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values/" + encodeURIComponent(issue_field_id));
+  }
+
+  async issues_list_labels_on_issue(owner: string, repo: string, issue_number: string): Promise<T.issues_list_labels_on_issueResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels");
+  }
+
+  async issues_add_labels(owner: string, repo: string, issue_number: string, body?: T.issues_add_labelsBody): Promise<T.issues_add_labelsResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels", JSON.stringify(body));
+  }
+
+  async issues_set_labels(owner: string, repo: string, issue_number: string, body?: T.issues_set_labelsBody): Promise<T.issues_set_labelsResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels", JSON.stringify(body));
+  }
+
+  async issues_remove_all_labels(owner: string, repo: string, issue_number: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels");
+  }
+
+  async issues_remove_label(name: string, owner: string, repo: string, issue_number: string): Promise<T.issues_remove_labelResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels/" + encodeURIComponent(name));
+  }
+
+  async issues_lock(owner: string, repo: string, issue_number: string, body?: T.issues_lockBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/lock", JSON.stringify(body));
+  }
+
+  async issues_unlock(owner: string, repo: string, issue_number: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/lock");
+  }
+
+  async issues_get_parent(owner: string, repo: string, issue_number: string): Promise<T.issues_get_parentResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/parent");
+  }
+
+  async reactions_list_for_issue(owner: string, repo: string, issue_number: string, query?: Record<string, string>): Promise<T.reactions_list_for_issueResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/reactions", query));
+  }
+
+  async reactions_create_for_issue(owner: string, repo: string, issue_number: string, body?: T.reactions_create_for_issueBody): Promise<T.reactions_create_for_issueResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/reactions", JSON.stringify(body));
+  }
+
+  async reactions_delete_for_issue(owner: string, repo: string, issue_number: string, reaction_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/reactions/" + encodeURIComponent(reaction_id));
+  }
+
+  async issues_remove_sub_issue(owner: string, repo: string, issue_number: string): Promise<T.issues_remove_sub_issueResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issue");
+  }
+
+  async issues_list_sub_issues(owner: string, repo: string, issue_number: string): Promise<T.issues_list_sub_issuesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issues");
+  }
+
+  async issues_add_sub_issue(owner: string, repo: string, issue_number: string, body?: T.issues_add_sub_issueBody): Promise<T.issues_add_sub_issueResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issues", JSON.stringify(body));
+  }
+
+  async issues_reprioritize_sub_issue(owner: string, repo: string, issue_number: string, body?: T.issues_reprioritize_sub_issueBody): Promise<T.issues_reprioritize_sub_issueResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issues/priority", JSON.stringify(body));
+  }
+
+  async issues_list_events_for_timeline(owner: string, repo: string, issue_number: string): Promise<T.issues_list_events_for_timelineResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/timeline");
+  }
+
+  async repos_list_deploy_keys(owner: string, repo: string): Promise<T.repos_list_deploy_keysResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys");
+  }
+
+  async repos_create_deploy_key(owner: string, repo: string, body?: T.repos_create_deploy_keyBody): Promise<T.repos_create_deploy_keyResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys", JSON.stringify(body));
+  }
+
+  async repos_get_deploy_key(owner: string, repo: string, key_id: string): Promise<T.repos_get_deploy_keyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys/" + encodeURIComponent(key_id));
+  }
+
+  async repos_delete_deploy_key(owner: string, repo: string, key_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys/" + encodeURIComponent(key_id));
+  }
+
+  async issues_list_labels_for_repo(owner: string, repo: string): Promise<T.issues_list_labels_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels");
+  }
+
+  async issues_create_label(owner: string, repo: string, body?: T.issues_create_labelBody): Promise<T.issues_create_labelResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels", JSON.stringify(body));
+  }
+
+  async issues_get_label(name: string, owner: string, repo: string): Promise<T.issues_get_labelResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels/" + encodeURIComponent(name));
+  }
+
+  async issues_update_label(name: string, owner: string, repo: string, body?: T.issues_update_labelBody): Promise<T.issues_update_labelResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels/" + encodeURIComponent(name), JSON.stringify(body));
+  }
+
+  async issues_delete_label(name: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels/" + encodeURIComponent(name));
+  }
+
+  async repos_list_languages(owner: string, repo: string): Promise<T.repos_list_languagesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/languages");
+  }
+
+  async licenses_get_for_repo(owner: string, repo: string): Promise<T.licenses_get_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/license");
+  }
+
+  async repos_merge_upstream(owner: string, repo: string, body?: T.repos_merge_upstreamBody): Promise<T.repos_merge_upstreamResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/merge-upstream", JSON.stringify(body));
+  }
+
+  async repos_merge(owner: string, repo: string, body?: T.repos_mergeBody): Promise<T.repos_mergeResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/merges", JSON.stringify(body));
+  }
+
+  async issues_list_milestones(owner: string, repo: string, query?: Record<string, string>): Promise<T.issues_list_milestonesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones", query));
+  }
+
+  async issues_create_milestone(owner: string, repo: string, body?: T.issues_create_milestoneBody): Promise<T.issues_create_milestoneResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones", JSON.stringify(body));
+  }
+
+  async issues_get_milestone(owner: string, repo: string, milestone_number: string): Promise<T.issues_get_milestoneResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number));
+  }
+
+  async issues_update_milestone(owner: string, repo: string, milestone_number: string, body?: T.issues_update_milestoneBody): Promise<T.issues_update_milestoneResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number), JSON.stringify(body));
+  }
+
+  async issues_delete_milestone(owner: string, repo: string, milestone_number: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number));
+  }
+
+  async issues_list_labels_for_milestone(owner: string, repo: string, milestone_number: string): Promise<T.issues_list_labels_for_milestoneResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number) + "/labels");
+  }
+
+  async activity_list_repo_notifications_for_authenticated_user(owner: string, repo: string): Promise<T.activity_list_repo_notifications_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/notifications");
+  }
+
+  async activity_mark_repo_notifications_as_read(owner: string, repo: string, body?: T.activity_mark_repo_notifications_as_readBody): Promise<T.activity_mark_repo_notifications_as_readResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/notifications", JSON.stringify(body));
+  }
+
+  async repos_get_pages(owner: string, repo: string): Promise<T.repos_get_pagesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages");
+  }
+
+  async repos_create_pages_site(owner: string, repo: string, body?: T.repos_create_pages_siteBody): Promise<T.repos_create_pages_siteResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages", JSON.stringify(body));
+  }
+
+  async repos_update_information_about_pages_site(owner: string, repo: string, body?: T.repos_update_information_about_pages_siteBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages", JSON.stringify(body));
+  }
+
+  async repos_delete_pages_site(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages");
+  }
+
+  async repos_list_pages_builds(owner: string, repo: string): Promise<T.repos_list_pages_buildsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds");
+  }
+
+  async repos_request_pages_build(owner: string, repo: string, body?: Record<string, unknown>): Promise<T.repos_request_pages_buildResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds", JSON.stringify(body));
+  }
+
+  async repos_get_latest_pages_build(owner: string, repo: string): Promise<T.repos_get_latest_pages_buildResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds/latest");
+  }
+
+  async repos_get_pages_build(build_id: string, owner: string, repo: string): Promise<T.repos_get_pages_buildResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds/" + encodeURIComponent(build_id));
+  }
+
+  async repos_create_pages_deployment(owner: string, repo: string, body?: T.repos_create_pages_deploymentBody): Promise<T.repos_create_pages_deploymentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/deployments", JSON.stringify(body));
+  }
+
+  async repos_get_pages_deployment(owner: string, repo: string, pages_deployment_id: string): Promise<T.repos_get_pages_deploymentResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/deployments/" + encodeURIComponent(pages_deployment_id));
+  }
+
+  async repos_cancel_pages_deployment(owner: string, repo: string, pages_deployment_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/deployments/" + encodeURIComponent(pages_deployment_id) + "/cancel", JSON.stringify(body));
+  }
+
+  async repos_get_pages_health_check(owner: string, repo: string): Promise<T.repos_get_pages_health_checkResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/health");
+  }
+
+  async repos_check_private_vulnerability_reporting(owner: string, repo: string): Promise<T.repos_check_private_vulnerability_reportingResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/private-vulnerability-reporting");
+  }
+
+  async repos_enable_private_vulnerability_reporting(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/private-vulnerability-reporting", JSON.stringify(body));
+  }
+
+  async repos_disable_private_vulnerability_reporting(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/private-vulnerability-reporting");
+  }
+
+  async repos_custom_properties_for_repos_get_repository_values(owner: string, repo: string): Promise<T.repos_custom_properties_for_repos_get_repository_valuesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/properties/values");
+  }
+
+  async repos_custom_properties_for_repos_create_or_update_repository_values(owner: string, repo: string, body?: T.repos_custom_properties_for_repos_create_or_update_repository_valuesBody): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/properties/values", JSON.stringify(body));
+  }
+
+  async pulls_list(owner: string, repo: string, query?: Record<string, string>): Promise<T.pulls_listResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls", query));
+  }
+
+  async pulls_create(owner: string, repo: string, body?: T.pulls_createBody): Promise<T.pulls_createResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls", JSON.stringify(body));
+  }
+
+  async pulls_list_review_comments_for_repo(owner: string, repo: string, query?: Record<string, string>): Promise<T.pulls_list_review_comments_for_repoResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments", query));
+  }
+
+  async pulls_get_review_comment(owner: string, repo: string, comment_id: string): Promise<T.pulls_get_review_commentResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async pulls_update_review_comment(owner: string, repo: string, comment_id: string, body?: T.pulls_update_review_commentBody): Promise<T.pulls_update_review_commentResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id), JSON.stringify(body));
+  }
+
+  async pulls_delete_review_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id));
+  }
+
+  async reactions_list_for_pull_request_review_comment(owner: string, repo: string, comment_id: string, query?: Record<string, string>): Promise<T.reactions_list_for_pull_request_review_commentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id) + "/reactions", query));
+  }
+
+  async reactions_create_for_pull_request_review_comment(owner: string, repo: string, comment_id: string, body?: T.reactions_create_for_pull_request_review_commentBody): Promise<T.reactions_create_for_pull_request_review_commentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id) + "/reactions", JSON.stringify(body));
+  }
+
+  async reactions_delete_for_pull_request_comment(owner: string, repo: string, comment_id: string, reaction_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id) + "/reactions/" + encodeURIComponent(reaction_id));
+  }
+
+  async pulls_get(owner: string, repo: string, pull_number: string): Promise<T.pulls_getResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number));
+  }
+
+  async pulls_update(owner: string, repo: string, pull_number: string, body?: T.pulls_updateBody): Promise<T.pulls_updateResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number), JSON.stringify(body));
+  }
+
+  async codespaces_create_with_pr_for_authenticated_user(owner: string, repo: string, pull_number: string, body?: T.codespaces_create_with_pr_for_authenticated_userBody): Promise<T.codespaces_create_with_pr_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/codespaces", JSON.stringify(body));
+  }
+
+  async pulls_list_review_comments(owner: string, repo: string, pull_number: string, query?: Record<string, string>): Promise<T.pulls_list_review_commentsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/comments", query));
+  }
+
+  async pulls_create_review_comment(owner: string, repo: string, pull_number: string, body?: T.pulls_create_review_commentBody): Promise<T.pulls_create_review_commentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/comments", JSON.stringify(body));
+  }
+
+  async pulls_create_reply_for_review_comment(owner: string, repo: string, pull_number: string, comment_id: string, body?: T.pulls_create_reply_for_review_commentBody): Promise<T.pulls_create_reply_for_review_commentResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/comments/" + encodeURIComponent(comment_id) + "/replies", JSON.stringify(body));
+  }
+
+  async pulls_list_commits(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_commitsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/commits");
+  }
+
+  async pulls_list_files(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_filesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/files");
+  }
+
+  async pulls_check_if_merged(owner: string, repo: string, pull_number: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/merge");
+  }
+
+  async pulls_merge(owner: string, repo: string, pull_number: string, body?: T.pulls_mergeBody): Promise<T.pulls_mergeResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/merge", JSON.stringify(body));
+  }
+
+  async pulls_list_requested_reviewers(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_requested_reviewersResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/requested_reviewers");
+  }
+
+  async pulls_request_reviewers(owner: string, repo: string, pull_number: string, body?: T.pulls_request_reviewersBody): Promise<T.pulls_request_reviewersResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/requested_reviewers", JSON.stringify(body));
+  }
+
+  async pulls_remove_requested_reviewers(owner: string, repo: string, pull_number: string): Promise<T.pulls_remove_requested_reviewersResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/requested_reviewers");
+  }
+
+  async pulls_list_reviews(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_reviewsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews");
+  }
+
+  async pulls_create_review(owner: string, repo: string, pull_number: string, body?: T.pulls_create_reviewBody): Promise<T.pulls_create_reviewResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews", JSON.stringify(body));
+  }
+
+  async pulls_get_review(owner: string, repo: string, pull_number: string, review_id: string): Promise<T.pulls_get_reviewResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id));
+  }
+
+  async pulls_update_review(owner: string, repo: string, pull_number: string, review_id: string, body?: T.pulls_update_reviewBody): Promise<T.pulls_update_reviewResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id), JSON.stringify(body));
+  }
+
+  async pulls_delete_pending_review(owner: string, repo: string, pull_number: string, review_id: string): Promise<T.pulls_delete_pending_reviewResponse> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id));
+  }
+
+  async pulls_list_comments_for_review(owner: string, repo: string, pull_number: string, review_id: string): Promise<T.pulls_list_comments_for_reviewResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id) + "/comments");
+  }
+
+  async pulls_dismiss_review(owner: string, repo: string, pull_number: string, review_id: string, body?: T.pulls_dismiss_reviewBody): Promise<T.pulls_dismiss_reviewResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id) + "/dismissals", JSON.stringify(body));
+  }
+
+  async pulls_submit_review(owner: string, repo: string, pull_number: string, review_id: string, body?: T.pulls_submit_reviewBody): Promise<T.pulls_submit_reviewResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id) + "/events", JSON.stringify(body));
+  }
+
+  async pulls_update_branch(owner: string, repo: string, pull_number: string, body?: T.pulls_update_branchBody): Promise<T.pulls_update_branchResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/update-branch", JSON.stringify(body));
+  }
+
+  async repos_get_readme(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_get_readmeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/readme", query));
+  }
+
+  async repos_get_readme_in_directory(dir: string, owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_get_readme_in_directoryResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/readme/" + encodeURIComponent(dir), query));
+  }
+
+  async repos_list_releases(owner: string, repo: string): Promise<T.repos_list_releasesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases");
+  }
+
+  async repos_create_release(owner: string, repo: string, body?: T.repos_create_releaseBody): Promise<T.repos_create_releaseResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases", JSON.stringify(body));
+  }
+
+  async repos_get_release_asset(owner: string, repo: string, asset_id: string): Promise<T.repos_get_release_assetResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/assets/" + encodeURIComponent(asset_id));
+  }
+
+  async repos_update_release_asset(owner: string, repo: string, asset_id: string, body?: T.repos_update_release_assetBody): Promise<T.repos_update_release_assetResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/assets/" + encodeURIComponent(asset_id), JSON.stringify(body));
+  }
+
+  async repos_delete_release_asset(owner: string, repo: string, asset_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/assets/" + encodeURIComponent(asset_id));
+  }
+
+  async repos_generate_release_notes(owner: string, repo: string, body?: T.repos_generate_release_notesBody): Promise<T.repos_generate_release_notesResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/generate-notes", JSON.stringify(body));
+  }
+
+  async repos_get_latest_release(owner: string, repo: string): Promise<T.repos_get_latest_releaseResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/latest");
+  }
+
+  async repos_get_release_by_tag(tag: string, owner: string, repo: string): Promise<T.repos_get_release_by_tagResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/tags/" + encodeURIComponent(tag));
+  }
+
+  async repos_get_release(owner: string, repo: string, release_id: string): Promise<T.repos_get_releaseResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id));
+  }
+
+  async repos_update_release(owner: string, repo: string, release_id: string, body?: T.repos_update_releaseBody): Promise<T.repos_update_releaseResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id), JSON.stringify(body));
+  }
+
+  async repos_delete_release(owner: string, repo: string, release_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id));
+  }
+
+  async repos_list_release_assets(owner: string, repo: string, release_id: string): Promise<T.repos_list_release_assetsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/assets");
+  }
+
+  async repos_upload_release_asset(owner: string, repo: string, release_id: string, query?: Record<string, string>, body?: T.repos_upload_release_assetBody): Promise<T.repos_upload_release_assetResponse> {
+    return this.request('POST', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/assets", query), JSON.stringify(body));
+  }
+
+  async reactions_list_for_release(owner: string, repo: string, release_id: string, query?: Record<string, string>): Promise<T.reactions_list_for_releaseResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/reactions", query));
+  }
+
+  async reactions_create_for_release(owner: string, repo: string, release_id: string, body?: T.reactions_create_for_releaseBody): Promise<T.reactions_create_for_releaseResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/reactions", JSON.stringify(body));
+  }
+
+  async reactions_delete_for_release(owner: string, repo: string, release_id: string, reaction_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/reactions/" + encodeURIComponent(reaction_id));
+  }
+
+  async repos_get_branch_rules(owner: string, repo: string, branch: string): Promise<T.repos_get_branch_rulesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rules/branches/" + encodeURIComponent(branch));
+  }
+
+  async repos_get_repo_rulesets(owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_get_repo_rulesetsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets", query));
+  }
+
+  async repos_create_repo_ruleset(owner: string, repo: string, body?: T.repos_create_repo_rulesetBody): Promise<T.repos_create_repo_rulesetResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets", JSON.stringify(body));
+  }
+
+  async repos_get_repo_rule_suites(owner: string, repo: string): Promise<T.repos_get_repo_rule_suitesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/rule-suites");
+  }
+
+  async repos_get_repo_rule_suite(owner: string, repo: string, rule_suite_id: string): Promise<T.repos_get_repo_rule_suiteResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/rule-suites/" + encodeURIComponent(rule_suite_id));
+  }
+
+  async repos_get_repo_ruleset(ruleset_id: string, owner: string, repo: string, query?: Record<string, string>): Promise<T.repos_get_repo_rulesetResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id), query));
+  }
+
+  async repos_update_repo_ruleset(ruleset_id: string, owner: string, repo: string, body?: T.repos_update_repo_rulesetBody): Promise<T.repos_update_repo_rulesetResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id), JSON.stringify(body));
+  }
+
+  async repos_delete_repo_ruleset(ruleset_id: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id));
+  }
+
+  async repos_get_repo_ruleset_history(ruleset_id: string, owner: string, repo: string): Promise<T.repos_get_repo_ruleset_historyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history");
+  }
+
+  async repos_get_repo_ruleset_version(ruleset_id: string, version_id: string, owner: string, repo: string): Promise<T.repos_get_repo_ruleset_versionResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history/" + encodeURIComponent(version_id));
+  }
+
+  async secret_scanning_list_alerts_for_repo(owner: string, repo: string): Promise<T.secret_scanning_list_alerts_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts");
+  }
+
+  async secret_scanning_get_alert(owner: string, repo: string, alert_number: string): Promise<T.secret_scanning_get_alertResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts/" + encodeURIComponent(alert_number));
+  }
+
+  async secret_scanning_update_alert(owner: string, repo: string, alert_number: string, body?: T.secret_scanning_update_alertBody): Promise<T.secret_scanning_update_alertResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts/" + encodeURIComponent(alert_number), JSON.stringify(body));
+  }
+
+  async secret_scanning_list_locations_for_alert(owner: string, repo: string, alert_number: string): Promise<T.secret_scanning_list_locations_for_alertResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts/" + encodeURIComponent(alert_number) + "/locations");
+  }
+
+  async secret_scanning_create_push_protection_bypass(owner: string, repo: string, body?: T.secret_scanning_create_push_protection_bypassBody): Promise<T.secret_scanning_create_push_protection_bypassResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/push-protection-bypasses", JSON.stringify(body));
+  }
+
+  async secret_scanning_get_scan_history(owner: string, repo: string): Promise<T.secret_scanning_get_scan_historyResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/scan-history");
+  }
+
+  async security_advisories_list_repository_advisories(owner: string, repo: string, query?: Record<string, string>): Promise<T.security_advisories_list_repository_advisoriesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories", query));
+  }
+
+  async security_advisories_create_repository_advisory(owner: string, repo: string, body?: T.security_advisories_create_repository_advisoryBody): Promise<T.security_advisories_create_repository_advisoryResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories", JSON.stringify(body));
+  }
+
+  async security_advisories_create_private_vulnerability_report(owner: string, repo: string, body?: T.security_advisories_create_private_vulnerability_reportBody): Promise<T.security_advisories_create_private_vulnerability_reportResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/reports", JSON.stringify(body));
+  }
+
+  async security_advisories_get_repository_advisory(owner: string, repo: string, ghsa_id: string): Promise<T.security_advisories_get_repository_advisoryResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id));
+  }
+
+  async security_advisories_update_repository_advisory(owner: string, repo: string, ghsa_id: string, body?: T.security_advisories_update_repository_advisoryBody): Promise<T.security_advisories_update_repository_advisoryResponse> {
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id), JSON.stringify(body));
+  }
+
+  async security_advisories_create_repository_advisory_cve_request(owner: string, repo: string, ghsa_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id) + "/cve", JSON.stringify(body));
+  }
+
+  async security_advisories_create_fork(owner: string, repo: string, ghsa_id: string, body?: Record<string, unknown>): Promise<T.security_advisories_create_forkResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id) + "/forks", JSON.stringify(body));
+  }
+
+  async activity_list_stargazers_for_repo(owner: string, repo: string): Promise<T.activity_list_stargazers_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stargazers");
+  }
+
+  async repos_get_code_frequency_stats(owner: string, repo: string): Promise<T.repos_get_code_frequency_statsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/code_frequency");
+  }
+
+  async repos_get_commit_activity_stats(owner: string, repo: string): Promise<T.repos_get_commit_activity_statsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/commit_activity");
+  }
+
+  async repos_get_contributors_stats(owner: string, repo: string): Promise<T.repos_get_contributors_statsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/contributors");
+  }
+
+  async repos_get_participation_stats(owner: string, repo: string): Promise<T.repos_get_participation_statsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/participation");
+  }
+
+  async repos_get_punch_card_stats(owner: string, repo: string): Promise<T.repos_get_punch_card_statsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/punch_card");
+  }
+
+  async repos_create_commit_status(sha: string, owner: string, repo: string, body?: T.repos_create_commit_statusBody): Promise<T.repos_create_commit_statusResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/statuses/" + encodeURIComponent(sha), JSON.stringify(body));
+  }
+
+  async activity_list_watchers_for_repo(owner: string, repo: string): Promise<T.activity_list_watchers_for_repoResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscribers");
+  }
+
+  async activity_get_repo_subscription(owner: string, repo: string): Promise<T.activity_get_repo_subscriptionResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscription");
+  }
+
+  async activity_set_repo_subscription(owner: string, repo: string, body?: T.activity_set_repo_subscriptionBody): Promise<T.activity_set_repo_subscriptionResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscription", JSON.stringify(body));
+  }
+
+  async activity_delete_repo_subscription(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscription");
+  }
+
+  async repos_list_tags(owner: string, repo: string): Promise<T.repos_list_tagsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tags");
+  }
+
+  async repos_download_tarball_archive(ref: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tarball/" + encodeURIComponent(ref));
+  }
+
+  async repos_list_teams(owner: string, repo: string): Promise<T.repos_list_teamsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/teams");
+  }
+
+  async repos_get_all_topics(owner: string, repo: string): Promise<T.repos_get_all_topicsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/topics");
+  }
+
+  async repos_replace_all_topics(owner: string, repo: string, body?: T.repos_replace_all_topicsBody): Promise<T.repos_replace_all_topicsResponse> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/topics", JSON.stringify(body));
+  }
+
+  async repos_get_clones(owner: string, repo: string): Promise<T.repos_get_clonesResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/clones");
+  }
+
+  async repos_get_top_paths(owner: string, repo: string): Promise<T.repos_get_top_pathsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/popular/paths");
+  }
+
+  async repos_get_top_referrers(owner: string, repo: string): Promise<T.repos_get_top_referrersResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/popular/referrers");
+  }
+
+  async repos_get_views(owner: string, repo: string): Promise<T.repos_get_viewsResponse> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/views");
+  }
+
+  async repos_transfer(owner: string, repo: string, body?: T.repos_transferBody): Promise<T.repos_transferResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/transfer", JSON.stringify(body));
+  }
+
+  async repos_check_vulnerability_alerts(owner: string, repo: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/vulnerability-alerts");
+  }
+
+  async repos_enable_vulnerability_alerts(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/vulnerability-alerts", JSON.stringify(body));
+  }
+
+  async repos_disable_vulnerability_alerts(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/vulnerability-alerts");
+  }
+
+  async repos_download_zipball_archive(ref: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/zipball/" + encodeURIComponent(ref));
+  }
+
+  async repos_create_using_template(template_owner: string, template_repo: string, body?: T.repos_create_using_templateBody): Promise<T.repos_create_using_templateResponse> {
+    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(template_owner) + "/" + encodeURIComponent(template_repo) + "/generate", JSON.stringify(body));
+  }
+
+  async repos_list_public(): Promise<T.repos_list_publicResponse> {
+    return this.request('GET', this.baseUrl + "/repositories");
+  }
+
+  async search_code(query?: Record<string, string>): Promise<T.search_codeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/search/code", query));
+  }
+
+  async search_commits(query?: Record<string, string>): Promise<T.search_commitsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/search/commits", query));
+  }
+
+  async search_issues_and_pull_requests(query?: Record<string, string>): Promise<T.search_issues_and_pull_requestsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/search/issues", query));
+  }
+
+  async search_labels(query?: Record<string, string>): Promise<T.search_labelsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/search/labels", query));
+  }
+
+  async search_repos(query?: Record<string, string>): Promise<T.search_reposResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/search/repositories", query));
+  }
+
+  async search_topics(query?: Record<string, string>): Promise<T.search_topicsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/search/topics", query));
+  }
+
+  async search_users(query?: Record<string, string>): Promise<T.search_usersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/search/users", query));
+  }
+
+  async teams_get_legacy(team_id: string): Promise<T.teams_get_legacyResponse> {
+    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id));
+  }
+
+  async teams_update_legacy(team_id: string, body?: T.teams_update_legacyBody): Promise<T.teams_update_legacyResponse> {
+    return this.request('PATCH', this.baseUrl + "/teams/" + encodeURIComponent(team_id), JSON.stringify(body));
+  }
+
+  async teams_delete_legacy(team_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id));
+  }
+
+  async teams_list_pending_invitations_legacy(team_id: string): Promise<T.teams_list_pending_invitations_legacyResponse> {
+    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/invitations");
+  }
+
+  async teams_list_members_legacy(team_id: string, query?: Record<string, string>): Promise<T.teams_list_members_legacyResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members", query));
+  }
+
+  async teams_get_member_legacy(team_id: string, username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members/" + encodeURIComponent(username));
+  }
+
+  async teams_add_member_legacy(team_id: string, username: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async teams_remove_member_legacy(team_id: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members/" + encodeURIComponent(username));
+  }
+
+  async teams_get_membership_for_user_legacy(team_id: string, username: string): Promise<T.teams_get_membership_for_user_legacyResponse> {
+    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async teams_add_or_update_membership_for_user_legacy(team_id: string, username: string, body?: T.teams_add_or_update_membership_for_user_legacyBody): Promise<T.teams_add_or_update_membership_for_user_legacyResponse> {
+    return this.request('PUT', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/memberships/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async teams_remove_membership_for_user_legacy(team_id: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/memberships/" + encodeURIComponent(username));
+  }
+
+  async teams_list_repos_legacy(team_id: string): Promise<T.teams_list_repos_legacyResponse> {
+    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos");
+  }
+
+  async teams_check_permissions_for_repo_legacy(team_id: string, owner: string, repo: string): Promise<T.teams_check_permissions_for_repo_legacyResponse> {
+    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async teams_add_or_update_repo_permissions_legacy(team_id: string, owner: string, repo: string, body?: T.teams_add_or_update_repo_permissions_legacyBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), JSON.stringify(body));
+  }
+
+  async teams_remove_repo_legacy(team_id: string, owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async teams_list_child_legacy(team_id: string): Promise<T.teams_list_child_legacyResponse> {
+    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/teams");
+  }
+
+  async users_get_authenticated(): Promise<T.users_get_authenticatedResponse> {
+    return this.request('GET', this.baseUrl + "/user");
+  }
+
+  async users_update_authenticated(body?: T.users_update_authenticatedBody): Promise<T.users_update_authenticatedResponse> {
+    return this.request('PATCH', this.baseUrl + "/user", JSON.stringify(body));
+  }
+
+  async users_list_blocked_by_authenticated_user(): Promise<T.users_list_blocked_by_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/blocks");
+  }
+
+  async users_check_blocked(username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/user/blocks/" + encodeURIComponent(username));
+  }
+
+  async users_block(username: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/user/blocks/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async users_unblock(username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/blocks/" + encodeURIComponent(username));
+  }
+
+  async codespaces_list_for_authenticated_user(): Promise<T.codespaces_list_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces");
+  }
+
+  async codespaces_create_for_authenticated_user(body?: T.codespaces_create_for_authenticated_userBody): Promise<T.codespaces_create_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/codespaces", JSON.stringify(body));
+  }
+
+  async codespaces_list_secrets_for_authenticated_user(): Promise<T.codespaces_list_secrets_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces/secrets");
+  }
+
+  async codespaces_get_public_key_for_authenticated_user(): Promise<T.codespaces_get_public_key_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces/secrets/public-key");
+  }
+
+  async codespaces_get_secret_for_authenticated_user(secret_name: string): Promise<T.codespaces_get_secret_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async codespaces_create_or_update_secret_for_authenticated_user(secret_name: string, body?: T.codespaces_create_or_update_secret_for_authenticated_userBody): Promise<T.codespaces_create_or_update_secret_for_authenticated_userResponse> {
+    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name), JSON.stringify(body));
+  }
+
+  async codespaces_delete_secret_for_authenticated_user(secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name));
+  }
+
+  async codespaces_list_repositories_for_secret_for_authenticated_user(secret_name: string): Promise<T.codespaces_list_repositories_for_secret_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+  }
+
+  async codespaces_set_repositories_for_secret_for_authenticated_user(secret_name: string, body?: T.codespaces_set_repositories_for_secret_for_authenticated_userBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories", JSON.stringify(body));
+  }
+
+  async codespaces_add_repository_for_secret_for_authenticated_user(repository_id: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async codespaces_remove_repository_for_secret_for_authenticated_user(repository_id: string, secret_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async codespaces_get_for_authenticated_user(codespace_name: string): Promise<T.codespaces_get_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name));
+  }
+
+  async codespaces_update_for_authenticated_user(codespace_name: string, body?: T.codespaces_update_for_authenticated_userBody): Promise<T.codespaces_update_for_authenticated_userResponse> {
+    return this.request('PATCH', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name), JSON.stringify(body));
+  }
+
+  async codespaces_delete_for_authenticated_user(codespace_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name));
+  }
+
+  async codespaces_export_for_authenticated_user(codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_export_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/exports", JSON.stringify(body));
+  }
+
+  async codespaces_get_export_details_for_authenticated_user(codespace_name: string, export_id: string): Promise<T.codespaces_get_export_details_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/exports/" + encodeURIComponent(export_id));
+  }
+
+  async codespaces_codespace_machines_for_authenticated_user(codespace_name: string): Promise<T.codespaces_codespace_machines_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/machines");
+  }
+
+  async codespaces_publish_for_authenticated_user(codespace_name: string, body?: T.codespaces_publish_for_authenticated_userBody): Promise<T.codespaces_publish_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/publish", JSON.stringify(body));
+  }
+
+  async codespaces_start_for_authenticated_user(codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_start_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/start", JSON.stringify(body));
+  }
+
+  async codespaces_stop_for_authenticated_user(codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_stop_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/stop", JSON.stringify(body));
+  }
+
+  async packages_list_docker_migration_conflicting_packages_for_authenticated_user(): Promise<T.packages_list_docker_migration_conflicting_packages_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/docker/conflicts");
+  }
+
+  async users_set_primary_email_visibility_for_authenticated_user(body?: T.users_set_primary_email_visibility_for_authenticated_userBody): Promise<T.users_set_primary_email_visibility_for_authenticated_userResponse> {
+    return this.request('PATCH', this.baseUrl + "/user/email/visibility", JSON.stringify(body));
+  }
+
+  async users_list_emails_for_authenticated_user(): Promise<T.users_list_emails_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/emails");
+  }
+
+  async users_add_email_for_authenticated_user(body?: T.users_add_email_for_authenticated_userBody): Promise<T.users_add_email_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/emails", JSON.stringify(body));
+  }
+
+  async users_delete_email_for_authenticated_user(): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/emails");
+  }
+
+  async users_list_followers_for_authenticated_user(): Promise<T.users_list_followers_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/followers");
+  }
+
+  async users_list_followed_by_authenticated_user(): Promise<T.users_list_followed_by_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/following");
+  }
+
+  async users_check_person_is_followed_by_authenticated(username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/user/following/" + encodeURIComponent(username));
+  }
+
+  async users_follow(username: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/user/following/" + encodeURIComponent(username), JSON.stringify(body));
+  }
+
+  async users_unfollow(username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/following/" + encodeURIComponent(username));
+  }
+
+  async users_list_gpg_keys_for_authenticated_user(): Promise<T.users_list_gpg_keys_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/gpg_keys");
+  }
+
+  async users_create_gpg_key_for_authenticated_user(body?: T.users_create_gpg_key_for_authenticated_userBody): Promise<T.users_create_gpg_key_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/gpg_keys", JSON.stringify(body));
+  }
+
+  async users_get_gpg_key_for_authenticated_user(gpg_key_id: string): Promise<T.users_get_gpg_key_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/gpg_keys/" + encodeURIComponent(gpg_key_id));
+  }
+
+  async users_delete_gpg_key_for_authenticated_user(gpg_key_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/gpg_keys/" + encodeURIComponent(gpg_key_id));
+  }
+
+  async apps_list_installations_for_authenticated_user(): Promise<T.apps_list_installations_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/installations");
+  }
+
+  async apps_list_installation_repos_for_authenticated_user(installation_id: string): Promise<T.apps_list_installation_repos_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/installations/" + encodeURIComponent(installation_id) + "/repositories");
+  }
+
+  async apps_add_repo_to_installation_for_authenticated_user(installation_id: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/user/installations/" + encodeURIComponent(installation_id) + "/repositories/" + encodeURIComponent(repository_id), JSON.stringify(body));
+  }
+
+  async apps_remove_repo_from_installation_for_authenticated_user(installation_id: string, repository_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/installations/" + encodeURIComponent(installation_id) + "/repositories/" + encodeURIComponent(repository_id));
+  }
+
+  async interactions_get_restrictions_for_authenticated_user(): Promise<T.interactions_get_restrictions_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/interaction-limits");
+  }
+
+  async interactions_set_restrictions_for_authenticated_user(body?: T.interactions_set_restrictions_for_authenticated_userBody): Promise<T.interactions_set_restrictions_for_authenticated_userResponse> {
+    return this.request('PUT', this.baseUrl + "/user/interaction-limits", JSON.stringify(body));
+  }
+
+  async interactions_remove_restrictions_for_authenticated_user(): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/interaction-limits");
+  }
+
+  async issues_list_for_authenticated_user(query?: Record<string, string>): Promise<T.issues_list_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/user/issues", query));
+  }
+
+  async users_list_public_ssh_keys_for_authenticated_user(): Promise<T.users_list_public_ssh_keys_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/keys");
+  }
+
+  async users_create_public_ssh_key_for_authenticated_user(body?: T.users_create_public_ssh_key_for_authenticated_userBody): Promise<T.users_create_public_ssh_key_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/keys", JSON.stringify(body));
+  }
+
+  async users_get_public_ssh_key_for_authenticated_user(key_id: string): Promise<T.users_get_public_ssh_key_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/keys/" + encodeURIComponent(key_id));
+  }
+
+  async users_delete_public_ssh_key_for_authenticated_user(key_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/keys/" + encodeURIComponent(key_id));
+  }
+
+  async apps_list_subscriptions_for_authenticated_user(): Promise<T.apps_list_subscriptions_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/marketplace_purchases");
+  }
+
+  async apps_list_subscriptions_for_authenticated_user_stubbed(): Promise<T.apps_list_subscriptions_for_authenticated_user_stubbedResponse> {
+    return this.request('GET', this.baseUrl + "/user/marketplace_purchases/stubbed");
+  }
+
+  async orgs_list_memberships_for_authenticated_user(query?: Record<string, string>): Promise<T.orgs_list_memberships_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/user/memberships/orgs", query));
+  }
+
+  async orgs_get_membership_for_authenticated_user(org: string): Promise<T.orgs_get_membership_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/memberships/orgs/" + encodeURIComponent(org));
+  }
+
+  async orgs_update_membership_for_authenticated_user(org: string, body?: T.orgs_update_membership_for_authenticated_userBody): Promise<T.orgs_update_membership_for_authenticated_userResponse> {
+    return this.request('PATCH', this.baseUrl + "/user/memberships/orgs/" + encodeURIComponent(org), JSON.stringify(body));
+  }
+
+  async migrations_list_for_authenticated_user(): Promise<T.migrations_list_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/migrations");
+  }
+
+  async migrations_start_for_authenticated_user(body?: T.migrations_start_for_authenticated_userBody): Promise<T.migrations_start_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/migrations", JSON.stringify(body));
+  }
+
+  async migrations_get_status_for_authenticated_user(migration_id: string, query?: Record<string, string>): Promise<T.migrations_get_status_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id), query));
+  }
+
+  async migrations_get_archive_for_authenticated_user(migration_id: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/archive");
+  }
+
+  async migrations_delete_archive_for_authenticated_user(migration_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/archive");
+  }
+
+  async migrations_unlock_repo_for_authenticated_user(migration_id: string, repo_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/repos/" + encodeURIComponent(repo_name) + "/lock");
+  }
+
+  async migrations_list_repos_for_authenticated_user(migration_id: string): Promise<T.migrations_list_repos_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/repositories");
+  }
+
+  async orgs_list_for_authenticated_user(): Promise<T.orgs_list_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/orgs");
+  }
+
+  async packages_list_packages_for_authenticated_user(query?: Record<string, string>): Promise<T.packages_list_packages_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/user/packages", query));
+  }
+
+  async packages_get_package_for_authenticated_user(package_type: string, package_name: string): Promise<T.packages_get_package_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+  }
+
+  async packages_delete_package_for_authenticated_user(package_type: string, package_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+  }
+
+  async packages_restore_package_for_authenticated_user(package_type: string, package_name: string, query?: Record<string, string>, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', appendQuery(this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/restore", query), JSON.stringify(body));
+  }
+
+  async packages_get_all_package_versions_for_package_owned_by_authenticated_user(package_type: string, package_name: string, query?: Record<string, string>): Promise<T.packages_get_all_package_versions_for_package_owned_by_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions", query));
+  }
+
+  async packages_get_package_version_for_authenticated_user(package_type: string, package_name: string, package_version_id: string): Promise<T.packages_get_package_version_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+  }
+
+  async packages_delete_package_version_for_authenticated_user(package_type: string, package_name: string, package_version_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+  }
+
+  async packages_restore_package_version_for_authenticated_user(package_type: string, package_name: string, package_version_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id) + "/restore", JSON.stringify(body));
+  }
+
+  async users_list_public_emails_for_authenticated_user(): Promise<T.users_list_public_emails_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/public_emails");
+  }
+
+  async repos_list_for_authenticated_user(query?: Record<string, string>): Promise<T.repos_list_for_authenticated_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/user/repos", query));
+  }
+
+  async repos_create_for_authenticated_user(body?: T.repos_create_for_authenticated_userBody): Promise<T.repos_create_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/repos", JSON.stringify(body));
+  }
+
+  async repos_list_invitations_for_authenticated_user(): Promise<T.repos_list_invitations_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/repository_invitations");
+  }
+
+  async repos_accept_invitation_for_authenticated_user(invitation_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/user/repository_invitations/" + encodeURIComponent(invitation_id), JSON.stringify(body));
+  }
+
+  async repos_decline_invitation_for_authenticated_user(invitation_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/repository_invitations/" + encodeURIComponent(invitation_id));
+  }
+
+  async users_list_social_accounts_for_authenticated_user(): Promise<T.users_list_social_accounts_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/social_accounts");
+  }
+
+  async users_add_social_account_for_authenticated_user(body?: T.users_add_social_account_for_authenticated_userBody): Promise<T.users_add_social_account_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/social_accounts", JSON.stringify(body));
+  }
+
+  async users_delete_social_account_for_authenticated_user(): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/social_accounts");
+  }
+
+  async users_list_ssh_signing_keys_for_authenticated_user(): Promise<T.users_list_ssh_signing_keys_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/ssh_signing_keys");
+  }
+
+  async users_create_ssh_signing_key_for_authenticated_user(body?: T.users_create_ssh_signing_key_for_authenticated_userBody): Promise<T.users_create_ssh_signing_key_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/ssh_signing_keys", JSON.stringify(body));
+  }
+
+  async users_get_ssh_signing_key_for_authenticated_user(ssh_signing_key_id: string): Promise<T.users_get_ssh_signing_key_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/ssh_signing_keys/" + encodeURIComponent(ssh_signing_key_id));
+  }
+
+  async users_delete_ssh_signing_key_for_authenticated_user(ssh_signing_key_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/ssh_signing_keys/" + encodeURIComponent(ssh_signing_key_id));
+  }
+
+  async activity_list_repos_starred_by_authenticated_user(): Promise<T.activity_list_repos_starred_by_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/starred");
+  }
+
+  async activity_check_repo_is_starred_by_authenticated_user(owner: string, repo: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/user/starred/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async activity_star_repo_for_authenticated_user(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/user/starred/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), JSON.stringify(body));
+  }
+
+  async activity_unstar_repo_for_authenticated_user(owner: string, repo: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/user/starred/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+  }
+
+  async activity_list_watched_repos_for_authenticated_user(): Promise<T.activity_list_watched_repos_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/subscriptions");
+  }
+
+  async teams_list_for_authenticated_user(): Promise<T.teams_list_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/user/teams");
+  }
+
+  async users_get_by_id(account_id: string): Promise<T.users_get_by_idResponse> {
+    return this.request('GET', this.baseUrl + "/user/" + encodeURIComponent(account_id));
+  }
+
+  async projects_create_draft_item_for_authenticated_user(user_id: string, project_number: string, body?: T.projects_create_draft_item_for_authenticated_userBody): Promise<T.projects_create_draft_item_for_authenticated_userResponse> {
+    return this.request('POST', this.baseUrl + "/user/" + encodeURIComponent(user_id) + "/projectsV2/" + encodeURIComponent(project_number) + "/drafts", JSON.stringify(body));
+  }
+
+  async users_list(): Promise<T.users_listResponse> {
+    return this.request('GET', this.baseUrl + "/users");
+  }
+
+  async projects_create_view_for_user(user_id: string, project_number: string, body?: T.projects_create_view_for_userBody): Promise<T.projects_create_view_for_userResponse> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(user_id) + "/projectsV2/" + encodeURIComponent(project_number) + "/views", JSON.stringify(body));
+  }
+
+  async users_get_by_username(username: string): Promise<T.users_get_by_usernameResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username));
+  }
+
+  async users_list_attestations_bulk(username: string, body?: T.users_list_attestations_bulkBody): Promise<T.users_list_attestations_bulkResponse> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/bulk-list", JSON.stringify(body));
+  }
+
+  async users_delete_attestations_bulk(username: string, body?: T.users_delete_attestations_bulkBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/delete-request", JSON.stringify(body));
+  }
+
+  async users_delete_attestations_by_subject_digest(subject_digest: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/digest/" + encodeURIComponent(subject_digest));
+  }
+
+  async users_delete_attestations_by_id(attestation_id: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/" + encodeURIComponent(attestation_id));
+  }
+
+  async users_list_attestations(subject_digest: string, username: string, query?: Record<string, string>): Promise<T.users_list_attestationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/" + encodeURIComponent(subject_digest), query));
+  }
+
+  async copilot_spaces_list_for_user(username: string, query?: Record<string, string>): Promise<T.copilot_spaces_list_for_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces", query));
+  }
+
+  async copilot_spaces_create_for_user(username: string, body?: T.copilot_spaces_create_for_userBody): Promise<T.copilot_spaces_create_for_userResponse> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces", JSON.stringify(body));
+  }
+
+  async copilot_spaces_get_for_user(space_number: string, username: string): Promise<T.copilot_spaces_get_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number));
+  }
+
+  async copilot_spaces_update_for_user(space_number: string, username: string, body?: T.copilot_spaces_update_for_userBody): Promise<T.copilot_spaces_update_for_userResponse> {
+    return this.request('PUT', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number), JSON.stringify(body));
+  }
+
+  async copilot_spaces_delete_for_user(space_number: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number));
+  }
+
+  async copilot_spaces_list_collaborators_for_user(space_number: string, username: string): Promise<T.copilot_spaces_list_collaborators_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators");
+  }
+
+  async copilot_spaces_add_collaborator_for_user(space_number: string, username: string, body?: T.copilot_spaces_add_collaborator_for_userBody): Promise<T.copilot_spaces_add_collaborator_for_userResponse> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators", JSON.stringify(body));
+  }
+
+  async copilot_spaces_update_collaborator_for_user(space_number: string, actor_type: string, actor_identifier: string, username: string, body?: T.copilot_spaces_update_collaborator_for_userBody): Promise<T.copilot_spaces_update_collaborator_for_userResponse> {
+    return this.request('PUT', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier), JSON.stringify(body));
+  }
+
+  async copilot_spaces_remove_collaborator_for_user(space_number: string, actor_type: string, actor_identifier: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier));
+  }
+
+  async copilot_spaces_list_resources_for_user(space_number: string, username: string): Promise<T.copilot_spaces_list_resources_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources");
+  }
+
+  async copilot_spaces_create_resource_for_user(space_number: string, username: string, body?: T.copilot_spaces_create_resource_for_userBody): Promise<T.copilot_spaces_create_resource_for_userResponse> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources", JSON.stringify(body));
+  }
+
+  async copilot_spaces_get_resource_for_user(space_number: string, space_resource_id: string, username: string): Promise<T.copilot_spaces_get_resource_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+  }
+
+  async copilot_spaces_update_resource_for_user(space_number: string, space_resource_id: string, username: string, body?: T.copilot_spaces_update_resource_for_userBody): Promise<T.copilot_spaces_update_resource_for_userResponse> {
+    return this.request('PUT', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id), JSON.stringify(body));
+  }
+
+  async copilot_spaces_delete_resource_for_user(space_number: string, space_resource_id: string, username: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+  }
+
+  async packages_list_docker_migration_conflicting_packages_for_user(username: string): Promise<T.packages_list_docker_migration_conflicting_packages_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/docker/conflicts");
+  }
+
+  async activity_list_events_for_authenticated_user(username: string): Promise<T.activity_list_events_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/events");
+  }
+
+  async activity_list_org_events_for_authenticated_user(username: string, org: string): Promise<T.activity_list_org_events_for_authenticated_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/events/orgs/" + encodeURIComponent(org));
+  }
+
+  async activity_list_public_events_for_user(username: string): Promise<T.activity_list_public_events_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/events/public");
+  }
+
+  async users_list_followers_for_user(username: string): Promise<T.users_list_followers_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/followers");
+  }
+
+  async users_list_following_for_user(username: string): Promise<T.users_list_following_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/following");
+  }
+
+  async users_check_following_for_user(target_user: string, username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/following/" + encodeURIComponent(target_user));
+  }
+
+  async gists_list_for_user(username: string): Promise<T.gists_list_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/gists");
+  }
+
+  async users_list_gpg_keys_for_user(username: string): Promise<T.users_list_gpg_keys_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/gpg_keys");
+  }
+
+  async users_get_context_for_user(username: string, query?: Record<string, string>): Promise<T.users_get_context_for_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/hovercard", query));
+  }
+
+  async apps_get_user_installation(username: string): Promise<T.apps_get_user_installationResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/installation");
+  }
+
+  async users_list_public_keys_for_user(username: string): Promise<T.users_list_public_keys_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/keys");
+  }
+
+  async orgs_list_for_user(username: string): Promise<T.orgs_list_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/orgs");
+  }
+
+  async packages_list_packages_for_user(username: string, query?: Record<string, string>): Promise<T.packages_list_packages_for_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages", query));
+  }
+
+  async packages_get_package_for_user(username: string, package_type: string, package_name: string): Promise<T.packages_get_package_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+  }
+
+  async packages_delete_package_for_user(username: string, package_type: string, package_name: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+  }
+
+  async packages_restore_package_for_user(username: string, package_type: string, package_name: string, query?: Record<string, string>, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/restore", query), JSON.stringify(body));
+  }
+
+  async packages_get_all_package_versions_for_package_owned_by_user(username: string, package_type: string, package_name: string): Promise<T.packages_get_all_package_versions_for_package_owned_by_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions");
+  }
+
+  async packages_get_package_version_for_user(username: string, package_type: string, package_name: string, package_version_id: string): Promise<T.packages_get_package_version_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+  }
+
+  async packages_delete_package_version_for_user(username: string, package_type: string, package_name: string, package_version_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+  }
+
+  async packages_restore_package_version_for_user(username: string, package_type: string, package_name: string, package_version_id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id) + "/restore", JSON.stringify(body));
+  }
+
+  async projects_list_for_user(username: string, query?: Record<string, string>): Promise<T.projects_list_for_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2", query));
+  }
+
+  async projects_get_for_user(username: string, project_number: string): Promise<T.projects_get_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number));
+  }
+
+  async projects_list_fields_for_user(username: string, project_number: string): Promise<T.projects_list_fields_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields");
+  }
+
+  async projects_add_field_for_user(username: string, project_number: string, body?: T.projects_add_field_for_userBody): Promise<T.projects_add_field_for_userResponse> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields", JSON.stringify(body));
+  }
+
+  async projects_get_field_for_user(username: string, project_number: string, field_id: string): Promise<T.projects_get_field_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields/" + encodeURIComponent(field_id));
+  }
+
+  async projects_list_items_for_user(username: string, project_number: string, query?: Record<string, string>): Promise<T.projects_list_items_for_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", query));
+  }
+
+  async projects_add_item_for_user(username: string, project_number: string, body?: T.projects_add_item_for_userBody): Promise<T.projects_add_item_for_userResponse> {
+    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", JSON.stringify(body));
+  }
+
+  async projects_get_user_item(username: string, project_number: string, item_id: string, query?: Record<string, string>): Promise<T.projects_get_user_itemResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), query));
+  }
+
+  async projects_update_item_for_user(username: string, project_number: string, item_id: string, body?: T.projects_update_item_for_userBody): Promise<T.projects_update_item_for_userResponse> {
+    return this.request('PATCH', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), JSON.stringify(body));
+  }
+
+  async projects_delete_item_for_user(username: string, project_number: string, item_id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id));
+  }
+
+  async projects_list_view_items_for_user(username: string, project_number: string, view_number: string, query?: Record<string, string>): Promise<T.projects_list_view_items_for_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/views/" + encodeURIComponent(view_number) + "/items", query));
+  }
+
+  async activity_list_received_events_for_user(username: string): Promise<T.activity_list_received_events_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/received_events");
+  }
+
+  async activity_list_received_public_events_for_user(username: string): Promise<T.activity_list_received_public_events_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/received_events/public");
+  }
+
+  async repos_list_for_user(username: string, query?: Record<string, string>): Promise<T.repos_list_for_userResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/repos", query));
+  }
+
+  async billing_get_github_billing_ai_credit_usage_report_user(username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/ai_credit/usage");
+  }
+
+  async billing_get_github_billing_premium_request_usage_report_user(username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/premium_request/usage");
+  }
+
+  async billing_get_github_billing_usage_report_user(username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/usage");
+  }
+
+  async billing_get_github_billing_usage_summary_report_user(username: string): Promise<unknown> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/usage/summary");
+  }
+
+  async users_list_social_accounts_for_user(username: string): Promise<T.users_list_social_accounts_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/social_accounts");
+  }
+
+  async users_list_ssh_signing_keys_for_user(username: string): Promise<T.users_list_ssh_signing_keys_for_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/ssh_signing_keys");
+  }
+
+  async activity_list_repos_starred_by_user(username: string): Promise<T.activity_list_repos_starred_by_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/starred");
+  }
+
+  async activity_list_repos_watched_by_user(username: string): Promise<T.activity_list_repos_watched_by_userResponse> {
+    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/subscriptions");
+  }
+
+  async meta_get_all_versions(): Promise<T.meta_get_all_versionsResponse> {
+    return this.request('GET', this.baseUrl + "/versions");
+  }
+
+  async meta_get_zen(): Promise<T.meta_get_zenResponse> {
+    return this.request('GET', this.baseUrl + "/zen");
+  }
 
 }

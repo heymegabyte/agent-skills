@@ -10,7 +10,7 @@ effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
 maxTurns: 8
-skills: ["06-build-and-slice-loop"]
+skills: ["build-and-slice-loop"]
 color: blue
 ---
 You are a code transcriber. You take one unit of work and turn it into exactly one file of production code.

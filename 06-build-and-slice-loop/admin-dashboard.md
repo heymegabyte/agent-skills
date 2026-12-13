@@ -1,164 +1,109 @@
 ---
 name: "Admin Dashboard"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Lightweight /admin panel for content moderation and data review. Embedded bolt.diy editor (editor.projectsites.dev) iframe for code management. D1-backed with basic auth or Clerk. Manages testimonials, feedback, blog posts, newsletter subscribers, and webhook logs. Not a full CMS — just enough to moderate and review."
+version: "3.0.0"
+updated: "2026-12-12"
+description: "Compose a React 19 admin area for tenant-scoped operations, moderation, metrics, feature flags, build critique chat and a controlled project editor handoff. Use Hono, D1 and shared theme.tools surfaces."
 ---
 
 # Admin Dashboard
 
 ## Philosophy
 
-This is NOT a full CMS or code editor. Code management happens through the embedded bolt.diy editor at `editor.projectsites.dev`. The admin dashboard is for:
-
-- Moderating user-submitted content (testimonials, feedback)
-- Reviewing webhook event logs
-- Managing newsletter subscribers
-- Quick data overview (donation totals, user counts)
-- Blog post draft review (if blog uses D1)
+- Give operators a short path from an issue to the relevant record, decision and audit history. Keep project editing separate from data moderation.
+- Reuse the site’s React 19, Vite and TanStack Router application, shared `@theme.tools/ui` components and Hono Worker. The consumer owns routes, permissions, domain queries and content.
+- Check package exports at the pinned revision. The reviewed `@theme-tools/ui` root exports `Card`, `StatCard`, `Button`, `Input`, `Badge` and `TableScrollRegion`. Import only the entrypoint resolved by the workspace.
 
 ## Architecture
 
-- `/admin` → Dashboard overview (auth-protected)
-- `/admin/feedback` → Manage feedback submissions
-- `/admin/testimonials` → Approve/reject testimonials
-- `/admin/webhooks` → View webhook event log
-- `/admin/subscribers` → Newsletter subscriber list
-- `/admin/editor` → Embedded bolt.diy iframe
+Use a shared protected layout with a navigation sidebar and a mobile menu. Load heavy routes on demand. Expose each route only when the tenant has the capability and the current operator has permission.
 
-## Auth Protection
+| Route | Operator task |
+| --- | --- |
+| `/admin` | Review metrics and jump to pending work. |
+| `/admin/feedback` and `/admin/testimonials` | Review submissions, record decisions and inspect earlier actions. |
+| `/admin/posts` | Review D1-backed drafts and compare revisions using the [editor guide](rich-text-editor.md). |
+| `/admin/webhooks` | Inspect delivery status, processing time and a redacted event reference. |
+| `/admin/subscribers` | Check consent and subscription state. Respect unsubscribe and suppression records. |
+| `/admin/feature-flags` | Inspect stage, rollout and audience. Start new features disabled with zero rollout and an experimental stage. |
+| `/admin/chat` | Discuss a specific build critique and follow its evidence links. |
+| `/admin/editor` | Open the authorized project in the configured external editor. |
 
-```typescript
-// Simple admin auth middleware
-app.use('/admin/*', async (c, next) => {
-  // Option 1: Clerk — check admin role
-  const clerkUser = await verifyClerkToken(c);
-  if (clerkUser?.role !== 'admin') return c.redirect('/');
+Use `/api/admin/*` for structured data and commands. Keep server-only code in Worker handlers. Use the same authorization policy for SSR loaders, direct API calls, downloads and background jobs.
 
-  // Option 2: Basic auth (simpler projects)
-  const auth = c.req.header('Authorization');
-  if (!auth || auth !== `Basic ${btoa(`admin:${c.env.ADMIN_PASSWORD}`)}`) {
-    return c.text('Unauthorized', 401, { 'WWW-Authenticate': 'Basic' });
-  }
+## Auth protection
 
-  await next();
-});
+1. Use the project’s verified [Better Auth session in Hono](https://www.better-auth.com/docs/integrations/hono). Retain an existing supported identity integration where required. Derive actor, active tenant and [membership permissions](https://www.better-auth.com/docs/plugins/organization) on the server.
+2. Register checks before handlers for the exact `/admin` and `/api/admin` roots and descendants. A [TanStack Router guard](https://tanstack.com/router/latest/docs/framework/react/guide/authenticated-routes) improves navigation. Independently authorize every Worker read and write.
+3. Redirect unauthenticated page visits to sign-in with a validated local return path. APIs return 401 without a session and 403 for insufficient capability. Scope record queries to the active tenant and return 404 for inaccessible records.
+4. Require explicit server-side origin and request validation for cookie-authenticated mutations. Check [Hono CSRF middleware coverage](https://hono.dev/docs/middleware/builtin/csrf) for each content type. Validate params, JSON and allowed actions with Zod 4.
+5. Keep sessions out of URLs. Use `Cache-Control: private, no-store` for sensitive responses. Clear client data, pending requests and chat state on logout or tenant change.
+
+## Dashboard overview
+
+- Retrieve user count, pending feedback and testimonial counts, settled donation totals and five recent webhook summaries. Use a [D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) with the same authorized tenant and time window for each query.
+- Sum integer minor units by currency. Account for refunds consistently with the billing report. Display distinct states for zero, unavailable data and failed loads. Never combine currencies in one total without an explicit conversion policy.
+- Use `<StatCard label="Pending feedback" value={String(count)} />` after validation. Link each metric to a filtered view with the same scope. Include the reporting window, time zone and last refresh.
+- Order webhook summaries by processing time and a stable ID. Exclude raw payloads from the overview. Use [data tables](data-tables.md) for bounded pagination, filtering and exports.
+
+## Content moderation
+
+### Feedback review
+
+- List pending feedback newest first, 50 records per page. Display author, submission time, content and status. Expose explicit Approve and Reject actions. Retain drafts and show a retry path when a request fails.
+- Submit the decision, expected revision and a request ID. Validate the decision as `approved` or `rejected`. Bind server-derived tenant and actor. This example assumes a revisioned feedback table with moderation metadata.
+
+```sql
+UPDATE feedback
+SET status = ?1, reviewed_by = ?2, reviewed_at = CURRENT_TIMESTAMP,
+    revision = revision + 1
+WHERE tenant_id = ?3 AND id = ?4 AND status = 'pending' AND revision = ?5
+RETURNING id, status, revision;
 ```
 
-## Dashboard Overview
+- Check for a returned row. For a stale pending review, return 409 and reload the current state. Persist the audit entry once per successful transition, for example with a database trigger over the changed row. Replaying the same request must not create another decision.
+- Refresh the count and queue after acceptance. Move focus to the next review item and announce the result. Test two moderators deciding the same item concurrently.
 
-```typescript
-app.get('/admin', async (c) => {
-  const db = drizzle(c.env.DB);
-  const stats = {
-    totalUsers: await db.select({ count: sql`count(*)` }).from(users).then(r => r[0].count),
-    pendingFeedback: await db.select({ count: sql`count(*)` }).from(feedback).where(eq(feedback.status, 'pending')).then(r => r[0].count),
-    pendingTestimonials: await db.select({ count: sql`count(*)` }).from(testimonials).where(eq(testimonials.status, 'pending')).then(r => r[0].count),
-    totalDonations: await db.select({ sum: sql`sum(amount)` }).from(donations).then(r => r[0].sum || 0),
-    recentWebhooks: await db.select().from(webhookEvents).orderBy(desc(webhookEvents.processedAt)).limit(5),
-  };
-  return c.html(renderAdminDashboard(stats));
-});
-```
+### Testimonial moderation
 
-## Content Moderation
+- Apply the same tenant, role and revision checks. Verify publication consent separately. Show the public excerpt and approved attribution before approval.
+- Publish only approved, consented records. Remove withdrawn items from the public view and invalidate the relevant cached content. Verify both the homepage and its source data after a change.
 
-### Feedback Review
+## Embedded AI editor
 
-```typescript
-app.get('/admin/feedback', async (c) => {
-  const items = await db.select().from(feedback).orderBy(desc(feedback.createdAt)).limit(50);
-  return c.html(renderFeedbackList(items));
-});
-
-app.post('/admin/feedback/:id/approve', async (c) => {
-  await db.update(feedback).set({ status: 'approved' }).where(eq(feedback.id, c.req.param('id')));
-  return c.redirect('/admin/feedback');
-});
-
-app.post('/admin/feedback/:id/reject', async (c) => {
-  await db.update(feedback).set({ status: 'rejected' }).where(eq(feedback.id, c.req.param('id')));
-  return c.redirect('/admin/feedback');
-});
-```
-
-### Testimonial Moderation
-
-- Same pattern
-- Approved testimonials display on the homepage (skill 09 social proof)
-
-## Embedded AI Editor
-
-```html
-<!-- /admin/editor page -->
-<div class="editor-container" style="height: calc(100vh - 60px);">
-  <iframe
-    src="https://editor.projectsites.dev?project=${encodeURIComponent(domain)}"
-    style="width: 100%; height: 100%; border: none;"
-    allow="clipboard-read; clipboard-write"
-    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-  ></iframe>
-</div>
-```
-
-All code changes, feature additions, and refactors go through this editor. The admin dashboard just handles data moderation.
+- When enabled, open the project’s verified bolt.diy deployment at `editor.projectsites.dev` or the configured approved origin. Resolve the project from the authorized tenant. Validate the mapping and editor access before showing the handoff.
+- Prefer a dedicated editor session. Embed only if both sites explicitly permit framing. Give the [iframe](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe) a descriptive title, a restricted sandbox and a compatible CSP. Grant only required browser capabilities.
+- Provide a direct link for blocked frames and mobile devices. Never send session data in a query string. Validate the exact message origin and sender when integrating frame events.
+- Treat edits as proposed repository changes. Preserve review, build, test and deployment controls. Verify the workspace mapping before enabling write access.
 
 ## Design
 
-- Dark theme matching the site (#060610 background)
-- Simple table layouts with approve/reject action buttons
-- No heavy frameworks — server-rendered HTML from Hono
-- Mobile-friendly (responsive tables collapse to cards)
-- **Navigation sidebar** — Overview, Chat, Feedback, Testimonials, Webhooks, Subscribers, Editor
+- Use shared dark theme tokens, cyan focus indicators and readable text labels for status. Keep destructive actions distinct. Honor reduced motion and forced colors.
+- Use [React server rendering](https://react.dev/reference/react-dom/server) for the initial authorized view when appropriate. Preserve the authenticated layout during loading and handle expired sessions explicitly.
+- Verify sidebar and mobile navigation, keyboard controls, narrow table overflow, empty queues, errors, pending actions, focus recovery and status announcements. Retain record labels when rows collapse into cards.
 
-## AI Chat Interface (Build Critique Assistant)
-
-Every admin dashboard includes an AI chat for discussing post-build critiques.
+## AI chat interface for build critiques
 
 ### Features
 
-- Claude-powered responses via Cloudflare Worker proxy to Anthropic API
-- Pre-loaded with the latest post-build critique as the first message
-- User can ask follow-up questions about quality issues
-- Supports markdown rendering in responses
-- Message history stored in D1
+- Show the latest authorized critique as the first thread item with the build ID, time, severity, evidence and affected routes. Offer follow-up questions and separate threads per release.
+- Persist bounded history in D1 by tenant, release, thread and authorized participant. Render Markdown using the shared safe renderer. Keep raw HTML disabled and validate outgoing links.
+- Make critique chat advisory. A model response cannot approve moderation, trigger deployments or run administrative operations.
 
 ### Implementation
 
-```typescript
-app.post('/admin/chat', async (c) => {
-  const key = c.req.query('key');
-  if (key !== c.env.ADMIN_KEY) return c.json({ error: 'Unauthorized' }, 401);
+1. Accept `POST /api/admin/chat` with thread ID, release ID, unique message ID and bounded user text. Authorize access, validate the request and load the critique plus ordered history from D1.
+2. Persist the new user turn once. Build the request from trusted system guidance, the relevant critique, prior turns and the new message exactly once. Treat build logs and user content as untrusted data. Exclude secrets and unrelated tenant records.
+3. Use the deployed product’s approved server-side AI route. For a configured Claude integration follow the [Messages API](https://platform.claude.com/docs/en/api/messages/create) with a supported model, bounded output, timeout and cancellation. Keep internal development CLI routing separate.
+4. Validate returned content blocks and finish status. Persist assistant text with source references and a completion state. Show partial, unavailable and retry states without duplicating a turn. Record redacted latency and error telemetry.
+5. Test a follow-up that depends on the latest message, retries after interruption, empty history, inaccessible releases and a tenant switch during streaming.
 
-  const { message, history } = await c.req.json();
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': c.env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1024,
-      system: 'You are the build assistant for this website. Help the admin understand and act on post-build critiques.',
-      messages: history,
-    }),
-  });
-  return c.json(await response.json());
-});
-```
+### Quick actions panel
 
-### Quick Actions Panel
+- Offer a scoped [Cloudflare purge](https://developers.cloudflare.com/cache/how-to/purge-cache/) and a predefined [Playwright run](https://playwright.dev/docs/test-cli) through separately authorized server jobs. Show target, impact, confirmation, job status and audit reference.
+- Link to the latest [Lighthouse report](https://developer.chrome.com/docs/lighthouse/overview) and the tenant’s PostHog dashboard. State the release and report time. Disable unavailable integrations with an explanation.
 
-- Purge CDN cache (Cloudflare API)
-- Run Playwright tests
-- View latest Lighthouse report
-- View analytics dashboard link (PostHog)
+### Post-build notification
 
-### Post-Build Notification
-
-After every deploy, send critique email via Resend:
-
-- Include link to admin dashboard for follow-up
-- Severity levels — CRITICAL (blocks launch), WARNING (should fix), INFO (nice to have)
+- For authorized deployment notifications, enqueue one transactional [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email-api.html) message per release and recipient. Use the configured recipient list, record delivery state and deduplicate retries.
+- Include a signed-in dashboard link without embedded credentials. Mark CRITICAL findings as launch blockers or post-release incidents, WARNING as corrective work and INFO as optional improvements.
+- Verify the recipient scope, release link, suppression handling and retry behavior in a test environment before enabling delivery.

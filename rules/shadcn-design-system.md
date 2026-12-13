@@ -1,60 +1,44 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-12
 superseded_by: null
 name: "shadcn-design-system"
 priority: 2
 pack: "frontend"
 triggers:
   - "shadcn"
-  - "radix"
-  - "react ui"
-  - "react component"
-  - "stack:react-vite"
-  - "design system react"
+  - "migrate radix components"
 paths:
-  - "stack:react-vite"
+  - "**/components.json"
 ---
 
-# shadcn/ui Design System
+# Migrating existing shadcn/ui components
 
-shadcn/ui (Radix primitives) is THE design-system foundation for every React surface — the React-path counterpart to `[[angular]]` (Angular). OSS, owns-the-code (components copied in via CLI, not a black-box dependency), Tailwind v4-composed. No MUI / Chakra / Ant / Mantine / other kits. Per `[[frontend-stack]]` + `[[stack-selector]]`.
-Cross-links: `[[frontend-stack]]` `[[cinematic-ui-patterns]]` `[[gorgeous-by-default]]` `[[10-experience-and-design-system]]` `[[text-contrast]]`
+Use this guide when maintaining or migrating existing shadcn or Radix components. For new surfaces follow `[[frontend-stack]]` and `[[theme-tools-canonical-components]]`. Use React 19, Vite and `@theme.tools/ui` across marketing and authenticated routes.
 
-## Standing rule
+## Identify the implementation
 
-- Every React surface (marketing, dashboard, generated site) composes UI from shadcn/ui — NEVER hand-rolled buttons/inputs/dialogs or a competing kit.
-- **Owns-the-code**: `npx shadcn@latest add <component>` copies source into `src/components/ui/` — edit it, version it, never `npm i` a black-box component lib.
-- Radix primitives under the hood → a11y is complete by default (focus trap, ARIA, roving tabindex, keyboard) — never re-solve it.
-- Tailwind v4 + CSS-var tokens compose every component; the `cn()` helper (`clsx` + `tailwind-merge`) merges classes without specificity wars.
+- Inspect actual imports, the lockfile and the local component source. [components.json](https://ui.shadcn.com/docs/components-json) is optional and may redirect CLI output through aliases.
+- Look for local behavior, analytics, validation and theme overrides. The [shadcn distribution model](https://ui.shadcn.com/docs) gives consumers editable source, so installations can differ.
+- Capture the current user journey with keyboard and pointer before touching a working control. Record any defects separately from behavior to preserve.
 
-## Setup
+## Choose a replacement
 
-- `npx shadcn@latest init` → writes `components.json` (style, base color, CSS-var theming ON, `cn` alias).
-- Components land in `src/components/ui/<name>.tsx`; import from `@/components/ui/*`.
-- Theming: dark-first CSS vars in `globals.css` per `[[10-experience-and-design-system]]` — `--background`/`--foreground`/`--primary`/`--ring` etc.; `data-theme` + `prefers-color-scheme` toggle with `localStorage` persistence.
-- Icons: `lucide-react` (the shadcn default) — never a second icon kit.
+- Verify exports, types and stories for the installed shared UI package. Match behavior and accessible semantics before selecting a component.
+- Map site controls such as links, cards, accordions and navigation first. Preserve destinations, heading order and expanded state.
+- For dashboards, preserve table sorting and pagination, dialog focus, selection, error recovery and form submission semantics. Follow `[[zod-everywhere]]` for validation.
+- If a reusable primitive is missing, extend and test the shared package under the applicable ownership rules. Keep product data and workflow decisions in the consumer.
 
-## Which components, which surface
+## Integrate and verify
 
-- **Marketing/site**: `button`, `card`, `accordion` (FAQ), `dialog`/`sheet`, `tabs`, `carousel`, `badge`, `tooltip`, `navigation-menu`, `sonner` (toast).
-- **Dashboard/admin**: add `table` (+ TanStack Table), `data-table`, `form` (react-hook-form + Zod resolver), `select`, `command` (⌘K palette), `dropdown-menu`, `popover`, `calendar`, `chart` (Recharts wrapper).
-- **Forms**: shadcn `form` + `react-hook-form` + `@hookform/resolvers/zod` — Zod schema is the single source of truth per `[[zod-everywhere]]`.
+- Preserve intentional token choices with [Tailwind theme variables](https://tailwindcss.com/docs/theme). Check light and dark variants against `[[text-contrast]]`.
+- Test motion preferences, touch, keyboard and zoom. [Radix accessibility guidance](https://www.radix-ui.com/primitives/docs/overview/accessibility) leaves labelling and integration work to the application.
+- For a modal, verify the name, initial focus, tab containment, Escape and focus return against the [WAI dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
+- Check deep links, back navigation and visible focus after route changes. Verify restored form input and field-level errors.
+- Remove old imports, aliases and dependencies only after checking remaining consumers and replaying the baseline journeys. Retain a rollback path.
 
-## Composes with
+## Failure conditions
 
-- **Motion**: the React cinematic components per `[[cinematic-ui-patterns]]` (`<RollingCounter>`, `<Reveal>`) wrap shadcn primitives — every stat/section still animates.
-- **Router**: TanStack Router; `command` palette wired to route actions (the mandated ⌘K per `[[always]]`).
-- **Contrast**: shadcn tokens must clear `[[text-contrast]]` AA — verify the generated palette, don't trust defaults.
+- Copying fresh parallel component trees into an application, inventing a shared export or assuming that a library guarantees conformance.
+- Losing visible labels, brand semantics, form errors, interaction states or existing keyboard support during migration.
 
-## Anti-patterns (build-fail)
-
-- Installing `@shadcn/ui` as a runtime dep (it is NOT a package — it is a CLI that copies code).
-- Mixing a second component kit (MUI/Chakra) into the same app.
-- Editing nothing — shipping raw shadcn defaults with no brand-token theming (same "raw default widget" trap as the booking embed).
-- Hand-rolling a Dialog/Combobox/Select instead of the Radix-backed shadcn one (re-introduces a11y bugs Radix already solved).
-
-## See
-
-- `[[angular]]` — the Angular-stack counterpart (when Angular is chosen)
-- `[[frontend-stack]]` — React 19 + Vite + TanStack + Tailwind v4 defaults
-- `[[website-build-manifest]]` — where this slots into the one-prompt site gates
+See `[[website-build-manifest]]` for the full release checks.

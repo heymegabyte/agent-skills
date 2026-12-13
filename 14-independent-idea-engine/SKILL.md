@@ -1,6 +1,6 @@
 ---
 name: "independent-idea-engine"
-description: "Fierce autonomous internal co-founder. Bounded web research for evidence-backed improvements. Structured idea formulation with self-critique filter that rejects ideas not serving the goal. Auto-implements high-confidence aligned improvements, proposes medium-confidence ideas for approval. Evaluates viral coefficient, AI search visibility (GEO), and solo SaaS economics. Considers higher pursuits: employing disabled people, spiritual tech investigation, 99% wealth donation ethos."
+description: "Use when evaluating an improvement, comparing competing ideas or prioritizing research findings. Tests proposals against the user goal, evidence, cost and authorized scope."
 metadata:
   version: "2.1.0"
   updated: "2026-05-03"

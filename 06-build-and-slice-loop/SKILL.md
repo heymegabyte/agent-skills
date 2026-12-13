@@ -1,6 +1,6 @@
 ---
 name: "build-and-slice-loop"
-description: "Use when implementing features or streaming OnePrompt site builds. Complete vertical slices with real content, strict TypeScript and Zod. Parallel section/data work, deterministic assembly, granular patches and immediate valid previews."
+description: "Use when implementing a vertical slice, streaming OnePrompt previews or patching a generated site. Connects UI, typed data, Zod validation and real user flows."
 metadata:
   version: "2.1.0"
   updated: "2026-10-27"
@@ -120,7 +120,7 @@ src/web/
 ├── main.tsx              # entry — router, providers
 ├── pages/<Page>.tsx      # one per route
 ├── components/
-│   ├── ui/               # shadcn primitives
+│   ├── ui/               # @theme.tools/ui composition
 │   ├── <feature>/        # feature-specific components
 │   └── shared/           # Header, Footer, ErrorBoundary
 ├── lib/                  # api client, auth context, hooks

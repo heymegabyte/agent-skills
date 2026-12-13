@@ -1,6 +1,6 @@
 ---
 name: "preference-and-memory"
-description: "Captures and evolves user preferences with confidence levels. Maintains Voice of the Customer model with exact language, dissatisfaction and aspiration signals. Handles promotion/demotion, global vs project scoping, auto memory system, and Omi wearable data integration."
+description: "Use when recording a user correction, repeated preference or customer feedback. Separates project-specific memory from durable preferences and tracks confidence."
 metadata:
   version: "2.1.0"
   updated: "2026-05-03"
@@ -19,6 +19,10 @@ triggers:
   - "preference"
 paths:
   - "*"
+submodules:
+  - brian-decision-model.md
+  - brian-voc-data.md
+  - wisdom-and-human-psychology.md
 ---
 
 # 04 — Preference and Memory

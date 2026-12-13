@@ -20,15 +20,17 @@ This is a living agent operating system. It converts:
 
 ## Routing (hooks > rules > skills > prompts)
 
+Use the [client discovery guide](reference/multi-harness-portability.md) and `config/instruction-targets.json` to locate supported destinations. Preserve native settings and verify what each client actually loads.
+
 | Signal | Destination |
 |---|---|
-| Universal, every-session | `~/.claude/CLAUDE.md` |
+| Universal, every-session | Shared rule and supported client instruction files |
 | Personal doctrine, philosophy | `AGENTSKILLS.md` |
-| Reusable workflow, procedure | `~/.claude/skills/<name>/SKILL.md` |
+| Reusable workflow, procedure | `~/.agents/skills/<name>/SKILL.md` |
 | Copy-paste prompt template | `prompts/<nn>-<name>.md` |
-| Project-specific workflow | `project/.claude/skills/<name>/SKILL.md` |
+| Project-specific workflow | `project/.agents/skills/<name>/SKILL.md` |
 | Human-readable policy | `project/docs/<NAME>.md` |
-| Deterministic lifecycle hook | `~/.claude/hooks/<name>.<ext>` |
+| Deterministic lifecycle hook | Client-native hook or explicit verification command |
 | Noisy, parallelizable scan | subagent |
 | Superseded, low-value | `archives/` |
 | Audience: future agents | `LEDGER.md` |
@@ -47,11 +49,11 @@ Canonical: `CLAUDE.md` § Thinking — Boil the Lake · Phase -1 Gates · Three-
 
 ## Autonomy
 
-Per `CLAUDE.md` § Autonomy + `rules/full-autonomy.md`. Approval only for huge/destructive/irreversible/expensive/prod/security/legal/customer.
+Follow the active client’s permission boundaries and the user’s authorization. Apply `rules/full-autonomy.md` within those limits.
 
 ## Conflict Resolution
 
-1. This file > plugin CLAUDE.md
+1. Platform constraints and explicit user instructions take priority
 2. `01-operating-system` > all other skills
 3. Project > global
 4. Specific > general

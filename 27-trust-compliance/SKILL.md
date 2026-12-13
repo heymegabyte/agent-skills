@@ -1,6 +1,6 @@
 ---
 name: "trust-compliance"
-description: "Legal, security, privacy, and deliverability requirements every delivered app must satisfy — legal pages, PII/deletion rights, CSP/Trusted-Types/Zod, AI-agent security, RFC7807 errors, email domain auth."
+description: "Use when reviewing privacy, data deletion, legal pages, email delivery or API error contracts. Covers user-facing problem details, validation and trust requirements."
 triggers:
   - "security"
   - "privacy"
@@ -37,7 +37,7 @@ stage: stable
 
 ## Errors (never leak internals)
 
-- User-facing errors use RFC7807 envelopes: `code` + `correlationId` + `errors[]` + what-to-do-next. Never expose stack traces, SQL, or internal identifiers.
+- Return [RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457.html) as `application/problem+json`. Use a stable problem type and title, a safe detail and an HTTP status matching the response. Extend with `code`, `correlationId` and validation `errors` as needed. Keep stack traces, SQL and internal identifiers private.
 
 ## Email domain authentication
 
@@ -54,6 +54,6 @@ stage: stable
 
 ## Theme.tools ecosystem contract (required)
 
-Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `.tools/telemetry` routing proportionally to this task.
+Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `@theme.tools/telemetry` routing proportionally to this task.
 
 - **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.

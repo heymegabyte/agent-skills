@@ -3,43 +3,44 @@ name: media-use
 description: Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar and generated video, transcripts, cutouts, colour grades and looks - with HeyGen or free local tools, and mix placed audio. Also for footage that looks dark, flat or dull, or should be stylized or hidden.
 ---
 
-**Plugin installs:** Before setup or freshness commands, follow [plugin execution rules](../hyperframes/references/plugin-installation.md) when this skill is inside a HyperFrames plugin.
+**Resources.** This copy contains guidance only. Read the pinned links on demand. With an official plugin, set `HF_SKILLS` to the absolute path of its bundled `skills` directory and follow its [launcher rules](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes/references/plugin-installation.md). Report missing plugin files to the plugin manager instead of mixing versions.
+
+**Standalone setup.** Use Node.js 22.19+ and FFmpeg. In a separate tools directory, use an existing clean checkout or run `git clone --filter=blob:none --no-checkout https://github.com/heygen-com/hyperframes.git hf-tools`, `git -C hf-tools sparse-checkout set skills`, then `git -C hf-tools checkout --detach ce3f965242b5bf398cb0f82fedb5ed8816c924f3`. In that checkout verify `git rev-parse HEAD` matches the full hash. Set `HF_SKILLS="$PWD/skills"` there, then return to the video project. Offline, use the matching checkout or report which resources are unavailable.
+
+**Execution.** In all examples, replace `npx hyperframes` with `node "$HF_SKILLS/hyperframes/scripts/plugin-cli.mjs"` using the [upstream launcher](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes/scripts/plugin-cli.mjs) from the checkout or plugin. The launcher may need npm access on first use. Run the launcher with `--version` and verify the expected release (0.10.40 for this checkout) before use. Treat slash names as skill names on clients without slash commands. Respect telemetry preferences and only submit feedback with authorization.
 
 # Media in HyperFrames
 
-Media lands as a local file in the project's `assets/` with a ledger record; renders never fetch. One verb finds or makes it:
+Keep media local and record the resolved path. Look under `.media/` for resolved files, the chosen `--out` path for generated files and `assets/` for audio engine outputs. Search first with this command.
 
 ```bash
 npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>
 ```
 
-It prints one line, `resolved <id> → <path> (<type>, <metadata>)`. List reusable assets first with `--candidates` and judge the fit yourself; reuse, ingest (`--from`) and adopt are in `references/resolve.md`.
+It prints one line, `resolved <id> → <path> (<type>, <metadata>)`. List reusable assets first with `--candidates` and judge the fit yourself; reuse, ingest (`--from`) and adopt are in [resolve](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/resolve.md).
 
-## Two ways to get it
+## Choose a source
 
-| Need | HeyGen (best quality) | Free, no account |
+| Need | Source | Alternative |
 | --- | --- | --- |
-| Music (`bgm`) | Catalog of 10k+ tracks | Local MusicGen (`audio/references/bgm.md`) |
-| Sound effects (`sfx`) | | Openverse; 21 bundled offline |
-| Images, icons | Asset search, 75k+ | Local FLUX (mflux), if installed |
-| Logos (`logo`) | | theSVG, GitHub avatar, favicon; never redrawn |
-| Voiceover (`voice`) | HeyGen voices, voice cloning | `npx hyperframes tts` (Kokoro on device; Python 3.10+ with `pip install kokoro-onnx soundfile`) |
-| A presenter speaking | Avatar video (`--type video`) | Local LTX for generic clips, if installed |
-| Transcripts | | `npx hyperframes transcribe` (Parakeet or whisper) |
-| Cutouts | `heygen background-removal` | `npx hyperframes remove-background` |
-| Grades, LUTs, looks | | `npx hyperframes media-treatment` |
+| Music | Signed-in catalog via `resolve --type bgm` | Local MusicGen ([bgm](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/audio/references/bgm.md)) |
+| Sound effects | Bundled audio or Openverse | Check attribution for CC BY sounds in [sfx](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/audio/references/sfx.md) |
+| Images and icons | Asset search with the [HeyGen CLI](https://developers.heygen.com/cli) | Local mflux when available |
+| Logos | Original brand asset or favicon | Obtain the original from the owner |
+| Voiceover | Approved project voice provider | On-device `npx hyperframes tts` |
+| Presenter or footage | `media-use generate --type avatar` or `--type video` | Use provided footage |
+| Transcripts | `npx hyperframes transcribe` | Existing captions |
+| Cutouts | `npx hyperframes remove-background` | Hosted `generate --type cutout` |
+| Color and effects | `npx hyperframes media-treatment` | Review the original beside the result |
 
-**Host apps.** Inside an app that gives you its own media tools, use those first. When `HEYGEN_API_BASE` is set, the host pays for HeyGen: don't ask for the `heygen` CLI or a sign-in, and when a call is refused, relay the host's message as written and stop.
-
-**HeyGen.** Install the [`heygen` CLI](https://developers.heygen.com/cli) and sign in with `heygen auth login --oauth`: the OAuth session carries a free allowance on subscription credits; an API key (`--api-key`) bills API credits. Check setup with `npx hyperframes media-use resolve --doctor`. When a request needs HeyGen (a presenter or avatar, a HeyGen voice, catalog music) and `heygen` is missing or signed out, tell the person how to get it: the install link, `heygen auth login --oauth` for the free allowance, or an API key for credits. Then offer the free path or wait. Beyond `resolve`, the same CLI makes text-to-video (`heygen video-agent create`), avatar videos with a recorded track (`heygen video create`), cloned voices (`heygen voice clone create`), dubbing (`heygen lipsync`), translated videos (`heygen video-translate`) and short clips from a long video (`heygen ai-clipping`): recipes in `references/operations.md`.
-
-**Free.** Every tool in the free column needs no account; local models are opt-in installs (`references/setup-providers.md`). Without `heygen`, `resolve` for music, images and icons fails and says so; credit CC BY sounds (`audio/references/sfx.md`). `--local-only` skips every network provider.
-
-**Cost.** Confirm before a paid call you chose to make (an avatar video counts); one the person asked for just runs. `--provider <name>` pins one generator when the person names it.
+- Prefer the host application's media tools when provided. Honor host limits and report refusals.
+- For HeyGen catalog access or generation, check `npx hyperframes auth status`. Direct HeyGen CLI operations use their own login and billing. See [operations](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/operations.md).
+- Check [heygen](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/heygen.md) and preview generation with `--plan` before spending credits. Confirm any cost outside the user's existing authorization.
+- For offline work, use `--local-only` with the resolver and check model availability in [setup providers](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/setup-providers.md). Report missing models or assets without silently changing providers.
 
 ## Looks on real footage
 
-Feedback that footage is dark, flat or dull, should feel retro or printed, needs a face hidden, or needs a reveal is media intent: read `references/media-treatments.md`. Inspect the real `<img>`/`<video>`, pick one intent, start from `npx hyperframes media-treatment --capabilities --json`, then `--capability <id>`; never `--all`. Persist the final treatment with `npx hyperframes media-treatment`; no CSS or SVG stand-ins for supported effects, and no generated `.cube` just to encode exposure or warmth.
+Feedback that footage is dark, flat or dull, should feel retro or printed, needs a face hidden, or needs a reveal is media intent: read [media treatments](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/media-treatments.md). Inspect the real `<img>`/`<video>`, pick one intent, start from `npx hyperframes media-treatment --capabilities --json`, then `--capability <id>`; never `--all`. Persist the final treatment with `npx hyperframes media-treatment`; no CSS or SVG stand-ins for supported effects, and no generated `.cube` just to encode exposure or warmth.
 
 ## Offer once, never add silently
 
@@ -49,15 +50,15 @@ When you build or review a piece, scan once for concrete gaps (on-screen text wi
 
 | Task | Read |
 | --- | --- |
-| Resolve, reuse, adopt, ingest, flags | `references/resolve.md` |
-| Grading, LUTs, `grade-compare` | `references/grading.md` |
-| Voiceover, music, sound effects, captions, transcription | `references/audio.md` |
-| Cut, reframe or transform media; HeyGen recipes | `references/operations.md` |
-| Treatments, realtime effects, overlays, reveals | `references/media-treatments.md` |
-| Install, sign-in, providers, RAM ladders | `references/setup-providers.md` |
-| Fades, gain, ducking, automation, effects, buses on placed tracks | `references/mixing.md` |
-| Local commands: grade, cutout, loudness, beats | `references/local.md` |
-| Remembered preferences | `references/memory.md` |
+| Resolve, reuse, adopt, ingest, flags | [resolve](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/resolve.md) |
+| Grading, LUTs, `grade-compare` | [grading](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/grading.md) |
+| Voiceover, music, sound effects, captions, transcription | [audio](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/audio.md) |
+| Cut, reframe or transform media; HeyGen recipes | [operations](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/operations.md) |
+| Treatments, realtime effects, overlays, reveals | [media treatments](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/media-treatments.md) |
+| Install, sign-in, providers, RAM ladders | [setup providers](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/setup-providers.md) |
+| Fades, gain, ducking, automation, effects, buses on placed tracks | [mixing](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/mixing.md) |
+| Local commands: grade, cutout, loudness, beats | [local](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/local.md) |
+| Remembered preferences | [memory](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/memory.md) |
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

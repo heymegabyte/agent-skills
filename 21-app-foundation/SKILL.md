@@ -1,6 +1,6 @@
 ---
 name: "app-foundation"
-description: "Every delivered app — the non-inferable business requirements + exact stack/brand choices every build must satisfy. Loads on every app/site build."
+description: "Use when starting an app or website, establishing the business requirements or selecting shared infrastructure. Defines Cloudflare, React, authentication, payments and brand defaults."
 triggers:
   - "build"
   - "app"
@@ -18,9 +18,9 @@ stage: stable
 
 - Ships on Cloudflare: Workers + Hono (edge) · D1 (system of record) · R2 (storage) · KV (cache) · Durable Objects (state/coordination) · Queues/Workflows (async). Never AWS/GCP/Vercel/Supabase/Firebase by default.
 - Prefer integrating with **ProjectSites.dev** over raw Cloudflare whenever the capability exists there — ProjectSites.dev > CF-native > anything else (it's Cloudflare-native underneath).
-- Frontend: **Angular 22 + Spartan UI is PREFERRED for applications**; use the bolt.diy stack (React 19 + Vite 8/Rolldown + TanStack Router + Tailwind v4 + shadcn/ui) when appropriate. Never hand-rolled `public/{page}.html`. shadcn is agent-native — wire its official MCP server (`npx shadcn@latest mcp`) + Agent Skill (`npx skills add shadcn/ui`) for component discovery/install (namespaced registries; CLI v4).
-- Modern signal-first Angular: standalone · signals · zoneless · `httpResource()` · new control flow (`@if`/`@for`/`@switch`) · deferrable views (`@defer`) · incremental hydration · signal `input()`/`output()` · Nx monorepo · SSR via `@angular/ssr` on Workers. NEVER NgModules or Zone.js. The React path mirrors with TanStack Start (v1.0 GA Mar-2026): isomorphic server functions + streaming SSR/Suspense + selective hydration + TanStack Query/Router. **RSC (React Server Components) NOT yet on Start v1.0 — do NOT architect around it; lands non-breaking v1.x.**
-- Auth: Clerk. Data: parameterized SQL / Drizzle v1 + Zod at every boundary.
+- Build all surfaces with React 19, Vite, @theme.tools/ui, TanStack Router and Tailwind v4. Use SSR or SSG for public pages.
+- Share components across marketing, app and admin routes. Keep reusable behavior in @theme.tools and domain composition in the application.
+- Default to Better Auth and preserve existing Clerk M2M integrations. Validate inputs with Zod and use parameterized Drizzle queries.
 - Live at a real SSL'd URL in <15 min. Folder name = domain.
 
 ## Edge intelligence & AI-native (world-class bar)
@@ -63,6 +63,6 @@ stage: stable
 
 ## Theme.tools ecosystem contract (required)
 
-Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `.tools/telemetry` routing proportionally to this task.
+Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `@theme.tools/telemetry` routing proportionally to this task.
 
 - **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.

@@ -1,152 +1,65 @@
-# Multi-Harness Portability — implementation reference
+# Multi-Harness Portability
 
-Sourced on demand by rules/multi-harness-portability.md.
-
----
+Treat the Git checkout, npm archive and provider installation as separate delivery formats. A valid catalog establishes which resources ship. A client listing shows what a workspace discovers. A successful tool call requires a separate runtime check.
 
 ## Directory structure
 
-```
-heymegabyte-agent-skills/           ← source of truth (this repo)
-├── .claude-plugin/                  ← Claude Code manifest (always present)
-│   ├── plugin.json
-│   └── skills/                     ← symlinks or copies of SKILL.md files
-├── .cursor/                         ← Cursor harness
-│   └── rules/                      ← .mdc files (one per skill)
-├── .codex-plugin/                   ← OpenAI Codex harness (experimental)
-│   └── plugin.json
-├── .kimi-plugin/                    ← Kimi harness (China market)
-│   └── plugin.json
-└── .opencode/                       ← opencode harness (open source CLI)
-    └── config.json
+- `bin/lib/skill-catalog.mjs` reads the numbered categories and three named release skills. It validates names, descriptions, declared submodules and bundled Markdown references.
+- `.agents/skills/<name>/SKILL.md` contains portable frontmatter and links back to canonical resources. Keep the directory structure intact. Flat aliases support older readers. Count a canonical name once.
+- `skills/` contains additional local packages and aliases. The gateway can index a broader collection than the release catalog. npm omits symlinks.
+- `rules/` contains shared policy. Read the applicable rules on demand. A path in a manifest does not imply that its contents are loaded.
 
-Rules dir (harness-neutral):
-└── rules/                           ← all .md rule files — shared across all harnesses
-```
+## Client discovery
 
----
+### Claude Code
 
-## `plugin.json` variants per harness
-
-### Claude Code (`.claude-plugin/plugin.json`) — current
-
-```json
-{
-  "name": "heymegabyte-agent-skills",
-  "version": "6.1.0",
-  "description": "Emdash OS v6.1 — Brian Zalewski / Megabyte Labs",
-  "skills": [
-    { "path": "../01-operating-system/SKILL.md", "id": "operating-system" },
-    { "path": "../18-document-processing/SKILL.md", "id": "document-processing" },
-    { "path": "../18-document-processing/SKILL.md", "id": "document-processing" }
-  ],
-  "hooks": {
-    "preToolUse": ["../hooks/skill-security-auditor.py", "../hooks/config-protection.py"]
-  }
-}
-```
-
-### Cursor (`.cursor/rules/<skill-name>.mdc`)
-
-Cursor uses `.mdc` files — Markdown with optional YAML frontmatter. Each SKILL.md becomes one `.mdc` file with an added `globs` field.
-
-```
----
-description: "Finance domain — SaaS metrics, unit economics, pricing strategy."
-globs: ["**/*.ts", "**/*.md", "**/ROADMAP*"]
-alwaysApply: false
----
-
-[content of pdf-generation.md]
-```
-
-Generation script: `bin/export-cursor-rules.sh`
+The [plugin manifest](https://code.claude.com/docs/en/plugins-reference) uses plugin-relative directories. The launcher in this repository validates both the marketplace and the plugin without installing them.
 
 ```bash
-#!/usr/bin/env bash
-# Exports SKILL.md files as Cursor .mdc rules
-mkdir -p .cursor/rules
-for dir in [0-9][0-9]-*/; do
-  skill="${dir%/}"
-  src="$dir/SKILL.md"
-  dest=".cursor/rules/${skill}.mdc"
-  [[ -f "$src" ]] && cp "$src" "$dest"
-done
-echo "Exported $(ls .cursor/rules/*.mdc 2>/dev/null | wc -l) Cursor rules"
+bash bin/with-subscription-cli.sh claude plugin validate .claude-plugin/marketplace.json
+bash bin/with-subscription-cli.sh claude plugin validate .claude-plugin/plugin.json
 ```
 
-### OpenAI Codex (`.codex-plugin/plugin.json`)
+Opening this repository and installing its plugin give different context. Claude Code warns that plugin-root `CLAUDE.md` does not load as project context during installation. Use the operating-system skill for reusable guidance. Keep native hooks, authentication and permission modes under client control.
 
-Codex does not support hooks or dynamic routing — export only harness-neutral rules.
+### Codex
 
-```json
-{
-  "name": "heymegabyte-skills",
-  "version": "6.1.0",
-  "instructions": "Load rules/ directory. Each .md file is a standing instruction.",
-  "files": [
-    "rules/always.md",
-    "rules/autonomous-engineering.md",
-    "rules/feature-flags.md",
-    "18-document-processing/pdf-generation.md",
-    "18-document-processing/pdf-parsing.md"
-  ]
-}
-```
+[Codex discovery](https://developers.openai.com/codex/skills/) scans repository `.agents/skills` directories. Inspect the source path in the skill list to distinguish a checkout from an installed copy. The [compatibility manifest](https://developers.openai.com/codex/plugins/build/) lives in `.codex-plugin/plugin.json`. The repository uses its file inventory to verify archive contents.
 
-### opencode (`.opencode/config.json`)
+### Gemini CLI
 
-```json
-{
-  "instructions": ["rules/always.md", "rules/code-style.md"],
-  "skills": [
-    { "path": "18-document-processing/SKILL.md" },
-    { "path": "18-document-processing/SKILL.md" }
-  ]
-}
-```
+In a trusted workspace, use `/skills list` to check [Gemini skill discovery](https://geminicli.com/docs/cli/using-agent-skills/). Compare workspace paths with any user-level aliases. Check `GEMINI.md` separately. Leave trust decisions and OAuth with the user.
 
-### Kimi (`.kimi-plugin/plugin.json`)
+### OpenCode
 
-Kimi plugin format mirrors Claude Code with localization additions.
+[OpenCode skills](https://opencode.ai/docs/skills/) can load from the project compatibility directory `.agents/skills/`. This repository generates `.opencode/config.json` as an inventory for companion tools. Configure the client through its [native configuration](https://opencode.ai/docs/config/), such as `opencode.jsonc`. Do not copy the inventory into a settings file.
 
-```json
-{
-  "name": "heymegabyte-skills",
-  "locale": "zh-CN",
-  "fallback_locale": "en",
-  "skills": [
-    { "path": "../18-document-processing/SKILL.md", "id": "document-processing" }
-  ]
-}
-```
+### Kimi
 
----
+Use the [Kimi CLI skill directories](https://moonshotai.github.io/kimi-cli/en/customization/skills.html) for native discovery. The companion manifest in `.kimi-plugin/plugin.json` uses paths relative to that directory. When a reader accepts both flat and directory entries, inspect duplicate names and their selected source.
 
-## Sync scripts
+### Cursor
 
-Single source of truth: `SKILL.md` files in numbered dirs + `rules/` dir. Never edit `.cursor/rules/*.mdc` or `.codex-plugin/` directly.
+The project ships `.cursor/rules/emdash-skills.mdc`. Its [project rule](https://cursor.com/docs/context/rules) has its own application conditions. Keep those conditions separate from skill triggers.
 
-`bin/sync-all-harnesses.sh` — run after any SKILL.md or rules/*.md edit:
+## Regeneration and verification
+
+From the checkout root, regenerate after changing release sources and inspect the diff.
 
 ```bash
-#!/usr/bin/env bash
-# bin/sync-all-harnesses.sh
-set -euo pipefail
-
-echo "Syncing harnesses..."
-bash bin/export-cursor-rules.sh
-# Future: bash bin/export-codex.sh
-# Future: bash bin/export-opencode.sh
-echo "Done."
+node bin/gen-codex-skills.mjs
+node bin/gen-harness-manifests.mjs
+git diff --stat
 ```
 
-CI gate via `lefthook.yml`:
+Run read-only checks separately. The manifest check compares all generated bytes. The package check packs with lifecycle scripts disabled, unpacks into a temporary directory and checks links against the distributed files. It requires Bash, tar, Python 3 and npm.
 
-```yaml
-pre-push:
-  commands:
-    harness-sync-check:
-      run: bash bin/check-harness-sync.sh
-      fail_text: "Harness manifests out of sync — run npm run sync-harnesses"
+```bash
+node bin/gen-codex-skills.mjs --check
+bash bin/check-harness-manifests.sh
+node bin/check-package-closure.mjs
+node --test tests/skill-catalog.test.mjs
+npm run validate
 ```
+
+If a manual file occupies a generated path, preserve it and resolve the ownership conflict before regenerating. To investigate a difference across clients, record the checkout commit, client version, workspace trust, selected skill path and missing resource. Omit secrets.

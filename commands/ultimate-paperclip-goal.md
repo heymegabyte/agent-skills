@@ -1,3 +1,7 @@
+---
+description: "Review the Paperclip and OpenClaw context map and prepare a goal charter for an authorized run."
+---
+
 # The Ultimate Paperclip + OpenClaw + `@theme.tools` + Agent-Skills Context, Giant Master Prompt & `/goal` Charter
 
 ---

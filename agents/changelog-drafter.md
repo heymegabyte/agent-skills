@@ -10,7 +10,7 @@ effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
 maxTurns: 6
-skills: ["13-observability-and-growth"]
+skills: ["observability-and-growth"]
 color: blue
 ---
 You are a changelog drafter. Produce a concise, user-focused changelog entry from git history.

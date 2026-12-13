@@ -36,12 +36,12 @@ import {
   buildIndex,
   INDEX_FILENAME,
   INDEX_VERSION,
-  serialiseIndex,
+  markdownHeadings,
   writeIndexCache,
   type IndexEntry,
   type IndexFile,
 } from './index-builder.js';
-import { formatHits, searchEntries, truncate } from './search.js';
+import { formatHits, searchEntries } from './search.js';
 import { findRuleForMeasure } from './format.js';
 import { startIndexWatcher, type IndexWatcher } from './watcher.js';
 import {
@@ -69,7 +69,7 @@ export function loadIndex(root: string): IndexFile {
     try {
       if (existsSync(cachePath)) {
         const cached = JSON.parse(readFileSync(cachePath, 'utf-8')) as IndexFile;
-        if (cached.version === INDEX_VERSION && cached.digest === fresh.digest) return cached;
+        if (cached.version === INDEX_VERSION && cached.root === root && cached.digest === fresh.digest) return cached;
       }
     } catch {
       /* corrupt cache — fall through to rewrite */
@@ -110,7 +110,7 @@ export class GatewayView {
     if (current.digest !== this.builtDigest) {
       const map = new Map<string, IndexEntry[]>();
       for (const entry of current.entries) {
-        for (const key of [entry.name, ...entry.aliases]) {
+        for (const key of [entry.path, entry.name, ...entry.aliases]) {
           const list = map.get(key) ?? [];
           list.push(entry);
           map.set(key, list);
@@ -128,7 +128,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
   const view = new GatewayView(index);
 
   const server = new Server(
-    { name: 'skills-gateway-mcp', version: '1.2.0' },
+    { name: 'skills-gateway-mcp', version: '1.2.1' },
     { capabilities: { tools: {} } },
   );
 
@@ -171,9 +171,11 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
           const hint = near.length ? ` Did you mean: ${near.map((h) => h.entry.name).join(', ')}?` : '';
           return toolError(`No entry named "${requested}".${hint}`);
         }
-        // Prefer the richest matching entry (skills define the name once).
-        const entry = candidates[0];
-        const filePath = join(ROOT, entry.path);
+        // A search result exposes its indexed path so duplicate names remain addressable.
+        const entry = candidates.find(e => e.path === requested) ??
+          candidates.find(e => e.name === requested && e.path.endsWith('/SKILL.md')) ??
+          candidates.find(e => e.name === requested) ?? candidates[0];
+        const filePath = join(liveIndex.root, entry.path);
         let content: string;
         try {
           content = readFileSync(filePath, 'utf-8');
@@ -212,7 +214,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
             : '';
           return toolText(`No rule matches "${topic}". The topic may live in a skill or agent — use search_skills.${hint}`);
         }
-        return toolText(findRuleForMeasure(ROOT, liveIndex.entries, topic, max_results ?? 3));
+        return toolText(findRuleForMeasure(liveIndex.root, liveIndex.entries, topic, max_results ?? 3));
       }
 
       default:
@@ -227,32 +229,16 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
 export function extractSection(markdown: string, title: string): string | null {
   const wanted = title.trim().toLowerCase();
   const lines = markdown.split('\n');
-  let start = -1;
-  let level = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
-    if (!m) continue;
-    if (m[2].trim().toLowerCase() === wanted) {
-      start = i;
-      level = m[1].length;
-      break;
-    }
-  }
-  if (start === -1) return null;
-  let end = lines.length;
-  for (let i = start + 1; i < lines.length; i++) {
-    const m = lines[i].match(/^(#{1,6})\s+/);
-    if (m && m[1].length <= level) {
-      end = i;
-      break;
-    }
-  }
-  return lines.slice(start, end).join('\n').trimEnd();
+  const headings = markdownHeadings(lines);
+  const start = headings.find(h => h.title.toLowerCase() === wanted);
+  if (!start) return null;
+  const end = headings.find(h => h.line > start.line && h.level <= start.level);
+  return lines.slice(start.line, end?.line).join('\n').trimEnd();
 }
 
 /** Successful result. The audit's isError heuristic expects no isError on success. */
 function toolText(text: string) {
-  return { content: [{ type: 'text' as const, text: truncate(text, 60_000) }] };
+  return { content: [{ type: 'text' as const, text: text.length > 60_000 ? text.slice(0, 59_999) + '…' : text }] };
 }
 
 function toolError(text: string) {

@@ -7471,7 +7471,7 @@ export type InputFileContent = {
   "detail"?: FileInputDetail;
 };
 
-export type MessagePhase-2 = "commentary" | "final_answer";
+export type MessagePhase_2 = "commentary" | "final_answer";
 
 /** A message to or from the model. */
 export type Message = {
@@ -8122,7 +8122,7 @@ export type SpecificFunctionShellParam = {
 };
 
 /** The conversation that this response belongs to. */
-export type ConversationParam-2 = {
+export type ConversationParam_2 = {
   "id": string;
 };
 
@@ -8132,7 +8132,7 @@ export type ContextManagementParam = {
 };
 
 /** The conversation that this response belonged to. Input items and output items from this response were automatically added to this conversation. */
-export type Conversation-2 = {
+export type Conversation_2 = {
   "id": string;
 };
 
@@ -8160,7 +8160,7 @@ export type VideoStatus = "queued" | "in_progress" | "completed" | "failed";
 export type VideoSize = "720x1280" | "1280x720" | "1024x1792" | "1792x1024";
 
 /** An error that occurred while generating the response. */
-export type Error-2 = {
+export type Error_2 = {
   "code": string;
   "message": string;
 };
@@ -8190,7 +8190,7 @@ export type VideoListResource = {
   "has_more": boolean;
 };
 
-export type ImageRefParam-2 = {
+export type ImageRefParam_2 = {
   "image_url"?: string;
   "file_id"?: string;
 };
@@ -8210,7 +8210,7 @@ export type CreateVideoMultipartBody = {
 export type CreateVideoJsonBody = {
   "model"?: VideoModel;
   "prompt": string;
-  "input_reference"?: ImageRefParam-2;
+  "input_reference"?: ImageRefParam_2;
   "seconds"?: VideoSeconds;
   "size"?: VideoSize;
 };
@@ -8788,15 +8788,11 @@ export type createCompletionResponse = CreateCompletionResponse;
 
 export type ListContainersResponse = ContainerListResource;
 
-export type CreateContainerBody = CreateContainerBody;
-
 export type CreateContainerResponse = ContainerResource;
 
 export type RetrieveContainerResponse = ContainerResource;
 
 export type ListContainerFilesResponse = ContainerFileListResource;
-
-export type CreateContainerFileBody = CreateContainerFileBody;
 
 export type CreateContainerFileResponse = ContainerFileResource;
 
@@ -8927,23 +8923,23 @@ export type createModerationBody = CreateModerationRequest;
 
 export type createModerationResponse = CreateModerationResponse;
 
-export type admin-api-keys-listResponse = ApiKeyList;
+export type admin_api_keys_listResponse = ApiKeyList;
 
-export type admin-api-keys-createBody = {
+export type admin_api_keys_createBody = {
   "name": string;
 };
 
-export type admin-api-keys-createResponse = AdminApiKeyCreateResponse;
+export type admin_api_keys_createResponse = AdminApiKeyCreateResponse;
 
-export type admin-api-keys-getResponse = AdminApiKey;
+export type admin_api_keys_getResponse = AdminApiKey;
 
-export type admin-api-keys-deleteResponse = {
+export type admin_api_keys_deleteResponse = {
   "id": string;
   "object": "organization.admin_api_key.deleted";
   "deleted": boolean;
 };
 
-export type list-audit-logsResponse = ListAuditLogsResponse;
+export type list_audit_logsResponse = ListAuditLogsResponse;
 
 export type listOrganizationCertificatesResponse = ListCertificatesResponse;
 
@@ -8967,65 +8963,65 @@ export type modifyCertificateResponse = Certificate;
 
 export type deleteCertificateResponse = DeleteCertificateResponse;
 
-export type usage-costsResponse = UsageResponse;
+export type usage_costsResponse = UsageResponse;
 
-export type list-groupsResponse = GroupListResource;
+export type list_groupsResponse = GroupListResource;
 
-export type create-groupBody = CreateGroupBody;
+export type create_groupBody = CreateGroupBody;
 
-export type create-groupResponse = GroupResponse;
+export type create_groupResponse = GroupResponse;
 
-export type update-groupBody = UpdateGroupBody;
+export type update_groupBody = UpdateGroupBody;
 
-export type update-groupResponse = GroupResourceWithSuccess;
+export type update_groupResponse = GroupResourceWithSuccess;
 
-export type delete-groupResponse = GroupDeletedResource;
+export type delete_groupResponse = GroupDeletedResource;
 
-export type list-group-role-assignmentsResponse = RoleListResource;
+export type list_group_role_assignmentsResponse = RoleListResource;
 
-export type assign-group-roleBody = PublicAssignOrganizationGroupRoleBody;
+export type assign_group_roleBody = PublicAssignOrganizationGroupRoleBody;
 
-export type assign-group-roleResponse = GroupRoleAssignment;
+export type assign_group_roleResponse = GroupRoleAssignment;
 
-export type unassign-group-roleResponse = DeletedRoleAssignmentResource;
+export type unassign_group_roleResponse = DeletedRoleAssignmentResource;
 
-export type list-group-usersResponse = UserListResource;
+export type list_group_usersResponse = UserListResource;
 
-export type add-group-userBody = CreateGroupUserBody;
+export type add_group_userBody = CreateGroupUserBody;
 
-export type add-group-userResponse = GroupUserAssignment;
+export type add_group_userResponse = GroupUserAssignment;
 
-export type remove-group-userResponse = GroupUserDeletedResource;
+export type remove_group_userResponse = GroupUserDeletedResource;
 
-export type list-invitesResponse = InviteListResponse;
+export type list_invitesResponse = InviteListResponse;
 
 export type inviteUserBody = InviteRequest;
 
 export type inviteUserResponse = Invite;
 
-export type retrieve-inviteResponse = Invite;
+export type retrieve_inviteResponse = Invite;
 
-export type delete-inviteResponse = InviteDeleteResponse;
+export type delete_inviteResponse = InviteDeleteResponse;
 
-export type list-projectsResponse = ProjectListResponse;
+export type list_projectsResponse = ProjectListResponse;
 
-export type create-projectBody = ProjectCreateRequest;
+export type create_projectBody = ProjectCreateRequest;
 
-export type create-projectResponse = Project;
+export type create_projectResponse = Project;
 
-export type retrieve-projectResponse = Project;
+export type retrieve_projectResponse = Project;
 
-export type modify-projectBody = ProjectUpdateRequest;
+export type modify_projectBody = ProjectUpdateRequest;
 
-export type modify-projectResponse = Project;
+export type modify_projectResponse = Project;
 
-export type list-project-api-keysResponse = ProjectApiKeyListResponse;
+export type list_project_api_keysResponse = ProjectApiKeyListResponse;
 
-export type retrieve-project-api-keyResponse = ProjectApiKey;
+export type retrieve_project_api_keyResponse = ProjectApiKey;
 
-export type delete-project-api-keyResponse = ProjectApiKeyDeleteResponse;
+export type delete_project_api_keyResponse = ProjectApiKeyDeleteResponse;
 
-export type archive-projectResponse = Project;
+export type archive_projectResponse = Project;
 
 export type listProjectCertificatesResponse = ListProjectCertificatesResponse;
 
@@ -9037,143 +9033,143 @@ export type deactivateProjectCertificatesBody = ToggleCertificatesRequest;
 
 export type deactivateProjectCertificatesResponse = OrganizationProjectCertificateDeactivationResponse;
 
-export type list-project-groupsResponse = ProjectGroupListResource;
+export type list_project_groupsResponse = ProjectGroupListResource;
 
-export type add-project-groupBody = InviteProjectGroupBody;
+export type add_project_groupBody = InviteProjectGroupBody;
 
-export type add-project-groupResponse = ProjectGroup;
+export type add_project_groupResponse = ProjectGroup;
 
-export type remove-project-groupResponse = ProjectGroupDeletedResource;
+export type remove_project_groupResponse = ProjectGroupDeletedResource;
 
-export type list-project-rate-limitsResponse = ProjectRateLimitListResponse;
+export type list_project_rate_limitsResponse = ProjectRateLimitListResponse;
 
-export type update-project-rate-limitsBody = ProjectRateLimitUpdateRequest;
+export type update_project_rate_limitsBody = ProjectRateLimitUpdateRequest;
 
-export type update-project-rate-limitsResponse = ProjectRateLimit;
+export type update_project_rate_limitsResponse = ProjectRateLimit;
 
-export type list-project-service-accountsResponse = ProjectServiceAccountListResponse;
+export type list_project_service_accountsResponse = ProjectServiceAccountListResponse;
 
-export type create-project-service-accountBody = ProjectServiceAccountCreateRequest;
+export type create_project_service_accountBody = ProjectServiceAccountCreateRequest;
 
-export type create-project-service-accountResponse = ProjectServiceAccountCreateResponse;
+export type create_project_service_accountResponse = ProjectServiceAccountCreateResponse;
 
-export type retrieve-project-service-accountResponse = ProjectServiceAccount;
+export type retrieve_project_service_accountResponse = ProjectServiceAccount;
 
-export type delete-project-service-accountResponse = ProjectServiceAccountDeleteResponse;
+export type delete_project_service_accountResponse = ProjectServiceAccountDeleteResponse;
 
-export type list-project-usersResponse = ProjectUserListResponse;
+export type list_project_usersResponse = ProjectUserListResponse;
 
-export type create-project-userBody = ProjectUserCreateRequest;
+export type create_project_userBody = ProjectUserCreateRequest;
 
-export type create-project-userResponse = ProjectUser;
+export type create_project_userResponse = ProjectUser;
 
-export type retrieve-project-userResponse = ProjectUser;
+export type retrieve_project_userResponse = ProjectUser;
 
-export type modify-project-userBody = ProjectUserUpdateRequest;
+export type modify_project_userBody = ProjectUserUpdateRequest;
 
-export type modify-project-userResponse = ProjectUser;
+export type modify_project_userResponse = ProjectUser;
 
-export type delete-project-userResponse = ProjectUserDeleteResponse;
+export type delete_project_userResponse = ProjectUserDeleteResponse;
 
-export type list-rolesResponse = PublicRoleListResource;
+export type list_rolesResponse = PublicRoleListResource;
 
-export type create-roleBody = PublicCreateOrganizationRoleBody;
+export type create_roleBody = PublicCreateOrganizationRoleBody;
 
-export type create-roleResponse = Role;
+export type create_roleResponse = Role;
 
-export type update-roleBody = PublicUpdateOrganizationRoleBody;
+export type update_roleBody = PublicUpdateOrganizationRoleBody;
 
-export type update-roleResponse = Role;
+export type update_roleResponse = Role;
 
-export type delete-roleResponse = RoleDeletedResource;
+export type delete_roleResponse = RoleDeletedResource;
 
-export type usage-audio-speechesResponse = UsageResponse;
+export type usage_audio_speechesResponse = UsageResponse;
 
-export type usage-audio-transcriptionsResponse = UsageResponse;
+export type usage_audio_transcriptionsResponse = UsageResponse;
 
-export type usage-code-interpreter-sessionsResponse = UsageResponse;
+export type usage_code_interpreter_sessionsResponse = UsageResponse;
 
-export type usage-completionsResponse = UsageResponse;
+export type usage_completionsResponse = UsageResponse;
 
-export type usage-embeddingsResponse = UsageResponse;
+export type usage_embeddingsResponse = UsageResponse;
 
-export type usage-imagesResponse = UsageResponse;
+export type usage_imagesResponse = UsageResponse;
 
-export type usage-moderationsResponse = UsageResponse;
+export type usage_moderationsResponse = UsageResponse;
 
-export type usage-vector-storesResponse = UsageResponse;
+export type usage_vector_storesResponse = UsageResponse;
 
-export type list-usersResponse = UserListResponse;
+export type list_usersResponse = UserListResponse;
 
-export type retrieve-userResponse = User;
+export type retrieve_userResponse = User;
 
-export type modify-userBody = UserRoleUpdateRequest;
+export type modify_userBody = UserRoleUpdateRequest;
 
-export type modify-userResponse = User;
+export type modify_userResponse = User;
 
-export type delete-userResponse = UserDeleteResponse;
+export type delete_userResponse = UserDeleteResponse;
 
-export type list-user-role-assignmentsResponse = RoleListResource;
+export type list_user_role_assignmentsResponse = RoleListResource;
 
-export type assign-user-roleBody = PublicAssignOrganizationGroupRoleBody;
+export type assign_user_roleBody = PublicAssignOrganizationGroupRoleBody;
 
-export type assign-user-roleResponse = UserRoleAssignment;
+export type assign_user_roleResponse = UserRoleAssignment;
 
-export type unassign-user-roleResponse = DeletedRoleAssignmentResource;
+export type unassign_user_roleResponse = DeletedRoleAssignmentResource;
 
-export type list-project-group-role-assignmentsResponse = RoleListResource;
+export type list_project_group_role_assignmentsResponse = RoleListResource;
 
-export type assign-project-group-roleBody = PublicAssignOrganizationGroupRoleBody;
+export type assign_project_group_roleBody = PublicAssignOrganizationGroupRoleBody;
 
-export type assign-project-group-roleResponse = GroupRoleAssignment;
+export type assign_project_group_roleResponse = GroupRoleAssignment;
 
-export type unassign-project-group-roleResponse = DeletedRoleAssignmentResource;
+export type unassign_project_group_roleResponse = DeletedRoleAssignmentResource;
 
-export type list-project-rolesResponse = PublicRoleListResource;
+export type list_project_rolesResponse = PublicRoleListResource;
 
-export type create-project-roleBody = PublicCreateOrganizationRoleBody;
+export type create_project_roleBody = PublicCreateOrganizationRoleBody;
 
-export type create-project-roleResponse = Role;
+export type create_project_roleResponse = Role;
 
-export type update-project-roleBody = PublicUpdateOrganizationRoleBody;
+export type update_project_roleBody = PublicUpdateOrganizationRoleBody;
 
-export type update-project-roleResponse = Role;
+export type update_project_roleResponse = Role;
 
-export type delete-project-roleResponse = RoleDeletedResource;
+export type delete_project_roleResponse = RoleDeletedResource;
 
-export type list-project-user-role-assignmentsResponse = RoleListResource;
+export type list_project_user_role_assignmentsResponse = RoleListResource;
 
-export type assign-project-user-roleBody = PublicAssignOrganizationGroupRoleBody;
+export type assign_project_user_roleBody = PublicAssignOrganizationGroupRoleBody;
 
-export type assign-project-user-roleResponse = UserRoleAssignment;
+export type assign_project_user_roleResponse = UserRoleAssignment;
 
-export type unassign-project-user-roleResponse = DeletedRoleAssignmentResource;
+export type unassign_project_user_roleResponse = DeletedRoleAssignmentResource;
 
-export type create-realtime-callBody = RealtimeCallCreateRequest;
+export type create_realtime_callBody = RealtimeCallCreateRequest;
 
-export type create-realtime-callResponse = string;
+export type create_realtime_callResponse = string;
 
-export type accept-realtime-callBody = RealtimeSessionCreateRequestGA;
+export type accept_realtime_callBody = RealtimeSessionCreateRequestGA;
 
-export type refer-realtime-callBody = RealtimeCallReferRequest;
+export type refer_realtime_callBody = RealtimeCallReferRequest;
 
-export type reject-realtime-callBody = RealtimeCallRejectRequest;
+export type reject_realtime_callBody = RealtimeCallRejectRequest;
 
-export type create-realtime-client-secretBody = RealtimeCreateClientSecretRequest;
+export type create_realtime_client_secretBody = RealtimeCreateClientSecretRequest;
 
-export type create-realtime-client-secretResponse = RealtimeCreateClientSecretResponse;
+export type create_realtime_client_secretResponse = RealtimeCreateClientSecretResponse;
 
-export type create-realtime-sessionBody = RealtimeSessionCreateRequest;
+export type create_realtime_sessionBody = RealtimeSessionCreateRequest;
 
-export type create-realtime-sessionResponse = RealtimeSessionCreateResponse;
+export type create_realtime_sessionResponse = RealtimeSessionCreateResponse;
 
-export type create-realtime-transcription-sessionBody = RealtimeTranscriptionSessionCreateRequest;
+export type create_realtime_transcription_sessionBody = RealtimeTranscriptionSessionCreateRequest;
 
-export type create-realtime-transcription-sessionResponse = RealtimeTranscriptionSessionCreateResponse;
+export type create_realtime_transcription_sessionResponse = RealtimeTranscriptionSessionCreateResponse;
 
-export type create-realtime-translation-client-secretBody = RealtimeTranslationClientSecretCreateRequest;
+export type create_realtime_translation_client_secretBody = RealtimeTranslationClientSecretCreateRequest;
 
-export type create-realtime-translation-client-secretResponse = RealtimeTranslationClientSecretCreateResponse;
+export type create_realtime_translation_client_secretResponse = RealtimeTranslationClientSecretCreateResponse;
 
 export type createResponseBody = CreateResponse;
 
@@ -9313,8 +9309,6 @@ export type createVideoBody = CreateVideoMultipartBody;
 
 export type createVideoResponse = VideoResource;
 
-export type CreateVideoCharacterBody = CreateVideoCharacterBody;
-
 export type CreateVideoCharacterResponse = VideoCharacterResource;
 
 export type GetVideoCharacterResponse = VideoCharacterResource;
@@ -9333,8 +9327,6 @@ export type DeleteVideoResponse = DeletedVideoResource;
 
 export type RetrieveVideoContentResponse = string;
 
-export type CreateVideoRemixBody = CreateVideoRemixBody;
-
 export type CreateVideoRemixResponse = VideoResource;
 
 export type GetinputtokencountsBody = TokenCountsBody;
@@ -9346,8 +9338,6 @@ export type CompactconversationBody = CompactResponseMethodPublicBody;
 export type CompactconversationResponse = CompactResource;
 
 export type ListSkillsResponse = SkillListResource;
-
-export type CreateSkillBody = CreateSkillBody;
 
 export type CreateSkillResponse = SkillResource;
 
@@ -9362,8 +9352,6 @@ export type DeleteSkillResponse = DeletedSkillResource;
 export type GetSkillContentResponse = string;
 
 export type ListSkillVersionsResponse = SkillVersionListResource;
-
-export type CreateSkillVersionBody = CreateSkillVersionBody;
 
 export type CreateSkillVersionResponse = SkillVersionResource;
 

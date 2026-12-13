@@ -227,3 +227,28 @@ test('approxTokens uses the repo 4-bytes-per-token ratio', () => {
   assert.equal(approxTokens(4), 1);
   assert.equal(approxTokens(5), 2);
 });
+
+test('real named skills and root packages resolve exactly once, with canonical paths', () => {
+  const { entries } = buildIndex(REPO_ROOT);
+  for (const [slug, path] of [
+    ['stripe', 'skills/stripe/SKILL.md'],
+    ['mcp-estate-control-plane', 'mcp-estate-control-plane/SKILL.md'],
+    ['tri-harness-deepseek-ollama-routing', 'skills/tri-harness-deepseek-ollama-routing/SKILL.md'],
+    ['architecture-and-stack', '05-architecture-and-stack/SKILL.md'],
+  ]) {
+    assert.deepEqual(entries.filter(e => e.name === slug && e.path.endsWith('/SKILL.md')).map(e => e.path), [path]);
+    assert.equal(searchEntries(entries, slug, { kind: 'skill' })[0]?.entry.path, path);
+  }
+});
+
+test('indexed headings match loadable sections, including deep headings and fenced examples', () => {
+  const body = ['#### C#', 'text', '~~~md', '# Example', '~~~', '  ```', '## Example', '  ```', 'tail', '#### Other'].join('\n');
+  const root = fixture({ 'skills/example/SKILL.md': body });
+  try {
+    assert.deepEqual(buildIndex(root).entries[0]?.sections, ['C#', 'Other']);
+    assert.equal(extractSection(body, 'C#'), body.slice(0, body.indexOf('\n#### Other')));
+    assert.equal(extractSection(body, 'Example'), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

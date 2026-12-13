@@ -13,54 +13,37 @@ into a few meta-tools.
 | Tool | Purpose |
 | --- | --- |
 | `search_skills(query, kind?, max_results?)` | Ranked full-text search across skills, rules, agents, and commands. Returns short summaries plus the exact `name` to pass to `load_skill`. |
-| `load_skill(name, sections?)` | Load one entry's full markdown. `sections` returns only the requested headings. Unknown names fail with `isError: true` and a "did you mean" hint. |
+| `load_skill(name, sections?)` | Load by name or indexed path. Results are capped at 60,000 characters. Use `sections` for individual ATX headings (levels 1–6) and their subsections. Unknown names fail with `isError: true` and a "did you mean" hint. |
 | `find_rule(topic, max_results?)` | Authoritative rule text for a topic. Returns rule files only, so a doctrine question never yields a skill. |
 
 Inputs are Zod `.strict()` schemas: an unknown key or an out-of-range
 `max_results` is an error, not a silent clamp.
 
-## Measured token budget
+## Token budget
 
-Produced by `npm run measure` against this repository (`node dist/measure.js`).
-Tokens are `ceil(bytes / 4)` — the same ratio `bin/audit-always-load-budget.mjs`
-uses. Every number is measured, not estimated: the "after" figures replay the
-real search and formatter against the real index.
+The reviewed catalog contains 534 documents. The three tool definitions cost about
+374 tokens, and a sample turn with one five-hit search costs about 844. These
+estimates use four bytes per token. See the [benchmark](./mcp-server/TOKEN-BUDGET.md)
+for assumptions and the cost of loading actual content.
 
-| Session cost | Tokens |
-| --- | --- |
-| **Before** — skill/agent/command frontmatter + every rule body | **~269,630** |
-| **Before** — every indexed markdown file loaded in full | **~706,013** |
-| **After** — the 3 tool definitions (constant) | **~371** |
-| **After** — typical turn (definitions + one 5-hit search) | **~855** |
-
-That is a **~99.7%** reduction against the always-load baseline and **~99.9%**
-against loading everything. The index itself is ~186,905 tokens on disk
-(747,617 B), but it never enters the model's context — the server holds it and
-returns only the current call's result.
-
-Reproduce:
+From `mcp-server/`, run
 
 ```bash
-npm install
+npm ci
 npm run build
-npm run measure          # human-readable
-npm run measure:json     # machine-readable, for the before/after report
-npm test                 # index, search, server, and budget unit tests
-node ../evals/run-golden-evals.mjs   # 22 golden evals over the real stdio transport
+npm run measure:json
+npm test
+node ../evals/run-golden-evals.mjs
 ```
-
-The committed baseline lives in [`mcp-server/TOKEN-BUDGET.md`](./mcp-server/TOKEN-BUDGET.md).
 
 ## What gets indexed
 
-- `NN-<slug>/**.md` — every skill file and nested reference (176 files)
-- `rules/**.md` — every doctrinal rule (176 files)
-- `agents/**.md` — every agent definition (28 files)
-- `commands/**.md` — every slash command (36 files)
+- Numbered skill directories, root packages containing `SKILL.md`, and packages in `skills/<slug>/`.
+- Markdown references nested within those trees and Markdown under `rules/`, `agents/` and `commands/`.
+- Real directories only. A public `skills/<slug>/` package takes precedence over a nested copy under another package’s `skills/` directory.
 
-Nested `verts/` bundles under the site-generation skill are indexed but
-deferred: `buildIndex` walks one level of the skill tree today. Extending it is
-a bounded follow-up, not a blocker for the 1K budget.
+Use the exact path returned by search to distinguish documents sharing a name.
+Heading extraction ignores fenced examples and preserves Markdown line breaks.
 
 ## How the index works
 
@@ -68,7 +51,7 @@ a bounded follow-up, not a blocker for the 1K budget.
 dependency, and stores a **body-free** entry per file: name, aliases, path,
 description, first-paragraph summary, heading list, size, and mtime. The
 serialised index is cached at `<root>/.skills-gateway-index.json`; the cache is
-reused when its digest matches the tree and rewritten otherwise.
+validated against a fresh scan of indexed metadata on startup.
 
 `src/search.ts` scores discrete fields with fixed weights (name 60, path 20,
 description 10, tags/headings 4), requires half the query tokens to match, and
@@ -89,9 +72,8 @@ index — an edited skill, a new `rules/*.md`, or a `git pull` lands without a
 server restart.
 
 - Debounced (200 ms), so a branch switch that rewrites 40 files costs one pass.
-- A `.md` change re-reads **only that file** (`reindexPaths`); a structural
-  change (new `NN-<slug>/` tree, directory rename) falls back to a full walk,
-  because one event cannot tell us which files a rename added.
+- Edits to known references usually re-read one file. Package markers, unknown
+  layouts and directory changes trigger a fresh scan.
 - A single-file rename arrives as a create at the **new** path only, so the
   directories an event touches are swept for entries whose file no longer
   exists. Without that sweep the old name keeps answering `search_skills` with

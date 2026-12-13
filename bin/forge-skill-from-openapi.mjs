@@ -150,94 +150,106 @@ async function loadSpec(source) {
 
 // ── schema → TypeScript type ──────────────────────────────────────────────────
 
-function schemaToTs(name, schema, schemas, depth = 0) {
-  if (!schema) return 'unknown';
-  const indent = '  '.repeat(depth);
+// Keep wire names separate from TypeScript symbols. Each scope gets its own allocator.
+const reserved = new Set(('arguments eval await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield any boolean bigint never number object string symbol undefined unknown Array Record Promise JSON encodeURIComponent').split(' '));
 
-  if (schema.$ref) {
-    const refName = schema.$ref.split('/').pop();
-    return refName;
+function identifier(raw) {
+  const name = String(raw).replace(/[^a-zA-Z0-9_$]/g, '_') || '_';
+  return /^\d/.test(name) || reserved.has(name) ? '_' + name : name;
+}
+
+function allocator(initial = []) {
+  const used = new Set(initial);
+  return raw => {
+    const base = identifier(raw);
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
+    used.add(name);
+    return name;
+  };
+}
+
+function refKey(ref, group) {
+  const prefix = '#/components/' + group + '/';
+  if (!ref.startsWith(prefix)) return undefined;
+  return ref.slice(prefix.length).replace(/~1/g, '/').replace(/~0/g, '~');
+}
+
+function component(spec, group, value) {
+  const seen = new Set();
+  while (value?.$ref) {
+    const key = refKey(value.$ref, group);
+    if (!key || seen.has(key) || !Object.hasOwn(spec.components?.[group] ?? {}, key)) return undefined;
+    seen.add(key);
+    value = spec.components[group][key];
   }
+  return value;
+}
 
+function schemaToTs(schema, names, depth = 0) {
+  if (schema === false) return 'never';
+  if (!schema || schema === true) return 'unknown';
+  const child = s => schemaToTs(s, names, depth);
+  if (schema.nullable) return `(${child({ ...schema, nullable: false })}) | null`;
+  if (schema.$ref) return names.get(refKey(schema.$ref, 'schemas')) ?? 'unknown';
+  if (schema.const !== undefined) return JSON.stringify(schema.const);
+  if (schema.enum?.length) return schema.enum.map(e => JSON.stringify(e)).join(' | ');
+  if (Array.isArray(schema.type)) return schema.type.map(type => child({ ...schema, type })).join(' | ') || 'never';
+  for (const key of ['oneOf', 'anyOf', 'allOf']) {
+    if (!schema[key]?.length) continue;
+    const parts = schema[key].map(s => `(${child(s)})`);
+    const composed = parts.join(key === 'allOf' ? ' & ' : ' | ');
+    const rest = { ...schema };
+    delete rest[key];
+    return rest.properties || rest.allOf || rest.oneOf || rest.anyOf
+      ? `(${composed}) & (${child(rest)})` : composed;
+  }
   switch (schema.type) {
-    case 'string':
-      if (schema.enum) return schema.enum.map((e) => JSON.stringify(e)).join(' | ');
-      return 'string';
-    case 'number':
-    case 'integer':
-      return 'number';
-    case 'boolean':
-      return 'boolean';
-    case 'null':
-      return 'null';
-    case 'array':
-      if (schema.items) return `Array<${schemaToTs('', schema.items, schemas, depth)}>`;
-      return 'Array<unknown>';
+    case 'string': case 'boolean': case 'null': return schema.type;
+    case 'number': case 'integer': return 'number';
+    case 'array': return `Array<${child(schema.items)}>`;
     case 'object':
     case undefined: {
       if (schema.properties) {
+        const indent = '  '.repeat(depth);
         const required = new Set(schema.required ?? []);
-        const props = Object.entries(schema.properties)
-          .map(([k, v]) => {
-            const opt = required.has(k) ? '' : '?';
-            return `${indent}  ${JSON.stringify(k)}${opt}: ${schemaToTs(k, v, schemas, depth + 1)};`;
-          })
-          .join('\n');
+        const props = Object.entries(schema.properties).map(([k, v]) =>
+          `${indent}  ${JSON.stringify(k)}${required.has(k) ? '' : '?'}: ${schemaToTs(v, names, depth + 1)};`
+        ).join('\n');
         return `{\n${props}\n${indent}}`;
       }
-      if (schema.additionalProperties) {
-        return `Record<string, ${schemaToTs('', schema.additionalProperties, schemas, depth)}>`;
-      }
-      return 'Record<string, unknown>';
+      if (schema.additionalProperties) return `Record<string, ${child(schema.additionalProperties)}>`;
+      return schema.type === 'object' ? 'Record<string, unknown>' : 'unknown';
     }
-    default:
-      if (schema.anyOf || schema.oneOf) {
-        const union = (schema.anyOf ?? schema.oneOf)
-          .map((s) => schemaToTs('', s, schemas, depth))
-          .join(' | ');
-        return union;
-      }
-      if (schema.allOf) {
-        return schema.allOf.map((s) => schemaToTs('', s, schemas, depth)).join(' & ');
-      }
-      return 'unknown';
+    default: return 'unknown';
   }
 }
 
-// ── extract request body schema ───────────────────────────────────────────────
-
-function extractBodySchema(operation) {
-  const body = operation.requestBody;
-  if (!body) return null;
-  const content = body.content ?? {};
-  const firstKey = Object.keys(content)[0];
-  if (!firstKey) return null;
-  return content[firstKey]?.schema ?? null;
+function contentSchema(value) {
+  const content = value?.content ?? {};
+  return (content['application/json'] ?? Object.values(content)[0])?.schema ?? null;
 }
 
-/** Extract the first 2xx response schema from an operation */
-function extractResponseSchema(operation) {
-  const responses = operation.responses ?? {};
-  for (const code of ['200', '201', '202', '204']) {
-    const r = responses[code];
-    if (!r) continue;
-    const content = r.content ?? {};
-    const firstKey = Object.keys(content)[0];
-    if (firstKey && content[firstKey]?.schema) return content[firstKey].schema;
+function extractBodySchema(operation, spec = {}) {
+  return contentSchema(component(spec, 'requestBodies', operation.requestBody));
+}
+
+function extractResponseSchema(operation, spec = {}) {
+  for (const [code, response] of Object.entries(operation.responses ?? {})) {
+    if (!/^2(?:\d\d|XX)$/.test(code)) continue;
+    const schema = contentSchema(component(spec, 'responses', response));
+    if (schema !== null) return schema;
   }
   return null;
 }
 
-// ── param extraction ──────────────────────────────────────────────────────────
-
-function extractParams(operation, pathItem) {
-  const merged = [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])];
-  const seen = new Set();
-  return merged.filter((p) => {
-    if (seen.has(p.name)) return false;
-    seen.add(p.name);
-    return true;
-  });
+function extractParams(operation, pathItem, spec = {}) {
+  const merged = new Map();
+  for (const value of [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])]) {
+    const p = component(spec, 'parameters', value);
+    if (p?.name && p.in) merged.set(`${p.in}:${p.name}`, p);
+  }
+  return [...merged.values()];
 }
 
 // ── generate curl example ─────────────────────────────────────────────────────
@@ -402,92 +414,75 @@ function schemaToJsonExample(schema, allSchemas, depth = 0) {
 // ── generate TypeScript types ─────────────────────────────────────────────────
 
 function buildTypesTs(spec, apiName) {
-  const schemas = spec.components?.schemas ?? {};
+  const schemas = Object.entries(spec.components?.schemas ?? {});
+  const allocateType = allocator();
+  const names = new Map(schemas.map(([name]) => [name, allocateType(name)]));
   const lines = [
-    `// Auto-generated by forge-skill-from-openapi`,
-    `// API: ${apiName}`,
-    `// Source: ${spec.info?.title ?? apiName} v${spec.info?.version ?? 'unknown'}`,
-    `// DO NOT EDIT — re-run forge to regenerate`,
-    ``,
+    '// Auto-generated by forge-skill-from-openapi',
+    `// API: ${slugify(apiName)}`,
+    `// Source: ${spec.info?.title ?? apiName} v${spec.info?.version ?? 'unknown'}`.replace(/[\r\n\u2028\u2029]/g, ' '),
+    '// DO NOT EDIT — re-run forge to regenerate', '',
   ];
-
-  for (const [name, schema] of Object.entries(schemas)) {
-    const tsType = schemaToTs(name, schema, schemas);
-    const desc = schema.description ? `/** ${schema.description} */\n` : '';
-    if (tsType.startsWith('{') || tsType.startsWith('Array') || tsType.includes('|') || tsType.includes('&')) {
-      lines.push(`${desc}export type ${name} = ${tsType};`, ``);
-    } else {
-      lines.push(`${desc}export type ${name} = ${tsType};`, ``);
-    }
+  for (const [raw, schema] of schemas) {
+    const desc = schema.description ? `/** ${schema.description.replaceAll('*/', '* /')} */\n` : '';
+    lines.push(`${desc}export type ${names.get(raw)} = ${schemaToTs(schema, names)};`, '');
   }
 
-  // Also emit request/response types per operation
-  const paths = spec.paths ?? {};
-  for (const [path, pathItem] of Object.entries(paths)) {
-    for (const method of ['get', 'post', 'put', 'patch', 'delete', 'options']) {
+  const methods = [];
+  const allocateMethod = allocator(['constructor', 'request', 'apiToken', 'baseUrl']);
+  for (const [path, pathItem] of Object.entries(spec.paths ?? {})) {
+    for (const method of ['get', 'post', 'put', 'patch', 'delete', 'options', 'head']) {
       const op = pathItem[method];
       if (!op) continue;
-      const opId = op.operationId;
-      if (!opId) continue;
-
-      const bodySchema = extractBodySchema(op);
-      const respSchema = extractResponseSchema(op);
-
-      if (bodySchema) {
-        const tsType = schemaToTs(`${opId}Body`, bodySchema, schemas);
-        lines.push(`export type ${opId}Body = ${tsType};`, ``);
-      }
-      if (respSchema) {
-        const tsType = schemaToTs(`${opId}Response`, respSchema, schemas);
-        lines.push(`export type ${opId}Response = ${tsType};`, ``);
-      }
+      const name = allocateMethod(op.operationId ?? `${method}${slugify(path).replace(/-./g, m => m[1].toUpperCase())}`);
+      const params = extractParams(op, pathItem, spec);
+      const alias = (suffix, schema) => {
+        if (schema === null) return null;
+        const type = schemaToTs(schema, names);
+        const preferred = name + suffix;
+        if (type === preferred && names.has(refKey(schema.$ref ?? '', 'schemas'))) return type;
+        const symbol = allocateType(preferred);
+        lines.push(`export type ${symbol} = ${type};`, '');
+        return symbol;
+      };
+      methods.push({
+        name, path, method,
+        pathNames: params.filter(p => p.in === 'path').map(p => p.name),
+        query: params.some(p => p.in === 'query'),
+        body: alias('Body', extractBodySchema(op, spec)),
+        response: alias('Response', extractResponseSchema(op, spec)),
+      });
     }
   }
-
-  return lines.join('\n');
+  if (lines.length === 5) lines.push('export {};', '');
+  return { types: lines.join('\n'), methods };
 }
 
-// ── generate typed client ─────────────────────────────────────────────────────
+function renderMethod({ name, path, method, pathNames, query, body, response }) {
+  const allocate = allocator(['query', 'body']);
+  const placeholders = [...path.matchAll(/\{([^{}]+)\}/g)].map(m => m[1]);
+  const order = new Set([...pathNames.filter(k => placeholders.includes(k)), ...placeholders]);
+  const args = new Map([...order].map(key => [key, allocate(key)]));
+  const parts = [...args.values()].map(arg => arg + ': string');
+  if (query) parts.push('query?: Record<string, string>');
+  const hasBody = body || ['post', 'put', 'patch'].includes(method);
+  if (hasBody) parts.push('body?: ' + (body ? 'T.' + body : 'Record<string, unknown>'));
+  const segments = path.split(/\{([^{}]+)\}/g).map((s, i) =>
+    i % 2 ? `encodeURIComponent(${args.get(s)})` : JSON.stringify(s));
+  const url = 'this.baseUrl + ' + segments.filter(segment => segment !== '""').join(' + ');
+  const endpoint = query ? `appendQuery(${url}, query)` : url;
+  const result = response ? 'T.' + response : 'unknown';
+  return [
+    `  async ${name}(${parts.join(', ')}): Promise<${result}> {`,
+    `    return this.request('${method.toUpperCase()}', ${endpoint}${hasBody ? ', JSON.stringify(body)' : ''});`,
+    '  }', '',
+  ];
+}
 
-function buildClientTs(spec, apiName, baseUrl) {
-  const paths = spec.paths ?? {};
-  const clientMethods = [];
-
-  for (const [path, pathItem] of Object.entries(paths)) {
-    for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
-      const op = pathItem[method];
-      if (!op) continue;
-
-      const opId = op.operationId ?? `${method}${slugify(path).replace(/-./g, (m) => m[1].toUpperCase())}`;
-      const params = extractParams(op, pathItem);
-      const pathParams = params.filter((p) => p.in === 'path');
-      const queryParams = params.filter((p) => p.in === 'query');
-      const bodySchema = extractBodySchema(op);
-      const respType = op.operationId ? `${op.operationId}Response` : 'unknown';
-      const bodyType = bodySchema && op.operationId ? `${op.operationId}Body` : 'Record<string, unknown>';
-
-      const argParts = [
-        ...pathParams.map((p) => `${p.name}: string`),
-        ...(queryParams.length ? ['query?: Record<string, string>'] : []),
-        ...(['post', 'put', 'patch'].includes(method) ? [`body?: ${bodyType}`] : []),
-      ];
-
-      let urlExpr = `\`${baseUrl}${path.replace(/{(\w+)}/g, '${$1}')}\``;
-      if (queryParams.length) urlExpr = `appendQuery(${urlExpr}, query)`;
-
-      const bodyArg = ['post', 'put', 'patch'].includes(method) ? 'body ? JSON.stringify(body) : undefined' : 'undefined';
-
-      clientMethods.push(
-        `  async ${opId}(${argParts.join(', ')}): Promise<${respType}> {`,
-        `    return this.request('${method.toUpperCase()}', ${urlExpr}${['post', 'put', 'patch'].includes(method) ? `, ${bodyArg}` : ''});`,
-        `  },`,
-        ``
-      );
-    }
-  }
-
+function buildClientTs(methods, apiName, baseUrl) {
+  const clientMethods = methods.flatMap(renderMethod);
   return `// Auto-generated by forge-skill-from-openapi
-// API: ${apiName}
+// API: ${slugify(apiName)}
 // DO NOT EDIT — re-run forge to regenerate
 
 import type * as T from './types.js';
@@ -498,11 +493,13 @@ function appendQuery(url: string, query?: Record<string, string>): string {
   return url.includes('?') ? \`\${url}&\${qs}\` : \`\${url}?\${qs}\`;
 }
 
-export class ${titlify(apiName).replace(/\s+/g, '')}Client {
+export class ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client {
   constructor(
     private readonly apiToken: string,
-    private readonly baseUrl: string = '${baseUrl}',
-  ) {}
+    private readonly baseUrl: string = ${JSON.stringify(baseUrl)},
+  ) {
+    this.baseUrl = baseUrl.replace(/\\/+$/, '');
+  }
 
   private async request<T>(method: string, url: string, body?: string): Promise<T> {
     const res = await fetch(url, {
@@ -518,7 +515,7 @@ export class ${titlify(apiName).replace(/\s+/g, '')}Client {
       const text = await res.text().catch(() => '');
       throw new Error(\`\${method} \${url} → \${res.status}: \${text}\`);
     }
-    if (res.status === 204) return undefined as T;
+    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
     return res.json() as T;
   }
 
@@ -563,9 +560,9 @@ ${commandList || '_No commands generated — spec had no paths._'}
 ## Usage
 
 \`\`\`ts
-import { ${titlify(apiName).replace(/\s+/g, '')}Client } from './${skillName}/client.js';
+import { ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client } from './${skillName}/client.js';
 
-const client = new ${titlify(apiName).replace(/\s+/g, '')}Client(process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!);
+const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!);
 \`\`\`
 
 ## Auth pattern
@@ -1415,7 +1412,7 @@ async function main() {
       for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
         const op = pathItem[method];
         if (!op) continue;
-        const params = extractParams(op, pathItem);
+        const params = extractParams(op, pathItem, spec);
         allOps.push({ path, method, op, params, pathItem });
       }
     }
@@ -1439,9 +1436,9 @@ async function main() {
       opCount++;
       const slug = `${method}-${slugify(path)}`;
       const summary = op.summary ?? op.description ?? `${method.toUpperCase()} ${path}`;
-      const params = extractParams(op, pathItem);
-      const bodySchema = extractBodySchema(op);
-      const responseSchema = extractResponseSchema(op);
+      const params = extractParams(op, pathItem, spec);
+      const bodySchema = extractBodySchema(op, spec);
+      const responseSchema = extractResponseSchema(op, spec);
 
       const mdContent = buildCommandMd(method, path, op, params, bodySchema, responseSchema, baseUrl, allSchemas);
       const filename = `${slug}.md`;
@@ -1455,12 +1452,12 @@ async function main() {
   console.log(`\n✅ Generated ${opCount} command files`);
 
   // Generate types.ts
-  const typesContent = buildTypesTs(spec, apiName);
+  const { types: typesContent, methods } = buildTypesTs(spec, apiName);
   await writeFile(join(absOutput, 'types.ts'), typesContent, 'utf8');
   console.log(`   types.ts — ${Object.keys(allSchemas).length} schema types`);
 
   // Generate client.ts
-  const clientContent = buildClientTs(spec, apiName, baseUrl);
+  const clientContent = buildClientTs(methods, apiName, baseUrl);
   await writeFile(join(absOutput, 'client.ts'), clientContent, 'utf8');
   console.log(`   client.ts — ${opCount} methods`);
 

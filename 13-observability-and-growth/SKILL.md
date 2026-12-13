@@ -1,6 +1,6 @@
 ---
 name: "observability-and-growth"
-description: "Full instrumentation from day one. PostHog consolidates product analytics + feature flags + error tracking (one platform, one bill). GA4 via GTM (14-step automation, custom dimensions over events, server-side tagging). Sentry (deep error tracking + performance). Stripe (webhook-first with idempotent processing). Listmonk on Coolify (newsletters via Amazon SES SMTP relay). PLG 7-layer framework. Programmatic SEO (5 page types). Incident auto-remediation via Sentry→Inngest pipeline. AI search (GEO) awareness. Local business conversions (phone_click, direction_click, form_submit, booking_click) with CRO patterns for both SaaS and local."
+description: "Use when instrumenting a product, measuring activation or diagnosing a conversion drop. Connects Workers tracing, Sentry, PostHog, feature flags, billing events and growth experiments."
 metadata:
   version: "2.1.0"
   updated: "2026-05-03"
@@ -11,10 +11,12 @@ compatibility:
   claude-code: ">=2.0.0"
   agentskills: ">=1.0.0"
 submodules:
+  - activation-funnel.md
   - analytics-configuration.md
   - conversion-optimization.md
   - email-marketing-and-listmonk.md
   - feature-flags-and-experiments.md
+  - mcp-server-registry.md
   - sentry-alert-rules.md
   - square-payments.md
   - stripe-billing.md
@@ -89,7 +91,7 @@ Per `_kernel/standards.md#integrations`:
 ## PLG 7-Layer Framework
 
 1. **Discovery** — SEO + AI search + word-of-mouth + paid
-2. **Sign-up** — passwordless preferred (Clerk M2M JWT)
+2. **Sign-up** — offer interactive sign-in through the project auth provider. Track first successful sign-in separately from account creation.
 3. **Activation** — first-value-in-X-min metric (aha moment per `rules/feature-flags.md` instrumentation)
 4. **Engagement** — DAU/MAU ratio, session depth
 5. **Retention** — D1/D7/D30 cohort
@@ -131,6 +133,6 @@ Sentry → Inngest pipeline: (1) Sentry webhook on `event.alert.triggered` → (
 
 ## Theme.tools ecosystem contract (required)
 
-Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `.tools/telemetry` routing proportionally to this task.
+Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `@theme.tools/telemetry` routing proportionally to this task.
 
 - **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.

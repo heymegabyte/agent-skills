@@ -32,7 +32,7 @@ const SearchSkillsInputSchema = z
 
 const LoadSkillInputSchema = z
   .object({
-    name: z.string().min(1).describe('Exact entry name from a search_skills result.'),
+    name: z.string().min(1).describe('Exact indexed path or entry name from a search_skills result.'),
     sections: z
       .array(z.string().min(1))
       .max(20)
@@ -82,11 +82,11 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'load_skill',
     description:
-      'Load the full markdown of one skill, rule, or agent by exact name. Use the name returned by search_skills. Pass sections to load only the headings you need.',
+      'Load Markdown by exact name or indexed path. Use the path shown by search_skills for duplicate names. Pass sections to load only the headings you need.',
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string', description: 'Exact entry name from search_skills.' },
+        name: { type: 'string', description: 'Exact indexed path or entry name from search_skills.' },
         sections: { type: 'array', items: { type: 'string' }, description: 'Optional headings to return.' },
       },
       required: ['name'],

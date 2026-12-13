@@ -13,8 +13,10 @@ function appendQuery(url: string, query?: Record<string, string>): string {
 export class BitwardenClient {
   constructor(
     private readonly apiToken: string,
-    private readonly baseUrl: string = 'https://api.bitwarden.com/public',
-  ) {}
+    private readonly baseUrl: string = "https://api.bitwarden.com/public",
+  ) {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
 
   private async request<T>(method: string, url: string, body?: string): Promise<T> {
     const res = await fetch(url, {
@@ -30,120 +32,120 @@ export class BitwardenClient {
       const text = await res.text().catch(() => '');
       throw new Error(`${method} ${url} → ${res.status}: ${text}`);
     }
-    if (res.status === 204) return undefined as T;
+    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
     return res.json() as T;
   }
 
-  async list_items(): Promise<list_itemsResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/ciphers`);
-  },
+  async list_items(): Promise<T.list_itemsResponse> {
+    return this.request('GET', this.baseUrl + "/ciphers");
+  }
 
-  async get_item(id: string): Promise<get_itemResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/ciphers/${id}`);
-  },
+  async get_item(id: string): Promise<T.get_itemResponse> {
+    return this.request('GET', this.baseUrl + "/ciphers/" + encodeURIComponent(id));
+  }
 
-  async edit_item(id: string, body?: edit_itemBody): Promise<edit_itemResponse> {
-    return this.request('PUT', `https://api.bitwarden.com/public/ciphers/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+  async edit_item(id: string, body?: T.edit_itemBody): Promise<T.edit_itemResponse> {
+    return this.request('PUT', this.baseUrl + "/ciphers/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
-  async delete_item(id: string): Promise<delete_itemResponse> {
-    return this.request('DELETE', `https://api.bitwarden.com/public/ciphers/${id}`);
-  },
+  async delete_item(id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/ciphers/" + encodeURIComponent(id));
+  }
 
-  async create_item(body?: create_itemBody): Promise<create_itemResponse> {
-    return this.request('POST', `https://api.bitwarden.com/public/ciphers/create`, body ? JSON.stringify(body) : undefined);
-  },
+  async create_item(body?: T.create_itemBody): Promise<T.create_itemResponse> {
+    return this.request('POST', this.baseUrl + "/ciphers/create", JSON.stringify(body));
+  }
 
-  async list_org_collections(): Promise<list_org_collectionsResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/collections`);
-  },
+  async list_org_collections(): Promise<T.list_org_collectionsResponse> {
+    return this.request('GET', this.baseUrl + "/collections");
+  }
 
-  async create_org_collection(body?: create_org_collectionBody): Promise<create_org_collectionResponse> {
-    return this.request('POST', `https://api.bitwarden.com/public/collections`, body ? JSON.stringify(body) : undefined);
-  },
+  async create_org_collection(body?: T.create_org_collectionBody): Promise<T.create_org_collectionResponse> {
+    return this.request('POST', this.baseUrl + "/collections", JSON.stringify(body));
+  }
 
-  async get_org_collection(id: string): Promise<get_org_collectionResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/collections/${id}`);
-  },
+  async get_org_collection(id: string): Promise<T.get_org_collectionResponse> {
+    return this.request('GET', this.baseUrl + "/collections/" + encodeURIComponent(id));
+  }
 
-  async edit_org_collection(id: string, body?: edit_org_collectionBody): Promise<edit_org_collectionResponse> {
-    return this.request('PUT', `https://api.bitwarden.com/public/collections/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+  async edit_org_collection(id: string, body?: T.edit_org_collectionBody): Promise<T.edit_org_collectionResponse> {
+    return this.request('PUT', this.baseUrl + "/collections/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
-  async delete_org_collection(id: string): Promise<delete_org_collectionResponse> {
-    return this.request('DELETE', `https://api.bitwarden.com/public/collections/${id}`);
-  },
+  async delete_org_collection(id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/collections/" + encodeURIComponent(id));
+  }
 
-  async list_org_members(): Promise<list_org_membersResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/members`);
-  },
+  async list_org_members(): Promise<T.list_org_membersResponse> {
+    return this.request('GET', this.baseUrl + "/members");
+  }
 
-  async invite_org_member(body?: invite_org_memberBody): Promise<invite_org_memberResponse> {
-    return this.request('POST', `https://api.bitwarden.com/public/members`, body ? JSON.stringify(body) : undefined);
-  },
+  async invite_org_member(body?: T.invite_org_memberBody): Promise<T.invite_org_memberResponse> {
+    return this.request('POST', this.baseUrl + "/members", JSON.stringify(body));
+  }
 
-  async get_org_member(id: string): Promise<get_org_memberResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/members/${id}`);
-  },
+  async get_org_member(id: string): Promise<T.get_org_memberResponse> {
+    return this.request('GET', this.baseUrl + "/members/" + encodeURIComponent(id));
+  }
 
-  async update_org_member(id: string, body?: update_org_memberBody): Promise<update_org_memberResponse> {
-    return this.request('PUT', `https://api.bitwarden.com/public/members/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+  async update_org_member(id: string, body?: T.update_org_memberBody): Promise<T.update_org_memberResponse> {
+    return this.request('PUT', this.baseUrl + "/members/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
-  async remove_org_member(id: string): Promise<remove_org_memberResponse> {
-    return this.request('DELETE', `https://api.bitwarden.com/public/members/${id}`);
-  },
+  async remove_org_member(id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/members/" + encodeURIComponent(id));
+  }
 
-  async reinvite_org_member(id: string, body?: Record<string, unknown>): Promise<reinvite_org_memberResponse> {
-    return this.request('POST', `https://api.bitwarden.com/public/members/${id}/reinvite`, body ? JSON.stringify(body) : undefined);
-  },
+  async reinvite_org_member(id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/reinvite", JSON.stringify(body));
+  }
 
-  async confirm_org_member(id: string, body?: confirm_org_memberBody): Promise<confirm_org_memberResponse> {
-    return this.request('POST', `https://api.bitwarden.com/public/members/${id}/confirm`, body ? JSON.stringify(body) : undefined);
-  },
+  async confirm_org_member(id: string, body?: T.confirm_org_memberBody): Promise<unknown> {
+    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/confirm", JSON.stringify(body));
+  }
 
-  async list_org_groups(): Promise<list_org_groupsResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/groups`);
-  },
+  async list_org_groups(): Promise<T.list_org_groupsResponse> {
+    return this.request('GET', this.baseUrl + "/groups");
+  }
 
-  async create_org_group(body?: create_org_groupBody): Promise<create_org_groupResponse> {
-    return this.request('POST', `https://api.bitwarden.com/public/groups`, body ? JSON.stringify(body) : undefined);
-  },
+  async create_org_group(body?: T.create_org_groupBody): Promise<T.create_org_groupResponse> {
+    return this.request('POST', this.baseUrl + "/groups", JSON.stringify(body));
+  }
 
-  async get_org_group(id: string): Promise<get_org_groupResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/groups/${id}`);
-  },
+  async get_org_group(id: string): Promise<T.get_org_groupResponse> {
+    return this.request('GET', this.baseUrl + "/groups/" + encodeURIComponent(id));
+  }
 
-  async update_org_group(id: string, body?: update_org_groupBody): Promise<update_org_groupResponse> {
-    return this.request('PUT', `https://api.bitwarden.com/public/groups/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+  async update_org_group(id: string, body?: T.update_org_groupBody): Promise<T.update_org_groupResponse> {
+    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
-  async delete_org_group(id: string): Promise<delete_org_groupResponse> {
-    return this.request('DELETE', `https://api.bitwarden.com/public/groups/${id}`);
-  },
+  async delete_org_group(id: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/groups/" + encodeURIComponent(id));
+  }
 
-  async get_org_group_member_ids(id: string): Promise<get_org_group_member_idsResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/groups/${id}/member-ids`);
-  },
+  async get_org_group_member_ids(id: string): Promise<T.get_org_group_member_idsResponse> {
+    return this.request('GET', this.baseUrl + "/groups/" + encodeURIComponent(id) + "/member-ids");
+  }
 
-  async update_org_group_members(id: string, body?: update_org_group_membersBody): Promise<update_org_group_membersResponse> {
-    return this.request('PUT', `https://api.bitwarden.com/public/groups/${id}/member-ids`, body ? JSON.stringify(body) : undefined);
-  },
+  async update_org_group_members(id: string, body?: T.update_org_group_membersBody): Promise<unknown> {
+    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id) + "/member-ids", JSON.stringify(body));
+  }
 
-  async get_org_events(query?: Record<string, string>): Promise<get_org_eventsResponse> {
-    return this.request('GET', appendQuery(`https://api.bitwarden.com/public/events`, query));
-  },
+  async get_org_events(query?: Record<string, string>): Promise<T.get_org_eventsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/events", query));
+  }
 
-  async list_org_policies(): Promise<list_org_policiesResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/policies`);
-  },
+  async list_org_policies(): Promise<T.list_org_policiesResponse> {
+    return this.request('GET', this.baseUrl + "/policies");
+  }
 
-  async get_org_policy(type: string): Promise<get_org_policyResponse> {
-    return this.request('GET', `https://api.bitwarden.com/public/policies/${type}`);
-  },
+  async get_org_policy(type: string): Promise<T.get_org_policyResponse> {
+    return this.request('GET', this.baseUrl + "/policies/" + encodeURIComponent(type));
+  }
 
-  async update_org_policy(type: string, body?: update_org_policyBody): Promise<update_org_policyResponse> {
-    return this.request('PUT', `https://api.bitwarden.com/public/policies/${type}`, body ? JSON.stringify(body) : undefined);
-  },
+  async update_org_policy(type: string, body?: T.update_org_policyBody): Promise<T.update_org_policyResponse> {
+    return this.request('PUT', this.baseUrl + "/policies/" + encodeURIComponent(type), JSON.stringify(body));
+  }
 
 }

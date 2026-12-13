@@ -272,36 +272,31 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ## Every donation/give CTA (Stripe-first GiveDirectly UX)
 
-***UNIVERSAL — BUILD-BREAKING — non-profit + church + school + community***
-
 ### When this fires
 
-- Every site classified as `non_profit | church | school | community_org | charity | foundation | religious_org`.
+- Check every donation form and giving route on nonprofit, church, school, community organization, charity, foundation and religious organization sites. Include `/give`, `/donate` and homepage forms.
 
 ### Requirements
 
-- MUST ship a Stripe-Checkout donation flow. NEVER PayPal-as-default — PayPal optional secondary.
+- Apply [payment policy](../rules/payments.md) and the [Stripe donation contract](../06-build-and-slice-loop/stripe-first-donations.md). Use Stripe-hosted Checkout with Link enabled where eligible. Keep approved alternative giving methods below the primary form.
 
-### Layout pattern (GiveDirectly-inspired)
+### Layout pattern
 
-1. **Monthly tab DEFAULT-active** (4× LTV vs one-time), One-Time tab secondary
-2. **Preset amounts row** of 4-6 chips ($25 | $50 | $100 | $250 | $500 | Other) with mid-tier ($100) pre-selected
-3. **Custom-amount text input** with `inputmode="numeric"` + currency prefix
-4. **Impact-statement string** under amount ("$50 = 30 meals" | "$100 = 1 family/month") pulled from `_research.json.impact_metrics[]`
-5. **Single primary CTA** "Donate $100/month" rendering live amount + cadence
-6. **Stripe Checkout redirect** on submit: `POST /api/donate/checkout` → `stripe.checkout.sessions.create({mode: amount.recurring ? 'subscription' : 'payment', line_items, success_url, cancel_url})`
-7. **Trust row** — tax-deductible badge + EIN + 501(c)(3) verification link + payment-card icons + lock icon
-8. **Optional add-on checkbox** "Cover the 2.9% processing fee so 100% reaches the cause" (auto-adds to amount)
+1. Show Monthly initially when supported and keep One-time visible. Require explicit confirmation of recurring terms before billing. For unavailable recurring service document the capability exception and show the actual availability.
+2. Validate configured currency, bounds and amount presets. Offer a custom input with the correct decimal precision. Reject unsupported amounts and totals, including optional extras.
+3. Present a single primary action with recipient, exact total, currency and cadence. Optional extra contributions start unchecked. Refresh the quote and consent after edits.
+4. Cite organization-specific impact, financial and tax claims. Omit unsupported claims. Keep donor names private unless the donor authorizes publication.
 
 ### Stripe setup
 
-- Stripe Connect when site is multi-tenant marketplace; standard Stripe account otherwise.
-- Tax-receipt email auto-fires via Stripe webhook → Resend.
+- Verify `POST /api/donate/checkout` or its documented compatibility route. Validate merchant and campaign ownership. Use `payment` for one-time gifts and `subscription` with a monthly line item for recurring gifts.
+- Reconcile verified paid events into one ledger entry and one Amazon SES acknowledgement per paid Session or subscription invoice. Confirm delayed, failed, refunded and duplicate events do not inflate totals.
 
 ### Validator (`validate-donation-stripe-first.mjs`)
 
-- Assert `/donate` (or homepage donate section) contains: `<form data-donation>` with monthly tab `aria-pressed=true` by default, Stripe-Checkout endpoint, ≥4 preset chips, impact-statement renders, tax-deductible trust row visible.
-- PayPal/Venmo/Zelle/check options live in collapsible "Other ways to give" expander BELOW Stripe form, never as default tab.
+- The validator name identifies a release requirement. Verify that the consuming project actually implements it. Capture equivalent browser and sandbox evidence when the script is absent.
+- Check `<form data-donation>`, accessible choices, supported presets, custom input and the real hosted redirect. Reject a primary external widget, hidden cadence, unchecked server amounts, unavailable account acceptance or a browser-only success claim.
+- Confirm a cancelled flow preserves the draft and a retry cannot duplicate a charge. Avoid live payments and redact personal data from test reports.
 
 ## Every publication card (enriched)
 

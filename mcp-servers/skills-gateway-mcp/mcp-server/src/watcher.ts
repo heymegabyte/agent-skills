@@ -16,14 +16,11 @@
  * @module
  */
 import { readdirSync, watch, type FSWatcher } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { reindexPaths, type IndexFile } from './index-builder.js';
 
 /** Never indexed by the builder, so a change under these never needs a rebuild. */
 const IGNORED_SEGMENTS = new Set(['node_modules', '.git', 'dist', '__pycache__', '.pytest_cache']);
-/** Depth used when enumerating directories for the non-recursive fallback. */
-const FALLBACK_DEPTH = 2;
-
 export interface WatchEventInfo {
   mode: 'incremental' | 'full';
   changed: string[];
@@ -66,29 +63,21 @@ export function watchablePath(rawPath: string | null | undefined): string | null
 }
 
 /** Directories to watch when recursive watching is unavailable. */
-function fallbackTargets(root: string): string[] {
-  const out = new Set<string>([root]);
-  const queue: Array<{ dir: string; rel: string; depth: number }> = [{ dir: root, rel: '', depth: 0 }];
-  // eslint-disable-next-line no-constant-condition
-  while (queue.length) {
-    const next = queue.shift()!;
-    if (next.depth >= FALLBACK_DEPTH) continue;
-    let names: string[];
-    try {
-      names = readdirSync(next.dir);
-    } catch {
-      continue;
-    }
-    for (const name of names) {
-      if (name.startsWith('.') || IGNORED_SEGMENTS.has(name)) continue;
-      const rel = next.rel ? `${next.rel}/${name}` : name;
-      const allowed = next.depth === 0 ? /^\d\d-/.test(name) || ['rules', 'agents', 'commands'].includes(name) : true;
-      if (!allowed) continue;
-      out.add(join(root, ...rel.split('/')));
-      queue.push({ dir: join(root, ...rel.split('/')), rel, depth: next.depth + 1 });
+export function fallbackTargets(root: string, index: IndexFile): string[] {
+  const dirs = new Set([root]);
+  for (const entry of index.entries) {
+    let dir = root;
+    for (const part of entry.path.split('/').slice(0, -1)) {
+      dir = join(dir, part);
+      dirs.add(dir);
     }
   }
-  return [...out];
+  for (const dir of readdirSync(root, { withFileTypes: true })) {
+    if (dir.isDirectory() && (/^\d\d-/.test(dir.name) || ['skills', 'rules', 'agents', 'commands'].includes(dir.name))) {
+      dirs.add(join(root, dir.name));
+    }
+  }
+  return [...dirs];
 }
 
 /**
@@ -145,7 +134,9 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
 
   const attach = (dir: string, recursive: boolean): boolean => {
     try {
-      const watcher = watch(dir, { recursive, persistent }, (_event, filename) => onEvent(filename));
+      const watcher = watch(dir, { recursive, persistent }, (_event, filename) => {
+        if (filename) onEvent(join(relative(options.root, dir), filename));
+      });
       watcher.on('error', (error) => options.onError?.(error));
       watchers.push(watcher);
       return true;
@@ -157,8 +148,7 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
 
   const recursive = attach(options.root, true);
   if (!recursive) {
-    for (const dir of fallbackTargets(options.root)) {
-      if (dir === options.root) continue;
+    for (const dir of fallbackTargets(options.root, options.index())) {
       attach(dir, false);
     }
   }

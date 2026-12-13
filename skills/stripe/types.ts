@@ -417,7 +417,7 @@ All Dashboard users and the app backend share `account` scoped secrets. Use the 
 A `user` scoped secret is accessible by the app backend and one specific Dashboard user. Use the `user` scope for per-user secrets like per-user OAuth tokens, where different users might have different permissions.
 
 Related guide: [Store data between page reloads](https://docs.stripe.com/stripe-apps/store-auth-data-custom-objects) */
-export type apps.secret = {
+export type apps_secret = {
   "created": number;
   "deleted"?: boolean;
   "expires_at"?: number;
@@ -644,7 +644,7 @@ export type bank_connections_resource_transaction_resource_status_transitions = 
 };
 
 /** A billing alert is a resource that notifies you when a certain usage threshold on a meter is crossed. For example, you might create a billing alert to notify you when a certain user made 100 API requests. */
-export type billing.alert = {
+export type billing_alert = {
   "alert_type": "usage_threshold";
   "id": string;
   "livemode": boolean;
@@ -655,7 +655,7 @@ export type billing.alert = {
 };
 
 /** Indicates the billing credit balance for billing credits granted to a customer. */
-export type billing.credit_balance_summary = {
+export type billing_credit_balance_summary = {
   "balances": Array<credit_balance>;
   "customer": Record<string, unknown>;
   "customer_account"?: string;
@@ -664,7 +664,7 @@ export type billing.credit_balance_summary = {
 };
 
 /** A credit balance transaction is a resource representing a transaction (either a credit or a debit) against an existing credit grant. */
-export type billing.credit_balance_transaction = {
+export type billing_credit_balance_transaction = {
   "created": number;
   "credit"?: Record<string, unknown>;
   "credit_grant": Record<string, unknown>;
@@ -680,7 +680,7 @@ export type billing.credit_balance_transaction = {
 /** A credit grant is an API resource that documents the allocation of some billing credits to a customer.
 
 Related guide: [Billing credits](https://docs.stripe.com/billing/subscriptions/usage-based/billing-credits) */
-export type billing.credit_grant = {
+export type billing_credit_grant = {
   "amount": billing_credit_grants_resource_amount;
   "applicability_config": billing_credit_grants_resource_applicability_config;
   "category": "paid" | "promotional";
@@ -703,7 +703,7 @@ export type billing.credit_grant = {
 /** Meters specify how to aggregate meter events over a billing period. Meter events represent the actions that customers take in your system. Meters attach to prices and form the basis of the bill.
 
 Related guide: [Usage based billing](https://docs.stripe.com/billing/subscriptions/usage-based) */
-export type billing.meter = {
+export type billing_meter = {
   "created": number;
   "customer_mapping": billing_meter_resource_customer_mapping_settings;
   "default_aggregation": billing_meter_resource_aggregation_settings;
@@ -720,7 +720,7 @@ export type billing.meter = {
 };
 
 /** Meter events represent actions that customers take in your system. You can use meter events to bill a customer based on their usage. Meter events are associated with billing meters, which define both the contents of the event’s payload and how to aggregate those events. */
-export type billing.meter_event = {
+export type billing_meter_event = {
   "created": number;
   "event_name": string;
   "identifier": string;
@@ -731,7 +731,7 @@ export type billing.meter_event = {
 };
 
 /** A billing meter event adjustment is a resource that allows you to cancel a meter event. For example, you might create a billing meter event adjustment to cancel a meter event that was created in error or attached to the wrong customer. */
-export type billing.meter_event_adjustment = {
+export type billing_meter_event_adjustment = {
   "cancel"?: Record<string, unknown>;
   "event_name": string;
   "livemode": boolean;
@@ -744,7 +744,7 @@ export type billing.meter_event_adjustment = {
 usage was accrued by a customer for that period.
 
 Note: Meters events are aggregated asynchronously so the meter event summaries provide an eventually consistent view of the reported usage. */
-export type billing.meter_event_summary = {
+export type billing_meter_event_summary = {
   "aggregated_value": number;
   "end_time": number;
   "id": string;
@@ -917,7 +917,7 @@ export type billing_meter_resource_customer_mapping_settings = {
 };
 
 /** A portal configuration describes the functionality and behavior you embed in a portal session. Related guide: [Configure the customer portal](/customer-management/configure-portal). */
-export type billing_portal.configuration = {
+export type billing_portal_configuration = {
   "active": boolean;
   "application"?: Record<string, unknown>;
   "business_profile": portal_business_profile;
@@ -948,7 +948,7 @@ Create sessions on-demand when customers intend to manage their subscriptions
 and billing details.
 
 Related guide: [Customer management](/customer-management) */
-export type billing_portal.session = {
+export type billing_portal_session = {
   "configuration": Record<string, unknown>;
   "created": number;
   "customer": string;
@@ -1141,7 +1141,7 @@ You can create a Checkout Session on your server and redirect to its URL
 to begin Checkout.
 
 Related guide: [Checkout quickstart](https://docs.stripe.com/checkout/quickstart) */
-export type checkout.session = {
+export type checkout_session = {
   "adaptive_pricing"?: Record<string, unknown>;
   "after_expiration"?: Record<string, unknown>;
   "allow_promotion_codes"?: boolean;
@@ -1522,7 +1522,7 @@ export type checkout_us_bank_account_payment_method_options = {
 
 /** Orders represent your intent to purchase a particular Climate product. When you create an order, the
 payment is deducted from your merchant balance. */
-export type climate.order = {
+export type climate_order = {
   "amount_fees": number;
   "amount_subtotal": number;
   "amount_total": number;
@@ -1549,7 +1549,7 @@ export type climate.order = {
 
 /** A Climate product represents a type of carbon removal unit available for reservation.
 You can retrieve it to see the current price and availability. */
-export type climate.product = {
+export type climate_product = {
   "created": number;
   "current_prices_per_metric_ton": Record<string, climate_removals_products_price>;
   "delivery_year"?: number;
@@ -1558,11 +1558,11 @@ export type climate.product = {
   "metric_tons_available": string;
   "name": string;
   "object": "climate.product";
-  "suppliers": Array<climate.supplier>;
+  "suppliers": Array<climate_supplier>;
 };
 
 /** A supplier of carbon removal. */
-export type climate.supplier = {
+export type climate_supplier = {
   "id": string;
   "info_url": string;
   "livemode": boolean;
@@ -1590,7 +1590,7 @@ export type climate_removals_order_deliveries = {
   "location"?: Record<string, unknown>;
   "metric_tons": string;
   "registry_url"?: string;
-  "supplier": climate.supplier;
+  "supplier": climate_supplier;
 };
 
 export type climate_removals_products_price = {
@@ -2426,13 +2426,13 @@ export type deleted_product_feature = {
   "object": "product_feature";
 };
 
-export type deleted_radar.value_list = {
+export type deleted_radar_value_list = {
   "deleted": boolean;
   "id": string;
   "object": "radar.value_list";
 };
 
-export type deleted_radar.value_list_item = {
+export type deleted_radar_value_list_item = {
   "deleted": boolean;
   "id": string;
   "object": "radar.value_list_item";
@@ -2450,19 +2450,19 @@ export type deleted_tax_id = {
   "object": "tax_id";
 };
 
-export type deleted_terminal.configuration = {
+export type deleted_terminal_configuration = {
   "deleted": boolean;
   "id": string;
   "object": "terminal.configuration";
 };
 
-export type deleted_terminal.location = {
+export type deleted_terminal_location = {
   "deleted": boolean;
   "id": string;
   "object": "terminal.location";
 };
 
-export type deleted_terminal.reader = {
+export type deleted_terminal_reader = {
   "deleted": boolean;
   "device_type": "bbpos_chipper2x" | "bbpos_wisepad3" | "bbpos_wisepos_e" | "mobile_phone_reader" | "simulated_stripe_s700" | "simulated_stripe_s710" | "simulated_verifone_m425" | "simulated_verifone_p630" | "simulated_verifone_ux700" | "simulated_verifone_v660p" | "simulated_wisepos_e" | "stripe_m2" | "stripe_s700" | "stripe_s710" | "verifone_P400" | "verifone_m425" | "verifone_p630" | "verifone_ux700" | "verifone_v660p";
   "id": string;
@@ -2470,7 +2470,7 @@ export type deleted_terminal.reader = {
   "serial_number": string;
 };
 
-export type deleted_test_helpers.test_clock = {
+export type deleted_test_helpers_test_clock = {
   "deleted": boolean;
   "id": string;
   "object": "test_helpers.test_clock";
@@ -2679,7 +2679,7 @@ export type email_sent = {
 };
 
 /** An active entitlement describes access to a feature for a customer. */
-export type entitlements.active_entitlement = {
+export type entitlements_active_entitlement = {
   "feature": Record<string, unknown>;
   "id": string;
   "livemode": boolean;
@@ -2689,7 +2689,7 @@ export type entitlements.active_entitlement = {
 
 /** A feature represents a monetizable ability or functionality in your system.
 Features can be assigned to products, and when those products are purchased, Stripe will create an entitlement to the feature for the purchasing customer. */
-export type entitlements.feature = {
+export type entitlements_feature = {
   "active": boolean;
   "id": string;
   "livemode": boolean;
@@ -2854,7 +2854,7 @@ export type file_link = {
 };
 
 /** A Financial Connections Account represents an account that exists outside of Stripe, to which you have been granted some degree of access. */
-export type financial_connections.account = {
+export type financial_connections_account = {
   "account_holder"?: Record<string, unknown>;
   "account_numbers"?: Array<bank_connections_resource_account_number_details>;
   "balance"?: Record<string, unknown>;
@@ -2878,7 +2878,7 @@ export type financial_connections.account = {
 };
 
 /** Describes an owner of an account. */
-export type financial_connections.account_owner = {
+export type financial_connections_account_owner = {
   "email"?: string;
   "id": string;
   "name": string;
@@ -2890,12 +2890,12 @@ export type financial_connections.account_owner = {
 };
 
 /** Describes a snapshot of the owners of an account at a particular point in time. */
-export type financial_connections.account_ownership = {
+export type financial_connections_account_ownership = {
   "created": number;
   "id": string;
   "object": "financial_connections.account_ownership";
   "owners": {
-    "data": Array<financial_connections.account_owner>;
+    "data": Array<financial_connections_account_owner>;
     "has_more": boolean;
     "object": "list";
     "url": string;
@@ -2903,10 +2903,10 @@ export type financial_connections.account_ownership = {
 };
 
 /** A Financial Connections Session is the secure way to programmatically launch the client-side Stripe.js modal that lets your users link their accounts. */
-export type financial_connections.session = {
+export type financial_connections_session = {
   "account_holder"?: Record<string, unknown>;
   "accounts": {
-    "data": Array<financial_connections.account>;
+    "data": Array<financial_connections_account>;
     "has_more": boolean;
     "object": "list";
     "url": string;
@@ -2922,7 +2922,7 @@ export type financial_connections.session = {
 };
 
 /** A Transaction represents a real transaction that affects a Financial Connections Account balance. */
-export type financial_connections.transaction = {
+export type financial_connections_transaction = {
   "account": string;
   "amount": number;
   "currency": string;
@@ -2990,7 +2990,7 @@ Forwarding Requests are synchronous requests that return a response or time out 
 Stripe’s limits.
 
 Related guide: [Forward card details to third-party API endpoints](https://docs.stripe.com/payments/forwarding). */
-export type forwarding.request = {
+export type forwarding_request = {
   "created": number;
   "id": string;
   "livemode": boolean;
@@ -3300,7 +3300,7 @@ API. To configure and create VerificationReports, use the
 [VerificationSession](https://docs.stripe.com/api/identity/verification_sessions) API.
 
 Related guide: [Accessing verification results](https://docs.stripe.com/identity/verification-sessions#results). */
-export type identity.verification_report = {
+export type identity_verification_report = {
   "client_reference_id"?: string;
   "created": number;
   "document"?: gelato_document_report;
@@ -3328,7 +3328,7 @@ the verification flow. The VerificationSession contains the user's verified data
 verification checks are complete.
 
 Related guide: [The Verification Sessions API](https://docs.stripe.com/identity/verification-sessions) */
-export type identity.verification_session = {
+export type identity_verification_session = {
   "client_reference_id"?: string;
   "client_secret"?: string;
   "created": number;
@@ -3971,13 +3971,13 @@ object is created. [Authorizations](https://docs.stripe.com/issuing/purchases/au
 purchase to be completed successfully.
 
 Related guide: [Issued card authorizations](https://docs.stripe.com/issuing/purchases/authorizations) */
-export type issuing.authorization = {
+export type issuing_authorization = {
   "amount": number;
   "amount_details"?: Record<string, unknown>;
   "approved": boolean;
   "authorization_method": "chip" | "contactless" | "keyed_in" | "online" | "swipe";
   "balance_transactions": Array<balance_transaction>;
-  "card": issuing.card;
+  "card": issuing_card;
   "card_presence"?: "not_present" | "present";
   "cardholder"?: Record<string, unknown>;
   "created": number;
@@ -3997,7 +3997,7 @@ export type issuing.authorization = {
   "request_history": Array<issuing_authorization_request>;
   "status": "closed" | "expired" | "pending" | "reversed";
   "token"?: Record<string, unknown>;
-  "transactions": Array<issuing.transaction>;
+  "transactions": Array<issuing_transaction>;
   "treasury"?: Record<string, unknown>;
   "verification_data": issuing_authorization_verification_data;
   "verified_by_fraud_challenge"?: boolean;
@@ -4005,10 +4005,10 @@ export type issuing.authorization = {
 };
 
 /** You can [create physical or virtual cards](https://docs.stripe.com/issuing) that are issued to cardholders. */
-export type issuing.card = {
+export type issuing_card = {
   "brand": string;
   "cancellation_reason"?: "design_rejected" | "fulfillment_error" | "lost" | "stolen";
-  "cardholder": issuing.cardholder;
+  "cardholder": issuing_cardholder;
   "created": number;
   "currency": string;
   "cvc"?: string;
@@ -4038,7 +4038,7 @@ export type issuing.card = {
 /** An Issuing `Cardholder` object represents an individual or business entity who is [issued](https://docs.stripe.com/issuing) cards.
 
 Related guide: [How to create a cardholder](https://docs.stripe.com/issuing/cards/virtual/issue-cards#create-cardholder) */
-export type issuing.cardholder = {
+export type issuing_cardholder = {
   "billing": issuing_cardholder_address;
   "company"?: Record<string, unknown>;
   "created": number;
@@ -4060,7 +4060,7 @@ export type issuing.cardholder = {
 /** As a [card issuer](https://docs.stripe.com/issuing), you can dispute transactions that the cardholder does not recognize, suspects to be fraudulent, or has other issues with.
 
 Related guide: [Issuing disputes](https://docs.stripe.com/issuing/purchases/disputes) */
-export type issuing.dispute = {
+export type issuing_dispute = {
   "amount": number;
   "balance_transactions"?: Array<balance_transaction>;
   "created": number;
@@ -4077,7 +4077,7 @@ export type issuing.dispute = {
 };
 
 /** A Personalization Design is a logical grouping of a Physical Bundle, card logo, and carrier text that represents a product line. */
-export type issuing.personalization_design = {
+export type issuing_personalization_design = {
   "card_logo"?: Record<string, unknown>;
   "carrier_text"?: Record<string, unknown>;
   "created": number;
@@ -4094,7 +4094,7 @@ export type issuing.personalization_design = {
 };
 
 /** A Physical Bundle represents the bundle of physical items - card stock, carrier letter, and envelope - that is shipped to a cardholder when you create a physical card. */
-export type issuing.physical_bundle = {
+export type issuing_physical_bundle = {
   "features": issuing_physical_bundle_features;
   "id": string;
   "livemode": boolean;
@@ -4105,7 +4105,7 @@ export type issuing.physical_bundle = {
 };
 
 /** When a non-stripe BIN is used, any use of an [issued card](https://docs.stripe.com/issuing) must be settled directly with the card network. The net amount owed is represented by an Issuing `Settlement` object. */
-export type issuing.settlement = {
+export type issuing_settlement = {
   "bin": string;
   "clearing_date": number;
   "created": number;
@@ -4126,7 +4126,7 @@ export type issuing.settlement = {
 };
 
 /** An issuing token object is created when an issued card is added to a digital wallet. As a [card issuer](https://docs.stripe.com/issuing), you can [view and manage these tokens](https://docs.stripe.com/issuing/controls/token-management) through Stripe. */
-export type issuing.token = {
+export type issuing_token = {
   "card": Record<string, unknown>;
   "created": number;
   "device_fingerprint"?: string;
@@ -4146,7 +4146,7 @@ your Stripe account, such as a completed purchase or refund, is represented by a
 `Transaction` object.
 
 Related guide: [Issued card transactions](https://docs.stripe.com/issuing/purchases/transactions) */
-export type issuing.transaction = {
+export type issuing_transaction = {
   "amount": number;
   "amount_details"?: Record<string, unknown>;
   "authorization"?: Record<string, unknown>;
@@ -8549,7 +8549,7 @@ export type product = {
 /** A product_feature represents an attachment between a feature and a product.
 When a product is purchased that has a feature attached, Stripe will create an entitlement to the feature for the purchasing customer. */
 export type product_feature = {
-  "entitlement_feature": entitlements.feature;
+  "entitlement_feature": entitlements_feature;
   "id": string;
   "livemode": boolean;
   "object": "product_feature";
@@ -8727,7 +8727,7 @@ export type quotes_resource_upfront = {
 charge may be fraudulent.
 
 Related guide: [Early fraud warnings](https://docs.stripe.com/disputes/measuring#early-fraud-warnings) */
-export type radar.early_fraud_warning = {
+export type radar_early_fraud_warning = {
   "actionable": boolean;
   "charge": Record<string, unknown>;
   "created": number;
@@ -8739,7 +8739,7 @@ export type radar.early_fraud_warning = {
 };
 
 /** Payment Evaluations represent the risk lifecycle of an externally processed payment. It includes the Radar risk score from Stripe, payment outcome taken by the merchant or processor, and any post transaction events, such as refunds or disputes. See the [Radar API guide](/radar/multiprocessor) for integration steps. */
-export type radar.payment_evaluation = {
+export type radar_payment_evaluation = {
   "client_device_metadata_details"?: insights_resources_payment_evaluation_client_device_metadata;
   "created_at": number;
   "customer_details"?: insights_resources_payment_evaluation_customer_details;
@@ -8757,14 +8757,14 @@ export type radar.payment_evaluation = {
 /** Value lists allow you to group values together which can then be referenced in rules.
 
 Related guide: [Default Stripe lists](https://docs.stripe.com/radar/lists#managing-list-items) */
-export type radar.value_list = {
+export type radar_value_list = {
   "alias": string;
   "created": number;
   "created_by": string;
   "id": string;
   "item_type": "account" | "card_bin" | "card_fingerprint" | "case_sensitive_string" | "country" | "crypto_fingerprint" | "customer_id" | "email" | "ip_address" | "sepa_debit_fingerprint" | "string" | "us_bank_account_fingerprint";
   "list_items": {
-    "data": Array<radar.value_list_item>;
+    "data": Array<radar_value_list_item>;
     "has_more": boolean;
     "object": "list";
     "url": string;
@@ -8778,7 +8778,7 @@ export type radar.value_list = {
 /** Value list items allow you to add specific values to a given Radar value list, which can then be used in rules.
 
 Related guide: [Managing list items](https://docs.stripe.com/radar/lists#managing-list-items) */
-export type radar.value_list_item = {
+export type radar_value_list_item = {
   "created": number;
   "created_by": string;
   "id": string;
@@ -8985,7 +8985,7 @@ where you can retrieve your results. For an overview, see
 
 Note that certain report types can only be run based on your live-mode data (not test-mode
 data), and will error when queried without a [live-mode API key](https://docs.stripe.com/keys#test-live-modes). */
-export type reporting.report_run = {
+export type reporting_report_run = {
   "created": number;
   "error"?: string;
   "id": string;
@@ -9006,7 +9006,7 @@ for those Report Type IDs, along with required and optional parameters.
 
 Note that certain report types can only be run based on your live-mode data (not test-mode
 data), and will error when queried without a [live-mode API key](https://docs.stripe.com/keys#test-live-modes). */
-export type reporting.report_type = {
+export type reporting_report_type = {
   "data_available_end": number;
   "data_available_start": number;
   "default_columns"?: Array<string>;
@@ -9539,7 +9539,7 @@ export type shipping_rate_fixed_amount = {
 };
 
 /** A saved query object represents a query that can be executed for a run. */
-export type sigma.sigma_api_query = {
+export type sigma_sigma_api_query = {
   "created": number;
   "id": string;
   "livemode": boolean;
@@ -10310,7 +10310,7 @@ export type subscriptions_trials_resource_trial_settings = {
 };
 
 /** A Tax Association exposes the Tax Transactions that Stripe attempted to create on your behalf based on the PaymentIntent input */
-export type tax.association = {
+export type tax_association = {
   "calculation": string;
   "id": string;
   "object": "tax.association";
@@ -10321,7 +10321,7 @@ export type tax.association = {
 /** A Tax Calculation allows you to calculate the tax to collect from your customer.
 
 Related guide: [Calculate tax in your custom payment flow](https://docs.stripe.com/tax/custom) */
-export type tax.calculation = {
+export type tax_calculation = {
   "amount_total": number;
   "currency": string;
   "customer"?: string;
@@ -10329,7 +10329,7 @@ export type tax.calculation = {
   "expires_at"?: number;
   "id"?: string;
   "line_items"?: {
-    "data": Array<tax.calculation_line_item>;
+    "data": Array<tax_calculation_line_item>;
     "has_more": boolean;
     "object": "list";
     "url": string;
@@ -10344,7 +10344,7 @@ export type tax.calculation = {
   "tax_date": number;
 };
 
-export type tax.calculation_line_item = {
+export type tax_calculation_line_item = {
   "amount": number;
   "amount_tax": number;
   "id": string;
@@ -10364,7 +10364,7 @@ export type tax.calculation_line_item = {
 Stripe doesn't register on your behalf with the relevant authorities when you create a Tax `Registration` object. For more information on how to register to collect tax, see [our guide](https://docs.stripe.com/tax/registering).
 
 Related guide: [Using the Registrations API](https://docs.stripe.com/tax/registrations-api) */
-export type tax.registration = {
+export type tax_registration = {
   "active_from": number;
   "country": string;
   "country_options": tax_product_registrations_resource_country_options;
@@ -10379,7 +10379,7 @@ export type tax.registration = {
 /** You can use Tax `Settings` to manage configurations used by Stripe Tax calculations.
 
 Related guide: [Using the Settings API](https://docs.stripe.com/tax/settings-api) */
-export type tax.settings = {
+export type tax_settings = {
   "defaults": tax_product_resource_tax_settings_defaults;
   "head_office"?: Record<string, unknown>;
   "livemode": boolean;
@@ -10391,14 +10391,14 @@ export type tax.settings = {
 /** A Tax Transaction records the tax collected from or refunded to your customer.
 
 Related guide: [Calculate tax in your custom payment flow](https://docs.stripe.com/tax/custom#tax-transaction) */
-export type tax.transaction = {
+export type tax_transaction = {
   "created": number;
   "currency": string;
   "customer"?: string;
   "customer_details": tax_product_resource_customer_details;
   "id": string;
   "line_items"?: {
-    "data": Array<tax.transaction_line_item>;
+    "data": Array<tax_transaction_line_item>;
     "has_more": boolean;
     "object": "list";
     "url": string;
@@ -10415,7 +10415,7 @@ export type tax.transaction = {
   "type": "reversal" | "transaction";
 };
 
-export type tax.transaction_line_item = {
+export type tax_transaction_line_item = {
   "amount": number;
   "amount_tax": number;
   "id": string;
@@ -10807,7 +10807,7 @@ export type tax_rate_flat_amount = {
 
 /** A Configurations object represents how features should be configured for terminal readers.
 For information about how to use it, see the [Terminal configurations documentation](https://docs.stripe.com/terminal/fleet/configurations-overview). */
-export type terminal.configuration = {
+export type terminal_configuration = {
   "bbpos_wisepad3"?: terminal_configuration_configuration_resource_device_type_specific_config;
   "bbpos_wisepos_e"?: terminal_configuration_configuration_resource_device_type_specific_config;
   "cellular"?: terminal_configuration_configuration_resource_cellular_config;
@@ -10832,7 +10832,7 @@ export type terminal.configuration = {
 /** A Connection Token is used by the Stripe Terminal SDK to connect to a reader.
 
 Related guide: [Fleet management](https://docs.stripe.com/terminal/fleet/locations) */
-export type terminal.connection_token = {
+export type terminal_connection_token = {
   "location"?: string;
   "object": "terminal.connection_token";
   "secret": string;
@@ -10841,7 +10841,7 @@ export type terminal.connection_token = {
 /** A Location represents a grouping of readers.
 
 Related guide: [Fleet management](https://docs.stripe.com/terminal/fleet/locations) */
-export type terminal.location = {
+export type terminal_location = {
   "address": address;
   "address_kana"?: legal_entity_japan_address;
   "address_kanji"?: legal_entity_japan_address;
@@ -10857,7 +10857,7 @@ export type terminal.location = {
 };
 
 /** Returns redirect links used for onboarding onto Tap to Pay on iPhone. */
-export type terminal.onboarding_link = {
+export type terminal_onboarding_link = {
   "link_options": terminal_onboarding_link_link_options;
   "link_type": "apple_terms_and_conditions";
   "object": "terminal.onboarding_link";
@@ -10868,7 +10868,7 @@ export type terminal.onboarding_link = {
 /** A Reader represents a physical device for accepting payment details.
 
 Related guide: [Connecting to a reader](https://docs.stripe.com/terminal/payments/connect-reader) */
-export type terminal.reader = {
+export type terminal_reader = {
   "action"?: Record<string, unknown>;
   "device_sw_version"?: string;
   "device_type": "bbpos_chipper2x" | "bbpos_wisepad3" | "bbpos_wisepos_e" | "mobile_phone_reader" | "simulated_stripe_s700" | "simulated_stripe_s710" | "simulated_verifone_m425" | "simulated_verifone_p630" | "simulated_verifone_ux700" | "simulated_verifone_v660p" | "simulated_wisepos_e" | "stripe_m2" | "stripe_s700" | "stripe_s710" | "verifone_P400" | "verifone_m425" | "verifone_p630" | "verifone_ux700" | "verifone_v660p";
@@ -10885,7 +10885,7 @@ export type terminal.reader = {
 };
 
 /** A Refund object returned by the Terminal refunds API. */
-export type terminal.refund = {
+export type terminal_refund = {
 
 };
 
@@ -11179,7 +11179,7 @@ export type terminal_reader_reader_resource_toggle = {
 /** A test clock enables deterministic control over objects in testmode. With a test clock, you can create
 objects at a frozen time in the past or future, and advance to a specific future time to observe webhooks and state changes. After the clock advances,
 you can either validate the current state of your scenario (and test your assumptions), change the current state of your scenario (and test more complex scenarios), or keep advancing forward in time. */
-export type test_helpers.test_clock = {
+export type test_helpers_test_clock = {
   "created": number;
   "deletes_after": number;
   "frozen_time": number;
@@ -11377,7 +11377,7 @@ export type transform_usage = {
 };
 
 /** You can reverse some [ReceivedCredits](https://api.stripe.com#received_credits) depending on their network and source flow. Reversing a ReceivedCredit leads to the creation of a new object known as a CreditReversal. */
-export type treasury.credit_reversal = {
+export type treasury_credit_reversal = {
   "amount": number;
   "created": number;
   "currency": string;
@@ -11395,7 +11395,7 @@ export type treasury.credit_reversal = {
 };
 
 /** You can reverse some [ReceivedDebits](https://api.stripe.com#received_debits) depending on their network and source flow. Reversing a ReceivedDebit leads to the creation of a new object known as a DebitReversal. */
-export type treasury.debit_reversal = {
+export type treasury_debit_reversal = {
   "amount": number;
   "created": number;
   "currency": string;
@@ -11415,12 +11415,12 @@ export type treasury.debit_reversal = {
 
 /** Stripe Treasury provides users with a container for money called a FinancialAccount that is separate from their Payments balance.
 FinancialAccounts serve as the source and destination of Treasury’s money movement APIs. */
-export type treasury.financial_account = {
+export type treasury_financial_account = {
   "active_features"?: Array<"card_issuing" | "deposit_insurance" | "financial_addresses.aba" | "financial_addresses.aba.forwarding" | "inbound_transfers.ach" | "intra_stripe_flows" | "outbound_payments.ach" | "outbound_payments.us_domestic_wire" | "outbound_transfers.ach" | "outbound_transfers.us_domestic_wire" | "remote_deposit_capture">;
   "balance": treasury_financial_accounts_resource_balance;
   "country": string;
   "created": number;
-  "features"?: treasury.financial_account_features;
+  "features"?: treasury_financial_account_features;
   "financial_addresses": Array<treasury_financial_accounts_resource_financial_address>;
   "id": string;
   "is_default"?: boolean;
@@ -11438,7 +11438,7 @@ export type treasury.financial_account = {
 
 /** Encodes whether a FinancialAccount has access to a particular Feature, with a `status` enum and associated `status_details`.
 Stripe or the platform can control Features via the requested field. */
-export type treasury.financial_account_features = {
+export type treasury_financial_account_features = {
   "card_issuing"?: treasury_financial_accounts_resource_toggle_settings;
   "deposit_insurance"?: treasury_financial_accounts_resource_toggle_settings;
   "financial_addresses"?: treasury_financial_accounts_resource_financial_addresses_features;
@@ -11452,7 +11452,7 @@ export type treasury.financial_account_features = {
 /** Use [InboundTransfers](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/into/inbound-transfers) to add funds to your [FinancialAccount](https://api.stripe.com#financial_accounts) via a PaymentMethod that is owned by you. The funds will be transferred via an ACH debit.
 
 Related guide: [Moving money with Treasury using InboundTransfer objects](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/into/inbound-transfers) */
-export type treasury.inbound_transfer = {
+export type treasury_inbound_transfer = {
   "amount": number;
   "cancelable": boolean;
   "created": number;
@@ -11480,7 +11480,7 @@ export type treasury.inbound_transfer = {
 Simulate OutboundPayment state changes with the `/v1/test_helpers/treasury/outbound_payments` endpoints. These methods can only be called on test mode objects.
 
 Related guide: [Moving money with Treasury using OutboundPayment objects](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/out-of/outbound-payments) */
-export type treasury.outbound_payment = {
+export type treasury_outbound_payment = {
   "amount": number;
   "cancelable": boolean;
   "created": number;
@@ -11510,7 +11510,7 @@ export type treasury.outbound_payment = {
 Simulate OutboundTransfer state changes with the `/v1/test_helpers/treasury/outbound_transfers` endpoints. These methods can only be called on test mode objects.
 
 Related guide: [Moving money with Treasury using OutboundTransfer objects](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/out-of/outbound-transfers) */
-export type treasury.outbound_transfer = {
+export type treasury_outbound_transfer = {
   "amount": number;
   "cancelable": boolean;
   "created": number;
@@ -11534,7 +11534,7 @@ export type treasury.outbound_transfer = {
 };
 
 /** ReceivedCredits represent funds sent to a [FinancialAccount](https://api.stripe.com#financial_accounts) (for example, via ACH or wire). These money movements are not initiated from the FinancialAccount. */
-export type treasury.received_credit = {
+export type treasury_received_credit = {
   "amount": number;
   "created": number;
   "currency": string;
@@ -11554,7 +11554,7 @@ export type treasury.received_credit = {
 };
 
 /** ReceivedDebits represent funds pulled from a [FinancialAccount](https://api.stripe.com#financial_accounts). These are not initiated from the FinancialAccount. */
-export type treasury.received_debit = {
+export type treasury_received_debit = {
   "amount": number;
   "created": number;
   "currency": string;
@@ -11574,14 +11574,14 @@ export type treasury.received_debit = {
 };
 
 /** Transactions represent changes to a [FinancialAccount's](https://api.stripe.com#financial_accounts) balance. */
-export type treasury.transaction = {
+export type treasury_transaction = {
   "amount": number;
   "balance_impact": treasury_transactions_resource_balance_impact;
   "created": number;
   "currency": string;
   "description": string;
   "entries"?: {
-    "data": Array<treasury.transaction_entry>;
+    "data": Array<treasury_transaction_entry>;
     "has_more": boolean;
     "object": "list";
     "url": string;
@@ -11598,7 +11598,7 @@ export type treasury.transaction = {
 };
 
 /** TransactionEntries represent individual units of money movements within a single [Transaction](https://api.stripe.com#transactions). */
-export type treasury.transaction_entry = {
+export type treasury_transaction_entry = {
   "balance_impact": treasury_transactions_resource_balance_impact;
   "created": number;
   "currency": string;
@@ -11798,9 +11798,9 @@ export type treasury_received_credits_resource_reversal_details = {
 };
 
 export type treasury_received_credits_resource_source_flows_details = {
-  "credit_reversal"?: treasury.credit_reversal;
-  "outbound_payment"?: treasury.outbound_payment;
-  "outbound_transfer"?: treasury.outbound_transfer;
+  "credit_reversal"?: treasury_credit_reversal;
+  "outbound_payment"?: treasury_outbound_payment;
+  "outbound_transfer"?: treasury_outbound_transfer;
   "payout"?: payout;
   "type": "credit_reversal" | "other" | "outbound_payment" | "outbound_transfer" | "payout";
 };
@@ -11865,14 +11865,14 @@ export type treasury_transactions_resource_balance_impact = {
 };
 
 export type treasury_transactions_resource_flow_details = {
-  "credit_reversal"?: treasury.credit_reversal;
-  "debit_reversal"?: treasury.debit_reversal;
-  "inbound_transfer"?: treasury.inbound_transfer;
-  "issuing_authorization"?: issuing.authorization;
-  "outbound_payment"?: treasury.outbound_payment;
-  "outbound_transfer"?: treasury.outbound_transfer;
-  "received_credit"?: treasury.received_credit;
-  "received_debit"?: treasury.received_debit;
+  "credit_reversal"?: treasury_credit_reversal;
+  "debit_reversal"?: treasury_debit_reversal;
+  "inbound_transfer"?: treasury_inbound_transfer;
+  "issuing_authorization"?: issuing_authorization;
+  "outbound_payment"?: treasury_outbound_payment;
+  "outbound_transfer"?: treasury_outbound_transfer;
+  "received_credit"?: treasury_received_credit;
+  "received_debit"?: treasury_received_debit;
   "type": "credit_reversal" | "debit_reversal" | "inbound_transfer" | "issuing_authorization" | "other" | "outbound_payment" | "outbound_transfer" | "received_credit" | "received_debit";
 };
 
@@ -13794,7 +13794,7 @@ export type GetAppsSecretsBody = {
 };
 
 export type GetAppsSecretsResponse = {
-  "data": Array<apps.secret>;
+  "data": Array<apps_secret>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -13811,7 +13811,7 @@ export type PostAppsSecretsBody = {
   };
 };
 
-export type PostAppsSecretsResponse = apps.secret;
+export type PostAppsSecretsResponse = apps_secret;
 
 export type PostAppsSecretsDeleteBody = {
   "expand"?: Array<string>;
@@ -13822,13 +13822,13 @@ export type PostAppsSecretsDeleteBody = {
   };
 };
 
-export type PostAppsSecretsDeleteResponse = apps.secret;
+export type PostAppsSecretsDeleteResponse = apps_secret;
 
 export type GetAppsSecretsFindBody = {
 
 };
 
-export type GetAppsSecretsFindResponse = apps.secret;
+export type GetAppsSecretsFindResponse = apps_secret;
 
 export type GetBalanceBody = {
 
@@ -13904,7 +13904,7 @@ export type GetBillingAlertsBody = {
 };
 
 export type GetBillingAlertsResponse = {
-  "data": Array<billing.alert>;
+  "data": Array<billing_alert>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -13925,44 +13925,44 @@ export type PostBillingAlertsBody = {
   };
 };
 
-export type PostBillingAlertsResponse = billing.alert;
+export type PostBillingAlertsResponse = billing_alert;
 
 export type GetBillingAlertsIdBody = {
 
 };
 
-export type GetBillingAlertsIdResponse = billing.alert;
+export type GetBillingAlertsIdResponse = billing_alert;
 
 export type PostBillingAlertsIdActivateBody = {
   "expand"?: Array<string>;
 };
 
-export type PostBillingAlertsIdActivateResponse = billing.alert;
+export type PostBillingAlertsIdActivateResponse = billing_alert;
 
 export type PostBillingAlertsIdArchiveBody = {
   "expand"?: Array<string>;
 };
 
-export type PostBillingAlertsIdArchiveResponse = billing.alert;
+export type PostBillingAlertsIdArchiveResponse = billing_alert;
 
 export type PostBillingAlertsIdDeactivateBody = {
   "expand"?: Array<string>;
 };
 
-export type PostBillingAlertsIdDeactivateResponse = billing.alert;
+export type PostBillingAlertsIdDeactivateResponse = billing_alert;
 
 export type GetBillingCreditBalanceSummaryBody = {
 
 };
 
-export type GetBillingCreditBalanceSummaryResponse = billing.credit_balance_summary;
+export type GetBillingCreditBalanceSummaryResponse = billing_credit_balance_summary;
 
 export type GetBillingCreditBalanceTransactionsBody = {
 
 };
 
 export type GetBillingCreditBalanceTransactionsResponse = {
-  "data": Array<billing.credit_balance_transaction>;
+  "data": Array<billing_credit_balance_transaction>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -13972,14 +13972,14 @@ export type GetBillingCreditBalanceTransactionsIdBody = {
 
 };
 
-export type GetBillingCreditBalanceTransactionsIdResponse = billing.credit_balance_transaction;
+export type GetBillingCreditBalanceTransactionsIdResponse = billing_credit_balance_transaction;
 
 export type GetBillingCreditGrantsBody = {
 
 };
 
 export type GetBillingCreditGrantsResponse = {
-  "data": Array<billing.credit_grant>;
+  "data": Array<billing_credit_grant>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -14012,13 +14012,13 @@ export type PostBillingCreditGrantsBody = {
   "priority"?: number;
 };
 
-export type PostBillingCreditGrantsResponse = billing.credit_grant;
+export type PostBillingCreditGrantsResponse = billing_credit_grant;
 
 export type GetBillingCreditGrantsIdBody = {
 
 };
 
-export type GetBillingCreditGrantsIdResponse = billing.credit_grant;
+export type GetBillingCreditGrantsIdResponse = billing_credit_grant;
 
 export type PostBillingCreditGrantsIdBody = {
   "expand"?: Array<string>;
@@ -14026,19 +14026,19 @@ export type PostBillingCreditGrantsIdBody = {
   "metadata"?: Record<string, string>;
 };
 
-export type PostBillingCreditGrantsIdResponse = billing.credit_grant;
+export type PostBillingCreditGrantsIdResponse = billing_credit_grant;
 
 export type PostBillingCreditGrantsIdExpireBody = {
   "expand"?: Array<string>;
 };
 
-export type PostBillingCreditGrantsIdExpireResponse = billing.credit_grant;
+export type PostBillingCreditGrantsIdExpireResponse = billing_credit_grant;
 
 export type PostBillingCreditGrantsIdVoidBody = {
   "expand"?: Array<string>;
 };
 
-export type PostBillingCreditGrantsIdVoidResponse = billing.credit_grant;
+export type PostBillingCreditGrantsIdVoidResponse = billing_credit_grant;
 
 export type PostBillingMeterEventAdjustmentsBody = {
   "cancel"?: {
@@ -14049,7 +14049,7 @@ export type PostBillingMeterEventAdjustmentsBody = {
   "type": "cancel";
 };
 
-export type PostBillingMeterEventAdjustmentsResponse = billing.meter_event_adjustment;
+export type PostBillingMeterEventAdjustmentsResponse = billing_meter_event_adjustment;
 
 export type PostBillingMeterEventsBody = {
   "event_name": string;
@@ -14059,14 +14059,14 @@ export type PostBillingMeterEventsBody = {
   "timestamp"?: number;
 };
 
-export type PostBillingMeterEventsResponse = billing.meter_event;
+export type PostBillingMeterEventsResponse = billing_meter_event;
 
 export type GetBillingMetersBody = {
 
 };
 
 export type GetBillingMetersResponse = {
-  "data": Array<billing.meter>;
+  "data": Array<billing_meter>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -14089,33 +14089,33 @@ export type PostBillingMetersBody = {
   };
 };
 
-export type PostBillingMetersResponse = billing.meter;
+export type PostBillingMetersResponse = billing_meter;
 
 export type GetBillingMetersIdBody = {
 
 };
 
-export type GetBillingMetersIdResponse = billing.meter;
+export type GetBillingMetersIdResponse = billing_meter;
 
 export type PostBillingMetersIdBody = {
   "display_name"?: string;
   "expand"?: Array<string>;
 };
 
-export type PostBillingMetersIdResponse = billing.meter;
+export type PostBillingMetersIdResponse = billing_meter;
 
 export type PostBillingMetersIdDeactivateBody = {
   "expand"?: Array<string>;
 };
 
-export type PostBillingMetersIdDeactivateResponse = billing.meter;
+export type PostBillingMetersIdDeactivateResponse = billing_meter;
 
 export type GetBillingMetersIdEventSummariesBody = {
 
 };
 
 export type GetBillingMetersIdEventSummariesResponse = {
-  "data": Array<billing.meter_event_summary>;
+  "data": Array<billing_meter_event_summary>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -14125,14 +14125,14 @@ export type PostBillingMetersIdReactivateBody = {
   "expand"?: Array<string>;
 };
 
-export type PostBillingMetersIdReactivateResponse = billing.meter;
+export type PostBillingMetersIdReactivateResponse = billing_meter;
 
 export type GetBillingPortalConfigurationsBody = {
 
 };
 
 export type GetBillingPortalConfigurationsResponse = {
-  "data": Array<billing_portal.configuration>;
+  "data": Array<billing_portal_configuration>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -14188,13 +14188,13 @@ export type PostBillingPortalConfigurationsBody = {
   "name"?: Record<string, unknown>;
 };
 
-export type PostBillingPortalConfigurationsResponse = billing_portal.configuration;
+export type PostBillingPortalConfigurationsResponse = billing_portal_configuration;
 
 export type GetBillingPortalConfigurationsConfigurationBody = {
 
 };
 
-export type GetBillingPortalConfigurationsConfigurationResponse = billing_portal.configuration;
+export type GetBillingPortalConfigurationsConfigurationResponse = billing_portal_configuration;
 
 export type PostBillingPortalConfigurationsConfigurationBody = {
   "active"?: boolean;
@@ -14245,7 +14245,7 @@ export type PostBillingPortalConfigurationsConfigurationBody = {
   "name"?: Record<string, unknown>;
 };
 
-export type PostBillingPortalConfigurationsConfigurationResponse = billing_portal.configuration;
+export type PostBillingPortalConfigurationsConfigurationResponse = billing_portal_configuration;
 
 export type PostBillingPortalSessionsBody = {
   "configuration"?: string;
@@ -14293,7 +14293,7 @@ export type PostBillingPortalSessionsBody = {
   "return_url"?: string;
 };
 
-export type PostBillingPortalSessionsResponse = billing_portal.session;
+export type PostBillingPortalSessionsResponse = billing_portal_session;
 
 export type GetChargesBody = {
 
@@ -14521,7 +14521,7 @@ export type GetCheckoutSessionsBody = {
 };
 
 export type GetCheckoutSessionsResponse = {
-  "data": Array<checkout.session>;
+  "data": Array<checkout_session>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -15071,13 +15071,13 @@ export type PostCheckoutSessionsBody = {
   };
 };
 
-export type PostCheckoutSessionsResponse = checkout.session;
+export type PostCheckoutSessionsResponse = checkout_session;
 
 export type GetCheckoutSessionsSessionBody = {
 
 };
 
-export type GetCheckoutSessionsSessionResponse = checkout.session;
+export type GetCheckoutSessionsSessionResponse = checkout_session;
 
 export type PostCheckoutSessionsSessionBody = {
   "collected_information"?: {
@@ -15129,13 +15129,13 @@ export type PostCheckoutSessionsSessionBody = {
   "shipping_options"?: Record<string, unknown>;
 };
 
-export type PostCheckoutSessionsSessionResponse = checkout.session;
+export type PostCheckoutSessionsSessionResponse = checkout_session;
 
 export type PostCheckoutSessionsSessionExpireBody = {
   "expand"?: Array<string>;
 };
 
-export type PostCheckoutSessionsSessionExpireResponse = checkout.session;
+export type PostCheckoutSessionsSessionExpireResponse = checkout_session;
 
 export type GetCheckoutSessionsSessionLineItemsBody = {
 
@@ -15153,7 +15153,7 @@ export type GetClimateOrdersBody = {
 };
 
 export type GetClimateOrdersResponse = {
-  "data": Array<climate.order>;
+  "data": Array<climate_order>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -15171,13 +15171,13 @@ export type PostClimateOrdersBody = {
   "product": string;
 };
 
-export type PostClimateOrdersResponse = climate.order;
+export type PostClimateOrdersResponse = climate_order;
 
 export type GetClimateOrdersOrderBody = {
 
 };
 
-export type GetClimateOrdersOrderResponse = climate.order;
+export type GetClimateOrdersOrderResponse = climate_order;
 
 export type PostClimateOrdersOrderBody = {
   "beneficiary"?: Record<string, unknown>;
@@ -15185,20 +15185,20 @@ export type PostClimateOrdersOrderBody = {
   "metadata"?: Record<string, string>;
 };
 
-export type PostClimateOrdersOrderResponse = climate.order;
+export type PostClimateOrdersOrderResponse = climate_order;
 
 export type PostClimateOrdersOrderCancelBody = {
   "expand"?: Array<string>;
 };
 
-export type PostClimateOrdersOrderCancelResponse = climate.order;
+export type PostClimateOrdersOrderCancelResponse = climate_order;
 
 export type GetClimateProductsBody = {
 
 };
 
 export type GetClimateProductsResponse = {
-  "data": Array<climate.product>;
+  "data": Array<climate_product>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -15208,14 +15208,14 @@ export type GetClimateProductsProductBody = {
 
 };
 
-export type GetClimateProductsProductResponse = climate.product;
+export type GetClimateProductsProductResponse = climate_product;
 
 export type GetClimateSuppliersBody = {
 
 };
 
 export type GetClimateSuppliersResponse = {
-  "data": Array<climate.supplier>;
+  "data": Array<climate_supplier>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -15225,7 +15225,7 @@ export type GetClimateSuppliersSupplierBody = {
 
 };
 
-export type GetClimateSuppliersSupplierResponse = climate.supplier;
+export type GetClimateSuppliersSupplierResponse = climate_supplier;
 
 export type GetConfirmationTokensConfirmationTokenBody = {
 
@@ -16254,7 +16254,7 @@ export type GetEntitlementsActiveEntitlementsBody = {
 };
 
 export type GetEntitlementsActiveEntitlementsResponse = {
-  "data": Array<entitlements.active_entitlement>;
+  "data": Array<entitlements_active_entitlement>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16264,14 +16264,14 @@ export type GetEntitlementsActiveEntitlementsIdBody = {
 
 };
 
-export type GetEntitlementsActiveEntitlementsIdResponse = entitlements.active_entitlement;
+export type GetEntitlementsActiveEntitlementsIdResponse = entitlements_active_entitlement;
 
 export type GetEntitlementsFeaturesBody = {
 
 };
 
 export type GetEntitlementsFeaturesResponse = {
-  "data": Array<entitlements.feature>;
+  "data": Array<entitlements_feature>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16284,13 +16284,13 @@ export type PostEntitlementsFeaturesBody = {
   "name": string;
 };
 
-export type PostEntitlementsFeaturesResponse = entitlements.feature;
+export type PostEntitlementsFeaturesResponse = entitlements_feature;
 
 export type GetEntitlementsFeaturesIdBody = {
 
 };
 
-export type GetEntitlementsFeaturesIdResponse = entitlements.feature;
+export type GetEntitlementsFeaturesIdResponse = entitlements_feature;
 
 export type PostEntitlementsFeaturesIdBody = {
   "active"?: boolean;
@@ -16299,7 +16299,7 @@ export type PostEntitlementsFeaturesIdBody = {
   "name"?: string;
 };
 
-export type PostEntitlementsFeaturesIdResponse = entitlements.feature;
+export type PostEntitlementsFeaturesIdResponse = entitlements_feature;
 
 export type PostEphemeralKeysBody = {
   "customer"?: string;
@@ -16445,7 +16445,7 @@ export type GetFinancialConnectionsAccountsBody = {
 };
 
 export type GetFinancialConnectionsAccountsResponse = {
-  "data": Array<financial_connections.account>;
+  "data": Array<financial_connections_account>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16455,20 +16455,20 @@ export type GetFinancialConnectionsAccountsAccountBody = {
 
 };
 
-export type GetFinancialConnectionsAccountsAccountResponse = financial_connections.account;
+export type GetFinancialConnectionsAccountsAccountResponse = financial_connections_account;
 
 export type PostFinancialConnectionsAccountsAccountDisconnectBody = {
   "expand"?: Array<string>;
 };
 
-export type PostFinancialConnectionsAccountsAccountDisconnectResponse = financial_connections.account;
+export type PostFinancialConnectionsAccountsAccountDisconnectResponse = financial_connections_account;
 
 export type GetFinancialConnectionsAccountsAccountOwnersBody = {
 
 };
 
 export type GetFinancialConnectionsAccountsAccountOwnersResponse = {
-  "data": Array<financial_connections.account_owner>;
+  "data": Array<financial_connections_account_owner>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16479,21 +16479,21 @@ export type PostFinancialConnectionsAccountsAccountRefreshBody = {
   "features": Array<"balance" | "ownership" | "transactions">;
 };
 
-export type PostFinancialConnectionsAccountsAccountRefreshResponse = financial_connections.account;
+export type PostFinancialConnectionsAccountsAccountRefreshResponse = financial_connections_account;
 
 export type PostFinancialConnectionsAccountsAccountSubscribeBody = {
   "expand"?: Array<string>;
   "features": Array<"transactions">;
 };
 
-export type PostFinancialConnectionsAccountsAccountSubscribeResponse = financial_connections.account;
+export type PostFinancialConnectionsAccountsAccountSubscribeResponse = financial_connections_account;
 
 export type PostFinancialConnectionsAccountsAccountUnsubscribeBody = {
   "expand"?: Array<string>;
   "features": Array<"transactions">;
 };
 
-export type PostFinancialConnectionsAccountsAccountUnsubscribeResponse = financial_connections.account;
+export type PostFinancialConnectionsAccountsAccountUnsubscribeResponse = financial_connections_account;
 
 export type PostFinancialConnectionsSessionsBody = {
   "account_holder": {
@@ -16512,20 +16512,20 @@ export type PostFinancialConnectionsSessionsBody = {
   "return_url"?: string;
 };
 
-export type PostFinancialConnectionsSessionsResponse = financial_connections.session;
+export type PostFinancialConnectionsSessionsResponse = financial_connections_session;
 
 export type GetFinancialConnectionsSessionsSessionBody = {
 
 };
 
-export type GetFinancialConnectionsSessionsSessionResponse = financial_connections.session;
+export type GetFinancialConnectionsSessionsSessionResponse = financial_connections_session;
 
 export type GetFinancialConnectionsTransactionsBody = {
 
 };
 
 export type GetFinancialConnectionsTransactionsResponse = {
-  "data": Array<financial_connections.transaction>;
+  "data": Array<financial_connections_transaction>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16535,14 +16535,14 @@ export type GetFinancialConnectionsTransactionsTransactionBody = {
 
 };
 
-export type GetFinancialConnectionsTransactionsTransactionResponse = financial_connections.transaction;
+export type GetFinancialConnectionsTransactionsTransactionResponse = financial_connections_transaction;
 
 export type GetForwardingRequestsBody = {
 
 };
 
 export type GetForwardingRequestsResponse = {
-  "data": Array<forwarding.request>;
+  "data": Array<forwarding_request>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16563,20 +16563,20 @@ export type PostForwardingRequestsBody = {
   "url": string;
 };
 
-export type PostForwardingRequestsResponse = forwarding.request;
+export type PostForwardingRequestsResponse = forwarding_request;
 
 export type GetForwardingRequestsIdBody = {
 
 };
 
-export type GetForwardingRequestsIdResponse = forwarding.request;
+export type GetForwardingRequestsIdResponse = forwarding_request;
 
 export type GetIdentityVerificationReportsBody = {
 
 };
 
 export type GetIdentityVerificationReportsResponse = {
-  "data": Array<identity.verification_report>;
+  "data": Array<identity_verification_report>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16586,14 +16586,14 @@ export type GetIdentityVerificationReportsReportBody = {
 
 };
 
-export type GetIdentityVerificationReportsReportResponse = identity.verification_report;
+export type GetIdentityVerificationReportsReportResponse = identity_verification_report;
 
 export type GetIdentityVerificationSessionsBody = {
 
 };
 
 export type GetIdentityVerificationSessionsResponse = {
-  "data": Array<identity.verification_session>;
+  "data": Array<identity_verification_session>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -16621,13 +16621,13 @@ export type PostIdentityVerificationSessionsBody = {
   "verification_flow"?: string;
 };
 
-export type PostIdentityVerificationSessionsResponse = identity.verification_session;
+export type PostIdentityVerificationSessionsResponse = identity_verification_session;
 
 export type GetIdentityVerificationSessionsSessionBody = {
 
 };
 
-export type GetIdentityVerificationSessionsSessionResponse = identity.verification_session;
+export type GetIdentityVerificationSessionsSessionResponse = identity_verification_session;
 
 export type PostIdentityVerificationSessionsSessionBody = {
   "expand"?: Array<string>;
@@ -16642,19 +16642,19 @@ export type PostIdentityVerificationSessionsSessionBody = {
   "type"?: "document" | "id_number";
 };
 
-export type PostIdentityVerificationSessionsSessionResponse = identity.verification_session;
+export type PostIdentityVerificationSessionsSessionResponse = identity_verification_session;
 
 export type PostIdentityVerificationSessionsSessionCancelBody = {
   "expand"?: Array<string>;
 };
 
-export type PostIdentityVerificationSessionsSessionCancelResponse = identity.verification_session;
+export type PostIdentityVerificationSessionsSessionCancelResponse = identity_verification_session;
 
 export type PostIdentityVerificationSessionsSessionRedactBody = {
   "expand"?: Array<string>;
 };
 
-export type PostIdentityVerificationSessionsSessionRedactResponse = identity.verification_session;
+export type PostIdentityVerificationSessionsSessionRedactResponse = identity_verification_session;
 
 export type GetInvoicePaymentsBody = {
 
@@ -17399,7 +17399,7 @@ export type GetIssuingAuthorizationsBody = {
 };
 
 export type GetIssuingAuthorizationsResponse = {
-  "data": Array<issuing.authorization>;
+  "data": Array<issuing_authorization>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17409,14 +17409,14 @@ export type GetIssuingAuthorizationsAuthorizationBody = {
 
 };
 
-export type GetIssuingAuthorizationsAuthorizationResponse = issuing.authorization;
+export type GetIssuingAuthorizationsAuthorizationResponse = issuing_authorization;
 
 export type PostIssuingAuthorizationsAuthorizationBody = {
   "expand"?: Array<string>;
   "metadata"?: Record<string, unknown>;
 };
 
-export type PostIssuingAuthorizationsAuthorizationResponse = issuing.authorization;
+export type PostIssuingAuthorizationsAuthorizationResponse = issuing_authorization;
 
 export type PostIssuingAuthorizationsAuthorizationApproveBody = {
   "amount"?: number;
@@ -17424,21 +17424,21 @@ export type PostIssuingAuthorizationsAuthorizationApproveBody = {
   "metadata"?: Record<string, unknown>;
 };
 
-export type PostIssuingAuthorizationsAuthorizationApproveResponse = issuing.authorization;
+export type PostIssuingAuthorizationsAuthorizationApproveResponse = issuing_authorization;
 
 export type PostIssuingAuthorizationsAuthorizationDeclineBody = {
   "expand"?: Array<string>;
   "metadata"?: Record<string, unknown>;
 };
 
-export type PostIssuingAuthorizationsAuthorizationDeclineResponse = issuing.authorization;
+export type PostIssuingAuthorizationsAuthorizationDeclineResponse = issuing_authorization;
 
 export type GetIssuingCardholdersBody = {
 
 };
 
 export type GetIssuingCardholdersResponse = {
-  "data": Array<issuing.cardholder>;
+  "data": Array<issuing_cardholder>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17504,13 +17504,13 @@ export type PostIssuingCardholdersBody = {
   "type"?: "company" | "individual";
 };
 
-export type PostIssuingCardholdersResponse = issuing.cardholder;
+export type PostIssuingCardholdersResponse = issuing_cardholder;
 
 export type GetIssuingCardholdersCardholderBody = {
 
 };
 
-export type GetIssuingCardholdersCardholderResponse = issuing.cardholder;
+export type GetIssuingCardholdersCardholderResponse = issuing_cardholder;
 
 export type PostIssuingCardholdersCardholderBody = {
   "billing"?: {
@@ -17570,14 +17570,14 @@ export type PostIssuingCardholdersCardholderBody = {
   "status"?: "active" | "inactive";
 };
 
-export type PostIssuingCardholdersCardholderResponse = issuing.cardholder;
+export type PostIssuingCardholdersCardholderResponse = issuing_cardholder;
 
 export type GetIssuingCardsBody = {
 
 };
 
 export type GetIssuingCardsResponse = {
-  "data": Array<issuing.card>;
+  "data": Array<issuing_card>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17641,13 +17641,13 @@ export type PostIssuingCardsBody = {
   "type": "physical" | "virtual";
 };
 
-export type PostIssuingCardsResponse = issuing.card;
+export type PostIssuingCardsResponse = issuing_card;
 
 export type GetIssuingCardsCardBody = {
 
 };
 
-export type GetIssuingCardsCardResponse = issuing.card;
+export type GetIssuingCardsCardResponse = issuing_card;
 
 export type PostIssuingCardsCardBody = {
   "cancellation_reason"?: "lost" | "stolen";
@@ -17694,14 +17694,14 @@ export type PostIssuingCardsCardBody = {
   "status"?: "active" | "canceled" | "inactive";
 };
 
-export type PostIssuingCardsCardResponse = issuing.card;
+export type PostIssuingCardsCardResponse = issuing_card;
 
 export type GetIssuingDisputesBody = {
 
 };
 
 export type GetIssuingDisputesResponse = {
-  "data": Array<issuing.dispute>;
+  "data": Array<issuing_dispute>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17728,13 +17728,13 @@ export type PostIssuingDisputesBody = {
   };
 };
 
-export type PostIssuingDisputesResponse = issuing.dispute;
+export type PostIssuingDisputesResponse = issuing_dispute;
 
 export type GetIssuingDisputesDisputeBody = {
 
 };
 
-export type GetIssuingDisputesDisputeResponse = issuing.dispute;
+export type GetIssuingDisputesDisputeResponse = issuing_dispute;
 
 export type PostIssuingDisputesDisputeBody = {
   "amount"?: number;
@@ -17753,21 +17753,21 @@ export type PostIssuingDisputesDisputeBody = {
   "metadata"?: Record<string, unknown>;
 };
 
-export type PostIssuingDisputesDisputeResponse = issuing.dispute;
+export type PostIssuingDisputesDisputeResponse = issuing_dispute;
 
 export type PostIssuingDisputesDisputeSubmitBody = {
   "expand"?: Array<string>;
   "metadata"?: Record<string, unknown>;
 };
 
-export type PostIssuingDisputesDisputeSubmitResponse = issuing.dispute;
+export type PostIssuingDisputesDisputeSubmitResponse = issuing_dispute;
 
 export type GetIssuingPersonalizationDesignsBody = {
 
 };
 
 export type GetIssuingPersonalizationDesignsResponse = {
-  "data": Array<issuing.personalization_design>;
+  "data": Array<issuing_personalization_design>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17792,13 +17792,13 @@ export type PostIssuingPersonalizationDesignsBody = {
   "transfer_lookup_key"?: boolean;
 };
 
-export type PostIssuingPersonalizationDesignsResponse = issuing.personalization_design;
+export type PostIssuingPersonalizationDesignsResponse = issuing_personalization_design;
 
 export type GetIssuingPersonalizationDesignsPersonalizationDesignBody = {
 
 };
 
-export type GetIssuingPersonalizationDesignsPersonalizationDesignResponse = issuing.personalization_design;
+export type GetIssuingPersonalizationDesignsPersonalizationDesignResponse = issuing_personalization_design;
 
 export type PostIssuingPersonalizationDesignsPersonalizationDesignBody = {
   "card_logo"?: Record<string, unknown>;
@@ -17814,14 +17814,14 @@ export type PostIssuingPersonalizationDesignsPersonalizationDesignBody = {
   "transfer_lookup_key"?: boolean;
 };
 
-export type PostIssuingPersonalizationDesignsPersonalizationDesignResponse = issuing.personalization_design;
+export type PostIssuingPersonalizationDesignsPersonalizationDesignResponse = issuing_personalization_design;
 
 export type GetIssuingPhysicalBundlesBody = {
 
 };
 
 export type GetIssuingPhysicalBundlesResponse = {
-  "data": Array<issuing.physical_bundle>;
+  "data": Array<issuing_physical_bundle>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17831,27 +17831,27 @@ export type GetIssuingPhysicalBundlesPhysicalBundleBody = {
 
 };
 
-export type GetIssuingPhysicalBundlesPhysicalBundleResponse = issuing.physical_bundle;
+export type GetIssuingPhysicalBundlesPhysicalBundleResponse = issuing_physical_bundle;
 
 export type GetIssuingSettlementsSettlementBody = {
 
 };
 
-export type GetIssuingSettlementsSettlementResponse = issuing.settlement;
+export type GetIssuingSettlementsSettlementResponse = issuing_settlement;
 
 export type PostIssuingSettlementsSettlementBody = {
   "expand"?: Array<string>;
   "metadata"?: Record<string, string>;
 };
 
-export type PostIssuingSettlementsSettlementResponse = issuing.settlement;
+export type PostIssuingSettlementsSettlementResponse = issuing_settlement;
 
 export type GetIssuingTokensBody = {
 
 };
 
 export type GetIssuingTokensResponse = {
-  "data": Array<issuing.token>;
+  "data": Array<issuing_token>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17861,21 +17861,21 @@ export type GetIssuingTokensTokenBody = {
 
 };
 
-export type GetIssuingTokensTokenResponse = issuing.token;
+export type GetIssuingTokensTokenResponse = issuing_token;
 
 export type PostIssuingTokensTokenBody = {
   "expand"?: Array<string>;
   "status": "active" | "deleted" | "suspended";
 };
 
-export type PostIssuingTokensTokenResponse = issuing.token;
+export type PostIssuingTokensTokenResponse = issuing_token;
 
 export type GetIssuingTransactionsBody = {
 
 };
 
 export type GetIssuingTransactionsResponse = {
-  "data": Array<issuing.transaction>;
+  "data": Array<issuing_transaction>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17885,14 +17885,14 @@ export type GetIssuingTransactionsTransactionBody = {
 
 };
 
-export type GetIssuingTransactionsTransactionResponse = issuing.transaction;
+export type GetIssuingTransactionsTransactionResponse = issuing_transaction;
 
 export type PostIssuingTransactionsTransactionBody = {
   "expand"?: Array<string>;
   "metadata"?: Record<string, unknown>;
 };
 
-export type PostIssuingTransactionsTransactionResponse = issuing.transaction;
+export type PostIssuingTransactionsTransactionResponse = issuing_transaction;
 
 export type PostLinkAccountSessionsBody = {
   "account_holder": {
@@ -17911,20 +17911,20 @@ export type PostLinkAccountSessionsBody = {
   "return_url"?: string;
 };
 
-export type PostLinkAccountSessionsResponse = financial_connections.session;
+export type PostLinkAccountSessionsResponse = financial_connections_session;
 
 export type GetLinkAccountSessionsSessionBody = {
 
 };
 
-export type GetLinkAccountSessionsSessionResponse = financial_connections.session;
+export type GetLinkAccountSessionsSessionResponse = financial_connections_session;
 
 export type GetLinkedAccountsBody = {
 
 };
 
 export type GetLinkedAccountsResponse = {
-  "data": Array<financial_connections.account>;
+  "data": Array<financial_connections_account>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17934,20 +17934,20 @@ export type GetLinkedAccountsAccountBody = {
 
 };
 
-export type GetLinkedAccountsAccountResponse = financial_connections.account;
+export type GetLinkedAccountsAccountResponse = financial_connections_account;
 
 export type PostLinkedAccountsAccountDisconnectBody = {
   "expand"?: Array<string>;
 };
 
-export type PostLinkedAccountsAccountDisconnectResponse = financial_connections.account;
+export type PostLinkedAccountsAccountDisconnectResponse = financial_connections_account;
 
 export type GetLinkedAccountsAccountOwnersBody = {
 
 };
 
 export type GetLinkedAccountsAccountOwnersResponse = {
-  "data": Array<financial_connections.account_owner>;
+  "data": Array<financial_connections_account_owner>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -17958,7 +17958,7 @@ export type PostLinkedAccountsAccountRefreshBody = {
   "features": Array<"balance" | "ownership" | "transactions">;
 };
 
-export type PostLinkedAccountsAccountRefreshResponse = financial_connections.account;
+export type PostLinkedAccountsAccountRefreshResponse = financial_connections_account;
 
 export type GetMandatesMandateBody = {
 
@@ -21105,7 +21105,7 @@ export type GetRadarEarlyFraudWarningsBody = {
 };
 
 export type GetRadarEarlyFraudWarningsResponse = {
-  "data": Array<radar.early_fraud_warning>;
+  "data": Array<radar_early_fraud_warning>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -21115,7 +21115,7 @@ export type GetRadarEarlyFraudWarningsEarlyFraudWarningBody = {
 
 };
 
-export type GetRadarEarlyFraudWarningsEarlyFraudWarningResponse = radar.early_fraud_warning;
+export type GetRadarEarlyFraudWarningsEarlyFraudWarningResponse = radar_early_fraud_warning;
 
 export type PostRadarPaymentEvaluationsBody = {
   "client_device_metadata_details"?: {
@@ -21173,14 +21173,14 @@ export type PostRadarPaymentEvaluationsBody = {
   };
 };
 
-export type PostRadarPaymentEvaluationsResponse = radar.payment_evaluation;
+export type PostRadarPaymentEvaluationsResponse = radar_payment_evaluation;
 
 export type GetRadarValueListItemsBody = {
 
 };
 
 export type GetRadarValueListItemsResponse = {
-  "data": Array<radar.value_list_item>;
+  "data": Array<radar_value_list_item>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -21192,26 +21192,26 @@ export type PostRadarValueListItemsBody = {
   "value_list": string;
 };
 
-export type PostRadarValueListItemsResponse = radar.value_list_item;
+export type PostRadarValueListItemsResponse = radar_value_list_item;
 
 export type GetRadarValueListItemsItemBody = {
 
 };
 
-export type GetRadarValueListItemsItemResponse = radar.value_list_item;
+export type GetRadarValueListItemsItemResponse = radar_value_list_item;
 
 export type DeleteRadarValueListItemsItemBody = {
 
 };
 
-export type DeleteRadarValueListItemsItemResponse = deleted_radar.value_list_item;
+export type DeleteRadarValueListItemsItemResponse = deleted_radar_value_list_item;
 
 export type GetRadarValueListsBody = {
 
 };
 
 export type GetRadarValueListsResponse = {
-  "data": Array<radar.value_list>;
+  "data": Array<radar_value_list>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -21225,13 +21225,13 @@ export type PostRadarValueListsBody = {
   "name": string;
 };
 
-export type PostRadarValueListsResponse = radar.value_list;
+export type PostRadarValueListsResponse = radar_value_list;
 
 export type GetRadarValueListsValueListBody = {
 
 };
 
-export type GetRadarValueListsValueListResponse = radar.value_list;
+export type GetRadarValueListsValueListResponse = radar_value_list;
 
 export type PostRadarValueListsValueListBody = {
   "alias"?: string;
@@ -21240,13 +21240,13 @@ export type PostRadarValueListsValueListBody = {
   "name"?: string;
 };
 
-export type PostRadarValueListsValueListResponse = radar.value_list;
+export type PostRadarValueListsValueListResponse = radar_value_list;
 
 export type DeleteRadarValueListsValueListBody = {
 
 };
 
-export type DeleteRadarValueListsValueListResponse = deleted_radar.value_list;
+export type DeleteRadarValueListsValueListResponse = deleted_radar_value_list;
 
 export type GetRefundsBody = {
 
@@ -21300,7 +21300,7 @@ export type GetReportingReportRunsBody = {
 };
 
 export type GetReportingReportRunsResponse = {
-  "data": Array<reporting.report_run>;
+  "data": Array<reporting_report_run>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -21321,20 +21321,20 @@ export type PostReportingReportRunsBody = {
   "report_type": string;
 };
 
-export type PostReportingReportRunsResponse = reporting.report_run;
+export type PostReportingReportRunsResponse = reporting_report_run;
 
 export type GetReportingReportRunsReportRunBody = {
 
 };
 
-export type GetReportingReportRunsReportRunResponse = reporting.report_run;
+export type GetReportingReportRunsReportRunResponse = reporting_report_run;
 
 export type GetReportingReportTypesBody = {
 
 };
 
 export type GetReportingReportTypesResponse = {
-  "data": Array<reporting.report_type>;
+  "data": Array<reporting_report_type>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -21344,7 +21344,7 @@ export type GetReportingReportTypesReportTypeBody = {
 
 };
 
-export type GetReportingReportTypesReportTypeResponse = reporting.report_type;
+export type GetReportingReportTypesReportTypeResponse = reporting_report_type;
 
 export type GetReviewsBody = {
 
@@ -22532,7 +22532,7 @@ export type PostSigmaSavedQueriesIdBody = {
   "sql"?: string;
 };
 
-export type PostSigmaSavedQueriesIdResponse = sigma.sigma_api_query;
+export type PostSigmaSavedQueriesIdResponse = sigma_sigma_api_query;
 
 export type GetSigmaScheduledQueryRunsBody = {
 
@@ -23437,7 +23437,7 @@ export type GetTaxAssociationsFindBody = {
 
 };
 
-export type GetTaxAssociationsFindResponse = tax.association;
+export type GetTaxAssociationsFindResponse = tax_association;
 
 export type PostTaxCalculationsBody = {
   "currency": string;
@@ -23488,20 +23488,20 @@ export type PostTaxCalculationsBody = {
   "tax_date"?: number;
 };
 
-export type PostTaxCalculationsResponse = tax.calculation;
+export type PostTaxCalculationsResponse = tax_calculation;
 
 export type GetTaxCalculationsCalculationBody = {
 
 };
 
-export type GetTaxCalculationsCalculationResponse = tax.calculation;
+export type GetTaxCalculationsCalculationResponse = tax_calculation;
 
 export type GetTaxCalculationsCalculationLineItemsBody = {
 
 };
 
 export type GetTaxCalculationsCalculationLineItemsResponse = {
-  "data": Array<tax.calculation_line_item>;
+  "data": Array<tax_calculation_line_item>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -23512,7 +23512,7 @@ export type GetTaxRegistrationsBody = {
 };
 
 export type GetTaxRegistrationsResponse = {
-  "data": Array<tax.registration>;
+  "data": Array<tax_registration>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -24017,13 +24017,13 @@ export type PostTaxRegistrationsBody = {
   "expires_at"?: number;
 };
 
-export type PostTaxRegistrationsResponse = tax.registration;
+export type PostTaxRegistrationsResponse = tax_registration;
 
 export type GetTaxRegistrationsIdBody = {
 
 };
 
-export type GetTaxRegistrationsIdResponse = tax.registration;
+export type GetTaxRegistrationsIdResponse = tax_registration;
 
 export type PostTaxRegistrationsIdBody = {
   "active_from"?: Record<string, unknown>;
@@ -24031,13 +24031,13 @@ export type PostTaxRegistrationsIdBody = {
   "expires_at"?: Record<string, unknown>;
 };
 
-export type PostTaxRegistrationsIdResponse = tax.registration;
+export type PostTaxRegistrationsIdResponse = tax_registration;
 
 export type GetTaxSettingsBody = {
 
 };
 
-export type GetTaxSettingsResponse = tax.settings;
+export type GetTaxSettingsResponse = tax_settings;
 
 export type PostTaxSettingsBody = {
   "defaults"?: {
@@ -24057,7 +24057,7 @@ export type PostTaxSettingsBody = {
   };
 };
 
-export type PostTaxSettingsResponse = tax.settings;
+export type PostTaxSettingsResponse = tax_settings;
 
 export type PostTaxTransactionsCreateFromCalculationBody = {
   "calculation": string;
@@ -24067,7 +24067,7 @@ export type PostTaxTransactionsCreateFromCalculationBody = {
   "reference": string;
 };
 
-export type PostTaxTransactionsCreateFromCalculationResponse = tax.transaction;
+export type PostTaxTransactionsCreateFromCalculationResponse = tax_transaction;
 
 export type PostTaxTransactionsCreateReversalBody = {
   "expand"?: Array<string>;
@@ -24090,20 +24090,20 @@ export type PostTaxTransactionsCreateReversalBody = {
   };
 };
 
-export type PostTaxTransactionsCreateReversalResponse = tax.transaction;
+export type PostTaxTransactionsCreateReversalResponse = tax_transaction;
 
 export type GetTaxTransactionsTransactionBody = {
 
 };
 
-export type GetTaxTransactionsTransactionResponse = tax.transaction;
+export type GetTaxTransactionsTransactionResponse = tax_transaction;
 
 export type GetTaxTransactionsTransactionLineItemsBody = {
 
 };
 
 export type GetTaxTransactionsTransactionLineItemsResponse = {
-  "data": Array<tax.transaction_line_item>;
+  "data": Array<tax_transaction_line_item>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -24215,7 +24215,7 @@ export type GetTerminalConfigurationsBody = {
 };
 
 export type GetTerminalConfigurationsResponse = {
-  "data": Array<terminal.configuration>;
+  "data": Array<terminal_configuration>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -24261,7 +24261,7 @@ export type PostTerminalConfigurationsBody = {
   "wifi"?: Record<string, unknown>;
 };
 
-export type PostTerminalConfigurationsResponse = terminal.configuration;
+export type PostTerminalConfigurationsResponse = terminal_configuration;
 
 export type GetTerminalConfigurationsConfigurationBody = {
 
@@ -24294,21 +24294,21 @@ export type DeleteTerminalConfigurationsConfigurationBody = {
 
 };
 
-export type DeleteTerminalConfigurationsConfigurationResponse = deleted_terminal.configuration;
+export type DeleteTerminalConfigurationsConfigurationResponse = deleted_terminal_configuration;
 
 export type PostTerminalConnectionTokensBody = {
   "expand"?: Array<string>;
   "location"?: string;
 };
 
-export type PostTerminalConnectionTokensResponse = terminal.connection_token;
+export type PostTerminalConnectionTokensResponse = terminal_connection_token;
 
 export type GetTerminalLocationsBody = {
 
 };
 
 export type GetTerminalLocationsResponse = {
-  "data": Array<terminal.location>;
+  "data": Array<terminal_location>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -24350,7 +24350,7 @@ export type PostTerminalLocationsBody = {
   "phone"?: string;
 };
 
-export type PostTerminalLocationsResponse = terminal.location;
+export type PostTerminalLocationsResponse = terminal_location;
 
 export type GetTerminalLocationsLocationBody = {
 
@@ -24400,7 +24400,7 @@ export type DeleteTerminalLocationsLocationBody = {
 
 };
 
-export type DeleteTerminalLocationsLocationResponse = deleted_terminal.location;
+export type DeleteTerminalLocationsLocationResponse = deleted_terminal_location;
 
 export type PostTerminalOnboardingLinksBody = {
   "expand"?: Array<string>;
@@ -24414,14 +24414,14 @@ export type PostTerminalOnboardingLinksBody = {
   "on_behalf_of"?: string;
 };
 
-export type PostTerminalOnboardingLinksResponse = terminal.onboarding_link;
+export type PostTerminalOnboardingLinksResponse = terminal_onboarding_link;
 
 export type GetTerminalReadersBody = {
 
 };
 
 export type GetTerminalReadersResponse = {
-  "data": Array<terminal.reader>;
+  "data": Array<terminal_reader>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -24435,7 +24435,7 @@ export type PostTerminalReadersBody = {
   "registration_code": string;
 };
 
-export type PostTerminalReadersResponse = terminal.reader;
+export type PostTerminalReadersResponse = terminal_reader;
 
 export type GetTerminalReadersReaderBody = {
 
@@ -24455,13 +24455,13 @@ export type DeleteTerminalReadersReaderBody = {
 
 };
 
-export type DeleteTerminalReadersReaderResponse = deleted_terminal.reader;
+export type DeleteTerminalReadersReaderResponse = deleted_terminal_reader;
 
 export type PostTerminalReadersReaderCancelActionBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTerminalReadersReaderCancelActionResponse = terminal.reader;
+export type PostTerminalReadersReaderCancelActionResponse = terminal_reader;
 
 export type PostTerminalReadersReaderCollectInputsBody = {
   "expand"?: Array<string>;
@@ -24490,7 +24490,7 @@ export type PostTerminalReadersReaderCollectInputsBody = {
   "metadata"?: Record<string, string>;
 };
 
-export type PostTerminalReadersReaderCollectInputsResponse = terminal.reader;
+export type PostTerminalReadersReaderCollectInputsResponse = terminal_reader;
 
 export type PostTerminalReadersReaderCollectPaymentMethodBody = {
   "collect_config"?: {
@@ -24505,7 +24505,7 @@ export type PostTerminalReadersReaderCollectPaymentMethodBody = {
   "payment_intent": string;
 };
 
-export type PostTerminalReadersReaderCollectPaymentMethodResponse = terminal.reader;
+export type PostTerminalReadersReaderCollectPaymentMethodResponse = terminal_reader;
 
 export type PostTerminalReadersReaderConfirmPaymentIntentBody = {
   "confirm_config"?: {
@@ -24515,7 +24515,7 @@ export type PostTerminalReadersReaderConfirmPaymentIntentBody = {
   "payment_intent": string;
 };
 
-export type PostTerminalReadersReaderConfirmPaymentIntentResponse = terminal.reader;
+export type PostTerminalReadersReaderConfirmPaymentIntentResponse = terminal_reader;
 
 export type PostTerminalReadersReaderProcessPaymentIntentBody = {
   "expand"?: Array<string>;
@@ -24531,7 +24531,7 @@ export type PostTerminalReadersReaderProcessPaymentIntentBody = {
   };
 };
 
-export type PostTerminalReadersReaderProcessPaymentIntentResponse = terminal.reader;
+export type PostTerminalReadersReaderProcessPaymentIntentResponse = terminal_reader;
 
 export type PostTerminalReadersReaderProcessSetupIntentBody = {
   "allow_redisplay": "always" | "limited" | "unspecified";
@@ -24542,7 +24542,7 @@ export type PostTerminalReadersReaderProcessSetupIntentBody = {
   "setup_intent": string;
 };
 
-export type PostTerminalReadersReaderProcessSetupIntentResponse = terminal.reader;
+export type PostTerminalReadersReaderProcessSetupIntentResponse = terminal_reader;
 
 export type PostTerminalReadersReaderRefundPaymentBody = {
   "amount"?: number;
@@ -24557,7 +24557,7 @@ export type PostTerminalReadersReaderRefundPaymentBody = {
   "reverse_transfer"?: boolean;
 };
 
-export type PostTerminalReadersReaderRefundPaymentResponse = terminal.reader;
+export type PostTerminalReadersReaderRefundPaymentResponse = terminal_reader;
 
 export type PostTerminalReadersReaderSetReaderDisplayBody = {
   "cart"?: {
@@ -24574,13 +24574,13 @@ export type PostTerminalReadersReaderSetReaderDisplayBody = {
   "type": "cart";
 };
 
-export type PostTerminalReadersReaderSetReaderDisplayResponse = terminal.reader;
+export type PostTerminalReadersReaderSetReaderDisplayResponse = terminal_reader;
 
 export type PostTerminalRefundsBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTerminalRefundsResponse = terminal.refund;
+export type PostTerminalRefundsResponse = terminal_refund;
 
 export type PostTestHelpersConfirmationTokensBody = {
   "expand"?: Array<string>;
@@ -24913,7 +24913,7 @@ export type PostTestHelpersIssuingAuthorizationsBody = {
   "wallet"?: "apple_pay" | "google_pay" | "samsung_pay";
 };
 
-export type PostTestHelpersIssuingAuthorizationsResponse = issuing.authorization;
+export type PostTestHelpersIssuingAuthorizationsResponse = issuing_authorization;
 
 export type PostTestHelpersIssuingAuthorizationsAuthorizationCaptureBody = {
   "capture_amount"?: number;
@@ -24978,13 +24978,13 @@ export type PostTestHelpersIssuingAuthorizationsAuthorizationCaptureBody = {
   };
 };
 
-export type PostTestHelpersIssuingAuthorizationsAuthorizationCaptureResponse = issuing.authorization;
+export type PostTestHelpersIssuingAuthorizationsAuthorizationCaptureResponse = issuing_authorization;
 
 export type PostTestHelpersIssuingAuthorizationsAuthorizationExpireBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingAuthorizationsAuthorizationExpireResponse = issuing.authorization;
+export type PostTestHelpersIssuingAuthorizationsAuthorizationExpireResponse = issuing_authorization;
 
 export type PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountBody = {
   "expand"?: Array<string>;
@@ -25021,14 +25021,14 @@ export type PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountBody 
   };
 };
 
-export type PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountResponse = issuing.authorization;
+export type PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountResponse = issuing_authorization;
 
 export type PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondBody = {
   "confirmed": boolean;
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondResponse = issuing.authorization;
+export type PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondResponse = issuing_authorization;
 
 export type PostTestHelpersIssuingAuthorizationsAuthorizationIncrementBody = {
   "expand"?: Array<string>;
@@ -25036,56 +25036,56 @@ export type PostTestHelpersIssuingAuthorizationsAuthorizationIncrementBody = {
   "is_amount_controllable"?: boolean;
 };
 
-export type PostTestHelpersIssuingAuthorizationsAuthorizationIncrementResponse = issuing.authorization;
+export type PostTestHelpersIssuingAuthorizationsAuthorizationIncrementResponse = issuing_authorization;
 
 export type PostTestHelpersIssuingAuthorizationsAuthorizationReverseBody = {
   "expand"?: Array<string>;
   "reverse_amount"?: number;
 };
 
-export type PostTestHelpersIssuingAuthorizationsAuthorizationReverseResponse = issuing.authorization;
+export type PostTestHelpersIssuingAuthorizationsAuthorizationReverseResponse = issuing_authorization;
 
 export type PostTestHelpersIssuingCardsCardShippingDeliverBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingCardsCardShippingDeliverResponse = issuing.card;
+export type PostTestHelpersIssuingCardsCardShippingDeliverResponse = issuing_card;
 
 export type PostTestHelpersIssuingCardsCardShippingFailBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingCardsCardShippingFailResponse = issuing.card;
+export type PostTestHelpersIssuingCardsCardShippingFailResponse = issuing_card;
 
 export type PostTestHelpersIssuingCardsCardShippingReturnBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingCardsCardShippingReturnResponse = issuing.card;
+export type PostTestHelpersIssuingCardsCardShippingReturnResponse = issuing_card;
 
 export type PostTestHelpersIssuingCardsCardShippingShipBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingCardsCardShippingShipResponse = issuing.card;
+export type PostTestHelpersIssuingCardsCardShippingShipResponse = issuing_card;
 
 export type PostTestHelpersIssuingCardsCardShippingSubmitBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingCardsCardShippingSubmitResponse = issuing.card;
+export type PostTestHelpersIssuingCardsCardShippingSubmitResponse = issuing_card;
 
 export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateResponse = issuing.personalization_design;
+export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateResponse = issuing_personalization_design;
 
 export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateResponse = issuing.personalization_design;
+export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateResponse = issuing_personalization_design;
 
 export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectBody = {
   "expand"?: Array<string>;
@@ -25095,7 +25095,7 @@ export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRej
   };
 };
 
-export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectResponse = issuing.personalization_design;
+export type PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectResponse = issuing_personalization_design;
 
 export type PostTestHelpersIssuingSettlementsBody = {
   "bin": string;
@@ -25110,13 +25110,13 @@ export type PostTestHelpersIssuingSettlementsBody = {
   "transaction_count"?: number;
 };
 
-export type PostTestHelpersIssuingSettlementsResponse = issuing.settlement;
+export type PostTestHelpersIssuingSettlementsResponse = issuing_settlement;
 
 export type PostTestHelpersIssuingSettlementsSettlementCompleteBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersIssuingSettlementsSettlementCompleteResponse = issuing.settlement;
+export type PostTestHelpersIssuingSettlementsSettlementCompleteResponse = issuing_settlement;
 
 export type PostTestHelpersIssuingTransactionsCreateForceCaptureBody = {
   "amount": number;
@@ -25193,7 +25193,7 @@ export type PostTestHelpersIssuingTransactionsCreateForceCaptureBody = {
   };
 };
 
-export type PostTestHelpersIssuingTransactionsCreateForceCaptureResponse = issuing.transaction;
+export type PostTestHelpersIssuingTransactionsCreateForceCaptureResponse = issuing_transaction;
 
 export type PostTestHelpersIssuingTransactionsCreateUnlinkedRefundBody = {
   "amount": number;
@@ -25270,14 +25270,14 @@ export type PostTestHelpersIssuingTransactionsCreateUnlinkedRefundBody = {
   };
 };
 
-export type PostTestHelpersIssuingTransactionsCreateUnlinkedRefundResponse = issuing.transaction;
+export type PostTestHelpersIssuingTransactionsCreateUnlinkedRefundResponse = issuing_transaction;
 
 export type PostTestHelpersIssuingTransactionsTransactionRefundBody = {
   "expand"?: Array<string>;
   "refund_amount"?: number;
 };
 
-export type PostTestHelpersIssuingTransactionsTransactionRefundResponse = issuing.transaction;
+export type PostTestHelpersIssuingTransactionsTransactionRefundResponse = issuing_transaction;
 
 export type PostTestHelpersRefundsRefundExpireBody = {
   "expand"?: Array<string>;
@@ -25303,27 +25303,27 @@ export type PostTestHelpersTerminalReadersReaderPresentPaymentMethodBody = {
   "type"?: "card" | "card_present" | "interac_present";
 };
 
-export type PostTestHelpersTerminalReadersReaderPresentPaymentMethodResponse = terminal.reader;
+export type PostTestHelpersTerminalReadersReaderPresentPaymentMethodResponse = terminal_reader;
 
 export type PostTestHelpersTerminalReadersReaderSucceedInputCollectionBody = {
   "expand"?: Array<string>;
   "skip_non_required_inputs"?: "all" | "none";
 };
 
-export type PostTestHelpersTerminalReadersReaderSucceedInputCollectionResponse = terminal.reader;
+export type PostTestHelpersTerminalReadersReaderSucceedInputCollectionResponse = terminal_reader;
 
 export type PostTestHelpersTerminalReadersReaderTimeoutInputCollectionBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersTerminalReadersReaderTimeoutInputCollectionResponse = terminal.reader;
+export type PostTestHelpersTerminalReadersReaderTimeoutInputCollectionResponse = terminal_reader;
 
 export type GetTestHelpersTestClocksBody = {
 
 };
 
 export type GetTestHelpersTestClocksResponse = {
-  "data": Array<test_helpers.test_clock>;
+  "data": Array<test_helpers_test_clock>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -25336,26 +25336,26 @@ export type PostTestHelpersTestClocksBody = {
   "name"?: string;
 };
 
-export type PostTestHelpersTestClocksResponse = test_helpers.test_clock;
+export type PostTestHelpersTestClocksResponse = test_helpers_test_clock;
 
 export type GetTestHelpersTestClocksTestClockBody = {
 
 };
 
-export type GetTestHelpersTestClocksTestClockResponse = test_helpers.test_clock;
+export type GetTestHelpersTestClocksTestClockResponse = test_helpers_test_clock;
 
 export type DeleteTestHelpersTestClocksTestClockBody = {
 
 };
 
-export type DeleteTestHelpersTestClocksTestClockResponse = deleted_test_helpers.test_clock;
+export type DeleteTestHelpersTestClocksTestClockResponse = deleted_test_helpers_test_clock;
 
 export type PostTestHelpersTestClocksTestClockAdvanceBody = {
   "expand"?: Array<string>;
   "frozen_time": number;
 };
 
-export type PostTestHelpersTestClocksTestClockAdvanceResponse = test_helpers.test_clock;
+export type PostTestHelpersTestClocksTestClockAdvanceResponse = test_helpers_test_clock;
 
 export type PostTestHelpersTreasuryInboundTransfersIdFailBody = {
   "expand"?: Array<string>;
@@ -25364,19 +25364,19 @@ export type PostTestHelpersTreasuryInboundTransfersIdFailBody = {
   };
 };
 
-export type PostTestHelpersTreasuryInboundTransfersIdFailResponse = treasury.inbound_transfer;
+export type PostTestHelpersTreasuryInboundTransfersIdFailResponse = treasury_inbound_transfer;
 
 export type PostTestHelpersTreasuryInboundTransfersIdReturnBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersTreasuryInboundTransfersIdReturnResponse = treasury.inbound_transfer;
+export type PostTestHelpersTreasuryInboundTransfersIdReturnResponse = treasury_inbound_transfer;
 
 export type PostTestHelpersTreasuryInboundTransfersIdSucceedBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersTreasuryInboundTransfersIdSucceedResponse = treasury.inbound_transfer;
+export type PostTestHelpersTreasuryInboundTransfersIdSucceedResponse = treasury_inbound_transfer;
 
 export type PostTestHelpersTreasuryOutboundPaymentsIdBody = {
   "expand"?: Array<string>;
@@ -25393,19 +25393,19 @@ export type PostTestHelpersTreasuryOutboundPaymentsIdBody = {
   };
 };
 
-export type PostTestHelpersTreasuryOutboundPaymentsIdResponse = treasury.outbound_payment;
+export type PostTestHelpersTreasuryOutboundPaymentsIdResponse = treasury_outbound_payment;
 
 export type PostTestHelpersTreasuryOutboundPaymentsIdFailBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersTreasuryOutboundPaymentsIdFailResponse = treasury.outbound_payment;
+export type PostTestHelpersTreasuryOutboundPaymentsIdFailResponse = treasury_outbound_payment;
 
 export type PostTestHelpersTreasuryOutboundPaymentsIdPostBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersTreasuryOutboundPaymentsIdPostResponse = treasury.outbound_payment;
+export type PostTestHelpersTreasuryOutboundPaymentsIdPostResponse = treasury_outbound_payment;
 
 export type PostTestHelpersTreasuryOutboundPaymentsIdReturnBody = {
   "expand"?: Array<string>;
@@ -25414,7 +25414,7 @@ export type PostTestHelpersTreasuryOutboundPaymentsIdReturnBody = {
   };
 };
 
-export type PostTestHelpersTreasuryOutboundPaymentsIdReturnResponse = treasury.outbound_payment;
+export type PostTestHelpersTreasuryOutboundPaymentsIdReturnResponse = treasury_outbound_payment;
 
 export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferBody = {
   "expand"?: Array<string>;
@@ -25431,19 +25431,19 @@ export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferBody = {
   };
 };
 
-export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferResponse = treasury.outbound_transfer;
+export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferResponse = treasury_outbound_transfer;
 
 export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailResponse = treasury.outbound_transfer;
+export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailResponse = treasury_outbound_transfer;
 
 export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostResponse = treasury.outbound_transfer;
+export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostResponse = treasury_outbound_transfer;
 
 export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnBody = {
   "expand"?: Array<string>;
@@ -25452,7 +25452,7 @@ export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnBody =
   };
 };
 
-export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnResponse = treasury.outbound_transfer;
+export type PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnResponse = treasury_outbound_transfer;
 
 export type PostTestHelpersTreasuryReceivedCreditsBody = {
   "amount": number;
@@ -25471,7 +25471,7 @@ export type PostTestHelpersTreasuryReceivedCreditsBody = {
   "network": "ach" | "us_domestic_wire";
 };
 
-export type PostTestHelpersTreasuryReceivedCreditsResponse = treasury.received_credit;
+export type PostTestHelpersTreasuryReceivedCreditsResponse = treasury_received_credit;
 
 export type PostTestHelpersTreasuryReceivedDebitsBody = {
   "amount": number;
@@ -25490,7 +25490,7 @@ export type PostTestHelpersTreasuryReceivedDebitsBody = {
   "network": "ach";
 };
 
-export type PostTestHelpersTreasuryReceivedDebitsResponse = treasury.received_debit;
+export type PostTestHelpersTreasuryReceivedDebitsResponse = treasury_received_debit;
 
 export type PostTokensBody = {
   "account"?: {
@@ -25887,7 +25887,7 @@ export type GetTreasuryCreditReversalsBody = {
 };
 
 export type GetTreasuryCreditReversalsResponse = {
-  "data": Array<treasury.credit_reversal>;
+  "data": Array<treasury_credit_reversal>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -25899,20 +25899,20 @@ export type PostTreasuryCreditReversalsBody = {
   "received_credit": string;
 };
 
-export type PostTreasuryCreditReversalsResponse = treasury.credit_reversal;
+export type PostTreasuryCreditReversalsResponse = treasury_credit_reversal;
 
 export type GetTreasuryCreditReversalsCreditReversalBody = {
 
 };
 
-export type GetTreasuryCreditReversalsCreditReversalResponse = treasury.credit_reversal;
+export type GetTreasuryCreditReversalsCreditReversalResponse = treasury_credit_reversal;
 
 export type GetTreasuryDebitReversalsBody = {
 
 };
 
 export type GetTreasuryDebitReversalsResponse = {
-  "data": Array<treasury.debit_reversal>;
+  "data": Array<treasury_debit_reversal>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -25924,20 +25924,20 @@ export type PostTreasuryDebitReversalsBody = {
   "received_debit": string;
 };
 
-export type PostTreasuryDebitReversalsResponse = treasury.debit_reversal;
+export type PostTreasuryDebitReversalsResponse = treasury_debit_reversal;
 
 export type GetTreasuryDebitReversalsDebitReversalBody = {
 
 };
 
-export type GetTreasuryDebitReversalsDebitReversalResponse = treasury.debit_reversal;
+export type GetTreasuryDebitReversalsDebitReversalResponse = treasury_debit_reversal;
 
 export type GetTreasuryFinancialAccountsBody = {
 
 };
 
 export type GetTreasuryFinancialAccountsResponse = {
-  "data": Array<treasury.financial_account>;
+  "data": Array<treasury_financial_account>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -25991,13 +25991,13 @@ export type PostTreasuryFinancialAccountsBody = {
   "supported_currencies": Array<string>;
 };
 
-export type PostTreasuryFinancialAccountsResponse = treasury.financial_account;
+export type PostTreasuryFinancialAccountsResponse = treasury_financial_account;
 
 export type GetTreasuryFinancialAccountsFinancialAccountBody = {
 
 };
 
-export type GetTreasuryFinancialAccountsFinancialAccountResponse = treasury.financial_account;
+export type GetTreasuryFinancialAccountsFinancialAccountResponse = treasury_financial_account;
 
 export type PostTreasuryFinancialAccountsFinancialAccountBody = {
   "expand"?: Array<string>;
@@ -26051,7 +26051,7 @@ export type PostTreasuryFinancialAccountsFinancialAccountBody = {
   };
 };
 
-export type PostTreasuryFinancialAccountsFinancialAccountResponse = treasury.financial_account;
+export type PostTreasuryFinancialAccountsFinancialAccountResponse = treasury_financial_account;
 
 export type PostTreasuryFinancialAccountsFinancialAccountCloseBody = {
   "expand"?: Array<string>;
@@ -26062,13 +26062,13 @@ export type PostTreasuryFinancialAccountsFinancialAccountCloseBody = {
   };
 };
 
-export type PostTreasuryFinancialAccountsFinancialAccountCloseResponse = treasury.financial_account;
+export type PostTreasuryFinancialAccountsFinancialAccountCloseResponse = treasury_financial_account;
 
 export type GetTreasuryFinancialAccountsFinancialAccountFeaturesBody = {
 
 };
 
-export type GetTreasuryFinancialAccountsFinancialAccountFeaturesResponse = treasury.financial_account_features;
+export type GetTreasuryFinancialAccountsFinancialAccountFeaturesResponse = treasury_financial_account_features;
 
 export type PostTreasuryFinancialAccountsFinancialAccountFeaturesBody = {
   "card_issuing"?: {
@@ -26109,14 +26109,14 @@ export type PostTreasuryFinancialAccountsFinancialAccountFeaturesBody = {
   };
 };
 
-export type PostTreasuryFinancialAccountsFinancialAccountFeaturesResponse = treasury.financial_account_features;
+export type PostTreasuryFinancialAccountsFinancialAccountFeaturesResponse = treasury_financial_account_features;
 
 export type GetTreasuryInboundTransfersBody = {
 
 };
 
 export type GetTreasuryInboundTransfersResponse = {
-  "data": Array<treasury.inbound_transfer>;
+  "data": Array<treasury_inbound_transfer>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -26133,26 +26133,26 @@ export type PostTreasuryInboundTransfersBody = {
   "statement_descriptor"?: string;
 };
 
-export type PostTreasuryInboundTransfersResponse = treasury.inbound_transfer;
+export type PostTreasuryInboundTransfersResponse = treasury_inbound_transfer;
 
 export type GetTreasuryInboundTransfersIdBody = {
 
 };
 
-export type GetTreasuryInboundTransfersIdResponse = treasury.inbound_transfer;
+export type GetTreasuryInboundTransfersIdResponse = treasury_inbound_transfer;
 
 export type PostTreasuryInboundTransfersInboundTransferCancelBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTreasuryInboundTransfersInboundTransferCancelResponse = treasury.inbound_transfer;
+export type PostTreasuryInboundTransfersInboundTransferCancelResponse = treasury_inbound_transfer;
 
 export type GetTreasuryOutboundPaymentsBody = {
 
 };
 
 export type GetTreasuryOutboundPaymentsResponse = {
-  "data": Array<treasury.outbound_payment>;
+  "data": Array<treasury_outbound_payment>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -26195,26 +26195,26 @@ export type PostTreasuryOutboundPaymentsBody = {
   "statement_descriptor"?: string;
 };
 
-export type PostTreasuryOutboundPaymentsResponse = treasury.outbound_payment;
+export type PostTreasuryOutboundPaymentsResponse = treasury_outbound_payment;
 
 export type GetTreasuryOutboundPaymentsIdBody = {
 
 };
 
-export type GetTreasuryOutboundPaymentsIdResponse = treasury.outbound_payment;
+export type GetTreasuryOutboundPaymentsIdResponse = treasury_outbound_payment;
 
 export type PostTreasuryOutboundPaymentsIdCancelBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTreasuryOutboundPaymentsIdCancelResponse = treasury.outbound_payment;
+export type PostTreasuryOutboundPaymentsIdCancelResponse = treasury_outbound_payment;
 
 export type GetTreasuryOutboundTransfersBody = {
 
 };
 
 export type GetTreasuryOutboundTransfersResponse = {
-  "data": Array<treasury.outbound_transfer>;
+  "data": Array<treasury_outbound_transfer>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -26238,26 +26238,26 @@ export type PostTreasuryOutboundTransfersBody = {
   "statement_descriptor"?: string;
 };
 
-export type PostTreasuryOutboundTransfersResponse = treasury.outbound_transfer;
+export type PostTreasuryOutboundTransfersResponse = treasury_outbound_transfer;
 
 export type GetTreasuryOutboundTransfersOutboundTransferBody = {
 
 };
 
-export type GetTreasuryOutboundTransfersOutboundTransferResponse = treasury.outbound_transfer;
+export type GetTreasuryOutboundTransfersOutboundTransferResponse = treasury_outbound_transfer;
 
 export type PostTreasuryOutboundTransfersOutboundTransferCancelBody = {
   "expand"?: Array<string>;
 };
 
-export type PostTreasuryOutboundTransfersOutboundTransferCancelResponse = treasury.outbound_transfer;
+export type PostTreasuryOutboundTransfersOutboundTransferCancelResponse = treasury_outbound_transfer;
 
 export type GetTreasuryReceivedCreditsBody = {
 
 };
 
 export type GetTreasuryReceivedCreditsResponse = {
-  "data": Array<treasury.received_credit>;
+  "data": Array<treasury_received_credit>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -26267,14 +26267,14 @@ export type GetTreasuryReceivedCreditsIdBody = {
 
 };
 
-export type GetTreasuryReceivedCreditsIdResponse = treasury.received_credit;
+export type GetTreasuryReceivedCreditsIdResponse = treasury_received_credit;
 
 export type GetTreasuryReceivedDebitsBody = {
 
 };
 
 export type GetTreasuryReceivedDebitsResponse = {
-  "data": Array<treasury.received_debit>;
+  "data": Array<treasury_received_debit>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -26284,14 +26284,14 @@ export type GetTreasuryReceivedDebitsIdBody = {
 
 };
 
-export type GetTreasuryReceivedDebitsIdResponse = treasury.received_debit;
+export type GetTreasuryReceivedDebitsIdResponse = treasury_received_debit;
 
 export type GetTreasuryTransactionEntriesBody = {
 
 };
 
 export type GetTreasuryTransactionEntriesResponse = {
-  "data": Array<treasury.transaction_entry>;
+  "data": Array<treasury_transaction_entry>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -26301,14 +26301,14 @@ export type GetTreasuryTransactionEntriesIdBody = {
 
 };
 
-export type GetTreasuryTransactionEntriesIdResponse = treasury.transaction_entry;
+export type GetTreasuryTransactionEntriesIdResponse = treasury_transaction_entry;
 
 export type GetTreasuryTransactionsBody = {
 
 };
 
 export type GetTreasuryTransactionsResponse = {
-  "data": Array<treasury.transaction>;
+  "data": Array<treasury_transaction>;
   "has_more": boolean;
   "object": "list";
   "url": string;
@@ -26318,7 +26318,7 @@ export type GetTreasuryTransactionsIdBody = {
 
 };
 
-export type GetTreasuryTransactionsIdResponse = treasury.transaction;
+export type GetTreasuryTransactionsIdResponse = treasury_transaction;
 
 export type GetWebhookEndpointsBody = {
 

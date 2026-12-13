@@ -85,18 +85,9 @@ Frameworks: IEEE EAD, ACM, W3C, UNESCO, EFF, Humane by Design, Ethical OS, Copen
 - **Interoperability**: open APIs, standard formats, no lock-in
 - **Empowerment**: increase user capability + autonomy, finite experiences, protect vulnerable users
 
-### ADA deadlines (DOJ Title II, extended Apr 2026 IFR)
+### Web accessibility obligations
 
-- ≥50K pop → Apr 26 2027
-- <50K / special districts → Apr 26 2028
-- Standard = WCAG 2.1 AA
-- HHS Section 504: May 2026 healthcare federal-fund
-
-### EU — European Accessibility Act (EAA, enforcement live Jun 28 2025)
-
-- Applies to private-sector e-commerce / banking / telecoms / media selling into the EU
-- Standard = EN 301 549 (≈ WCAG 2.1 AA); micro-enterprises (<10 staff, <€2M rev) exempt
-- Fines up to €3M or 4% of annual revenue per member state — gate any EU-facing build
+See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) for DOJ Title II population thresholds, HHS Section 504 employee thresholds, EU service exemptions and official sources. Verify applicability and current national law before making claims.
 
 ### Pre-ship harm scan (Ethical OS 8 zones + OWASP 2025 + LLM Top 10)
 

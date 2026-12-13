@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const validator = fileURLToPath(new URL('../scripts/validate-skills.sh', import.meta.url));
+const gitDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], {
+  cwd: dirname(validator),
+  encoding: 'utf8',
+}).trim();
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'validate skills '));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const put = (file, text = '') => {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  };
+  const run = () =>
+    spawnSync('bash', [validator, root], {
+      env: { ...process.env, GIT_DIR: gitDir },
+      encoding: 'utf8',
+    });
+  put('_router.md');
+  put('SKILL_PROFILES.md');
+  put('bin/gen-harness-manifests.mjs', 'console.log("manifest checked")');
+  put('skills/blog/SKILL.md', '---\nname: blog\ndescription: Write articles\n---\n');
+  return { root, put, run };
+}
+
+test('portable entry and nested guide report missing links with code labels', (t) => {
+  const { put, run } = fixture(t);
+  put('skills/blog/SKILL.md', '---\nname: blog\ndescription: Blog\n---\n[`seo`](../seo/SKILL.md)');
+  put('skills/blog/references/post.md', '[guide](lost.md?raw=1#title)');
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /skills\/blog\/SKILL.md:.*\.\.\/seo\/SKILL.md/);
+  assert.match(result.stderr, /post.md:.*lost.md/);
+});
+
+test('alias, code samples, URI schemes and encoded filenames pass', (t) => {
+  const { root, put, run } = fixture(t);
+  put('01-seo/SKILL.md', '---\nname: seo\ndescription: SEO\n---');
+  symlinkSync('../01-seo', join(root, 'skills/seo'));
+  put('skills/blog/a b.md');
+  put(
+    'skills/blog/example.md',
+    [
+      '[`guide`](../seo/SKILL.md#title)',
+      '[file](a%20b.md?raw=1 "label")',
+      '[file](<a b.md>)',
+      '[event](webhook:customer.updated)',
+      '[section](#id)',
+      '`[code](missing.md)`',
+      '~~~md',
+      '[code](missing.md)',
+      '~~~',
+      '```sh',
+      'run `command`',
+      '[code](missing.md)',
+      '```',
+    ].join('\n'),
+  );
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /manifest checked/);
+});
+
+test('a broken directory alias and malformed frontmatter both fail', (t) => {
+  const { root, put, run } = fixture(t);
+  symlinkSync('../01-seo', join(root, 'skills/seo'));
+  put('skills/blog/SKILL.md', '---\nname: blog');
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /skills\/seo\/SKILL.md/);
+  assert.match(result.stderr, /missing closing frontmatter delimiter/);
+});
+
+test('only generated entries are exempt from length checks and links still count', (t) => {
+  const { put, run } = fixture(t);
+  const long = 'line\n'.repeat(501);
+  put('skills/blog/SKILL.md', '---\nname: blog\ndescription: Blog\n---\n' + long);
+  put(
+    'skills/api/SKILL.md',
+    '---\nname: api\ndescription: API\nforged-from: openapi\n---\n' + long + '[lost](api.md)',
+  );
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /blog\/SKILL.md:.*500/);
+  assert.doesNotMatch(result.stderr, /api\/SKILL.md:.*500/);
+  assert.match(result.stderr, /api\/SKILL.md:.*api.md/);
+});
+
+test('template destinations use project ownership without masking unknown files', (t) => {
+  const { put, run } = fixture(t);
+  put(
+    'run-the-loop/manifest.json',
+    JSON.stringify({
+      templatesDir: '_templates',
+      sharedDir: '_shared',
+      projectOwned: ['BACKLOG.md'],
+      shared: ['CONSTITUTION.md'],
+    }),
+  );
+  put(
+    'run-the-loop/_templates/README.md',
+    '[project](./BACKLOG.md) [shared](./CONSTITUTION.md) [typo](./UNKNOWN.md)',
+  );
+  put('templates/repo-map.md', '[example](docs/adr/ADR-001-example.md) [typo](unknown.md)');
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /UNKNOWN.md/);
+  assert.match(result.stderr, /CONSTITUTION.md/);
+  assert.match(result.stderr, /unknown.md/);
+  assert.doesNotMatch(result.stderr, /BACKLOG.md|ADR-001/);
+  put('run-the-loop/_shared/CONSTITUTION.md');
+  put('run-the-loop/_templates/UNKNOWN.md');
+  put('templates/unknown.md');
+  const fixed = run();
+  assert.equal(fixed.status, 0, fixed.stderr);
+});
+
+test('catalog links every numbered skill through its portable slug', () => {
+  const root = dirname(dirname(validator));
+  const catalog = readFileSync(join(root, 'skills/emdash-skills/SKILL.md'), 'utf8');
+  for (const dir of readdirSync(root).filter((name) => /^\d\d-/.test(name))) {
+    const slug = dir.slice(3);
+    assert.ok(catalog.includes(`[${slug}](../${slug}/SKILL.md)`), dir);
+    assert.equal(realpathSync(join(root, 'skills', slug)), realpathSync(join(root, dir)));
+  }
+});

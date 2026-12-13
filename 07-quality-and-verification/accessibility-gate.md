@@ -1,157 +1,162 @@
 ---
 name: "Accessibility Gate"
-version: "2.0.1"
-updated: "2026-10-04"
-description: "WCAG 2.2 AA via axe-core v4.13 + Playwright. 9 new SC: focus-not-obscured, target-size 24px, accessible-auth, consistent-help, redundant-entry, dragging-movements, focus-appearance. ADA Title II: 2027 (large) / 2028 (small). WCAG 3.0 awareness (174 requirements, 2028-2030)."
+version: "2.1.0"
+updated: "2026-12-12"
+description: "Verify WCAG 2.2 AA with six-width Playwright and axe scans, keyboard and assistive technology journeys, and documented manual findings."
 ---
 
 # Accessibility Gate
 
-WCAG 2.2 AA minimum on every project.
+Use [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/) as the engineering floor. Evaluate full pages and complete processes. A person must be able to navigate, sign in, recover from errors and finish the same task with a keyboard or screen reader. Report skipped states and missing evidence explicitly.
 
-### Why it matters
+## Automated audit
 
-1 in 4 US adults has a disability; 71% leave inaccessible sites; 5,000+ ADA lawsuits in 2025 (+37% YoY); accessible sites rank higher. Brian's ethos: usable by everyone.
-
-## Automated Audit (EVERY deploy)
+Configure Playwright's `baseURL` for the target release and record the browser, Playwright and axe versions. Use Chromium, Firefox and WebKit projects. The example expects the markup below. Replace the heading with a stable, product-specific readiness signal and localize the locators. If the runner already supplies all six widths, use its projects instead of multiplying the matrix.
 
 ```typescript
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const BREAKPOINTS = [
-  { name: 'mobile', width: 375, height: 667 },
-  { name: 'tablet', width: 768, height: 1024 },
-  { name: 'desktop', width: 1280, height: 720 },
-];
+async function scan(page: Page, state: string) {
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  const summarize = ({ id, nodes }: { id: string, nodes: unknown[] }) =>
+    ({ id, count: nodes.length });
+  const findings = {
+    state,
+    engine: result.testEngine.version,
+    violations: result.violations.map(summarize),
+    incomplete: result.incomplete.map(summarize),
+  };
+  await test.info().attach('axe-' + state, {
+    body: JSON.stringify(findings), contentType: 'application/json',
+  });
+  expect(result.passes.length, state).toBeGreaterThan(0);
+  expect(findings.violations, state).toEqual([]);
+}
 
-for (const bp of BREAKPOINTS) {
-  test(`a11y audit at ${bp.name}`, async ({ page }) => {
-    await page.setViewportSize({ width: bp.width, height: bp.height });
-    await page.goto('/');
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    expect(results.violations).toHaveLength(0);
+for (const width of [375, 390, 768, 1024, 1280, 1920]) {
+  test('accessibility at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const response = await page.goto('/');
+    expect(response?.ok()).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+    await scan(page, 'home');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to content' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
   });
 }
 ```
 
-## Focus Styling
+Extend this smoke test through each real journey. Open menus, trigger validation, navigate by keyboard and scan each rendered state with a distinct label. Wait for the state itself. Include loading, empty, denied and recovery states where applicable. Keep sensitive HTML out of reports. Investigate every `incomplete` rule locally, record the affected nodes and manual disposition, and block sign-off while any finding remains unresolved.
+
+Check [Playwright's accessibility guide](https://playwright.dev/docs/accessibility-testing) and the [axe tag table](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md) when updating dependencies. Tags select subsets of rules. A green scan alone cannot demonstrate conformance.
+
+## Focus styling
+
+Use a [two-color indicator](https://www.w3.org/WAI/WCAG22/Techniques/css/C40). Leave native focus intact outside these styles. Reserve space for the ring in clipped containers and test against adjacent colors in every theme. In forced colors, shadows can disappear.
 
 ```css
-.skip-link { position: absolute; top: -100%; left: 50%; transform: translateX(-50%); background: #00E5FF; color: #060610; padding: 0.75rem 1.5rem; border-radius: 0 0 8px 8px; font-weight: 600; z-index: 10000; transition: top 0.2s; }
-.skip-link:focus { top: 0; }
-*:focus-visible { outline: 2px solid #00E5FF; outline-offset: 3px; border-radius: 4px; }
-*:focus:not(:focus-visible) { outline: none; }
-.dark-bg *:focus-visible { outline-color: #fff; box-shadow: 0 0 0 4px rgba(0,229,255,0.3); }
+.skip-link {
+  position: fixed;
+  inset-inline-start: 1rem;
+  inset-block-start: 1rem;
+  transform: translateY(calc(-100% - 2rem));
+  padding: 0.75rem 1rem;
+  background: #00e5ff;
+  color: #060610;
+  z-index: 10000;
+}
+.skip-link:focus { transform: none; }
+:focus-visible {
+  outline: 2px solid #060610;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #f0f0f5;
+}
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+}
 ```
 
-## HTML Requirements
+## HTML requirements
+
+Use the page's actual language. Make the [skip link](https://www.w3.org/WAI/WCAG22/Techniques/general/G1) the first focusable control. A negative tabindex lets the destination receive focus without adding a Tab stop.
 
 ```html
+<!doctype html>
 <html lang="en">
-<a href="#main" class="skip-link">Skip to content</a>
-<header role="banner"><nav role="navigation" aria-label="Main navigation"></nav></header>
-<main id="main" role="main"></main>
-<footer role="contentinfo"></footer>
-<!-- Images: descriptive alt, decorative: alt="" role="presentation" -->
-<!-- Forms: <label for="id">, aria-describedby for help text -->
-<!-- Headings: never skip levels -->
+<head><title>Projects | Studio</title></head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header><nav aria-label="Main"><a href="/">Home</a></nav></header>
+  <main id="main" tabindex="-1">
+    <h1>Projects</h1>
+    <label for="project">Project name</label>
+    <input id="project" aria-describedby="hint">
+    <p id="hint">Use up to 50 characters.</p>
+  </main>
+  <footer>Studio</footer>
+</body>
+</html>
 ```
 
-## Keyboard Navigation Test
+## Keyboard navigation test
 
-- Tab through all focusable elements
-- Verify focus does not get stuck on `BODY`
-- Test `Escape` closes modals
+- Complete each primary task with Tab, Shift+Tab, Enter, Space and widget-specific keys. Verify logical focus order, visible focus, bypass of repeated navigation and recovery after a route or DOM change.
+- For a [modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), verify an accessible name, initial focus inside, inert background and Tab wrapping in both directions. Test Escape and a visible close control. Restore focus to the trigger or a logical successor if it disappeared.
+- Repeat with banners, sticky bars and virtual keyboards present. Check the actual focused pixels and scroll behavior. An in-viewport assertion cannot detect an overlay.
 
-## Reduced Motion
+## Reduced motion
+
+Provide a static, functional path under reduced motion. For a hero video with a poster, add this test to the same suite and adapt the locator to the product.
 
 ```typescript
-test('respects prefers-reduced-motion', async ({ page }) => {
+test('hero stays paused under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const running = await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
-  expect(running).toBe(0);
+  const hero = page.locator('video[data-hero]');
+  await expect(hero).toBeVisible();
+  await expect(hero).toHaveJSProperty('paused', true);
+  await expect(hero).toHaveAttribute('poster', /\S+/);
 });
 ```
 
-## Screen Reader Checklist
+Also test preference changes after startup, navigation, scroll reveals, canvas and view transitions. Compare with normal mode to catch a permanently broken animation. A single animation count misses video and canvas. For nonessential automatic motion lasting over five seconds alongside other content, provide pause, stop or hide. Apply [2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) separately to auto-updates, which have no five-second threshold. Avoid flashing effects.
 
-- All interactive elements have accessible names
-- Form errors announced via `aria-live="polite"`
-- Dynamic content uses `aria-live`
-- Images have descriptive `alt` (not "image" / filename)
-- Decorative: `alt=""` + `role="presentation"`
-- Links describe destination
-- Buttons describe action
-- Page title includes page name + brand
-- Logical heading hierarchy
+## Screen reader checklist
 
-## WCAG 2.2 New Success Criteria (9 total)
+- Record browser, OS and assistive technology versions. Test representative journeys with VoiceOver/Safari and NVDA/Firefox. Check titles, language, landmarks, heading order, frame titles and link purpose.
+- Verify the name, role, state and value of each control. Include the visible label in its accessible name. Give icon-only buttons a name. Use a stable label with `aria-pressed` for [toggle buttons](https://www.w3.org/WAI/ARIA/apg/patterns/button/).
+- Associate field-specific [errors](https://www.w3.org/WAI/tutorials/forms/notifications/) with their controls and explain corrections. Test error focus and recovery. Use `role="status"` for relevant nonurgent updates without moving focus. Avoid duplicate announcements.
+- Follow the [image decision tree](https://www.w3.org/WAI/tutorials/images/decision-tree/). Use empty alt for decorative images, name the action for image-only controls and explain complex graphics in surrounding text. Never hide a focusable subtree from assistive technology.
 
-### Level A (3)
+## WCAG 2.2 additions
 
-- **3.2.6 Consistent Help** — same relative order
-- **3.3.7 Redundant Entry** — don't re-ask same info
-- **3.3.9 Accessible Auth Enhanced** — all cognitive tests need alternatives
+The [nine additions](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) include two A, four AA and three AAA criteria. The AA gate includes all applicable A and AA requirements, including those inherited from earlier versions.
 
-### Level AA (6)
+| Level | Criterion | What to verify |
+| --- | --- | --- |
+| A | 3.2.6 Consistent Help | Repeated help mechanisms keep their relative order across related pages unless the user changes it. |
+| A | 3.3.7 Redundant Entry | Reuse information within the same process or offer selection. Exceptions cover essential re-entry, security and invalidated information. |
+| AA | 2.4.11 Focus Not Obscured (Minimum) | Author-created content never completely conceals a newly focused control. |
+| AA | 2.5.7 Dragging Movements | Offer a single-pointer path without dragging unless essential or handled by an unmodified user agent. Test keyboard access separately. |
+| AA | 2.5.8 Target Size (Minimum) | Fit a 24 × 24 CSS pixel square within the target or document a [permitted exception](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), including spacing. |
+| AA | 3.3.8 Accessible Authentication (Minimum) | For each cognitive test, check an alternative, assistance, object recognition or identification of the user's own non-text content. Test paste, password managers and verification codes. |
+| AAA | 2.4.12 Focus Not Obscured (Enhanced) | Keep the whole focused component visible. |
+| AAA | 2.4.13 Focus Appearance | Check the area equivalent to a 2 CSS pixel perimeter and a 3:1 change of contrast at the same pixels, subject to [exceptions](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html). |
+| AAA | 3.3.9 Accessible Authentication (Enhanced) | Require an alternative or assistance for cognitive tests. The two recognition exceptions no longer apply. |
 
-- **2.4.11 Focus Not Obscured (Min)** — not hidden by sticky headers
-- **2.4.12 Focus Not Obscured (Enhanced)**
-- **2.4.13 Focus Appearance** — 2px thick, 3:1 contrast
-- **2.5.7 Dragging Movements** — single-pointer alternative
-- **2.5.8 Target Size (Min)** — 24×24 CSS px
-- **3.3.8 Accessible Auth (Min)** — support password managers / autofill / biometrics
+## Deploy checklist
 
-## Full Deploy Checklist
+- Check [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) at 4.5:1 for normal text and 3:1 for large text. Check required component cues and meaningful graphics at 3:1 against adjacent colors. Use additional cues beyond color.
+- Verify text resizing to 200% and reflow at 320 CSS pixels wide for vertical pages, including dialogs. Document exceptions for genuinely two-dimensional content. Check text spacing overrides, forced colors and narrow landscape layouts.
+- Run the automated and manual checks above. Capture the release, route, state, width, inputs, expected and observed behavior, criterion and evidence in the [review worksheet](wcag-2-2-2026.md). Retest fixes and preserve a regression case.
 
-- Skip-to-content link
-- All images have alt text
-- Form inputs labeled
-- Contrast ≥4.5:1 (3:1 large)
-- Keyboard accessible
-- Focus rings visible + beautiful (2px solid, 3:1 contrast per 2.4.13)
-- ARIA landmarks
-- `lang` on `<html>`
-- `prefers-reduced-motion` respected
-- axe-core 0 violations (wcag22aa tags)
-- Logical tab order
-- No keyboard traps
-- Touch targets ≥24×24px (WCAG 2.2) / 44×44px (recommended)
-- Focused element not obscured by sticky headers/footers (2.4.11)
-- Dragging has single-pointer alt (2.5.7)
-- Forms support autofill / password managers (3.3.8)
-- Help mechanisms consistent across pages (3.2.6)
-- Never re-ask info already entered (3.3.7)
-- Iframes have `title`
-- Icon buttons have `aria-label`
-- Toggle buttons use `aria-checked` / `aria-pressed`
-- Decorative elements `aria-hidden="true"`
+## ADA and standards landscape
 
-## MANDATORY Playwright Test (create if missing)
-
-Verify:
-
-- `lang` attribute
-- Skip link exists
-- Landmarks (`main` / `nav` / `header` / `footer`)
-- Keyboard reaches CTA
-- `focus-visible` defined (2px thick per 2.4.13)
-- `prefers-reduced-motion` defined
-- Form inputs labeled
-- Buttons named
-- No same fg/bg colors
-- Target sizes ≥24px
-- Focused element visible (not behind sticky elements)
-
-## ADA & Standards Landscape
-
-- **ADA Title II** — Large entities (50K+ pop) 2027-04-26, smaller 2028-04-26 (extended from 2026/2027). Legal standard: WCAG 2.1 AA (house bar: 2.2 AA).
-- **Private companies** — No formal deadline, but 5,000+ lawsuits in 2025 (+37%). Gov contractors contractually required.
-- **WCAG 3.0** — Working draft March 2026, 174 requirements (up from 78 SC), no A/AA/AAA levels, assertions + scoring. Est. W3C Rec 2028-2030, legal adoption 2030+.
-- **axe-core v4.13.0** (Aug 2026) — Covers WCAG 2.0/2.1/2.2 at A/AA/AAA, Section 508, EN 301 549, RGAA, ADA. ~57% automated detection. 4.13's web-standards alignment shifts issue numbers (re-baseline a11y snapshots) + adds Element Internals support.
-- AI agents interact with interfaces — semantic HTML + ARIA + structured data serve BOTH humans and agents.
-- `font-display: swap`, subset fonts, min 16px body, test at 200% zoom, `prefers-contrast: more` support.
+Use the [worksheet](wcag-2-2-2026.md) to check legal scope and dates against official sources. Keep WCAG 3 draft work separate from release requirements.

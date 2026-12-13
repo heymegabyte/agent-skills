@@ -1,6 +1,6 @@
 ---
 name: "cinematic-website-prime-directive"
-description: "One-line-prompt → cinematic, gorgeous, functional, well-tested, deployed website. Pre-hydrated SPA + full PWA kit + JSON-LD rich snippets + third-party integrations. React 19+Vite default (Angular optional). 100 concrete improvements grouped into 10 categories that EVERY single-prompt site build must satisfy before being marked done. Trigger whenever the user says 'make a website for X', 'build a site for X', 'rebuild X.com', or any equivalent one-liner."
+description: "Use when asked to make a website, build a site for a business or rebuild an existing domain from a short brief. Defines the cinematic website checklist from initial research through production review."
 when_to_use: "Any one-line website prompt: 'Make a website for X', 'Build a site for Y', 'Rebuild Z.com', or equivalent. Trumps generic 06-build-and-slice-loop."
 effort: "xhigh"
 model: "inherit"
@@ -38,13 +38,13 @@ One-line prompt → satisfy all 100 build-breaking rules across 10 categories be
 
 ## 2. Pre-Hydrated SPA + Routing (11-20)
 
-11. React 19 + Vite + Tailwind v4 + TanStack Router (default)
-12. Astro 5 + React islands for marketing-static-heavy
-13. Next.js 15 App Router only when SSR/ISR adds real value
-14. Angular 22 + Ionic + Spartan UI only when user says "Angular" or signal-heavy enterprise
-15. View Transitions API (`@view-transition { navigation: auto; }`) for SPA page swaps
-16. Selective hydration per island (Astro) or RSC boundaries (Next)
-17. Prefetch on link hover via TanStack Router or Astro `prefetch="hover"`
+11. Use React 19, Vite, @theme.tools/ui, Tailwind v4 and TanStack Router.
+12. Prerender static marketing pages with their final content and metadata.
+13. Use SSR for request-specific content and keep private responses out of shared caches.
+14. Compose dashboard and admin routes with the same shared UI and router.
+15. For SPA transitions use `document.startViewTransition` when available. Keep ordinary navigation usable with reduced motion or missing support.
+16. Hydrate server-rendered markup with matching initial state. Check for hydration warnings.
+17. Preload likely destinations on intent through TanStack Router. Avoid speculative writes.
 18. Speculation Rules `<script type="speculationrules">` `prerender` `eagerness:"moderate"`
 19. Route code-split via `React.lazy` + Vite `manualChunks` — no single chunk >250KB gz
 20. Static HTML shell prerendered w/ H1 + meta tags — never script-injected
@@ -96,7 +96,7 @@ One-line prompt → satisfy all 100 build-breaking rules across 10 categories be
 54. Workers Tracing `[observability] enabled = true` + OTLP export to Axiom
 55. AI Gateway binding for every LLM call
 56. Turnstile invisible (`data-appearance="interaction-only"`) on every form — NEVER visible
-57. Stripe checkout / Resend transactional / Clerk auth (M2M JWT) stubs where appropriate
+57. Wire Stripe checkout, Amazon SES transactional mail and Better Auth where required. Retain existing Clerk M2M integrations.
 58. Calendly / Cal.com inline booking when applicable
 59. Google Maps embed via Maps Embed API, lazy-loaded
 60. Live chat (Crisp / Plain) only when support is stated goal. **Cmd+K opens AI chat or command palette AND focuses text input same frame** — `autofocus` + `requestAnimationFrame(() => inputRef.current?.focus({preventScroll:true}))` after open-state flip, re-press = re-focus + `select()`, Esc returns focus to trigger. Playwright build gate: `await page.keyboard.press('Meta+K'); await expect(input).toBeFocused();`
@@ -208,6 +208,6 @@ Anything less than all 100 — plus always-on rules 111-118 (§12) — is in-pro
 
 ## Theme.tools ecosystem contract (required)
 
-Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `.tools/telemetry` routing proportionally to this task.
+Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `@theme.tools/telemetry` routing proportionally to this task.
 
 - **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.

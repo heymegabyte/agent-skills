@@ -73,7 +73,8 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 ## Architecture (CF-first, `[[cloudflare-lock-in-is-leverage]]`)
 
 - **Authoritative infra LAW: `[[projectsites-cloudflare-first]]`** — pull it on every projectsites.dev build. It carries the detail this index can't: allowed-infra law (CF + Neon + Upstash + Fly only), the public-request hot path, Hyperdrive shard-level bindings, the `browser.projectsites.dev` automation abstraction (vs internal Browserbase/Skyvern), the observability gateway, DB-allocation order, and the signed Site Capability Manifest. It's pack:core (not website-build) so it DROPS for budget on site prompts — recover it from here.
-- Angular 22 (preferred), OR the React 19 + Vite SSR/SSG + TanStack Router + Tailwind v4 + shadcn bolt.diy path (`[[frontend-stack]]`).
+- For existing shadcn components, follow the migration checks in `[[shadcn-design-system]]` before replacing them.
+- Use React 19 + Vite with `@theme.tools/ui`, SSR/SSG, TanStack Router and Tailwind v4 per [[frontend-stack]].
 - CF Workers + Hono + D1 + R2 + KV + DO (`[[hono-api]]`). Deep lock-in is the feature.
 - Every clickable entity linked (email/phone/URL/route) — unlinked email/phone = build fail.
 - Every form: Turnstile + Zod + Amazon SES deliverability gate.
@@ -82,16 +83,16 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 ## Quality gates (every gate green before DONE)
 
 - Deployed + CDN-purged at real URL · Playwright E2E GREEN at 6 breakpoints (`[[verification-loop]]`).
-- AI vision ≥9/10 · Lighthouse perf ≥90 / a11y ≥95 / SEO ≥95 / BP ≥95 · axe 0 violations (WCAG 2.2 AA). Thresholds are authoritative from `~/.claude` env (`EMDASH_LIGHTHOUSE_MIN_*`, `EMDASH_AI_VISION_MIN`, `EMDASH_AXE_MAX_VIOLATIONS`) — read those, never hardcode looser.
+- AI vision ≥9/10 · Lighthouse perf ≥90 / a11y ≥95 / SEO ≥95 / BP ≥95 · axe 0 violations (WCAG 2.2 AA). Thresholds are authoritative from the active provider’s shared build environment (`EMDASH_LIGHTHOUSE_MIN_*`, `EMDASH_AI_VISION_MIN`, `EMDASH_AXE_MAX_VIOLATIONS`) — read those, never hardcode looser.
 - CSP Level 3 strict-dynamic + nonce · Trusted Types · all hyperlinks valid · INP ≤200ms. Full security-header set + nonce/TT policy detail: `[[csp-trusted-types]]` (+ `[[security-hardening]]` for HSTS/referrer-policy/nosniff/COOP/COEP).
 - Every new feature behind a flag (`[[feature-flags]]`, default off) · JSON-LD per page (accurate types only).
 - Zero errors / stubs / TODO in shipped strings · zero unactioned Recs.
 
-## Build defaults — read from `~/.claude` env (AUTHORITATIVE — never hardcode looser)
+## Build defaults — read from the active provider’s shared build environment (AUTHORITATIVE — never hardcode looser)
 
 The harness config is the source of truth for site-build defaults; read these, don't assume:
 
-- `EMDASH_FRONTEND_DEFAULT` (react-19-vite) / `EMDASH_FRONTEND_FALLBACK` (angular-21) — stack choice per `[[frontend-stack]]`.
+- `EMDASH_FRONTEND_DEFAULT` (react-19-vite) / `EMDASH_FRONTEND_FALLBACK` (react-19-vite) — stack choice per `[[frontend-stack]]`.
 - `EMDASH_SITE_MODE` (cinematic-pwa-spa) — the build profile (cinematic + PWA + SPA).
 - `EMDASH_PWA_REQUIRED` (true) — `[[web-manifest-system]]` PWA assets + kill-switch SW are mandatory.
 - `EMDASH_JSONLD_REQUIRED` (true) — JSON-LD per page (accurate types only).
@@ -111,8 +112,8 @@ The `validate-*.mjs` build-gates a rule names (and their `build_validators.ts` o
 
 <!-- grow-ok --> The pack exceeds budget, so not every member co-loads. This is the complete recoverable index — pull any of these when its concern is in scope:
 
-- **Stack foundation**: `[[angular]]` (Angular, preferred) OR `[[shadcn-design-system]]` (React path) · `[[frontend-stack]]`
-- **Cinematic + design**: `[[cinematic-ui-patterns]]` (RollingCounter/Reveal, React+Angular) · `[[gorgeous-by-default]]` · `[[theme-tools-canonical-components]]` · `[[dogfood-theme-tools-main-and-logo-registry]]` (canonical shared UI/theme ownership) · `[[text-contrast]]` · `[[logo-contrast]]` · `[[image-quality]]` · `[[google-maps-panels]]`
+- **Stack foundation**: `[[frontend-stack]]`
+- **Cinematic + design**: `[[cinematic-ui-patterns]]` (RollingCounter/Reveal, React) · `[[gorgeous-by-default]]` · `[[theme-tools-canonical-components]]` · `[[dogfood-theme-tools-main-and-logo-registry]]` (canonical shared UI/theme ownership) · `[[text-contrast]]` · `[[logo-contrast]]` · `[[image-quality]]` · `[[google-maps-panels]]`
 - **Content + brand**: `[[copy-writing]]` · `[[citations]]` · `[[timeline-authenticity]]` · `[[i18n-by-demographics]]` · `[[thin-source-amplification]]` · `[[brand-asset-pipeline]]` (logo/wordmark/OG generation + trim + alpha gate)
 - **Forms + comms**: `[[email-deliverability]]` (every-form gate)
 - **Architecture + security**: `[[projectsites-cloudflare-first]]` (CF infra LAW — always) · `[[csp-trusted-types]]` (CSP L3 + nonce + Trusted Types + COOP/COEP/Permissions-Policy — every site) · `[[security-hardening]]` (HSTS/referrer-policy/nosniff) · `[[secret-provisioning]]` + `[[secret-auto-provisioning]]` (auto-generate signing/session/webhook secrets + provider DNS — every build wires integrations) · `[[ai-agent-security]]` (when the Phase-4 AI-native spiral ships chat-as-UI / tool-calls / agents) · `[[feature-flags]]` (every new feature flagged) · `[[production-observability-default-on]]` (analytics)

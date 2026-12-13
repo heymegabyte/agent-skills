@@ -2,11 +2,12 @@
  * index-builder.ts — builds the skills-gateway index from the plugin directory.
  *
  * The gateway answers `search_skills` / `find_rule` / `load_skill` from a compact,
- * JSON-serialisable index. Three entry sources:
+ * JSON-serialisable index. Entry sources:
  *
- *   1. Skill files  — `NN-<slug>/SKILL.md` (and nested refs/docs).
+ *   1. Skill files  — numbered categories, named packages, and their nested docs.
  *   2. Rule files   — `rules/**.md`.
  *   3. Agent files  — `agents/**.md`.
+ *   4. Commands     — `commands/**.md`.
  *
  * Every entry carries frontmatter (name, description, priority, paths, tags) plus
  * a body-free summary, so the index never embeds full skill prose. `load_skill`
@@ -15,7 +16,7 @@
  * @module
  */
 
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -144,11 +145,23 @@ function stripFences(text: string): string {
   return text.replace(/^```[\s\S]*?^```/gm, '');
 }
 
-function headings(body: string): string[] {
-  const out: string[] = [];
-  for (const line of body.split('\n')) {
-    const m = line.match(/^(#{1,3})\s+(.+?)\s*#*\s*$/);
-    if (m) out.push(m[2].trim());
+/** Recognize ATX headings while keeping fenced code opaque to section selection. */
+export function markdownHeadings(lines: string[]) {
+  const out: Array<{ line: number; level: number; title: string }> = [];
+  let fence = '';
+  for (const [line, raw] of lines.entries()) {
+    if (fence) {
+      const close = raw.match(/^ {0,3}(`{3,}|~{3,})\s*$/);
+      if (close?.[1].startsWith(fence)) fence = '';
+      continue;
+    }
+    const opener = raw.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (opener) {
+      fence = opener[1];
+      continue;
+    }
+    const match = raw.match(/^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)$/);
+    if (match) out.push({ line, level: match[1].length, title: match[2].replace(/\s+#+\s*$/, '').trim() });
   }
   return out;
 }
@@ -185,7 +198,7 @@ function walk(dir: string, root: string, accept: (rel: string) => boolean, out: 
     const full = join(dir, name);
     let st;
     try {
-      st = statSync(full);
+      st = lstatSync(full);
     } catch {
       continue;
     }
@@ -197,13 +210,10 @@ function walk(dir: string, root: string, accept: (rel: string) => boolean, out: 
   }
 }
 
-/** Count indexable markdown files directly inside `dir` (non-recursive). */
-function countMarkdown(dir: string): number {
-  try {
-    return readdirSync(dir).filter((n) => isIndexable(n) && !n.startsWith('.')).length;
-  } catch {
-    return 0;
-  }
+/** Only real package directories participate. Mirrored symlinks point at canonical trees. */
+function skillDirectory(path: string): boolean {
+  return !!lstatSync(path, { throwIfNoEntry: false })?.isDirectory() &&
+    !!lstatSync(join(path, 'SKILL.md'), { throwIfNoEntry: false })?.isFile();
 }
 
 function buildEntry(file: string, root: string, kind: EntryKind): IndexEntry | null {
@@ -223,14 +233,10 @@ function buildEntry(file: string, root: string, kind: EntryKind): IndexEntry | n
   const description = typeof fm.description === 'string' ? fm.description : firstParagraph(body, 300);
   const tags = Array.isArray(fm.tags) ? (fm.tags as string[]) : [];
   const priority = typeof fm.priority === 'number' ? fm.priority : null;
-  const heads = headings(body);
+  const heads = markdownHeadings(body.split(/\r?\n/)).map(h => h.title).filter(Boolean);
 
-  const firstSeg = relPath.split('/')[0];
-  // Only a numbered skill directory is a meaningful alias; `rules`/`agents`/
-  // `commands` are shared by every file and would tie all their scores.
-  const dirSlug = /^\d\d-/.test(firstSeg) ? firstSeg : '';
-  const fileSlug = basename(file).replace(/\.md$/, '');
-  const aliases = [...new Set([fmName, fileSlug].filter((a): a is string => !!a && a !== name))];
+  const slug = basename(file) === 'SKILL.md' ? basename(dirname(file)) : basename(file, '.md');
+  const aliases = slug === name ? [] : [slug];
 
   const terms = [
     name,
@@ -273,34 +279,35 @@ export interface BuildResult {
 export function buildIndexDetailed(root: string): BuildResult {
   const files: Array<[string, EntryKind]> = [];
 
-  // Skills: NN-<slug>/**.md
-  for (const dir of readdirSync(root).sort()) {
-    if (!/^\d\d-/.test(dir)) continue;
-    if (SKIP_DIRS.has(dir)) continue;
-    try {
-      if (!statSync(join(root, dir)).isDirectory()) continue;
-    } catch {
-      continue;
-    }
+  const packageRoot = join(root, 'skills');
+  const fixed = new Map<string, EntryKind>([['agents', 'agent'], ['commands', 'command'], ['rules', 'rule']]);
+  const collect = (dir: string, kind: EntryKind) => {
     const found: string[] = [];
-    walk(join(root, dir), root, () => true, found);
-    for (const f of found) files.push([f, 'skill']);
-  }
-
-  for (const [dir, kind] of [
-    ['rules', 'rule'],
-    ['agents', 'agent'],
-    ['commands', 'command'],
-  ] as const) {
-    const found: string[] = [];
-    walk(join(root, dir), root, () => true, found);
+    walk(dir, root, () => true, found);
     for (const f of found) files.push([f, kind]);
+  };
+  for (const dir of readdirSync(root, { withFileTypes: true })) {
+    if (!dir.isDirectory() || dir.name.startsWith('.') || SKIP_DIRS.has(dir.name)) continue;
+    const full = join(root, dir.name);
+    const kind = fixed.get(dir.name);
+    if (kind) collect(full, kind);
+    else if (dir.name === 'skills') {
+      for (const pkg of readdirSync(packageRoot).sort()) {
+        if (!pkg.startsWith('.') && !SKIP_DIRS.has(pkg) && skillDirectory(join(packageRoot, pkg))) {
+          collect(join(packageRoot, pkg), 'skill');
+        }
+      }
+    } else if (/^\d\d-/.test(dir.name) || skillDirectory(full)) collect(full, 'skill');
   }
 
   const entries: IndexEntry[] = [];
   for (const [file, kind] of files) {
     const e = buildEntry(file, root, kind);
-    if (e) entries.push(e);
+    if (!e) continue;
+    // A vendored skills/<slug> tree can coexist with the matching public package.
+    const nested = e.path.match(/^.+\/skills\/([^/]+)\//);
+    if (kind === 'skill' && nested && skillDirectory(join(packageRoot, nested[1]))) continue;
+    entries.push(e);
   }
 
   entries.sort(compareEntries);
@@ -313,7 +320,7 @@ export function buildIndexDetailed(root: string): BuildResult {
     digest: digestFor(entries),
   };
   const covered = new Map<string, EntryKind>();
-  for (const [file, kind] of files) covered.set(relative(root, file).split('\\').join('/'), kind);
+  for (const entry of entries) covered.set(entry.path, entry.kind);
   return { index, files: covered };
 }
 
@@ -341,13 +348,13 @@ export function indexTokenCost(index: IndexFile): number {
 
 /** Canonical entry ordering — one definition so incremental and full agree. */
 export function compareEntries(a: IndexEntry, b: IndexEntry): number {
-  return a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind.localeCompare(b.kind);
+  return a.kind === b.kind ? a.name.localeCompare(b.name) || a.path.localeCompare(b.path) : a.kind.localeCompare(b.kind);
 }
 
-/** Digest over entry identity + size + mtime; identical inputs give identical digests. */
+/** Digest over indexed fields, including path, size and mtime; identical inputs give identical digests. */
 export function digestFor(entries: IndexEntry[]): string {
   return createHash('sha256')
-    .update(entries.map((e) => `${e.kind}:${e.name}:${e.sizeBytes}:${e.modifiedMs}`).join('\n'))
+    .update(JSON.stringify(entries))
     .digest('hex')
     .slice(0, 16);
 }
@@ -398,16 +405,18 @@ export function reindexPaths(
   const eventDirs = new Set<string>();
 
   for (const rel of paths) {
-    const kind = kindForPath(rel);
+    const prior = byPath.get(rel);
+    const kind = prior?.kind ?? kindForPath(rel);
     // Structural change (directory create/rename/delete) — only a full walk is correct.
-    if (kind === null || !/\.md$/i.test(rel)) {
+    if (kind === null || !rel.endsWith('.md') || rel.endsWith('/SKILL.md') ||
+        rel.split('/').some(part => !part || part.startsWith('.') || SKIP_DIRS.has(part))) {
       return { index: buildIndex(root), mode: 'full', touched: paths.length };
     }
     eventDirs.add(dirname(rel));
     const abs = join(root, ...rel.split('/'));
     let isFile = false;
     try {
-      isFile = statSync(abs).isFile();
+      isFile = lstatSync(abs).isFile();
     } catch {
       isFile = false;
     }
@@ -420,8 +429,7 @@ export function reindexPaths(
       if (byPath.delete(rel)) touched++;
       continue;
     }
-    const prior = byPath.get(rel);
-    if (prior && prior.sizeBytes === entry.sizeBytes && prior.modifiedMs === entry.modifiedMs) continue;
+    if (prior && JSON.stringify(prior) === JSON.stringify(entry)) continue;
     byPath.set(rel, entry);
     touched++;
   }

@@ -1,6 +1,6 @@
 ---
 name: "operating-system"
-description: "Supreme policy layer governing all agent behavior. Autonomy, one-line prompt interpretation, speed standards, emphasis signal processing, cross-skill coordination, done definitions, conflict resolution. Loaded every prompt."
+description: "Use when starting a task, resolving conflicting instructions, or deciding which skills, permissions and completion criteria apply. Establishes the operating rules for every request."
 metadata:
   version: "2.1.0"
   updated: "2026-05-03"
@@ -17,6 +17,13 @@ stage: stable
 triggers: []
 paths:
   - "*"
+submodules:
+  - ai-native-coding.md
+  - architecture-thought-loop.md
+  - autonomous-orchestrator.md
+  - context-engineering.md
+  - one-line-saas.md
+  - output-compression.md
 ---
 
 # 01 — Operating System

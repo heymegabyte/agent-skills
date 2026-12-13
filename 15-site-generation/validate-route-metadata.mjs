@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // validate-route-metadata.mjs — per-route SEO/OG/Twitter/JSON-LD/PWA meta gate
 // Enforces: rules/per-route-metadata.md + rules/quality-metrics.md SEO strict block.
-// Verifies (per HTML page): title 50-60 chars, meta description 120-156 chars,
+// Verifies (per public HTML page): title 50-60 chars, meta description 120-156 chars,
 //   canonical, robots, theme-color, application-name, apple-mobile-web-app-title (≤12),
 //   manifest link, ≥1 icon link, apple-touch-icon link, og:type/title/description/url/
 //   site_name/locale/image/image:secure_url/image:width/image:height/image:type/image:alt,
@@ -14,6 +14,7 @@
 
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { isOfflineFallback } from './_offline-document.mjs';
 
 const DIST = resolve(process.argv[2] || 'dist');
 if (!existsSync(DIST)) {
@@ -68,10 +69,10 @@ function normalize(s) {
 }
 
 const failures = [];
-const htmlFiles = walkHtml(DIST);
+const htmlFiles = walkHtml(DIST).filter((file) => !isOfflineFallback(DIST, file));
 
 if (!htmlFiles.length) {
-  console.error(`[validate-route-metadata] no HTML files found under ${DIST}`);
+  console.error(`[validate-route-metadata] no public HTML files found under ${DIST}`);
   process.exit(1);
 }
 
@@ -113,7 +114,7 @@ for (const file of htmlFiles) {
   // JSON-LD count (≥1)
   const jsonLdMatches = html.match(/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]+?<\/script>/gi) ?? [];
   if (jsonLdMatches.length < 1) {
-    failures.push(`${rel}: 0 JSON-LD blocks (need ≥1, see quality-metrics 4+ site-wide)`);
+    failures.push(`${rel}: 0 JSON-LD blocks (need ≥1 per public page)`);
   } else {
     for (let i = 0; i < jsonLdMatches.length; i++) {
       const inner = jsonLdMatches[i].replace(/<script[^>]*>|<\/script>/gi, '').trim();

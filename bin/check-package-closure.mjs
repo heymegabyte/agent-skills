@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /** Verify that canonical skills and pack members are both present and publishable. */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { discoverSkills } from './lib/skill-catalog.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const required = new Set(['package.json', 'README.md', 'LICENSE', 'CLAUDE.md']);
+const required = new Set(['package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
+for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl']) required.add(file);
 const codexManifestPath = '.codex-plugin/plugin.json';
 const codexFiles = new Set();
 
@@ -24,7 +27,7 @@ for (const path of [codexManifestPath, '.opencode/config.json', '.kimi-plugin/pl
     for (const file of manifest.instructions) required.add(file);
   }
   const base = path === '.kimi-plugin/plugin.json' ? posix.dirname(path) : '.';
-  for (const { path: file } of manifest.skills ?? []) {
+  for (const { path: file } of Array.isArray(manifest.skills) ? manifest.skills : []) {
     required.add(posix.normalize(posix.join(base, file)));
   }
 }
@@ -43,26 +46,14 @@ for (const entry of readdirSync(join(ROOT, 'agents'), { withFileTypes: true })) 
 }
 const claudeSkillDirectories = new Set(claudeManifest.skills.map((directory) => posix.normalize(directory)));
 
-for (const entry of readdirSync(ROOT, { withFileTypes: true })) {
-  if (!entry.isDirectory() || !/^(?:\d\d-|openclaw-integration$)/.test(entry.name)) continue;
-  const canonical = `${entry.name}/SKILL.md`;
-  if (!existsSync(join(ROOT, canonical))) continue;
-  if (!claudeSkillDirectories.delete(entry.name)) {
-    throw new Error(`Missing Claude skill entry for ${canonical}`);
-  }
-  const text = readFileSync(join(ROOT, canonical), 'utf8');
-  const name = text.match(/^name:\s*["']?([a-z0-9-]+)["']?\s*$/m)?.[1];
-  if (!name) throw new Error(`Missing skill name in ${canonical}`);
-  required.add(canonical);
-  required.add(`.agents/skills/${entry.name}.md`);
+if (claudeSkillDirectories.size !== claudeManifest.skills.length) throw new Error('Duplicate Claude skills');
+for (const {dir, name, path, referencePaths} of discoverSkills(ROOT)) {
+  if (!claudeSkillDirectories.delete(dir)) throw new Error('Missing Claude skill entry for ' + path);
+  required.add(`.agents/skills/${dir}.md`);
   required.add(`.agents/skills/${name}/SKILL.md`);
-  const submodules = text.match(/^submodules:\n((?:  - [^\n]+\n)+)/m)?.[1] ?? '';
-  for (const [, file] of submodules.matchAll(/^  - ([^\s]+\.md)$/gm)) {
-    const reference = `${entry.name}/${file}`;
+  for (const reference of [path, ...referencePaths]) {
     required.add(reference);
-    if (!codexFiles.has(reference)) {
-      throw new Error(`Codex asset manifest is missing skill reference ${reference}`);
-    }
+    if (!codexFiles.has(reference)) throw new Error('Missing Codex asset ' + reference);
   }
 }
 if (claudeSkillDirectories.size) {
@@ -92,14 +83,22 @@ for (const entry of readdirSync(join(ROOT, tddSkill, 'references'), { withFileTy
 }
 
 const missing = [...required].filter((path) => !existsSync(join(ROOT, path)));
-const [archive] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--ignore-scripts', '--json'], {
-  cwd: ROOT,
-  encoding: 'utf8',
-}));
-const archivePaths = new Set(archive.files.map(({ path }) => path));
-const excluded = [...required].filter((path) => !archivePaths.has(path));
-if (missing.length || excluded.length) {
-  console.error(JSON.stringify({ status: 'fail', missing, excluded }, null, 2));
-  process.exit(1);
+const destination = mkdtempSync(join(tmpdir(), 'skill-archive-'));
+try {
+  const [archive] = JSON.parse(execFileSync('npm', ['pack', '--pack-destination', destination, '--ignore-scripts', '--json'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+  }));
+  const archivePaths = new Set(archive.files.map(({ path }) => path));
+  const excluded = [...required].filter(path => !archivePaths.has(path));
+  if (missing.length || excluded.length) {
+    throw new Error(JSON.stringify({ status: 'fail', missing, excluded }, null, 2));
+  }
+  execFileSync('tar', ['-xzf', join(destination, archive.filename), '-C', destination]);
+  const unpacked = join(destination, 'package');
+  execFileSync('bash', [join(ROOT, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { stdio: 'inherit' });
+  console.log(`✓ package closure: ${required.size} required files in the verified npm archive`);
+} finally {
+  rmSync(destination, { recursive: true, force: true });
 }
-console.log(`✓ package closure: ${required.size} required files are present in the npm pack manifest`);

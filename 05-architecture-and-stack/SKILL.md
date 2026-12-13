@@ -1,6 +1,6 @@
 ---
 name: "architecture-and-stack"
-description: "Cloudflare-first platform selection. Workers, D1, R2, KV, DO, Queues, Vectorize, Containers, Workflows, native Go CLIs and measured Rust/WASM acceleration. Default stack, override conditions, auth, data patterns and reliability."
+description: "Use when selecting a Cloudflare architecture, data store, auth boundary or background job. Compares Workers, D1, R2, KV, Durable Objects, Queues, Workflows and Vectorize against workload constraints."
 metadata:
   version: "2.1.0"
   updated: "2026-10-27"
@@ -14,14 +14,26 @@ submodules:
   - ai-technology-integration.md
   - api-design-and-documentation.md
   - auth-and-session-management.md
+  - auth0-token-vault.md
   - background-jobs-and-workflows.md
   - cf-2026-updates.md
+  - cf-agents-do-pattern.md
   - cf-auto-provision.md
+  - cf-browser-rendering.md
+  - cf-do-rate-limiter.md
+  - cf-hyperdrive.md
+  - cf-rag-vectorize-pattern.md
+  - cf-saas-template-stack.md
+  - cf-websocket-do-pattern.md
+  - cf-workflows-pattern.md
+  - cf-zero-trust-access.md
   - coolify-docker-proxmox.md
   - drizzle-orm-and-migrations.md
+  - dynamic-sitemap-from-d1.md
   - enterprise-multi-tenancy.md
   - heartbeat-polling.md
   - mcp-and-cloud-integrations.md
+  - multi-tenant-subdomain-provisioning.md
   - openapi-generation.md
   - shared-api-pool.md
 priority: 2
@@ -81,9 +93,9 @@ Sources: [Workers WebAssembly](https://developers.cloudflare.com/workers/runtime
 
 Adapters live in `libs/core/ports/`. Product code imports port, never vendor SDK directly. See `rules/cloudflare-hostable-supervisor.md`.
 
-## Auth (default Clerk M2M JWT)
+## Authentication and tenant isolation
 
-- **Clerk** — M2M JWT (free, networkless verification), passkeys, OAuth, magic links; **Better Auth** when Clerk pricing doesn't fit (rare) (free tier: 50K MRU since 2026-02)
+- Default to Better Auth. Preserve Clerk for existing machine-to-machine JWT integrations and keep service identities separate from interactive users.
 - Every interactive site follows the canonical `/login` contract in `auth-and-session-management.md`: visible Google, GitHub, and magic-email options; password authentication retained only as a hidden test/recovery rail; successful authentication enters the app directly.
 - Hash API keys at rest. Audit log every sensitive action.
 - Tenant isolation: every table carries `org_id`, every query filters by it (404 on mismatch, never 403)

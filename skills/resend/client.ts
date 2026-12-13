@@ -13,8 +13,10 @@ function appendQuery(url: string, query?: Record<string, string>): string {
 export class ResendClient {
   constructor(
     private readonly apiToken: string,
-    private readonly baseUrl: string = 'https://api.resend.com',
-  ) {}
+    private readonly baseUrl: string = "https://api.resend.com",
+  ) {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
 
   private async request<T>(method: string, url: string, body?: string): Promise<T> {
     const res = await fetch(url, {
@@ -30,340 +32,340 @@ export class ResendClient {
       const text = await res.text().catch(() => '');
       throw new Error(`${method} ${url} → ${res.status}: ${text}`);
     }
-    if (res.status === 204) return undefined as T;
+    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
     return res.json() as T;
   }
 
   async getemails(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/emails`);
-  },
+    return this.request('GET', this.baseUrl + "/emails");
+  }
 
   async postemails(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/emails`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/emails", JSON.stringify(body));
+  }
 
   async getemailsEmailId(email_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/emails/${email_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/emails/" + encodeURIComponent(email_id));
+  }
 
   async patchemailsEmailId(email_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/emails/${email_id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/emails/" + encodeURIComponent(email_id), JSON.stringify(body));
+  }
 
   async postemailsEmailIdCancel(email_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/emails/${email_id}/cancel`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/cancel", JSON.stringify(body));
+  }
 
   async postemailsBatch(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/emails/batch`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/emails/batch", JSON.stringify(body));
+  }
 
   async getemailsEmailIdAttachments(email_id: string, query?: Record<string, string>): Promise<unknown> {
-    return this.request('GET', appendQuery(`https://api.resend.com/emails/${email_id}/attachments`, query));
-  },
+    return this.request('GET', appendQuery(this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/attachments", query));
+  }
 
   async getemailsEmailIdAttachmentsAttachmentId(email_id: string, attachment_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/emails/${email_id}/attachments/${attachment_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/attachments/" + encodeURIComponent(attachment_id));
+  }
 
   async getemailsReceiving(query?: Record<string, string>): Promise<unknown> {
-    return this.request('GET', appendQuery(`https://api.resend.com/emails/receiving`, query));
-  },
+    return this.request('GET', appendQuery(this.baseUrl + "/emails/receiving", query));
+  }
 
   async getemailsReceivingEmailId(email_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/emails/receiving/${email_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/emails/receiving/" + encodeURIComponent(email_id));
+  }
 
   async getemailsReceivingEmailIdAttachments(email_id: string, query?: Record<string, string>): Promise<unknown> {
-    return this.request('GET', appendQuery(`https://api.resend.com/emails/receiving/${email_id}/attachments`, query));
-  },
+    return this.request('GET', appendQuery(this.baseUrl + "/emails/receiving/" + encodeURIComponent(email_id) + "/attachments", query));
+  }
 
   async getemailsReceivingEmailIdAttachmentsAttachmentId(email_id: string, attachment_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/emails/receiving/${email_id}/attachments/${attachment_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/emails/receiving/" + encodeURIComponent(email_id) + "/attachments/" + encodeURIComponent(attachment_id));
+  }
 
   async getdomains(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/domains`);
-  },
+    return this.request('GET', this.baseUrl + "/domains");
+  }
 
   async postdomains(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/domains`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/domains", JSON.stringify(body));
+  }
 
   async getdomainsDomainId(domain_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/domains/${domain_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/domains/" + encodeURIComponent(domain_id));
+  }
 
   async patchdomainsDomainId(domain_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/domains/${domain_id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/domains/" + encodeURIComponent(domain_id), JSON.stringify(body));
+  }
 
   async deletedomainsDomainId(domain_id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/domains/${domain_id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/domains/" + encodeURIComponent(domain_id));
+  }
 
   async postdomainsDomainIdVerify(domain_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/domains/${domain_id}/verify`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/domains/" + encodeURIComponent(domain_id) + "/verify", JSON.stringify(body));
+  }
 
   async getapiKeys(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/api-keys`);
-  },
+    return this.request('GET', this.baseUrl + "/api-keys");
+  }
 
   async postapiKeys(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/api-keys`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/api-keys", JSON.stringify(body));
+  }
 
   async deleteapiKeysApiKeyId(api_key_id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/api-keys/${api_key_id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/api-keys/" + encodeURIComponent(api_key_id));
+  }
 
   async gettemplates(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/templates`);
-  },
+    return this.request('GET', this.baseUrl + "/templates");
+  }
 
   async posttemplates(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/templates`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/templates", JSON.stringify(body));
+  }
 
   async gettemplatesId(id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/templates/${id}`);
-  },
+    return this.request('GET', this.baseUrl + "/templates/" + encodeURIComponent(id));
+  }
 
   async patchtemplatesId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/templates/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/templates/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
   async deletetemplatesId(id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/templates/${id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/templates/" + encodeURIComponent(id));
+  }
 
   async posttemplatesIdPublish(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/templates/${id}/publish`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/templates/" + encodeURIComponent(id) + "/publish", JSON.stringify(body));
+  }
 
   async posttemplatesIdDuplicate(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/templates/${id}/duplicate`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/templates/" + encodeURIComponent(id) + "/duplicate", JSON.stringify(body));
+  }
 
   async getaudiences(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/audiences`);
-  },
+    return this.request('GET', this.baseUrl + "/audiences");
+  }
 
   async postaudiences(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/audiences`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/audiences", JSON.stringify(body));
+  }
 
   async getaudiencesId(id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/audiences/${id}`);
-  },
+    return this.request('GET', this.baseUrl + "/audiences/" + encodeURIComponent(id));
+  }
 
   async deleteaudiencesId(id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/audiences/${id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/audiences/" + encodeURIComponent(id));
+  }
 
   async getcontacts(query?: Record<string, string>): Promise<unknown> {
-    return this.request('GET', appendQuery(`https://api.resend.com/contacts`, query));
-  },
+    return this.request('GET', appendQuery(this.baseUrl + "/contacts", query));
+  }
 
   async postcontacts(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/contacts`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/contacts", JSON.stringify(body));
+  }
 
   async getcontactsId(id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/contacts/${id}`);
-  },
+    return this.request('GET', this.baseUrl + "/contacts/" + encodeURIComponent(id));
+  }
 
   async patchcontactsId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/contacts/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/contacts/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
   async deletecontactsId(id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/contacts/${id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/contacts/" + encodeURIComponent(id));
+  }
 
   async getbroadcasts(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/broadcasts`);
-  },
+    return this.request('GET', this.baseUrl + "/broadcasts");
+  }
 
   async postbroadcasts(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/broadcasts`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/broadcasts", JSON.stringify(body));
+  }
 
   async getbroadcastsId(id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/broadcasts/${id}`);
-  },
+    return this.request('GET', this.baseUrl + "/broadcasts/" + encodeURIComponent(id));
+  }
 
   async patchbroadcastsId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/broadcasts/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/broadcasts/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
   async deletebroadcastsId(id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/broadcasts/${id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/broadcasts/" + encodeURIComponent(id));
+  }
 
   async postbroadcastsIdSend(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/broadcasts/${id}/send`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/broadcasts/" + encodeURIComponent(id) + "/send", JSON.stringify(body));
+  }
 
   async getwebhooks(query?: Record<string, string>): Promise<unknown> {
-    return this.request('GET', appendQuery(`https://api.resend.com/webhooks`, query));
-  },
+    return this.request('GET', appendQuery(this.baseUrl + "/webhooks", query));
+  }
 
   async postwebhooks(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/webhooks`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/webhooks", JSON.stringify(body));
+  }
 
   async getwebhooksWebhookId(webhook_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/webhooks/${webhook_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/webhooks/" + encodeURIComponent(webhook_id));
+  }
 
   async patchwebhooksWebhookId(webhook_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/webhooks/${webhook_id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/webhooks/" + encodeURIComponent(webhook_id), JSON.stringify(body));
+  }
 
   async deletewebhooksWebhookId(webhook_id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/webhooks/${webhook_id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/webhooks/" + encodeURIComponent(webhook_id));
+  }
 
   async getsegments(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/segments`);
-  },
+    return this.request('GET', this.baseUrl + "/segments");
+  }
 
   async postsegments(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/segments`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/segments", JSON.stringify(body));
+  }
 
   async getsegmentsId(id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/segments/${id}`);
-  },
+    return this.request('GET', this.baseUrl + "/segments/" + encodeURIComponent(id));
+  }
 
   async deletesegmentsId(id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/segments/${id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/segments/" + encodeURIComponent(id));
+  }
 
   async gettopics(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/topics`);
-  },
+    return this.request('GET', this.baseUrl + "/topics");
+  }
 
   async posttopics(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/topics`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/topics", JSON.stringify(body));
+  }
 
   async gettopicsId(id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/topics/${id}`);
-  },
+    return this.request('GET', this.baseUrl + "/topics/" + encodeURIComponent(id));
+  }
 
   async patchtopicsId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/topics/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/topics/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
   async deletetopicsId(id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/topics/${id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/topics/" + encodeURIComponent(id));
+  }
 
   async getcontactProperties(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/contact-properties`);
-  },
+    return this.request('GET', this.baseUrl + "/contact-properties");
+  }
 
   async postcontactProperties(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/contact-properties`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/contact-properties", JSON.stringify(body));
+  }
 
   async getcontactPropertiesId(id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/contact-properties/${id}`);
-  },
+    return this.request('GET', this.baseUrl + "/contact-properties/" + encodeURIComponent(id));
+  }
 
   async patchcontactPropertiesId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/contact-properties/${id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/contact-properties/" + encodeURIComponent(id), JSON.stringify(body));
+  }
 
   async deletecontactPropertiesId(id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/contact-properties/${id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/contact-properties/" + encodeURIComponent(id));
+  }
 
   async getcontactsContactIdSegments(contact_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/contacts/${contact_id}/segments`);
-  },
+    return this.request('GET', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/segments");
+  }
 
   async postcontactsContactIdSegmentsSegmentId(contact_id: string, segment_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/contacts/${contact_id}/segments/${segment_id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/segments/" + encodeURIComponent(segment_id), JSON.stringify(body));
+  }
 
   async deletecontactsContactIdSegmentsSegmentId(contact_id: string, segment_id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/contacts/${contact_id}/segments/${segment_id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/segments/" + encodeURIComponent(segment_id));
+  }
 
   async getcontactsContactIdTopics(contact_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/contacts/${contact_id}/topics`);
-  },
+    return this.request('GET', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/topics");
+  }
 
   async patchcontactsContactIdTopics(contact_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/contacts/${contact_id}/topics`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/topics", JSON.stringify(body));
+  }
 
   async getlogs(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/logs`);
-  },
+    return this.request('GET', this.baseUrl + "/logs");
+  }
 
   async getlogsLogId(log_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/logs/${log_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/logs/" + encodeURIComponent(log_id));
+  }
 
   async getautomations(query?: Record<string, string>): Promise<unknown> {
-    return this.request('GET', appendQuery(`https://api.resend.com/automations`, query));
-  },
+    return this.request('GET', appendQuery(this.baseUrl + "/automations", query));
+  }
 
   async postautomations(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/automations`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/automations", JSON.stringify(body));
+  }
 
   async getautomationsAutomationId(automation_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/automations/${automation_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/automations/" + encodeURIComponent(automation_id));
+  }
 
   async patchautomationsAutomationId(automation_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/automations/${automation_id}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/automations/" + encodeURIComponent(automation_id), JSON.stringify(body));
+  }
 
   async deleteautomationsAutomationId(automation_id: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/automations/${automation_id}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/automations/" + encodeURIComponent(automation_id));
+  }
 
   async postautomationsAutomationIdStop(automation_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/automations/${automation_id}/stop`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/automations/" + encodeURIComponent(automation_id) + "/stop", JSON.stringify(body));
+  }
 
   async getautomationsAutomationIdRuns(automation_id: string, query?: Record<string, string>): Promise<unknown> {
-    return this.request('GET', appendQuery(`https://api.resend.com/automations/${automation_id}/runs`, query));
-  },
+    return this.request('GET', appendQuery(this.baseUrl + "/automations/" + encodeURIComponent(automation_id) + "/runs", query));
+  }
 
   async getautomationsAutomationIdRunsRunId(automation_id: string, run_id: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/automations/${automation_id}/runs/${run_id}`);
-  },
+    return this.request('GET', this.baseUrl + "/automations/" + encodeURIComponent(automation_id) + "/runs/" + encodeURIComponent(run_id));
+  }
 
   async getevents(): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/events`);
-  },
+    return this.request('GET', this.baseUrl + "/events");
+  }
 
   async postevents(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/events`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/events", JSON.stringify(body));
+  }
 
   async posteventsSend(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', `https://api.resend.com/events/send`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('POST', this.baseUrl + "/events/send", JSON.stringify(body));
+  }
 
   async geteventsIdentifier(identifier: string): Promise<unknown> {
-    return this.request('GET', `https://api.resend.com/events/${identifier}`);
-  },
+    return this.request('GET', this.baseUrl + "/events/" + encodeURIComponent(identifier));
+  }
 
   async patcheventsIdentifier(identifier: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', `https://api.resend.com/events/${identifier}`, body ? JSON.stringify(body) : undefined);
-  },
+    return this.request('PATCH', this.baseUrl + "/events/" + encodeURIComponent(identifier), JSON.stringify(body));
+  }
 
   async deleteeventsIdentifier(identifier: string): Promise<unknown> {
-    return this.request('DELETE', `https://api.resend.com/events/${identifier}`);
-  },
+    return this.request('DELETE', this.baseUrl + "/events/" + encodeURIComponent(identifier));
+  }
 
 }

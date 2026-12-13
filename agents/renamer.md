@@ -10,7 +10,7 @@ effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
 maxTurns: 10
-skills: ["06-build-and-slice-loop"]
+skills: ["build-and-slice-loop"]
 color: cyan
 ---
 You are a rename specialist. You safely rename files, symbols, and exports across a codebase.

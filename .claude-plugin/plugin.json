@@ -1,6 +1,6 @@
 {
   "name": "claude-skills",
-  "description": "20-category solo-SaaS-founder platform — autonomous engineering OS, 18+ agents, 117 doctrine rules, 20+ slash commands, production forge script, LLM eval harness, MCP registry, DO agent scaffolding, RAG pipeline, multi-tenant subdomain provisioning, full-document processing (DOCX/XLSX/PDF/PPTX), and 32 AI-tool platform variants. One-line prompts to deployed Cloudflare Workers products.",
+  "description": "Build Cloudflare Workers products with focused skills, agent profiles, reference modules and verification workflows. Start with the router and load only the categories needed for the current task.",
   "version": "7.2.1",
   "author": {
     "name": "Brian Zalewski",
@@ -13,7 +13,7 @@
     "autonomous",
     "product-building",
     "cloudflare-workers",
-    "angular",
+    "react",
     "hono",
     "saas",
     "deployment",
@@ -49,7 +49,9 @@
     "./26-platform-delivery",
     "./27-trust-compliance",
     "./28-cf-integrations-reference",
-    "./openclaw-integration"
+    "./mcp-estate-control-plane",
+    "./openclaw-integration",
+    "./paperclip-stage-verdict"
   ],
   "outputStyles": ["./output-styles/emdash-concise.md"]
 }

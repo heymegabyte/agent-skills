@@ -1,17 +1,13 @@
 #!/usr/bin/env node
 // validate-jsonld-schema.mjs — JSON-LD structured-data integrity gate
-// Enforces: rules/quality-metrics.md "4+ JSON-LD blocks per page (WebSite+Org+WebPage+
-// BreadcrumbList min, +LocalBusiness/Product/FAQPage/BlogPosting/Person by page type)".
-// Per-page: ≥1 valid JSON.parse-able <script type="application/ld+json"> block.
-// Site-wide aggregate: across all pages, must encounter at least: WebSite, Organization,
-// WebPage, BreadcrumbList. Page-type-conditional: detail pages get BlogPosting|Article;
-// /team*|/about*|/people* gets Person; testimonials section gets Review/AggregateRating;
-// FAQ section gets FAQPage; brick-and-mortar gets LocalBusiness.
+// Require parseable markup per public page and four entity types across the site.
+// Route-specific type hints produce warnings. The root noindex fallback is exempt.
 // Usage: node validate-jsonld-schema.mjs <build-dir>
 // Exit 0 = pass, exit 1 = fail.
 
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { isOfflineFallback } from './_offline-document.mjs';
 
 const BUILD = resolve(process.argv[2] || '.');
 const DIST = existsSync(join(BUILD, 'dist')) ? join(BUILD, 'dist') : BUILD;
@@ -37,10 +33,10 @@ const warnings = [];
 
 const REQUIRED_TYPES = new Set(['WebSite', 'Organization', 'WebPage', 'BreadcrumbList']);
 const seenTypes = new Set();
-const htmlFiles = walkHtml(DIST);
+const htmlFiles = walkHtml(DIST).filter((file) => !isOfflineFallback(DIST, file));
 
 if (!htmlFiles.length) {
-  console.error('[validate-jsonld-schema] no HTML files in dist');
+  console.error('[validate-jsonld-schema] no public HTML files in dist');
   process.exit(1);
 }
 

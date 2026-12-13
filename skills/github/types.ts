@@ -40,12 +40,12 @@ export type root = {
 };
 
 /** The package's language or package management ecosystem. */
-export type security-advisory-ecosystems = "rubygems" | "npm" | "pip" | "maven" | "nuget" | "composer" | "go" | "rust" | "erlang" | "actions" | "pub" | "other" | "swift";
+export type security_advisory_ecosystems = "rubygems" | "npm" | "pip" | "maven" | "nuget" | "composer" | "go" | "rust" | "erlang" | "actions" | "pub" | "other" | "swift";
 
 /** A vulnerability describing the product and its affected versions within a GitHub Security Advisory. */
 export type vulnerability = {
   "package": {
-    "ecosystem": security-advisory-ecosystems;
+    "ecosystem": security_advisory_ecosystems;
     "name": string;
   };
   "vulnerable_version_range": string;
@@ -53,7 +53,7 @@ export type vulnerability = {
   "vulnerable_functions": Array<string>;
 };
 
-export type cvss-severities = {
+export type cvss_severities = {
   "cvss_v3"?: {
     "vector_string": string;
     "score": number;
@@ -65,13 +65,13 @@ export type cvss-severities = {
 };
 
 /** The EPSS scores as calculated by the [Exploit Prediction Scoring System](https://www.first.org/epss). */
-export type security-advisory-epss = {
+export type security_advisory_epss = {
   "percentage"?: number;
   "percentile"?: number;
 };
 
 /** A GitHub user. */
-export type simple-user = {
+export type simple_user = {
   "name"?: string;
   "email"?: string;
   "login": string;
@@ -97,10 +97,10 @@ export type simple-user = {
 };
 
 /** The type of credit the user is receiving. */
-export type security-advisory-credit-types = "analyst" | "finder" | "reporter" | "coordinator" | "remediation_developer" | "remediation_reviewer" | "remediation_verifier" | "tool" | "sponsor" | "other";
+export type security_advisory_credit_types = "analyst" | "finder" | "reporter" | "coordinator" | "remediation_developer" | "remediation_reviewer" | "remediation_verifier" | "tool" | "sponsor" | "other";
 
 /** A GitHub Security Advisory. */
-export type global-advisory = {
+export type global_advisory = {
   "ghsa_id": string;
   "cve_id": string;
   "url": string;
@@ -126,20 +126,20 @@ export type global-advisory = {
     "vector_string": string;
     "score": number;
   };
-  "cvss_severities"?: cvss-severities;
-  "epss"?: security-advisory-epss;
+  "cvss_severities"?: cvss_severities;
+  "epss"?: security_advisory_epss;
   "cwes": Array<{
     "cwe_id": string;
     "name": string;
   }>;
   "credits": Array<{
-    "user": simple-user;
-    "type": security-advisory-credit-types;
+    "user": simple_user;
+    "type": security_advisory_credit_types;
   }>;
 };
 
 /** Basic Error */
-export type basic-error = {
+export type basic_error = {
   "message"?: string;
   "documentation_url"?: string;
   "url"?: string;
@@ -147,7 +147,7 @@ export type basic-error = {
 };
 
 /** Validation Error Simple */
-export type validation-error-simple = {
+export type validation_error_simple = {
   "message": string;
   "documentation_url": string;
   "errors"?: Array<string>;
@@ -192,26 +192,26 @@ export type integration = {
 };
 
 /** The URL to which the payloads will be delivered. */
-export type webhook-config-url = string;
+export type webhook_config_url = string;
 
 /** The media type used to serialize the payloads. Supported values include `json` and `form`. The default is `form`. */
-export type webhook-config-content-type = string;
+export type webhook_config_content_type = string;
 
 /** If provided, the `secret` will be used as the `key` to generate the HMAC hex digest value for [delivery signature headers](https://docs.github.com/webhooks/event-payloads/#delivery-headers). */
-export type webhook-config-secret = string;
+export type webhook_config_secret = string;
 
-export type webhook-config-insecure-ssl = Record<string, unknown>;
+export type webhook_config_insecure_ssl = Record<string, unknown>;
 
 /** Configuration object of the webhook */
-export type webhook-config = {
-  "url"?: webhook-config-url;
-  "content_type"?: webhook-config-content-type;
-  "secret"?: webhook-config-secret;
-  "insecure_ssl"?: webhook-config-insecure-ssl;
+export type webhook_config = {
+  "url"?: webhook_config_url;
+  "content_type"?: webhook_config_content_type;
+  "secret"?: webhook_config_secret;
+  "insecure_ssl"?: webhook_config_insecure_ssl;
 };
 
 /** Delivery made by a webhook, without request and response information. */
-export type hook-delivery-item = {
+export type hook_delivery_item = {
   "id": number;
   "guid": string;
   "delivered_at": string;
@@ -227,7 +227,7 @@ export type hook-delivery-item = {
 };
 
 /** Scim Error */
-export type scim-error = {
+export type scim_error = {
   "message"?: string;
   "documentation_url"?: string;
   "detail"?: string;
@@ -237,7 +237,7 @@ export type scim-error = {
 };
 
 /** Validation Error */
-export type validation-error = {
+export type validation_error = {
   "message": string;
   "documentation_url": string;
   "errors"?: Array<{
@@ -251,7 +251,7 @@ export type validation-error = {
 };
 
 /** Delivery made by a webhook. */
-export type hook-delivery = {
+export type hook_delivery = {
   "id": number;
   "guid": string;
   "delivered_at": string;
@@ -276,16 +276,16 @@ export type hook-delivery = {
 };
 
 /** Request to install an integration on a target */
-export type integration-installation-request = {
+export type integration_installation_request = {
   "id": number;
   "node_id"?: string;
   "account": Record<string, unknown>;
-  "requester": simple-user;
+  "requester": simple_user;
   "created_at": string;
 };
 
 /** The permissions granted to the user access token. */
-export type app-permissions = {
+export type app_permissions = {
   "actions"?: "read" | "write";
   "administration"?: "read" | "write";
   "artifact_metadata"?: "read" | "write";
@@ -344,7 +344,7 @@ export type app-permissions = {
 };
 
 /** A GitHub user. */
-export type nullable-simple-user = {
+export type nullable_simple_user = {
   "name"?: string;
   "email"?: string;
   "login": string;
@@ -381,7 +381,7 @@ export type installation = {
   "client_id"?: string;
   "target_id": number;
   "target_type": string;
-  "permissions": app-permissions;
+  "permissions": app_permissions;
   "events": Array<string>;
   "created_at": string;
   "updated_at": string;
@@ -389,13 +389,13 @@ export type installation = {
   "has_multiple_single_files"?: boolean;
   "single_file_paths"?: Array<string>;
   "app_slug": string;
-  "suspended_by": nullable-simple-user;
+  "suspended_by": nullable_simple_user;
   "suspended_at": string;
   "contact_email"?: string;
 };
 
 /** License Simple */
-export type nullable-license-simple = {
+export type nullable_license_simple = {
   "key": string;
   "name": string;
   "url": string;
@@ -410,7 +410,7 @@ export type repository = {
   "node_id": string;
   "name": string;
   "full_name": string;
-  "license": nullable-license-simple;
+  "license": nullable_license_simple;
   "forks": number;
   "permissions"?: {
     "admin": boolean;
@@ -419,7 +419,7 @@ export type repository = {
     "push": boolean;
     "maintain"?: boolean;
   };
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -516,10 +516,10 @@ export type repository = {
 };
 
 /** Authentication token for a GitHub App installed on a user or org. */
-export type installation-token = {
+export type installation_token = {
   "token": string;
   "expires_at": string;
-  "permissions"?: app-permissions;
+  "permissions"?: app_permissions;
   "repository_selection"?: "all" | "selected";
   "repositories"?: Array<repository>;
   "single_file"?: string;
@@ -527,14 +527,14 @@ export type installation-token = {
   "single_file_paths"?: Array<string>;
 };
 
-export type nullable-scoped-installation = {
-  "permissions": app-permissions;
+export type nullable_scoped_installation = {
+  "permissions": app_permissions;
   "repository_selection": "all" | "selected";
   "single_file_name": string;
   "has_multiple_single_files"?: boolean;
   "single_file_paths"?: Array<string>;
   "repositories_url": string;
-  "account": simple-user;
+  "account": simple_user;
 };
 
 /** The authorization for an OAuth app, GitHub App, or a Personal Access Token. */
@@ -555,13 +555,13 @@ export type authorization = {
   "updated_at": string;
   "created_at": string;
   "fingerprint": string;
-  "user"?: nullable-simple-user;
-  "installation"?: nullable-scoped-installation;
+  "user"?: nullable_simple_user;
+  "installation"?: nullable_scoped_installation;
   "expires_at": string;
 };
 
 /** A GitHub repository view for Classroom */
-export type simple-classroom-repository = {
+export type simple_classroom_repository = {
   "id": number;
   "full_name": string;
   "html_url": string;
@@ -571,7 +571,7 @@ export type simple-classroom-repository = {
 };
 
 /** A GitHub organization. */
-export type simple-classroom-organization = {
+export type simple_classroom_organization = {
   "id": number;
   "login": string;
   "node_id": string;
@@ -585,12 +585,12 @@ export type classroom = {
   "id": number;
   "name": string;
   "archived": boolean;
-  "organization": simple-classroom-organization;
+  "organization": simple_classroom_organization;
   "url": string;
 };
 
 /** A GitHub Classroom assignment */
-export type classroom-assignment = {
+export type classroom_assignment = {
   "id": number;
   "public_repo": boolean;
   "title": string;
@@ -608,12 +608,12 @@ export type classroom-assignment = {
   "passing": number;
   "language": string;
   "deadline": string;
-  "starter_code_repository": simple-classroom-repository;
+  "starter_code_repository": simple_classroom_repository;
   "classroom": classroom;
 };
 
 /** A GitHub user simplified for Classroom. */
-export type simple-classroom-user = {
+export type simple_classroom_user = {
   "id": number;
   "login": string;
   "avatar_url": string;
@@ -621,7 +621,7 @@ export type simple-classroom-user = {
 };
 
 /** A GitHub Classroom classroom */
-export type simple-classroom = {
+export type simple_classroom = {
   "id": number;
   "name": string;
   "archived": boolean;
@@ -629,7 +629,7 @@ export type simple-classroom = {
 };
 
 /** A GitHub Classroom assignment */
-export type simple-classroom-assignment = {
+export type simple_classroom_assignment = {
   "id": number;
   "public_repo": boolean;
   "title": string;
@@ -647,23 +647,23 @@ export type simple-classroom-assignment = {
   "passing": number;
   "language": string;
   "deadline": string;
-  "classroom": simple-classroom;
+  "classroom": simple_classroom;
 };
 
 /** A GitHub Classroom accepted assignment */
-export type classroom-accepted-assignment = {
+export type classroom_accepted_assignment = {
   "id": number;
   "submitted": boolean;
   "passing": boolean;
   "commit_count": number;
   "grade": string;
-  "students": Array<simple-classroom-user>;
-  "repository": simple-classroom-repository;
-  "assignment": simple-classroom-assignment;
+  "students": Array<simple_classroom_user>;
+  "repository": simple_classroom_repository;
+  "assignment": simple_classroom_assignment;
 };
 
 /** Grade for a student or groups GitHub Classroom assignment */
-export type classroom-assignment-grade = {
+export type classroom_assignment_grade = {
   "assignment_name": string;
   "assignment_url": string;
   "starter_code_url": string;
@@ -678,7 +678,7 @@ export type classroom-assignment-grade = {
 };
 
 /** Code Of Conduct */
-export type code-of-conduct = {
+export type code_of_conduct = {
   "key": string;
   "name": string;
   "url": string;
@@ -687,28 +687,28 @@ export type code-of-conduct = {
 };
 
 /** GitHub Actions cache retention policy for an enterprise. */
-export type actions-cache-retention-limit-for-enterprise = {
+export type actions_cache_retention_limit_for_enterprise = {
   "max_cache_retention_days"?: number;
 };
 
 /** GitHub Actions cache storage policy for an enterprise. */
-export type actions-cache-storage-limit-for-enterprise = {
+export type actions_cache_storage_limit_for_enterprise = {
   "max_cache_size_gb"?: number;
 };
 
 /** An OIDC custom property inclusion for repository properties */
-export type oidc-custom-property-inclusion = {
+export type oidc_custom_property_inclusion = {
   "custom_property_name": string;
   "inclusion_source": "organization" | "enterprise";
 };
 
 /** Input for creating an OIDC custom property inclusion */
-export type oidc-custom-property-inclusion-input = {
+export type oidc_custom_property_inclusion_input = {
   "custom_property_name": string;
 };
 
 /** A code security configuration */
-export type code-security-configuration = {
+export type code_security_configuration = {
   "id"?: number;
   "name"?: string;
   "target_type"?: "global" | "organization" | "enterprise";
@@ -756,29 +756,29 @@ export type code-security-configuration = {
 };
 
 /** Security Configuration feature options for code scanning */
-export type code-scanning-options = {
+export type code_scanning_options = {
   "allow_advanced"?: boolean;
 };
 
 /** Feature options for code scanning default setup */
-export type code-scanning-default-setup-options = {
+export type code_scanning_default_setup_options = {
   "runner_type"?: "standard" | "labeled" | "not_set";
   "runner_label"?: string;
 };
 
 /** A list of default code security configurations */
-export type code-security-default-configurations = Array<{
+export type code_security_default_configurations = Array<{
   "default_for_new_repos"?: Record<string, unknown>;
-  "configuration"?: code-security-configuration;
+  "configuration"?: code_security_configuration;
 }>;
 
 /** A GitHub repository. */
-export type simple-repository = {
+export type simple_repository = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -823,36 +823,36 @@ export type simple-repository = {
 };
 
 /** Repositories associated with a code security configuration and attachment status */
-export type code-security-configuration-repositories = {
+export type code_security_configuration_repositories = {
   "status"?: "attached" | "attaching" | "detached" | "removed" | "enforced" | "failed" | "updating" | "removed_by_enterprise";
-  "repository"?: simple-repository;
+  "repository"?: simple_repository;
 };
 
 /** Links to download the Copilot usage metrics report for an enterprise/organization for a specific day. */
-export type copilot-usage-metrics-1-day-report = {
+export type copilot_usage_metrics_1_day_report = {
   "download_links": Array<string>;
   "report_day": string;
 };
 
 /** Links to download the latest Copilot usage metrics report for an enterprise/organization. */
-export type copilot-usage-metrics-28-day-report = {
+export type copilot_usage_metrics_28_day_report = {
   "download_links": Array<string>;
   "report_start_day": string;
   "report_end_day": string;
 };
 
 /** The security alert number. */
-export type alert-number = number;
+export type alert_number = number;
 
 /** Details for the vulnerable package. */
-export type dependabot-alert-package = {
+export type dependabot_alert_package = {
   "ecosystem": string;
   "name": string;
 };
 
 /** Details pertaining to one vulnerable version range for the advisory. */
-export type dependabot-alert-security-vulnerability = {
-  "package": dependabot-alert-package;
+export type dependabot_alert_security_vulnerability = {
+  "package": dependabot_alert_package;
   "severity": "low" | "medium" | "high" | "critical";
   "vulnerable_version_range": string;
   "first_patched_version": {
@@ -861,20 +861,20 @@ export type dependabot-alert-security-vulnerability = {
 };
 
 /** Details for the GitHub Security Advisory. */
-export type dependabot-alert-security-advisory = {
+export type dependabot_alert_security_advisory = {
   "ghsa_id": string;
   "cve_id": string;
   "summary": string;
   "description": string;
-  "vulnerabilities": Array<dependabot-alert-security-vulnerability>;
+  "vulnerabilities": Array<dependabot_alert_security_vulnerability>;
   "severity": "low" | "medium" | "high" | "critical";
   "classification"?: "general" | "malware";
   "cvss": {
     "score": number;
     "vector_string": string;
   };
-  "cvss_severities"?: cvss-severities;
-  "epss"?: security-advisory-epss;
+  "cvss_severities"?: cvss_severities;
+  "epss"?: security_advisory_epss;
   "cwes": Array<{
     "cwe_id": string;
     "name": string;
@@ -892,28 +892,28 @@ export type dependabot-alert-security-advisory = {
 };
 
 /** The REST API URL of the alert resource. */
-export type alert-url = string;
+export type alert_url = string;
 
 /** The GitHub URL of the alert resource. */
-export type alert-html-url = string;
+export type alert_html_url = string;
 
 /** The time that the alert was created in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type alert-created-at = string;
+export type alert_created_at = string;
 
 /** The time that the alert was last updated in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type alert-updated-at = string;
+export type alert_updated_at = string;
 
 /** The time that the alert was dismissed in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type alert-dismissed-at = string;
+export type alert_dismissed_at = string;
 
 /** The time that the alert was no longer detected and was considered fixed in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type alert-fixed-at = string;
+export type alert_fixed_at = string;
 
 /** The time that the alert was auto-dismissed in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type alert-auto-dismissed-at = string;
+export type alert_auto_dismissed_at = string;
 
 /** Information about an active dismissal request for this Dependabot alert. */
-export type dependabot-alert-dismissal-request-simple = {
+export type dependabot_alert_dismissal_request_simple = {
   "id"?: number;
   "status"?: "pending" | "approved" | "rejected" | "cancelled";
   "requester"?: {
@@ -925,39 +925,39 @@ export type dependabot-alert-dismissal-request-simple = {
 };
 
 /** A Dependabot alert. */
-export type dependabot-alert-with-repository = {
-  "number": alert-number;
+export type dependabot_alert_with_repository = {
+  "number": alert_number;
   "state": "auto_dismissed" | "dismissed" | "fixed" | "open";
   "dependency": {
-    "package"?: dependabot-alert-package;
+    "package"?: dependabot_alert_package;
     "manifest_path"?: string;
     "scope"?: "development" | "runtime";
     "relationship"?: "unknown" | "direct" | "transitive" | "inconclusive";
   };
-  "security_advisory": dependabot-alert-security-advisory;
-  "security_vulnerability": dependabot-alert-security-vulnerability;
-  "url": alert-url;
-  "html_url": alert-html-url;
-  "created_at": alert-created-at;
-  "updated_at": alert-updated-at;
-  "dismissed_at": alert-dismissed-at;
-  "dismissed_by": nullable-simple-user;
+  "security_advisory": dependabot_alert_security_advisory;
+  "security_vulnerability": dependabot_alert_security_vulnerability;
+  "url": alert_url;
+  "html_url": alert_html_url;
+  "created_at": alert_created_at;
+  "updated_at": alert_updated_at;
+  "dismissed_at": alert_dismissed_at;
+  "dismissed_by": nullable_simple_user;
   "dismissed_reason": "fix_started" | "inaccurate" | "no_bandwidth" | "not_used" | "tolerable_risk";
   "dismissed_comment": string;
-  "fixed_at": alert-fixed-at;
-  "auto_dismissed_at"?: alert-auto-dismissed-at;
-  "dismissal_request"?: dependabot-alert-dismissal-request-simple;
-  "assignees"?: Array<simple-user>;
-  "repository": simple-repository;
+  "fixed_at": alert_fixed_at;
+  "auto_dismissed_at"?: alert_auto_dismissed_at;
+  "dismissal_request"?: dependabot_alert_dismissal_request_simple;
+  "assignees"?: Array<simple_user>;
+  "repository": simple_repository;
 };
 
 /** A GitHub repository. */
-export type nullable-simple-repository = {
+export type nullable_simple_repository = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -1002,13 +1002,13 @@ export type nullable-simple-repository = {
 };
 
 /** Information about repositories that Dependabot is able to access in an organization */
-export type dependabot-repository-access-details = {
+export type dependabot_repository_access_details = {
   "default_level"?: "public" | "internal";
-  "accessible_repositories"?: Array<nullable-simple-repository>;
+  "accessible_repositories"?: Array<nullable_simple_repository>;
 };
 
 /** Group of enterprise owners and/or members */
-export type enterprise-team = {
+export type enterprise_team = {
   "id": number;
   "name": string;
   "description"?: string;
@@ -1026,7 +1026,7 @@ export type enterprise-team = {
 };
 
 /** A GitHub organization. */
-export type organization-simple = {
+export type organization_simple = {
   "login": string;
   "id": number;
   "node_id": string;
@@ -1158,7 +1158,7 @@ export type discussion = {
 };
 
 /** A collection of related issues and pull requests. */
-export type nullable-milestone = {
+export type nullable_milestone = {
   "url": string;
   "html_url": string;
   "labels_url": string;
@@ -1168,7 +1168,7 @@ export type nullable-milestone = {
   "state": "open" | "closed";
   "title": string;
   "description": string;
-  "creator": nullable-simple-user;
+  "creator": nullable_simple_user;
   "open_issues": number;
   "closed_issues": number;
   "created_at": string;
@@ -1178,7 +1178,7 @@ export type nullable-milestone = {
 };
 
 /** The type assigned to the issue. This is only present for issues in repositories where issue types are supported. */
-export type issue-type = {
+export type issue_type = {
   "id": number;
   "node_id": string;
   "name": string;
@@ -1190,7 +1190,7 @@ export type issue-type = {
 };
 
 /** GitHub apps are a new way to extend GitHub. They can be installed directly on organizations and user accounts and granted access to specific repositories. They come with granular permissions and built-in webhooks. GitHub apps are first class actors within GitHub. */
-export type nullable-integration = {
+export type nullable_integration = {
   "id": number;
   "slug"?: string;
   "node_id": string;
@@ -1214,9 +1214,9 @@ export type nullable-integration = {
 };
 
 /** How the author is associated with the repository. */
-export type author-association = "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
+export type author_association = "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
 
-export type reaction-rollup = {
+export type reaction_rollup = {
   "url": string;
   "total_count": number;
   "+1": number;
@@ -1229,20 +1229,20 @@ export type reaction-rollup = {
   "rocket": number;
 };
 
-export type sub-issues-summary = {
+export type sub_issues_summary = {
   "total": number;
   "completed": number;
   "percent_completed": number;
 };
 
 /** Context around who pinned an issue comment and when it was pinned. */
-export type nullable-pinned-issue-comment = {
+export type nullable_pinned_issue_comment = {
   "pinned_at": string;
-  "pinned_by": nullable-simple-user;
+  "pinned_by": nullable_simple_user;
 };
 
 /** Comments provide a way for people to collaborate on an issue. */
-export type nullable-issue-comment = {
+export type nullable_issue_comment = {
   "id": number;
   "node_id": string;
   "url": string;
@@ -1250,17 +1250,17 @@ export type nullable-issue-comment = {
   "body_text"?: string;
   "body_html"?: string;
   "html_url": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
   "issue_url": string;
-  "author_association"?: author-association;
-  "performed_via_github_app"?: nullable-integration;
-  "reactions"?: reaction-rollup;
-  "pin"?: nullable-pinned-issue-comment;
+  "author_association"?: author_association;
+  "performed_via_github_app"?: nullable_integration;
+  "reactions"?: reaction_rollup;
+  "pin"?: nullable_pinned_issue_comment;
 };
 
-export type issue-dependencies-summary = {
+export type issue_dependencies_summary = {
   "blocked_by": number;
   "blocking": number;
   "total_blocked_by": number;
@@ -1268,7 +1268,7 @@ export type issue-dependencies-summary = {
 };
 
 /** A value assigned to an issue field */
-export type issue-field-value = {
+export type issue_field_value = {
   "issue_field_id": number;
   "node_id": string;
   "data_type": "text" | "single_select" | "multi_select" | "number" | "date";
@@ -1300,11 +1300,11 @@ export type issue = {
   "state_reason"?: "completed" | "reopened" | "not_planned" | "duplicate";
   "title": string;
   "body"?: string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "labels": Array<Record<string, unknown>>;
-  "assignee": nullable-simple-user;
-  "assignees"?: Array<simple-user>;
-  "milestone": nullable-milestone;
+  "assignee": nullable_simple_user;
+  "assignees"?: Array<simple_user>;
+  "milestone": nullable_milestone;
   "locked": boolean;
   "active_lock_reason"?: string;
   "comments": number;
@@ -1319,24 +1319,24 @@ export type issue = {
   "created_at": string;
   "updated_at": string;
   "draft"?: boolean;
-  "closed_by"?: nullable-simple-user;
+  "closed_by"?: nullable_simple_user;
   "body_html"?: string;
   "body_text"?: string;
   "timeline_url"?: string;
-  "type"?: issue-type;
+  "type"?: issue_type;
   "repository"?: repository;
-  "performed_via_github_app"?: nullable-integration;
-  "author_association"?: author-association;
-  "reactions"?: reaction-rollup;
-  "sub_issues_summary"?: sub-issues-summary;
+  "performed_via_github_app"?: nullable_integration;
+  "author_association"?: author_association;
+  "reactions"?: reaction_rollup;
+  "sub_issues_summary"?: sub_issues_summary;
   "parent_issue_url"?: string;
-  "pinned_comment"?: nullable-issue-comment;
-  "issue_dependencies_summary"?: issue-dependencies-summary;
-  "issue_field_values"?: Array<issue-field-value>;
+  "pinned_comment"?: nullable_issue_comment;
+  "issue_dependencies_summary"?: issue_dependencies_summary;
+  "issue_field_values"?: Array<issue_field_value>;
 };
 
 /** Comments provide a way for people to collaborate on an issue. */
-export type issue-comment = {
+export type issue_comment = {
   "id": number;
   "node_id": string;
   "url": string;
@@ -1344,17 +1344,17 @@ export type issue-comment = {
   "body_text"?: string;
   "body_html"?: string;
   "html_url": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
   "issue_url": string;
-  "author_association"?: author-association;
-  "performed_via_github_app"?: nullable-integration;
-  "reactions"?: reaction-rollup;
-  "pin"?: nullable-pinned-issue-comment;
+  "author_association"?: author_association;
+  "performed_via_github_app"?: nullable_integration;
+  "reactions"?: reaction_rollup;
+  "pin"?: nullable_pinned_issue_comment;
 };
 
-export type pull-request-minimal = {
+export type pull_request_minimal = {
   "id": number;
   "number": number;
   "url": string;
@@ -1379,7 +1379,7 @@ export type pull-request-minimal = {
 };
 
 /** Data related to a release. */
-export type release-asset = {
+export type release_asset = {
   "url": string;
   "browser_download_url": string;
   "id": number;
@@ -1393,7 +1393,7 @@ export type release-asset = {
   "download_count": number;
   "created_at": string;
   "updated_at": string;
-  "uploader": nullable-simple-user;
+  "uploader": nullable_simple_user;
 };
 
 /** A release. */
@@ -1416,13 +1416,13 @@ export type release = {
   "created_at": string;
   "published_at": string;
   "updated_at"?: string;
-  "author": simple-user;
-  "assets": Array<release-asset>;
+  "author": simple_user;
+  "assets": Array<release_asset>;
   "body_html"?: string;
   "body_text"?: string;
   "mentions_count"?: number;
   "discussion_url"?: string;
-  "reactions"?: reaction-rollup;
+  "reactions"?: reaction_rollup;
 };
 
 /** Event */
@@ -1442,7 +1442,7 @@ export type event = {
 };
 
 /** Hypermedia Link with Type */
-export type link-with-type = {
+export type link_with_type = {
   "href": string;
   "type": string;
 };
@@ -1460,21 +1460,21 @@ export type feed = {
   "repository_discussions_url"?: string;
   "repository_discussions_category_url"?: string;
   "_links": {
-    "timeline": link-with-type;
-    "user": link-with-type;
-    "security_advisories"?: link-with-type;
-    "current_user"?: link-with-type;
-    "current_user_public"?: link-with-type;
-    "current_user_actor"?: link-with-type;
-    "current_user_organization"?: link-with-type;
-    "current_user_organizations"?: Array<link-with-type>;
-    "repository_discussions"?: link-with-type;
-    "repository_discussions_category"?: link-with-type;
+    "timeline": link_with_type;
+    "user": link_with_type;
+    "security_advisories"?: link_with_type;
+    "current_user"?: link_with_type;
+    "current_user_public"?: link_with_type;
+    "current_user_actor"?: link_with_type;
+    "current_user_organization"?: link_with_type;
+    "current_user_organizations"?: Array<link_with_type>;
+    "repository_discussions"?: link_with_type;
+    "repository_discussions_category"?: link_with_type;
   };
 };
 
 /** Base Gist */
-export type base-gist = {
+export type base_gist = {
   "url": string;
   "forks_url": string;
   "commits_url": string;
@@ -1497,16 +1497,16 @@ export type base-gist = {
   "description": string;
   "comments": number;
   "comments_enabled"?: boolean;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "comments_url": string;
-  "owner"?: simple-user;
+  "owner"?: simple_user;
   "truncated"?: boolean;
   "forks"?: Array<Record<string, unknown>>;
   "history"?: Array<Record<string, unknown>>;
 };
 
 /** Public User */
-export type public-user = {
+export type public_user = {
   "login": string;
   "id": number;
   "user_view_type"?: string;
@@ -1555,8 +1555,8 @@ export type public-user = {
 };
 
 /** Gist History */
-export type gist-history = {
-  "user"?: nullable-simple-user;
+export type gist_history = {
+  "user"?: nullable_simple_user;
   "version"?: string;
   "committed_at"?: string;
   "change_status"?: {
@@ -1568,15 +1568,15 @@ export type gist-history = {
 };
 
 /** Gist Simple */
-export type gist-simple = {
+export type gist_simple = {
   "forks"?: Array<{
     "id"?: string;
     "url"?: string;
-    "user"?: public-user;
+    "user"?: public_user;
     "created_at"?: string;
     "updated_at"?: string;
   }>;
-  "history"?: Array<gist-history>;
+  "history"?: Array<gist_history>;
   "fork_of"?: {
     "url": string;
     "forks_url": string;
@@ -1599,9 +1599,9 @@ export type gist-simple = {
     "description": string;
     "comments": number;
     "comments_enabled"?: boolean;
-    "user": nullable-simple-user;
+    "user": nullable_simple_user;
     "comments_url": string;
-    "owner"?: nullable-simple-user;
+    "owner"?: nullable_simple_user;
     "truncated"?: boolean;
     "forks"?: Array<Record<string, unknown>>;
     "history"?: Array<Record<string, unknown>>;
@@ -1632,27 +1632,27 @@ export type gist-simple = {
   "comments_enabled"?: boolean;
   "user"?: string;
   "comments_url"?: string;
-  "owner"?: simple-user;
+  "owner"?: simple_user;
   "truncated"?: boolean;
 };
 
 /** A comment made to a gist. */
-export type gist-comment = {
+export type gist_comment = {
   "id": number;
   "node_id": string;
   "url": string;
   "body": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
-  "author_association": author-association;
+  "author_association": author_association;
 };
 
 /** Gist Commit */
-export type gist-commit = {
+export type gist_commit = {
   "url": string;
   "version": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "change_status": {
     "total"?: number;
     "additions"?: number;
@@ -1662,13 +1662,13 @@ export type gist-commit = {
 };
 
 /** Gitignore Template */
-export type gitignore-template = {
+export type gitignore_template = {
   "name": string;
   "source": string;
 };
 
 /** License Simple */
-export type license-simple = {
+export type license_simple = {
   "key": string;
   "name": string;
   "url": string;
@@ -1695,7 +1695,7 @@ export type license = {
 };
 
 /** Marketplace Listing Plan */
-export type marketplace-listing-plan = {
+export type marketplace_listing_plan = {
   "url": string;
   "accounts_url": string;
   "id": number;
@@ -1712,7 +1712,7 @@ export type marketplace-listing-plan = {
 };
 
 /** Marketplace Purchase */
-export type marketplace-purchase = {
+export type marketplace_purchase = {
   "url": string;
   "type": string;
   "id": number;
@@ -1724,7 +1724,7 @@ export type marketplace-purchase = {
     "effective_date"?: string;
     "unit_count"?: number;
     "id"?: number;
-    "plan"?: marketplace-listing-plan;
+    "plan"?: marketplace_listing_plan;
   };
   "marketplace_purchase": {
     "billing_cycle"?: string;
@@ -1734,12 +1734,12 @@ export type marketplace-purchase = {
     "on_free_trial"?: boolean;
     "free_trial_ends_on"?: string;
     "updated_at"?: string;
-    "plan"?: marketplace-listing-plan;
+    "plan"?: marketplace_listing_plan;
   };
 };
 
 /** Api Overview */
-export type api-overview = {
+export type api_overview = {
   "verifiable_password_authentication": boolean;
   "ssh_key_fingerprints"?: {
     "SHA256_RSA"?: string;
@@ -1778,7 +1778,7 @@ export type api-overview = {
   };
 };
 
-export type security-and-analysis = {
+export type security_and_analysis = {
   "advanced_security"?: {
     "status"?: "enabled" | "disabled";
   };
@@ -1816,12 +1816,12 @@ export type security-and-analysis = {
 };
 
 /** Minimal Repository */
-export type minimal-repository = {
+export type minimal_repository = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -1904,7 +1904,7 @@ export type minimal-repository = {
   "delete_branch_on_merge"?: boolean;
   "subscribers_count"?: number;
   "network_count"?: number;
-  "code_of_conduct"?: code-of-conduct;
+  "code_of_conduct"?: code_of_conduct;
   "license"?: {
     "key"?: string;
     "name"?: string;
@@ -1917,14 +1917,14 @@ export type minimal-repository = {
   "watchers"?: number;
   "allow_forking"?: boolean;
   "web_commit_signoff_required"?: boolean;
-  "security_and_analysis"?: security-and-analysis;
+  "security_and_analysis"?: security_and_analysis;
   "custom_properties"?: Record<string, Record<string, unknown>>;
 };
 
 /** Thread */
 export type thread = {
   "id": string;
-  "repository": minimal-repository;
+  "repository": minimal_repository;
   "subject": {
     "title": string;
     "url": string;
@@ -1940,7 +1940,7 @@ export type thread = {
 };
 
 /** Thread Subscription */
-export type thread-subscription = {
+export type thread_subscription = {
   "subscribed": boolean;
   "ignored": boolean;
   "reason": string;
@@ -1951,16 +1951,16 @@ export type thread-subscription = {
 };
 
 /** GitHub Actions cache retention policy for an organization. */
-export type actions-cache-retention-limit-for-organization = {
+export type actions_cache_retention_limit_for_organization = {
   "max_cache_retention_days"?: number;
 };
 
 /** GitHub Actions cache storage policy for an organization. */
-export type actions-cache-storage-limit-for-organization = {
+export type actions_cache_storage_limit_for_organization = {
   "max_cache_size_gb"?: number;
 };
 
-export type billing-ai-credit-usage-report-org = {
+export type billing_ai_credit_usage_report_org = {
   "timePeriod": {
     "year": number;
     "month"?: number;
@@ -2012,7 +2012,7 @@ export type get_all_budgets = {
   "total_count"?: number;
 };
 
-export type create-budget = {
+export type create_budget = {
   "message": string;
   "budget": {
     "id"?: string;
@@ -2029,7 +2029,7 @@ export type create-budget = {
   };
 };
 
-export type get-budget = {
+export type get_budget = {
   "id": string;
   "budget_scope": "enterprise" | "organization" | "repository" | "cost_center" | "multi_user_customer" | "user";
   "budget_entity_name": string;
@@ -2044,7 +2044,7 @@ export type get-budget = {
   };
 };
 
-export type update-budget = {
+export type update_budget = {
   "message": string;
   "budget": {
     "id"?: string;
@@ -2061,12 +2061,12 @@ export type update-budget = {
   };
 };
 
-export type delete-budget = {
+export type delete_budget = {
   "message": string;
   "id": string;
 };
 
-export type billing-premium-request-usage-report-org = {
+export type billing_premium_request_usage_report_org = {
   "timePeriod": {
     "year": number;
     "month"?: number;
@@ -2091,7 +2091,7 @@ export type billing-premium-request-usage-report-org = {
   }>;
 };
 
-export type billing-usage-report = {
+export type billing_usage_report = {
   "usageItems"?: Array<{
     "date": string;
     "product": string;
@@ -2107,7 +2107,7 @@ export type billing-usage-report = {
   }>;
 };
 
-export type billing-usage-summary-report-org = {
+export type billing_usage_summary_report_org = {
   "timePeriod": {
     "year": number;
     "month"?: number;
@@ -2132,7 +2132,7 @@ export type billing-usage-summary-report-org = {
 };
 
 /** Organization Full */
-export type organization-full = {
+export type organization_full = {
   "login": string;
   "id": number;
   "node_id": string;
@@ -2208,20 +2208,20 @@ export type organization-full = {
   "deploy_keys_enabled_for_repositories"?: boolean;
 };
 
-export type actions-cache-usage-org-enterprise = {
+export type actions_cache_usage_org_enterprise = {
   "total_active_caches_count": number;
   "total_active_caches_size_in_bytes": number;
 };
 
 /** GitHub Actions Cache Usage by repository. */
-export type actions-cache-usage-by-repository = {
+export type actions_cache_usage_by_repository = {
   "full_name": string;
   "active_caches_size_in_bytes": number;
   "active_caches_count": number;
 };
 
 /** Provides details of a hosted runner image */
-export type nullable-actions-hosted-runner-pool-image = {
+export type nullable_actions_hosted_runner_pool_image = {
   "id": string;
   "size_gb": number;
   "display_name": string;
@@ -2230,7 +2230,7 @@ export type nullable-actions-hosted-runner-pool-image = {
 };
 
 /** Provides details of a particular machine spec. */
-export type actions-hosted-runner-machine-spec = {
+export type actions_hosted_runner_machine_spec = {
   "id": string;
   "cpu_cores": number;
   "memory_gb": number;
@@ -2238,30 +2238,30 @@ export type actions-hosted-runner-machine-spec = {
 };
 
 /** Provides details of Public IP for a GitHub-hosted larger runners */
-export type public-ip = {
+export type public_ip = {
   "enabled"?: boolean;
   "prefix"?: string;
   "length"?: number;
 };
 
 /** A Github-hosted hosted runner. */
-export type actions-hosted-runner = {
+export type actions_hosted_runner = {
   "id": number;
   "name": string;
   "runner_group_id"?: number;
-  "image_details": nullable-actions-hosted-runner-pool-image;
-  "machine_size_details": actions-hosted-runner-machine-spec;
+  "image_details": nullable_actions_hosted_runner_pool_image;
+  "machine_size_details": actions_hosted_runner_machine_spec;
   "status": "Ready" | "Provisioning" | "Shutdown" | "Deleting" | "Stuck";
   "platform": string;
   "maximum_runners"?: number;
   "public_ip_enabled": boolean;
-  "public_ips"?: Array<public-ip>;
+  "public_ips"?: Array<public_ip>;
   "last_active_on"?: string;
   "image_gen"?: boolean;
 };
 
 /** Provides details of a custom runner image */
-export type actions-hosted-runner-custom-image = {
+export type actions_hosted_runner_custom_image = {
   "id": number;
   "platform": string;
   "total_versions_size": number;
@@ -2273,7 +2273,7 @@ export type actions-hosted-runner-custom-image = {
 };
 
 /** Provides details of a hosted runner custom image version */
-export type actions-hosted-runner-custom-image-version = {
+export type actions_hosted_runner_custom_image_version = {
   "version": string;
   "state": string;
   "size_gb": number;
@@ -2282,7 +2282,7 @@ export type actions-hosted-runner-custom-image-version = {
 };
 
 /** Provides details of a hosted runner image */
-export type actions-hosted-runner-curated-image = {
+export type actions_hosted_runner_curated_image = {
   "id": string;
   "platform": string;
   "size_gb": number;
@@ -2290,7 +2290,7 @@ export type actions-hosted-runner-curated-image = {
   "source": "github" | "partner" | "custom";
 };
 
-export type actions-hosted-runner-limits = {
+export type actions_hosted_runner_limits = {
   "public_ips": {
     "maximum": number;
     "current_usage": number;
@@ -2298,91 +2298,91 @@ export type actions-hosted-runner-limits = {
 };
 
 /** Actions OIDC Subject customization */
-export type oidc-custom-sub = {
+export type oidc_custom_sub = {
   "include_claim_keys": Array<string>;
   "use_immutable_subject"?: boolean;
 };
 
 /** An object without any properties. */
-export type empty-object = {
+export type empty_object = {
 
 };
 
 /** The policy that controls the repositories in the organization that are allowed to run GitHub Actions. */
-export type enabled-repositories = "all" | "none" | "selected";
+export type enabled_repositories = "all" | "none" | "selected";
 
 /** The permissions policy that controls the actions and reusable workflows that are allowed to run. */
-export type allowed-actions = "all" | "local_only" | "selected";
+export type allowed_actions = "all" | "local_only" | "selected";
 
 /** The API URL to use to get or set the actions and reusable workflows that are allowed to run, when `allowed_actions` is set to `selected`. */
-export type selected-actions-url = string;
+export type selected_actions_url = string;
 
 /** Whether actions must be pinned to a full-length commit SHA. */
-export type sha-pinning-required = boolean;
+export type sha_pinning_required = boolean;
 
-export type actions-organization-permissions = {
-  "enabled_repositories": enabled-repositories;
+export type actions_organization_permissions = {
+  "enabled_repositories": enabled_repositories;
   "selected_repositories_url"?: string;
-  "allowed_actions"?: allowed-actions;
-  "selected_actions_url"?: selected-actions-url;
-  "sha_pinning_required"?: sha-pinning-required;
+  "allowed_actions"?: allowed_actions;
+  "selected_actions_url"?: selected_actions_url;
+  "sha_pinning_required"?: sha_pinning_required;
 };
 
-export type actions-artifact-and-log-retention-response = {
+export type actions_artifact_and_log_retention_response = {
   "days": number;
   "maximum_allowed_days": number;
 };
 
-export type actions-artifact-and-log-retention = {
+export type actions_artifact_and_log_retention = {
   "days": number;
 };
 
-export type actions-fork-pr-contributor-approval = {
+export type actions_fork_pr_contributor_approval = {
   "approval_policy": "first_time_contributors_new_to_github" | "first_time_contributors" | "all_external_contributors";
 };
 
-export type actions-fork-pr-workflows-private-repos = {
+export type actions_fork_pr_workflows_private_repos = {
   "run_workflows_from_fork_pull_requests": boolean;
   "send_write_tokens_to_workflows": boolean;
   "send_secrets_and_variables": boolean;
   "require_approval_for_fork_pr_workflows": boolean;
 };
 
-export type actions-fork-pr-workflows-private-repos-request = {
+export type actions_fork_pr_workflows_private_repos_request = {
   "run_workflows_from_fork_pull_requests": boolean;
   "send_write_tokens_to_workflows"?: boolean;
   "send_secrets_and_variables"?: boolean;
   "require_approval_for_fork_pr_workflows"?: boolean;
 };
 
-export type selected-actions = {
+export type selected_actions = {
   "github_owned_allowed"?: boolean;
   "verified_allowed"?: boolean;
   "patterns_allowed"?: Array<string>;
 };
 
-export type self-hosted-runners-settings = {
+export type self_hosted_runners_settings = {
   "enabled_repositories": "all" | "selected" | "none";
   "selected_repositories_url"?: string;
 };
 
 /** The default workflow permissions granted to the GITHUB_TOKEN when running workflows. */
-export type actions-default-workflow-permissions = "read" | "write";
+export type actions_default_workflow_permissions = "read" | "write";
 
 /** Whether GitHub Actions can approve pull requests. Enabling this can be a security risk. */
-export type actions-can-approve-pull-request-reviews = boolean;
+export type actions_can_approve_pull_request_reviews = boolean;
 
-export type actions-get-default-workflow-permissions = {
-  "default_workflow_permissions": actions-default-workflow-permissions;
-  "can_approve_pull_request_reviews": actions-can-approve-pull-request-reviews;
+export type actions_get_default_workflow_permissions = {
+  "default_workflow_permissions": actions_default_workflow_permissions;
+  "can_approve_pull_request_reviews": actions_can_approve_pull_request_reviews;
 };
 
-export type actions-set-default-workflow-permissions = {
-  "default_workflow_permissions"?: actions-default-workflow-permissions;
-  "can_approve_pull_request_reviews"?: actions-can-approve-pull-request-reviews;
+export type actions_set_default_workflow_permissions = {
+  "default_workflow_permissions"?: actions_default_workflow_permissions;
+  "can_approve_pull_request_reviews"?: actions_can_approve_pull_request_reviews;
 };
 
-export type runner-groups-org = {
+export type runner_groups_org = {
   "id": number;
   "name": string;
   "visibility": string;
@@ -2400,7 +2400,7 @@ export type runner-groups-org = {
 };
 
 /** A label for a self hosted runner */
-export type runner-label = {
+export type runner_label = {
   "id"?: number;
   "name": string;
   "type"?: "read-only" | "custom";
@@ -2414,13 +2414,13 @@ export type runner = {
   "os": string;
   "status": string;
   "busy": boolean;
-  "labels": Array<runner-label>;
+  "labels": Array<runner_label>;
   "ephemeral"?: boolean;
   "version"?: string;
 };
 
 /** Runner Application */
-export type runner-application = {
+export type runner_application = {
   "os": string;
   "architecture": string;
   "download_url": string;
@@ -2430,7 +2430,7 @@ export type runner-application = {
 };
 
 /** Authentication Token */
-export type authentication-token = {
+export type authentication_token = {
   "token": string;
   "expires_at": string;
   "permissions"?: Record<string, unknown>;
@@ -2440,7 +2440,7 @@ export type authentication-token = {
 };
 
 /** Secrets for GitHub Actions for an organization. */
-export type organization-actions-secret = {
+export type organization_actions_secret = {
   "name": string;
   "created_at": string;
   "updated_at": string;
@@ -2449,7 +2449,7 @@ export type organization-actions-secret = {
 };
 
 /** The public key used for setting Actions Secrets. */
-export type actions-public-key = {
+export type actions_public_key = {
   "key_id": string;
   "key": string;
   "id"?: number;
@@ -2459,7 +2459,7 @@ export type actions-public-key = {
 };
 
 /** Organization variable for GitHub Actions. */
-export type organization-actions-variable = {
+export type organization_actions_variable = {
   "name": string;
   "value": string;
   "created_at": string;
@@ -2469,7 +2469,7 @@ export type organization-actions-variable = {
 };
 
 /** Artifact Metadata Deployment Record */
-export type artifact-deployment-record = {
+export type artifact_deployment_record = {
   "id"?: number;
   "digest"?: string;
   "logical_environment"?: string;
@@ -2484,13 +2484,13 @@ export type artifact-deployment-record = {
 };
 
 /** Indicates whether a campaign is open or closed */
-export type campaign-state = "open" | "closed";
+export type campaign_state = "open" | "closed";
 
 /** Indicates the alert type of a campaign */
-export type campaign-alert-type = "code_scanning" | "secret_scanning";
+export type campaign_alert_type = "code_scanning" | "secret_scanning";
 
 /** Groups of organization members that gives permissions on specified repositories. */
-export type nullable-team-simple = {
+export type nullable_team_simple = {
   "id": number;
   "node_id": string;
   "url": string;
@@ -2533,22 +2533,22 @@ export type team = {
   "type": "enterprise" | "organization";
   "organization_id"?: number;
   "enterprise_id"?: number;
-  "parent": nullable-team-simple;
+  "parent": nullable_team_simple;
 };
 
 /** The campaign metadata and alert stats. */
-export type campaign-summary = {
+export type campaign_summary = {
   "number": number;
   "created_at": string;
   "updated_at": string;
   "name"?: string;
   "description": string;
-  "managers": Array<simple-user>;
+  "managers": Array<simple_user>;
   "team_managers"?: Array<team>;
   "published_at"?: string;
   "ends_at": string;
   "closed_at"?: string;
-  "state": campaign-state;
+  "state": campaign_state;
   "contact_link": string;
   "alert_stats"?: {
     "open_count": number;
@@ -2558,30 +2558,30 @@ export type campaign-summary = {
 };
 
 /** The name of the tool used to generate the code scanning analysis. */
-export type code-scanning-analysis-tool-name = string;
+export type code_scanning_analysis_tool_name = string;
 
 /** The GUID of the tool used to generate the code scanning analysis, if provided in the uploaded SARIF data. */
-export type code-scanning-analysis-tool-guid = string;
+export type code_scanning_analysis_tool_guid = string;
 
 /** State of a code scanning alert. */
-export type code-scanning-alert-state-query = "open" | "closed" | "dismissed" | "fixed";
+export type code_scanning_alert_state_query = "open" | "closed" | "dismissed" | "fixed";
 
 /** Severity of a code scanning alert. */
-export type code-scanning-alert-severity = "critical" | "high" | "medium" | "low" | "warning" | "note" | "error";
+export type code_scanning_alert_severity = "critical" | "high" | "medium" | "low" | "warning" | "note" | "error";
 
 /** The REST API URL for fetching the list of instances for an alert. */
-export type alert-instances-url = string;
+export type alert_instances_url = string;
 
 /** State of a code scanning alert. */
-export type code-scanning-alert-state = "open" | "dismissed" | "fixed";
+export type code_scanning_alert_state = "open" | "dismissed" | "fixed";
 
 /** **Required when the state is dismissed.** The reason for dismissing or closing the alert. */
-export type code-scanning-alert-dismissed-reason = "false positive" | "won't fix" | "used in tests";
+export type code_scanning_alert_dismissed_reason = "false positive" | "won't fix" | "used in tests";
 
 /** The dismissal comment associated with the dismissal of the alert. */
-export type code-scanning-alert-dismissed-comment = string;
+export type code_scanning_alert_dismissed_comment = string;
 
-export type code-scanning-alert-rule-summary = {
+export type code_scanning_alert_rule_summary = {
   "id"?: string;
   "name"?: string;
   "severity"?: "none" | "note" | "warning" | "error";
@@ -2594,29 +2594,29 @@ export type code-scanning-alert-rule-summary = {
 };
 
 /** The version of the tool used to generate the code scanning analysis. */
-export type code-scanning-analysis-tool-version = string;
+export type code_scanning_analysis_tool_version = string;
 
-export type code-scanning-analysis-tool = {
-  "name"?: code-scanning-analysis-tool-name;
-  "version"?: code-scanning-analysis-tool-version;
-  "guid"?: code-scanning-analysis-tool-guid;
+export type code_scanning_analysis_tool = {
+  "name"?: code_scanning_analysis_tool_name;
+  "version"?: code_scanning_analysis_tool_version;
+  "guid"?: code_scanning_analysis_tool_guid;
 };
 
 /** The Git reference, formatted as `refs/pull/<number>/merge`, `refs/pull/<number>/head`,
 `refs/heads/<branch name>` or simply `<branch name>`. */
-export type code-scanning-ref = string;
+export type code_scanning_ref = string;
 
 /** Identifies the configuration under which the analysis was executed. For example, in GitHub Actions this includes the workflow filename and job name. */
-export type code-scanning-analysis-analysis-key = string;
+export type code_scanning_analysis_analysis_key = string;
 
 /** Identifies the variable values associated with the environment in which the analysis that generated this alert instance was performed, such as the language that was analyzed. */
-export type code-scanning-alert-environment = string;
+export type code_scanning_alert_environment = string;
 
 /** Identifies the configuration under which the analysis was executed. Used to distinguish between multiple analyses for the same tool and commit, but performed on different languages or different parts of the code. */
-export type code-scanning-analysis-category = string;
+export type code_scanning_analysis_category = string;
 
 /** Describe a region within a file for the alert. */
-export type code-scanning-alert-location = {
+export type code_scanning_alert_location = {
   "path"?: string;
   "start_line"?: number;
   "end_line"?: number;
@@ -2625,47 +2625,47 @@ export type code-scanning-alert-location = {
 };
 
 /** A classification of the file. For example to identify it as generated. */
-export type code-scanning-alert-classification = "source" | "generated" | "test" | "library";
+export type code_scanning_alert_classification = "source" | "generated" | "test" | "library";
 
-export type code-scanning-alert-instance = {
-  "ref"?: code-scanning-ref;
-  "analysis_key"?: code-scanning-analysis-analysis-key;
-  "environment"?: code-scanning-alert-environment;
-  "category"?: code-scanning-analysis-category;
-  "state"?: code-scanning-alert-state;
+export type code_scanning_alert_instance = {
+  "ref"?: code_scanning_ref;
+  "analysis_key"?: code_scanning_analysis_analysis_key;
+  "environment"?: code_scanning_alert_environment;
+  "category"?: code_scanning_analysis_category;
+  "state"?: code_scanning_alert_state;
   "commit_sha"?: string;
   "message"?: {
     "text"?: string;
     "markdown"?: string;
   };
-  "location"?: code-scanning-alert-location;
+  "location"?: code_scanning_alert_location;
   "html_url"?: string;
-  "classifications"?: Array<code-scanning-alert-classification>;
+  "classifications"?: Array<code_scanning_alert_classification>;
 };
 
-export type code-scanning-organization-alert-items = {
-  "number": alert-number;
-  "created_at": alert-created-at;
-  "updated_at"?: alert-updated-at;
-  "url": alert-url;
-  "html_url": alert-html-url;
-  "instances_url": alert-instances-url;
-  "state": code-scanning-alert-state;
-  "fixed_at"?: alert-fixed-at;
-  "dismissed_by": nullable-simple-user;
-  "dismissed_at": alert-dismissed-at;
-  "dismissed_reason": code-scanning-alert-dismissed-reason;
-  "dismissed_comment"?: code-scanning-alert-dismissed-comment;
-  "rule": code-scanning-alert-rule-summary;
-  "tool": code-scanning-analysis-tool;
-  "most_recent_instance": code-scanning-alert-instance;
-  "repository": simple-repository;
-  "dismissal_approved_by"?: nullable-simple-user;
-  "assignees"?: Array<simple-user>;
+export type code_scanning_organization_alert_items = {
+  "number": alert_number;
+  "created_at": alert_created_at;
+  "updated_at"?: alert_updated_at;
+  "url": alert_url;
+  "html_url": alert_html_url;
+  "instances_url": alert_instances_url;
+  "state": code_scanning_alert_state;
+  "fixed_at"?: alert_fixed_at;
+  "dismissed_by": nullable_simple_user;
+  "dismissed_at": alert_dismissed_at;
+  "dismissed_reason": code_scanning_alert_dismissed_reason;
+  "dismissed_comment"?: code_scanning_alert_dismissed_comment;
+  "rule": code_scanning_alert_rule_summary;
+  "tool": code_scanning_analysis_tool;
+  "most_recent_instance": code_scanning_alert_instance;
+  "repository": simple_repository;
+  "dismissal_approved_by"?: nullable_simple_user;
+  "assignees"?: Array<simple_user>;
 };
 
 /** A description of the machine powering a codespace. */
-export type nullable-codespace-machine = {
+export type nullable_codespace_machine = {
   "name": string;
   "display_name": string;
   "operating_system": string;
@@ -2681,10 +2681,10 @@ export type codespace = {
   "name": string;
   "display_name"?: string;
   "environment_id": string;
-  "owner": simple-user;
-  "billable_owner": simple-user;
-  "repository": minimal-repository;
-  "machine": nullable-codespace-machine;
+  "owner": simple_user;
+  "billable_owner": simple_user;
+  "repository": minimal_repository;
+  "machine": nullable_codespace_machine;
   "devcontainer_path"?: string;
   "prebuild": boolean;
   "created_at": string;
@@ -2720,7 +2720,7 @@ export type codespace = {
 };
 
 /** Secrets for a GitHub Codespace. */
-export type codespaces-org-secret = {
+export type codespaces_org_secret = {
   "name": string;
   "created_at": string;
   "updated_at": string;
@@ -2729,7 +2729,7 @@ export type codespaces-org-secret = {
 };
 
 /** The public key used for setting Codespaces secrets. */
-export type codespaces-public-key = {
+export type codespaces_public_key = {
   "key_id": string;
   "key": string;
   "id"?: number;
@@ -2739,7 +2739,7 @@ export type codespaces-public-key = {
 };
 
 /** A GitHub Copilot Space represents an interactive AI workspace where users can ask questions and get assistance. */
-export type copilot-space = {
+export type copilot_space = {
   "id": number;
   "number": number;
   "name": string;
@@ -2747,7 +2747,7 @@ export type copilot-space = {
   "general_instructions"?: string;
   "base_role": "reader" | "writer" | "admin" | "no_access";
   "owner": Record<string, unknown>;
-  "creator": simple-user;
+  "creator": simple_user;
   "created_at": string;
   "updated_at": string;
   "html_url": string;
@@ -2774,10 +2774,10 @@ export type copilot-space = {
 };
 
 /** A collaborator (user or team) of a Copilot Space */
-export type copilot-space-collaborator = Record<string, unknown>;
+export type copilot_space_collaborator = Record<string, unknown>;
 
 /** A resource attached to a Copilot Space. */
-export type copilot-space-resource = {
+export type copilot_space_resource = {
   "id": number;
   "resource_type": "repository" | "github_file" | "free_text" | "github_issue" | "github_pull_request" | "media_content" | "uploaded_text_file";
   "copilot_chat_attachment_id"?: number;
@@ -2787,7 +2787,7 @@ export type copilot-space-resource = {
 };
 
 /** The breakdown of Copilot Business seats for the organization. */
-export type copilot-organization-seat-breakdown = {
+export type copilot_organization_seat_breakdown = {
   "total"?: number;
   "added_this_cycle"?: number;
   "pending_cancellation"?: number;
@@ -2797,8 +2797,8 @@ export type copilot-organization-seat-breakdown = {
 };
 
 /** Information about the seat breakdown and policies set for an organization with a Copilot Business or Copilot Enterprise subscription. */
-export type copilot-organization-details = {
-  "seat_breakdown": copilot-organization-seat-breakdown;
+export type copilot_organization_details = {
+  "seat_breakdown": copilot_organization_seat_breakdown;
   "public_code_suggestions": "allow" | "block" | "unconfigured";
   "ide_chat"?: "enabled" | "disabled" | "unconfigured";
   "platform_chat"?: "enabled" | "disabled" | "unconfigured";
@@ -2808,7 +2808,7 @@ export type copilot-organization-details = {
 };
 
 /** A GitHub organization. */
-export type nullable-organization-simple = {
+export type nullable_organization_simple = {
   "login": string;
   "id": number;
   "node_id": string;
@@ -2824,9 +2824,9 @@ export type nullable-organization-simple = {
 };
 
 /** Information about a Copilot Business seat assignment for a user, team, or organization. */
-export type copilot-seat-details = {
-  "assignee"?: nullable-simple-user;
-  "organization"?: nullable-organization-simple;
+export type copilot_seat_details = {
+  "assignee"?: nullable_simple_user;
+  "organization"?: nullable_organization_simple;
   "assigning_team"?: Record<string, unknown>;
   "pending_cancellation_date"?: string;
   "last_activity_at"?: string;
@@ -2838,10 +2838,10 @@ export type copilot-seat-details = {
 };
 
 /** List all Copilot Content Exclusion rules for an organization. */
-export type copilot-organization-content-exclusion-details = Record<string, Array<string>>;
+export type copilot_organization_content_exclusion_details = Record<string, Array<string>>;
 
 /** Usage metrics for Copilot editor code completions in the IDE. */
-export type copilot-ide-code-completions = {
+export type copilot_ide_code_completions = {
   "total_engaged_users"?: number;
   "languages"?: Array<{
     "name"?: string;
@@ -2868,7 +2868,7 @@ export type copilot-ide-code-completions = {
 };
 
 /** Usage metrics for Copilot Chat in the IDE. */
-export type copilot-ide-chat = {
+export type copilot_ide_chat = {
   "total_engaged_users"?: number;
   "editors"?: Array<{
     "name"?: string;
@@ -2886,7 +2886,7 @@ export type copilot-ide-chat = {
 };
 
 /** Usage metrics for Copilot Chat in GitHub.com */
-export type copilot-dotcom-chat = {
+export type copilot_dotcom_chat = {
   "total_engaged_users"?: number;
   "models"?: Array<{
     "name"?: string;
@@ -2898,7 +2898,7 @@ export type copilot-dotcom-chat = {
 };
 
 /** Usage metrics for Copilot for pull requests. */
-export type copilot-dotcom-pull-requests = {
+export type copilot_dotcom_pull_requests = {
   "total_engaged_users"?: number;
   "repositories"?: Array<{
     "name"?: string;
@@ -2914,18 +2914,18 @@ export type copilot-dotcom-pull-requests = {
 };
 
 /** Copilot usage metrics for a given day. */
-export type copilot-usage-metrics-day = {
+export type copilot_usage_metrics_day = {
   "date": string;
   "total_active_users"?: number;
   "total_engaged_users"?: number;
-  "copilot_ide_code_completions"?: copilot-ide-code-completions;
-  "copilot_ide_chat"?: copilot-ide-chat;
-  "copilot_dotcom_chat"?: copilot-dotcom-chat;
-  "copilot_dotcom_pull_requests"?: copilot-dotcom-pull-requests;
+  "copilot_ide_code_completions"?: copilot_ide_code_completions;
+  "copilot_ide_chat"?: copilot_ide_chat;
+  "copilot_dotcom_chat"?: copilot_dotcom_chat;
+  "copilot_dotcom_pull_requests"?: copilot_dotcom_pull_requests;
 };
 
 /** Secrets for GitHub Dependabot for an organization. */
-export type organization-dependabot-secret = {
+export type organization_dependabot_secret = {
   "name": string;
   "created_at": string;
   "updated_at": string;
@@ -2934,18 +2934,18 @@ export type organization-dependabot-secret = {
 };
 
 /** The public key used for setting Dependabot Secrets. */
-export type dependabot-public-key = {
+export type dependabot_public_key = {
   "key_id": string;
   "key": string;
 };
 
 /** Minimal Repository */
-export type nullable-minimal-repository = {
+export type nullable_minimal_repository = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -3028,7 +3028,7 @@ export type nullable-minimal-repository = {
   "delete_branch_on_merge"?: boolean;
   "subscribers_count"?: number;
   "network_count"?: number;
-  "code_of_conduct"?: code-of-conduct;
+  "code_of_conduct"?: code_of_conduct;
   "license"?: {
     "key"?: string;
     "name"?: string;
@@ -3041,12 +3041,12 @@ export type nullable-minimal-repository = {
   "watchers"?: number;
   "allow_forking"?: boolean;
   "web_commit_signoff_required"?: boolean;
-  "security_and_analysis"?: security-and-analysis;
+  "security_and_analysis"?: security_and_analysis;
   "custom_properties"?: Record<string, Record<string, unknown>>;
 };
 
 /** A software package */
-export type package = {
+export type _package = {
   "id": number;
   "name": string;
   "package_type": "npm" | "maven" | "rubygems" | "docker" | "nuget" | "container";
@@ -3054,14 +3054,14 @@ export type package = {
   "html_url": string;
   "version_count": number;
   "visibility": "private" | "public";
-  "owner"?: nullable-simple-user;
-  "repository"?: nullable-minimal-repository;
+  "owner"?: nullable_simple_user;
+  "repository"?: nullable_minimal_repository;
   "created_at": string;
   "updated_at": string;
 };
 
 /** Organization Invitation */
-export type organization-invitation = {
+export type organization_invitation = {
   "id": number;
   "login": string;
   "email": string;
@@ -3069,7 +3069,7 @@ export type organization-invitation = {
   "created_at": string;
   "failed_at"?: string;
   "failed_reason"?: string;
-  "inviter": simple-user;
+  "inviter": simple_user;
   "team_count": number;
   "node_id": string;
   "invitation_teams_url": string;
@@ -3077,7 +3077,7 @@ export type organization-invitation = {
 };
 
 /** Org Hook */
-export type org-hook = {
+export type org_hook = {
   "id": number;
   "url": string;
   "ping_url": string;
@@ -3097,7 +3097,7 @@ export type org-hook = {
 };
 
 /** API Insights usage route stats for an actor */
-export type api-insights-route-stats = Array<{
+export type api_insights_route_stats = Array<{
   "http_method"?: string;
   "api_route"?: string;
   "total_request_count"?: number;
@@ -3107,7 +3107,7 @@ export type api-insights-route-stats = Array<{
 }>;
 
 /** API Insights usage subject stats for an organization */
-export type api-insights-subject-stats = Array<{
+export type api_insights_subject_stats = Array<{
   "subject_type"?: string;
   "subject_name"?: string;
   "subject_id"?: number;
@@ -3118,20 +3118,20 @@ export type api-insights-subject-stats = Array<{
 }>;
 
 /** API Insights usage summary stats for an organization */
-export type api-insights-summary-stats = {
+export type api_insights_summary_stats = {
   "total_request_count"?: number;
   "rate_limited_request_count"?: number;
 };
 
 /** API Insights usage time stats for an organization */
-export type api-insights-time-stats = Array<{
+export type api_insights_time_stats = Array<{
   "timestamp"?: string;
   "total_request_count"?: number;
   "rate_limited_request_count"?: number;
 }>;
 
 /** API Insights usage stats for a user */
-export type api-insights-user-stats = Array<{
+export type api_insights_user_stats = Array<{
   "actor_type"?: string;
   "actor_name"?: string;
   "actor_id"?: number;
@@ -3144,26 +3144,26 @@ export type api-insights-user-stats = Array<{
 }>;
 
 /** The type of GitHub user that can comment, open issues, or create pull requests while the interaction limit is in effect. */
-export type interaction-group = "existing_users" | "contributors_only" | "collaborators_only";
+export type interaction_group = "existing_users" | "contributors_only" | "collaborators_only";
 
 /** Interaction limit settings. */
-export type interaction-limit-response = {
-  "limit": interaction-group;
+export type interaction_limit_response = {
+  "limit": interaction_group;
   "origin": string;
   "expires_at": string;
 };
 
 /** The duration of the interaction restriction. Default: `one_day`. */
-export type interaction-expiry = "one_day" | "three_days" | "one_week" | "one_month" | "six_months";
+export type interaction_expiry = "one_day" | "three_days" | "one_week" | "one_month" | "six_months";
 
 /** Limit interactions to a specific type of user for a specified duration */
-export type interaction-limit = {
-  "limit": interaction-group;
-  "expiry"?: interaction-expiry;
+export type interaction_limit = {
+  "limit": interaction_group;
+  "expiry"?: interaction_expiry;
 };
 
 /** A custom attribute defined at the organization level for attaching structured data to issues. */
-export type issue-field = {
+export type issue_field = {
   "id": number;
   "node_id": string;
   "name": string;
@@ -3183,7 +3183,7 @@ export type issue-field = {
   "updated_at"?: string;
 };
 
-export type organization-create-issue-field = {
+export type organization_create_issue_field = {
   "name": string;
   "description"?: string;
   "data_type": "text" | "date" | "single_select" | "multi_select" | "number";
@@ -3196,7 +3196,7 @@ export type organization-create-issue-field = {
   }>;
 };
 
-export type organization-update-issue-field = {
+export type organization_update_issue_field = {
   "name"?: string;
   "description"?: string;
   "visibility"?: "organization_members_only" | "all";
@@ -3209,14 +3209,14 @@ export type organization-update-issue-field = {
   }>;
 };
 
-export type organization-create-issue-type = {
+export type organization_create_issue_type = {
   "name": string;
   "is_enabled": boolean;
   "description"?: string;
   "color"?: "gray" | "blue" | "green" | "yellow" | "orange" | "red" | "pink" | "purple";
 };
 
-export type organization-update-issue-type = {
+export type organization_update_issue_type = {
   "name": string;
   "is_enabled": boolean;
   "description"?: string;
@@ -3224,15 +3224,15 @@ export type organization-update-issue-type = {
 };
 
 /** Org Membership */
-export type org-membership = {
+export type org_membership = {
   "url": string;
   "state": "active" | "pending";
   "role": "admin" | "member" | "billing_manager";
   "direct_membership"?: boolean;
   "enterprise_teams_providing_indirect_membership"?: Array<string>;
   "organization_url": string;
-  "organization": organization-simple;
-  "user": nullable-simple-user;
+  "organization": organization_simple;
+  "user": nullable_simple_user;
   "permissions"?: {
     "can_create_repository": boolean;
   };
@@ -3241,7 +3241,7 @@ export type org-membership = {
 /** A migration. */
 export type migration = {
   "id": number;
-  "owner": nullable-simple-user;
+  "owner": nullable_simple_user;
   "guid": string;
   "state": string;
   "lock_repositories": boolean;
@@ -3261,20 +3261,20 @@ export type migration = {
 };
 
 /** Organization roles */
-export type organization-role = {
+export type organization_role = {
   "id": number;
   "name": string;
   "description"?: string;
   "base_role"?: "read" | "triage" | "write" | "maintain" | "admin";
   "source"?: "Organization" | "Enterprise" | "Predefined";
   "permissions": Array<string>;
-  "organization": nullable-simple-user;
+  "organization": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
 };
 
 /** The Relationship a Team has with a role. */
-export type team-role-assignment = {
+export type team_role_assignment = {
   "assignment"?: "direct" | "indirect" | "mixed";
   "id": number;
   "node_id": string;
@@ -3295,14 +3295,14 @@ export type team-role-assignment = {
   "html_url": string;
   "members_url": string;
   "repositories_url": string;
-  "parent": nullable-team-simple;
+  "parent": nullable_team_simple;
   "type": "enterprise" | "organization";
   "organization_id"?: number;
   "enterprise_id"?: number;
 };
 
 /** Groups of organization members that gives permissions on specified repositories. */
-export type team-simple = {
+export type team_simple = {
   "id": number;
   "node_id": string;
   "url": string;
@@ -3322,9 +3322,9 @@ export type team-simple = {
 };
 
 /** The Relationship a User has with a role. */
-export type user-role-assignment = {
+export type user_role_assignment = {
   "assignment"?: "direct" | "indirect" | "mixed";
-  "inherited_from"?: Array<team-simple>;
+  "inherited_from"?: Array<team_simple>;
   "name"?: string;
   "email"?: string;
   "login": string;
@@ -3350,7 +3350,7 @@ export type user-role-assignment = {
 };
 
 /** A version of a software package */
-export type package-version = {
+export type package_version = {
   "id": number;
   "name": string;
   "url": string;
@@ -3373,10 +3373,10 @@ export type package-version = {
 };
 
 /** Minimal representation of an organization programmatic access grant request for enumerations */
-export type organization-programmatic-access-grant-request = {
+export type organization_programmatic_access_grant_request = {
   "id": number;
   "reason": string;
-  "owner": simple-user;
+  "owner": simple_user;
   "repository_selection": "none" | "all" | "subset";
   "repositories_url": string;
   "permissions": {
@@ -3393,9 +3393,9 @@ export type organization-programmatic-access-grant-request = {
 };
 
 /** Minimal representation of an organization programmatic access grant for enumerations */
-export type organization-programmatic-access-grant = {
+export type organization_programmatic_access_grant = {
   "id": number;
-  "owner": simple-user;
+  "owner": simple_user;
   "repository_selection": "none" | "all" | "subset";
   "repositories_url": string;
   "permissions": {
@@ -3412,7 +3412,7 @@ export type organization-programmatic-access-grant = {
 };
 
 /** Private registry configuration for an organization */
-export type org-private-registry-configuration = {
+export type org_private_registry_configuration = {
   "name": string;
   "registry_type": "maven_repository" | "nuget_feed" | "goproxy_server" | "npm_registry" | "rubygems_server" | "cargo_registry" | "composer_repository" | "docker_registry" | "git_source" | "helm_registry" | "hex_organization" | "hex_repository" | "pub_repository" | "python_index" | "terraform_registry";
   "auth_type"?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp";
@@ -3440,7 +3440,7 @@ export type org-private-registry-configuration = {
 };
 
 /** Private registry configuration for an organization */
-export type org-private-registry-configuration-with-selected-repositories = {
+export type org_private_registry_configuration_with_selected_repositories = {
   "name": string;
   "registry_type": "maven_repository" | "nuget_feed" | "goproxy_server" | "npm_registry" | "rubygems_server" | "cargo_registry" | "composer_repository" | "docker_registry" | "git_source" | "helm_registry" | "hex_organization" | "hex_repository" | "pub_repository" | "python_index" | "terraform_registry";
   "auth_type"?: "token" | "username_password" | "oidc_azure" | "oidc_aws" | "oidc_jfrog" | "oidc_cloudsmith" | "oidc_gcp";
@@ -3469,11 +3469,11 @@ export type org-private-registry-configuration-with-selected-repositories = {
 };
 
 /** An status update belonging to a project */
-export type nullable-projects-v2-status-update = {
+export type nullable_projects_v2_status_update = {
   "id": number;
   "node_id": string;
   "project_node_id"?: string;
-  "creator"?: simple-user;
+  "creator"?: simple_user;
   "created_at": string;
   "updated_at": string;
   "status"?: "INACTIVE" | "ON_TRACK" | "AT_RISK" | "OFF_TRACK" | "COMPLETE";
@@ -3483,11 +3483,11 @@ export type nullable-projects-v2-status-update = {
 };
 
 /** A projects v2 project */
-export type projects-v2 = {
+export type projects_v2 = {
   "id": number;
   "node_id": string;
-  "owner": simple-user;
-  "creator": simple-user;
+  "owner": simple_user;
+  "creator": simple_user;
   "title": string;
   "description": string;
   "public": boolean;
@@ -3497,9 +3497,9 @@ export type projects-v2 = {
   "number": number;
   "short_description": string;
   "deleted_at": string;
-  "deleted_by": nullable-simple-user;
+  "deleted_by": nullable_simple_user;
   "state"?: "open" | "closed";
-  "latest_status_update"?: nullable-projects-v2-status-update;
+  "latest_status_update"?: nullable_projects_v2_status_update;
   "is_template"?: boolean;
 };
 
@@ -3509,15 +3509,15 @@ export type link = {
 };
 
 /** The status of auto merging a pull request. */
-export type auto-merge = {
-  "enabled_by": simple-user;
+export type auto_merge = {
+  "enabled_by": simple_user;
   "merge_method": "merge" | "squash" | "rebase";
   "commit_title": string;
   "commit_message": string;
 };
 
 /** Pull Request Simple */
-export type pull-request-simple = {
+export type pull_request_simple = {
   "url": string;
   "id": number;
   "node_id": string;
@@ -3534,7 +3534,7 @@ export type pull-request-simple = {
   "state": string;
   "locked": boolean;
   "title": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "body": string;
   "labels": Array<{
     "id": number;
@@ -3545,30 +3545,30 @@ export type pull-request-simple = {
     "color": string;
     "default": boolean;
   }>;
-  "milestone": nullable-milestone;
+  "milestone": nullable_milestone;
   "active_lock_reason"?: string;
   "created_at": string;
   "updated_at": string;
   "closed_at": string;
   "merged_at": string;
   "merge_commit_sha": string;
-  "assignee": nullable-simple-user;
-  "assignees"?: Array<simple-user>;
-  "requested_reviewers"?: Array<simple-user>;
+  "assignee": nullable_simple_user;
+  "assignees"?: Array<simple_user>;
+  "requested_reviewers"?: Array<simple_user>;
   "requested_teams"?: Array<team>;
   "head": {
     "label": string;
     "ref": string;
     "repo": repository;
     "sha": string;
-    "user": nullable-simple-user;
+    "user": nullable_simple_user;
   };
   "base": {
     "label": string;
     "ref": string;
     "repo": repository;
     "sha": string;
-    "user": nullable-simple-user;
+    "user": nullable_simple_user;
   };
   "_links": {
     "comments": link;
@@ -3580,32 +3580,32 @@ export type pull-request-simple = {
     "review_comment": link;
     "self": link;
   };
-  "author_association": author-association;
-  "auto_merge": auto-merge;
+  "author_association": author_association;
+  "auto_merge": auto_merge;
   "draft"?: boolean;
 };
 
 /** A draft issue in a project */
-export type projects-v2-draft-issue = {
+export type projects_v2_draft_issue = {
   "id": number;
   "node_id": string;
   "title": string;
   "body"?: string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
 };
 
 /** The type of content tracked in a project item */
-export type projects-v2-item-content-type = "Issue" | "PullRequest" | "DraftIssue";
+export type projects_v2_item_content_type = "Issue" | "PullRequest" | "DraftIssue";
 
 /** An item belonging to a project */
-export type projects-v2-item-simple = {
+export type projects_v2_item_simple = {
   "id": number;
   "node_id"?: string;
   "content"?: Record<string, unknown>;
-  "content_type": projects-v2-item-content-type;
-  "creator"?: simple-user;
+  "content_type": projects_v2_item_content_type;
+  "creator"?: simple_user;
   "created_at": string;
   "updated_at": string;
   "archived_at": string;
@@ -3614,7 +3614,7 @@ export type projects-v2-item-simple = {
 };
 
 /** An option for a single select field */
-export type projects-v2-single-select-options = {
+export type projects_v2_single_select_options = {
   "id": string;
   "name": {
     "raw": string;
@@ -3628,7 +3628,7 @@ export type projects-v2-single-select-options = {
 };
 
 /** An iteration setting for an iteration field */
-export type projects-v2-iteration-settings = {
+export type projects_v2_iteration_settings = {
   "id": string;
   "start_date": string;
   "duration": number;
@@ -3640,31 +3640,31 @@ export type projects-v2-iteration-settings = {
 };
 
 /** A field inside a projects v2 project */
-export type projects-v2-field = {
+export type projects_v2_field = {
   "id": number;
   "issue_field_id"?: number;
   "node_id"?: string;
   "project_url": string;
   "name": string;
   "data_type": "assignees" | "linked_pull_requests" | "reviewers" | "labels" | "milestone" | "repository" | "title" | "text" | "single_select" | "number" | "date" | "iteration" | "issue_type" | "parent_issue" | "sub_issues_progress";
-  "options"?: Array<projects-v2-single-select-options>;
+  "options"?: Array<projects_v2_single_select_options>;
   "configuration"?: {
     "start_day"?: number;
     "duration"?: number;
-    "iterations"?: Array<projects-v2-iteration-settings>;
+    "iterations"?: Array<projects_v2_iteration_settings>;
   };
   "created_at": string;
   "updated_at": string;
 };
 
-export type projects-v2-field-single-select-option = {
+export type projects_v2_field_single_select_option = {
   "name"?: string;
   "color"?: "BLUE" | "GRAY" | "GREEN" | "ORANGE" | "PINK" | "PURPLE" | "RED" | "YELLOW";
   "description"?: string;
 };
 
 /** The configuration for iteration fields. */
-export type projects-v2-field-iteration-configuration = {
+export type projects_v2_field_iteration_configuration = {
   "start_date"?: string;
   "duration"?: number;
   "iterations"?: Array<{
@@ -3675,13 +3675,13 @@ export type projects-v2-field-iteration-configuration = {
 };
 
 /** An item belonging to a project */
-export type projects-v2-item-with-content = {
+export type projects_v2_item_with_content = {
   "id": number;
   "node_id"?: string;
   "project_url"?: string;
-  "content_type": projects-v2-item-content-type;
+  "content_type": projects_v2_item_content_type;
   "content"?: Record<string, Record<string, unknown>>;
-  "creator"?: simple-user;
+  "creator"?: simple_user;
   "created_at": string;
   "updated_at": string;
   "archived_at": string;
@@ -3690,7 +3690,7 @@ export type projects-v2-item-with-content = {
 };
 
 /** A view inside a projects v2 project */
-export type projects-v2-view = {
+export type projects_v2_view = {
   "id": number;
   "number": number;
   "name": string;
@@ -3709,7 +3709,7 @@ export type projects-v2-view = {
 };
 
 /** Custom property defined on an organization */
-export type custom-property = {
+export type custom_property = {
   "property_name": string;
   "url"?: string;
   "source_type"?: "organization" | "enterprise";
@@ -3723,7 +3723,7 @@ export type custom-property = {
 };
 
 /** Custom property set payload */
-export type custom-property-set-payload = {
+export type custom_property_set_payload = {
   "value_type": "string" | "single_select" | "multi_select" | "true_false" | "url";
   "required"?: boolean;
   "default_value"?: Record<string, unknown>;
@@ -3734,26 +3734,26 @@ export type custom-property-set-payload = {
 };
 
 /** Custom property name and associated value */
-export type custom-property-value = {
+export type custom_property_value = {
   "property_name": string;
   "value": Record<string, unknown>;
 };
 
 /** List of custom property values for a repository */
-export type org-repo-custom-property-values = {
+export type org_repo_custom_property_values = {
   "repository_id": number;
   "repository_name": string;
   "repository_full_name": string;
-  "properties": Array<custom-property-value>;
+  "properties": Array<custom_property_value>;
 };
 
 /** A repository on GitHub. */
-export type nullable-repository = {
+export type nullable_repository = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "license": nullable-license-simple;
+  "license": nullable_license_simple;
   "forks": number;
   "permissions"?: {
     "admin": boolean;
@@ -3762,7 +3762,7 @@ export type nullable-repository = {
     "push": boolean;
     "maintain"?: boolean;
   };
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -3859,7 +3859,7 @@ export type nullable-repository = {
 };
 
 /** Code of Conduct Simple */
-export type code-of-conduct-simple = {
+export type code_of_conduct_simple = {
   "url": string;
   "key": string;
   "name": string;
@@ -3867,12 +3867,12 @@ export type code-of-conduct-simple = {
 };
 
 /** Full Repository */
-export type full-repository = {
+export type full_repository = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -3951,7 +3951,7 @@ export type full-repository = {
     "pull": boolean;
   };
   "allow_rebase_merge"?: boolean;
-  "template_repository"?: nullable-repository;
+  "template_repository"?: nullable_repository;
   "temp_clone_token"?: string;
   "allow_squash_merge"?: boolean;
   "allow_auto_merge"?: boolean;
@@ -3967,8 +3967,8 @@ export type full-repository = {
   "web_commit_signoff_required"?: boolean;
   "subscribers_count": number;
   "network_count": number;
-  "license": nullable-license-simple;
-  "organization"?: nullable-simple-user;
+  "license": nullable_license_simple;
+  "organization"?: nullable_simple_user;
   "parent"?: repository;
   "source"?: repository;
   "forks": number;
@@ -3976,23 +3976,23 @@ export type full-repository = {
   "open_issues": number;
   "watchers": number;
   "anonymous_access_enabled"?: boolean;
-  "code_of_conduct"?: code-of-conduct-simple;
-  "security_and_analysis"?: security-and-analysis;
+  "code_of_conduct"?: code_of_conduct_simple;
+  "security_and_analysis"?: security_and_analysis;
   "custom_properties"?: Record<string, Record<string, unknown>>;
 };
 
 /** The enforcement level of the ruleset. `evaluate` allows admins to test rules before enforcing them. Admins can view insights on the Rule Insights page (`evaluate` is only available with GitHub Enterprise). */
-export type repository-rule-enforcement = "disabled" | "active" | "evaluate";
+export type repository_rule_enforcement = "disabled" | "active" | "evaluate";
 
 /** An actor that can bypass rules in a ruleset */
-export type repository-ruleset-bypass-actor = {
+export type repository_ruleset_bypass_actor = {
   "actor_id"?: number;
   "actor_type": "Integration" | "OrganizationAdmin" | "RepositoryRole" | "Team" | "DeployKey" | "User";
   "bypass_mode"?: "always" | "pull_request" | "exempt";
 };
 
 /** Parameters for a repository ruleset ref name condition */
-export type repository-ruleset-conditions = {
+export type repository_ruleset_conditions = {
   "ref_name"?: {
     "include"?: Array<string>;
     "exclude"?: Array<string>;
@@ -4000,7 +4000,7 @@ export type repository-ruleset-conditions = {
 };
 
 /** Parameters for a repository name condition */
-export type repository-ruleset-conditions-repository-name-target = {
+export type repository_ruleset_conditions_repository_name_target = {
   "repository_name": {
     "include"?: Array<string>;
     "exclude"?: Array<string>;
@@ -4009,24 +4009,24 @@ export type repository-ruleset-conditions-repository-name-target = {
 };
 
 /** Parameters for a repository ID condition */
-export type repository-ruleset-conditions-repository-id-target = {
+export type repository_ruleset_conditions_repository_id_target = {
   "repository_id": {
     "repository_ids"?: Array<number>;
   };
 };
 
 /** Parameters for a targeting a repository property */
-export type repository-ruleset-conditions-repository-property-spec = {
+export type repository_ruleset_conditions_repository_property_spec = {
   "name": string;
   "property_values": Array<string>;
   "source"?: "custom" | "system";
 };
 
 /** Parameters for a repository property condition */
-export type repository-ruleset-conditions-repository-property-target = {
+export type repository_ruleset_conditions_repository_property_target = {
   "repository_property": {
-    "include"?: Array<repository-ruleset-conditions-repository-property-spec>;
-    "exclude"?: Array<repository-ruleset-conditions-repository-property-spec>;
+    "include"?: Array<repository_ruleset_conditions_repository_property_spec>;
+    "exclude"?: Array<repository_ruleset_conditions_repository_property_spec>;
   };
 };
 
@@ -4034,15 +4034,15 @@ export type repository-ruleset-conditions-repository-property-target = {
 The branch and tag rulesets conditions object should contain both `repository_name` and `ref_name` properties, or both `repository_id` and `ref_name` properties, or both `repository_property` and `ref_name` properties.
 The push rulesets conditions object does not require the `ref_name` property.
 For repository policy rulesets, the conditions object should only contain the `repository_name`, the `repository_id`, or the `repository_property`. */
-export type org-ruleset-conditions = Record<string, unknown>;
+export type org_ruleset_conditions = Record<string, unknown>;
 
 /** Only allow users with bypass permission to create matching refs. */
-export type repository-rule-creation = {
+export type repository_rule_creation = {
   "type": "creation";
 };
 
 /** Only allow users with bypass permission to update matching refs. */
-export type repository-rule-update = {
+export type repository_rule_update = {
   "type": "update";
   "parameters"?: {
     "update_allows_fetch_and_merge": boolean;
@@ -4050,17 +4050,17 @@ export type repository-rule-update = {
 };
 
 /** Only allow users with bypass permissions to delete matching refs. */
-export type repository-rule-deletion = {
+export type repository_rule_deletion = {
   "type": "deletion";
 };
 
 /** Prevent merge commits from being pushed to matching refs. */
-export type repository-rule-required-linear-history = {
+export type repository_rule_required_linear_history = {
   "type": "required_linear_history";
 };
 
 /** Merges must be performed via a merge queue. */
-export type repository-rule-merge-queue = {
+export type repository_rule_merge_queue = {
   "type": "merge_queue";
   "parameters"?: {
     "check_response_timeout_minutes": number;
@@ -4074,7 +4074,7 @@ export type repository-rule-merge-queue = {
 };
 
 /** Choose which environments must be successfully deployed to before refs can be pushed into a ref that matches this rule. */
-export type repository-rule-required-deployments = {
+export type repository_rule_required_deployments = {
   "type": "required_deployments";
   "parameters"?: {
     "required_deployment_environments": Array<string>;
@@ -4082,37 +4082,37 @@ export type repository-rule-required-deployments = {
 };
 
 /** Commits pushed to matching refs must have verified signatures. */
-export type repository-rule-required-signatures = {
+export type repository_rule_required_signatures = {
   "type": "required_signatures";
 };
 
 /** An actor allowed to dismiss pull request reviews */
-export type repository-rule-params-actor = {
+export type repository_rule_params_actor = {
   "id": number;
   "type": "User" | "Team" | "IntegrationInstallation" | "RepositoryRole";
 };
 
 /** Specify people, teams, or apps allowed to dismiss pull request reviews. */
-export type repository-rule-params-dismissal-restriction = {
-  "allowed_actors"?: Array<repository-rule-params-actor>;
+export type repository_rule_params_dismissal_restriction = {
+  "allowed_actors"?: Array<repository_rule_params_actor>;
   "enabled": boolean;
 };
 
 /** A required reviewing team */
-export type repository-rule-params-reviewer = {
+export type repository_rule_params_reviewer = {
   "id": number;
   "type": "Team";
 };
 
 /** A reviewing team, and file patterns describing which files they must approve changes to. */
-export type repository-rule-params-required-reviewer-configuration = {
+export type repository_rule_params_required_reviewer_configuration = {
   "file_patterns": Array<string>;
   "minimum_approvals": number;
-  "reviewer": repository-rule-params-reviewer;
+  "reviewer": repository_rule_params_reviewer;
 };
 
 /** Require all commits be made to a non-target branch and submitted via a pull request before they can be merged. */
-export type repository-rule-pull-request = {
+export type repository_rule_pull_request = {
   "type": "pull_request";
   "parameters"?: {
     "allowed_merge_methods"?: Array<"merge" | "squash" | "rebase">;
@@ -4121,33 +4121,33 @@ export type repository-rule-pull-request = {
     "require_last_push_approval": boolean;
     "required_approving_review_count": number;
     "required_review_thread_resolution": boolean;
-    "required_reviewers"?: Array<repository-rule-params-required-reviewer-configuration>;
+    "required_reviewers"?: Array<repository_rule_params_required_reviewer_configuration>;
   };
 };
 
 /** Required status check */
-export type repository-rule-params-status-check-configuration = {
+export type repository_rule_params_status_check_configuration = {
   "context": string;
   "integration_id"?: number;
 };
 
 /** Choose which status checks must pass before the ref is updated. When enabled, commits must first be pushed to another ref where the checks pass. */
-export type repository-rule-required-status-checks = {
+export type repository_rule_required_status_checks = {
   "type": "required_status_checks";
   "parameters"?: {
     "do_not_enforce_on_create"?: boolean;
-    "required_status_checks": Array<repository-rule-params-status-check-configuration>;
+    "required_status_checks": Array<repository_rule_params_status_check_configuration>;
     "strict_required_status_checks_policy": boolean;
   };
 };
 
 /** Prevent users with push access from force pushing to refs. */
-export type repository-rule-non-fast-forward = {
+export type repository_rule_non_fast_forward = {
   "type": "non_fast_forward";
 };
 
 /** Parameters to be used for the commit_message_pattern rule */
-export type repository-rule-commit-message-pattern = {
+export type repository_rule_commit_message_pattern = {
   "type": "commit_message_pattern";
   "parameters"?: {
     "name"?: string;
@@ -4158,7 +4158,7 @@ export type repository-rule-commit-message-pattern = {
 };
 
 /** Parameters to be used for the commit_author_email_pattern rule */
-export type repository-rule-commit-author-email-pattern = {
+export type repository_rule_commit_author_email_pattern = {
   "type": "commit_author_email_pattern";
   "parameters"?: {
     "name"?: string;
@@ -4169,7 +4169,7 @@ export type repository-rule-commit-author-email-pattern = {
 };
 
 /** Parameters to be used for the committer_email_pattern rule */
-export type repository-rule-committer-email-pattern = {
+export type repository_rule_committer_email_pattern = {
   "type": "committer_email_pattern";
   "parameters"?: {
     "name"?: string;
@@ -4180,7 +4180,7 @@ export type repository-rule-committer-email-pattern = {
 };
 
 /** Parameters to be used for the branch_name_pattern rule */
-export type repository-rule-branch-name-pattern = {
+export type repository_rule_branch_name_pattern = {
   "type": "branch_name_pattern";
   "parameters"?: {
     "name"?: string;
@@ -4191,7 +4191,7 @@ export type repository-rule-branch-name-pattern = {
 };
 
 /** Parameters to be used for the tag_name_pattern rule */
-export type repository-rule-tag-name-pattern = {
+export type repository_rule_tag_name_pattern = {
   "type": "tag_name_pattern";
   "parameters"?: {
     "name"?: string;
@@ -4202,13 +4202,13 @@ export type repository-rule-tag-name-pattern = {
 };
 
 /** Restricted commit */
-export type repository-rule-params-restricted-commits = {
+export type repository_rule_params_restricted_commits = {
   "oid": string;
   "reason"?: string;
 };
 
 /** A workflow that must run for this rule to pass */
-export type repository-rule-params-workflow-file-reference = {
+export type repository_rule_params_workflow_file_reference = {
   "path": string;
   "ref"?: string;
   "repository_id": number;
@@ -4216,31 +4216,31 @@ export type repository-rule-params-workflow-file-reference = {
 };
 
 /** Require all changes made to a targeted branch to pass the specified workflows before they can be merged. */
-export type repository-rule-workflows = {
+export type repository_rule_workflows = {
   "type": "workflows";
   "parameters"?: {
     "do_not_enforce_on_create"?: boolean;
-    "workflows": Array<repository-rule-params-workflow-file-reference>;
+    "workflows": Array<repository_rule_params_workflow_file_reference>;
   };
 };
 
 /** A tool that must provide code scanning results for this rule to pass. */
-export type repository-rule-params-code-scanning-tool = {
+export type repository_rule_params_code_scanning_tool = {
   "alerts_threshold": "none" | "errors" | "errors_and_warnings" | "all";
   "security_alerts_threshold": "none" | "critical" | "high_or_higher" | "medium_or_higher" | "all";
   "tool": string;
 };
 
 /** Choose which tools must provide code scanning results before the reference is updated. When configured, code scanning must be enabled and have results for both the commit and the reference being updated. */
-export type repository-rule-code-scanning = {
+export type repository_rule_code_scanning = {
   "type": "code_scanning";
   "parameters"?: {
-    "code_scanning_tools": Array<repository-rule-params-code-scanning-tool>;
+    "code_scanning_tools": Array<repository_rule_params_code_scanning_tool>;
   };
 };
 
 /** Request Copilot code review for new pull requests automatically if the author has access to Copilot code review and their premium requests quota has not reached the limit. */
-export type repository-rule-copilot-code-review = {
+export type repository_rule_copilot_code_review = {
   "type": "copilot_code_review";
   "parameters"?: {
     "review_draft_pull_requests"?: boolean;
@@ -4249,7 +4249,7 @@ export type repository-rule-copilot-code-review = {
 };
 
 /** Prevent commits that include changes in specified file and folder paths from being pushed to the commit graph. This includes absolute paths that contain file names. */
-export type repository-rule-file-path-restriction = {
+export type repository_rule_file_path_restriction = {
   "type": "file_path_restriction";
   "parameters"?: {
     "restricted_file_paths": Array<string>;
@@ -4257,7 +4257,7 @@ export type repository-rule-file-path-restriction = {
 };
 
 /** Prevent commits that include file paths that exceed the specified character limit from being pushed to the commit graph. */
-export type repository-rule-max-file-path-length = {
+export type repository_rule_max_file_path_length = {
   "type": "max_file_path_length";
   "parameters"?: {
     "max_file_path_length": number;
@@ -4265,7 +4265,7 @@ export type repository-rule-max-file-path-length = {
 };
 
 /** Prevent commits that include files with specified file extensions from being pushed to the commit graph. */
-export type repository-rule-file-extension-restriction = {
+export type repository_rule_file_extension_restriction = {
   "type": "file_extension_restriction";
   "parameters"?: {
     "restricted_file_extensions": Array<string>;
@@ -4273,7 +4273,7 @@ export type repository-rule-file-extension-restriction = {
 };
 
 /** Prevent commits with individual files that exceed the specified limit from being pushed to the commit graph. */
-export type repository-rule-max-file-size = {
+export type repository_rule_max_file_size = {
   "type": "max_file_size";
   "parameters"?: {
     "max_file_size": number;
@@ -4281,17 +4281,17 @@ export type repository-rule-max-file-size = {
 };
 
 /** A repository rule. */
-export type repository-rule = Record<string, unknown>;
+export type repository_rule = Record<string, unknown>;
 
 /** A set of rules to apply when specified conditions are met. */
-export type repository-ruleset = {
+export type repository_ruleset = {
   "id": number;
   "name": string;
   "target"?: "branch" | "tag" | "push" | "repository";
   "source_type"?: "Repository" | "Organization" | "Enterprise";
   "source": string;
-  "enforcement": repository-rule-enforcement;
-  "bypass_actors"?: Array<repository-ruleset-bypass-actor>;
+  "enforcement": repository_rule_enforcement;
+  "bypass_actors"?: Array<repository_ruleset_bypass_actor>;
   "current_user_can_bypass"?: "always" | "pull_requests_only" | "never" | "exempt";
   "node_id"?: string;
   "_links"?: {
@@ -4303,16 +4303,16 @@ export type repository-ruleset = {
     };
   };
   "conditions"?: Record<string, unknown>;
-  "rules"?: Array<repository-rule>;
+  "rules"?: Array<repository_rule>;
   "created_at"?: string;
   "updated_at"?: string;
 };
 
 /** A repository rule. */
-export type org-rules = Record<string, unknown>;
+export type org_rules = Record<string, unknown>;
 
 /** Response */
-export type rule-suites = Array<{
+export type rule_suites = Array<{
   "id"?: number;
   "actor_id"?: number;
   "actor_name"?: string;
@@ -4327,7 +4327,7 @@ export type rule-suites = Array<{
 }>;
 
 /** Metadata for a pull request rule evaluation result. */
-export type rule-suite-pull-request = {
+export type rule_suite_pull_request = {
   "pull_request"?: {
     "id"?: number;
     "number"?: number;
@@ -4349,7 +4349,7 @@ export type rule-suite-pull-request = {
 };
 
 /** Metadata for a required status checks rule evaluation result. */
-export type rule-suite-required-status-checks = {
+export type rule_suite_required_status_checks = {
   "checks"?: Array<{
     "id"?: number;
     "context"?: string;
@@ -4364,7 +4364,7 @@ export type rule-suite-required-status-checks = {
 };
 
 /** Response */
-export type rule-suite = {
+export type rule_suite = {
   "id"?: number;
   "actor_id"?: number;
   "actor_name"?: string;
@@ -4390,7 +4390,7 @@ export type rule-suite = {
 };
 
 /** The historical version of a ruleset */
-export type ruleset-version = {
+export type ruleset_version = {
   "version_id": number;
   "actor": {
     "id"?: number;
@@ -4399,19 +4399,19 @@ export type ruleset-version = {
   "updated_at": string;
 };
 
-export type ruleset-version-with-state = Record<string, unknown>;
+export type ruleset_version_with_state = Record<string, unknown>;
 
 /** The time that the alert was last updated in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type nullable-alert-updated-at = string;
+export type nullable_alert_updated_at = string;
 
 /** Sets the state of the secret scanning alert. You must provide `resolution` when you set the state to `resolved`. */
-export type secret-scanning-alert-state = "open" | "resolved";
+export type secret_scanning_alert_state = "open" | "resolved";
 
 /** **Required when the `state` is `resolved`.** The reason for resolving the alert. */
-export type secret-scanning-alert-resolution = "false_positive" | "wont_fix" | "revoked" | "used_in_tests";
+export type secret_scanning_alert_resolution = "false_positive" | "wont_fix" | "revoked" | "used_in_tests";
 
 /** Represents a 'commit' secret scanning location type. This location type shows that a secret was detected inside a commit to a repository. */
-export type secret-scanning-location-commit = {
+export type secret_scanning_location_commit = {
   "path": string;
   "start_line": number;
   "end_line": number;
@@ -4425,7 +4425,7 @@ export type secret-scanning-location-commit = {
 };
 
 /** Represents a 'wiki_commit' secret scanning location type. This location type shows that a secret was detected inside a commit to a repository wiki. */
-export type secret-scanning-location-wiki-commit = {
+export type secret_scanning_location_wiki_commit = {
   "path": string;
   "start_line": number;
   "end_line": number;
@@ -4438,93 +4438,93 @@ export type secret-scanning-location-wiki-commit = {
 };
 
 /** Represents an 'issue_title' secret scanning location type. This location type shows that a secret was detected in the title of an issue. */
-export type secret-scanning-location-issue-title = {
+export type secret_scanning_location_issue_title = {
   "issue_title_url": string;
   "html_url"?: string;
 };
 
 /** Represents an 'issue_body' secret scanning location type. This location type shows that a secret was detected in the body of an issue. */
-export type secret-scanning-location-issue-body = {
+export type secret_scanning_location_issue_body = {
   "issue_body_url": string;
   "html_url"?: string;
 };
 
 /** Represents an 'issue_comment' secret scanning location type. This location type shows that a secret was detected in a comment on an issue. */
-export type secret-scanning-location-issue-comment = {
+export type secret_scanning_location_issue_comment = {
   "issue_comment_url": string;
   "html_url"?: string;
 };
 
 /** Represents a 'discussion_title' secret scanning location type. This location type shows that a secret was detected in the title of a discussion. */
-export type secret-scanning-location-discussion-title = {
+export type secret_scanning_location_discussion_title = {
   "discussion_title_url": string;
 };
 
 /** Represents a 'discussion_body' secret scanning location type. This location type shows that a secret was detected in the body of a discussion. */
-export type secret-scanning-location-discussion-body = {
+export type secret_scanning_location_discussion_body = {
   "discussion_body_url": string;
 };
 
 /** Represents a 'discussion_comment' secret scanning location type. This location type shows that a secret was detected in a comment on a discussion. */
-export type secret-scanning-location-discussion-comment = {
+export type secret_scanning_location_discussion_comment = {
   "discussion_comment_url": string;
 };
 
 /** Represents a 'pull_request_title' secret scanning location type. This location type shows that a secret was detected in the title of a pull request. */
-export type secret-scanning-location-pull-request-title = {
+export type secret_scanning_location_pull_request_title = {
   "pull_request_title_url": string;
   "html_url"?: string;
 };
 
 /** Represents a 'pull_request_body' secret scanning location type. This location type shows that a secret was detected in the body of a pull request. */
-export type secret-scanning-location-pull-request-body = {
+export type secret_scanning_location_pull_request_body = {
   "pull_request_body_url": string;
   "html_url"?: string;
 };
 
 /** Represents a 'pull_request_comment' secret scanning location type. This location type shows that a secret was detected in a comment on a pull request. */
-export type secret-scanning-location-pull-request-comment = {
+export type secret_scanning_location_pull_request_comment = {
   "pull_request_comment_url": string;
   "html_url"?: string;
 };
 
 /** Represents a 'pull_request_review' secret scanning location type. This location type shows that a secret was detected in a review on a pull request. */
-export type secret-scanning-location-pull-request-review = {
+export type secret_scanning_location_pull_request_review = {
   "pull_request_review_url": string;
   "html_url"?: string;
 };
 
 /** Represents a 'pull_request_review_comment' secret scanning location type. This location type shows that a secret was detected in a review comment on a pull request. */
-export type secret-scanning-location-pull-request-review-comment = {
+export type secret_scanning_location_pull_request_review_comment = {
   "pull_request_review_comment_url": string;
   "html_url"?: string;
 };
 
 /** Details on the location where the token was initially detected. This can be a commit, wiki commit, issue, discussion, pull request.
  */
-export type nullable-secret-scanning-first-detected-location = Record<string, unknown>;
+export type nullable_secret_scanning_first_detected_location = Record<string, unknown>;
 
-export type organization-secret-scanning-alert = {
-  "number"?: alert-number;
-  "created_at"?: alert-created-at;
-  "updated_at"?: nullable-alert-updated-at;
-  "url"?: alert-url;
-  "html_url"?: alert-html-url;
+export type organization_secret_scanning_alert = {
+  "number"?: alert_number;
+  "created_at"?: alert_created_at;
+  "updated_at"?: nullable_alert_updated_at;
+  "url"?: alert_url;
+  "html_url"?: alert_html_url;
   "locations_url"?: string;
-  "state"?: secret-scanning-alert-state;
-  "resolution"?: secret-scanning-alert-resolution;
+  "state"?: secret_scanning_alert_state;
+  "resolution"?: secret_scanning_alert_resolution;
   "resolved_at"?: string;
-  "resolved_by"?: nullable-simple-user;
+  "resolved_by"?: nullable_simple_user;
   "secret_type"?: string;
   "secret_type_display_name"?: string;
   "provider"?: string;
   "provider_slug"?: string;
   "secret"?: string;
-  "repository"?: simple-repository;
+  "repository"?: simple_repository;
   "push_protection_bypassed"?: boolean;
-  "push_protection_bypassed_by"?: nullable-simple-user;
+  "push_protection_bypassed_by"?: nullable_simple_user;
   "push_protection_bypassed_at"?: string;
-  "push_protection_bypass_request_reviewer"?: nullable-simple-user;
+  "push_protection_bypass_request_reviewer"?: nullable_simple_user;
   "push_protection_bypass_request_reviewer_comment"?: string;
   "push_protection_bypass_request_comment"?: string;
   "push_protection_bypass_request_html_url"?: string;
@@ -4533,18 +4533,18 @@ export type organization-secret-scanning-alert = {
   "publicly_leaked"?: boolean;
   "multi_repo"?: boolean;
   "is_base64_encoded"?: boolean;
-  "first_location_detected"?: nullable-secret-scanning-first-detected-location;
+  "first_location_detected"?: nullable_secret_scanning_first_detected_location;
   "has_more_locations"?: boolean;
-  "assigned_to"?: nullable-simple-user;
+  "assigned_to"?: nullable_simple_user;
   "closure_request_comment"?: string;
   "closure_request_reviewer_comment"?: string;
-  "closure_request_reviewer"?: nullable-simple-user;
+  "closure_request_reviewer"?: nullable_simple_user;
 };
 
 /** The version of the entity. This is used to confirm you're updating the current version of the entity and mitigate unintentionally overriding someone else's update. */
-export type secret-scanning-row-version = string;
+export type secret_scanning_row_version = string;
 
-export type secret-scanning-pattern-override = {
+export type secret_scanning_pattern_override = {
   "token_type"?: string;
   "custom_pattern_version"?: string;
   "slug"?: string;
@@ -4560,16 +4560,16 @@ export type secret-scanning-pattern-override = {
 };
 
 /** A collection of secret scanning patterns and their settings related to push protection. */
-export type secret-scanning-pattern-configuration = {
-  "pattern_config_version"?: secret-scanning-row-version;
-  "provider_pattern_overrides"?: Array<secret-scanning-pattern-override>;
-  "custom_pattern_overrides"?: Array<secret-scanning-pattern-override>;
+export type secret_scanning_pattern_configuration = {
+  "pattern_config_version"?: secret_scanning_row_version;
+  "provider_pattern_overrides"?: Array<secret_scanning_pattern_override>;
+  "custom_pattern_overrides"?: Array<secret_scanning_pattern_override>;
 };
 
 /** A product affected by the vulnerability detailed in a repository security advisory. */
-export type repository-advisory-vulnerability = {
+export type repository_advisory_vulnerability = {
   "package": {
-    "ecosystem": security-advisory-ecosystems;
+    "ecosystem": security_advisory_ecosystems;
     "name": string;
   };
   "vulnerable_version_range": string;
@@ -4578,14 +4578,14 @@ export type repository-advisory-vulnerability = {
 };
 
 /** A credit given to a user for a repository security advisory. */
-export type repository-advisory-credit = {
-  "user": simple-user;
-  "type": security-advisory-credit-types;
+export type repository_advisory_credit = {
+  "user": simple_user;
+  "type": security_advisory_credit_types;
   "state": "accepted" | "declined" | "pending";
 };
 
 /** A repository security advisory. */
-export type repository-advisory = {
+export type repository_advisory = {
   "ghsa_id": string;
   "cve_id": string;
   "url": string;
@@ -4608,12 +4608,12 @@ export type repository-advisory = {
   "submission": {
     "accepted": boolean;
   };
-  "vulnerabilities": Array<repository-advisory-vulnerability>;
+  "vulnerabilities": Array<repository_advisory_vulnerability>;
   "cvss": {
     "vector_string": string;
     "score": number;
   };
-  "cvss_severities"?: cvss-severities;
+  "cvss_severities"?: cvss_severities;
   "cwes": Array<{
     "cwe_id": string;
     "name": string;
@@ -4621,22 +4621,22 @@ export type repository-advisory = {
   "cwe_ids": Array<string>;
   "credits": Array<{
     "login"?: string;
-    "type"?: security-advisory-credit-types;
+    "type"?: security_advisory_credit_types;
   }>;
-  "credits_detailed": Array<repository-advisory-credit>;
-  "collaborating_users": Array<simple-user>;
+  "credits_detailed": Array<repository_advisory_credit>;
+  "collaborating_users": Array<simple_user>;
   "collaborating_teams": Array<team>;
   "private_fork": Record<string, unknown>;
 };
 
 /** Check immutable releases settings for an organization. */
-export type immutable-releases-organization-settings = {
+export type immutable_releases_organization_settings = {
   "enforced_repositories": "all" | "none" | "selected";
   "selected_repositories_url"?: string;
 };
 
 /** A hosted compute network configuration. */
-export type network-configuration = {
+export type network_configuration = {
   "id": string;
   "name": string;
   "compute_service"?: "none" | "actions" | "codespaces";
@@ -4647,7 +4647,7 @@ export type network-configuration = {
 };
 
 /** A hosted compute network settings resource. */
-export type network-settings = {
+export type network_settings = {
   "id": string;
   "network_configuration_id"?: string;
   "name": string;
@@ -4656,7 +4656,7 @@ export type network-settings = {
 };
 
 /** Team Organization */
-export type team-organization = {
+export type team_organization = {
   "login": string;
   "id": number;
   "node_id": string;
@@ -4715,10 +4715,10 @@ export type team-organization = {
 };
 
 /** The [distinguished name](https://www.ldap.com/ldap-dns-and-rdns) (DN) of the LDAP entry to map to a team. */
-export type ldap-dn = string;
+export type ldap_dn = string;
 
 /** Groups of organization members that gives permissions on specified repositories. */
-export type team-full = {
+export type team_full = {
   "id": number;
   "node_id": string;
   "url": string;
@@ -4731,32 +4731,32 @@ export type team-full = {
   "permission": string;
   "members_url": string;
   "repositories_url": string;
-  "parent"?: nullable-team-simple;
+  "parent"?: nullable_team_simple;
   "members_count": number;
   "repos_count": number;
   "created_at": string;
   "updated_at": string;
-  "organization": team-organization;
-  "ldap_dn"?: ldap-dn;
+  "organization": team_organization;
+  "ldap_dn"?: ldap_dn;
   "type": "enterprise" | "organization";
   "organization_id"?: number;
   "enterprise_id"?: number;
 };
 
 /** Team Membership */
-export type team-membership = {
+export type team_membership = {
   "url": string;
   "role": "member" | "maintainer";
   "state": "active" | "pending";
 };
 
 /** A team's access to a repository. */
-export type team-repository = {
+export type team_repository = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "license": nullable-license-simple;
+  "license": nullable_license_simple;
   "forks": number;
   "permissions"?: {
     "admin": boolean;
@@ -4766,7 +4766,7 @@ export type team-repository = {
     "maintain"?: boolean;
   };
   "role_name"?: string;
-  "owner": nullable-simple-user;
+  "owner": nullable_simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -4849,7 +4849,7 @@ export type team-repository = {
   "master_branch"?: string;
 };
 
-export type rate-limit = {
+export type rate_limit = {
   "limit": number;
   "remaining": number;
   "reset": number;
@@ -4857,22 +4857,22 @@ export type rate-limit = {
 };
 
 /** Rate Limit Overview */
-export type rate-limit-overview = {
+export type rate_limit_overview = {
   "resources": {
-    "core": rate-limit;
-    "graphql"?: rate-limit;
-    "search": rate-limit;
-    "code_search"?: rate-limit;
-    "source_import"?: rate-limit;
-    "integration_manifest"?: rate-limit;
-    "code_scanning_upload"?: rate-limit;
-    "actions_runner_registration"?: rate-limit;
-    "scim"?: rate-limit;
-    "dependency_snapshots"?: rate-limit;
-    "dependency_sbom"?: rate-limit;
-    "code_scanning_autofix"?: rate-limit;
+    "core": rate_limit;
+    "graphql"?: rate_limit;
+    "search": rate_limit;
+    "code_search"?: rate_limit;
+    "source_import"?: rate_limit;
+    "integration_manifest"?: rate_limit;
+    "code_scanning_upload"?: rate_limit;
+    "actions_runner_registration"?: rate_limit;
+    "scim"?: rate_limit;
+    "dependency_snapshots"?: rate_limit;
+    "dependency_sbom"?: rate_limit;
+    "code_scanning_autofix"?: rate_limit;
   };
-  "rate": rate-limit;
+  "rate": rate_limit;
 };
 
 /** An artifact */
@@ -4898,17 +4898,17 @@ export type artifact = {
 };
 
 /** GitHub Actions cache retention policy for a repository. */
-export type actions-cache-retention-limit-for-repository = {
+export type actions_cache_retention_limit_for_repository = {
   "max_cache_retention_days"?: number;
 };
 
 /** GitHub Actions cache storage policy for a repository. */
-export type actions-cache-storage-limit-for-repository = {
+export type actions_cache_storage_limit_for_repository = {
   "max_cache_size_gb"?: number;
 };
 
 /** Repository actions caches */
-export type actions-cache-list = {
+export type actions_cache_list = {
   "total_count": number;
   "actions_caches": Array<{
     "id"?: number;
@@ -4922,7 +4922,7 @@ export type actions-cache-list = {
 };
 
 /** A list of active concurrency groups for a repository. */
-export type concurrency-group-list = {
+export type concurrency_group_list = {
   "total_count": number;
   "concurrency_groups": Array<{
     "group_name": string;
@@ -4933,7 +4933,7 @@ export type concurrency-group-list = {
 
 /** A concurrency group with the workflow runs and jobs that are either currently holding
 or waiting for the concurrency group lease. */
-export type concurrency-group = {
+export type concurrency_group = {
   "group_name": string;
   "group_url": string;
   "total_count": number;
@@ -4985,7 +4985,7 @@ export type job = {
 };
 
 /** Actions OIDC subject customization for a repository */
-export type oidc-custom-sub-repo = {
+export type oidc_custom_sub_repo = {
   "use_default": boolean;
   "include_claim_keys"?: Array<string>;
   "use_immutable_subject"?: boolean;
@@ -4993,13 +4993,13 @@ export type oidc-custom-sub-repo = {
 };
 
 /** Set secrets for GitHub Actions. */
-export type actions-secret = {
+export type actions_secret = {
   "name": string;
   "created_at": string;
   "updated_at": string;
 };
 
-export type actions-variable = {
+export type actions_variable = {
   "name": string;
   "value": string;
   "created_at": string;
@@ -5007,28 +5007,28 @@ export type actions-variable = {
 };
 
 /** Whether GitHub Actions is enabled on the repository. */
-export type actions-enabled = boolean;
+export type actions_enabled = boolean;
 
-export type actions-repository-permissions = {
-  "enabled": actions-enabled;
-  "allowed_actions"?: allowed-actions;
-  "selected_actions_url"?: selected-actions-url;
-  "sha_pinning_required"?: sha-pinning-required;
+export type actions_repository_permissions = {
+  "enabled": actions_enabled;
+  "allowed_actions"?: allowed_actions;
+  "selected_actions_url"?: selected_actions_url;
+  "sha_pinning_required"?: sha_pinning_required;
 };
 
-export type actions-workflow-access-to-repository = {
+export type actions_workflow_access_to_repository = {
   "access_level": "none" | "user" | "organization";
 };
 
 /** A workflow referenced/reused by the initial caller workflow */
-export type referenced-workflow = {
+export type referenced_workflow = {
   "path": string;
   "sha": string;
   "ref"?: string;
 };
 
 /** A commit. */
-export type nullable-simple-commit = {
+export type nullable_simple_commit = {
   "id": string;
   "tree_id": string;
   "message": string;
@@ -5044,7 +5044,7 @@ export type nullable-simple-commit = {
 };
 
 /** An invocation of a workflow */
-export type workflow-run = {
+export type workflow_run = {
   "id": number;
   "name"?: string;
   "node_id": string;
@@ -5055,18 +5055,18 @@ export type workflow-run = {
   "path": string;
   "run_number": number;
   "run_attempt"?: number;
-  "referenced_workflows"?: Array<referenced-workflow>;
+  "referenced_workflows"?: Array<referenced_workflow>;
   "event": string;
   "status": string;
   "conclusion": string;
   "workflow_id": number;
   "url": string;
   "html_url": string;
-  "pull_requests": Array<pull-request-minimal>;
+  "pull_requests": Array<pull_request_minimal>;
   "created_at": string;
   "updated_at": string;
-  "actor"?: simple-user;
-  "triggering_actor"?: simple-user;
+  "actor"?: simple_user;
+  "triggering_actor"?: simple_user;
   "run_started_at"?: string;
   "jobs_url": string;
   "logs_url": string;
@@ -5076,15 +5076,15 @@ export type workflow-run = {
   "rerun_url": string;
   "previous_attempt_url"?: string;
   "workflow_url": string;
-  "head_commit": nullable-simple-commit;
-  "repository": minimal-repository;
-  "head_repository": minimal-repository;
+  "head_commit": nullable_simple_commit;
+  "repository": minimal_repository;
+  "head_repository": minimal_repository;
   "head_repository_id"?: number;
   "display_title": string;
 };
 
 /** An entry in the reviews log for environment deployments */
-export type environment-approvals = {
+export type environment_approvals = {
   "environments": Array<{
     "id"?: number;
     "node_id"?: string;
@@ -5095,12 +5095,12 @@ export type environment-approvals = {
     "updated_at"?: string;
   }>;
   "state": "approved" | "rejected" | "pending";
-  "user": simple-user;
+  "user": simple_user;
   "comment": string;
 };
 
 /** A list of concurrency groups associated with a workflow run. */
-export type concurrency-group-run-list = {
+export type concurrency_group_run_list = {
   "total_count": number;
   "concurrency_groups": Array<{
     "group_name": string;
@@ -5121,22 +5121,22 @@ export type concurrency-group-run-list = {
   }>;
 };
 
-export type review-custom-gates-comment-required = {
+export type review_custom_gates_comment_required = {
   "environment_name": string;
   "comment": string;
 };
 
-export type review-custom-gates-state-required = {
+export type review_custom_gates_state_required = {
   "environment_name": string;
   "state": "approved" | "rejected";
   "comment"?: string;
 };
 
 /** The type of reviewer. */
-export type deployment-reviewer-type = "User" | "Team";
+export type deployment_reviewer_type = "User" | "Team";
 
 /** Details of a deployment that is waiting for protection rules to pass */
-export type pending-deployment = {
+export type pending_deployment = {
   "environment": {
     "id"?: number;
     "node_id"?: string;
@@ -5148,7 +5148,7 @@ export type pending-deployment = {
   "wait_timer_started_at": string;
   "current_user_can_approve": boolean;
   "reviewers": Array<{
-    "type"?: deployment-reviewer-type;
+    "type"?: deployment_reviewer_type;
     "reviewer"?: Record<string, unknown>;
   }>;
 };
@@ -5165,18 +5165,18 @@ export type deployment = {
   "original_environment"?: string;
   "environment": string;
   "description": string;
-  "creator": nullable-simple-user;
+  "creator": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
   "statuses_url": string;
   "repository_url": string;
   "transient_environment"?: boolean;
   "production_environment"?: boolean;
-  "performed_via_github_app"?: nullable-integration;
+  "performed_via_github_app"?: nullable_integration;
 };
 
 /** Workflow Run Usage */
-export type workflow-run-usage = {
+export type workflow_run_usage = {
   "billable": {
     "UBUNTU"?: {
       "total_ms": number;
@@ -5222,17 +5222,17 @@ export type workflow = {
 };
 
 /** The ID of the workflow run. */
-export type workflow-run-id = number;
+export type workflow_run_id = number;
 
 /** Response containing the workflow run ID and URLs. */
-export type workflow-dispatch-response = {
-  "workflow_run_id": workflow-run-id;
+export type workflow_dispatch_response = {
+  "workflow_run_id": workflow_run_id;
   "run_url": string;
   "html_url": string;
 };
 
 /** Workflow Usage */
-export type workflow-usage = {
+export type workflow_usage = {
   "billable": {
     "UBUNTU"?: {
       "total_ms"?: number;
@@ -5255,7 +5255,7 @@ export type activity = {
   "ref": string;
   "timestamp": string;
   "activity_type": "push" | "force_push" | "branch_deletion" | "branch_creation" | "pr_merge" | "merge_queue_merge";
-  "actor": nullable-simple-user;
+  "actor": nullable_simple_user;
 };
 
 /** An autolink reference. */
@@ -5268,13 +5268,13 @@ export type autolink = {
 };
 
 /** Check Dependabot security updates */
-export type check-automated-security-fixes = {
+export type check_automated_security_fixes = {
   "enabled": boolean;
   "paused": boolean;
 };
 
 /** Protected Branch Required Status Check */
-export type protected-branch-required-status-check = {
+export type protected_branch_required_status_check = {
   "url"?: string;
   "enforcement_level"?: string;
   "contexts": Array<string>;
@@ -5287,16 +5287,16 @@ export type protected-branch-required-status-check = {
 };
 
 /** Protected Branch Admin Enforced */
-export type protected-branch-admin-enforced = {
+export type protected_branch_admin_enforced = {
   "url": string;
   "enabled": boolean;
 };
 
 /** Protected Branch Pull Request Review */
-export type protected-branch-pull-request-review = {
+export type protected_branch_pull_request_review = {
   "url"?: string;
   "dismissal_restrictions"?: {
-    "users"?: Array<simple-user>;
+    "users"?: Array<simple_user>;
     "teams"?: Array<team>;
     "apps"?: Array<integration>;
     "url"?: string;
@@ -5304,7 +5304,7 @@ export type protected-branch-pull-request-review = {
     "teams_url"?: string;
   };
   "bypass_pull_request_allowances"?: {
-    "users"?: Array<simple-user>;
+    "users"?: Array<simple_user>;
     "teams"?: Array<team>;
     "apps"?: Array<integration>;
   };
@@ -5315,7 +5315,7 @@ export type protected-branch-pull-request-review = {
 };
 
 /** Branch Restriction Policy */
-export type branch-restriction-policy = {
+export type branch_restriction_policy = {
   "url": string;
   "users_url": string;
   "teams_url": string;
@@ -5390,13 +5390,13 @@ export type branch-restriction-policy = {
 };
 
 /** Branch Protection */
-export type branch-protection = {
+export type branch_protection = {
   "url"?: string;
   "enabled"?: boolean;
-  "required_status_checks"?: protected-branch-required-status-check;
-  "enforce_admins"?: protected-branch-admin-enforced;
-  "required_pull_request_reviews"?: protected-branch-pull-request-review;
-  "restrictions"?: branch-restriction-policy;
+  "required_status_checks"?: protected_branch_required_status_check;
+  "enforce_admins"?: protected_branch_admin_enforced;
+  "required_pull_request_reviews"?: protected_branch_pull_request_review;
+  "restrictions"?: branch_restriction_policy;
   "required_linear_history"?: {
     "enabled"?: boolean;
   };
@@ -5427,19 +5427,19 @@ export type branch-protection = {
 };
 
 /** Short Branch */
-export type short-branch = {
+export type short_branch = {
   "name": string;
   "commit": {
     "sha": string;
     "url": string;
   };
   "protected": boolean;
-  "protection"?: branch-protection;
+  "protection"?: branch_protection;
   "protection_url"?: string;
 };
 
 /** Metaproperties for Git author/committer information. */
-export type nullable-git-user = {
+export type nullable_git_user = {
   "name"?: string;
   "email"?: string;
   "date"?: string;
@@ -5454,7 +5454,7 @@ export type verification = {
 };
 
 /** Diff Entry */
-export type diff-entry = {
+export type diff_entry = {
   "sha": string;
   "filename": string;
   "status": "added" | "removed" | "modified" | "renamed" | "copied" | "changed" | "unchanged";
@@ -5477,8 +5477,8 @@ export type commit = {
   "comments_url": string;
   "commit": {
     "url": string;
-    "author": nullable-git-user;
-    "committer": nullable-git-user;
+    "author": nullable_git_user;
+    "committer": nullable_git_user;
     "message": string;
     "comment_count": number;
     "tree": {
@@ -5499,11 +5499,11 @@ export type commit = {
     "deletions"?: number;
     "total"?: number;
   };
-  "files"?: Array<diff-entry>;
+  "files"?: Array<diff_entry>;
 };
 
 /** Branch With Protection */
-export type branch-with-protection = {
+export type branch_with_protection = {
   "name": string;
   "commit": commit;
   "_links": {
@@ -5511,14 +5511,14 @@ export type branch-with-protection = {
     "self": string;
   };
   "protected": boolean;
-  "protection": branch-protection;
+  "protection": branch_protection;
   "protection_url": string;
   "pattern"?: string;
   "required_approving_review_count"?: number;
 };
 
 /** Status Check Policy */
-export type status-check-policy = {
+export type status_check_policy = {
   "url": string;
   "strict": boolean;
   "contexts": Array<string>;
@@ -5530,9 +5530,9 @@ export type status-check-policy = {
 };
 
 /** Branch protections protect branches */
-export type protected-branch = {
+export type protected_branch = {
   "url": string;
-  "required_status_checks"?: status-check-policy;
+  "required_status_checks"?: status_check_policy;
   "required_pull_request_reviews"?: {
     "url": string;
     "dismiss_stale_reviews"?: boolean;
@@ -5543,12 +5543,12 @@ export type protected-branch = {
       "url": string;
       "users_url": string;
       "teams_url": string;
-      "users": Array<simple-user>;
+      "users": Array<simple_user>;
       "teams": Array<team>;
       "apps"?: Array<integration>;
     };
     "bypass_pull_request_allowances"?: {
-      "users": Array<simple-user>;
+      "users": Array<simple_user>;
       "teams": Array<team>;
       "apps"?: Array<integration>;
     };
@@ -5570,7 +5570,7 @@ export type protected-branch = {
   "allow_deletions"?: {
     "enabled": boolean;
   };
-  "restrictions"?: branch-restriction-policy;
+  "restrictions"?: branch_restriction_policy;
   "required_conversation_resolution"?: {
     "enabled"?: boolean;
   };
@@ -5586,7 +5586,7 @@ export type protected-branch = {
 };
 
 /** A deployment created as the result of an Actions check run from a workflow that references an environment */
-export type deployment-simple = {
+export type deployment_simple = {
   "url": string;
   "id": number;
   "node_id": string;
@@ -5600,11 +5600,11 @@ export type deployment-simple = {
   "repository_url": string;
   "transient_environment"?: boolean;
   "production_environment"?: boolean;
-  "performed_via_github_app"?: nullable-integration;
+  "performed_via_github_app"?: nullable_integration;
 };
 
 /** A check performed on the code of a given code change */
-export type check-run = {
+export type check_run = {
   "id": number;
   "head_sha": string;
   "node_id": string;
@@ -5627,13 +5627,13 @@ export type check-run = {
   "check_suite": {
     "id": number;
   };
-  "app": nullable-integration;
-  "pull_requests": Array<pull-request-minimal>;
-  "deployment"?: deployment-simple;
+  "app": nullable_integration;
+  "pull_requests": Array<pull_request_minimal>;
+  "deployment"?: deployment_simple;
 };
 
 /** Check Annotation */
-export type check-annotation = {
+export type check_annotation = {
   "path": string;
   "start_line": number;
   "end_line": number;
@@ -5647,7 +5647,7 @@ export type check-annotation = {
 };
 
 /** A commit. */
-export type simple-commit = {
+export type simple_commit = {
   "id": string;
   "tree_id": string;
   "message": string;
@@ -5663,7 +5663,7 @@ export type simple-commit = {
 };
 
 /** A suite of checks performed on the code of a given code change */
-export type check-suite = {
+export type check_suite = {
   "id": number;
   "node_id": string;
   "head_branch": string;
@@ -5673,12 +5673,12 @@ export type check-suite = {
   "url": string;
   "before": string;
   "after": string;
-  "pull_requests": Array<pull-request-minimal>;
-  "app": nullable-integration;
-  "repository": minimal-repository;
+  "pull_requests": Array<pull_request_minimal>;
+  "app": nullable_integration;
+  "repository": minimal_repository;
   "created_at": string;
   "updated_at": string;
-  "head_commit": simple-commit;
+  "head_commit": simple_commit;
   "latest_check_runs_count": number;
   "check_runs_url": string;
   "rerequestable"?: boolean;
@@ -5686,18 +5686,18 @@ export type check-suite = {
 };
 
 /** Check suite configuration preferences for a repository. */
-export type check-suite-preference = {
+export type check_suite_preference = {
   "preferences": {
     "auto_trigger_checks"?: Array<{
       "app_id": number;
       "setting": boolean;
     }>;
   };
-  "repository": minimal-repository;
+  "repository": minimal_repository;
 };
 
 /** Configuration for code quality setup. */
-export type code-quality-setup = {
+export type code_quality_setup = {
   "state"?: "configured" | "not-configured";
   "languages"?: Array<"csharp" | "go" | "java-kotlin" | "javascript-typescript" | "python" | "ruby" | "rust">;
   "runner_type"?: "standard" | "labeled";
@@ -5707,7 +5707,7 @@ export type code-quality-setup = {
 };
 
 /** Configuration for code quality setup. */
-export type code-quality-setup-update = {
+export type code_quality_setup_update = {
   "state"?: "configured" | "not-configured";
   "runner_type"?: "standard" | "labeled";
   "runner_label"?: string;
@@ -5716,32 +5716,32 @@ export type code-quality-setup-update = {
 
 /** You can use `run_url` to track the status of the run. This includes a property status and conclusion.
 You should not rely on this always being an actions workflow run object. */
-export type code-quality-setup-update-response = {
+export type code_quality_setup_update_response = {
   "run_id"?: number;
   "run_url"?: string;
 };
 
-export type code-scanning-alert-items = {
-  "number": alert-number;
-  "created_at": alert-created-at;
-  "updated_at"?: alert-updated-at;
-  "url": alert-url;
-  "html_url": alert-html-url;
-  "instances_url": alert-instances-url;
-  "state": code-scanning-alert-state;
-  "fixed_at"?: alert-fixed-at;
-  "dismissed_by": nullable-simple-user;
-  "dismissed_at": alert-dismissed-at;
-  "dismissed_reason": code-scanning-alert-dismissed-reason;
-  "dismissed_comment"?: code-scanning-alert-dismissed-comment;
-  "rule": code-scanning-alert-rule-summary;
-  "tool": code-scanning-analysis-tool;
-  "most_recent_instance": code-scanning-alert-instance;
-  "dismissal_approved_by"?: nullable-simple-user;
-  "assignees"?: Array<simple-user>;
+export type code_scanning_alert_items = {
+  "number": alert_number;
+  "created_at": alert_created_at;
+  "updated_at"?: alert_updated_at;
+  "url": alert_url;
+  "html_url": alert_html_url;
+  "instances_url": alert_instances_url;
+  "state": code_scanning_alert_state;
+  "fixed_at"?: alert_fixed_at;
+  "dismissed_by": nullable_simple_user;
+  "dismissed_at": alert_dismissed_at;
+  "dismissed_reason": code_scanning_alert_dismissed_reason;
+  "dismissed_comment"?: code_scanning_alert_dismissed_comment;
+  "rule": code_scanning_alert_rule_summary;
+  "tool": code_scanning_analysis_tool;
+  "most_recent_instance": code_scanning_alert_instance;
+  "dismissal_approved_by"?: nullable_simple_user;
+  "assignees"?: Array<simple_user>;
 };
 
-export type code-scanning-alert-rule = {
+export type code_scanning_alert_rule = {
   "id"?: string;
   "name"?: string;
   "severity"?: "none" | "note" | "warning" | "error";
@@ -5753,124 +5753,124 @@ export type code-scanning-alert-rule = {
   "help_uri"?: string;
 };
 
-export type code-scanning-alert = {
-  "number": alert-number;
-  "created_at": alert-created-at;
-  "updated_at"?: alert-updated-at;
-  "url": alert-url;
-  "html_url": alert-html-url;
-  "instances_url": alert-instances-url;
-  "state": code-scanning-alert-state;
-  "fixed_at"?: alert-fixed-at;
-  "dismissed_by": nullable-simple-user;
-  "dismissed_at": alert-dismissed-at;
-  "dismissed_reason": code-scanning-alert-dismissed-reason;
-  "dismissed_comment"?: code-scanning-alert-dismissed-comment;
-  "rule": code-scanning-alert-rule;
-  "tool": code-scanning-analysis-tool;
-  "most_recent_instance": code-scanning-alert-instance;
-  "dismissal_approved_by"?: nullable-simple-user;
-  "assignees"?: Array<simple-user>;
+export type code_scanning_alert = {
+  "number": alert_number;
+  "created_at": alert_created_at;
+  "updated_at"?: alert_updated_at;
+  "url": alert_url;
+  "html_url": alert_html_url;
+  "instances_url": alert_instances_url;
+  "state": code_scanning_alert_state;
+  "fixed_at"?: alert_fixed_at;
+  "dismissed_by": nullable_simple_user;
+  "dismissed_at": alert_dismissed_at;
+  "dismissed_reason": code_scanning_alert_dismissed_reason;
+  "dismissed_comment"?: code_scanning_alert_dismissed_comment;
+  "rule": code_scanning_alert_rule;
+  "tool": code_scanning_analysis_tool;
+  "most_recent_instance": code_scanning_alert_instance;
+  "dismissal_approved_by"?: nullable_simple_user;
+  "assignees"?: Array<simple_user>;
 };
 
 /** Sets the state of the code scanning alert. You must provide `dismissed_reason` when you set the state to `dismissed`. */
-export type code-scanning-alert-set-state = "open" | "dismissed";
+export type code_scanning_alert_set_state = "open" | "dismissed";
 
 /** If `true`, attempt to create an alert dismissal request. */
-export type code-scanning-alert-create-request = boolean;
+export type code_scanning_alert_create_request = boolean;
 
 /** The list of users to assign to the code scanning alert. An empty array unassigns all previous assignees from the alert. */
-export type code-scanning-alert-assignees = Array<string>;
+export type code_scanning_alert_assignees = Array<string>;
 
 /** The status of an autofix. */
-export type code-scanning-autofix-status = "pending" | "error" | "success" | "outdated";
+export type code_scanning_autofix_status = "pending" | "error" | "success" | "outdated";
 
 /** The description of an autofix. */
-export type code-scanning-autofix-description = string;
+export type code_scanning_autofix_description = string;
 
 /** The start time of an autofix in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type code-scanning-autofix-started-at = string;
+export type code_scanning_autofix_started_at = string;
 
-export type code-scanning-autofix = {
-  "status": code-scanning-autofix-status;
-  "description": code-scanning-autofix-description;
-  "started_at": code-scanning-autofix-started-at;
+export type code_scanning_autofix = {
+  "status": code_scanning_autofix_status;
+  "description": code_scanning_autofix_description;
+  "started_at": code_scanning_autofix_started_at;
 };
 
 /** Commit an autofix for a code scanning alert */
-export type code-scanning-autofix-commits = {
+export type code_scanning_autofix_commits = {
   "target_ref"?: string;
   "message"?: string;
 };
 
-export type code-scanning-autofix-commits-response = {
+export type code_scanning_autofix_commits_response = {
   "target_ref"?: string;
   "sha"?: string;
 };
 
 /** State of a code scanning alert instance. */
-export type code-scanning-alert-instance-state = "open" | "fixed";
+export type code_scanning_alert_instance_state = "open" | "fixed";
 
-export type code-scanning-alert-instance-list = {
-  "ref"?: code-scanning-ref;
-  "analysis_key"?: code-scanning-analysis-analysis-key;
-  "environment"?: code-scanning-alert-environment;
-  "category"?: code-scanning-analysis-category;
-  "state"?: code-scanning-alert-instance-state;
+export type code_scanning_alert_instance_list = {
+  "ref"?: code_scanning_ref;
+  "analysis_key"?: code_scanning_analysis_analysis_key;
+  "environment"?: code_scanning_alert_environment;
+  "category"?: code_scanning_analysis_category;
+  "state"?: code_scanning_alert_instance_state;
   "commit_sha"?: string;
   "message"?: {
     "text"?: string;
   };
-  "location"?: code-scanning-alert-location;
+  "location"?: code_scanning_alert_location;
   "html_url"?: string;
-  "classifications"?: Array<code-scanning-alert-classification>;
+  "classifications"?: Array<code_scanning_alert_classification>;
 };
 
 /** An identifier for the upload. */
-export type code-scanning-analysis-sarif-id = string;
+export type code_scanning_analysis_sarif_id = string;
 
 /** The SHA of the commit to which the analysis you are uploading relates. */
-export type code-scanning-analysis-commit-sha = string;
+export type code_scanning_analysis_commit_sha = string;
 
 /** Identifies the variable values associated with the environment in which this analysis was performed. */
-export type code-scanning-analysis-environment = string;
+export type code_scanning_analysis_environment = string;
 
 /** The time that the analysis was created in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`. */
-export type code-scanning-analysis-created-at = string;
+export type code_scanning_analysis_created_at = string;
 
 /** The REST API URL of the analysis resource. */
-export type code-scanning-analysis-url = string;
+export type code_scanning_analysis_url = string;
 
-export type code-scanning-analysis = {
-  "ref": code-scanning-ref;
-  "commit_sha": code-scanning-analysis-commit-sha;
-  "analysis_key": code-scanning-analysis-analysis-key;
-  "environment": code-scanning-analysis-environment;
-  "category"?: code-scanning-analysis-category;
+export type code_scanning_analysis = {
+  "ref": code_scanning_ref;
+  "commit_sha": code_scanning_analysis_commit_sha;
+  "analysis_key": code_scanning_analysis_analysis_key;
+  "environment": code_scanning_analysis_environment;
+  "category"?: code_scanning_analysis_category;
   "error": string;
-  "created_at": code-scanning-analysis-created-at;
+  "created_at": code_scanning_analysis_created_at;
   "results_count": number;
   "rules_count": number;
   "id": number;
-  "url": code-scanning-analysis-url;
-  "sarif_id": code-scanning-analysis-sarif-id;
-  "tool": code-scanning-analysis-tool;
+  "url": code_scanning_analysis_url;
+  "sarif_id": code_scanning_analysis_sarif_id;
+  "tool": code_scanning_analysis_tool;
   "deletable": boolean;
   "warning": string;
 };
 
 /** Successful deletion of a code scanning analysis */
-export type code-scanning-analysis-deletion = {
+export type code_scanning_analysis_deletion = {
   "next_analysis_url": string;
   "confirm_delete_url": string;
 };
 
 /** A CodeQL database. */
-export type code-scanning-codeql-database = {
+export type code_scanning_codeql_database = {
   "id": number;
   "name": string;
   "language": string;
-  "uploader": simple-user;
+  "uploader": simple_user;
   "content_type": string;
   "size": number;
   "created_at": string;
@@ -5880,10 +5880,10 @@ export type code-scanning-codeql-database = {
 };
 
 /** The language targeted by the CodeQL query */
-export type code-scanning-variant-analysis-language = "actions" | "cpp" | "csharp" | "go" | "java" | "javascript" | "python" | "ruby" | "rust" | "swift";
+export type code_scanning_variant_analysis_language = "actions" | "cpp" | "csharp" | "go" | "java" | "javascript" | "python" | "ruby" | "rust" | "swift";
 
 /** Repository Identifier */
-export type code-scanning-variant-analysis-repository = {
+export type code_scanning_variant_analysis_repository = {
   "id": number;
   "name": string;
   "full_name": string;
@@ -5893,19 +5893,19 @@ export type code-scanning-variant-analysis-repository = {
 };
 
 /** The new status of the CodeQL variant analysis repository task. */
-export type code-scanning-variant-analysis-status = "pending" | "in_progress" | "succeeded" | "failed" | "canceled" | "timed_out";
+export type code_scanning_variant_analysis_status = "pending" | "in_progress" | "succeeded" | "failed" | "canceled" | "timed_out";
 
-export type code-scanning-variant-analysis-skipped-repo-group = {
+export type code_scanning_variant_analysis_skipped_repo_group = {
   "repository_count": number;
-  "repositories": Array<code-scanning-variant-analysis-repository>;
+  "repositories": Array<code_scanning_variant_analysis_repository>;
 };
 
 /** A run of a CodeQL query against one or more repositories. */
-export type code-scanning-variant-analysis = {
+export type code_scanning_variant_analysis = {
   "id": number;
-  "controller_repo": simple-repository;
-  "actor": simple-user;
-  "query_language": code-scanning-variant-analysis-language;
+  "controller_repo": simple_repository;
+  "actor": simple_user;
+  "query_language": code_scanning_variant_analysis_language;
   "query_pack_url": string;
   "created_at"?: string;
   "updated_at"?: string;
@@ -5914,26 +5914,26 @@ export type code-scanning-variant-analysis = {
   "actions_workflow_run_id"?: number;
   "failure_reason"?: "no_repos_queried" | "actions_workflow_run_failed" | "internal_error";
   "scanned_repositories"?: Array<{
-    "repository": code-scanning-variant-analysis-repository;
-    "analysis_status": code-scanning-variant-analysis-status;
+    "repository": code_scanning_variant_analysis_repository;
+    "analysis_status": code_scanning_variant_analysis_status;
     "result_count"?: number;
     "artifact_size_in_bytes"?: number;
     "failure_message"?: string;
   }>;
   "skipped_repositories"?: {
-    "access_mismatch_repos": code-scanning-variant-analysis-skipped-repo-group;
+    "access_mismatch_repos": code_scanning_variant_analysis_skipped_repo_group;
     "not_found_repos": {
       "repository_count": number;
       "repository_full_names": Array<string>;
     };
-    "no_codeql_db_repos": code-scanning-variant-analysis-skipped-repo-group;
-    "over_limit_repos": code-scanning-variant-analysis-skipped-repo-group;
+    "no_codeql_db_repos": code_scanning_variant_analysis_skipped_repo_group;
+    "over_limit_repos": code_scanning_variant_analysis_skipped_repo_group;
   };
 };
 
-export type code-scanning-variant-analysis-repo-task = {
-  "repository": simple-repository;
-  "analysis_status": code-scanning-variant-analysis-status;
+export type code_scanning_variant_analysis_repo_task = {
+  "repository": simple_repository;
+  "analysis_status": code_scanning_variant_analysis_status;
   "artifact_size_in_bytes"?: number;
   "result_count"?: number;
   "failure_message"?: string;
@@ -5943,7 +5943,7 @@ export type code-scanning-variant-analysis-repo-task = {
 };
 
 /** Configuration for code scanning default setup. */
-export type code-scanning-default-setup = {
+export type code_scanning_default_setup = {
   "state"?: "configured" | "not-configured";
   "languages"?: Array<"actions" | "c-cpp" | "csharp" | "go" | "java-kotlin" | "javascript-typescript" | "javascript" | "python" | "ruby" | "typescript" | "swift">;
   "runner_type"?: "standard" | "labeled";
@@ -5955,7 +5955,7 @@ export type code-scanning-default-setup = {
 };
 
 /** Configuration for code scanning default setup. */
-export type code-scanning-default-setup-update = {
+export type code_scanning_default_setup_update = {
   "state"?: "configured" | "not-configured";
   "runner_type"?: "standard" | "labeled";
   "runner_label"?: string;
@@ -5966,37 +5966,37 @@ export type code-scanning-default-setup-update = {
 
 /** You can use `run_url` to track the status of the run. This includes a property status and conclusion.
 You should not rely on this always being an actions workflow run object. */
-export type code-scanning-default-setup-update-response = {
+export type code_scanning_default_setup_update_response = {
   "run_id"?: number;
   "run_url"?: string;
 };
 
 /** The full Git reference, formatted as `refs/heads/<branch name>`,
 `refs/tags/<tag>`, `refs/pull/<number>/merge`, or `refs/pull/<number>/head`. */
-export type code-scanning-ref-full = string;
+export type code_scanning_ref_full = string;
 
 /** A Base64 string representing the SARIF file to upload. You must first compress your SARIF file using [`gzip`](http://www.gnu.org/software/gzip/manual/gzip.html) and then translate the contents of the file into a Base64 encoding string. For more information, see "[SARIF support for code scanning](https://docs.github.com/code-security/secure-coding/sarif-support-for-code-scanning)." */
-export type code-scanning-analysis-sarif-file = string;
+export type code_scanning_analysis_sarif_file = string;
 
-export type code-scanning-sarifs-receipt = {
-  "id"?: code-scanning-analysis-sarif-id;
+export type code_scanning_sarifs_receipt = {
+  "id"?: code_scanning_analysis_sarif_id;
   "url"?: string;
 };
 
-export type code-scanning-sarifs-status = {
+export type code_scanning_sarifs_status = {
   "processing_status"?: "pending" | "complete" | "failed";
   "analyses_url"?: string;
   "errors"?: Array<string>;
 };
 
 /** Code security configuration associated with a repository and attachment status */
-export type code-security-configuration-for-repository = {
+export type code_security_configuration_for_repository = {
   "status"?: "attached" | "attaching" | "detached" | "removed" | "enforced" | "failed" | "updating" | "removed_by_enterprise";
-  "configuration"?: code-security-configuration;
+  "configuration"?: code_security_configuration;
 };
 
 /** A list of errors found in a repo's CODEOWNERS file */
-export type codeowners-errors = {
+export type codeowners_errors = {
   "errors": Array<{
     "line": number;
     "column": number;
@@ -6009,7 +6009,7 @@ export type codeowners-errors = {
 };
 
 /** A description of the machine powering a codespace. */
-export type codespace-machine = {
+export type codespace_machine = {
   "name": string;
   "display_name": string;
   "operating_system": string;
@@ -6020,12 +6020,12 @@ export type codespace-machine = {
 };
 
 /** Permission check result for a given devcontainer config. */
-export type codespaces-permissions-check-for-devcontainer = {
+export type codespaces_permissions_check_for_devcontainer = {
   "accepted": boolean;
 };
 
 /** Set repository secrets for GitHub Codespaces. */
-export type repo-codespaces-secret = {
+export type repo_codespaces_secret = {
   "name": string;
   "created_at": string;
   "updated_at": string;
@@ -6065,11 +6065,11 @@ export type collaborator = {
 };
 
 /** Repository invitations let you manage who you collaborate with. */
-export type repository-invitation = {
+export type repository_invitation = {
   "id": number;
-  "repository": minimal-repository;
-  "invitee": nullable-simple-user;
-  "inviter": nullable-simple-user;
+  "repository": minimal_repository;
+  "invitee": nullable_simple_user;
+  "inviter": nullable_simple_user;
   "permissions": "read" | "write" | "admin" | "triage" | "maintain";
   "created_at": string;
   "expired"?: boolean;
@@ -6079,7 +6079,7 @@ export type repository-invitation = {
 };
 
 /** Collaborator */
-export type nullable-collaborator = {
+export type nullable_collaborator = {
   "login": string;
   "id": number;
   "email"?: string;
@@ -6112,14 +6112,14 @@ export type nullable-collaborator = {
 };
 
 /** Repository Collaborator Permission */
-export type repository-collaborator-permission = {
+export type repository_collaborator_permission = {
   "permission": string;
   "role_name": string;
-  "user": nullable-collaborator;
+  "user": nullable_collaborator;
 };
 
 /** Commit Comment */
-export type commit-comment = {
+export type commit_comment = {
   "html_url": string;
   "url": string;
   "id": number;
@@ -6129,24 +6129,24 @@ export type commit-comment = {
   "position": number;
   "line": number;
   "commit_id": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
-  "author_association": author-association;
-  "reactions"?: reaction-rollup;
+  "author_association": author_association;
+  "reactions"?: reaction_rollup;
 };
 
 /** Reactions to conversations provide a way to help people express their feelings more simply and effectively. */
 export type reaction = {
   "id": number;
   "node_id": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "content": "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
   "created_at": string;
 };
 
 /** Branch Short */
-export type branch-short = {
+export type branch_short = {
   "name": string;
   "commit": {
     "sha": string;
@@ -6155,7 +6155,7 @@ export type branch-short = {
   "protected": boolean;
 };
 
-export type simple-commit-status = {
+export type simple_commit_status = {
   "description": string;
   "id": number;
   "node_id": string;
@@ -6170,12 +6170,12 @@ export type simple-commit-status = {
 };
 
 /** Combined Commit Status */
-export type combined-commit-status = {
+export type combined_commit_status = {
   "state": string;
-  "statuses": Array<simple-commit-status>;
+  "statuses": Array<simple_commit_status>;
   "sha": string;
   "total_count": number;
-  "repository": minimal-repository;
+  "repository": minimal_repository;
   "commit_url": string;
   "url": string;
 };
@@ -6192,42 +6192,42 @@ export type status = {
   "context": string;
   "created_at": string;
   "updated_at": string;
-  "creator": nullable-simple-user;
+  "creator": nullable_simple_user;
 };
 
 /** Code of Conduct Simple */
-export type nullable-code-of-conduct-simple = {
+export type nullable_code_of_conduct_simple = {
   "url": string;
   "key": string;
   "name": string;
   "html_url": string;
 };
 
-export type nullable-community-health-file = {
+export type nullable_community_health_file = {
   "url": string;
   "html_url": string;
 };
 
 /** Community Profile */
-export type community-profile = {
+export type community_profile = {
   "health_percentage": number;
   "description": string;
   "documentation": string;
   "files": {
-    "code_of_conduct": nullable-code-of-conduct-simple;
-    "code_of_conduct_file": nullable-community-health-file;
-    "license": nullable-license-simple;
-    "contributing": nullable-community-health-file;
-    "readme": nullable-community-health-file;
-    "issue_template": nullable-community-health-file;
-    "pull_request_template": nullable-community-health-file;
+    "code_of_conduct": nullable_code_of_conduct_simple;
+    "code_of_conduct_file": nullable_community_health_file;
+    "license": nullable_license_simple;
+    "contributing": nullable_community_health_file;
+    "readme": nullable_community_health_file;
+    "issue_template": nullable_community_health_file;
+    "pull_request_template": nullable_community_health_file;
   };
   "updated_at": string;
   "content_reports_enabled"?: boolean;
 };
 
 /** Commit Comparison */
-export type commit-comparison = {
+export type commit_comparison = {
   "url": string;
   "html_url": string;
   "permalink_url": string;
@@ -6240,11 +6240,11 @@ export type commit-comparison = {
   "behind_by": number;
   "total_commits": number;
   "commits": Array<commit>;
-  "files"?: Array<diff-entry>;
+  "files"?: Array<diff_entry>;
 };
 
 /** Content Tree */
-export type content-tree = {
+export type content_tree = {
   "type": string;
   "size": number;
   "name": string;
@@ -6280,7 +6280,7 @@ export type content-tree = {
 };
 
 /** A list of directory items */
-export type content-directory = Array<{
+export type content_directory = Array<{
   "type": "dir" | "file" | "submodule" | "symlink";
   "size": number;
   "name": string;
@@ -6299,7 +6299,7 @@ export type content-directory = Array<{
 }>;
 
 /** Content File */
-export type content-file = {
+export type content_file = {
   "type": "file";
   "encoding": string;
   "size": number;
@@ -6321,7 +6321,7 @@ export type content-file = {
 };
 
 /** An object describing a symlink */
-export type content-symlink = {
+export type content_symlink = {
   "type": "symlink";
   "target": string;
   "size": number;
@@ -6340,7 +6340,7 @@ export type content-symlink = {
 };
 
 /** An object describing a submodule */
-export type content-submodule = {
+export type content_submodule = {
   "type": "submodule";
   "submodule_git_url": string;
   "size": number;
@@ -6359,7 +6359,7 @@ export type content-submodule = {
 };
 
 /** File Commit */
-export type file-commit = {
+export type file_commit = {
   "content": {
     "name"?: string;
     "path"?: string;
@@ -6412,17 +6412,17 @@ export type file-commit = {
 };
 
 /** The ID of the push protection bypass placeholder. This value is returned on any push protected routes. */
-export type secret-scanning-push-protection-bypass-placeholder-id = string;
+export type secret_scanning_push_protection_bypass_placeholder_id = string;
 
 /** Repository rule violation was detected */
-export type repository-rule-violation-error = {
+export type repository_rule_violation_error = {
   "message"?: string;
   "documentation_url"?: string;
   "status"?: string;
   "metadata"?: {
     "secret_scanning"?: {
       "bypass_placeholders"?: Array<{
-        "placeholder_id"?: secret-scanning-push-protection-bypass-placeholder-id;
+        "placeholder_id"?: secret_scanning_push_protection_bypass_placeholder_id;
         "token_type"?: string;
       }>;
     };
@@ -6456,40 +6456,40 @@ export type contributor = {
 };
 
 /** A Dependabot alert. */
-export type dependabot-alert = {
-  "number": alert-number;
+export type dependabot_alert = {
+  "number": alert_number;
   "state": "auto_dismissed" | "dismissed" | "fixed" | "open";
   "dependency": {
-    "package"?: dependabot-alert-package;
+    "package"?: dependabot_alert_package;
     "manifest_path"?: string;
     "scope"?: "development" | "runtime";
     "relationship"?: "unknown" | "direct" | "transitive" | "inconclusive";
   };
-  "security_advisory": dependabot-alert-security-advisory;
-  "security_vulnerability": dependabot-alert-security-vulnerability;
-  "url": alert-url;
-  "html_url": alert-html-url;
-  "created_at": alert-created-at;
-  "updated_at": alert-updated-at;
-  "dismissed_at": alert-dismissed-at;
-  "dismissed_by": nullable-simple-user;
+  "security_advisory": dependabot_alert_security_advisory;
+  "security_vulnerability": dependabot_alert_security_vulnerability;
+  "url": alert_url;
+  "html_url": alert_html_url;
+  "created_at": alert_created_at;
+  "updated_at": alert_updated_at;
+  "dismissed_at": alert_dismissed_at;
+  "dismissed_by": nullable_simple_user;
   "dismissed_reason": "fix_started" | "inaccurate" | "no_bandwidth" | "not_used" | "tolerable_risk";
   "dismissed_comment": string;
-  "fixed_at": alert-fixed-at;
-  "auto_dismissed_at"?: alert-auto-dismissed-at;
-  "dismissal_request"?: dependabot-alert-dismissal-request-simple;
-  "assignees"?: Array<simple-user>;
+  "fixed_at": alert_fixed_at;
+  "auto_dismissed_at"?: alert_auto_dismissed_at;
+  "dismissal_request"?: dependabot_alert_dismissal_request_simple;
+  "assignees"?: Array<simple_user>;
 };
 
 /** Set secrets for Dependabot. */
-export type dependabot-secret = {
+export type dependabot_secret = {
   "name": string;
   "created_at": string;
   "updated_at": string;
 };
 
 /** A diff of the dependencies between two commits. */
-export type dependency-graph-diff = Array<{
+export type dependency_graph_diff = Array<{
   "change_type": "added" | "removed";
   "manifest": string;
   "ecosystem": string;
@@ -6508,7 +6508,7 @@ export type dependency-graph-diff = Array<{
 }>;
 
 /** A schema for the SPDX JSON format returned by the Dependency Graph. */
-export type dependency-graph-spdx-sbom = {
+export type dependency_graph_spdx_sbom = {
   "sbom": {
     "SPDXID": string;
     "spdxVersion": string;
@@ -6585,12 +6585,12 @@ export type snapshot = {
 };
 
 /** The status of a deployment. */
-export type deployment-status = {
+export type deployment_status = {
   "url": string;
   "id": number;
   "node_id": string;
   "state": "error" | "failure" | "inactive" | "pending" | "success" | "queued" | "in_progress";
-  "creator": nullable-simple-user;
+  "creator": nullable_simple_user;
   "description": string;
   "environment"?: string;
   "target_url": string;
@@ -6600,14 +6600,14 @@ export type deployment-status = {
   "repository_url": string;
   "environment_url"?: string;
   "log_url"?: string;
-  "performed_via_github_app"?: nullable-integration;
+  "performed_via_github_app"?: nullable_integration;
 };
 
 /** The amount of time to delay a job after the job is initially triggered. The time (in minutes) must be an integer between 0 and 43,200 (30 days). */
-export type wait-timer = number;
+export type wait_timer = number;
 
 /** The type of deployment branch policy for this environment. To allow all branches to deploy, set to `null`. */
-export type deployment-branch-policy-settings = {
+export type deployment_branch_policy_settings = {
   "protected_branches": boolean;
   "custom_branch_policies": boolean;
 };
@@ -6622,31 +6622,31 @@ export type environment = {
   "created_at": string;
   "updated_at": string;
   "protection_rules"?: Array<Record<string, unknown>>;
-  "deployment_branch_policy"?: deployment-branch-policy-settings;
+  "deployment_branch_policy"?: deployment_branch_policy_settings;
 };
 
 /** Whether or not a user who created the job is prevented from approving their own job. */
-export type prevent-self-review = boolean;
+export type prevent_self_review = boolean;
 
 /** Details of a deployment branch or tag policy. */
-export type deployment-branch-policy = {
+export type deployment_branch_policy = {
   "id"?: number;
   "node_id"?: string;
   "name"?: string;
   "type"?: "branch" | "tag";
 };
 
-export type deployment-branch-policy-name-pattern-with-type = {
+export type deployment_branch_policy_name_pattern_with_type = {
   "name": string;
   "type"?: "branch" | "tag";
 };
 
-export type deployment-branch-policy-name-pattern = {
+export type deployment_branch_policy_name_pattern = {
   "name": string;
 };
 
 /** A GitHub App that is providing a custom deployment protection rule. */
-export type custom-deployment-rule-app = {
+export type custom_deployment_rule_app = {
   "id": number;
   "slug": string;
   "integration_url": string;
@@ -6654,15 +6654,15 @@ export type custom-deployment-rule-app = {
 };
 
 /** Deployment protection rule */
-export type deployment-protection-rule = {
+export type deployment_protection_rule = {
   "id": number;
   "node_id": string;
   "enabled": boolean;
-  "app": custom-deployment-rule-app;
+  "app": custom_deployment_rule_app;
 };
 
 /** Short Blob */
-export type short-blob = {
+export type short_blob = {
   "url": string;
   "sha": string;
 };
@@ -6679,7 +6679,7 @@ export type blob = {
 };
 
 /** Low-level Git commit operations within a repository */
-export type git-commit = {
+export type git_commit = {
   "sha": string;
   "node_id": string;
   "url": string;
@@ -6714,7 +6714,7 @@ export type git-commit = {
 };
 
 /** Git references within a repository */
-export type git-ref = {
+export type git_ref = {
   "ref": string;
   "node_id": string;
   "url": string;
@@ -6726,7 +6726,7 @@ export type git-ref = {
 };
 
 /** Metadata for a Git tag */
-export type git-tag = {
+export type git_tag = {
   "node_id": string;
   "tag": string;
   "sha": string;
@@ -6746,7 +6746,7 @@ export type git-tag = {
 };
 
 /** The hierarchy between files in a Git repository. */
-export type git-tree = {
+export type git_tree = {
   "sha": string;
   "url"?: string;
   "truncated": boolean;
@@ -6761,11 +6761,11 @@ export type git-tree = {
 };
 
 /** Repository hash algorithm */
-export type repository-hash-algorithm = {
+export type repository_hash_algorithm = {
   "hash_algorithm": "sha1" | "sha256";
 };
 
-export type hook-response = {
+export type hook_response = {
   "code": number;
   "status": string;
   "message": string;
@@ -6778,24 +6778,24 @@ export type hook = {
   "name": string;
   "active": boolean;
   "events": Array<string>;
-  "config": webhook-config;
+  "config": webhook_config;
   "updated_at": string;
   "created_at": string;
   "url": string;
   "test_url": string;
   "ping_url": string;
   "deliveries_url"?: string;
-  "last_response": hook-response;
+  "last_response": hook_response;
 };
 
 /** Check immutable releases */
-export type check-immutable-releases = {
+export type check_immutable_releases = {
   "enabled": boolean;
   "enforced_by_owner": boolean;
 };
 
 /** A repository import from an external source. */
-export type import = {
+export type _import = {
   "vcs": string;
   "use_lfs"?: boolean;
   "vcs_url": string;
@@ -6826,7 +6826,7 @@ export type import = {
 };
 
 /** Porter Author */
-export type porter-author = {
+export type porter_author = {
   "id": number;
   "remote_id": string;
   "remote_name": string;
@@ -6837,7 +6837,7 @@ export type porter-author = {
 };
 
 /** Porter Large File */
-export type porter-large-file = {
+export type porter_large_file = {
   "ref_name": string;
   "path": string;
   "oid": string;
@@ -6845,7 +6845,7 @@ export type porter-large-file = {
 };
 
 /** Issues are a great way to keep track of tasks, enhancements, and bugs for your projects. */
-export type nullable-issue = {
+export type nullable_issue = {
   "id": number;
   "node_id": string;
   "url": string;
@@ -6859,11 +6859,11 @@ export type nullable-issue = {
   "state_reason"?: "completed" | "reopened" | "not_planned" | "duplicate";
   "title": string;
   "body"?: string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "labels": Array<Record<string, unknown>>;
-  "assignee": nullable-simple-user;
-  "assignees"?: Array<simple-user>;
-  "milestone": nullable-milestone;
+  "assignee": nullable_simple_user;
+  "assignees"?: Array<simple_user>;
+  "milestone": nullable_milestone;
   "locked": boolean;
   "active_lock_reason"?: string;
   "comments": number;
@@ -6878,29 +6878,29 @@ export type nullable-issue = {
   "created_at": string;
   "updated_at": string;
   "draft"?: boolean;
-  "closed_by"?: nullable-simple-user;
+  "closed_by"?: nullable_simple_user;
   "body_html"?: string;
   "body_text"?: string;
   "timeline_url"?: string;
-  "type"?: issue-type;
+  "type"?: issue_type;
   "repository"?: repository;
-  "performed_via_github_app"?: nullable-integration;
-  "author_association"?: author-association;
-  "reactions"?: reaction-rollup;
-  "sub_issues_summary"?: sub-issues-summary;
+  "performed_via_github_app"?: nullable_integration;
+  "author_association"?: author_association;
+  "reactions"?: reaction_rollup;
+  "sub_issues_summary"?: sub_issues_summary;
   "parent_issue_url"?: string;
-  "pinned_comment"?: nullable-issue-comment;
-  "issue_dependencies_summary"?: issue-dependencies-summary;
-  "issue_field_values"?: Array<issue-field-value>;
+  "pinned_comment"?: nullable_issue_comment;
+  "issue_dependencies_summary"?: issue_dependencies_summary;
+  "issue_field_values"?: Array<issue_field_value>;
 };
 
 /** Issue Event Label */
-export type issue-event-label = {
+export type issue_event_label = {
   "name": string;
   "color": string;
 };
 
-export type issue-event-dismissed-review = {
+export type issue_event_dismissed_review = {
   "state": string;
   "review_id": number;
   "dismissal_message": string;
@@ -6908,12 +6908,12 @@ export type issue-event-dismissed-review = {
 };
 
 /** Issue Event Milestone */
-export type issue-event-milestone = {
+export type issue_event_milestone = {
   "title": string;
 };
 
 /** Issue Event Project Card */
-export type issue-event-project-card = {
+export type issue_event_project_card = {
   "url": string;
   "id": number;
   "project_url": string;
@@ -6923,48 +6923,48 @@ export type issue-event-project-card = {
 };
 
 /** Issue Event Rename */
-export type issue-event-rename = {
+export type issue_event_rename = {
   "from": string;
   "to": string;
 };
 
 /** Issue Event */
-export type issue-event = {
+export type issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": nullable-simple-user;
+  "actor": nullable_simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "issue"?: nullable-issue;
-  "label"?: issue-event-label;
-  "assignee"?: nullable-simple-user;
-  "assigner"?: nullable-simple-user;
-  "review_requester"?: nullable-simple-user;
-  "requested_reviewer"?: nullable-simple-user;
+  "issue"?: nullable_issue;
+  "label"?: issue_event_label;
+  "assignee"?: nullable_simple_user;
+  "assigner"?: nullable_simple_user;
+  "review_requester"?: nullable_simple_user;
+  "requested_reviewer"?: nullable_simple_user;
   "requested_team"?: team;
-  "dismissed_review"?: issue-event-dismissed-review;
-  "milestone"?: issue-event-milestone;
-  "project_card"?: issue-event-project-card;
-  "rename"?: issue-event-rename;
-  "author_association"?: author-association;
+  "dismissed_review"?: issue_event_dismissed_review;
+  "milestone"?: issue_event_milestone;
+  "project_card"?: issue_event_project_card;
+  "rename"?: issue_event_rename;
+  "author_association"?: author_association;
   "lock_reason"?: string;
-  "performed_via_github_app"?: nullable-integration;
+  "performed_via_github_app"?: nullable_integration;
 };
 
 /** Labeled Issue Event */
-export type labeled-issue-event = {
+export type labeled_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "label": {
     "name": string;
     "color": string;
@@ -6972,16 +6972,16 @@ export type labeled-issue-event = {
 };
 
 /** Unlabeled Issue Event */
-export type unlabeled-issue-event = {
+export type unlabeled_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "label": {
     "name": string;
     "color": string;
@@ -6989,78 +6989,78 @@ export type unlabeled-issue-event = {
 };
 
 /** Assigned Issue Event */
-export type assigned-issue-event = {
+export type assigned_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
   "performed_via_github_app": integration;
-  "assignee": simple-user;
-  "assigner": simple-user;
+  "assignee": simple_user;
+  "assigner": simple_user;
 };
 
 /** Unassigned Issue Event */
-export type unassigned-issue-event = {
+export type unassigned_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
-  "assignee": simple-user;
-  "assigner": simple-user;
+  "performed_via_github_app": nullable_integration;
+  "assignee": simple_user;
+  "assigner": simple_user;
 };
 
 /** Milestoned Issue Event */
-export type milestoned-issue-event = {
+export type milestoned_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "milestone": {
     "title": string;
   };
 };
 
 /** Demilestoned Issue Event */
-export type demilestoned-issue-event = {
+export type demilestoned_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "milestone": {
     "title": string;
   };
 };
 
 /** Renamed Issue Event */
-export type renamed-issue-event = {
+export type renamed_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "rename": {
     "from": string;
     "to": string;
@@ -7068,48 +7068,48 @@ export type renamed-issue-event = {
 };
 
 /** Review Requested Issue Event */
-export type review-requested-issue-event = {
+export type review_requested_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
-  "review_requester": simple-user;
+  "performed_via_github_app": nullable_integration;
+  "review_requester": simple_user;
   "requested_team"?: team;
-  "requested_reviewer"?: simple-user;
+  "requested_reviewer"?: simple_user;
 };
 
 /** Review Request Removed Issue Event */
-export type review-request-removed-issue-event = {
+export type review_request_removed_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
-  "review_requester": simple-user;
+  "performed_via_github_app": nullable_integration;
+  "review_requester": simple_user;
   "requested_team"?: team;
-  "requested_reviewer"?: simple-user;
+  "requested_reviewer"?: simple_user;
 };
 
 /** Review Dismissed Issue Event */
-export type review-dismissed-issue-event = {
+export type review_dismissed_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "dismissed_review": {
     "state": string;
     "review_id": number;
@@ -7119,30 +7119,30 @@ export type review-dismissed-issue-event = {
 };
 
 /** Locked Issue Event */
-export type locked-issue-event = {
+export type locked_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "lock_reason": string;
 };
 
 /** Added to Project Issue Event */
-export type added-to-project-issue-event = {
+export type added_to_project_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "project_card"?: {
     "id": number;
     "url": string;
@@ -7154,16 +7154,16 @@ export type added-to-project-issue-event = {
 };
 
 /** Moved Column in Project Issue Event */
-export type moved-column-in-project-issue-event = {
+export type moved_column_in_project_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "project_card"?: {
     "id": number;
     "url": string;
@@ -7175,16 +7175,16 @@ export type moved-column-in-project-issue-event = {
 };
 
 /** Removed from Project Issue Event */
-export type removed-from-project-issue-event = {
+export type removed_from_project_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "project_card"?: {
     "id": number;
     "url": string;
@@ -7196,11 +7196,11 @@ export type removed-from-project-issue-event = {
 };
 
 /** Converted Note to Issue Issue Event */
-export type converted-note-to-issue-issue-event = {
+export type converted_note_to_issue_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
@@ -7217,12 +7217,12 @@ export type converted-note-to-issue-issue-event = {
 };
 
 /** Issue Event for Issue */
-export type issue-event-for-issue = Record<string, unknown>;
+export type issue_event_for_issue = Record<string, unknown>;
 
 /** Timeline Comment Event */
-export type timeline-comment-event = {
+export type timeline_comment_event = {
   "event": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "id": number;
   "node_id": string;
   "url": string;
@@ -7230,20 +7230,20 @@ export type timeline-comment-event = {
   "body_text"?: string;
   "body_html"?: string;
   "html_url": string;
-  "user": simple-user;
+  "user": simple_user;
   "created_at": string;
   "updated_at": string;
   "issue_url": string;
-  "author_association": author-association;
-  "performed_via_github_app"?: nullable-integration;
-  "reactions"?: reaction-rollup;
-  "pin"?: nullable-pinned-issue-comment;
+  "author_association": author_association;
+  "performed_via_github_app"?: nullable_integration;
+  "reactions"?: reaction_rollup;
+  "pin"?: nullable_pinned_issue_comment;
 };
 
 /** Timeline Cross Referenced Event */
-export type timeline-cross-referenced-event = {
+export type timeline_cross_referenced_event = {
   "event": string;
-  "actor"?: simple-user;
+  "actor"?: simple_user;
   "created_at": string;
   "updated_at": string;
   "source": {
@@ -7253,7 +7253,7 @@ export type timeline-cross-referenced-event = {
 };
 
 /** Timeline Committed Event */
-export type timeline-committed-event = {
+export type timeline_committed_event = {
   "event"?: string;
   "sha": string;
   "node_id": string;
@@ -7289,11 +7289,11 @@ export type timeline-committed-event = {
 };
 
 /** Timeline Reviewed Event */
-export type timeline-reviewed-event = {
+export type timeline_reviewed_event = {
   "event": string;
   "id": number;
   "node_id": string;
-  "user": simple-user;
+  "user": simple_user;
   "body": string;
   "state": string;
   "html_url": string;
@@ -7311,11 +7311,11 @@ export type timeline-reviewed-event = {
   "commit_id": string;
   "body_html"?: string;
   "body_text"?: string;
-  "author_association": author-association;
+  "author_association": author_association;
 };
 
 /** Pull Request Review Comments are comments on a portion of the Pull Request's diff. */
-export type pull-request-review-comment = {
+export type pull_request_review_comment = {
   "url": string;
   "pull_request_review_id": number;
   "id": number;
@@ -7327,13 +7327,13 @@ export type pull-request-review-comment = {
   "commit_id": string;
   "original_commit_id": string;
   "in_reply_to_id"?: number;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "body": string;
   "created_at": string;
   "updated_at": string;
   "html_url": string;
   "pull_request_url": string;
-  "author_association": author-association;
+  "author_association": author_association;
   "_links": {
     "self": {
       "href": string;
@@ -7352,73 +7352,73 @@ export type pull-request-review-comment = {
   "original_line"?: number;
   "side"?: "LEFT" | "RIGHT";
   "subject_type"?: "line" | "file";
-  "reactions"?: reaction-rollup;
+  "reactions"?: reaction_rollup;
   "body_html"?: string;
   "body_text"?: string;
 };
 
 /** Timeline Line Commented Event */
-export type timeline-line-commented-event = {
+export type timeline_line_commented_event = {
   "event"?: string;
   "node_id"?: string;
-  "comments"?: Array<pull-request-review-comment>;
+  "comments"?: Array<pull_request_review_comment>;
 };
 
 /** Timeline Commit Commented Event */
-export type timeline-commit-commented-event = {
+export type timeline_commit_commented_event = {
   "event"?: string;
   "node_id"?: string;
   "commit_id"?: string;
-  "comments"?: Array<commit-comment>;
+  "comments"?: Array<commit_comment>;
 };
 
 /** Timeline Assigned Issue Event */
-export type timeline-assigned-issue-event = {
+export type timeline_assigned_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
-  "assignee": simple-user;
+  "performed_via_github_app": nullable_integration;
+  "assignee": simple_user;
 };
 
 /** Timeline Unassigned Issue Event */
-export type timeline-unassigned-issue-event = {
+export type timeline_unassigned_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
-  "assignee": simple-user;
+  "performed_via_github_app": nullable_integration;
+  "assignee": simple_user;
 };
 
 /** State Change Issue Event */
-export type state-change-issue-event = {
+export type state_change_issue_event = {
   "id": number;
   "node_id": string;
   "url": string;
-  "actor": simple-user;
+  "actor": simple_user;
   "event": string;
   "commit_id": string;
   "commit_url": string;
   "created_at": string;
-  "performed_via_github_app": nullable-integration;
+  "performed_via_github_app": nullable_integration;
   "state_reason"?: string;
 };
 
 /** Timeline Event */
-export type timeline-issue-events = Record<string, unknown>;
+export type timeline_issue_events = Record<string, unknown>;
 
 /** An SSH key granting access to a single repository. */
-export type deploy-key = {
+export type deploy_key = {
   "id": number;
   "key": string;
   "url": string;
@@ -7435,7 +7435,7 @@ export type deploy-key = {
 export type language = Record<string, number>;
 
 /** License Content */
-export type license-content = {
+export type license_content = {
   "name": string;
   "path": string;
   "sha": string;
@@ -7452,11 +7452,11 @@ export type license-content = {
     "html": string;
     "self": string;
   };
-  "license": nullable-license-simple;
+  "license": nullable_license_simple;
 };
 
 /** Results of a successful merge upstream request */
-export type merged-upstream = {
+export type merged_upstream = {
   "message"?: string;
   "merge_type"?: "merge" | "fast-forward" | "none";
   "base_branch"?: string;
@@ -7473,7 +7473,7 @@ export type milestone = {
   "state": "open" | "closed";
   "title": string;
   "description": string;
-  "creator": nullable-simple-user;
+  "creator": nullable_simple_user;
   "open_issues": number;
   "closed_issues": number;
   "created_at": string;
@@ -7482,12 +7482,12 @@ export type milestone = {
   "due_on": string;
 };
 
-export type pages-source-hash = {
+export type pages_source_hash = {
   "branch": string;
   "path": string;
 };
 
-export type pages-https-certificate = {
+export type pages_https_certificate = {
   "state": "new" | "authorization_created" | "authorization_pending" | "authorized" | "authorization_revoked" | "issued" | "uploaded" | "approved" | "errored" | "bad_authz" | "destroy_pending" | "dns_changed";
   "description": string;
   "domains": Array<string>;
@@ -7504,20 +7504,20 @@ export type page = {
   "custom_404": boolean;
   "html_url"?: string;
   "build_type"?: "legacy" | "workflow";
-  "source"?: pages-source-hash;
+  "source"?: pages_source_hash;
   "public": boolean;
-  "https_certificate"?: pages-https-certificate;
+  "https_certificate"?: pages_https_certificate;
   "https_enforced"?: boolean;
 };
 
 /** Page Build */
-export type page-build = {
+export type page_build = {
   "url": string;
   "status": string;
   "error": {
     "message": string;
   };
-  "pusher": nullable-simple-user;
+  "pusher": nullable_simple_user;
   "commit": string;
   "duration": number;
   "created_at": string;
@@ -7525,25 +7525,25 @@ export type page-build = {
 };
 
 /** Page Build Status */
-export type page-build-status = {
+export type page_build_status = {
   "url": string;
   "status": string;
 };
 
 /** The GitHub Pages deployment status. */
-export type page-deployment = {
+export type page_deployment = {
   "id": Record<string, unknown>;
   "status_url": string;
   "page_url": string;
   "preview_url"?: string;
 };
 
-export type pages-deployment-status = {
+export type pages_deployment_status = {
   "status"?: "deployment_in_progress" | "syncing_files" | "finished_file_sync" | "updating_pages" | "purging_cdn" | "deployment_cancelled" | "deployment_failed" | "deployment_content_failed" | "deployment_attempt_error" | "deployment_lost" | "succeed";
 };
 
 /** Pages Health Check Status */
-export type pages-health-check = {
+export type pages_health_check = {
   "domain"?: {
     "host"?: string;
     "uri"?: string;
@@ -7607,7 +7607,7 @@ export type pages-health-check = {
 };
 
 /** Pull requests let you tell others about changes you've pushed to a repository on GitHub. Once a pull request is sent, interested parties can review the set of changes, discuss potential modifications, and even push follow-up commits if necessary. */
-export type pull-request = {
+export type pull_request = {
   "url": string;
   "id": number;
   "node_id": string;
@@ -7624,7 +7624,7 @@ export type pull-request = {
   "state": "open" | "closed";
   "locked": boolean;
   "title": string;
-  "user": simple-user;
+  "user": simple_user;
   "body": string;
   "labels": Array<{
     "id": number;
@@ -7635,30 +7635,30 @@ export type pull-request = {
     "color": string;
     "default": boolean;
   }>;
-  "milestone": nullable-milestone;
+  "milestone": nullable_milestone;
   "active_lock_reason"?: string;
   "created_at": string;
   "updated_at": string;
   "closed_at": string;
   "merged_at": string;
   "merge_commit_sha": string;
-  "assignee": nullable-simple-user;
-  "assignees"?: Array<simple-user>;
-  "requested_reviewers"?: Array<simple-user>;
-  "requested_teams"?: Array<team-simple>;
+  "assignee": nullable_simple_user;
+  "assignees"?: Array<simple_user>;
+  "requested_reviewers"?: Array<simple_user>;
+  "requested_teams"?: Array<team_simple>;
   "head": {
     "label": string;
     "ref": string;
     "repo": repository;
     "sha": string;
-    "user": simple-user;
+    "user": simple_user;
   };
   "base": {
     "label": string;
     "ref": string;
     "repo": repository;
     "sha": string;
-    "user": simple-user;
+    "user": simple_user;
   };
   "_links": {
     "comments": link;
@@ -7670,14 +7670,14 @@ export type pull-request = {
     "review_comment": link;
     "self": link;
   };
-  "author_association": author-association;
-  "auto_merge": auto-merge;
+  "author_association": author_association;
+  "auto_merge": auto_merge;
   "draft"?: boolean;
   "merged": boolean;
   "mergeable": boolean;
   "rebaseable"?: boolean;
   "mergeable_state": string;
-  "merged_by": nullable-simple-user;
+  "merged_by": nullable_simple_user;
   "comments": number;
   "review_comments": number;
   "maintainer_can_modify": boolean;
@@ -7688,23 +7688,23 @@ export type pull-request = {
 };
 
 /** Pull Request Merge Result */
-export type pull-request-merge-result = {
+export type pull_request_merge_result = {
   "sha": string;
   "merged": boolean;
   "message": string;
 };
 
 /** Pull Request Review Request */
-export type pull-request-review-request = {
-  "users": Array<simple-user>;
+export type pull_request_review_request = {
+  "users": Array<simple_user>;
   "teams": Array<team>;
 };
 
 /** Pull Request Reviews are reviews on pull requests. */
-export type pull-request-review = {
+export type pull_request_review = {
   "id": number;
   "node_id": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "body": string;
   "state": string;
   "html_url": string;
@@ -7721,11 +7721,11 @@ export type pull-request-review = {
   "commit_id": string;
   "body_html"?: string;
   "body_text"?: string;
-  "author_association": author-association;
+  "author_association": author_association;
 };
 
 /** Legacy Review Comment */
-export type review-comment = {
+export type review_comment = {
   "url": string;
   "pull_request_review_id": number;
   "id": number;
@@ -7737,13 +7737,13 @@ export type review-comment = {
   "commit_id": string;
   "original_commit_id": string;
   "in_reply_to_id"?: number;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
   "body": string;
   "created_at": string;
   "updated_at": string;
   "html_url": string;
   "pull_request_url": string;
-  "author_association": author-association;
+  "author_association": author_association;
   "_links": {
     "self": link;
     "html": link;
@@ -7751,7 +7751,7 @@ export type review-comment = {
   };
   "body_text"?: string;
   "body_html"?: string;
-  "reactions"?: reaction-rollup;
+  "reactions"?: reaction_rollup;
   "side"?: "LEFT" | "RIGHT";
   "start_side"?: "LEFT" | "RIGHT";
   "line"?: number;
@@ -7762,32 +7762,32 @@ export type review-comment = {
 };
 
 /** Generated name and body describing a release */
-export type release-notes-content = {
+export type release_notes_content = {
   "name": string;
   "body": string;
 };
 
 /** User-defined metadata to store domain-specific information limited to 8 keys with scalar values. */
-export type repository-rule-ruleset-info = {
+export type repository_rule_ruleset_info = {
   "ruleset_source_type"?: "Repository" | "Organization";
   "ruleset_source"?: string;
   "ruleset_id"?: number;
 };
 
 /** A repository rule with ruleset details. */
-export type repository-rule-detailed = Record<string, unknown>;
+export type repository_rule_detailed = Record<string, unknown>;
 
-export type secret-scanning-alert = {
-  "number"?: alert-number;
-  "created_at"?: alert-created-at;
-  "updated_at"?: nullable-alert-updated-at;
-  "url"?: alert-url;
-  "html_url"?: alert-html-url;
+export type secret_scanning_alert = {
+  "number"?: alert_number;
+  "created_at"?: alert_created_at;
+  "updated_at"?: nullable_alert_updated_at;
+  "url"?: alert_url;
+  "html_url"?: alert_html_url;
   "locations_url"?: string;
-  "state"?: secret-scanning-alert-state;
-  "resolution"?: secret-scanning-alert-resolution;
+  "state"?: secret_scanning_alert_state;
+  "resolution"?: secret_scanning_alert_resolution;
   "resolved_at"?: string;
-  "resolved_by"?: nullable-simple-user;
+  "resolved_by"?: nullable_simple_user;
   "resolution_comment"?: string;
   "secret_type"?: string;
   "secret_type_display_name"?: string;
@@ -7795,9 +7795,9 @@ export type secret-scanning-alert = {
   "provider_slug"?: string;
   "secret"?: string;
   "push_protection_bypassed"?: boolean;
-  "push_protection_bypassed_by"?: nullable-simple-user;
+  "push_protection_bypassed_by"?: nullable_simple_user;
   "push_protection_bypassed_at"?: string;
-  "push_protection_bypass_request_reviewer"?: nullable-simple-user;
+  "push_protection_bypass_request_reviewer"?: nullable_simple_user;
   "push_protection_bypass_request_reviewer_comment"?: string;
   "push_protection_bypass_request_comment"?: string;
   "push_protection_bypass_request_html_url"?: string;
@@ -7805,57 +7805,57 @@ export type secret-scanning-alert = {
   "publicly_leaked"?: boolean;
   "multi_repo"?: boolean;
   "is_base64_encoded"?: boolean;
-  "first_location_detected"?: nullable-secret-scanning-first-detected-location;
+  "first_location_detected"?: nullable_secret_scanning_first_detected_location;
   "has_more_locations"?: boolean;
-  "assigned_to"?: nullable-simple-user;
+  "assigned_to"?: nullable_simple_user;
   "closure_request_comment"?: string;
   "closure_request_reviewer_comment"?: string;
-  "closure_request_reviewer"?: nullable-simple-user;
+  "closure_request_reviewer"?: nullable_simple_user;
 };
 
 /** An optional comment when closing or reopening an alert. Cannot be updated or deleted. */
-export type secret-scanning-alert-resolution-comment = string;
+export type secret_scanning_alert_resolution_comment = string;
 
 /** The username of the user to assign to the alert. Set to `null` to unassign the alert. */
-export type secret-scanning-alert-assignee = string;
+export type secret_scanning_alert_assignee = string;
 
-export type secret-scanning-location = {
+export type secret_scanning_location = {
   "type"?: "commit" | "wiki_commit" | "issue_title" | "issue_body" | "issue_comment" | "discussion_title" | "discussion_body" | "discussion_comment" | "pull_request_title" | "pull_request_body" | "pull_request_comment" | "pull_request_review" | "pull_request_review_comment";
   "details"?: Record<string, unknown>;
 };
 
 /** The reason for bypassing push protection. */
-export type secret-scanning-push-protection-bypass-reason = "false_positive" | "used_in_tests" | "will_fix_later";
+export type secret_scanning_push_protection_bypass_reason = "false_positive" | "used_in_tests" | "will_fix_later";
 
-export type secret-scanning-push-protection-bypass = {
-  "reason"?: secret-scanning-push-protection-bypass-reason;
+export type secret_scanning_push_protection_bypass = {
+  "reason"?: secret_scanning_push_protection_bypass_reason;
   "expire_at"?: string;
   "token_type"?: string;
 };
 
 /** Information on a single scan performed by secret scanning on the repository */
-export type secret-scanning-scan = {
+export type secret_scanning_scan = {
   "type"?: string;
   "status"?: string;
   "completed_at"?: string;
   "started_at"?: string;
 };
 
-export type secret-scanning-scan-history = {
-  "incremental_scans"?: Array<secret-scanning-scan>;
-  "pattern_update_scans"?: Array<secret-scanning-scan>;
-  "backfill_scans"?: Array<secret-scanning-scan>;
+export type secret_scanning_scan_history = {
+  "incremental_scans"?: Array<secret_scanning_scan>;
+  "pattern_update_scans"?: Array<secret_scanning_scan>;
+  "backfill_scans"?: Array<secret_scanning_scan>;
   "custom_pattern_backfill_scans"?: Array<Record<string, unknown>>;
-  "generic_secrets_backfill_scans"?: Array<secret-scanning-scan>;
+  "generic_secrets_backfill_scans"?: Array<secret_scanning_scan>;
 };
 
-export type repository-advisory-create = {
+export type repository_advisory_create = {
   "summary": string;
   "description": string;
   "cve_id"?: string;
   "vulnerabilities": Array<{
     "package": {
-      "ecosystem": security-advisory-ecosystems;
+      "ecosystem": security_advisory_ecosystems;
       "name"?: string;
     };
     "vulnerable_version_range"?: string;
@@ -7865,19 +7865,19 @@ export type repository-advisory-create = {
   "cwe_ids"?: Array<string>;
   "credits"?: Array<{
     "login": string;
-    "type": security-advisory-credit-types;
+    "type": security_advisory_credit_types;
   }>;
   "severity"?: "critical" | "high" | "medium" | "low";
   "cvss_vector_string"?: string;
   "start_private_fork"?: boolean;
 };
 
-export type private-vulnerability-report-create = {
+export type private_vulnerability_report_create = {
   "summary": string;
   "description": string;
   "vulnerabilities"?: Array<{
     "package": {
-      "ecosystem": security-advisory-ecosystems;
+      "ecosystem": security_advisory_ecosystems;
       "name"?: string;
     };
     "vulnerable_version_range"?: string;
@@ -7890,13 +7890,13 @@ export type private-vulnerability-report-create = {
   "start_private_fork"?: boolean;
 };
 
-export type repository-advisory-update = {
+export type repository_advisory_update = {
   "summary"?: string;
   "description"?: string;
   "cve_id"?: string;
   "vulnerabilities"?: Array<{
     "package": {
-      "ecosystem": security-advisory-ecosystems;
+      "ecosystem": security_advisory_ecosystems;
       "name"?: string;
     };
     "vulnerable_version_range"?: string;
@@ -7906,7 +7906,7 @@ export type repository-advisory-update = {
   "cwe_ids"?: Array<string>;
   "credits"?: Array<{
     "login": string;
-    "type": security-advisory-credit-types;
+    "type": security_advisory_credit_types;
   }>;
   "severity"?: "critical" | "high" | "medium" | "low";
   "cvss_vector_string"?: string;
@@ -7918,22 +7918,22 @@ export type repository-advisory-update = {
 /** Stargazer */
 export type stargazer = {
   "starred_at": string;
-  "user": nullable-simple-user;
+  "user": nullable_simple_user;
 };
 
 /** Code Frequency Stat */
-export type code-frequency-stat = Array<number>;
+export type code_frequency_stat = Array<number>;
 
 /** Commit Activity */
-export type commit-activity = {
+export type commit_activity = {
   "days": Array<number>;
   "total": number;
   "week": number;
 };
 
 /** Contributor Activity */
-export type contributor-activity = {
-  "author": nullable-simple-user;
+export type contributor_activity = {
+  "author": nullable_simple_user;
   "total": number;
   "weeks": Array<{
     "w"?: number;
@@ -7943,13 +7943,13 @@ export type contributor-activity = {
   }>;
 };
 
-export type participation-stats = {
+export type participation_stats = {
   "all": Array<number>;
   "owner": Array<number>;
 };
 
 /** Repository invitations let you manage who you collaborate with. */
-export type repository-subscription = {
+export type repository_subscription = {
   "subscribed": boolean;
   "ignored": boolean;
   "reason": string;
@@ -7982,14 +7982,14 @@ export type traffic = {
 };
 
 /** Clone Traffic */
-export type clone-traffic = {
+export type clone_traffic = {
   "count": number;
   "uniques": number;
   "clones": Array<traffic>;
 };
 
 /** Content Traffic */
-export type content-traffic = {
+export type content_traffic = {
   "path": string;
   "title": string;
   "count": number;
@@ -7997,20 +7997,20 @@ export type content-traffic = {
 };
 
 /** Referrer Traffic */
-export type referrer-traffic = {
+export type referrer_traffic = {
   "referrer": string;
   "count": number;
   "uniques": number;
 };
 
 /** View Traffic */
-export type view-traffic = {
+export type view_traffic = {
   "count": number;
   "uniques": number;
   "views": Array<traffic>;
 };
 
-export type search-result-text-matches = Array<{
+export type search_result_text_matches = Array<{
   "object_url"?: string;
   "object_type"?: string;
   "property"?: string;
@@ -8022,24 +8022,24 @@ export type search-result-text-matches = Array<{
 }>;
 
 /** Code Search Result Item */
-export type code-search-result-item = {
+export type code_search_result_item = {
   "name": string;
   "path": string;
   "sha": string;
   "url": string;
   "git_url": string;
   "html_url": string;
-  "repository": minimal-repository;
+  "repository": minimal_repository;
   "score": number;
   "file_size"?: number;
   "language"?: string;
   "last_modified_at"?: string;
   "line_numbers"?: Array<string>;
-  "text_matches"?: search-result-text-matches;
+  "text_matches"?: search_result_text_matches;
 };
 
 /** Commit Search Result Item */
-export type commit-search-result-item = {
+export type commit_search_result_item = {
   "url": string;
   "sha": string;
   "html_url": string;
@@ -8050,7 +8050,7 @@ export type commit-search-result-item = {
       "email": string;
       "date": string;
     };
-    "committer": nullable-git-user;
+    "committer": nullable_git_user;
     "comment_count": number;
     "message": string;
     "tree": {
@@ -8060,21 +8060,21 @@ export type commit-search-result-item = {
     "url": string;
     "verification"?: verification;
   };
-  "author": nullable-simple-user;
-  "committer": nullable-git-user;
+  "author": nullable_simple_user;
+  "committer": nullable_git_user;
   "parents": Array<{
     "url"?: string;
     "html_url"?: string;
     "sha"?: string;
   }>;
-  "repository": minimal-repository;
+  "repository": minimal_repository;
   "score": number;
   "node_id": string;
-  "text_matches"?: search-result-text-matches;
+  "text_matches"?: search_result_text_matches;
 };
 
 /** Issue Search Result Item */
-export type issue-search-result-item = {
+export type issue_search_result_item = {
   "url": string;
   "repository_url": string;
   "labels_url": string;
@@ -8087,8 +8087,8 @@ export type issue-search-result-item = {
   "title": string;
   "locked": boolean;
   "active_lock_reason"?: string;
-  "assignees"?: Array<simple-user>;
-  "user": nullable-simple-user;
+  "assignees"?: Array<simple_user>;
+  "user": nullable_simple_user;
   "labels": Array<{
     "id"?: number;
     "node_id"?: string;
@@ -8098,18 +8098,18 @@ export type issue-search-result-item = {
     "default"?: boolean;
     "description"?: string;
   }>;
-  "sub_issues_summary"?: sub-issues-summary;
-  "issue_dependencies_summary"?: issue-dependencies-summary;
-  "issue_field_values"?: Array<issue-field-value>;
+  "sub_issues_summary"?: sub_issues_summary;
+  "issue_dependencies_summary"?: issue_dependencies_summary;
+  "issue_field_values"?: Array<issue_field_value>;
   "state": string;
   "state_reason"?: string;
-  "assignee": nullable-simple-user;
-  "milestone": nullable-milestone;
+  "assignee": nullable_simple_user;
+  "milestone": nullable_milestone;
   "comments": number;
   "created_at": string;
   "updated_at": string;
   "closed_at": string;
-  "text_matches"?: search-result-text-matches;
+  "text_matches"?: search_result_text_matches;
   "pull_request"?: {
     "merged_at"?: string;
     "diff_url": string;
@@ -8119,20 +8119,20 @@ export type issue-search-result-item = {
   };
   "body"?: string;
   "score": number;
-  "author_association": author-association;
+  "author_association": author_association;
   "draft"?: boolean;
   "repository"?: repository;
   "body_html"?: string;
   "body_text"?: string;
   "timeline_url"?: string;
-  "type"?: issue-type;
-  "performed_via_github_app"?: nullable-integration;
-  "pinned_comment"?: nullable-issue-comment;
-  "reactions"?: reaction-rollup;
+  "type"?: issue_type;
+  "performed_via_github_app"?: nullable_integration;
+  "pinned_comment"?: nullable_issue_comment;
+  "reactions"?: reaction_rollup;
 };
 
 /** Label Search Result Item */
-export type label-search-result-item = {
+export type label_search_result_item = {
   "id": number;
   "node_id": string;
   "url": string;
@@ -8141,16 +8141,16 @@ export type label-search-result-item = {
   "default": boolean;
   "description": string;
   "score": number;
-  "text_matches"?: search-result-text-matches;
+  "text_matches"?: search_result_text_matches;
 };
 
 /** Repo Search Result Item */
-export type repo-search-result-item = {
+export type repo_search_result_item = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "owner": nullable-simple-user;
+  "owner": nullable_simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -8225,7 +8225,7 @@ export type repo-search-result-item = {
   "archived": boolean;
   "disabled": boolean;
   "visibility"?: string;
-  "license": nullable-license-simple;
+  "license": nullable_license_simple;
   "permissions"?: {
     "admin": boolean;
     "maintain"?: boolean;
@@ -8233,7 +8233,7 @@ export type repo-search-result-item = {
     "triage"?: boolean;
     "pull": boolean;
   };
-  "text_matches"?: search-result-text-matches;
+  "text_matches"?: search_result_text_matches;
   "temp_clone_token"?: string;
   "allow_merge_commit"?: boolean;
   "allow_squash_merge"?: boolean;
@@ -8246,7 +8246,7 @@ export type repo-search-result-item = {
 };
 
 /** Topic Search Result Item */
-export type topic-search-result-item = {
+export type topic_search_result_item = {
   "name": string;
   "display_name": string;
   "short_description": string;
@@ -8260,7 +8260,7 @@ export type topic-search-result-item = {
   "score": number;
   "repository_count"?: number;
   "logo_url"?: string;
-  "text_matches"?: search-result-text-matches;
+  "text_matches"?: search_result_text_matches;
   "related"?: Array<{
     "topic_relation"?: {
       "id"?: number;
@@ -8280,7 +8280,7 @@ export type topic-search-result-item = {
 };
 
 /** User Search Result Item */
-export type user-search-result-item = {
+export type user_search_result_item = {
   "login": string;
   "id": number;
   "node_id": string;
@@ -8311,7 +8311,7 @@ export type user-search-result-item = {
   "location"?: string;
   "site_admin": boolean;
   "hireable"?: boolean;
-  "text_matches"?: search-result-text-matches;
+  "text_matches"?: search_result_text_matches;
   "blog"?: string;
   "company"?: string;
   "suspended_at"?: string;
@@ -8319,7 +8319,7 @@ export type user-search-result-item = {
 };
 
 /** Private User */
-export type private-user = {
+export type private_user = {
   "login": string;
   "id": number;
   "user_view_type"?: string;
@@ -8371,7 +8371,7 @@ export type private-user = {
 };
 
 /** Secrets for a GitHub Codespace. */
-export type codespaces-secret = {
+export type codespaces_secret = {
   "name": string;
   "created_at": string;
   "updated_at": string;
@@ -8380,13 +8380,13 @@ export type codespaces-secret = {
 };
 
 /** The public key used for setting user Codespaces' Secrets. */
-export type codespaces-user-public-key = {
+export type codespaces_user_public_key = {
   "key_id": string;
   "key": string;
 };
 
 /** An export of a codespace. Also, latest export details for a codespace can be fetched with id = latest */
-export type codespace-export-details = {
+export type codespace_export_details = {
   "state"?: string;
   "completed_at"?: string;
   "branch"?: string;
@@ -8397,15 +8397,15 @@ export type codespace-export-details = {
 };
 
 /** A codespace. */
-export type codespace-with-full-repository = {
+export type codespace_with_full_repository = {
   "id": number;
   "name": string;
   "display_name"?: string;
   "environment_id": string;
-  "owner": simple-user;
-  "billable_owner": simple-user;
-  "repository": full-repository;
-  "machine": nullable-codespace-machine;
+  "owner": simple_user;
+  "billable_owner": simple_user;
+  "repository": full_repository;
+  "machine": nullable_codespace_machine;
   "devcontainer_path"?: string;
   "prebuild": boolean;
   "created_at": string;
@@ -8448,7 +8448,7 @@ export type email = {
 };
 
 /** A unique encryption key */
-export type gpg-key = {
+export type gpg_key = {
   "id": number;
   "name"?: string;
   "primary_key_id": number;
@@ -8499,7 +8499,7 @@ export type key = {
   "last_used"?: string;
 };
 
-export type marketplace-account = {
+export type marketplace_account = {
   "url": string;
   "id": number;
   "type": string;
@@ -8510,25 +8510,25 @@ export type marketplace-account = {
 };
 
 /** User Marketplace Purchase */
-export type user-marketplace-purchase = {
+export type user_marketplace_purchase = {
   "billing_cycle": string;
   "next_billing_date": string;
   "unit_count": number;
   "on_free_trial": boolean;
   "free_trial_ends_on": string;
   "updated_at": string;
-  "account": marketplace-account;
-  "plan": marketplace-listing-plan;
+  "account": marketplace_account;
+  "plan": marketplace_listing_plan;
 };
 
 /** Social media account */
-export type social-account = {
+export type social_account = {
   "provider": string;
   "url": string;
 };
 
 /** A public SSH key used to sign Git commits */
-export type ssh-signing-key = {
+export type ssh_signing_key = {
   "key": string;
   "id": number;
   "title": string;
@@ -8536,7 +8536,7 @@ export type ssh-signing-key = {
 };
 
 /** Starred Repository */
-export type starred-repository = {
+export type starred_repository = {
   "starred_at": string;
   "repo": repository;
 };
@@ -8550,14 +8550,14 @@ export type hovercard = {
 };
 
 /** Key Simple */
-export type key-simple = {
+export type key_simple = {
   "id": number;
   "key": string;
   "created_at"?: string;
   "last_used"?: string;
 };
 
-export type billing-ai-credit-usage-report-user = {
+export type billing_ai_credit_usage_report_user = {
   "timePeriod": {
     "year": number;
     "month"?: number;
@@ -8581,7 +8581,7 @@ export type billing-ai-credit-usage-report-user = {
   }>;
 };
 
-export type billing-premium-request-usage-report-user = {
+export type billing_premium_request_usage_report_user = {
   "timePeriod": {
     "year": number;
     "month"?: number;
@@ -8605,7 +8605,7 @@ export type billing-premium-request-usage-report-user = {
   }>;
 };
 
-export type billing-usage-report-user = {
+export type billing_usage_report_user = {
   "usageItems"?: Array<{
     "date": string;
     "product": string;
@@ -8620,7 +8620,7 @@ export type billing-usage-report-user = {
   }>;
 };
 
-export type billing-usage-summary-report-user = {
+export type billing_usage_summary_report_user = {
   "timePeriod": {
     "year": number;
     "month"?: number;
@@ -8647,7 +8647,7 @@ export type billing-usage-summary-report-user = {
 /** An enterprise on GitHub. Webhook payloads contain the `enterprise` property when the webhook is configured
 on an enterprise account or an organization that's part of an enterprise account. For more information,
 see "[About enterprise accounts](https://docs.github.com/admin/overview/about-enterprise-accounts)." */
-export type enterprise-webhooks = {
+export type enterprise_webhooks = {
   "description"?: string;
   "html_url": string;
   "website_url"?: string;
@@ -8663,14 +8663,14 @@ export type enterprise-webhooks = {
 /** The GitHub App installation. Webhook payloads contain the `installation` property when the event is configured
 for and sent to a GitHub App. For more information,
 see "[Using webhooks with GitHub Apps](https://docs.github.com/apps/creating-github-apps/registering-a-github-app/using-webhooks-with-github-apps)." */
-export type simple-installation = {
+export type simple_installation = {
   "id": number;
   "node_id": string;
 };
 
 /** A GitHub organization. Webhook payloads contain the `organization` property when the webhook is configured for an
 organization, or when the event occurs from activity in a repository owned by an organization. */
-export type organization-simple-webhooks = {
+export type organization_simple_webhooks = {
   "login": string;
   "id": number;
   "node_id": string;
@@ -8687,13 +8687,13 @@ export type organization-simple-webhooks = {
 
 /** The repository on GitHub where the event occurred. Webhook payloads contain the `repository` property
 when the event occurs from activity in a repository. */
-export type repository-webhooks = {
+export type repository_webhooks = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "license": nullable-license-simple;
-  "organization"?: nullable-simple-user;
+  "license": nullable_license_simple;
+  "organization"?: nullable_simple_user;
   "forks": number;
   "permissions"?: {
     "admin": boolean;
@@ -8702,7 +8702,7 @@ export type repository-webhooks = {
     "push": boolean;
     "maintain"?: boolean;
   };
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -8944,7 +8944,7 @@ export type webhooks_rule = {
 };
 
 /** A suite of checks performed on the code of a given code change */
-export type simple-check-suite = {
+export type simple_check_suite = {
   "after"?: string;
   "app"?: integration;
   "before"?: string;
@@ -8954,20 +8954,20 @@ export type simple-check-suite = {
   "head_sha"?: string;
   "id"?: number;
   "node_id"?: string;
-  "pull_requests"?: Array<pull-request-minimal>;
-  "repository"?: minimal-repository;
+  "pull_requests"?: Array<pull_request_minimal>;
+  "repository"?: minimal_repository;
   "status"?: "queued" | "in_progress" | "completed" | "pending" | "waiting";
   "updated_at"?: string;
   "url"?: string;
 };
 
 /** A check performed on the code of a given code change */
-export type check-run-with-simple-check-suite = {
+export type check_run_with_simple_check_suite = {
   "app": integration;
-  "check_suite": simple-check-suite;
+  "check_suite": simple_check_suite;
   "completed_at": string;
   "conclusion": "waiting" | "pending" | "startup_failure" | "stale" | "success" | "failure" | "neutral" | "cancelled" | "skipped" | "timed_out" | "action_required";
-  "deployment"?: deployment-simple;
+  "deployment"?: deployment_simple;
   "details_url": string;
   "external_id": string;
   "head_sha": string;
@@ -8982,7 +8982,7 @@ export type check-run-with-simple-check-suite = {
     "text": string;
     "title": string;
   };
-  "pull_requests": Array<pull-request-minimal>;
+  "pull_requests": Array<pull_request_minimal>;
   "started_at": string;
   "status": "queued" | "in_progress" | "completed" | "pending";
   "url": string;
@@ -9028,7 +9028,7 @@ export type webhooks_workflow = {
 };
 
 /** A request for a specific ref(branch,sha,tag) to be deployed */
-export type nullable-deployment = {
+export type nullable_deployment = {
   "url": string;
   "id": number;
   "node_id": string;
@@ -9039,14 +9039,14 @@ export type nullable-deployment = {
   "original_environment"?: string;
   "environment": string;
   "description": string;
-  "creator": nullable-simple-user;
+  "creator": nullable_simple_user;
   "created_at": string;
   "updated_at": string;
   "statuses_url": string;
   "repository_url": string;
   "transient_environment"?: boolean;
   "production_environment"?: boolean;
-  "performed_via_github_app"?: nullable-integration;
+  "performed_via_github_app"?: nullable_integration;
 };
 
 export type webhooks_approver = {
@@ -9313,7 +9313,7 @@ export type webhooks_issue_comment = {
     "url"?: string;
     "user_view_type"?: string;
   };
-  "pin"?: nullable-pinned-issue-comment;
+  "pin"?: nullable_pinned_issue_comment;
 };
 
 /** The changes to the comment. */
@@ -9530,15 +9530,15 @@ export type webhooks_issue = {
     "url": string;
   };
   "repository_url": string;
-  "pinned_comment"?: nullable-issue-comment;
-  "sub_issues_summary"?: sub-issues-summary;
-  "issue_dependencies_summary"?: issue-dependencies-summary;
-  "issue_field_values"?: Array<issue-field-value>;
+  "pinned_comment"?: nullable_issue_comment;
+  "sub_issues_summary"?: sub_issues_summary;
+  "issue_dependencies_summary"?: issue_dependencies_summary;
+  "issue_field_values"?: Array<issue_field_value>;
   "state"?: "open" | "closed";
   "state_reason"?: string;
   "timeline_url"?: string;
   "title": string;
-  "type"?: issue-type;
+  "type"?: issue_type;
   "updated_at": string;
   "url": string;
   "user": {
@@ -9817,15 +9817,15 @@ export type webhooks_issue_2 = {
     "url": string;
   };
   "repository_url": string;
-  "pinned_comment"?: nullable-issue-comment;
-  "sub_issues_summary"?: sub-issues-summary;
-  "issue_dependencies_summary"?: issue-dependencies-summary;
-  "issue_field_values"?: Array<issue-field-value>;
+  "pinned_comment"?: nullable_issue_comment;
+  "sub_issues_summary"?: sub_issues_summary;
+  "issue_dependencies_summary"?: issue_dependencies_summary;
+  "issue_field_values"?: Array<issue_field_value>;
   "state"?: "open" | "closed";
   "state_reason"?: string;
   "timeline_url"?: string;
   "title": string;
-  "type"?: issue-type;
+  "type"?: issue_type;
   "updated_at": string;
   "url": string;
   "user": {
@@ -9969,23 +9969,23 @@ export type webhooks_team = {
 };
 
 /** A group of pull requests that the merge queue has grouped together to be merged. */
-export type merge-group = {
+export type merge_group = {
   "head_sha": string;
   "head_ref": string;
   "base_sha": string;
   "base_ref": string;
-  "head_commit": simple-commit;
+  "head_commit": simple_commit;
 };
 
 /** The repository on GitHub where the event occurred. Webhook payloads contain the `repository` property
 when the event occurs from activity in a repository. */
-export type nullable-repository-webhooks = {
+export type nullable_repository_webhooks = {
   "id": number;
   "node_id": string;
   "name": string;
   "full_name": string;
-  "license": nullable-license-simple;
-  "organization"?: nullable-simple-user;
+  "license": nullable_license_simple;
+  "organization"?: nullable_simple_user;
   "forks": number;
   "permissions"?: {
     "admin": boolean;
@@ -9994,7 +9994,7 @@ export type nullable-repository-webhooks = {
     "push": boolean;
     "maintain"?: boolean;
   };
-  "owner": simple-user;
+  "owner": simple_user;
   "private": boolean;
   "html_url": string;
   "description": string;
@@ -10281,9 +10281,9 @@ export type webhooks_membership = {
 };
 
 /** Details of a Personal Access Token Request. */
-export type personal-access-token-request = {
+export type personal_access_token_request = {
   "id": number;
-  "owner": simple-user;
+  "owner": simple_user;
   "permissions_added": {
     "organization"?: Record<string, string>;
     "repository"?: Record<string, string>;
@@ -10414,20 +10414,20 @@ export type webhooks_project_changes = {
 };
 
 /** An item belonging to a project */
-export type projects-v2-item = {
+export type projects_v2_item = {
   "id": number;
   "node_id"?: string;
   "project_node_id"?: string;
   "content_node_id": string;
-  "content_type": projects-v2-item-content-type;
-  "creator"?: simple-user;
+  "content_type": projects_v2_item_content_type;
+  "creator"?: simple_user;
   "created_at": string;
   "updated_at": string;
   "archived_at": string;
 };
 
 /** An option for a single select field */
-export type projects-v2-single-select-option = {
+export type projects_v2_single_select_option = {
   "id": string;
   "name": string;
   "color"?: string;
@@ -10435,7 +10435,7 @@ export type projects-v2-single-select-option = {
 };
 
 /** An iteration setting for an iteration field */
-export type projects-v2-iteration-setting = {
+export type projects_v2_iteration_setting = {
   "id": string;
   "title": string;
   "title_html"?: string;
@@ -10445,11 +10445,11 @@ export type projects-v2-iteration-setting = {
 };
 
 /** An status update belonging to a project */
-export type projects-v2-status-update = {
+export type projects_v2_status_update = {
   "id": number;
   "node_id": string;
   "project_node_id"?: string;
-  "creator"?: simple-user;
+  "creator"?: simple_user;
   "created_at": string;
   "updated_at": string;
   "status"?: "INACTIVE" | "ON_TRACK" | "AT_RISK" | "OFF_TRACK" | "COMPLETE";
@@ -10461,7 +10461,7 @@ export type projects-v2-status-update = {
 /** The pull request number. */
 export type webhooks_number = number;
 
-export type pull-request-webhook = Record<string, unknown>;
+export type pull_request_webhook = Record<string, unknown>;
 
 export type webhooks_pull_request_5 = {
   "_links": {
@@ -11419,18 +11419,18 @@ export type webhooks_alert = {
 };
 
 /** The reason for resolving the alert. */
-export type secret-scanning-alert-resolution-webhook = "false_positive" | "wont_fix" | "revoked" | "used_in_tests" | "pattern_deleted" | "pattern_edited";
+export type secret_scanning_alert_resolution_webhook = "false_positive" | "wont_fix" | "revoked" | "used_in_tests" | "pattern_deleted" | "pattern_edited";
 
-export type secret-scanning-alert-webhook = {
-  "number"?: alert-number;
-  "created_at"?: alert-created-at;
-  "updated_at"?: nullable-alert-updated-at;
-  "url"?: alert-url;
-  "html_url"?: alert-html-url;
+export type secret_scanning_alert_webhook = {
+  "number"?: alert_number;
+  "created_at"?: alert_created_at;
+  "updated_at"?: nullable_alert_updated_at;
+  "url"?: alert_url;
+  "html_url"?: alert_html_url;
   "locations_url"?: string;
-  "resolution"?: secret-scanning-alert-resolution-webhook;
+  "resolution"?: secret_scanning_alert_resolution_webhook;
   "resolved_at"?: string;
-  "resolved_by"?: nullable-simple-user;
+  "resolved_by"?: nullable_simple_user;
   "resolution_comment"?: string;
   "secret_type"?: string;
   "secret_type_display_name"?: string;
@@ -11438,18 +11438,18 @@ export type secret-scanning-alert-webhook = {
   "provider_slug"?: string;
   "validity"?: "active" | "inactive" | "unknown";
   "push_protection_bypassed"?: boolean;
-  "push_protection_bypassed_by"?: nullable-simple-user;
+  "push_protection_bypassed_by"?: nullable_simple_user;
   "push_protection_bypassed_at"?: string;
-  "push_protection_bypass_request_reviewer"?: nullable-simple-user;
+  "push_protection_bypass_request_reviewer"?: nullable_simple_user;
   "push_protection_bypass_request_reviewer_comment"?: string;
   "push_protection_bypass_request_comment"?: string;
   "push_protection_bypass_request_html_url"?: string;
   "publicly_leaked"?: boolean;
   "multi_repo"?: boolean;
-  "assigned_to"?: nullable-simple-user;
+  "assigned_to"?: nullable_simple_user;
   "closure_request_comment"?: string;
   "closure_request_reviewer_comment"?: string;
-  "closure_request_reviewer"?: nullable-simple-user;
+  "closure_request_reviewer"?: nullable_simple_user;
 };
 
 /** The details of the security advisory, including summary, description, and severity. */
@@ -11458,7 +11458,7 @@ export type webhooks_security_advisory = {
     "score": number;
     "vector_string": string;
   };
-  "cvss_severities"?: cvss-severities;
+  "cvss_severities"?: cvss_severities;
   "cwes": Array<{
     "cwe_id": string;
     "name": string;
@@ -11632,45 +11632,45 @@ export type webhooks_team_1 = {
   "enterprise_id"?: number;
 };
 
-export type webhook-branch-protection-configuration-disabled = {
+export type webhook_branch_protection_configuration_disabled = {
   "action": "disabled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-branch-protection-configuration-enabled = {
+export type webhook_branch_protection_configuration_enabled = {
   "action": "enabled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-branch-protection-rule-created = {
+export type webhook_branch_protection_rule_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
   "rule": webhooks_rule;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-branch-protection-rule-deleted = {
+export type webhook_branch_protection_rule_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
   "rule": webhooks_rule;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-branch-protection-rule-edited = {
+export type webhook_branch_protection_rule_edited = {
   "action": "edited";
   "changes"?: {
     "admin_enforced"?: {
@@ -11707,78 +11707,78 @@ export type webhook-branch-protection-rule-edited = {
       "from": "off" | "non_admins" | "everyone";
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
   "rule": webhooks_rule;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-check-run-completed = {
+export type webhook_check_run_completed = {
   "action"?: "completed";
-  "check_run": check-run-with-simple-check-suite;
-  "installation"?: simple-installation;
-  "enterprise"?: enterprise-webhooks;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "check_run": check_run_with_simple_check_suite;
+  "installation"?: simple_installation;
+  "enterprise"?: enterprise_webhooks;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
 /** The check_run.completed webhook encoded with URL encoding */
-export type webhook-check-run-completed-form-encoded = {
+export type webhook_check_run_completed_form_encoded = {
   "payload": string;
 };
 
-export type webhook-check-run-created = {
+export type webhook_check_run_created = {
   "action"?: "created";
-  "check_run": check-run-with-simple-check-suite;
-  "installation"?: simple-installation;
-  "enterprise"?: enterprise-webhooks;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "check_run": check_run_with_simple_check_suite;
+  "installation"?: simple_installation;
+  "enterprise"?: enterprise_webhooks;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
 /** The check_run.created webhook encoded with URL encoding */
-export type webhook-check-run-created-form-encoded = {
+export type webhook_check_run_created_form_encoded = {
   "payload": string;
 };
 
-export type webhook-check-run-requested-action = {
+export type webhook_check_run_requested_action = {
   "action": "requested_action";
-  "check_run": check-run-with-simple-check-suite;
-  "installation"?: simple-installation;
-  "enterprise"?: enterprise-webhooks;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
+  "check_run": check_run_with_simple_check_suite;
+  "installation"?: simple_installation;
+  "enterprise"?: enterprise_webhooks;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
   "requested_action"?: {
     "identifier"?: string;
   };
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
 /** The check_run.requested_action webhook encoded with URL encoding */
-export type webhook-check-run-requested-action-form-encoded = {
+export type webhook_check_run_requested_action_form_encoded = {
   "payload": string;
 };
 
-export type webhook-check-run-rerequested = {
+export type webhook_check_run_rerequested = {
   "action"?: "rerequested";
-  "check_run": check-run-with-simple-check-suite;
-  "installation"?: simple-installation;
-  "enterprise"?: enterprise-webhooks;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "check_run": check_run_with_simple_check_suite;
+  "installation"?: simple_installation;
+  "enterprise"?: enterprise_webhooks;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
 /** The check_run.rerequested webhook encoded with URL encoding */
-export type webhook-check-run-rerequested-form-encoded = {
+export type webhook_check_run_rerequested_form_encoded = {
   "payload": string;
 };
 
-export type webhook-check-suite-completed = {
+export type webhook_check_suite_completed = {
   "action": "completed";
   "check_suite": {
     "after": string;
@@ -11911,14 +11911,14 @@ export type webhook-check-suite-completed = {
     "updated_at": string;
     "url": string;
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-check-suite-requested = {
+export type webhook_check_suite_requested = {
   "action": "requested";
   "check_suite": {
     "after": string;
@@ -12058,14 +12058,14 @@ export type webhook-check-suite-requested = {
     "updated_at": string;
     "url": string;
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-check-suite-rerequested = {
+export type webhook_check_suite_rerequested = {
   "action": "rerequested";
   "check_suite": {
     "after": string;
@@ -12205,17 +12205,17 @@ export type webhook-check-suite-rerequested = {
     "updated_at": string;
     "url": string;
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-code-scanning-alert-appeared-in-branch = {
+export type webhook_code_scanning_alert_appeared_in_branch = {
   "action": "appeared_in_branch";
   "alert": {
-    "assignees"?: Array<simple-user>;
+    "assignees"?: Array<simple_user>;
     "created_at": string;
     "dismissed_at": string;
     "dismissed_by": {
@@ -12242,7 +12242,7 @@ export type webhook-code-scanning-alert-appeared-in-branch = {
       "url"?: string;
       "user_view_type"?: string;
     };
-    "dismissed_comment"?: code-scanning-alert-dismissed-comment;
+    "dismissed_comment"?: code_scanning_alert_dismissed_comment;
     "dismissed_reason": "false positive" | "won't fix" | "used in tests" | null;
     "fixed_at"?: Record<string, unknown>;
     "html_url": string;
@@ -12279,18 +12279,18 @@ export type webhook-code-scanning-alert-appeared-in-branch = {
     "url": string;
   };
   "commit_oid": webhooks_code_scanning_commit_oid;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "ref": webhooks_code_scanning_ref;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-code-scanning-alert-closed-by-user = {
+export type webhook_code_scanning_alert_closed_by_user = {
   "action": "closed_by_user";
   "alert": {
-    "assignees"?: Array<simple-user>;
+    "assignees"?: Array<simple_user>;
     "created_at": string;
     "dismissed_at": string;
     "dismissed_by": {
@@ -12317,7 +12317,7 @@ export type webhook-code-scanning-alert-closed-by-user = {
       "url"?: string;
       "user_view_type"?: string;
     };
-    "dismissed_comment"?: code-scanning-alert-dismissed-comment;
+    "dismissed_comment"?: code_scanning_alert_dismissed_comment;
     "dismissed_reason": "false positive" | "won't fix" | "used in tests" | null;
     "fixed_at"?: Record<string, unknown>;
     "html_url": string;
@@ -12384,21 +12384,21 @@ export type webhook-code-scanning-alert-closed-by-user = {
     };
   };
   "commit_oid": webhooks_code_scanning_commit_oid;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "ref": webhooks_code_scanning_ref;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-code-scanning-alert-created = {
+export type webhook_code_scanning_alert_created = {
   "action": "created";
   "alert": {
     "created_at": string;
     "dismissed_at": Record<string, unknown>;
     "dismissed_by": Record<string, unknown>;
-    "dismissed_comment"?: code-scanning-alert-dismissed-comment;
+    "dismissed_comment"?: code_scanning_alert_dismissed_comment;
     "dismissed_reason": Record<string, unknown>;
     "fixed_at"?: Record<string, unknown>;
     "html_url": string;
@@ -12442,21 +12442,21 @@ export type webhook-code-scanning-alert-created = {
     "updated_at"?: string;
     "url": string;
     "dismissal_approved_by"?: Record<string, unknown>;
-    "assignees"?: Array<simple-user>;
+    "assignees"?: Array<simple_user>;
   };
   "commit_oid": webhooks_code_scanning_commit_oid;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "ref": webhooks_code_scanning_ref;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-code-scanning-alert-fixed = {
+export type webhook_code_scanning_alert_fixed = {
   "action": "fixed";
   "alert": {
-    "assignees"?: Array<simple-user>;
+    "assignees"?: Array<simple_user>;
     "created_at": string;
     "dismissed_at": string;
     "dismissed_by": {
@@ -12483,7 +12483,7 @@ export type webhook-code-scanning-alert-fixed = {
       "url"?: string;
       "user_view_type"?: string;
     };
-    "dismissed_comment"?: code-scanning-alert-dismissed-comment;
+    "dismissed_comment"?: code_scanning_alert_dismissed_comment;
     "dismissed_reason": "false positive" | "won't fix" | "used in tests" | null;
     "fixed_at"?: Record<string, unknown>;
     "html_url": string;
@@ -12527,22 +12527,22 @@ export type webhook-code-scanning-alert-fixed = {
     "url": string;
   };
   "commit_oid": webhooks_code_scanning_commit_oid;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "ref": webhooks_code_scanning_ref;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-code-scanning-alert-reopened = {
+export type webhook_code_scanning_alert_reopened = {
   "action": "reopened";
   "alert": {
-    "assignees"?: Array<simple-user>;
+    "assignees"?: Array<simple_user>;
     "created_at": string;
     "dismissed_at": string;
     "dismissed_by": Record<string, unknown>;
-    "dismissed_comment"?: code-scanning-alert-dismissed-comment;
+    "dismissed_comment"?: code_scanning_alert_dismissed_comment;
     "dismissed_reason": string;
     "fixed_at"?: Record<string, unknown>;
     "html_url": string;
@@ -12588,22 +12588,22 @@ export type webhook-code-scanning-alert-reopened = {
     "dismissal_approved_by"?: Record<string, unknown>;
   };
   "commit_oid": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "ref": string;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-code-scanning-alert-reopened-by-user = {
+export type webhook_code_scanning_alert_reopened_by_user = {
   "action": "reopened_by_user";
   "alert": {
-    "assignees"?: Array<simple-user>;
+    "assignees"?: Array<simple_user>;
     "created_at": string;
     "dismissed_at": Record<string, unknown>;
     "dismissed_by": Record<string, unknown>;
-    "dismissed_comment"?: code-scanning-alert-dismissed-comment;
+    "dismissed_comment"?: code_scanning_alert_dismissed_comment;
     "dismissed_reason": Record<string, unknown>;
     "fixed_at"?: Record<string, unknown>;
     "html_url": string;
@@ -12640,18 +12640,18 @@ export type webhook-code-scanning-alert-reopened-by-user = {
     "url": string;
   };
   "commit_oid": webhooks_code_scanning_commit_oid;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "ref": webhooks_code_scanning_ref;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-code-scanning-alert-updated-assignment = {
+export type webhook_code_scanning_alert_updated_assignment = {
   "action": "updated_assignment";
   "alert": {
-    "assignees"?: Array<simple-user>;
+    "assignees"?: Array<simple_user>;
     "created_at": string;
     "dismissed_at": string;
     "dismissed_by": {
@@ -12678,7 +12678,7 @@ export type webhook-code-scanning-alert-updated-assignment = {
       "url"?: string;
       "user_view_type"?: string;
     };
-    "dismissed_comment"?: code-scanning-alert-dismissed-comment;
+    "dismissed_comment"?: code_scanning_alert_dismissed_comment;
     "dismissed_reason": "false positive" | "won't fix" | "used in tests" | null;
     "fixed_at"?: Record<string, unknown>;
     "html_url": string;
@@ -12714,14 +12714,14 @@ export type webhook-code-scanning-alert-updated-assignment = {
     };
     "url": string;
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-commit-comment-created = {
+export type webhook_commit_comment_created = {
   "action": "created";
   "comment": {
     "author_association": "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
@@ -12773,187 +12773,187 @@ export type webhook-commit-comment-created = {
       "user_view_type"?: string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-create = {
+export type webhook_create = {
   "description": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "master_branch": string;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pusher_type": webhooks_deploy_pusher_type;
   "ref": webhooks_ref_0;
   "ref_type": "tag" | "branch";
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-custom-property-created = {
+export type webhook_custom_property_created = {
   "action": "created";
-  "definition": custom-property;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "sender"?: simple-user;
+  "definition": custom_property;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-custom-property-deleted = {
+export type webhook_custom_property_deleted = {
   "action": "deleted";
   "definition": {
     "property_name": string;
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "sender"?: simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-custom-property-promoted-to-enterprise = {
+export type webhook_custom_property_promoted_to_enterprise = {
   "action": "promote_to_enterprise";
-  "definition": custom-property;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "sender"?: simple-user;
+  "definition": custom_property;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-custom-property-updated = {
+export type webhook_custom_property_updated = {
   "action": "updated";
-  "definition": custom-property;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "sender"?: simple-user;
+  "definition": custom_property;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-custom-property-values-updated = {
+export type webhook_custom_property_values_updated = {
   "action": "updated";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "repository": repository-webhooks;
-  "organization": organization-simple-webhooks;
-  "sender"?: simple-user;
-  "new_property_values": Array<custom-property-value>;
-  "old_property_values": Array<custom-property-value>;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "repository": repository_webhooks;
+  "organization": organization_simple_webhooks;
+  "sender"?: simple_user;
+  "new_property_values": Array<custom_property_value>;
+  "old_property_values": Array<custom_property_value>;
 };
 
-export type webhook-delete = {
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+export type webhook_delete = {
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pusher_type": webhooks_deploy_pusher_type;
   "ref": webhooks_ref_0;
   "ref_type": "tag" | "branch";
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-assignees-changed = {
+export type webhook_dependabot_alert_assignees_changed = {
   "action": "assignees_changed";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-auto-dismissed = {
+export type webhook_dependabot_alert_auto_dismissed = {
   "action": "auto_dismissed";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-auto-reopened = {
+export type webhook_dependabot_alert_auto_reopened = {
   "action": "auto_reopened";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-created = {
+export type webhook_dependabot_alert_created = {
   "action": "created";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-dismissed = {
+export type webhook_dependabot_alert_dismissed = {
   "action": "dismissed";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-fixed = {
+export type webhook_dependabot_alert_fixed = {
   "action": "fixed";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-reintroduced = {
+export type webhook_dependabot_alert_reintroduced = {
   "action": "reintroduced";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-dependabot-alert-reopened = {
+export type webhook_dependabot_alert_reopened = {
   "action": "reopened";
-  "alert": dependabot-alert;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": dependabot_alert;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-deploy-key-created = {
+export type webhook_deploy_key_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "key": webhooks_deploy_key;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-deploy-key-deleted = {
+export type webhook_deploy_key_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "key": webhooks_deploy_key;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-deployment-created = {
+export type webhook_deployment_created = {
   "action": "created";
   "deployment": {
     "created_at": string;
@@ -13069,11 +13069,11 @@ export type webhook-deployment-created = {
     "updated_at": string;
     "url": string;
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow": webhooks_workflow;
   "workflow_run": {
     "actor": {
@@ -13318,31 +13318,31 @@ export type webhook-deployment-created = {
   };
 };
 
-export type webhook-deployment-protection-rule-requested = {
+export type webhook_deployment_protection_rule_requested = {
   "action"?: "requested";
   "environment"?: string;
   "event"?: string;
   "sha"?: string;
   "ref"?: string;
   "deployment_callback_url"?: string;
-  "deployment"?: nullable-deployment;
-  "pull_requests"?: Array<pull-request>;
-  "repository"?: repository-webhooks;
-  "organization"?: organization-simple-webhooks;
-  "installation"?: simple-installation;
-  "sender"?: simple-user;
+  "deployment"?: nullable_deployment;
+  "pull_requests"?: Array<pull_request>;
+  "repository"?: repository_webhooks;
+  "organization"?: organization_simple_webhooks;
+  "installation"?: simple_installation;
+  "sender"?: simple_user;
 };
 
-export type webhook-deployment-review-approved = {
+export type webhook_deployment_review_approved = {
   "action": "approved";
   "approver"?: webhooks_approver;
   "comment"?: string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository": repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository": repository_webhooks;
   "reviewers"?: webhooks_reviewers;
-  "sender": simple-user;
+  "sender": simple_user;
   "since": string;
   "workflow_job_run"?: webhooks_workflow_job_run;
   "workflow_job_runs"?: Array<{
@@ -13600,16 +13600,16 @@ export type webhook-deployment-review-approved = {
   };
 };
 
-export type webhook-deployment-review-rejected = {
+export type webhook_deployment_review_rejected = {
   "action": "rejected";
   "approver"?: webhooks_approver;
   "comment"?: string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository": repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository": repository_webhooks;
   "reviewers"?: webhooks_reviewers;
-  "sender": simple-user;
+  "sender": simple_user;
   "since": string;
   "workflow_job_run"?: webhooks_workflow_job_run;
   "workflow_job_runs"?: Array<{
@@ -13867,13 +13867,13 @@ export type webhook-deployment-review-rejected = {
   };
 };
 
-export type webhook-deployment-review-requested = {
+export type webhook_deployment_review_requested = {
   "action": "requested";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "environment": string;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository": repository-webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository": repository_webhooks;
   "requestor": webhooks_user;
   "reviewers": Array<{
     "reviewer"?: {
@@ -13902,7 +13902,7 @@ export type webhook-deployment-review-requested = {
     };
     "type"?: "User" | "Team";
   }>;
-  "sender": simple-user;
+  "sender": simple_user;
   "since": string;
   "workflow_job_run": {
     "conclusion": Record<string, unknown>;
@@ -14159,7 +14159,7 @@ export type webhook-deployment-review-requested = {
   };
 };
 
-export type webhook-deployment-status-created = {
+export type webhook_deployment_status_created = {
   "action": "created";
   "check_run"?: {
     "completed_at": string;
@@ -14400,11 +14400,11 @@ export type webhook-deployment-status-created = {
     "updated_at": string;
     "url": string;
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow"?: webhooks_workflow;
   "workflow_run"?: {
     "actor": {
@@ -14649,18 +14649,18 @@ export type webhook-deployment-status-created = {
   };
 };
 
-export type webhook-discussion-answered = {
+export type webhook_discussion_answered = {
   "action": "answered";
   "answer": webhooks_answer;
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-category-changed = {
+export type webhook_discussion_category_changed = {
   "action": "category_changed";
   "changes": {
     "category": {
@@ -14679,46 +14679,46 @@ export type webhook-discussion-category-changed = {
     };
   };
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-closed = {
+export type webhook_discussion_closed = {
   "action": "closed";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-comment-created = {
+export type webhook_discussion_comment_created = {
   "action": "created";
   "comment": webhooks_comment;
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-comment-deleted = {
+export type webhook_discussion_comment_deleted = {
   "action": "deleted";
   "comment": webhooks_comment;
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-comment-edited = {
+export type webhook_discussion_comment_edited = {
   "action": "edited";
   "changes": {
     "body": {
@@ -14727,34 +14727,34 @@ export type webhook-discussion-comment-edited = {
   };
   "comment": webhooks_comment;
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-created = {
+export type webhook_discussion_created = {
   "action": "created";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-deleted = {
+export type webhook_discussion_deleted = {
   "action": "deleted";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-edited = {
+export type webhook_discussion_edited = {
   "action": "edited";
   "changes"?: {
     "body"?: {
@@ -14765,127 +14765,127 @@ export type webhook-discussion-edited = {
     };
   };
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-labeled = {
+export type webhook_discussion_labeled = {
   "action": "labeled";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "label": webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-locked = {
+export type webhook_discussion_locked = {
   "action": "locked";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-pinned = {
+export type webhook_discussion_pinned = {
   "action": "pinned";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-reopened = {
+export type webhook_discussion_reopened = {
   "action": "reopened";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-transferred = {
+export type webhook_discussion_transferred = {
   "action": "transferred";
   "changes": {
     "new_discussion": discussion;
-    "new_repository": repository-webhooks;
+    "new_repository": repository_webhooks;
   };
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-unanswered = {
+export type webhook_discussion_unanswered = {
   "action": "unanswered";
   "discussion": discussion;
   "old_answer": webhooks_answer;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-discussion-unlabeled = {
+export type webhook_discussion_unlabeled = {
   "action": "unlabeled";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "label": webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-unlocked = {
+export type webhook_discussion_unlocked = {
   "action": "unlocked";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-discussion-unpinned = {
+export type webhook_discussion_unpinned = {
   "action": "unpinned";
   "discussion": discussion;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
 /** A user forks a repository. */
-export type webhook-fork = {
-  "enterprise"?: enterprise-webhooks;
+export type webhook_fork = {
+  "enterprise"?: enterprise_webhooks;
   "forkee": Record<string, unknown>;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-github-app-authorization-revoked = {
+export type webhook_github_app_authorization_revoked = {
   "action": "revoked";
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-gollum = {
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+export type webhook_gollum = {
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pages": Array<{
     "action": "created" | "edited";
     "html_url": string;
@@ -14894,48 +14894,48 @@ export type webhook-gollum = {
     "summary": string;
     "title": string;
   }>;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-installation-created = {
+export type webhook_installation_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "installation": installation;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "repositories"?: webhooks_repositories;
-  "repository"?: repository-webhooks;
+  "repository"?: repository_webhooks;
   "requester"?: webhooks_user;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-installation-deleted = {
+export type webhook_installation_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "installation": installation;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "repositories"?: webhooks_repositories;
-  "repository"?: repository-webhooks;
+  "repository"?: repository_webhooks;
   "requester"?: Record<string, unknown>;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-installation-new-permissions-accepted = {
+export type webhook_installation_new_permissions_accepted = {
   "action": "new_permissions_accepted";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "installation": installation;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "repositories"?: webhooks_repositories;
-  "repository"?: repository-webhooks;
+  "repository"?: repository_webhooks;
   "requester"?: Record<string, unknown>;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-installation-repositories-added = {
+export type webhook_installation_repositories_added = {
   "action": "added";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "installation": installation;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "repositories_added": webhooks_repositories_added;
   "repositories_removed": Array<{
     "full_name"?: string;
@@ -14944,17 +14944,17 @@ export type webhook-installation-repositories-added = {
     "node_id"?: string;
     "private"?: boolean;
   }>;
-  "repository"?: repository-webhooks;
+  "repository"?: repository_webhooks;
   "repository_selection": webhooks_repository_selection;
   "requester": webhooks_user;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-installation-repositories-removed = {
+export type webhook_installation_repositories_removed = {
   "action": "removed";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "installation": installation;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "repositories_added": webhooks_repositories_added;
   "repositories_removed": Array<{
     "full_name": string;
@@ -14963,24 +14963,24 @@ export type webhook-installation-repositories-removed = {
     "node_id": string;
     "private": boolean;
   }>;
-  "repository"?: repository-webhooks;
+  "repository"?: repository_webhooks;
   "repository_selection": webhooks_repository_selection;
   "requester": webhooks_user;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-installation-suspend = {
+export type webhook_installation_suspend = {
   "action": "suspend";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "installation": installation;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "repositories"?: webhooks_repositories;
-  "repository"?: repository-webhooks;
+  "repository"?: repository_webhooks;
   "requester"?: Record<string, unknown>;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-installation-target-renamed = {
+export type webhook_installation_target_renamed = {
   "account": {
     "archived_at"?: string;
     "avatar_url": string;
@@ -15029,26 +15029,26 @@ export type webhook-installation-target-renamed = {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation": simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender"?: simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation": simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender"?: simple_user;
   "target_type": string;
 };
 
-export type webhook-installation-unsuspend = {
+export type webhook_installation_unsuspend = {
   "action": "unsuspend";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "installation": installation;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "repositories"?: webhooks_repositories;
-  "repository"?: repository-webhooks;
+  "repository"?: repository_webhooks;
   "requester"?: Record<string, unknown>;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-issue-comment-created = {
+export type webhook_issue_comment_created = {
   "action": "created";
   "comment": {
     "author_association": "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
@@ -15058,7 +15058,7 @@ export type webhook-issue-comment-created = {
     "id": number;
     "issue_url": string;
     "node_id": string;
-    "performed_via_github_app": nullable-integration;
+    "performed_via_github_app": nullable_integration;
     "reactions": {
       "+1": number;
       "-1": number;
@@ -15073,7 +15073,7 @@ export type webhook-issue-comment-created = {
     };
     "updated_at": string;
     "url": string;
-    "pin"?: nullable-pinned-issue-comment;
+    "pin"?: nullable_pinned_issue_comment;
     "user": {
       "avatar_url"?: string;
       "deleted"?: boolean;
@@ -15099,136 +15099,136 @@ export type webhook-issue-comment-created = {
       "user_view_type"?: string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": Record<string, unknown>;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-comment-deleted = {
+export type webhook_issue_comment_deleted = {
   "action": "deleted";
   "comment": webhooks_issue_comment;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": Record<string, unknown>;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-comment-edited = {
+export type webhook_issue_comment_edited = {
   "action": "edited";
   "changes": webhooks_changes;
   "comment": webhooks_issue_comment;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": Record<string, unknown>;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-comment-pinned = {
+export type webhook_issue_comment_pinned = {
   "action": "pinned";
   "comment": webhooks_issue_comment;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": Record<string, unknown>;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-comment-unpinned = {
+export type webhook_issue_comment_unpinned = {
   "action": "unpinned";
   "comment": webhooks_issue_comment;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": Record<string, unknown>;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-dependencies-blocked-by-added = {
+export type webhook_issue_dependencies_blocked_by_added = {
   "action": "blocked_by_added";
   "blocked_issue_id"?: number;
   "blocked_issue"?: issue;
   "blocking_issue_id"?: number;
   "blocking_issue"?: issue;
   "blocking_issue_repo"?: repository;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-dependencies-blocked-by-removed = {
+export type webhook_issue_dependencies_blocked_by_removed = {
   "action": "blocked_by_removed";
   "blocked_issue_id"?: number;
   "blocked_issue"?: issue;
   "blocking_issue_id"?: number;
   "blocking_issue"?: issue;
   "blocking_issue_repo"?: repository;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-dependencies-blocking-added = {
+export type webhook_issue_dependencies_blocking_added = {
   "action": "blocking_added";
   "blocked_issue_id"?: number;
   "blocked_issue"?: issue;
   "blocked_issue_repo"?: repository;
   "blocking_issue_id"?: number;
   "blocking_issue"?: issue;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issue-dependencies-blocking-removed = {
+export type webhook_issue_dependencies_blocking_removed = {
   "action": "blocking_removed";
   "blocked_issue_id"?: number;
   "blocked_issue"?: issue;
   "blocked_issue_repo"?: repository;
   "blocking_issue_id"?: number;
   "blocking_issue"?: issue;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-assigned = {
+export type webhook_issues_assigned = {
   "action": "assigned";
   "assignee"?: webhooks_user;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-closed = {
+export type webhook_issues_closed = {
   "action": "closed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": Record<string, unknown>;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-deleted = {
+export type webhook_issues_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -15435,15 +15435,15 @@ export type webhook-issues-deleted = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
     "title": string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "updated_at": string;
     "url": string;
     "user": {
@@ -15471,15 +15471,15 @@ export type webhook-issues-deleted = {
       "user_view_type"?: string;
     };
   };
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-demilestoned = {
+export type webhook_issues_demilestoned = {
   "action": "demilestoned";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -15684,15 +15684,15 @@ export type webhook-issues-demilestoned = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
     "title": string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "updated_at": string;
     "url": string;
     "user": {
@@ -15721,12 +15721,12 @@ export type webhook-issues-demilestoned = {
     };
   };
   "milestone"?: webhooks_milestone;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-edited = {
+export type webhook_issues_edited = {
   "action": "edited";
   "changes": {
     "body"?: {
@@ -15736,8 +15736,8 @@ export type webhook-issues-edited = {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -15943,14 +15943,14 @@ export type webhook-issues-edited = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "title": string;
     "updated_at": string;
     "url": string;
@@ -15980,15 +15980,15 @@ export type webhook-issues-edited = {
     };
   };
   "label"?: webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-field-added = {
+export type webhook_issues_field_added = {
   "action": "field_added";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue;
   "issue_field": {
     "id": number;
@@ -16035,15 +16035,15 @@ export type webhook-issues-field-added = {
       };
     };
   };
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-field-removed = {
+export type webhook_issues_field_removed = {
   "action": "field_removed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue;
   "issue_field": {
     "id": number;
@@ -16068,15 +16068,15 @@ export type webhook-issues-field-removed = {
       "description"?: string;
     }>;
   };
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-labeled = {
+export type webhook_issues_labeled = {
   "action": "labeled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -16282,14 +16282,14 @@ export type webhook-issues-labeled = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "title": string;
     "updated_at": string;
     "url": string;
@@ -16319,15 +16319,15 @@ export type webhook-issues-labeled = {
     };
   };
   "label"?: webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-locked = {
+export type webhook_issues_locked = {
   "action": "locked";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -16534,14 +16534,14 @@ export type webhook-issues-locked = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "title": string;
     "updated_at": string;
     "url": string;
@@ -16570,15 +16570,15 @@ export type webhook-issues-locked = {
       "user_view_type"?: string;
     };
   };
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-milestoned = {
+export type webhook_issues_milestoned = {
   "action": "milestoned";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -16783,15 +16783,15 @@ export type webhook-issues-milestoned = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
     "title": string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "updated_at": string;
     "url": string;
     "user": {
@@ -16820,12 +16820,12 @@ export type webhook-issues-milestoned = {
     };
   };
   "milestone": webhooks_milestone;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-opened = {
+export type webhook_issues_opened = {
   "action": "opened";
   "changes"?: {
     "old_issue": {
@@ -17034,16 +17034,16 @@ export type webhook-issues-opened = {
         "url": string;
       };
       "repository_url"?: string;
-      "sub_issues_summary"?: sub-issues-summary;
-      "issue_dependencies_summary"?: issue-dependencies-summary;
-      "issue_field_values"?: Array<issue-field-value>;
+      "sub_issues_summary"?: sub_issues_summary;
+      "issue_dependencies_summary"?: issue_dependencies_summary;
+      "issue_field_values"?: Array<issue_field_value>;
       "state"?: "open" | "closed";
       "state_reason"?: string;
       "timeline_url"?: string;
       "title"?: string;
       "updated_at"?: string;
       "url"?: string;
-      "pinned_comment"?: nullable-issue-comment;
+      "pinned_comment"?: nullable_issue_comment;
       "user"?: {
         "avatar_url"?: string;
         "deleted"?: boolean;
@@ -17068,7 +17068,7 @@ export type webhook-issues-opened = {
         "url"?: string;
         "user_view_type"?: string;
       };
-      "type"?: issue-type;
+      "type"?: issue_type;
     };
     "old_repository": {
       "allow_auto_merge"?: boolean;
@@ -17202,8 +17202,8 @@ export type webhook-issues-opened = {
       "web_commit_signoff_required"?: boolean;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -17410,17 +17410,17 @@ export type webhook-issues-opened = {
       "url": string;
     };
     "repository_url": string;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
     "title": string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "updated_at": string;
     "url": string;
-    "pinned_comment"?: nullable-issue-comment;
+    "pinned_comment"?: nullable_issue_comment;
     "user": {
       "avatar_url"?: string;
       "deleted"?: boolean;
@@ -17446,25 +17446,25 @@ export type webhook-issues-opened = {
       "user_view_type"?: string;
     };
   };
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-pinned = {
+export type webhook_issues_pinned = {
   "action": "pinned";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue_2;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-reopened = {
+export type webhook_issues_reopened = {
   "action": "reopened";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -17669,10 +17669,10 @@ export type webhook-issues-reopened = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state": "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
@@ -17703,14 +17703,14 @@ export type webhook-issues-reopened = {
       "url"?: string;
       "user_view_type"?: string;
     };
-    "type"?: issue-type;
+    "type"?: issue_type;
   };
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-transferred = {
+export type webhook_issues_transferred = {
   "action": "transferred";
   "changes": {
     "new_issue": {
@@ -17919,15 +17919,15 @@ export type webhook-issues-transferred = {
         "url": string;
       };
       "repository_url": string;
-      "pinned_comment"?: nullable-issue-comment;
-      "sub_issues_summary"?: sub-issues-summary;
-      "issue_dependencies_summary"?: issue-dependencies-summary;
-      "issue_field_values"?: Array<issue-field-value>;
+      "pinned_comment"?: nullable_issue_comment;
+      "sub_issues_summary"?: sub_issues_summary;
+      "issue_dependencies_summary"?: issue_dependencies_summary;
+      "issue_field_values"?: Array<issue_field_value>;
       "state"?: "open" | "closed";
       "state_reason"?: string;
       "timeline_url"?: string;
       "title": string;
-      "type"?: issue-type;
+      "type"?: issue_type;
       "updated_at": string;
       "url": string;
       "user": {
@@ -18087,51 +18087,51 @@ export type webhook-issues-transferred = {
       "web_commit_signoff_required"?: boolean;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue_2;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-typed = {
+export type webhook_issues_typed = {
   "action": "typed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue;
-  "type": issue-type;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "type": issue_type;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-unassigned = {
+export type webhook_issues_unassigned = {
   "action": "unassigned";
   "assignee"?: webhooks_user_mannequin;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-unlabeled = {
+export type webhook_issues_unlabeled = {
   "action": "unlabeled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue;
   "label"?: webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-unlocked = {
+export type webhook_issues_unlocked = {
   "action": "unlocked";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": {
     "active_lock_reason": "resolved" | "off-topic" | "too heated" | "spam" | null;
     "assignee"?: {
@@ -18338,15 +18338,15 @@ export type webhook-issues-unlocked = {
       "url": string;
     };
     "repository_url": string;
-    "pinned_comment"?: nullable-issue-comment;
-    "sub_issues_summary"?: sub-issues-summary;
-    "issue_dependencies_summary"?: issue-dependencies-summary;
-    "issue_field_values"?: Array<issue-field-value>;
+    "pinned_comment"?: nullable_issue_comment;
+    "sub_issues_summary"?: sub_issues_summary;
+    "issue_dependencies_summary"?: issue_dependencies_summary;
+    "issue_field_values"?: Array<issue_field_value>;
     "state"?: "open" | "closed";
     "state_reason"?: string;
     "timeline_url"?: string;
     "title": string;
-    "type"?: issue-type;
+    "type"?: issue_type;
     "updated_at": string;
     "url": string;
     "user": {
@@ -18374,53 +18374,53 @@ export type webhook-issues-unlocked = {
       "user_view_type"?: string;
     };
   };
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-unpinned = {
+export type webhook_issues_unpinned = {
   "action": "unpinned";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue_2;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-issues-untyped = {
+export type webhook_issues_untyped = {
   "action": "untyped";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "issue": webhooks_issue;
-  "type": issue-type;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "type": issue_type;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-label-created = {
+export type webhook_label_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "label": webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-label-deleted = {
+export type webhook_label_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "label": webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-label-edited = {
+export type webhook_label_edited = {
   "action": "edited";
   "changes"?: {
     "color"?: {
@@ -18433,33 +18433,33 @@ export type webhook-label-edited = {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "label": webhooks_label;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-marketplace-purchase-cancelled = {
+export type webhook_marketplace_purchase_cancelled = {
   "action": "cancelled";
   "effective_date": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "marketplace_purchase": webhooks_marketplace_purchase;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "previous_marketplace_purchase"?: webhooks_previous_marketplace_purchase;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-marketplace-purchase-changed = {
+export type webhook_marketplace_purchase_changed = {
   "action": "changed";
   "effective_date": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "marketplace_purchase": webhooks_marketplace_purchase;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "previous_marketplace_purchase"?: {
     "account": {
       "id": number;
@@ -18485,17 +18485,17 @@ export type webhook-marketplace-purchase-changed = {
     };
     "unit_count": number;
   };
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-marketplace-purchase-pending-change = {
+export type webhook_marketplace_purchase_pending_change = {
   "action": "pending_change";
   "effective_date": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "marketplace_purchase": webhooks_marketplace_purchase;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "previous_marketplace_purchase"?: {
     "account": {
       "id": number;
@@ -18521,15 +18521,15 @@ export type webhook-marketplace-purchase-pending-change = {
     };
     "unit_count": number;
   };
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-marketplace-purchase-pending-change-cancelled = {
+export type webhook_marketplace_purchase_pending_change_cancelled = {
   "action": "pending_change_cancelled";
   "effective_date": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "marketplace_purchase": {
     "account": {
       "id": number;
@@ -18555,25 +18555,25 @@ export type webhook-marketplace-purchase-pending-change-cancelled = {
     };
     "unit_count": number;
   };
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "previous_marketplace_purchase"?: webhooks_previous_marketplace_purchase;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-marketplace-purchase-purchased = {
+export type webhook_marketplace_purchase_purchased = {
   "action": "purchased";
   "effective_date": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "marketplace_purchase": webhooks_marketplace_purchase;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "previous_marketplace_purchase"?: webhooks_previous_marketplace_purchase;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-member-added = {
+export type webhook_member_added = {
   "action": "added";
   "changes"?: {
     "permission"?: {
@@ -18583,15 +18583,15 @@ export type webhook-member-added = {
       "to": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "member": webhooks_user;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-member-edited = {
+export type webhook_member_edited = {
   "action": "edited";
   "changes": {
     "old_permission"?: {
@@ -18602,31 +18602,31 @@ export type webhook-member-edited = {
       "to"?: string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "member": webhooks_user;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-member-removed = {
+export type webhook_member_removed = {
   "action": "removed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "member": webhooks_user;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-membership-added = {
+export type webhook_membership_added = {
   "action": "added";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "member": webhooks_user;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
   "scope": "team";
   "sender": {
     "avatar_url"?: string;
@@ -18655,13 +18655,13 @@ export type webhook-membership-added = {
   "team": webhooks_team;
 };
 
-export type webhook-membership-removed = {
+export type webhook_membership_removed = {
   "action": "removed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "member": webhooks_user;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
   "scope": "team" | "organization";
   "sender": {
     "avatar_url"?: string;
@@ -18690,28 +18690,28 @@ export type webhook-membership-removed = {
   "team": webhooks_team;
 };
 
-export type webhook-merge-group-checks-requested = {
+export type webhook_merge_group_checks_requested = {
   "action": "checks_requested";
-  "installation"?: simple-installation;
-  "merge_group": merge-group;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender"?: simple-user;
+  "installation"?: simple_installation;
+  "merge_group": merge_group;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-merge-group-destroyed = {
+export type webhook_merge_group_destroyed = {
   "action": "destroyed";
   "reason"?: "merged" | "invalidated" | "dequeued";
-  "installation"?: simple-installation;
-  "merge_group": merge-group;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender"?: simple-user;
+  "installation"?: simple_installation;
+  "merge_group": merge_group;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-meta-deleted = {
+export type webhook_meta_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "hook": {
     "active": boolean;
     "config": {
@@ -18728,43 +18728,43 @@ export type webhook-meta-deleted = {
     "updated_at": string;
   };
   "hook_id": number;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: nullable-repository-webhooks;
-  "sender"?: simple-user;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: nullable_repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-milestone-closed = {
+export type webhook_milestone_closed = {
   "action": "closed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "milestone": webhooks_milestone;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-milestone-created = {
+export type webhook_milestone_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "milestone": webhooks_milestone_3;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-milestone-deleted = {
+export type webhook_milestone_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "milestone": webhooks_milestone;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-milestone-edited = {
+export type webhook_milestone_edited = {
   "action": "edited";
   "changes": {
     "description"?: {
@@ -18777,68 +18777,68 @@ export type webhook-milestone-edited = {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "milestone": webhooks_milestone;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-milestone-opened = {
+export type webhook_milestone_opened = {
   "action": "opened";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "milestone": webhooks_milestone_3;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-org-block-blocked = {
+export type webhook_org_block_blocked = {
   "action": "blocked";
   "blocked_user": webhooks_user;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-org-block-unblocked = {
+export type webhook_org_block_unblocked = {
   "action": "unblocked";
   "blocked_user": webhooks_user;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-organization-deleted = {
+export type webhook_organization_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "membership"?: webhooks_membership;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-organization-member-added = {
+export type webhook_organization_member_added = {
   "action": "member_added";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "membership": webhooks_membership;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-organization-member-invited = {
+export type webhook_organization_member_invited = {
   "action": "member_invited";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "invitation": {
     "created_at": string;
     "email": string;
@@ -18876,38 +18876,38 @@ export type webhook-organization-member-invited = {
     "team_count": number;
     "invitation_source"?: string;
   };
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
   "user"?: webhooks_user;
 };
 
-export type webhook-organization-member-removed = {
+export type webhook_organization_member_removed = {
   "action": "member_removed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "membership": webhooks_membership;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-organization-renamed = {
+export type webhook_organization_renamed = {
   "action": "renamed";
   "changes"?: {
     "login"?: {
       "from"?: string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "membership"?: webhooks_membership;
-  "organization": organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "organization": organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-rubygems-metadata = {
+export type webhook_rubygems_metadata = {
   "name"?: string;
   "description"?: string;
   "readme"?: string;
@@ -18922,11 +18922,11 @@ export type webhook-rubygems-metadata = {
   "commit_oid"?: string;
 };
 
-export type webhook-package-published = {
+export type webhook_package_published = {
   "action": "published";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "package": {
     "created_at": string;
     "description": string;
@@ -19102,7 +19102,7 @@ export type webhook-package-published = {
         "target_commitish": string;
         "url": string;
       };
-      "rubygems_metadata"?: Array<webhook-rubygems-metadata>;
+      "rubygems_metadata"?: Array<webhook_rubygems_metadata>;
       "source_url"?: string;
       "summary": string;
       "tag_name"?: string;
@@ -19120,15 +19120,15 @@ export type webhook-package-published = {
     };
     "updated_at": string;
   };
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-package-updated = {
+export type webhook_package_updated = {
   "action": "updated";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "package": {
     "created_at": string;
     "description": string;
@@ -19252,7 +19252,7 @@ export type webhook-package-updated = {
         "target_commitish": string;
         "url": string;
       };
-      "rubygems_metadata"?: Array<webhook-rubygems-metadata>;
+      "rubygems_metadata"?: Array<webhook_rubygems_metadata>;
       "source_url"?: string;
       "summary": string;
       "tag_name"?: string;
@@ -19270,11 +19270,11 @@ export type webhook-package-updated = {
     };
     "updated_at": string;
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-page-build = {
+export type webhook_page_build = {
   "build": {
     "commit": string;
     "created_at": string;
@@ -19310,65 +19310,65 @@ export type webhook-page-build = {
     "updated_at": string;
     "url": string;
   };
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "id": number;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-personal-access-token-request-approved = {
+export type webhook_personal_access_token_request_approved = {
   "action": "approved";
-  "personal_access_token_request": personal-access-token-request;
-  "enterprise"?: enterprise-webhooks;
-  "organization": organization-simple-webhooks;
-  "sender": simple-user;
-  "installation": simple-installation;
+  "personal_access_token_request": personal_access_token_request;
+  "enterprise"?: enterprise_webhooks;
+  "organization": organization_simple_webhooks;
+  "sender": simple_user;
+  "installation": simple_installation;
 };
 
-export type webhook-personal-access-token-request-cancelled = {
+export type webhook_personal_access_token_request_cancelled = {
   "action": "cancelled";
-  "personal_access_token_request": personal-access-token-request;
-  "enterprise"?: enterprise-webhooks;
-  "organization": organization-simple-webhooks;
-  "sender": simple-user;
-  "installation": simple-installation;
+  "personal_access_token_request": personal_access_token_request;
+  "enterprise"?: enterprise_webhooks;
+  "organization": organization_simple_webhooks;
+  "sender": simple_user;
+  "installation": simple_installation;
 };
 
-export type webhook-personal-access-token-request-created = {
+export type webhook_personal_access_token_request_created = {
   "action": "created";
-  "personal_access_token_request": personal-access-token-request;
-  "enterprise"?: enterprise-webhooks;
-  "organization": organization-simple-webhooks;
-  "sender": simple-user;
-  "installation"?: simple-installation;
+  "personal_access_token_request": personal_access_token_request;
+  "enterprise"?: enterprise_webhooks;
+  "organization": organization_simple_webhooks;
+  "sender": simple_user;
+  "installation"?: simple_installation;
 };
 
-export type webhook-personal-access-token-request-denied = {
+export type webhook_personal_access_token_request_denied = {
   "action": "denied";
-  "personal_access_token_request": personal-access-token-request;
-  "organization": organization-simple-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "sender": simple-user;
-  "installation": simple-installation;
+  "personal_access_token_request": personal_access_token_request;
+  "organization": organization_simple_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "sender": simple_user;
+  "installation": simple_installation;
 };
 
-export type webhook-ping = {
+export type webhook_ping = {
   "hook"?: {
     "active": boolean;
     "app_id"?: number;
     "config": {
-      "content_type"?: webhook-config-content-type;
-      "insecure_ssl"?: webhook-config-insecure-ssl;
-      "secret"?: webhook-config-secret;
-      "url"?: webhook-config-url;
+      "content_type"?: webhook_config_content_type;
+      "insecure_ssl"?: webhook_config_insecure_ssl;
+      "secret"?: webhook_config_secret;
+      "url"?: webhook_config_url;
     };
     "created_at": string;
     "deliveries_url"?: string;
     "events": Array<string>;
     "id": number;
-    "last_response"?: hook-response;
+    "last_response"?: hook_response;
     "name": "web";
     "ping_url"?: string;
     "test_url"?: string;
@@ -19377,47 +19377,47 @@ export type webhook-ping = {
     "url"?: string;
   };
   "hook_id"?: number;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender"?: simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender"?: simple_user;
   "zen"?: string;
 };
 
 /** The webhooks ping payload encoded with URL encoding. */
-export type webhook-ping-form-encoded = {
+export type webhook_ping_form_encoded = {
   "payload": string;
 };
 
-export type webhook-project-card-converted = {
+export type webhook_project_card_converted = {
   "action": "converted";
   "changes": {
     "note": {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_card": webhooks_project_card;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-card-created = {
+export type webhook_project_card_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_card": webhooks_project_card;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-card-deleted = {
+export type webhook_project_card_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_card": {
     "after_id"?: number;
     "archived": boolean;
@@ -19456,116 +19456,116 @@ export type webhook-project-card-deleted = {
     "updated_at": string;
     "url": string;
   };
-  "repository"?: nullable-repository-webhooks;
-  "sender": simple-user;
+  "repository"?: nullable_repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-card-edited = {
+export type webhook_project_card_edited = {
   "action": "edited";
   "changes": {
     "note": {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_card": webhooks_project_card;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-card-moved = {
+export type webhook_project_card_moved = {
   "action": "moved";
   "changes"?: {
     "column_id": {
       "from": number;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_card": Record<string, unknown>;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-closed = {
+export type webhook_project_closed = {
   "action": "closed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project": webhooks_project;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-column-created = {
+export type webhook_project_column_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_column": webhooks_project_column;
-  "repository"?: repository-webhooks;
-  "sender"?: simple-user;
+  "repository"?: repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-project-column-deleted = {
+export type webhook_project_column_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_column": webhooks_project_column;
-  "repository"?: nullable-repository-webhooks;
-  "sender"?: simple-user;
+  "repository"?: nullable_repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-project-column-edited = {
+export type webhook_project_column_edited = {
   "action": "edited";
   "changes": {
     "name"?: {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_column": webhooks_project_column;
-  "repository"?: repository-webhooks;
-  "sender"?: simple-user;
+  "repository"?: repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-project-column-moved = {
+export type webhook_project_column_moved = {
   "action": "moved";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project_column": webhooks_project_column;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-created = {
+export type webhook_project_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project": webhooks_project;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-project-deleted = {
+export type webhook_project_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project": webhooks_project;
-  "repository"?: nullable-repository-webhooks;
-  "sender"?: simple-user;
+  "repository"?: nullable_repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-project-edited = {
+export type webhook_project_edited = {
   "action": "edited";
   "changes"?: {
     "body"?: {
@@ -19575,50 +19575,50 @@ export type webhook-project-edited = {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project": webhooks_project;
-  "repository"?: repository-webhooks;
-  "sender"?: simple-user;
+  "repository"?: repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-project-reopened = {
+export type webhook_project_reopened = {
   "action": "reopened";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "project": webhooks_project;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-project-closed = {
+export type webhook_projects_v2_project_closed = {
   "action": "closed";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2": projects-v2;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2": projects_v2;
+  "sender": simple_user;
 };
 
 /** A project was created */
-export type webhook-projects-v2-project-created = {
+export type webhook_projects_v2_project_created = {
   "action": "created";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2": projects-v2;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2": projects_v2;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-project-deleted = {
+export type webhook_projects_v2_project_deleted = {
   "action": "deleted";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2": projects-v2;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2": projects_v2;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-project-edited = {
+export type webhook_projects_v2_project_edited = {
   "action": "edited";
   "changes": {
     "description"?: {
@@ -19638,22 +19638,22 @@ export type webhook-projects-v2-project-edited = {
       "to"?: string;
     };
   };
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2": projects-v2;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2": projects_v2;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-item-archived = {
+export type webhook_projects_v2_item_archived = {
   "action": "archived";
   "changes": webhooks_project_changes;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_item": projects-v2-item;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_item": projects_v2_item;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-item-converted = {
+export type webhook_projects_v2_item_converted = {
   "action": "converted";
   "changes": {
     "content_type"?: {
@@ -19661,38 +19661,38 @@ export type webhook-projects-v2-item-converted = {
       "to"?: string;
     };
   };
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_item": projects-v2-item;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_item": projects_v2_item;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-item-created = {
+export type webhook_projects_v2_item_created = {
   "action": "created";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_item": projects-v2-item;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_item": projects_v2_item;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-item-deleted = {
+export type webhook_projects_v2_item_deleted = {
   "action": "deleted";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_item": projects-v2-item;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_item": projects_v2_item;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-item-edited = {
+export type webhook_projects_v2_item_edited = {
   "action": "edited";
   "changes"?: Record<string, unknown>;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_item": projects-v2-item;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_item": projects_v2_item;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-item-reordered = {
+export type webhook_projects_v2_item_reordered = {
   "action": "reordered";
   "changes": {
     "previous_projects_v2_item_node_id"?: {
@@ -19700,46 +19700,46 @@ export type webhook-projects-v2-item-reordered = {
       "to"?: string;
     };
   };
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_item": projects-v2-item;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_item": projects_v2_item;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-item-restored = {
+export type webhook_projects_v2_item_restored = {
   "action": "restored";
   "changes": webhooks_project_changes;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_item": projects-v2-item;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_item": projects_v2_item;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-project-reopened = {
+export type webhook_projects_v2_project_reopened = {
   "action": "reopened";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2": projects-v2;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2": projects_v2;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-status-update-created = {
+export type webhook_projects_v2_status_update_created = {
   "action": "created";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_status_update": projects-v2-status-update;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_status_update": projects_v2_status_update;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-status-update-deleted = {
+export type webhook_projects_v2_status_update_deleted = {
   "action": "deleted";
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_status_update": projects-v2-status-update;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_status_update": projects_v2_status_update;
+  "sender": simple_user;
 };
 
-export type webhook-projects-v2-status-update-edited = {
+export type webhook_projects_v2_status_update_edited = {
   "action": "edited";
   "changes"?: {
     "body"?: {
@@ -19759,27 +19759,27 @@ export type webhook-projects-v2-status-update-edited = {
       "to"?: string;
     };
   };
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
-  "projects_v2_status_update": projects-v2-status-update;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
+  "projects_v2_status_update": projects_v2_status_update;
+  "sender": simple_user;
 };
 
-export type webhook-public = {
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+export type webhook_public = {
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-assigned = {
+export type webhook_pull_request_assigned = {
   "action": "assigned";
   "assignee": webhooks_user;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -20375,16 +20375,16 @@ export type webhook-pull-request-assigned = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-auto-merge-disabled = {
+export type webhook_pull_request_auto_merge_disabled = {
   "action": "auto_merge_disabled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -20980,16 +20980,16 @@ export type webhook-pull-request-auto-merge-disabled = {
     };
   };
   "reason": string;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-auto-merge-enabled = {
+export type webhook_pull_request_auto_merge_enabled = {
   "action": "auto_merge_enabled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -21585,49 +21585,49 @@ export type webhook-pull-request-auto-merge-enabled = {
     };
   };
   "reason"?: string;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-closed = {
+export type webhook_pull_request_closed = {
   "action": "closed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
-  "pull_request": pull-request-webhook;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "pull_request": pull_request_webhook;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-converted-to-draft = {
+export type webhook_pull_request_converted_to_draft = {
   "action": "converted_to_draft";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
-  "pull_request": pull-request-webhook;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "pull_request": pull_request_webhook;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-demilestoned = {
+export type webhook_pull_request_demilestoned = {
   "action": "demilestoned";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "milestone"?: milestone;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": webhooks_pull_request_5;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-pull-request-dequeued = {
+export type webhook_pull_request_dequeued = {
   "action": "dequeued";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -22223,11 +22223,11 @@ export type webhook-pull-request-dequeued = {
     };
   };
   "reason": "UNKNOWN_REMOVAL_REASON" | "MANUAL" | "MERGE" | "MERGE_CONFLICT" | "CI_FAILURE" | "CI_TIMEOUT" | "ALREADY_MERGED" | "QUEUE_CLEARED" | "ROLL_BACK" | "BRANCH_PROTECTIONS" | "GIT_TREE_INVALID" | "INVALID_MERGE_COMMIT";
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-edited = {
+export type webhook_pull_request_edited = {
   "action": "edited";
   "changes": {
     "base"?: {
@@ -22245,21 +22245,21 @@ export type webhook-pull-request-edited = {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
-  "pull_request": pull-request-webhook;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "organization"?: organization_simple_webhooks;
+  "pull_request": pull_request_webhook;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-pull-request-enqueued = {
+export type webhook_pull_request_enqueued = {
   "action": "enqueued";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -22854,17 +22854,17 @@ export type webhook-pull-request-enqueued = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-labeled = {
+export type webhook_pull_request_labeled = {
   "action": "labeled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "label"?: webhooks_label;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -23459,16 +23459,16 @@ export type webhook-pull-request-labeled = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-locked = {
+export type webhook_pull_request_locked = {
   "action": "locked";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -24063,55 +24063,55 @@ export type webhook-pull-request-locked = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-milestoned = {
+export type webhook_pull_request_milestoned = {
   "action": "milestoned";
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "milestone"?: milestone;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": webhooks_pull_request_5;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-pull-request-opened = {
+export type webhook_pull_request_opened = {
   "action": "opened";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
-  "pull_request": pull-request-webhook;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "pull_request": pull_request_webhook;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-ready-for-review = {
+export type webhook_pull_request_ready_for_review = {
   "action": "ready_for_review";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
-  "pull_request": pull-request-webhook;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "pull_request": pull_request_webhook;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-reopened = {
+export type webhook_pull_request_reopened = {
   "action": "reopened";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
-  "pull_request": pull-request-webhook;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "pull_request": pull_request_webhook;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-review-comment-created = {
+export type webhook_pull_request_review_comment_created = {
   "action": "created";
   "comment": {
     "_links": {
@@ -24186,9 +24186,9 @@ export type webhook-pull-request-review-comment-created = {
       "user_view_type"?: string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -24748,16 +24748,16 @@ export type webhook-pull-request-review-comment-created = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-review-comment-deleted = {
+export type webhook_pull_request_review_comment_deleted = {
   "action": "deleted";
   "comment": webhooks_review_comment;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -25317,17 +25317,17 @@ export type webhook-pull-request-review-comment-deleted = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-review-comment-edited = {
+export type webhook_pull_request_review_comment_edited = {
   "action": "edited";
   "changes": webhooks_changes;
   "comment": webhooks_review_comment;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -25888,15 +25888,15 @@ export type webhook-pull-request-review-comment-edited = {
       "url"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-review-dismissed = {
+export type webhook_pull_request_review_dismissed = {
   "action": "dismissed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -26456,7 +26456,7 @@ export type webhook-pull-request-review-dismissed = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
+  "repository": repository_webhooks;
   "review": {
     "_links": {
       "html": {
@@ -26501,19 +26501,19 @@ export type webhook-pull-request-review-dismissed = {
       "user_view_type"?: string;
     };
   };
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-review-edited = {
+export type webhook_pull_request_review_edited = {
   "action": "edited";
   "changes": {
     "body"?: {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -27055,20 +27055,20 @@ export type webhook-pull-request-review-edited = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
+  "repository": repository_webhooks;
   "review": webhooks_review;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-review-request-removed = Record<string, unknown>;
+export type webhook_pull_request_review_request_removed = Record<string, unknown>;
 
-export type webhook-pull-request-review-requested = Record<string, unknown>;
+export type webhook_pull_request_review_requested = Record<string, unknown>;
 
-export type webhook-pull-request-review-submitted = {
+export type webhook_pull_request_review_submitted = {
   "action": "submitted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -27628,16 +27628,16 @@ export type webhook-pull-request-review-submitted = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
+  "repository": repository_webhooks;
   "review": webhooks_review;
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-review-thread-resolved = {
+export type webhook_pull_request_review_thread_resolved = {
   "action": "resolved";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -28187,8 +28187,8 @@ export type webhook-pull-request-review-thread-resolved = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
   "thread": {
     "comments": Array<{
       "_links": {
@@ -28268,11 +28268,11 @@ export type webhook-pull-request-review-thread-resolved = {
   "updated_at"?: string;
 };
 
-export type webhook-pull-request-review-thread-unresolved = {
+export type webhook_pull_request_review_thread_unresolved = {
   "action": "unresolved";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -28822,8 +28822,8 @@ export type webhook-pull-request-review-thread-unresolved = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
   "thread": {
     "comments": Array<{
       "_links": {
@@ -28903,14 +28903,14 @@ export type webhook-pull-request-review-thread-unresolved = {
   "updated_at"?: string;
 };
 
-export type webhook-pull-request-synchronize = {
+export type webhook_pull_request_synchronize = {
   "action": "synchronize";
   "after": string;
   "before": string;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -29505,17 +29505,17 @@ export type webhook-pull-request-synchronize = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-unassigned = {
+export type webhook_pull_request_unassigned = {
   "action": "unassigned";
   "assignee"?: webhooks_user_mannequin;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -30110,17 +30110,17 @@ export type webhook-pull-request-unassigned = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-pull-request-unlabeled = {
+export type webhook_pull_request_unlabeled = {
   "action": "unlabeled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "label"?: webhooks_label;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -30715,16 +30715,16 @@ export type webhook-pull-request-unlabeled = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-pull-request-unlocked = {
+export type webhook_pull_request_unlocked = {
   "action": "unlocked";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
   "number": webhooks_number;
-  "organization"?: organization-simple-webhooks;
+  "organization"?: organization_simple_webhooks;
   "pull_request": {
     "_links": {
       "comments": {
@@ -31319,11 +31319,11 @@ export type webhook-pull-request-unlocked = {
       "user_view_type"?: string;
     };
   };
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-push = {
+export type webhook_push = {
   "after": string;
   "base_ref": webhooks_nullable_string;
   "before": string;
@@ -31353,7 +31353,7 @@ export type webhook-push = {
   "compare": string;
   "created": boolean;
   "deleted": boolean;
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "forced": boolean;
   "head_commit": {
     "added"?: Array<string>;
@@ -31378,8 +31378,8 @@ export type webhook-push = {
     "tree_id": string;
     "url": string;
   };
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "pusher": {
     "date"?: string;
     "email"?: string;
@@ -31518,14 +31518,14 @@ export type webhook-push = {
     "watchers_count": number;
     "web_commit_signoff_required"?: boolean;
   };
-  "sender"?: simple-user;
+  "sender"?: simple_user;
 };
 
-export type webhook-registry-package-published = {
+export type webhook_registry_package_published = {
   "action": "published";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "registry_package": {
     "created_at": string;
     "description": string;
@@ -31692,7 +31692,7 @@ export type webhook-registry-package-published = {
         "target_commitish"?: string;
         "url"?: string;
       };
-      "rubygems_metadata"?: Array<webhook-rubygems-metadata>;
+      "rubygems_metadata"?: Array<webhook_rubygems_metadata>;
       "summary": string;
       "tag_name"?: string;
       "target_commitish"?: string;
@@ -31709,15 +31709,15 @@ export type webhook-registry-package-published = {
     };
     "updated_at": string;
   };
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-registry-package-updated = {
+export type webhook_registry_package_updated = {
   "action": "updated";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "registry_package": {
     "created_at": string;
     "description": Record<string, unknown>;
@@ -31832,7 +31832,7 @@ export type webhook-registry-package-updated = {
         "target_commitish": string;
         "url": string;
       };
-      "rubygems_metadata"?: Array<webhook-rubygems-metadata>;
+      "rubygems_metadata"?: Array<webhook_rubygems_metadata>;
       "summary": string;
       "tag_name"?: string;
       "target_commitish": string;
@@ -31843,31 +31843,31 @@ export type webhook-registry-package-updated = {
     "registry": Record<string, unknown>;
     "updated_at": string;
   };
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-release-created = {
+export type webhook_release_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "release": webhooks_release;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-release-deleted = {
+export type webhook_release_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "release": webhooks_release;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-release-edited = {
+export type webhook_release_edited = {
   "action": "edited";
   "changes": {
     "body"?: {
@@ -31883,19 +31883,19 @@ export type webhook-release-edited = {
       "to": boolean;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "release": webhooks_release;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-release-prereleased = {
+export type webhook_release_prereleased = {
   "action": "prereleased";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "release": {
     "assets": Array<{
       "browser_download_url": string;
@@ -31991,99 +31991,99 @@ export type webhook-release-prereleased = {
     "url": string;
     "zipball_url": string;
   };
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-release-published = {
+export type webhook_release_published = {
   "action": "published";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "release": webhooks_release_1;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-release-released = {
+export type webhook_release_released = {
   "action": "released";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "release": webhooks_release;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-release-unpublished = {
+export type webhook_release_unpublished = {
   "action": "unpublished";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "release": webhooks_release_1;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-repository-advisory-published = {
+export type webhook_repository_advisory_published = {
   "action": "published";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "repository_advisory": repository-advisory;
-  "sender"?: simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "repository_advisory": repository_advisory;
+  "sender"?: simple_user;
 };
 
-export type webhook-repository-advisory-reported = {
+export type webhook_repository_advisory_reported = {
   "action": "reported";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "repository_advisory": repository-advisory;
-  "sender"?: simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "repository_advisory": repository_advisory;
+  "sender"?: simple_user;
 };
 
-export type webhook-repository-archived = {
+export type webhook_repository_archived = {
   "action": "archived";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-created = {
+export type webhook_repository_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-deleted = {
+export type webhook_repository_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-dispatch-sample = {
+export type webhook_repository_dispatch_sample = {
   "action": string;
   "branch": string;
   "client_payload": Record<string, Record<string, unknown>>;
-  "enterprise"?: enterprise-webhooks;
-  "installation": simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation": simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-edited = {
+export type webhook_repository_edited = {
   "action": "edited";
   "changes": {
     "default_branch"?: {
@@ -32099,41 +32099,41 @@ export type webhook-repository-edited = {
       "from"?: Array<string>;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-import = {
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+export type webhook_repository_import = {
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "status": "success" | "cancelled" | "failure";
 };
 
-export type webhook-repository-privatized = {
+export type webhook_repository_privatized = {
   "action": "privatized";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-publicized = {
+export type webhook_repository_publicized = {
   "action": "publicized";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-renamed = {
+export type webhook_repository_renamed = {
   "action": "renamed";
   "changes": {
     "repository": {
@@ -32142,40 +32142,40 @@ export type webhook-repository-renamed = {
       };
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-ruleset-created = {
+export type webhook_repository_ruleset_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "repository_ruleset": repository-ruleset;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "repository_ruleset": repository_ruleset;
+  "sender": simple_user;
 };
 
-export type webhook-repository-ruleset-deleted = {
+export type webhook_repository_ruleset_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "repository_ruleset": repository-ruleset;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "repository_ruleset": repository_ruleset;
+  "sender": simple_user;
 };
 
-export type webhook-repository-ruleset-edited = {
+export type webhook_repository_ruleset_edited = {
   "action": "edited";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "repository_ruleset": repository-ruleset;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "repository_ruleset": repository_ruleset;
   "changes"?: {
     "name"?: {
       "from"?: string;
@@ -32184,10 +32184,10 @@ export type webhook-repository-ruleset-edited = {
       "from"?: string;
     };
     "conditions"?: {
-      "added"?: Array<repository-ruleset-conditions>;
-      "deleted"?: Array<repository-ruleset-conditions>;
+      "added"?: Array<repository_ruleset_conditions>;
+      "deleted"?: Array<repository_ruleset_conditions>;
       "updated"?: Array<{
-        "condition"?: repository-ruleset-conditions;
+        "condition"?: repository_ruleset_conditions;
         "changes"?: {
           "condition_type"?: {
             "from"?: string;
@@ -32205,10 +32205,10 @@ export type webhook-repository-ruleset-edited = {
       }>;
     };
     "rules"?: {
-      "added"?: Array<repository-rule>;
-      "deleted"?: Array<repository-rule>;
+      "added"?: Array<repository_rule>;
+      "deleted"?: Array<repository_rule>;
       "updated"?: Array<{
-        "rule"?: repository-rule;
+        "rule"?: repository_rule;
         "changes"?: {
           "configuration"?: {
             "from"?: string;
@@ -32223,10 +32223,10 @@ export type webhook-repository-ruleset-edited = {
       }>;
     };
   };
-  "sender": simple-user;
+  "sender": simple_user;
 };
 
-export type webhook-repository-transferred = {
+export type webhook_repository_transferred = {
   "action": "transferred";
   "changes": {
     "owner": {
@@ -32273,33 +32273,33 @@ export type webhook-repository-transferred = {
       };
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-unarchived = {
+export type webhook_repository_unarchived = {
   "action": "unarchived";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-vulnerability-alert-create = {
+export type webhook_repository_vulnerability_alert_create = {
   "action": "create";
   "alert": webhooks_alert;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-vulnerability-alert-dismiss = {
+export type webhook_repository_vulnerability_alert_dismiss = {
   "action": "dismiss";
   "alert": {
     "affected_package_name": string;
@@ -32344,24 +32344,24 @@ export type webhook-repository-vulnerability-alert-dismiss = {
     "severity": string;
     "state": "dismissed";
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-vulnerability-alert-reopen = {
+export type webhook_repository_vulnerability_alert_reopen = {
   "action": "reopen";
   "alert": webhooks_alert;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-repository-vulnerability-alert-resolve = {
+export type webhook_repository_vulnerability_alert_resolve = {
   "action": "resolve";
   "alert": {
     "affected_package_name": string;
@@ -32404,100 +32404,100 @@ export type webhook-repository-vulnerability-alert-resolve = {
     "severity": string;
     "state": "fixed" | "open";
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-secret-scanning-alert-assigned = {
+export type webhook_secret_scanning_alert_assigned = {
   "action": "assigned";
-  "alert": secret-scanning-alert-webhook;
-  "assignee"?: simple-user;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "assignee"?: simple_user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-secret-scanning-alert-created = {
+export type webhook_secret_scanning_alert_created = {
   "action": "created";
-  "alert": secret-scanning-alert-webhook;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-secret-scanning-alert-location-created = {
+export type webhook_secret_scanning_alert_location_created = {
   "action"?: "created";
-  "alert": secret-scanning-alert-webhook;
-  "installation"?: simple-installation;
-  "location": secret-scanning-location;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "installation"?: simple_installation;
+  "location": secret_scanning_location;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-secret-scanning-alert-location-created-form-encoded = {
+export type webhook_secret_scanning_alert_location_created_form_encoded = {
   "payload": string;
 };
 
-export type webhook-secret-scanning-alert-publicly-leaked = {
+export type webhook_secret_scanning_alert_publicly_leaked = {
   "action": "publicly_leaked";
-  "alert": secret-scanning-alert-webhook;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-secret-scanning-alert-reopened = {
+export type webhook_secret_scanning_alert_reopened = {
   "action": "reopened";
-  "alert": secret-scanning-alert-webhook;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-secret-scanning-alert-resolved = {
+export type webhook_secret_scanning_alert_resolved = {
   "action": "resolved";
-  "alert": secret-scanning-alert-webhook;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-secret-scanning-alert-unassigned = {
+export type webhook_secret_scanning_alert_unassigned = {
   "action": "unassigned";
-  "alert": secret-scanning-alert-webhook;
-  "assignee"?: simple-user;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "assignee"?: simple_user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-secret-scanning-alert-validated = {
+export type webhook_secret_scanning_alert_validated = {
   "action": "validated";
-  "alert": secret-scanning-alert-webhook;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender"?: simple-user;
+  "alert": secret_scanning_alert_webhook;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-secret-scanning-scan-completed = {
+export type webhook_secret_scanning_scan_completed = {
   "action": "completed";
   "type": "backfill" | "custom-pattern-backfill" | "pattern-version-backfill";
   "source": "git" | "issues" | "pull-requests" | "discussions" | "wiki";
@@ -32506,45 +32506,45 @@ export type webhook-secret-scanning-scan-completed = {
   "secret_types"?: Array<string>;
   "custom_pattern_name"?: string;
   "custom_pattern_scope"?: "repository" | "organization" | "enterprise";
-  "repository"?: repository-webhooks;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "sender"?: simple-user;
+  "repository"?: repository_webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "sender"?: simple_user;
 };
 
-export type webhook-security-advisory-published = {
+export type webhook_security_advisory_published = {
   "action": "published";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
   "security_advisory": webhooks_security_advisory;
-  "sender"?: simple-user;
+  "sender"?: simple_user;
 };
 
-export type webhook-security-advisory-updated = {
+export type webhook_security_advisory_updated = {
   "action": "updated";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
   "security_advisory": webhooks_security_advisory;
-  "sender"?: simple-user;
+  "sender"?: simple_user;
 };
 
-export type webhook-security-advisory-withdrawn = {
+export type webhook_security_advisory_withdrawn = {
   "action": "withdrawn";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
   "security_advisory": {
     "cvss": {
       "score": number;
       "vector_string": string;
     };
-    "cvss_severities"?: cvss-severities;
+    "cvss_severities"?: cvss_severities;
     "cwes": Array<{
       "cwe_id": string;
       "name": string;
@@ -32575,112 +32575,112 @@ export type webhook-security-advisory-withdrawn = {
     }>;
     "withdrawn_at": string;
   };
-  "sender"?: simple-user;
+  "sender"?: simple_user;
 };
 
-export type webhook-security-and-analysis = {
+export type webhook_security_and_analysis = {
   "changes": {
     "from"?: {
-      "security_and_analysis"?: security-and-analysis;
+      "security_and_analysis"?: security_and_analysis;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": full-repository;
-  "sender"?: simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": full_repository;
+  "sender"?: simple_user;
 };
 
-export type webhook-sponsorship-cancelled = {
+export type webhook_sponsorship_cancelled = {
   "action": "cancelled";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
   "sponsorship": webhooks_sponsorship;
 };
 
-export type webhook-sponsorship-created = {
+export type webhook_sponsorship_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
   "sponsorship": webhooks_sponsorship;
 };
 
-export type webhook-sponsorship-edited = {
+export type webhook_sponsorship_edited = {
   "action": "edited";
   "changes": {
     "privacy_level"?: {
       "from": string;
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
   "sponsorship": webhooks_sponsorship;
 };
 
-export type webhook-sponsorship-pending-cancellation = {
+export type webhook_sponsorship_pending_cancellation = {
   "action": "pending_cancellation";
   "effective_date"?: webhooks_effective_date;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
   "sponsorship": webhooks_sponsorship;
 };
 
-export type webhook-sponsorship-pending-tier-change = {
+export type webhook_sponsorship_pending_tier_change = {
   "action": "pending_tier_change";
   "changes": webhooks_changes_8;
   "effective_date"?: webhooks_effective_date;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
   "sponsorship": webhooks_sponsorship;
 };
 
-export type webhook-sponsorship-tier-changed = {
+export type webhook_sponsorship_tier_changed = {
   "action": "tier_changed";
   "changes": webhooks_changes_8;
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository"?: repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository"?: repository_webhooks;
+  "sender": simple_user;
   "sponsorship": webhooks_sponsorship;
 };
 
-export type webhook-star-created = {
+export type webhook_star_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "starred_at": string;
 };
 
-export type webhook-star-deleted = {
+export type webhook_star_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "starred_at": Record<string, unknown>;
 };
 
-export type webhook-status = {
+export type webhook_status = {
   "avatar_url"?: string;
   "branches": Array<{
     "commit": {
@@ -32769,85 +32769,85 @@ export type webhook-status = {
   "context": string;
   "created_at": string;
   "description": string;
-  "enterprise"?: enterprise-webhooks;
+  "enterprise"?: enterprise_webhooks;
   "id": number;
-  "installation"?: simple-installation;
+  "installation"?: simple_installation;
   "name": string;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "sha": string;
   "state": "pending" | "success" | "failure" | "error";
   "target_url": string;
   "updated_at": string;
 };
 
-export type webhook-sub-issues-parent-issue-added = {
+export type webhook_sub_issues_parent_issue_added = {
   "action": "parent_issue_added";
   "parent_issue_id"?: number;
   "parent_issue"?: issue;
   "parent_issue_repo"?: repository;
   "sub_issue_id": number;
   "sub_issue": issue;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-sub-issues-parent-issue-removed = {
+export type webhook_sub_issues_parent_issue_removed = {
   "action": "parent_issue_removed";
   "parent_issue_id"?: number;
   "parent_issue"?: issue;
   "parent_issue_repo"?: repository;
   "sub_issue_id": number;
   "sub_issue": issue;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-sub-issues-sub-issue-added = {
+export type webhook_sub_issues_sub_issue_added = {
   "action": "sub_issue_added";
   "sub_issue_id"?: number;
   "sub_issue"?: issue;
   "sub_issue_repo"?: repository;
   "parent_issue_id": number;
   "parent_issue": issue;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-sub-issues-sub-issue-removed = {
+export type webhook_sub_issues_sub_issue_removed = {
   "action": "sub_issue_removed";
   "sub_issue_id"?: number;
   "sub_issue"?: issue;
   "sub_issue_repo"?: repository;
   "parent_issue_id": number;
   "parent_issue": issue;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-team-add = {
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+export type webhook_team_add = {
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "team": webhooks_team_1;
 };
 
-export type webhook-team-added-to-repository = {
+export type webhook_team_added_to_repository = {
   "action": "added_to_repository";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
   "repository"?: {
     "allow_auto_merge"?: boolean;
     "allow_forking"?: boolean;
@@ -32975,15 +32975,15 @@ export type webhook-team-added-to-repository = {
     "watchers": number;
     "watchers_count": number;
   };
-  "sender"?: simple-user;
+  "sender"?: simple_user;
   "team": webhooks_team_1;
 };
 
-export type webhook-team-created = {
+export type webhook_team_created = {
   "action": "created";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
   "repository"?: {
     "allow_auto_merge"?: boolean;
     "allow_forking"?: boolean;
@@ -33111,15 +33111,15 @@ export type webhook-team-created = {
     "watchers": number;
     "watchers_count": number;
   };
-  "sender": simple-user;
+  "sender": simple_user;
   "team": webhooks_team_1;
 };
 
-export type webhook-team-deleted = {
+export type webhook_team_deleted = {
   "action": "deleted";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
   "repository"?: {
     "allow_auto_merge"?: boolean;
     "allow_forking"?: boolean;
@@ -33247,11 +33247,11 @@ export type webhook-team-deleted = {
     "watchers": number;
     "watchers_count": number;
   };
-  "sender"?: simple-user;
+  "sender"?: simple_user;
   "team": webhooks_team_1;
 };
 
-export type webhook-team-edited = {
+export type webhook_team_edited = {
   "action": "edited";
   "changes": {
     "description"?: {
@@ -33276,9 +33276,9 @@ export type webhook-team-edited = {
       };
     };
   };
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
   "repository"?: {
     "allow_auto_merge"?: boolean;
     "allow_forking"?: boolean;
@@ -33406,15 +33406,15 @@ export type webhook-team-edited = {
     "watchers": number;
     "watchers_count": number;
   };
-  "sender": simple-user;
+  "sender": simple_user;
   "team": webhooks_team_1;
 };
 
-export type webhook-team-removed-from-repository = {
+export type webhook_team_removed_from_repository = {
   "action": "removed_from_repository";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization": organization-simple-webhooks;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization": organization_simple_webhooks;
   "repository"?: {
     "allow_auto_merge"?: boolean;
     "allow_forking"?: boolean;
@@ -33542,59 +33542,59 @@ export type webhook-team-removed-from-repository = {
     "watchers": number;
     "watchers_count": number;
   };
-  "sender": simple-user;
+  "sender": simple_user;
   "team": webhooks_team_1;
 };
 
-export type webhook-watch-started = {
+export type webhook_watch_started = {
   "action": "started";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
 };
 
-export type webhook-workflow-dispatch = {
-  "enterprise"?: enterprise-webhooks;
+export type webhook_workflow_dispatch = {
+  "enterprise"?: enterprise_webhooks;
   "inputs": Record<string, Record<string, unknown>>;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
   "ref": string;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow": string;
 };
 
-export type webhook-workflow-job-completed = {
+export type webhook_workflow_job_completed = {
   "action": "completed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow_job": Record<string, unknown>;
   "deployment"?: deployment;
 };
 
-export type webhook-workflow-job-in-progress = {
+export type webhook_workflow_job_in_progress = {
   "action": "in_progress";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow_job": Record<string, unknown>;
   "deployment"?: deployment;
 };
 
-export type webhook-workflow-job-queued = {
+export type webhook_workflow_job_queued = {
   "action": "queued";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow_job": {
     "check_run_url": string;
     "completed_at": string;
@@ -33630,13 +33630,13 @@ export type webhook-workflow-job-queued = {
   "deployment"?: deployment;
 };
 
-export type webhook-workflow-job-waiting = {
+export type webhook_workflow_job_waiting = {
   "action": "waiting";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow_job": {
     "check_run_url": string;
     "completed_at": string;
@@ -33672,13 +33672,13 @@ export type webhook-workflow-job-waiting = {
   "deployment"?: deployment;
 };
 
-export type webhook-workflow-run-completed = {
+export type webhook_workflow_run_completed = {
   "action": "completed";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow": webhooks_workflow;
   "workflow_run": {
     "actor": {
@@ -33948,13 +33948,13 @@ export type webhook-workflow-run-completed = {
   };
 };
 
-export type webhook-workflow-run-in-progress = {
+export type webhook_workflow_run_in_progress = {
   "action": "in_progress";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow": webhooks_workflow;
   "workflow_run": {
     "actor": {
@@ -34219,13 +34219,13 @@ export type webhook-workflow-run-in-progress = {
   };
 };
 
-export type webhook-workflow-run-requested = {
+export type webhook_workflow_run_requested = {
   "action": "requested";
-  "enterprise"?: enterprise-webhooks;
-  "installation"?: simple-installation;
-  "organization"?: organization-simple-webhooks;
-  "repository": repository-webhooks;
-  "sender": simple-user;
+  "enterprise"?: enterprise_webhooks;
+  "installation"?: simple_installation;
+  "organization"?: organization_simple_webhooks;
+  "repository": repository_webhooks;
+  "sender": simple_user;
   "workflow": webhooks_workflow;
   "workflow_run": {
     "actor": {
@@ -34495,7 +34495,7 @@ export type webhook-workflow-run-requested = {
   };
 };
 
-export type create-event = {
+export type create_event = {
   "ref": string;
   "ref_type": string;
   "full_ref": string;
@@ -34504,34 +34504,34 @@ export type create-event = {
   "pusher_type": string;
 };
 
-export type delete-event = {
+export type delete_event = {
   "ref": string;
   "ref_type": string;
   "full_ref": string;
   "pusher_type": string;
 };
 
-export type discussion-event = {
+export type discussion_event = {
   "action": string;
   "discussion": discussion;
 };
 
-export type issues-event = {
+export type issues_event = {
   "action": string;
   "issue": issue;
-  "assignee"?: simple-user;
-  "assignees"?: Array<simple-user>;
+  "assignee"?: simple_user;
+  "assignees"?: Array<simple_user>;
   "label"?: label;
   "labels"?: Array<label>;
 };
 
-export type issue-comment-event = {
+export type issue_comment_event = {
   "action": string;
   "issue": issue;
-  "comment": issue-comment;
+  "comment": issue_comment;
 };
 
-export type fork-event = {
+export type fork_event = {
   "action": string;
   "forkee": {
     "id"?: number;
@@ -34539,7 +34539,7 @@ export type fork-event = {
     "name"?: string;
     "full_name"?: string;
     "private"?: boolean;
-    "owner"?: simple-user;
+    "owner"?: simple_user;
     "html_url"?: string;
     "description"?: string;
     "fork"?: boolean;
@@ -34605,7 +34605,7 @@ export type fork-event = {
     "archived"?: boolean;
     "disabled"?: boolean;
     "open_issues_count"?: number;
-    "license"?: nullable-license-simple;
+    "license"?: nullable_license_simple;
     "allow_forking"?: boolean;
     "is_template"?: boolean;
     "web_commit_signoff_required"?: boolean;
@@ -34619,7 +34619,7 @@ export type fork-event = {
   };
 };
 
-export type gollum-event = {
+export type gollum_event = {
   "pages": Array<{
     "page_name"?: string;
     "title"?: string;
@@ -34630,14 +34630,14 @@ export type gollum-event = {
   }>;
 };
 
-export type member-event = {
+export type member_event = {
   "action": string;
-  "member": simple-user;
+  "member": simple_user;
 };
 
-export type public-event = Record<string, unknown>;
+export type public_event = Record<string, unknown>;
 
-export type push-event = {
+export type push_event = {
   "repository_id": number;
   "push_id": number;
   "ref": string;
@@ -34645,19 +34645,19 @@ export type push-event = {
   "before": string;
 };
 
-export type pull-request-event = {
+export type pull_request_event = {
   "action": string;
   "number": number;
-  "pull_request": pull-request-minimal;
-  "assignee"?: simple-user;
-  "assignees"?: Array<simple-user>;
+  "pull_request": pull_request_minimal;
+  "assignee"?: simple_user;
+  "assignees"?: Array<simple_user>;
   "label"?: label;
   "labels"?: Array<label>;
 };
 
-export type pull-request-review-comment-event = {
+export type pull_request_review_comment_event = {
   "action": string;
-  "pull_request": pull-request-minimal;
+  "pull_request": pull_request_minimal;
   "comment": {
     "id": number;
     "node_id": string;
@@ -34726,12 +34726,12 @@ export type pull-request-review-comment-event = {
   };
 };
 
-export type pull-request-review-event = {
+export type pull_request_review_event = {
   "action": string;
   "review": {
     "id"?: number;
     "node_id"?: string;
-    "user"?: nullable-simple-user;
+    "user"?: nullable_simple_user;
     "body"?: string;
     "commit_id"?: string;
     "submitted_at"?: string;
@@ -34748,10 +34748,10 @@ export type pull-request-review-event = {
     };
     "updated_at"?: string;
   };
-  "pull_request": pull-request-minimal;
+  "pull_request": pull_request_minimal;
 };
 
-export type commit-comment-event = {
+export type commit_comment_event = {
   "action": string;
   "comment": {
     "html_url"?: string;
@@ -34763,29 +34763,29 @@ export type commit-comment-event = {
     "position"?: number;
     "line"?: number;
     "commit_id"?: string;
-    "user"?: nullable-simple-user;
+    "user"?: nullable_simple_user;
     "created_at"?: string;
     "updated_at"?: string;
-    "reactions"?: reaction-rollup;
+    "reactions"?: reaction_rollup;
   };
 };
 
-export type release-event = {
+export type release_event = {
   "action": string;
   "release": Record<string, unknown>;
 };
 
-export type watch-event = {
+export type watch_event = {
   "action": string;
 };
 
-export type meta/rootResponse = root;
+export type meta_rootResponse = root;
 
-export type security-advisories/list-global-advisoriesResponse = Array<global-advisory>;
+export type security_advisories_list_global_advisoriesResponse = Array<global_advisory>;
 
-export type security-advisories/get-global-advisoryResponse = global-advisory;
+export type security_advisories_get_global_advisoryResponse = global_advisory;
 
-export type agent-tasks/list-tasks-for-repoResponse = {
+export type agent_tasks_list_tasks_for_repoResponse = {
   "tasks": Array<{
     "id": string;
     "url"?: string;
@@ -34817,7 +34817,7 @@ export type agent-tasks/list-tasks-for-repoResponse = {
   "total_archived_count"?: number;
 };
 
-export type agent-tasks/create-task-in-repoBody = {
+export type agent_tasks_create_task_in_repoBody = {
   "prompt": string;
   "model"?: string;
   "create_pull_request"?: boolean;
@@ -34825,7 +34825,7 @@ export type agent-tasks/create-task-in-repoBody = {
   "head_ref"?: string;
 };
 
-export type agent-tasks/create-task-in-repoResponse = {
+export type agent_tasks_create_task_in_repoResponse = {
   "id": string;
   "url"?: string;
   "html_url"?: string;
@@ -34853,9 +34853,9 @@ export type agent-tasks/create-task-in-repoResponse = {
   "created_at": string;
 };
 
-export type agent-tasks/get-task-by-repo-and-idResponse = Record<string, unknown>;
+export type agent_tasks_get_task_by_repo_and_idResponse = Record<string, unknown>;
 
-export type agent-tasks/list-tasksResponse = {
+export type agent_tasks_list_tasksResponse = {
   "tasks": Array<{
     "id": string;
     "url"?: string;
@@ -34887,113 +34887,113 @@ export type agent-tasks/list-tasksResponse = {
   "total_archived_count"?: number;
 };
 
-export type agent-tasks/get-task-by-idResponse = Record<string, unknown>;
+export type agent_tasks_get_task_by_idResponse = Record<string, unknown>;
 
-export type apps/get-authenticatedResponse = integration;
+export type apps_get_authenticatedResponse = integration;
 
-export type apps/create-from-manifestResponse = Record<string, unknown>;
+export type apps_create_from_manifestResponse = Record<string, unknown>;
 
-export type apps/get-webhook-config-for-appResponse = webhook-config;
+export type apps_get_webhook_config_for_appResponse = webhook_config;
 
-export type apps/update-webhook-config-for-appBody = {
-  "url"?: webhook-config-url;
-  "content_type"?: webhook-config-content-type;
-  "secret"?: webhook-config-secret;
-  "insecure_ssl"?: webhook-config-insecure-ssl;
+export type apps_update_webhook_config_for_appBody = {
+  "url"?: webhook_config_url;
+  "content_type"?: webhook_config_content_type;
+  "secret"?: webhook_config_secret;
+  "insecure_ssl"?: webhook_config_insecure_ssl;
 };
 
-export type apps/update-webhook-config-for-appResponse = webhook-config;
+export type apps_update_webhook_config_for_appResponse = webhook_config;
 
-export type apps/list-webhook-deliveriesResponse = Array<hook-delivery-item>;
+export type apps_list_webhook_deliveriesResponse = Array<hook_delivery_item>;
 
-export type apps/get-webhook-deliveryResponse = hook-delivery;
+export type apps_get_webhook_deliveryResponse = hook_delivery;
 
-export type apps/list-installation-requests-for-authenticated-appResponse = Array<integration-installation-request>;
+export type apps_list_installation_requests_for_authenticated_appResponse = Array<integration_installation_request>;
 
-export type apps/list-installationsResponse = Array<installation>;
+export type apps_list_installationsResponse = Array<installation>;
 
-export type apps/get-installationResponse = installation;
+export type apps_get_installationResponse = installation;
 
-export type apps/create-installation-access-tokenBody = {
+export type apps_create_installation_access_tokenBody = {
   "repositories"?: Array<string>;
   "repository_ids"?: Array<number>;
-  "permissions"?: app-permissions;
+  "permissions"?: app_permissions;
 };
 
-export type apps/create-installation-access-tokenResponse = installation-token;
+export type apps_create_installation_access_tokenResponse = installation_token;
 
-export type apps/delete-authorizationBody = {
+export type apps_delete_authorizationBody = {
   "access_token": string;
 };
 
-export type apps/check-tokenBody = {
+export type apps_check_tokenBody = {
   "access_token": string;
 };
 
-export type apps/check-tokenResponse = authorization;
+export type apps_check_tokenResponse = authorization;
 
-export type apps/reset-tokenBody = {
+export type apps_reset_tokenBody = {
   "access_token": string;
 };
 
-export type apps/reset-tokenResponse = authorization;
+export type apps_reset_tokenResponse = authorization;
 
-export type apps/delete-tokenBody = {
+export type apps_delete_tokenBody = {
   "access_token": string;
 };
 
-export type apps/scope-tokenBody = {
+export type apps_scope_tokenBody = {
   "access_token": string;
   "target"?: string;
   "target_id"?: number;
   "repositories"?: Array<string>;
   "repository_ids"?: Array<number>;
-  "permissions"?: app-permissions;
+  "permissions"?: app_permissions;
 };
 
-export type apps/scope-tokenResponse = authorization;
+export type apps_scope_tokenResponse = authorization;
 
-export type apps/get-by-slugResponse = integration;
+export type apps_get_by_slugResponse = integration;
 
-export type classroom/get-an-assignmentResponse = classroom-assignment;
+export type classroom_get_an_assignmentResponse = classroom_assignment;
 
-export type classroom/list-accepted-assignments-for-an-assignmentResponse = Array<classroom-accepted-assignment>;
+export type classroom_list_accepted_assignments_for_an_assignmentResponse = Array<classroom_accepted_assignment>;
 
-export type classroom/get-assignment-gradesResponse = Array<classroom-assignment-grade>;
+export type classroom_get_assignment_gradesResponse = Array<classroom_assignment_grade>;
 
-export type classroom/list-classroomsResponse = Array<simple-classroom>;
+export type classroom_list_classroomsResponse = Array<simple_classroom>;
 
-export type classroom/get-a-classroomResponse = classroom;
+export type classroom_get_a_classroomResponse = classroom;
 
-export type classroom/list-assignments-for-a-classroomResponse = Array<simple-classroom-assignment>;
+export type classroom_list_assignments_for_a_classroomResponse = Array<simple_classroom_assignment>;
 
-export type codes-of-conduct/get-all-codes-of-conductResponse = Array<code-of-conduct>;
+export type codes_of_conduct_get_all_codes_of_conductResponse = Array<code_of_conduct>;
 
-export type codes-of-conduct/get-conduct-codeResponse = code-of-conduct;
+export type codes_of_conduct_get_conduct_codeResponse = code_of_conduct;
 
-export type credentials/revokeBody = {
+export type credentials_revokeBody = {
   "credentials": Array<string>;
 };
 
-export type emojis/getResponse = Record<string, string>;
+export type emojis_getResponse = Record<string, string>;
 
-export type actions/get-actions-cache-retention-limit-for-enterpriseResponse = actions-cache-retention-limit-for-enterprise;
+export type actions_get_actions_cache_retention_limit_for_enterpriseResponse = actions_cache_retention_limit_for_enterprise;
 
-export type actions/set-actions-cache-retention-limit-for-enterpriseBody = actions-cache-retention-limit-for-enterprise;
+export type actions_set_actions_cache_retention_limit_for_enterpriseBody = actions_cache_retention_limit_for_enterprise;
 
-export type actions/get-actions-cache-storage-limit-for-enterpriseResponse = actions-cache-storage-limit-for-enterprise;
+export type actions_get_actions_cache_storage_limit_for_enterpriseResponse = actions_cache_storage_limit_for_enterprise;
 
-export type actions/set-actions-cache-storage-limit-for-enterpriseBody = actions-cache-storage-limit-for-enterprise;
+export type actions_set_actions_cache_storage_limit_for_enterpriseBody = actions_cache_storage_limit_for_enterprise;
 
-export type oidc/list-oidc-custom-property-inclusions-for-enterpriseResponse = Array<oidc-custom-property-inclusion>;
+export type oidc_list_oidc_custom_property_inclusions_for_enterpriseResponse = Array<oidc_custom_property_inclusion>;
 
-export type oidc/create-oidc-custom-property-inclusion-for-enterpriseBody = oidc-custom-property-inclusion-input;
+export type oidc_create_oidc_custom_property_inclusion_for_enterpriseBody = oidc_custom_property_inclusion_input;
 
-export type oidc/create-oidc-custom-property-inclusion-for-enterpriseResponse = oidc-custom-property-inclusion;
+export type oidc_create_oidc_custom_property_inclusion_for_enterpriseResponse = oidc_custom_property_inclusion;
 
-export type code-security/get-configurations-for-enterpriseResponse = Array<code-security-configuration>;
+export type code_security_get_configurations_for_enterpriseResponse = Array<code_security_configuration>;
 
-export type code-security/create-configuration-for-enterpriseBody = {
+export type code_security_create_configuration_for_enterpriseBody = {
   "name": string;
   "description"?: string;
   "advanced_security"?: "enabled" | "disabled" | "code_security" | "secret_protection";
@@ -35005,9 +35005,9 @@ export type code-security/create-configuration-for-enterpriseBody = {
   };
   "dependabot_alerts"?: "enabled" | "disabled" | "not_set";
   "dependabot_security_updates"?: "enabled" | "disabled" | "not_set";
-  "code_scanning_options"?: code-scanning-options;
+  "code_scanning_options"?: code_scanning_options;
   "code_scanning_default_setup"?: "enabled" | "disabled" | "not_set";
-  "code_scanning_default_setup_options"?: code-scanning-default-setup-options;
+  "code_scanning_default_setup_options"?: code_scanning_default_setup_options;
   "code_scanning_delegated_alert_dismissal"?: "enabled" | "disabled" | "not_set";
   "secret_protection"?: "enabled" | "disabled" | "not_set";
   "secret_scanning"?: "enabled" | "disabled" | "not_set";
@@ -35021,13 +35021,13 @@ export type code-security/create-configuration-for-enterpriseBody = {
   "enforcement"?: "enforced" | "unenforced";
 };
 
-export type code-security/create-configuration-for-enterpriseResponse = code-security-configuration;
+export type code_security_create_configuration_for_enterpriseResponse = code_security_configuration;
 
-export type code-security/get-default-configurations-for-enterpriseResponse = code-security-default-configurations;
+export type code_security_get_default_configurations_for_enterpriseResponse = code_security_default_configurations;
 
-export type code-security/get-single-configuration-for-enterpriseResponse = code-security-configuration;
+export type code_security_get_single_configuration_for_enterpriseResponse = code_security_configuration;
 
-export type code-security/update-enterprise-configurationBody = {
+export type code_security_update_enterprise_configurationBody = {
   "name"?: string;
   "description"?: string;
   "advanced_security"?: "enabled" | "disabled" | "code_security" | "secret_protection";
@@ -35040,8 +35040,8 @@ export type code-security/update-enterprise-configurationBody = {
   "dependabot_alerts"?: "enabled" | "disabled" | "not_set";
   "dependabot_security_updates"?: "enabled" | "disabled" | "not_set";
   "code_scanning_default_setup"?: "enabled" | "disabled" | "not_set";
-  "code_scanning_default_setup_options"?: code-scanning-default-setup-options;
-  "code_scanning_options"?: code-scanning-options;
+  "code_scanning_default_setup_options"?: code_scanning_default_setup_options;
+  "code_scanning_options"?: code_scanning_options;
   "code_scanning_delegated_alert_dismissal"?: "enabled" | "disabled" | "not_set";
   "secret_protection"?: "enabled" | "disabled" | "not_set";
   "secret_scanning"?: "enabled" | "disabled" | "not_set";
@@ -35055,38 +35055,38 @@ export type code-security/update-enterprise-configurationBody = {
   "enforcement"?: "enforced" | "unenforced";
 };
 
-export type code-security/update-enterprise-configurationResponse = code-security-configuration;
+export type code_security_update_enterprise_configurationResponse = code_security_configuration;
 
-export type code-security/attach-enterprise-configurationBody = {
+export type code_security_attach_enterprise_configurationBody = {
   "scope": "all" | "all_without_configurations";
 };
 
-export type code-security/set-configuration-as-default-for-enterpriseBody = {
+export type code_security_set_configuration_as_default_for_enterpriseBody = {
   "default_for_new_repos"?: "all" | "none" | "private_and_internal" | "public";
 };
 
-export type code-security/set-configuration-as-default-for-enterpriseResponse = {
+export type code_security_set_configuration_as_default_for_enterpriseResponse = {
   "default_for_new_repos"?: "all" | "none" | "private_and_internal" | "public";
-  "configuration"?: code-security-configuration;
+  "configuration"?: code_security_configuration;
 };
 
-export type code-security/get-repositories-for-enterprise-configurationResponse = Array<code-security-configuration-repositories>;
+export type code_security_get_repositories_for_enterprise_configurationResponse = Array<code_security_configuration_repositories>;
 
-export type copilot/copilot-enterprise-one-day-usage-metricsResponse = copilot-usage-metrics-1-day-report;
+export type copilot_copilot_enterprise_one_day_usage_metricsResponse = copilot_usage_metrics_1_day_report;
 
-export type copilot/copilot-enterprise-usage-metricsResponse = copilot-usage-metrics-28-day-report;
+export type copilot_copilot_enterprise_usage_metricsResponse = copilot_usage_metrics_28_day_report;
 
-export type copilot/copilot-enterprise-user-teams-one-day-reportResponse = copilot-usage-metrics-1-day-report;
+export type copilot_copilot_enterprise_user_teams_one_day_reportResponse = copilot_usage_metrics_1_day_report;
 
-export type copilot/copilot-users-one-day-usage-metricsResponse = copilot-usage-metrics-1-day-report;
+export type copilot_copilot_users_one_day_usage_metricsResponse = copilot_usage_metrics_1_day_report;
 
-export type copilot/copilot-users-usage-metricsResponse = copilot-usage-metrics-28-day-report;
+export type copilot_copilot_users_usage_metricsResponse = copilot_usage_metrics_28_day_report;
 
-export type copilot/set-enterprise-coding-agent-policyBody = {
+export type copilot_set_enterprise_coding_agent_policyBody = {
   "policy_state": "enabled_for_all_orgs" | "disabled_for_all_orgs" | "enabled_for_selected_orgs" | "configured_by_org_admins";
 };
 
-export type copilot/add-organizations-to-enterprise-coding-agent-policyBody = {
+export type copilot_add_organizations_to_enterprise_coding_agent_policyBody = {
   "organizations"?: Array<string>;
   "custom_properties"?: Array<{
     "property_name": string;
@@ -35094,7 +35094,7 @@ export type copilot/add-organizations-to-enterprise-coding-agent-policyBody = {
   }>;
 };
 
-export type copilot/remove-organizations-from-enterprise-coding-agent-policyBody = {
+export type copilot_remove_organizations_from_enterprise_coding_agent_policyBody = {
   "organizations"?: Array<string>;
   "custom_properties"?: Array<{
     "property_name": string;
@@ -35102,22 +35102,22 @@ export type copilot/remove-organizations-from-enterprise-coding-agent-policyBody
   }>;
 };
 
-export type dependabot/list-alerts-for-enterpriseResponse = Array<dependabot-alert-with-repository>;
+export type dependabot_list_alerts_for_enterpriseResponse = Array<dependabot_alert_with_repository>;
 
-export type dependabot/repository-access-for-enterpriseResponse = dependabot-repository-access-details;
+export type dependabot_repository_access_for_enterpriseResponse = dependabot_repository_access_details;
 
-export type dependabot/update-repository-access-for-enterpriseBody = {
+export type dependabot_update_repository_access_for_enterpriseBody = {
   "repository_ids_to_add"?: Array<number>;
   "repository_ids_to_remove"?: Array<number>;
 };
 
-export type dependabot/set-repository-access-default-level-for-enterpriseBody = {
+export type dependabot_set_repository_access_default_level_for_enterpriseBody = {
   "default_level": "public" | "internal";
 };
 
-export type enterprise-teams/listResponse = Array<enterprise-team>;
+export type enterprise_teams_listResponse = Array<enterprise_team>;
 
-export type enterprise-teams/createBody = {
+export type enterprise_teams_createBody = {
   "name": string;
   "description"?: string;
   "sync_to_organizations"?: "all" | "disabled";
@@ -35126,45 +35126,45 @@ export type enterprise-teams/createBody = {
   "notification_setting"?: "notifications_enabled" | "notifications_disabled";
 };
 
-export type enterprise-teams/createResponse = enterprise-team;
+export type enterprise_teams_createResponse = enterprise_team;
 
-export type enterprise-team-memberships/listResponse = Array<simple-user>;
+export type enterprise_team_memberships_listResponse = Array<simple_user>;
 
-export type enterprise-team-memberships/bulk-addBody = {
+export type enterprise_team_memberships_bulk_addBody = {
   "usernames": Array<string>;
 };
 
-export type enterprise-team-memberships/bulk-addResponse = Array<simple-user>;
+export type enterprise_team_memberships_bulk_addResponse = Array<simple_user>;
 
-export type enterprise-team-memberships/bulk-removeBody = {
+export type enterprise_team_memberships_bulk_removeBody = {
   "usernames": Array<string>;
 };
 
-export type enterprise-team-memberships/bulk-removeResponse = Array<simple-user>;
+export type enterprise_team_memberships_bulk_removeResponse = Array<simple_user>;
 
-export type enterprise-team-memberships/getResponse = simple-user;
+export type enterprise_team_memberships_getResponse = simple_user;
 
-export type enterprise-team-memberships/addResponse = simple-user;
+export type enterprise_team_memberships_addResponse = simple_user;
 
-export type enterprise-team-organizations/get-assignmentsResponse = Array<organization-simple>;
+export type enterprise_team_organizations_get_assignmentsResponse = Array<organization_simple>;
 
-export type enterprise-team-organizations/bulk-addBody = {
+export type enterprise_team_organizations_bulk_addBody = {
   "organization_slugs": Array<string>;
 };
 
-export type enterprise-team-organizations/bulk-addResponse = Array<organization-simple>;
+export type enterprise_team_organizations_bulk_addResponse = Array<organization_simple>;
 
-export type enterprise-team-organizations/bulk-removeBody = {
+export type enterprise_team_organizations_bulk_removeBody = {
   "organization_slugs": Array<string>;
 };
 
-export type enterprise-team-organizations/get-assignmentResponse = organization-simple;
+export type enterprise_team_organizations_get_assignmentResponse = organization_simple;
 
-export type enterprise-team-organizations/addResponse = organization-simple;
+export type enterprise_team_organizations_addResponse = organization_simple;
 
-export type enterprise-teams/getResponse = enterprise-team;
+export type enterprise_teams_getResponse = enterprise_team;
 
-export type enterprise-teams/updateBody = {
+export type enterprise_teams_updateBody = {
   "name"?: string;
   "description"?: string;
   "sync_to_organizations"?: "all" | "disabled";
@@ -35173,15 +35173,15 @@ export type enterprise-teams/updateBody = {
   "notification_setting"?: "notifications_enabled" | "notifications_disabled";
 };
 
-export type enterprise-teams/updateResponse = enterprise-team;
+export type enterprise_teams_updateResponse = enterprise_team;
 
-export type activity/list-public-eventsResponse = Array<event>;
+export type activity_list_public_eventsResponse = Array<event>;
 
-export type activity/get-feedsResponse = feed;
+export type activity_get_feedsResponse = feed;
 
-export type gists/listResponse = Array<base-gist>;
+export type gists_listResponse = Array<base_gist>;
 
-export type gists/createBody = {
+export type gists_createBody = {
   "description"?: string;
   "files": Record<string, {
     "content": string;
@@ -35189,15 +35189,15 @@ export type gists/createBody = {
   "public"?: Record<string, unknown>;
 };
 
-export type gists/createResponse = gist-simple;
+export type gists_createResponse = gist_simple;
 
-export type gists/list-publicResponse = Array<base-gist>;
+export type gists_list_publicResponse = Array<base_gist>;
 
-export type gists/list-starredResponse = Array<base-gist>;
+export type gists_list_starredResponse = Array<base_gist>;
 
-export type gists/getResponse = gist-simple;
+export type gists_getResponse = gist_simple;
 
-export type gists/updateBody = {
+export type gists_updateBody = {
   "description"?: string;
   "files"?: Record<string, {
     "content"?: string;
@@ -35205,110 +35205,110 @@ export type gists/updateBody = {
   }>;
 };
 
-export type gists/updateResponse = gist-simple;
+export type gists_updateResponse = gist_simple;
 
-export type gists/list-commentsResponse = Array<gist-comment>;
+export type gists_list_commentsResponse = Array<gist_comment>;
 
-export type gists/create-commentBody = {
+export type gists_create_commentBody = {
   "body": string;
 };
 
-export type gists/create-commentResponse = gist-comment;
+export type gists_create_commentResponse = gist_comment;
 
-export type gists/get-commentResponse = gist-comment;
+export type gists_get_commentResponse = gist_comment;
 
-export type gists/update-commentBody = {
+export type gists_update_commentBody = {
   "body": string;
 };
 
-export type gists/update-commentResponse = gist-comment;
+export type gists_update_commentResponse = gist_comment;
 
-export type gists/list-commitsResponse = Array<gist-commit>;
+export type gists_list_commitsResponse = Array<gist_commit>;
 
-export type gists/list-forksResponse = Array<gist-simple>;
+export type gists_list_forksResponse = Array<gist_simple>;
 
-export type gists/forkResponse = base-gist;
+export type gists_forkResponse = base_gist;
 
-export type gists/get-revisionResponse = gist-simple;
+export type gists_get_revisionResponse = gist_simple;
 
-export type gitignore/get-all-templatesResponse = Array<string>;
+export type gitignore_get_all_templatesResponse = Array<string>;
 
-export type gitignore/get-templateResponse = gitignore-template;
+export type gitignore_get_templateResponse = gitignore_template;
 
-export type apps/list-repos-accessible-to-installationResponse = {
+export type apps_list_repos_accessible_to_installationResponse = {
   "total_count": number;
   "repositories": Array<Record<string, unknown>>;
   "repository_selection"?: string;
 };
 
-export type issues/listResponse = Array<issue>;
+export type issues_listResponse = Array<issue>;
 
-export type licenses/get-all-commonly-usedResponse = Array<license-simple>;
+export type licenses_get_all_commonly_usedResponse = Array<license_simple>;
 
-export type licenses/getResponse = license;
+export type licenses_getResponse = license;
 
-export type markdown/renderBody = {
+export type markdown_renderBody = {
   "text": string;
   "mode"?: "markdown" | "gfm";
   "context"?: string;
 };
 
-export type markdown/renderResponse = string;
+export type markdown_renderResponse = string;
 
-export type markdown/render-rawBody = string;
+export type markdown_render_rawBody = string;
 
-export type markdown/render-rawResponse = string;
+export type markdown_render_rawResponse = string;
 
-export type apps/get-subscription-plan-for-accountResponse = marketplace-purchase;
+export type apps_get_subscription_plan_for_accountResponse = marketplace_purchase;
 
-export type apps/list-plansResponse = Array<marketplace-listing-plan>;
+export type apps_list_plansResponse = Array<marketplace_listing_plan>;
 
-export type apps/list-accounts-for-planResponse = Array<marketplace-purchase>;
+export type apps_list_accounts_for_planResponse = Array<marketplace_purchase>;
 
-export type apps/get-subscription-plan-for-account-stubbedResponse = marketplace-purchase;
+export type apps_get_subscription_plan_for_account_stubbedResponse = marketplace_purchase;
 
-export type apps/list-plans-stubbedResponse = Array<marketplace-listing-plan>;
+export type apps_list_plans_stubbedResponse = Array<marketplace_listing_plan>;
 
-export type apps/list-accounts-for-plan-stubbedResponse = Array<marketplace-purchase>;
+export type apps_list_accounts_for_plan_stubbedResponse = Array<marketplace_purchase>;
 
-export type meta/getResponse = api-overview;
+export type meta_getResponse = api_overview;
 
-export type activity/list-public-events-for-repo-networkResponse = Array<event>;
+export type activity_list_public_events_for_repo_networkResponse = Array<event>;
 
-export type activity/list-notifications-for-authenticated-userResponse = Array<thread>;
+export type activity_list_notifications_for_authenticated_userResponse = Array<thread>;
 
-export type activity/mark-notifications-as-readBody = {
+export type activity_mark_notifications_as_readBody = {
   "last_read_at"?: string;
   "read"?: boolean;
 };
 
-export type activity/mark-notifications-as-readResponse = {
+export type activity_mark_notifications_as_readResponse = {
   "message"?: string;
 };
 
-export type activity/get-threadResponse = thread;
+export type activity_get_threadResponse = thread;
 
-export type activity/get-thread-subscription-for-authenticated-userResponse = thread-subscription;
+export type activity_get_thread_subscription_for_authenticated_userResponse = thread_subscription;
 
-export type activity/set-thread-subscriptionBody = {
+export type activity_set_thread_subscriptionBody = {
   "ignored"?: boolean;
 };
 
-export type activity/set-thread-subscriptionResponse = thread-subscription;
+export type activity_set_thread_subscriptionResponse = thread_subscription;
 
-export type meta/get-octocatResponse = string;
+export type meta_get_octocatResponse = string;
 
-export type orgs/listResponse = Array<organization-simple>;
+export type orgs_listResponse = Array<organization_simple>;
 
-export type actions/get-actions-cache-retention-limit-for-organizationResponse = actions-cache-retention-limit-for-organization;
+export type actions_get_actions_cache_retention_limit_for_organizationResponse = actions_cache_retention_limit_for_organization;
 
-export type actions/set-actions-cache-retention-limit-for-organizationBody = actions-cache-retention-limit-for-organization;
+export type actions_set_actions_cache_retention_limit_for_organizationBody = actions_cache_retention_limit_for_organization;
 
-export type actions/get-actions-cache-storage-limit-for-organizationResponse = actions-cache-storage-limit-for-organization;
+export type actions_get_actions_cache_storage_limit_for_organizationResponse = actions_cache_storage_limit_for_organization;
 
-export type actions/set-actions-cache-storage-limit-for-organizationBody = actions-cache-storage-limit-for-organization;
+export type actions_set_actions_cache_storage_limit_for_organizationBody = actions_cache_storage_limit_for_organization;
 
-export type billing/create-organization-budgetBody = {
+export type billing_create_organization_budgetBody = {
   "budget_amount"?: number;
   "prevent_further_usage"?: boolean;
   "budget_alerting"?: {
@@ -35322,9 +35322,9 @@ export type billing/create-organization-budgetBody = {
   "user"?: string;
 };
 
-export type billing/create-organization-budgetResponse = create-budget;
+export type billing_create_organization_budgetResponse = create_budget;
 
-export type billing/update-budget-orgBody = {
+export type billing_update_budget_orgBody = {
   "budget_amount"?: number;
   "prevent_further_usage"?: boolean;
   "budget_alerting"?: {
@@ -35338,11 +35338,11 @@ export type billing/update-budget-orgBody = {
   "user"?: string;
 };
 
-export type billing/update-budget-orgResponse = update-budget;
+export type billing_update_budget_orgResponse = update_budget;
 
-export type orgs/getResponse = organization-full;
+export type orgs_getResponse = organization_full;
 
-export type orgs/updateBody = {
+export type orgs_updateBody = {
   "billing_email"?: string;
   "company"?: string;
   "email"?: string;
@@ -35375,21 +35375,21 @@ export type orgs/updateBody = {
   "deploy_keys_enabled_for_repositories"?: boolean;
 };
 
-export type orgs/updateResponse = organization-full;
+export type orgs_updateResponse = organization_full;
 
-export type actions/get-actions-cache-usage-for-orgResponse = actions-cache-usage-org-enterprise;
+export type actions_get_actions_cache_usage_for_orgResponse = actions_cache_usage_org_enterprise;
 
-export type actions/get-actions-cache-usage-by-repo-for-orgResponse = {
+export type actions_get_actions_cache_usage_by_repo_for_orgResponse = {
   "total_count": number;
-  "repository_cache_usages": Array<actions-cache-usage-by-repository>;
+  "repository_cache_usages": Array<actions_cache_usage_by_repository>;
 };
 
-export type actions/list-hosted-runners-for-orgResponse = {
+export type actions_list_hosted_runners_for_orgResponse = {
   "total_count": number;
-  "runners": Array<actions-hosted-runner>;
+  "runners": Array<actions_hosted_runner>;
 };
 
-export type actions/create-hosted-runner-for-orgBody = {
+export type actions_create_hosted_runner_for_orgBody = {
   "name": string;
   "image": {
     "id"?: string;
@@ -35403,47 +35403,47 @@ export type actions/create-hosted-runner-for-orgBody = {
   "image_gen"?: boolean;
 };
 
-export type actions/create-hosted-runner-for-orgResponse = actions-hosted-runner;
+export type actions_create_hosted_runner_for_orgResponse = actions_hosted_runner;
 
-export type actions/list-custom-images-for-orgResponse = {
+export type actions_list_custom_images_for_orgResponse = {
   "total_count": number;
-  "images": Array<actions-hosted-runner-custom-image>;
+  "images": Array<actions_hosted_runner_custom_image>;
 };
 
-export type actions/get-custom-image-for-orgResponse = actions-hosted-runner-custom-image;
+export type actions_get_custom_image_for_orgResponse = actions_hosted_runner_custom_image;
 
-export type actions/list-custom-image-versions-for-orgResponse = {
+export type actions_list_custom_image_versions_for_orgResponse = {
   "total_count": number;
-  "image_versions": Array<actions-hosted-runner-custom-image-version>;
+  "image_versions": Array<actions_hosted_runner_custom_image_version>;
 };
 
-export type actions/get-custom-image-version-for-orgResponse = actions-hosted-runner-custom-image-version;
+export type actions_get_custom_image_version_for_orgResponse = actions_hosted_runner_custom_image_version;
 
-export type actions/get-hosted-runners-github-owned-images-for-orgResponse = {
+export type actions_get_hosted_runners_github_owned_images_for_orgResponse = {
   "total_count": number;
-  "images": Array<actions-hosted-runner-curated-image>;
+  "images": Array<actions_hosted_runner_curated_image>;
 };
 
-export type actions/get-hosted-runners-partner-images-for-orgResponse = {
+export type actions_get_hosted_runners_partner_images_for_orgResponse = {
   "total_count": number;
-  "images": Array<actions-hosted-runner-curated-image>;
+  "images": Array<actions_hosted_runner_curated_image>;
 };
 
-export type actions/get-hosted-runners-limits-for-orgResponse = actions-hosted-runner-limits;
+export type actions_get_hosted_runners_limits_for_orgResponse = actions_hosted_runner_limits;
 
-export type actions/get-hosted-runners-machine-specs-for-orgResponse = {
+export type actions_get_hosted_runners_machine_specs_for_orgResponse = {
   "total_count": number;
-  "machine_specs": Array<actions-hosted-runner-machine-spec>;
+  "machine_specs": Array<actions_hosted_runner_machine_spec>;
 };
 
-export type actions/get-hosted-runners-platforms-for-orgResponse = {
+export type actions_get_hosted_runners_platforms_for_orgResponse = {
   "total_count": number;
   "platforms": Array<string>;
 };
 
-export type actions/get-hosted-runner-for-orgResponse = actions-hosted-runner;
+export type actions_get_hosted_runner_for_orgResponse = actions_hosted_runner;
 
-export type actions/update-hosted-runner-for-orgBody = {
+export type actions_update_hosted_runner_for_orgBody = {
   "name"?: string;
   "runner_group_id"?: number;
   "maximum_runners"?: number;
@@ -35455,83 +35455,83 @@ export type actions/update-hosted-runner-for-orgBody = {
   "image_gen"?: boolean;
 };
 
-export type actions/update-hosted-runner-for-orgResponse = actions-hosted-runner;
+export type actions_update_hosted_runner_for_orgResponse = actions_hosted_runner;
 
-export type actions/delete-hosted-runner-for-orgResponse = actions-hosted-runner;
+export type actions_delete_hosted_runner_for_orgResponse = actions_hosted_runner;
 
-export type oidc/list-oidc-custom-property-inclusions-for-orgResponse = Array<oidc-custom-property-inclusion>;
+export type oidc_list_oidc_custom_property_inclusions_for_orgResponse = Array<oidc_custom_property_inclusion>;
 
-export type oidc/create-oidc-custom-property-inclusion-for-orgBody = oidc-custom-property-inclusion-input;
+export type oidc_create_oidc_custom_property_inclusion_for_orgBody = oidc_custom_property_inclusion_input;
 
-export type oidc/create-oidc-custom-property-inclusion-for-orgResponse = oidc-custom-property-inclusion;
+export type oidc_create_oidc_custom_property_inclusion_for_orgResponse = oidc_custom_property_inclusion;
 
-export type oidc/get-oidc-custom-sub-template-for-orgResponse = oidc-custom-sub;
+export type oidc_get_oidc_custom_sub_template_for_orgResponse = oidc_custom_sub;
 
-export type oidc/update-oidc-custom-sub-template-for-orgBody = {
+export type oidc_update_oidc_custom_sub_template_for_orgBody = {
   "include_claim_keys"?: Array<string>;
   "use_immutable_subject"?: boolean;
 };
 
-export type oidc/update-oidc-custom-sub-template-for-orgResponse = empty-object;
+export type oidc_update_oidc_custom_sub_template_for_orgResponse = empty_object;
 
-export type actions/get-github-actions-permissions-organizationResponse = actions-organization-permissions;
+export type actions_get_github_actions_permissions_organizationResponse = actions_organization_permissions;
 
-export type actions/set-github-actions-permissions-organizationBody = {
-  "enabled_repositories": enabled-repositories;
-  "allowed_actions"?: allowed-actions;
-  "sha_pinning_required"?: sha-pinning-required;
+export type actions_set_github_actions_permissions_organizationBody = {
+  "enabled_repositories": enabled_repositories;
+  "allowed_actions"?: allowed_actions;
+  "sha_pinning_required"?: sha_pinning_required;
 };
 
-export type actions/get-artifact-and-log-retention-settings-organizationResponse = actions-artifact-and-log-retention-response;
+export type actions_get_artifact_and_log_retention_settings_organizationResponse = actions_artifact_and_log_retention_response;
 
-export type actions/set-artifact-and-log-retention-settings-organizationBody = actions-artifact-and-log-retention;
+export type actions_set_artifact_and_log_retention_settings_organizationBody = actions_artifact_and_log_retention;
 
-export type actions/get-fork-pr-contributor-approval-permissions-organizationResponse = actions-fork-pr-contributor-approval;
+export type actions_get_fork_pr_contributor_approval_permissions_organizationResponse = actions_fork_pr_contributor_approval;
 
-export type actions/set-fork-pr-contributor-approval-permissions-organizationBody = actions-fork-pr-contributor-approval;
+export type actions_set_fork_pr_contributor_approval_permissions_organizationBody = actions_fork_pr_contributor_approval;
 
-export type actions/get-private-repo-fork-pr-workflows-settings-organizationResponse = actions-fork-pr-workflows-private-repos;
+export type actions_get_private_repo_fork_pr_workflows_settings_organizationResponse = actions_fork_pr_workflows_private_repos;
 
-export type actions/set-private-repo-fork-pr-workflows-settings-organizationBody = actions-fork-pr-workflows-private-repos-request;
+export type actions_set_private_repo_fork_pr_workflows_settings_organizationBody = actions_fork_pr_workflows_private_repos_request;
 
-export type actions/list-selected-repositories-enabled-github-actions-organizationResponse = {
+export type actions_list_selected_repositories_enabled_github_actions_organizationResponse = {
   "total_count": number;
   "repositories": Array<repository>;
 };
 
-export type actions/set-selected-repositories-enabled-github-actions-organizationBody = {
+export type actions_set_selected_repositories_enabled_github_actions_organizationBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type actions/get-allowed-actions-organizationResponse = selected-actions;
+export type actions_get_allowed_actions_organizationResponse = selected_actions;
 
-export type actions/set-allowed-actions-organizationBody = selected-actions;
+export type actions_set_allowed_actions_organizationBody = selected_actions;
 
-export type actions/get-self-hosted-runners-permissions-organizationResponse = self-hosted-runners-settings;
+export type actions_get_self_hosted_runners_permissions_organizationResponse = self_hosted_runners_settings;
 
-export type actions/set-self-hosted-runners-permissions-organizationBody = {
+export type actions_set_self_hosted_runners_permissions_organizationBody = {
   "enabled_repositories": "all" | "selected" | "none";
 };
 
-export type actions/list-selected-repositories-self-hosted-runners-organizationResponse = {
+export type actions_list_selected_repositories_self_hosted_runners_organizationResponse = {
   "total_count"?: number;
   "repositories"?: Array<repository>;
 };
 
-export type actions/set-selected-repositories-self-hosted-runners-organizationBody = {
+export type actions_set_selected_repositories_self_hosted_runners_organizationBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type actions/get-github-actions-default-workflow-permissions-organizationResponse = actions-get-default-workflow-permissions;
+export type actions_get_github_actions_default_workflow_permissions_organizationResponse = actions_get_default_workflow_permissions;
 
-export type actions/set-github-actions-default-workflow-permissions-organizationBody = actions-set-default-workflow-permissions;
+export type actions_set_github_actions_default_workflow_permissions_organizationBody = actions_set_default_workflow_permissions;
 
-export type actions/list-self-hosted-runner-groups-for-orgResponse = {
+export type actions_list_self_hosted_runner_groups_for_orgResponse = {
   "total_count": number;
-  "runner_groups": Array<runner-groups-org>;
+  "runner_groups": Array<runner_groups_org>;
 };
 
-export type actions/create-self-hosted-runner-group-for-orgBody = {
+export type actions_create_self_hosted_runner_group_for_orgBody = {
   "name": string;
   "visibility"?: "selected" | "all" | "private";
   "selected_repository_ids"?: Array<number>;
@@ -35542,11 +35542,11 @@ export type actions/create-self-hosted-runner-group-for-orgBody = {
   "network_configuration_id"?: string;
 };
 
-export type actions/create-self-hosted-runner-group-for-orgResponse = runner-groups-org;
+export type actions_create_self_hosted_runner_group_for_orgResponse = runner_groups_org;
 
-export type actions/get-self-hosted-runner-group-for-orgResponse = runner-groups-org;
+export type actions_get_self_hosted_runner_group_for_orgResponse = runner_groups_org;
 
-export type actions/update-self-hosted-runner-group-for-orgBody = {
+export type actions_update_self_hosted_runner_group_for_orgBody = {
   "name": string;
   "visibility"?: "selected" | "all" | "private";
   "allows_public_repositories"?: boolean;
@@ -35555,178 +35555,178 @@ export type actions/update-self-hosted-runner-group-for-orgBody = {
   "network_configuration_id"?: string;
 };
 
-export type actions/update-self-hosted-runner-group-for-orgResponse = runner-groups-org;
+export type actions_update_self_hosted_runner_group_for_orgResponse = runner_groups_org;
 
-export type actions/list-github-hosted-runners-in-group-for-orgResponse = {
+export type actions_list_github_hosted_runners_in_group_for_orgResponse = {
   "total_count": number;
-  "runners": Array<actions-hosted-runner>;
+  "runners": Array<actions_hosted_runner>;
 };
 
-export type actions/list-repo-access-to-self-hosted-runner-group-in-orgResponse = {
+export type actions_list_repo_access_to_self_hosted_runner_group_in_orgResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type actions/set-repo-access-to-self-hosted-runner-group-in-orgBody = {
+export type actions_set_repo_access_to_self_hosted_runner_group_in_orgBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type actions/list-self-hosted-runners-in-group-for-orgResponse = {
+export type actions_list_self_hosted_runners_in_group_for_orgResponse = {
   "total_count": number;
   "runners": Array<runner>;
 };
 
-export type actions/set-self-hosted-runners-in-group-for-orgBody = {
+export type actions_set_self_hosted_runners_in_group_for_orgBody = {
   "runners": Array<number>;
 };
 
-export type actions/list-self-hosted-runners-for-orgResponse = {
+export type actions_list_self_hosted_runners_for_orgResponse = {
   "total_count": number;
   "runners": Array<runner>;
 };
 
-export type actions/list-runner-applications-for-orgResponse = Array<runner-application>;
+export type actions_list_runner_applications_for_orgResponse = Array<runner_application>;
 
-export type actions/generate-runner-jitconfig-for-orgBody = {
+export type actions_generate_runner_jitconfig_for_orgBody = {
   "name": string;
   "runner_group_id": number;
   "labels": Array<string>;
   "work_folder"?: string;
 };
 
-export type actions/create-registration-token-for-orgResponse = authentication-token;
+export type actions_create_registration_token_for_orgResponse = authentication_token;
 
-export type actions/create-remove-token-for-orgResponse = authentication-token;
+export type actions_create_remove_token_for_orgResponse = authentication_token;
 
-export type actions/get-self-hosted-runner-for-orgResponse = runner;
+export type actions_get_self_hosted_runner_for_orgResponse = runner;
 
-export type actions/add-custom-labels-to-self-hosted-runner-for-orgBody = {
+export type actions_add_custom_labels_to_self_hosted_runner_for_orgBody = {
   "labels": Array<string>;
 };
 
-export type actions/set-custom-labels-for-self-hosted-runner-for-orgBody = {
+export type actions_set_custom_labels_for_self_hosted_runner_for_orgBody = {
   "labels": Array<string>;
 };
 
-export type actions/list-org-secretsResponse = {
+export type actions_list_org_secretsResponse = {
   "total_count": number;
-  "secrets": Array<organization-actions-secret>;
+  "secrets": Array<organization_actions_secret>;
 };
 
-export type actions/get-org-public-keyResponse = actions-public-key;
+export type actions_get_org_public_keyResponse = actions_public_key;
 
-export type actions/get-org-secretResponse = organization-actions-secret;
+export type actions_get_org_secretResponse = organization_actions_secret;
 
-export type actions/create-or-update-org-secretBody = {
+export type actions_create_or_update_org_secretBody = {
   "encrypted_value": string;
   "key_id": string;
   "visibility": "all" | "private" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type actions/create-or-update-org-secretResponse = empty-object;
+export type actions_create_or_update_org_secretResponse = empty_object;
 
-export type actions/list-selected-repos-for-org-secretResponse = {
+export type actions_list_selected_repos_for_org_secretResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type actions/set-selected-repos-for-org-secretBody = {
+export type actions_set_selected_repos_for_org_secretBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type actions/list-org-variablesResponse = {
+export type actions_list_org_variablesResponse = {
   "total_count": number;
-  "variables": Array<organization-actions-variable>;
+  "variables": Array<organization_actions_variable>;
 };
 
-export type actions/create-org-variableBody = {
+export type actions_create_org_variableBody = {
   "name": string;
   "value": string;
   "visibility": "all" | "private" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type actions/create-org-variableResponse = empty-object;
+export type actions_create_org_variableResponse = empty_object;
 
-export type actions/get-org-variableResponse = organization-actions-variable;
+export type actions_get_org_variableResponse = organization_actions_variable;
 
-export type actions/update-org-variableBody = {
+export type actions_update_org_variableBody = {
   "name"?: string;
   "value"?: string;
   "visibility"?: "all" | "private" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type actions/list-selected-repos-for-org-variableResponse = {
+export type actions_list_selected_repos_for_org_variableResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type actions/set-selected-repos-for-org-variableBody = {
+export type actions_set_selected_repos_for_org_variableBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type agents/list-org-secretsResponse = {
+export type agents_list_org_secretsResponse = {
   "total_count": number;
-  "secrets": Array<organization-actions-secret>;
+  "secrets": Array<organization_actions_secret>;
 };
 
-export type agents/get-org-public-keyResponse = actions-public-key;
+export type agents_get_org_public_keyResponse = actions_public_key;
 
-export type agents/get-org-secretResponse = organization-actions-secret;
+export type agents_get_org_secretResponse = organization_actions_secret;
 
-export type agents/create-or-update-org-secretBody = {
+export type agents_create_or_update_org_secretBody = {
   "encrypted_value": string;
   "key_id": string;
   "visibility": "all" | "private" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type agents/create-or-update-org-secretResponse = empty-object;
+export type agents_create_or_update_org_secretResponse = empty_object;
 
-export type agents/list-selected-repos-for-org-secretResponse = {
+export type agents_list_selected_repos_for_org_secretResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type agents/set-selected-repos-for-org-secretBody = {
+export type agents_set_selected_repos_for_org_secretBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type agents/list-org-variablesResponse = {
+export type agents_list_org_variablesResponse = {
   "total_count": number;
-  "variables": Array<organization-actions-variable>;
+  "variables": Array<organization_actions_variable>;
 };
 
-export type agents/create-org-variableBody = {
+export type agents_create_org_variableBody = {
   "name": string;
   "value": string;
   "visibility": "all" | "private" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type agents/create-org-variableResponse = empty-object;
+export type agents_create_org_variableResponse = empty_object;
 
-export type agents/get-org-variableResponse = organization-actions-variable;
+export type agents_get_org_variableResponse = organization_actions_variable;
 
-export type agents/update-org-variableBody = {
+export type agents_update_org_variableBody = {
   "name"?: string;
   "value"?: string;
   "visibility"?: "all" | "private" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type agents/list-selected-repos-for-org-variableResponse = {
+export type agents_list_selected_repos_for_org_variableResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type agents/set-selected-repos-for-org-variableBody = {
+export type agents_set_selected_repos_for_org_variableBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type orgs/create-artifact-deployment-recordBody = {
+export type orgs_create_artifact_deployment_recordBody = {
   "name": string;
   "digest": string;
   "version"?: string;
@@ -35741,12 +35741,12 @@ export type orgs/create-artifact-deployment-recordBody = {
   "return_records"?: boolean;
 };
 
-export type orgs/create-artifact-deployment-recordResponse = {
+export type orgs_create_artifact_deployment_recordResponse = {
   "total_count": number;
-  "deployment_records"?: Array<artifact-deployment-record>;
+  "deployment_records"?: Array<artifact_deployment_record>;
 };
 
-export type orgs/set-cluster-deployment-recordsBody = {
+export type orgs_set_cluster_deployment_recordsBody = {
   "logical_environment": string;
   "physical_environment"?: string;
   "deployments": Array<{
@@ -35762,12 +35762,12 @@ export type orgs/set-cluster-deployment-recordsBody = {
   "return_records"?: boolean;
 };
 
-export type orgs/set-cluster-deployment-recordsResponse = {
+export type orgs_set_cluster_deployment_recordsResponse = {
   "total_count": number;
-  "deployment_records"?: Array<artifact-deployment-record>;
+  "deployment_records"?: Array<artifact_deployment_record>;
 };
 
-export type orgs/create-artifact-storage-recordBody = {
+export type orgs_create_artifact_storage_recordBody = {
   "name": string;
   "digest": string;
   "version"?: string;
@@ -35780,7 +35780,7 @@ export type orgs/create-artifact-storage-recordBody = {
   "return_records"?: boolean;
 };
 
-export type orgs/create-artifact-storage-recordResponse = {
+export type orgs_create_artifact_storage_recordResponse = {
   "total_count": number;
   "storage_records"?: Array<{
     "id"?: number;
@@ -35795,12 +35795,12 @@ export type orgs/create-artifact-storage-recordResponse = {
   }>;
 };
 
-export type orgs/list-artifact-deployment-recordsResponse = {
+export type orgs_list_artifact_deployment_recordsResponse = {
   "total_count"?: number;
-  "deployment_records"?: Array<artifact-deployment-record>;
+  "deployment_records"?: Array<artifact_deployment_record>;
 };
 
-export type orgs/list-artifact-storage-recordsResponse = {
+export type orgs_list_artifact_storage_recordsResponse = {
   "total_count"?: number;
   "storage_records"?: Array<{
     "id"?: number;
@@ -35815,12 +35815,12 @@ export type orgs/list-artifact-storage-recordsResponse = {
   }>;
 };
 
-export type orgs/list-attestations-bulkBody = {
+export type orgs_list_attestations_bulkBody = {
   "subject_digests": Array<string>;
   "predicate_type"?: string;
 };
 
-export type orgs/list-attestations-bulkResponse = {
+export type orgs_list_attestations_bulkResponse = {
   "attestations_subject_digests"?: Record<string, Array<{
     "bundle"?: {
       "mediaType"?: string;
@@ -35842,14 +35842,14 @@ export type orgs/list-attestations-bulkResponse = {
   };
 };
 
-export type orgs/delete-attestations-bulkBody = Record<string, unknown>;
+export type orgs_delete_attestations_bulkBody = Record<string, unknown>;
 
-export type orgs/list-attestation-repositoriesResponse = Array<{
+export type orgs_list_attestation_repositoriesResponse = Array<{
   "id"?: number;
   "name"?: string;
 }>;
 
-export type orgs/list-attestationsResponse = {
+export type orgs_list_attestationsResponse = {
   "attestations"?: Array<{
     "bundle"?: {
       "mediaType"?: string;
@@ -35866,11 +35866,11 @@ export type orgs/list-attestationsResponse = {
   }>;
 };
 
-export type orgs/list-blocked-usersResponse = Array<simple-user>;
+export type orgs_list_blocked_usersResponse = Array<simple_user>;
 
-export type campaigns/list-org-campaignsResponse = Array<campaign-summary>;
+export type campaigns_list_org_campaignsResponse = Array<campaign_summary>;
 
-export type campaigns/create-campaignBody = {
+export type campaigns_create_campaignBody = {
   "name": string;
   "description": string;
   "managers"?: Array<string>;
@@ -35884,27 +35884,27 @@ export type campaigns/create-campaignBody = {
   "generate_issues"?: boolean;
 };
 
-export type campaigns/create-campaignResponse = campaign-summary;
+export type campaigns_create_campaignResponse = campaign_summary;
 
-export type campaigns/get-campaign-summaryResponse = campaign-summary;
+export type campaigns_get_campaign_summaryResponse = campaign_summary;
 
-export type campaigns/update-campaignBody = {
+export type campaigns_update_campaignBody = {
   "name"?: string;
   "description"?: string;
   "managers"?: Array<string>;
   "team_managers"?: Array<string>;
   "ends_at"?: string;
   "contact_link"?: string;
-  "state"?: campaign-state;
+  "state"?: campaign_state;
 };
 
-export type campaigns/update-campaignResponse = campaign-summary;
+export type campaigns_update_campaignResponse = campaign_summary;
 
-export type code-scanning/list-alerts-for-orgResponse = Array<code-scanning-organization-alert-items>;
+export type code_scanning_list_alerts_for_orgResponse = Array<code_scanning_organization_alert_items>;
 
-export type code-security/get-configurations-for-orgResponse = Array<code-security-configuration>;
+export type code_security_get_configurations_for_orgResponse = Array<code_security_configuration>;
 
-export type code-security/create-configurationBody = {
+export type code_security_create_configurationBody = {
   "name": string;
   "description"?: string;
   "advanced_security"?: "enabled" | "disabled" | "code_security" | "secret_protection";
@@ -35917,9 +35917,9 @@ export type code-security/create-configurationBody = {
   "dependabot_alerts"?: "enabled" | "disabled" | "not_set";
   "dependabot_security_updates"?: "enabled" | "disabled" | "not_set";
   "dependabot_delegated_alert_dismissal"?: "enabled" | "disabled" | "not_set";
-  "code_scanning_options"?: code-scanning-options;
+  "code_scanning_options"?: code_scanning_options;
   "code_scanning_default_setup"?: "enabled" | "disabled" | "not_set";
-  "code_scanning_default_setup_options"?: code-scanning-default-setup-options;
+  "code_scanning_default_setup_options"?: code_scanning_default_setup_options;
   "code_scanning_delegated_alert_dismissal"?: "enabled" | "disabled" | "not_set";
   "secret_protection"?: "enabled" | "disabled" | "not_set";
   "secret_scanning"?: "enabled" | "disabled" | "not_set";
@@ -35941,17 +35941,17 @@ export type code-security/create-configurationBody = {
   "enforcement"?: "enforced" | "unenforced";
 };
 
-export type code-security/create-configurationResponse = code-security-configuration;
+export type code_security_create_configurationResponse = code_security_configuration;
 
-export type code-security/get-default-configurationsResponse = code-security-default-configurations;
+export type code_security_get_default_configurationsResponse = code_security_default_configurations;
 
-export type code-security/detach-configurationBody = {
+export type code_security_detach_configurationBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type code-security/get-configurationResponse = code-security-configuration;
+export type code_security_get_configurationResponse = code_security_configuration;
 
-export type code-security/update-configurationBody = {
+export type code_security_update_configurationBody = {
   "name"?: string;
   "description"?: string;
   "advanced_security"?: "enabled" | "disabled" | "code_security" | "secret_protection";
@@ -35965,8 +35965,8 @@ export type code-security/update-configurationBody = {
   "dependabot_security_updates"?: "enabled" | "disabled" | "not_set";
   "dependabot_delegated_alert_dismissal"?: "enabled" | "disabled" | "not_set";
   "code_scanning_default_setup"?: "enabled" | "disabled" | "not_set";
-  "code_scanning_default_setup_options"?: code-scanning-default-setup-options;
-  "code_scanning_options"?: code-scanning-options;
+  "code_scanning_default_setup_options"?: code_scanning_default_setup_options;
+  "code_scanning_options"?: code_scanning_options;
   "code_scanning_delegated_alert_dismissal"?: "enabled" | "disabled" | "not_set";
   "secret_protection"?: "enabled" | "disabled" | "not_set";
   "secret_scanning"?: "enabled" | "disabled" | "not_set";
@@ -35988,74 +35988,74 @@ export type code-security/update-configurationBody = {
   "enforcement"?: "enforced" | "unenforced";
 };
 
-export type code-security/update-configurationResponse = code-security-configuration;
+export type code_security_update_configurationResponse = code_security_configuration;
 
-export type code-security/attach-configurationBody = {
+export type code_security_attach_configurationBody = {
   "scope": "all" | "all_without_configurations" | "public" | "private_or_internal" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type code-security/set-configuration-as-defaultBody = {
+export type code_security_set_configuration_as_defaultBody = {
   "default_for_new_repos"?: "all" | "none" | "private_and_internal" | "public";
 };
 
-export type code-security/set-configuration-as-defaultResponse = {
+export type code_security_set_configuration_as_defaultResponse = {
   "default_for_new_repos"?: "all" | "none" | "private_and_internal" | "public";
-  "configuration"?: code-security-configuration;
+  "configuration"?: code_security_configuration;
 };
 
-export type code-security/get-repositories-for-configurationResponse = Array<code-security-configuration-repositories>;
+export type code_security_get_repositories_for_configurationResponse = Array<code_security_configuration_repositories>;
 
-export type codespaces/list-in-organizationResponse = {
+export type codespaces_list_in_organizationResponse = {
   "total_count": number;
   "codespaces": Array<codespace>;
 };
 
-export type codespaces/set-codespaces-accessBody = {
+export type codespaces_set_codespaces_accessBody = {
   "visibility": "disabled" | "selected_members" | "all_members" | "all_members_and_outside_collaborators";
   "selected_usernames"?: Array<string>;
 };
 
-export type codespaces/set-codespaces-access-usersBody = {
+export type codespaces_set_codespaces_access_usersBody = {
   "selected_usernames": Array<string>;
 };
 
-export type codespaces/delete-codespaces-access-usersBody = {
+export type codespaces_delete_codespaces_access_usersBody = {
   "selected_usernames": Array<string>;
 };
 
-export type codespaces/list-org-secretsResponse = {
+export type codespaces_list_org_secretsResponse = {
   "total_count": number;
-  "secrets": Array<codespaces-org-secret>;
+  "secrets": Array<codespaces_org_secret>;
 };
 
-export type codespaces/get-org-public-keyResponse = codespaces-public-key;
+export type codespaces_get_org_public_keyResponse = codespaces_public_key;
 
-export type codespaces/get-org-secretResponse = codespaces-org-secret;
+export type codespaces_get_org_secretResponse = codespaces_org_secret;
 
-export type codespaces/create-or-update-org-secretBody = {
+export type codespaces_create_or_update_org_secretBody = {
   "encrypted_value"?: string;
   "key_id"?: string;
   "visibility": "all" | "private" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type codespaces/create-or-update-org-secretResponse = empty-object;
+export type codespaces_create_or_update_org_secretResponse = empty_object;
 
-export type codespaces/list-selected-repos-for-org-secretResponse = {
+export type codespaces_list_selected_repos_for_org_secretResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type codespaces/set-selected-repos-for-org-secretBody = {
+export type codespaces_set_selected_repos_for_org_secretBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type copilot-spaces/list-for-orgResponse = {
-  "spaces": Array<copilot-space>;
+export type copilot_spaces_list_for_orgResponse = {
+  "spaces": Array<copilot_space>;
 };
 
-export type copilot-spaces/create-for-orgBody = {
+export type copilot_spaces_create_for_orgBody = {
   "name": string;
   "description"?: string;
   "general_instructions"?: string;
@@ -36072,11 +36072,11 @@ export type copilot-spaces/create-for-orgBody = {
   }>;
 };
 
-export type copilot-spaces/create-for-orgResponse = copilot-space;
+export type copilot_spaces_create_for_orgResponse = copilot_space;
 
-export type copilot-spaces/get-for-orgResponse = copilot-space;
+export type copilot_spaces_get_for_orgResponse = copilot_space;
 
-export type copilot-spaces/update-for-orgBody = {
+export type copilot_spaces_update_for_orgBody = {
   "name"?: string;
   "description"?: string;
   "general_instructions"?: string;
@@ -36093,177 +36093,177 @@ export type copilot-spaces/update-for-orgBody = {
   }>;
 };
 
-export type copilot-spaces/update-for-orgResponse = copilot-space;
+export type copilot_spaces_update_for_orgResponse = copilot_space;
 
-export type copilot-spaces/list-collaborators-for-orgResponse = {
-  "collaborators": Array<copilot-space-collaborator>;
+export type copilot_spaces_list_collaborators_for_orgResponse = {
+  "collaborators": Array<copilot_space_collaborator>;
 };
 
-export type copilot-spaces/add-collaborator-for-orgBody = {
+export type copilot_spaces_add_collaborator_for_orgBody = {
   "actor_type": "User" | "Team";
   "actor_identifier": string;
   "role": "reader" | "writer" | "admin";
 };
 
-export type copilot-spaces/add-collaborator-for-orgResponse = copilot-space-collaborator;
+export type copilot_spaces_add_collaborator_for_orgResponse = copilot_space_collaborator;
 
-export type copilot-spaces/update-collaborator-for-orgBody = {
+export type copilot_spaces_update_collaborator_for_orgBody = {
   "role": "reader" | "writer" | "admin" | "no_access";
 };
 
-export type copilot-spaces/update-collaborator-for-orgResponse = copilot-space-collaborator;
+export type copilot_spaces_update_collaborator_for_orgResponse = copilot_space_collaborator;
 
-export type copilot-spaces/list-resources-for-orgResponse = {
-  "resources": Array<copilot-space-resource>;
+export type copilot_spaces_list_resources_for_orgResponse = {
+  "resources": Array<copilot_space_resource>;
 };
 
-export type copilot-spaces/create-resource-for-orgBody = {
+export type copilot_spaces_create_resource_for_orgBody = {
   "resource_type": "repository" | "github_file" | "free_text" | "github_issue" | "github_pull_request";
   "metadata": Record<string, Record<string, unknown>>;
 };
 
-export type copilot-spaces/create-resource-for-orgResponse = copilot-space-resource;
+export type copilot_spaces_create_resource_for_orgResponse = copilot_space_resource;
 
-export type copilot-spaces/get-resource-for-orgResponse = copilot-space-resource;
+export type copilot_spaces_get_resource_for_orgResponse = copilot_space_resource;
 
-export type copilot-spaces/update-resource-for-orgBody = {
+export type copilot_spaces_update_resource_for_orgBody = {
   "metadata"?: Record<string, Record<string, unknown>>;
 };
 
-export type copilot-spaces/update-resource-for-orgResponse = copilot-space-resource;
+export type copilot_spaces_update_resource_for_orgResponse = copilot_space_resource;
 
-export type copilot/get-copilot-organization-detailsResponse = copilot-organization-details;
+export type copilot_get_copilot_organization_detailsResponse = copilot_organization_details;
 
-export type copilot/list-copilot-seatsResponse = {
+export type copilot_list_copilot_seatsResponse = {
   "total_seats"?: number;
-  "seats"?: Array<copilot-seat-details>;
+  "seats"?: Array<copilot_seat_details>;
 };
 
-export type copilot/add-copilot-seats-for-teamsBody = {
+export type copilot_add_copilot_seats_for_teamsBody = {
   "selected_teams": Array<string>;
 };
 
-export type copilot/add-copilot-seats-for-teamsResponse = {
+export type copilot_add_copilot_seats_for_teamsResponse = {
   "seats_created": number;
 };
 
-export type copilot/cancel-copilot-seat-assignment-for-teamsBody = {
+export type copilot_cancel_copilot_seat_assignment_for_teamsBody = {
   "selected_teams": Array<string>;
 };
 
-export type copilot/cancel-copilot-seat-assignment-for-teamsResponse = {
+export type copilot_cancel_copilot_seat_assignment_for_teamsResponse = {
   "seats_cancelled": number;
 };
 
-export type copilot/add-copilot-seats-for-usersBody = {
+export type copilot_add_copilot_seats_for_usersBody = {
   "selected_usernames": Array<string>;
 };
 
-export type copilot/add-copilot-seats-for-usersResponse = {
+export type copilot_add_copilot_seats_for_usersResponse = {
   "seats_created": number;
 };
 
-export type copilot/cancel-copilot-seat-assignment-for-usersBody = {
+export type copilot_cancel_copilot_seat_assignment_for_usersBody = {
   "selected_usernames": Array<string>;
 };
 
-export type copilot/cancel-copilot-seat-assignment-for-usersResponse = {
+export type copilot_cancel_copilot_seat_assignment_for_usersResponse = {
   "seats_cancelled": number;
 };
 
-export type copilot/get-copilot-coding-agent-permissions-organizationResponse = {
+export type copilot_get_copilot_coding_agent_permissions_organizationResponse = {
   "enabled_repositories": "all" | "selected" | "none";
   "selected_repositories_url"?: string;
 };
 
-export type copilot/set-copilot-coding-agent-permissions-organizationBody = {
+export type copilot_set_copilot_coding_agent_permissions_organizationBody = {
   "enabled_repositories": "all" | "selected" | "none";
 };
 
-export type copilot/list-copilot-coding-agent-selected-repositories-for-organizationResponse = {
+export type copilot_list_copilot_coding_agent_selected_repositories_for_organizationResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type copilot/set-copilot-coding-agent-selected-repositories-for-organizationBody = {
+export type copilot_set_copilot_coding_agent_selected_repositories_for_organizationBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type copilot/copilot-content-exclusion-for-organizationResponse = copilot-organization-content-exclusion-details;
+export type copilot_copilot_content_exclusion_for_organizationResponse = copilot_organization_content_exclusion_details;
 
-export type copilot/set-copilot-content-exclusion-for-organizationBody = Record<string, Array<Record<string, unknown>>>;
+export type copilot_set_copilot_content_exclusion_for_organizationBody = Record<string, Array<Record<string, unknown>>>;
 
-export type copilot/set-copilot-content-exclusion-for-organizationResponse = {
+export type copilot_set_copilot_content_exclusion_for_organizationResponse = {
   "message"?: string;
 };
 
-export type copilot/copilot-metrics-for-organizationResponse = Array<copilot-usage-metrics-day>;
+export type copilot_copilot_metrics_for_organizationResponse = Array<copilot_usage_metrics_day>;
 
-export type copilot/copilot-organization-one-day-usage-metricsResponse = copilot-usage-metrics-1-day-report;
+export type copilot_copilot_organization_one_day_usage_metricsResponse = copilot_usage_metrics_1_day_report;
 
-export type copilot/copilot-organization-usage-metricsResponse = copilot-usage-metrics-28-day-report;
+export type copilot_copilot_organization_usage_metricsResponse = copilot_usage_metrics_28_day_report;
 
-export type copilot/copilot-organization-user-teams-one-day-reportResponse = copilot-usage-metrics-1-day-report;
+export type copilot_copilot_organization_user_teams_one_day_reportResponse = copilot_usage_metrics_1_day_report;
 
-export type copilot/copilot-organization-users-one-day-usage-metricsResponse = copilot-usage-metrics-1-day-report;
+export type copilot_copilot_organization_users_one_day_usage_metricsResponse = copilot_usage_metrics_1_day_report;
 
-export type copilot/copilot-organization-users-usage-metricsResponse = copilot-usage-metrics-28-day-report;
+export type copilot_copilot_organization_users_usage_metricsResponse = copilot_usage_metrics_28_day_report;
 
-export type dependabot/list-alerts-for-orgResponse = Array<dependabot-alert-with-repository>;
+export type dependabot_list_alerts_for_orgResponse = Array<dependabot_alert_with_repository>;
 
-export type dependabot/repository-access-for-orgResponse = dependabot-repository-access-details;
+export type dependabot_repository_access_for_orgResponse = dependabot_repository_access_details;
 
-export type dependabot/update-repository-access-for-orgBody = {
+export type dependabot_update_repository_access_for_orgBody = {
   "repository_ids_to_add"?: Array<number>;
   "repository_ids_to_remove"?: Array<number>;
 };
 
-export type dependabot/set-repository-access-default-levelBody = {
+export type dependabot_set_repository_access_default_levelBody = {
   "default_level": "public" | "internal";
 };
 
-export type dependabot/list-org-secretsResponse = {
+export type dependabot_list_org_secretsResponse = {
   "total_count": number;
-  "secrets": Array<organization-dependabot-secret>;
+  "secrets": Array<organization_dependabot_secret>;
 };
 
-export type dependabot/get-org-public-keyResponse = dependabot-public-key;
+export type dependabot_get_org_public_keyResponse = dependabot_public_key;
 
-export type dependabot/get-org-secretResponse = organization-dependabot-secret;
+export type dependabot_get_org_secretResponse = organization_dependabot_secret;
 
-export type dependabot/create-or-update-org-secretBody = {
+export type dependabot_create_or_update_org_secretBody = {
   "encrypted_value"?: string;
   "key_id"?: string;
   "visibility": "all" | "private" | "selected";
   "selected_repository_ids"?: Array<Record<string, unknown>>;
 };
 
-export type dependabot/create-or-update-org-secretResponse = empty-object;
+export type dependabot_create_or_update_org_secretResponse = empty_object;
 
-export type dependabot/list-selected-repos-for-org-secretResponse = {
+export type dependabot_list_selected_repos_for_org_secretResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type dependabot/set-selected-repos-for-org-secretBody = {
+export type dependabot_set_selected_repos_for_org_secretBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type packages/list-docker-migration-conflicting-packages-for-organizationResponse = Array<package>;
+export type packages_list_docker_migration_conflicting_packages_for_organizationResponse = Array<_package>;
 
-export type activity/list-public-org-eventsResponse = Array<event>;
+export type activity_list_public_org_eventsResponse = Array<event>;
 
-export type orgs/list-failed-invitationsResponse = Array<organization-invitation>;
+export type orgs_list_failed_invitationsResponse = Array<organization_invitation>;
 
-export type orgs/list-webhooksResponse = Array<org-hook>;
+export type orgs_list_webhooksResponse = Array<org_hook>;
 
-export type orgs/create-webhookBody = {
+export type orgs_create_webhookBody = {
   "name": string;
   "config": {
-    "url": webhook-config-url;
-    "content_type"?: webhook-config-content-type;
-    "secret"?: webhook-config-secret;
-    "insecure_ssl"?: webhook-config-insecure-ssl;
+    "url": webhook_config_url;
+    "content_type"?: webhook_config_content_type;
+    "secret"?: webhook_config_secret;
+    "insecure_ssl"?: webhook_config_insecure_ssl;
     "username"?: string;
     "password"?: string;
   };
@@ -36271,127 +36271,127 @@ export type orgs/create-webhookBody = {
   "active"?: boolean;
 };
 
-export type orgs/create-webhookResponse = org-hook;
+export type orgs_create_webhookResponse = org_hook;
 
-export type orgs/get-webhookResponse = org-hook;
+export type orgs_get_webhookResponse = org_hook;
 
-export type orgs/update-webhookBody = {
+export type orgs_update_webhookBody = {
   "config"?: {
-    "url": webhook-config-url;
-    "content_type"?: webhook-config-content-type;
-    "secret"?: webhook-config-secret;
-    "insecure_ssl"?: webhook-config-insecure-ssl;
+    "url": webhook_config_url;
+    "content_type"?: webhook_config_content_type;
+    "secret"?: webhook_config_secret;
+    "insecure_ssl"?: webhook_config_insecure_ssl;
   };
   "events"?: Array<string>;
   "active"?: boolean;
   "name"?: string;
 };
 
-export type orgs/update-webhookResponse = org-hook;
+export type orgs_update_webhookResponse = org_hook;
 
-export type orgs/get-webhook-config-for-orgResponse = webhook-config;
+export type orgs_get_webhook_config_for_orgResponse = webhook_config;
 
-export type orgs/update-webhook-config-for-orgBody = {
-  "url"?: webhook-config-url;
-  "content_type"?: webhook-config-content-type;
-  "secret"?: webhook-config-secret;
-  "insecure_ssl"?: webhook-config-insecure-ssl;
+export type orgs_update_webhook_config_for_orgBody = {
+  "url"?: webhook_config_url;
+  "content_type"?: webhook_config_content_type;
+  "secret"?: webhook_config_secret;
+  "insecure_ssl"?: webhook_config_insecure_ssl;
 };
 
-export type orgs/update-webhook-config-for-orgResponse = webhook-config;
+export type orgs_update_webhook_config_for_orgResponse = webhook_config;
 
-export type orgs/list-webhook-deliveriesResponse = Array<hook-delivery-item>;
+export type orgs_list_webhook_deliveriesResponse = Array<hook_delivery_item>;
 
-export type orgs/get-webhook-deliveryResponse = hook-delivery;
+export type orgs_get_webhook_deliveryResponse = hook_delivery;
 
-export type api-insights/get-route-stats-by-actorResponse = api-insights-route-stats;
+export type api_insights_get_route_stats_by_actorResponse = api_insights_route_stats;
 
-export type api-insights/get-subject-statsResponse = api-insights-subject-stats;
+export type api_insights_get_subject_statsResponse = api_insights_subject_stats;
 
-export type api-insights/get-summary-statsResponse = api-insights-summary-stats;
+export type api_insights_get_summary_statsResponse = api_insights_summary_stats;
 
-export type api-insights/get-summary-stats-by-userResponse = api-insights-summary-stats;
+export type api_insights_get_summary_stats_by_userResponse = api_insights_summary_stats;
 
-export type api-insights/get-summary-stats-by-actorResponse = api-insights-summary-stats;
+export type api_insights_get_summary_stats_by_actorResponse = api_insights_summary_stats;
 
-export type api-insights/get-time-statsResponse = api-insights-time-stats;
+export type api_insights_get_time_statsResponse = api_insights_time_stats;
 
-export type api-insights/get-time-stats-by-userResponse = api-insights-time-stats;
+export type api_insights_get_time_stats_by_userResponse = api_insights_time_stats;
 
-export type api-insights/get-time-stats-by-actorResponse = api-insights-time-stats;
+export type api_insights_get_time_stats_by_actorResponse = api_insights_time_stats;
 
-export type api-insights/get-user-statsResponse = api-insights-user-stats;
+export type api_insights_get_user_statsResponse = api_insights_user_stats;
 
-export type apps/get-org-installationResponse = installation;
+export type apps_get_org_installationResponse = installation;
 
-export type orgs/list-app-installationsResponse = {
+export type orgs_list_app_installationsResponse = {
   "total_count": number;
   "installations": Array<installation>;
 };
 
-export type interactions/get-restrictions-for-orgResponse = Record<string, unknown>;
+export type interactions_get_restrictions_for_orgResponse = Record<string, unknown>;
 
-export type interactions/set-restrictions-for-orgBody = interaction-limit;
+export type interactions_set_restrictions_for_orgBody = interaction_limit;
 
-export type interactions/set-restrictions-for-orgResponse = interaction-limit-response;
+export type interactions_set_restrictions_for_orgResponse = interaction_limit_response;
 
-export type orgs/list-pending-invitationsResponse = Array<organization-invitation>;
+export type orgs_list_pending_invitationsResponse = Array<organization_invitation>;
 
-export type orgs/create-invitationBody = {
+export type orgs_create_invitationBody = {
   "invitee_id"?: number;
   "email"?: string;
   "role"?: "admin" | "direct_member" | "billing_manager" | "reinstate";
   "team_ids"?: Array<number>;
 };
 
-export type orgs/create-invitationResponse = organization-invitation;
+export type orgs_create_invitationResponse = organization_invitation;
 
-export type orgs/list-invitation-teamsResponse = Array<team>;
+export type orgs_list_invitation_teamsResponse = Array<team>;
 
-export type orgs/list-issue-fieldsResponse = Array<issue-field>;
+export type orgs_list_issue_fieldsResponse = Array<issue_field>;
 
-export type orgs/create-issue-fieldBody = organization-create-issue-field;
+export type orgs_create_issue_fieldBody = organization_create_issue_field;
 
-export type orgs/create-issue-fieldResponse = issue-field;
+export type orgs_create_issue_fieldResponse = issue_field;
 
-export type orgs/update-issue-fieldBody = organization-update-issue-field;
+export type orgs_update_issue_fieldBody = organization_update_issue_field;
 
-export type orgs/update-issue-fieldResponse = issue-field;
+export type orgs_update_issue_fieldResponse = issue_field;
 
-export type orgs/list-issue-typesResponse = Array<issue-type>;
+export type orgs_list_issue_typesResponse = Array<issue_type>;
 
-export type orgs/create-issue-typeBody = organization-create-issue-type;
+export type orgs_create_issue_typeBody = organization_create_issue_type;
 
-export type orgs/create-issue-typeResponse = issue-type;
+export type orgs_create_issue_typeResponse = issue_type;
 
-export type orgs/update-issue-typeBody = organization-update-issue-type;
+export type orgs_update_issue_typeBody = organization_update_issue_type;
 
-export type orgs/update-issue-typeResponse = issue-type;
+export type orgs_update_issue_typeResponse = issue_type;
 
-export type issues/list-for-orgResponse = Array<issue>;
+export type issues_list_for_orgResponse = Array<issue>;
 
-export type orgs/list-membersResponse = Array<simple-user>;
+export type orgs_list_membersResponse = Array<simple_user>;
 
-export type codespaces/get-codespaces-for-user-in-orgResponse = {
+export type codespaces_get_codespaces_for_user_in_orgResponse = {
   "total_count": number;
   "codespaces": Array<codespace>;
 };
 
-export type codespaces/stop-in-organizationResponse = codespace;
+export type codespaces_stop_in_organizationResponse = codespace;
 
-export type copilot/get-copilot-seat-details-for-userResponse = copilot-seat-details;
+export type copilot_get_copilot_seat_details_for_userResponse = copilot_seat_details;
 
-export type orgs/get-membership-for-userResponse = org-membership;
+export type orgs_get_membership_for_userResponse = org_membership;
 
-export type orgs/set-membership-for-userBody = {
+export type orgs_set_membership_for_userBody = {
   "role"?: "admin" | "member";
 };
 
-export type orgs/set-membership-for-userResponse = org-membership;
+export type orgs_set_membership_for_userResponse = org_membership;
 
-export type migrations/list-for-orgResponse = Array<migration>;
+export type migrations_list_for_orgResponse = Array<migration>;
 
-export type migrations/start-for-orgBody = {
+export type migrations_start_for_orgBody = {
   "repositories": Array<string>;
   "lock_repositories"?: boolean;
   "exclude_metadata"?: boolean;
@@ -36403,75 +36403,75 @@ export type migrations/start-for-orgBody = {
   "exclude"?: Array<"repositories">;
 };
 
-export type migrations/start-for-orgResponse = migration;
+export type migrations_start_for_orgResponse = migration;
 
-export type migrations/get-status-for-orgResponse = migration;
+export type migrations_get_status_for_orgResponse = migration;
 
-export type migrations/list-repos-for-orgResponse = Array<minimal-repository>;
+export type migrations_list_repos_for_orgResponse = Array<minimal_repository>;
 
-export type orgs/list-org-rolesResponse = {
+export type orgs_list_org_rolesResponse = {
   "total_count"?: number;
-  "roles"?: Array<organization-role>;
+  "roles"?: Array<organization_role>;
 };
 
-export type orgs/get-org-roleResponse = organization-role;
+export type orgs_get_org_roleResponse = organization_role;
 
-export type orgs/list-org-role-teamsResponse = Array<team-role-assignment>;
+export type orgs_list_org_role_teamsResponse = Array<team_role_assignment>;
 
-export type orgs/list-org-role-usersResponse = Array<user-role-assignment>;
+export type orgs_list_org_role_usersResponse = Array<user_role_assignment>;
 
-export type orgs/list-outside-collaboratorsResponse = Array<simple-user>;
+export type orgs_list_outside_collaboratorsResponse = Array<simple_user>;
 
-export type orgs/convert-member-to-outside-collaboratorBody = {
+export type orgs_convert_member_to_outside_collaboratorBody = {
   "async"?: boolean;
 };
 
-export type orgs/convert-member-to-outside-collaboratorResponse = {
+export type orgs_convert_member_to_outside_collaboratorResponse = {
 
 };
 
-export type packages/list-packages-for-organizationResponse = Array<package>;
+export type packages_list_packages_for_organizationResponse = Array<_package>;
 
-export type packages/get-package-for-organizationResponse = package;
+export type packages_get_package_for_organizationResponse = _package;
 
-export type packages/get-all-package-versions-for-package-owned-by-orgResponse = Array<package-version>;
+export type packages_get_all_package_versions_for_package_owned_by_orgResponse = Array<package_version>;
 
-export type packages/get-package-version-for-organizationResponse = package-version;
+export type packages_get_package_version_for_organizationResponse = package_version;
 
-export type orgs/list-pat-grant-requestsResponse = Array<organization-programmatic-access-grant-request>;
+export type orgs_list_pat_grant_requestsResponse = Array<organization_programmatic_access_grant_request>;
 
-export type orgs/review-pat-grant-requests-in-bulkBody = {
+export type orgs_review_pat_grant_requests_in_bulkBody = {
   "pat_request_ids"?: Array<number>;
   "action": "approve" | "deny";
   "reason"?: string;
 };
 
-export type orgs/review-pat-grant-requestBody = {
+export type orgs_review_pat_grant_requestBody = {
   "action": "approve" | "deny";
   "reason"?: string;
 };
 
-export type orgs/list-pat-grant-request-repositoriesResponse = Array<minimal-repository>;
+export type orgs_list_pat_grant_request_repositoriesResponse = Array<minimal_repository>;
 
-export type orgs/list-pat-grantsResponse = Array<organization-programmatic-access-grant>;
+export type orgs_list_pat_grantsResponse = Array<organization_programmatic_access_grant>;
 
-export type orgs/update-pat-accessesBody = {
+export type orgs_update_pat_accessesBody = {
   "action": "revoke";
   "pat_ids": Array<number>;
 };
 
-export type orgs/update-pat-accessBody = {
+export type orgs_update_pat_accessBody = {
   "action": "revoke";
 };
 
-export type orgs/list-pat-grant-repositoriesResponse = Array<minimal-repository>;
+export type orgs_list_pat_grant_repositoriesResponse = Array<minimal_repository>;
 
-export type private-registries/list-org-private-registriesResponse = {
+export type private_registries_list_org_private_registriesResponse = {
   "total_count": number;
-  "configurations": Array<org-private-registry-configuration>;
+  "configurations": Array<org_private_registry_configuration>;
 };
 
-export type private-registries/create-org-private-registryBody = {
+export type private_registries_create_org_private_registryBody = {
   "registry_type": "maven_repository" | "nuget_feed" | "goproxy_server" | "npm_registry" | "rubygems_server" | "cargo_registry" | "composer_repository" | "docker_registry" | "git_source" | "helm_registry" | "hex_organization" | "hex_repository" | "pub_repository" | "python_index" | "terraform_registry";
   "url": string;
   "username"?: string;
@@ -36498,16 +36498,16 @@ export type private-registries/create-org-private-registryBody = {
   "service_account"?: string;
 };
 
-export type private-registries/create-org-private-registryResponse = org-private-registry-configuration-with-selected-repositories;
+export type private_registries_create_org_private_registryResponse = org_private_registry_configuration_with_selected_repositories;
 
-export type private-registries/get-org-public-keyResponse = {
+export type private_registries_get_org_public_keyResponse = {
   "key_id": string;
   "key": string;
 };
 
-export type private-registries/get-org-private-registryResponse = org-private-registry-configuration;
+export type private_registries_get_org_private_registryResponse = org_private_registry_configuration;
 
-export type private-registries/update-org-private-registryBody = {
+export type private_registries_update_org_private_registryBody = {
   "registry_type"?: "maven_repository" | "nuget_feed" | "goproxy_server" | "npm_registry" | "rubygems_server" | "cargo_registry" | "composer_repository" | "docker_registry" | "git_source" | "helm_registry" | "hex_organization" | "hex_repository" | "pub_repository" | "python_index" | "terraform_registry";
   "url"?: string;
   "username"?: string;
@@ -36534,28 +36534,28 @@ export type private-registries/update-org-private-registryBody = {
   "service_account"?: string;
 };
 
-export type projects/list-for-orgResponse = Array<projects-v2>;
+export type projects_list_for_orgResponse = Array<projects_v2>;
 
-export type projects/get-for-orgResponse = projects-v2;
+export type projects_get_for_orgResponse = projects_v2;
 
-export type projects/create-draft-item-for-orgBody = {
+export type projects_create_draft_item_for_orgBody = {
   "title": string;
   "body"?: string;
 };
 
-export type projects/create-draft-item-for-orgResponse = projects-v2-item-simple;
+export type projects_create_draft_item_for_orgResponse = projects_v2_item_simple;
 
-export type projects/list-fields-for-orgResponse = Array<projects-v2-field>;
+export type projects_list_fields_for_orgResponse = Array<projects_v2_field>;
 
-export type projects/add-field-for-orgBody = Record<string, unknown>;
+export type projects_add_field_for_orgBody = Record<string, unknown>;
 
-export type projects/add-field-for-orgResponse = projects-v2-field;
+export type projects_add_field_for_orgResponse = projects_v2_field;
 
-export type projects/get-field-for-orgResponse = projects-v2-field;
+export type projects_get_field_for_orgResponse = projects_v2_field;
 
-export type projects/list-items-for-orgResponse = Array<projects-v2-item-with-content>;
+export type projects_list_items_for_orgResponse = Array<projects_v2_item_with_content>;
 
-export type projects/add-item-for-orgBody = {
+export type projects_add_item_for_orgBody = {
   "type": "Issue" | "PullRequest";
   "id"?: number;
   "owner"?: string;
@@ -36563,56 +36563,56 @@ export type projects/add-item-for-orgBody = {
   "number"?: number;
 };
 
-export type projects/add-item-for-orgResponse = projects-v2-item-simple;
+export type projects_add_item_for_orgResponse = projects_v2_item_simple;
 
-export type projects/get-org-itemResponse = projects-v2-item-with-content;
+export type projects_get_org_itemResponse = projects_v2_item_with_content;
 
-export type projects/update-item-for-orgBody = {
+export type projects_update_item_for_orgBody = {
   "fields": Array<{
     "id": number;
     "value": Record<string, unknown>;
   }>;
 };
 
-export type projects/update-item-for-orgResponse = projects-v2-item-with-content;
+export type projects_update_item_for_orgResponse = projects_v2_item_with_content;
 
-export type projects/create-view-for-orgBody = {
+export type projects_create_view_for_orgBody = {
   "name": string;
   "layout": "table" | "board" | "roadmap";
   "filter"?: string;
   "visible_fields"?: Array<number>;
 };
 
-export type projects/create-view-for-orgResponse = projects-v2-view;
+export type projects_create_view_for_orgResponse = projects_v2_view;
 
-export type projects/list-view-items-for-orgResponse = Array<projects-v2-item-with-content>;
+export type projects_list_view_items_for_orgResponse = Array<projects_v2_item_with_content>;
 
-export type orgs/custom-properties-for-repos-get-organization-definitionsResponse = Array<custom-property>;
+export type orgs_custom_properties_for_repos_get_organization_definitionsResponse = Array<custom_property>;
 
-export type orgs/custom-properties-for-repos-create-or-update-organization-definitionsBody = {
-  "properties": Array<custom-property>;
+export type orgs_custom_properties_for_repos_create_or_update_organization_definitionsBody = {
+  "properties": Array<custom_property>;
 };
 
-export type orgs/custom-properties-for-repos-create-or-update-organization-definitionsResponse = Array<custom-property>;
+export type orgs_custom_properties_for_repos_create_or_update_organization_definitionsResponse = Array<custom_property>;
 
-export type orgs/custom-properties-for-repos-get-organization-definitionResponse = custom-property;
+export type orgs_custom_properties_for_repos_get_organization_definitionResponse = custom_property;
 
-export type orgs/custom-properties-for-repos-create-or-update-organization-definitionBody = custom-property-set-payload;
+export type orgs_custom_properties_for_repos_create_or_update_organization_definitionBody = custom_property_set_payload;
 
-export type orgs/custom-properties-for-repos-create-or-update-organization-definitionResponse = custom-property;
+export type orgs_custom_properties_for_repos_create_or_update_organization_definitionResponse = custom_property;
 
-export type orgs/custom-properties-for-repos-get-organization-valuesResponse = Array<org-repo-custom-property-values>;
+export type orgs_custom_properties_for_repos_get_organization_valuesResponse = Array<org_repo_custom_property_values>;
 
-export type orgs/custom-properties-for-repos-create-or-update-organization-valuesBody = {
+export type orgs_custom_properties_for_repos_create_or_update_organization_valuesBody = {
   "repository_names": Array<string>;
-  "properties": Array<custom-property-value>;
+  "properties": Array<custom_property_value>;
 };
 
-export type orgs/list-public-membersResponse = Array<simple-user>;
+export type orgs_list_public_membersResponse = Array<simple_user>;
 
-export type repos/list-for-orgResponse = Array<minimal-repository>;
+export type repos_list_for_orgResponse = Array<minimal_repository>;
 
-export type repos/create-in-orgBody = {
+export type repos_create_in_orgBody = {
   "name": string;
   "description"?: string;
   "homepage"?: string;
@@ -36640,89 +36640,89 @@ export type repos/create-in-orgBody = {
   "custom_properties"?: Record<string, Record<string, unknown>>;
 };
 
-export type repos/create-in-orgResponse = full-repository;
+export type repos_create_in_orgResponse = full_repository;
 
-export type repos/get-org-rulesetsResponse = Array<repository-ruleset>;
+export type repos_get_org_rulesetsResponse = Array<repository_ruleset>;
 
-export type repos/create-org-rulesetBody = {
+export type repos_create_org_rulesetBody = {
   "name": string;
   "target"?: "branch" | "tag" | "push" | "repository";
-  "enforcement": repository-rule-enforcement;
-  "bypass_actors"?: Array<repository-ruleset-bypass-actor>;
-  "conditions"?: org-ruleset-conditions;
-  "rules"?: Array<org-rules>;
+  "enforcement": repository_rule_enforcement;
+  "bypass_actors"?: Array<repository_ruleset_bypass_actor>;
+  "conditions"?: org_ruleset_conditions;
+  "rules"?: Array<org_rules>;
 };
 
-export type repos/create-org-rulesetResponse = repository-ruleset;
+export type repos_create_org_rulesetResponse = repository_ruleset;
 
-export type repos/get-org-rule-suitesResponse = rule-suites;
+export type repos_get_org_rule_suitesResponse = rule_suites;
 
-export type repos/get-org-rule-suiteResponse = rule-suite;
+export type repos_get_org_rule_suiteResponse = rule_suite;
 
-export type repos/get-org-rulesetResponse = repository-ruleset;
+export type repos_get_org_rulesetResponse = repository_ruleset;
 
-export type repos/update-org-rulesetBody = {
+export type repos_update_org_rulesetBody = {
   "name"?: string;
   "target"?: "branch" | "tag" | "push" | "repository";
-  "enforcement"?: repository-rule-enforcement;
-  "bypass_actors"?: Array<repository-ruleset-bypass-actor>;
-  "conditions"?: org-ruleset-conditions;
-  "rules"?: Array<org-rules>;
+  "enforcement"?: repository_rule_enforcement;
+  "bypass_actors"?: Array<repository_ruleset_bypass_actor>;
+  "conditions"?: org_ruleset_conditions;
+  "rules"?: Array<org_rules>;
 };
 
-export type repos/update-org-rulesetResponse = repository-ruleset;
+export type repos_update_org_rulesetResponse = repository_ruleset;
 
-export type orgs/get-org-ruleset-historyResponse = Array<ruleset-version>;
+export type orgs_get_org_ruleset_historyResponse = Array<ruleset_version>;
 
-export type orgs/get-org-ruleset-versionResponse = ruleset-version-with-state;
+export type orgs_get_org_ruleset_versionResponse = ruleset_version_with_state;
 
-export type secret-scanning/list-alerts-for-orgResponse = Array<organization-secret-scanning-alert>;
+export type secret_scanning_list_alerts_for_orgResponse = Array<organization_secret_scanning_alert>;
 
-export type secret-scanning/list-org-pattern-configsResponse = secret-scanning-pattern-configuration;
+export type secret_scanning_list_org_pattern_configsResponse = secret_scanning_pattern_configuration;
 
-export type secret-scanning/update-org-pattern-configsBody = {
-  "pattern_config_version"?: secret-scanning-row-version;
+export type secret_scanning_update_org_pattern_configsBody = {
+  "pattern_config_version"?: secret_scanning_row_version;
   "provider_pattern_settings"?: Array<{
     "token_type"?: string;
     "push_protection_setting"?: "not-set" | "disabled" | "enabled";
   }>;
   "custom_pattern_settings"?: Array<{
     "token_type"?: string;
-    "custom_pattern_version"?: secret-scanning-row-version;
+    "custom_pattern_version"?: secret_scanning_row_version;
     "push_protection_setting"?: "disabled" | "enabled";
   }>;
 };
 
-export type secret-scanning/update-org-pattern-configsResponse = {
+export type secret_scanning_update_org_pattern_configsResponse = {
   "pattern_config_version"?: string;
 };
 
-export type security-advisories/list-org-repository-advisoriesResponse = Array<repository-advisory>;
+export type security_advisories_list_org_repository_advisoriesResponse = Array<repository_advisory>;
 
-export type orgs/list-security-manager-teamsResponse = Array<team-simple>;
+export type orgs_list_security_manager_teamsResponse = Array<team_simple>;
 
-export type orgs/get-immutable-releases-settingsResponse = immutable-releases-organization-settings;
+export type orgs_get_immutable_releases_settingsResponse = immutable_releases_organization_settings;
 
-export type orgs/set-immutable-releases-settingsBody = {
+export type orgs_set_immutable_releases_settingsBody = {
   "enforced_repositories": "all" | "none" | "selected";
   "selected_repository_ids"?: Array<number>;
 };
 
-export type orgs/get-immutable-releases-settings-repositoriesResponse = {
+export type orgs_get_immutable_releases_settings_repositoriesResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type orgs/set-immutable-releases-settings-repositoriesBody = {
+export type orgs_set_immutable_releases_settings_repositoriesBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type hosted-compute/list-network-configurations-for-orgResponse = {
+export type hosted_compute_list_network_configurations_for_orgResponse = {
   "total_count": number;
-  "network_configurations": Array<network-configuration>;
+  "network_configurations": Array<network_configuration>;
 };
 
-export type hosted-compute/create-network-configuration-for-orgBody = {
+export type hosted_compute_create_network_configuration_for_orgBody = {
   "name": string;
   "compute_service"?: "none" | "actions";
   "network_settings_ids": Array<string>;
@@ -36730,11 +36730,11 @@ export type hosted-compute/create-network-configuration-for-orgBody = {
   "failover_network_enabled"?: boolean;
 };
 
-export type hosted-compute/create-network-configuration-for-orgResponse = network-configuration;
+export type hosted_compute_create_network_configuration_for_orgResponse = network_configuration;
 
-export type hosted-compute/get-network-configuration-for-orgResponse = network-configuration;
+export type hosted_compute_get_network_configuration_for_orgResponse = network_configuration;
 
-export type hosted-compute/update-network-configuration-for-orgBody = {
+export type hosted_compute_update_network_configuration_for_orgBody = {
   "name"?: string;
   "compute_service"?: "none" | "actions";
   "network_settings_ids"?: Array<string>;
@@ -36742,15 +36742,15 @@ export type hosted-compute/update-network-configuration-for-orgBody = {
   "failover_network_enabled"?: boolean;
 };
 
-export type hosted-compute/update-network-configuration-for-orgResponse = network-configuration;
+export type hosted_compute_update_network_configuration_for_orgResponse = network_configuration;
 
-export type hosted-compute/get-network-settings-for-orgResponse = network-settings;
+export type hosted_compute_get_network_settings_for_orgResponse = network_settings;
 
-export type copilot/copilot-metrics-for-teamResponse = Array<copilot-usage-metrics-day>;
+export type copilot_copilot_metrics_for_teamResponse = Array<copilot_usage_metrics_day>;
 
-export type teams/listResponse = Array<team>;
+export type teams_listResponse = Array<team>;
 
-export type teams/createBody = {
+export type teams_createBody = {
   "name": string;
   "description"?: string;
   "maintainers"?: Array<string>;
@@ -36761,11 +36761,11 @@ export type teams/createBody = {
   "parent_team_id"?: number;
 };
 
-export type teams/createResponse = team-full;
+export type teams_createResponse = team_full;
 
-export type teams/get-by-nameResponse = team-full;
+export type teams_get_by_nameResponse = team_full;
 
-export type teams/update-in-orgBody = {
+export type teams_update_in_orgBody = {
   "name"?: string;
   "description"?: string;
   "privacy"?: "secret" | "closed";
@@ -36774,39 +36774,39 @@ export type teams/update-in-orgBody = {
   "parent_team_id"?: number;
 };
 
-export type teams/update-in-orgResponse = team-full;
+export type teams_update_in_orgResponse = team_full;
 
-export type teams/list-pending-invitations-in-orgResponse = Array<organization-invitation>;
+export type teams_list_pending_invitations_in_orgResponse = Array<organization_invitation>;
 
-export type teams/list-members-in-orgResponse = Array<simple-user>;
+export type teams_list_members_in_orgResponse = Array<simple_user>;
 
-export type teams/get-membership-for-user-in-orgResponse = team-membership;
+export type teams_get_membership_for_user_in_orgResponse = team_membership;
 
-export type teams/add-or-update-membership-for-user-in-orgBody = {
+export type teams_add_or_update_membership_for_user_in_orgBody = {
   "role"?: "member" | "maintainer";
 };
 
-export type teams/add-or-update-membership-for-user-in-orgResponse = team-membership;
+export type teams_add_or_update_membership_for_user_in_orgResponse = team_membership;
 
-export type teams/list-repos-in-orgResponse = Array<minimal-repository>;
+export type teams_list_repos_in_orgResponse = Array<minimal_repository>;
 
-export type teams/check-permissions-for-repo-in-orgResponse = team-repository;
+export type teams_check_permissions_for_repo_in_orgResponse = team_repository;
 
-export type teams/add-or-update-repo-permissions-in-orgBody = {
+export type teams_add_or_update_repo_permissions_in_orgBody = {
   "permission"?: string;
 };
 
-export type teams/list-child-in-orgResponse = Array<team>;
+export type teams_list_child_in_orgResponse = Array<team>;
 
-export type orgs/enable-or-disable-security-product-on-all-org-reposBody = {
+export type orgs_enable_or_disable_security_product_on_all_org_reposBody = {
   "query_suite"?: "default" | "extended";
 };
 
-export type rate-limit/getResponse = rate-limit-overview;
+export type rate_limit_getResponse = rate_limit_overview;
 
-export type repos/getResponse = full-repository;
+export type repos_getResponse = full_repository;
 
-export type repos/updateBody = {
+export type repos_updateBody = {
   "name"?: string;
   "description"?: string;
   "homepage"?: string;
@@ -36868,289 +36868,289 @@ export type repos/updateBody = {
   "web_commit_signoff_required"?: boolean;
 };
 
-export type repos/updateResponse = full-repository;
+export type repos_updateResponse = full_repository;
 
-export type actions/list-artifacts-for-repoResponse = {
+export type actions_list_artifacts_for_repoResponse = {
   "total_count": number;
   "artifacts": Array<artifact>;
 };
 
-export type actions/get-artifactResponse = artifact;
+export type actions_get_artifactResponse = artifact;
 
-export type actions/get-actions-cache-retention-limit-for-repositoryResponse = actions-cache-retention-limit-for-repository;
+export type actions_get_actions_cache_retention_limit_for_repositoryResponse = actions_cache_retention_limit_for_repository;
 
-export type actions/set-actions-cache-retention-limit-for-repositoryBody = actions-cache-retention-limit-for-repository;
+export type actions_set_actions_cache_retention_limit_for_repositoryBody = actions_cache_retention_limit_for_repository;
 
-export type actions/get-actions-cache-storage-limit-for-repositoryResponse = actions-cache-storage-limit-for-repository;
+export type actions_get_actions_cache_storage_limit_for_repositoryResponse = actions_cache_storage_limit_for_repository;
 
-export type actions/set-actions-cache-storage-limit-for-repositoryBody = actions-cache-storage-limit-for-repository;
+export type actions_set_actions_cache_storage_limit_for_repositoryBody = actions_cache_storage_limit_for_repository;
 
-export type actions/get-actions-cache-usageResponse = actions-cache-usage-by-repository;
+export type actions_get_actions_cache_usageResponse = actions_cache_usage_by_repository;
 
-export type actions/get-actions-cache-listResponse = actions-cache-list;
+export type actions_get_actions_cache_listResponse = actions_cache_list;
 
-export type actions/delete-actions-cache-by-keyResponse = actions-cache-list;
+export type actions_delete_actions_cache_by_keyResponse = actions_cache_list;
 
-export type actions/list-concurrency-groups-for-repositoryResponse = concurrency-group-list;
+export type actions_list_concurrency_groups_for_repositoryResponse = concurrency_group_list;
 
-export type actions/get-concurrency-group-for-repositoryResponse = concurrency-group;
+export type actions_get_concurrency_group_for_repositoryResponse = concurrency_group;
 
-export type actions/get-job-for-workflow-runResponse = job;
+export type actions_get_job_for_workflow_runResponse = job;
 
-export type actions/re-run-job-for-workflow-runBody = {
+export type actions_re_run_job_for_workflow_runBody = {
   "enable_debug_logging"?: boolean;
   "enable_debugger"?: boolean;
 };
 
-export type actions/re-run-job-for-workflow-runResponse = empty-object;
+export type actions_re_run_job_for_workflow_runResponse = empty_object;
 
-export type actions/get-custom-oidc-sub-claim-for-repoResponse = oidc-custom-sub-repo;
+export type actions_get_custom_oidc_sub_claim_for_repoResponse = oidc_custom_sub_repo;
 
-export type actions/set-custom-oidc-sub-claim-for-repoBody = {
+export type actions_set_custom_oidc_sub_claim_for_repoBody = {
   "use_default": boolean;
   "include_claim_keys"?: Array<string>;
   "use_immutable_subject"?: boolean;
 };
 
-export type actions/set-custom-oidc-sub-claim-for-repoResponse = empty-object;
+export type actions_set_custom_oidc_sub_claim_for_repoResponse = empty_object;
 
-export type actions/list-repo-organization-secretsResponse = {
+export type actions_list_repo_organization_secretsResponse = {
   "total_count": number;
-  "secrets": Array<actions-secret>;
+  "secrets": Array<actions_secret>;
 };
 
-export type actions/list-repo-organization-variablesResponse = {
+export type actions_list_repo_organization_variablesResponse = {
   "total_count": number;
-  "variables": Array<actions-variable>;
+  "variables": Array<actions_variable>;
 };
 
-export type actions/get-github-actions-permissions-repositoryResponse = actions-repository-permissions;
+export type actions_get_github_actions_permissions_repositoryResponse = actions_repository_permissions;
 
-export type actions/set-github-actions-permissions-repositoryBody = {
-  "enabled": actions-enabled;
-  "allowed_actions"?: allowed-actions;
-  "sha_pinning_required"?: sha-pinning-required;
+export type actions_set_github_actions_permissions_repositoryBody = {
+  "enabled": actions_enabled;
+  "allowed_actions"?: allowed_actions;
+  "sha_pinning_required"?: sha_pinning_required;
 };
 
-export type actions/get-workflow-access-to-repositoryResponse = actions-workflow-access-to-repository;
+export type actions_get_workflow_access_to_repositoryResponse = actions_workflow_access_to_repository;
 
-export type actions/set-workflow-access-to-repositoryBody = actions-workflow-access-to-repository;
+export type actions_set_workflow_access_to_repositoryBody = actions_workflow_access_to_repository;
 
-export type actions/get-artifact-and-log-retention-settings-repositoryResponse = actions-artifact-and-log-retention-response;
+export type actions_get_artifact_and_log_retention_settings_repositoryResponse = actions_artifact_and_log_retention_response;
 
-export type actions/set-artifact-and-log-retention-settings-repositoryBody = actions-artifact-and-log-retention;
+export type actions_set_artifact_and_log_retention_settings_repositoryBody = actions_artifact_and_log_retention;
 
-export type actions/get-fork-pr-contributor-approval-permissions-repositoryResponse = actions-fork-pr-contributor-approval;
+export type actions_get_fork_pr_contributor_approval_permissions_repositoryResponse = actions_fork_pr_contributor_approval;
 
-export type actions/set-fork-pr-contributor-approval-permissions-repositoryBody = actions-fork-pr-contributor-approval;
+export type actions_set_fork_pr_contributor_approval_permissions_repositoryBody = actions_fork_pr_contributor_approval;
 
-export type actions/get-private-repo-fork-pr-workflows-settings-repositoryResponse = actions-fork-pr-workflows-private-repos;
+export type actions_get_private_repo_fork_pr_workflows_settings_repositoryResponse = actions_fork_pr_workflows_private_repos;
 
-export type actions/set-private-repo-fork-pr-workflows-settings-repositoryBody = actions-fork-pr-workflows-private-repos-request;
+export type actions_set_private_repo_fork_pr_workflows_settings_repositoryBody = actions_fork_pr_workflows_private_repos_request;
 
-export type actions/get-allowed-actions-repositoryResponse = selected-actions;
+export type actions_get_allowed_actions_repositoryResponse = selected_actions;
 
-export type actions/set-allowed-actions-repositoryBody = selected-actions;
+export type actions_set_allowed_actions_repositoryBody = selected_actions;
 
-export type actions/get-github-actions-default-workflow-permissions-repositoryResponse = actions-get-default-workflow-permissions;
+export type actions_get_github_actions_default_workflow_permissions_repositoryResponse = actions_get_default_workflow_permissions;
 
-export type actions/set-github-actions-default-workflow-permissions-repositoryBody = actions-set-default-workflow-permissions;
+export type actions_set_github_actions_default_workflow_permissions_repositoryBody = actions_set_default_workflow_permissions;
 
-export type actions/list-self-hosted-runners-for-repoResponse = {
+export type actions_list_self_hosted_runners_for_repoResponse = {
   "total_count": number;
   "runners": Array<runner>;
 };
 
-export type actions/list-runner-applications-for-repoResponse = Array<runner-application>;
+export type actions_list_runner_applications_for_repoResponse = Array<runner_application>;
 
-export type actions/generate-runner-jitconfig-for-repoBody = {
+export type actions_generate_runner_jitconfig_for_repoBody = {
   "name": string;
   "runner_group_id": number;
   "labels": Array<string>;
   "work_folder"?: string;
 };
 
-export type actions/create-registration-token-for-repoResponse = authentication-token;
+export type actions_create_registration_token_for_repoResponse = authentication_token;
 
-export type actions/create-remove-token-for-repoResponse = authentication-token;
+export type actions_create_remove_token_for_repoResponse = authentication_token;
 
-export type actions/get-self-hosted-runner-for-repoResponse = runner;
+export type actions_get_self_hosted_runner_for_repoResponse = runner;
 
-export type actions/add-custom-labels-to-self-hosted-runner-for-repoBody = {
+export type actions_add_custom_labels_to_self_hosted_runner_for_repoBody = {
   "labels": Array<string>;
 };
 
-export type actions/set-custom-labels-for-self-hosted-runner-for-repoBody = {
+export type actions_set_custom_labels_for_self_hosted_runner_for_repoBody = {
   "labels": Array<string>;
 };
 
-export type actions/list-workflow-runs-for-repoResponse = {
+export type actions_list_workflow_runs_for_repoResponse = {
   "total_count": number;
-  "workflow_runs": Array<workflow-run>;
+  "workflow_runs": Array<workflow_run>;
 };
 
-export type actions/get-workflow-runResponse = workflow-run;
+export type actions_get_workflow_runResponse = workflow_run;
 
-export type actions/get-reviews-for-runResponse = Array<environment-approvals>;
+export type actions_get_reviews_for_runResponse = Array<environment_approvals>;
 
-export type actions/approve-workflow-runResponse = empty-object;
+export type actions_approve_workflow_runResponse = empty_object;
 
-export type actions/list-workflow-run-artifactsResponse = {
+export type actions_list_workflow_run_artifactsResponse = {
   "total_count": number;
   "artifacts": Array<artifact>;
 };
 
-export type actions/get-workflow-run-attemptResponse = workflow-run;
+export type actions_get_workflow_run_attemptResponse = workflow_run;
 
-export type actions/list-jobs-for-workflow-run-attemptResponse = {
+export type actions_list_jobs_for_workflow_run_attemptResponse = {
   "total_count": number;
   "jobs": Array<job>;
 };
 
-export type actions/cancel-workflow-runResponse = empty-object;
+export type actions_cancel_workflow_runResponse = empty_object;
 
-export type actions/list-concurrency-groups-for-workflow-runResponse = concurrency-group-run-list;
+export type actions_list_concurrency_groups_for_workflow_runResponse = concurrency_group_run_list;
 
-export type actions/review-custom-gates-for-runBody = Record<string, unknown>;
+export type actions_review_custom_gates_for_runBody = Record<string, unknown>;
 
-export type actions/force-cancel-workflow-runResponse = empty-object;
+export type actions_force_cancel_workflow_runResponse = empty_object;
 
-export type actions/list-jobs-for-workflow-runResponse = {
+export type actions_list_jobs_for_workflow_runResponse = {
   "total_count": number;
   "jobs": Array<job>;
 };
 
-export type actions/get-pending-deployments-for-runResponse = Array<pending-deployment>;
+export type actions_get_pending_deployments_for_runResponse = Array<pending_deployment>;
 
-export type actions/review-pending-deployments-for-runBody = {
+export type actions_review_pending_deployments_for_runBody = {
   "environment_ids": Array<number>;
   "state": "approved" | "rejected";
   "comment": string;
 };
 
-export type actions/review-pending-deployments-for-runResponse = Array<deployment>;
+export type actions_review_pending_deployments_for_runResponse = Array<deployment>;
 
-export type actions/re-run-workflowBody = {
+export type actions_re_run_workflowBody = {
   "enable_debug_logging"?: boolean;
 };
 
-export type actions/re-run-workflowResponse = empty-object;
+export type actions_re_run_workflowResponse = empty_object;
 
-export type actions/re-run-workflow-failed-jobsBody = {
+export type actions_re_run_workflow_failed_jobsBody = {
   "enable_debug_logging"?: boolean;
 };
 
-export type actions/re-run-workflow-failed-jobsResponse = empty-object;
+export type actions_re_run_workflow_failed_jobsResponse = empty_object;
 
-export type actions/get-workflow-run-usageResponse = workflow-run-usage;
+export type actions_get_workflow_run_usageResponse = workflow_run_usage;
 
-export type actions/list-repo-secretsResponse = {
+export type actions_list_repo_secretsResponse = {
   "total_count": number;
-  "secrets": Array<actions-secret>;
+  "secrets": Array<actions_secret>;
 };
 
-export type actions/get-repo-public-keyResponse = actions-public-key;
+export type actions_get_repo_public_keyResponse = actions_public_key;
 
-export type actions/get-repo-secretResponse = actions-secret;
+export type actions_get_repo_secretResponse = actions_secret;
 
-export type actions/create-or-update-repo-secretBody = {
+export type actions_create_or_update_repo_secretBody = {
   "encrypted_value": string;
   "key_id": string;
 };
 
-export type actions/create-or-update-repo-secretResponse = empty-object;
+export type actions_create_or_update_repo_secretResponse = empty_object;
 
-export type actions/list-repo-variablesResponse = {
+export type actions_list_repo_variablesResponse = {
   "total_count": number;
-  "variables": Array<actions-variable>;
+  "variables": Array<actions_variable>;
 };
 
-export type actions/create-repo-variableBody = {
+export type actions_create_repo_variableBody = {
   "name": string;
   "value": string;
 };
 
-export type actions/create-repo-variableResponse = empty-object;
+export type actions_create_repo_variableResponse = empty_object;
 
-export type actions/get-repo-variableResponse = actions-variable;
+export type actions_get_repo_variableResponse = actions_variable;
 
-export type actions/update-repo-variableBody = {
+export type actions_update_repo_variableBody = {
   "name"?: string;
   "value"?: string;
 };
 
-export type actions/list-repo-workflowsResponse = {
+export type actions_list_repo_workflowsResponse = {
   "total_count": number;
   "workflows": Array<workflow>;
 };
 
-export type actions/get-workflowResponse = workflow;
+export type actions_get_workflowResponse = workflow;
 
-export type actions/create-workflow-dispatchBody = {
+export type actions_create_workflow_dispatchBody = {
   "ref": string;
   "inputs"?: Record<string, Record<string, unknown>>;
   "return_run_details"?: boolean;
 };
 
-export type actions/create-workflow-dispatchResponse = workflow-dispatch-response;
+export type actions_create_workflow_dispatchResponse = workflow_dispatch_response;
 
-export type actions/list-workflow-runsResponse = {
+export type actions_list_workflow_runsResponse = {
   "total_count": number;
-  "workflow_runs": Array<workflow-run>;
+  "workflow_runs": Array<workflow_run>;
 };
 
-export type actions/get-workflow-usageResponse = workflow-usage;
+export type actions_get_workflow_usageResponse = workflow_usage;
 
-export type repos/list-activitiesResponse = Array<activity>;
+export type repos_list_activitiesResponse = Array<activity>;
 
-export type agents/list-repo-organization-secretsResponse = {
+export type agents_list_repo_organization_secretsResponse = {
   "total_count": number;
-  "secrets": Array<actions-secret>;
+  "secrets": Array<actions_secret>;
 };
 
-export type agents/list-repo-organization-variablesResponse = {
+export type agents_list_repo_organization_variablesResponse = {
   "total_count": number;
-  "variables": Array<actions-variable>;
+  "variables": Array<actions_variable>;
 };
 
-export type agents/list-repo-secretsResponse = {
+export type agents_list_repo_secretsResponse = {
   "total_count": number;
-  "secrets": Array<actions-secret>;
+  "secrets": Array<actions_secret>;
 };
 
-export type agents/get-repo-public-keyResponse = actions-public-key;
+export type agents_get_repo_public_keyResponse = actions_public_key;
 
-export type agents/get-repo-secretResponse = actions-secret;
+export type agents_get_repo_secretResponse = actions_secret;
 
-export type agents/create-or-update-repo-secretBody = {
+export type agents_create_or_update_repo_secretBody = {
   "encrypted_value": string;
   "key_id": string;
 };
 
-export type agents/create-or-update-repo-secretResponse = empty-object;
+export type agents_create_or_update_repo_secretResponse = empty_object;
 
-export type agents/list-repo-variablesResponse = {
+export type agents_list_repo_variablesResponse = {
   "total_count": number;
-  "variables": Array<actions-variable>;
+  "variables": Array<actions_variable>;
 };
 
-export type agents/create-repo-variableBody = {
+export type agents_create_repo_variableBody = {
   "name": string;
   "value": string;
 };
 
-export type agents/create-repo-variableResponse = empty-object;
+export type agents_create_repo_variableResponse = empty_object;
 
-export type agents/get-repo-variableResponse = actions-variable;
+export type agents_get_repo_variableResponse = actions_variable;
 
-export type agents/update-repo-variableBody = {
+export type agents_update_repo_variableBody = {
   "name"?: string;
   "value"?: string;
 };
 
-export type issues/list-assigneesResponse = Array<simple-user>;
+export type issues_list_assigneesResponse = Array<simple_user>;
 
-export type repos/create-attestationBody = {
+export type repos_create_attestationBody = {
   "bundle": {
     "mediaType"?: string;
     "verificationMaterial"?: {
@@ -37162,11 +37162,11 @@ export type repos/create-attestationBody = {
   };
 };
 
-export type repos/create-attestationResponse = {
+export type repos_create_attestationResponse = {
   "id"?: number;
 };
 
-export type repos/list-attestationsResponse = {
+export type repos_list_attestationsResponse = {
   "attestations"?: Array<{
     "bundle"?: {
       "mediaType"?: string;
@@ -37183,27 +37183,27 @@ export type repos/list-attestationsResponse = {
   }>;
 };
 
-export type repos/list-autolinksResponse = Array<autolink>;
+export type repos_list_autolinksResponse = Array<autolink>;
 
-export type repos/create-autolinkBody = {
+export type repos_create_autolinkBody = {
   "key_prefix": string;
   "url_template": string;
   "is_alphanumeric"?: boolean;
 };
 
-export type repos/create-autolinkResponse = autolink;
+export type repos_create_autolinkResponse = autolink;
 
-export type repos/get-autolinkResponse = autolink;
+export type repos_get_autolinkResponse = autolink;
 
-export type repos/check-automated-security-fixesResponse = check-automated-security-fixes;
+export type repos_check_automated_security_fixesResponse = check_automated_security_fixes;
 
-export type repos/list-branchesResponse = Array<short-branch>;
+export type repos_list_branchesResponse = Array<short_branch>;
 
-export type repos/get-branchResponse = branch-with-protection;
+export type repos_get_branchResponse = branch_with_protection;
 
-export type repos/get-branch-protectionResponse = branch-protection;
+export type repos_get_branch_protectionResponse = branch_protection;
 
-export type repos/update-branch-protectionBody = {
+export type repos_update_branch_protectionBody = {
   "required_status_checks": {
     "strict": boolean;
     "contexts": Array<string>;
@@ -37243,15 +37243,15 @@ export type repos/update-branch-protectionBody = {
   "allow_fork_syncing"?: boolean;
 };
 
-export type repos/update-branch-protectionResponse = protected-branch;
+export type repos_update_branch_protectionResponse = protected_branch;
 
-export type repos/get-admin-branch-protectionResponse = protected-branch-admin-enforced;
+export type repos_get_admin_branch_protectionResponse = protected_branch_admin_enforced;
 
-export type repos/set-admin-branch-protectionResponse = protected-branch-admin-enforced;
+export type repos_set_admin_branch_protectionResponse = protected_branch_admin_enforced;
 
-export type repos/get-pull-request-review-protectionResponse = protected-branch-pull-request-review;
+export type repos_get_pull_request_review_protectionResponse = protected_branch_pull_request_review;
 
-export type repos/update-pull-request-review-protectionBody = {
+export type repos_update_pull_request_review_protectionBody = {
   "dismissal_restrictions"?: {
     "users"?: Array<string>;
     "teams"?: Array<string>;
@@ -37268,15 +37268,15 @@ export type repos/update-pull-request-review-protectionBody = {
   };
 };
 
-export type repos/update-pull-request-review-protectionResponse = protected-branch-pull-request-review;
+export type repos_update_pull_request_review_protectionResponse = protected_branch_pull_request_review;
 
-export type repos/get-commit-signature-protectionResponse = protected-branch-admin-enforced;
+export type repos_get_commit_signature_protectionResponse = protected_branch_admin_enforced;
 
-export type repos/create-commit-signature-protectionResponse = protected-branch-admin-enforced;
+export type repos_create_commit_signature_protectionResponse = protected_branch_admin_enforced;
 
-export type repos/get-status-checks-protectionResponse = status-check-policy;
+export type repos_get_status_checks_protectionResponse = status_check_policy;
 
-export type repos/update-status-check-protectionBody = {
+export type repos_update_status_check_protectionBody = {
   "strict"?: boolean;
   "contexts"?: Array<string>;
   "checks"?: Array<{
@@ -37285,85 +37285,85 @@ export type repos/update-status-check-protectionBody = {
   }>;
 };
 
-export type repos/update-status-check-protectionResponse = status-check-policy;
+export type repos_update_status_check_protectionResponse = status_check_policy;
 
-export type repos/get-all-status-check-contextsResponse = Array<string>;
+export type repos_get_all_status_check_contextsResponse = Array<string>;
 
-export type repos/add-status-check-contextsBody = Record<string, unknown>;
+export type repos_add_status_check_contextsBody = Record<string, unknown>;
 
-export type repos/add-status-check-contextsResponse = Array<string>;
+export type repos_add_status_check_contextsResponse = Array<string>;
 
-export type repos/set-status-check-contextsBody = Record<string, unknown>;
+export type repos_set_status_check_contextsBody = Record<string, unknown>;
 
-export type repos/set-status-check-contextsResponse = Array<string>;
+export type repos_set_status_check_contextsResponse = Array<string>;
 
-export type repos/remove-status-check-contextsBody = Record<string, unknown>;
+export type repos_remove_status_check_contextsBody = Record<string, unknown>;
 
-export type repos/remove-status-check-contextsResponse = Array<string>;
+export type repos_remove_status_check_contextsResponse = Array<string>;
 
-export type repos/get-access-restrictionsResponse = branch-restriction-policy;
+export type repos_get_access_restrictionsResponse = branch_restriction_policy;
 
-export type repos/get-apps-with-access-to-protected-branchResponse = Array<integration>;
+export type repos_get_apps_with_access_to_protected_branchResponse = Array<integration>;
 
-export type repos/add-app-access-restrictionsBody = {
+export type repos_add_app_access_restrictionsBody = {
   "apps": Array<string>;
 };
 
-export type repos/add-app-access-restrictionsResponse = Array<integration>;
+export type repos_add_app_access_restrictionsResponse = Array<integration>;
 
-export type repos/set-app-access-restrictionsBody = {
+export type repos_set_app_access_restrictionsBody = {
   "apps": Array<string>;
 };
 
-export type repos/set-app-access-restrictionsResponse = Array<integration>;
+export type repos_set_app_access_restrictionsResponse = Array<integration>;
 
-export type repos/remove-app-access-restrictionsBody = {
+export type repos_remove_app_access_restrictionsBody = {
   "apps": Array<string>;
 };
 
-export type repos/remove-app-access-restrictionsResponse = Array<integration>;
+export type repos_remove_app_access_restrictionsResponse = Array<integration>;
 
-export type repos/get-teams-with-access-to-protected-branchResponse = Array<team>;
+export type repos_get_teams_with_access_to_protected_branchResponse = Array<team>;
 
-export type repos/add-team-access-restrictionsBody = Record<string, unknown>;
+export type repos_add_team_access_restrictionsBody = Record<string, unknown>;
 
-export type repos/add-team-access-restrictionsResponse = Array<team>;
+export type repos_add_team_access_restrictionsResponse = Array<team>;
 
-export type repos/set-team-access-restrictionsBody = Record<string, unknown>;
+export type repos_set_team_access_restrictionsBody = Record<string, unknown>;
 
-export type repos/set-team-access-restrictionsResponse = Array<team>;
+export type repos_set_team_access_restrictionsResponse = Array<team>;
 
-export type repos/remove-team-access-restrictionsBody = Record<string, unknown>;
+export type repos_remove_team_access_restrictionsBody = Record<string, unknown>;
 
-export type repos/remove-team-access-restrictionsResponse = Array<team>;
+export type repos_remove_team_access_restrictionsResponse = Array<team>;
 
-export type repos/get-users-with-access-to-protected-branchResponse = Array<simple-user>;
+export type repos_get_users_with_access_to_protected_branchResponse = Array<simple_user>;
 
-export type repos/add-user-access-restrictionsBody = {
+export type repos_add_user_access_restrictionsBody = {
   "users": Array<string>;
 };
 
-export type repos/add-user-access-restrictionsResponse = Array<simple-user>;
+export type repos_add_user_access_restrictionsResponse = Array<simple_user>;
 
-export type repos/set-user-access-restrictionsBody = {
+export type repos_set_user_access_restrictionsBody = {
   "users": Array<string>;
 };
 
-export type repos/set-user-access-restrictionsResponse = Array<simple-user>;
+export type repos_set_user_access_restrictionsResponse = Array<simple_user>;
 
-export type repos/remove-user-access-restrictionsBody = {
+export type repos_remove_user_access_restrictionsBody = {
   "users": Array<string>;
 };
 
-export type repos/remove-user-access-restrictionsResponse = Array<simple-user>;
+export type repos_remove_user_access_restrictionsResponse = Array<simple_user>;
 
-export type repos/rename-branchBody = {
+export type repos_rename_branchBody = {
   "new_name": string;
 };
 
-export type repos/rename-branchResponse = branch-with-protection;
+export type repos_rename_branchResponse = branch_with_protection;
 
-export type checks/createBody = {
+export type checks_createBody = {
   "name": string;
   "head_sha": string;
   "details_url"?: string;
@@ -37400,11 +37400,11 @@ export type checks/createBody = {
   }>;
 };
 
-export type checks/createResponse = check-run;
+export type checks_createResponse = check_run;
 
-export type checks/getResponse = check-run;
+export type checks_getResponse = check_run;
 
-export type checks/updateBody = {
+export type checks_updateBody = {
   "name"?: string;
   "details_url"?: string;
   "external_id"?: string;
@@ -37440,120 +37440,120 @@ export type checks/updateBody = {
   }>;
 };
 
-export type checks/updateResponse = check-run;
+export type checks_updateResponse = check_run;
 
-export type checks/list-annotationsResponse = Array<check-annotation>;
+export type checks_list_annotationsResponse = Array<check_annotation>;
 
-export type checks/rerequest-runResponse = empty-object;
+export type checks_rerequest_runResponse = empty_object;
 
-export type checks/create-suiteBody = {
+export type checks_create_suiteBody = {
   "head_sha": string;
 };
 
-export type checks/create-suiteResponse = check-suite;
+export type checks_create_suiteResponse = check_suite;
 
-export type checks/set-suites-preferencesBody = {
+export type checks_set_suites_preferencesBody = {
   "auto_trigger_checks"?: Array<{
     "app_id": number;
     "setting": boolean;
   }>;
 };
 
-export type checks/set-suites-preferencesResponse = check-suite-preference;
+export type checks_set_suites_preferencesResponse = check_suite_preference;
 
-export type checks/get-suiteResponse = check-suite;
+export type checks_get_suiteResponse = check_suite;
 
-export type checks/list-for-suiteResponse = {
+export type checks_list_for_suiteResponse = {
   "total_count": number;
-  "check_runs": Array<check-run>;
+  "check_runs": Array<check_run>;
 };
 
-export type checks/rerequest-suiteResponse = empty-object;
+export type checks_rerequest_suiteResponse = empty_object;
 
-export type code-quality/get-setupResponse = code-quality-setup;
+export type code_quality_get_setupResponse = code_quality_setup;
 
-export type code-quality/update-setupBody = code-quality-setup-update;
+export type code_quality_update_setupBody = code_quality_setup_update;
 
-export type code-quality/update-setupResponse = empty-object;
+export type code_quality_update_setupResponse = empty_object;
 
-export type code-scanning/list-alerts-for-repoResponse = Array<code-scanning-alert-items>;
+export type code_scanning_list_alerts_for_repoResponse = Array<code_scanning_alert_items>;
 
-export type code-scanning/get-alertResponse = code-scanning-alert;
+export type code_scanning_get_alertResponse = code_scanning_alert;
 
-export type code-scanning/update-alertBody = {
-  "state"?: code-scanning-alert-set-state;
-  "dismissed_reason"?: code-scanning-alert-dismissed-reason;
-  "dismissed_comment"?: code-scanning-alert-dismissed-comment;
-  "create_request"?: code-scanning-alert-create-request;
-  "assignees"?: code-scanning-alert-assignees;
+export type code_scanning_update_alertBody = {
+  "state"?: code_scanning_alert_set_state;
+  "dismissed_reason"?: code_scanning_alert_dismissed_reason;
+  "dismissed_comment"?: code_scanning_alert_dismissed_comment;
+  "create_request"?: code_scanning_alert_create_request;
+  "assignees"?: code_scanning_alert_assignees;
 };
 
-export type code-scanning/update-alertResponse = code-scanning-alert;
+export type code_scanning_update_alertResponse = code_scanning_alert;
 
-export type code-scanning/get-autofixResponse = code-scanning-autofix;
+export type code_scanning_get_autofixResponse = code_scanning_autofix;
 
-export type code-scanning/create-autofixResponse = code-scanning-autofix;
+export type code_scanning_create_autofixResponse = code_scanning_autofix;
 
-export type code-scanning/commit-autofixBody = code-scanning-autofix-commits;
+export type code_scanning_commit_autofixBody = code_scanning_autofix_commits;
 
-export type code-scanning/commit-autofixResponse = code-scanning-autofix-commits-response;
+export type code_scanning_commit_autofixResponse = code_scanning_autofix_commits_response;
 
-export type code-scanning/list-alert-instancesResponse = Array<code-scanning-alert-instance-list>;
+export type code_scanning_list_alert_instancesResponse = Array<code_scanning_alert_instance_list>;
 
-export type code-scanning/list-recent-analysesResponse = Array<code-scanning-analysis>;
+export type code_scanning_list_recent_analysesResponse = Array<code_scanning_analysis>;
 
-export type code-scanning/get-analysisResponse = code-scanning-analysis;
+export type code_scanning_get_analysisResponse = code_scanning_analysis;
 
-export type code-scanning/delete-analysisResponse = code-scanning-analysis-deletion;
+export type code_scanning_delete_analysisResponse = code_scanning_analysis_deletion;
 
-export type code-scanning/list-codeql-databasesResponse = Array<code-scanning-codeql-database>;
+export type code_scanning_list_codeql_databasesResponse = Array<code_scanning_codeql_database>;
 
-export type code-scanning/get-codeql-databaseResponse = code-scanning-codeql-database;
+export type code_scanning_get_codeql_databaseResponse = code_scanning_codeql_database;
 
-export type code-scanning/create-variant-analysisBody = {
-  "language": code-scanning-variant-analysis-language;
+export type code_scanning_create_variant_analysisBody = {
+  "language": code_scanning_variant_analysis_language;
   "query_pack": string;
   "repositories"?: Array<string>;
   "repository_lists"?: Array<string>;
   "repository_owners"?: Array<string>;
 };
 
-export type code-scanning/create-variant-analysisResponse = code-scanning-variant-analysis;
+export type code_scanning_create_variant_analysisResponse = code_scanning_variant_analysis;
 
-export type code-scanning/get-variant-analysisResponse = code-scanning-variant-analysis;
+export type code_scanning_get_variant_analysisResponse = code_scanning_variant_analysis;
 
-export type code-scanning/get-variant-analysis-repo-taskResponse = code-scanning-variant-analysis-repo-task;
+export type code_scanning_get_variant_analysis_repo_taskResponse = code_scanning_variant_analysis_repo_task;
 
-export type code-scanning/get-default-setupResponse = code-scanning-default-setup;
+export type code_scanning_get_default_setupResponse = code_scanning_default_setup;
 
-export type code-scanning/update-default-setupBody = code-scanning-default-setup-update;
+export type code_scanning_update_default_setupBody = code_scanning_default_setup_update;
 
-export type code-scanning/update-default-setupResponse = empty-object;
+export type code_scanning_update_default_setupResponse = empty_object;
 
-export type code-scanning/upload-sarifBody = {
-  "commit_sha": code-scanning-analysis-commit-sha;
-  "ref": code-scanning-ref-full;
-  "sarif": code-scanning-analysis-sarif-file;
+export type code_scanning_upload_sarifBody = {
+  "commit_sha": code_scanning_analysis_commit_sha;
+  "ref": code_scanning_ref_full;
+  "sarif": code_scanning_analysis_sarif_file;
   "checkout_uri"?: string;
   "started_at"?: string;
   "tool_name"?: string;
   "validate"?: boolean;
 };
 
-export type code-scanning/upload-sarifResponse = code-scanning-sarifs-receipt;
+export type code_scanning_upload_sarifResponse = code_scanning_sarifs_receipt;
 
-export type code-scanning/get-sarifResponse = code-scanning-sarifs-status;
+export type code_scanning_get_sarifResponse = code_scanning_sarifs_status;
 
-export type code-security/get-configuration-for-repositoryResponse = code-security-configuration-for-repository;
+export type code_security_get_configuration_for_repositoryResponse = code_security_configuration_for_repository;
 
-export type repos/codeowners-errorsResponse = codeowners-errors;
+export type repos_codeowners_errorsResponse = codeowners_errors;
 
-export type codespaces/list-in-repository-for-authenticated-userResponse = {
+export type codespaces_list_in_repository_for_authenticated_userResponse = {
   "total_count": number;
   "codespaces": Array<codespace>;
 };
 
-export type codespaces/create-with-repo-for-authenticated-userBody = {
+export type codespaces_create_with_repo_for_authenticated_userBody = {
   "ref"?: string;
   "location"?: string;
   "geo"?: "EuropeWest" | "SoutheastAsia" | "UsEast" | "UsWest";
@@ -37567,9 +37567,9 @@ export type codespaces/create-with-repo-for-authenticated-userBody = {
   "retention_period_minutes"?: number;
 };
 
-export type codespaces/create-with-repo-for-authenticated-userResponse = codespace;
+export type codespaces_create_with_repo_for_authenticated_userResponse = codespace;
 
-export type codespaces/list-devcontainers-in-repository-for-authenticated-userResponse = {
+export type codespaces_list_devcontainers_in_repository_for_authenticated_userResponse = {
   "total_count": number;
   "devcontainers": Array<{
     "path": string;
@@ -37578,105 +37578,105 @@ export type codespaces/list-devcontainers-in-repository-for-authenticated-userRe
   }>;
 };
 
-export type codespaces/repo-machines-for-authenticated-userResponse = {
+export type codespaces_repo_machines_for_authenticated_userResponse = {
   "total_count": number;
-  "machines": Array<codespace-machine>;
+  "machines": Array<codespace_machine>;
 };
 
-export type codespaces/pre-flight-with-repo-for-authenticated-userResponse = {
-  "billable_owner"?: simple-user;
+export type codespaces_pre_flight_with_repo_for_authenticated_userResponse = {
+  "billable_owner"?: simple_user;
   "defaults"?: {
     "location": string;
     "devcontainer_path": string;
   };
 };
 
-export type codespaces/check-permissions-for-devcontainerResponse = codespaces-permissions-check-for-devcontainer;
+export type codespaces_check_permissions_for_devcontainerResponse = codespaces_permissions_check_for_devcontainer;
 
-export type codespaces/list-repo-secretsResponse = {
+export type codespaces_list_repo_secretsResponse = {
   "total_count": number;
-  "secrets": Array<repo-codespaces-secret>;
+  "secrets": Array<repo_codespaces_secret>;
 };
 
-export type codespaces/get-repo-public-keyResponse = codespaces-public-key;
+export type codespaces_get_repo_public_keyResponse = codespaces_public_key;
 
-export type codespaces/get-repo-secretResponse = repo-codespaces-secret;
+export type codespaces_get_repo_secretResponse = repo_codespaces_secret;
 
-export type codespaces/create-or-update-repo-secretBody = {
+export type codespaces_create_or_update_repo_secretBody = {
   "encrypted_value"?: string;
   "key_id"?: string;
 };
 
-export type codespaces/create-or-update-repo-secretResponse = empty-object;
+export type codespaces_create_or_update_repo_secretResponse = empty_object;
 
-export type repos/list-collaboratorsResponse = Array<collaborator>;
+export type repos_list_collaboratorsResponse = Array<collaborator>;
 
-export type repos/add-collaboratorBody = {
+export type repos_add_collaboratorBody = {
   "permission"?: string;
 };
 
-export type repos/add-collaboratorResponse = repository-invitation;
+export type repos_add_collaboratorResponse = repository_invitation;
 
-export type repos/get-collaborator-permission-levelResponse = repository-collaborator-permission;
+export type repos_get_collaborator_permission_levelResponse = repository_collaborator_permission;
 
-export type repos/list-commit-comments-for-repoResponse = Array<commit-comment>;
+export type repos_list_commit_comments_for_repoResponse = Array<commit_comment>;
 
-export type repos/get-commit-commentResponse = commit-comment;
+export type repos_get_commit_commentResponse = commit_comment;
 
-export type repos/update-commit-commentBody = {
+export type repos_update_commit_commentBody = {
   "body": string;
 };
 
-export type repos/update-commit-commentResponse = commit-comment;
+export type repos_update_commit_commentResponse = commit_comment;
 
-export type reactions/list-for-commit-commentResponse = Array<reaction>;
+export type reactions_list_for_commit_commentResponse = Array<reaction>;
 
-export type reactions/create-for-commit-commentBody = {
+export type reactions_create_for_commit_commentBody = {
   "content": "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
 };
 
-export type reactions/create-for-commit-commentResponse = reaction;
+export type reactions_create_for_commit_commentResponse = reaction;
 
-export type repos/list-commitsResponse = Array<commit>;
+export type repos_list_commitsResponse = Array<commit>;
 
-export type repos/list-branches-for-head-commitResponse = Array<branch-short>;
+export type repos_list_branches_for_head_commitResponse = Array<branch_short>;
 
-export type repos/list-comments-for-commitResponse = Array<commit-comment>;
+export type repos_list_comments_for_commitResponse = Array<commit_comment>;
 
-export type repos/create-commit-commentBody = {
+export type repos_create_commit_commentBody = {
   "body": string;
   "path"?: string;
   "position"?: number;
   "line"?: number;
 };
 
-export type repos/create-commit-commentResponse = commit-comment;
+export type repos_create_commit_commentResponse = commit_comment;
 
-export type repos/list-pull-requests-associated-with-commitResponse = Array<pull-request-simple>;
+export type repos_list_pull_requests_associated_with_commitResponse = Array<pull_request_simple>;
 
-export type repos/get-commitResponse = commit;
+export type repos_get_commitResponse = commit;
 
-export type checks/list-for-refResponse = {
+export type checks_list_for_refResponse = {
   "total_count": number;
-  "check_runs": Array<check-run>;
+  "check_runs": Array<check_run>;
 };
 
-export type checks/list-suites-for-refResponse = {
+export type checks_list_suites_for_refResponse = {
   "total_count": number;
-  "check_suites": Array<check-suite>;
+  "check_suites": Array<check_suite>;
 };
 
-export type repos/get-combined-status-for-refResponse = combined-commit-status;
+export type repos_get_combined_status_for_refResponse = combined_commit_status;
 
-export type repos/list-commit-statuses-for-refResponse = Array<status>;
+export type repos_list_commit_statuses_for_refResponse = Array<status>;
 
-export type repos/get-community-profile-metricsResponse = community-profile;
+export type repos_get_community_profile_metricsResponse = community_profile;
 
-export type repos/compare-commitsResponse = commit-comparison;
+export type repos_compare_commitsResponse = commit_comparison;
 
-export type repos/get-contentResponse = content-tree;
+export type repos_get_contentResponse = content_tree;
 
-export type repos/create-or-update-file-contentsBody = {
+export type repos_create_or_update_file_contentsBody = {
   "message": string;
   "content": string;
   "sha"?: string;
@@ -37693,9 +37693,9 @@ export type repos/create-or-update-file-contentsBody = {
   };
 };
 
-export type repos/create-or-update-file-contentsResponse = file-commit;
+export type repos_create_or_update_file_contentsResponse = file_commit;
 
-export type repos/delete-fileBody = {
+export type repos_delete_fileBody = {
   "message": string;
   "sha": string;
   "branch"?: string;
@@ -37709,11 +37709,11 @@ export type repos/delete-fileBody = {
   };
 };
 
-export type repos/delete-fileResponse = file-commit;
+export type repos_delete_fileResponse = file_commit;
 
-export type repos/list-contributorsResponse = Array<contributor>;
+export type repos_list_contributorsResponse = Array<contributor>;
 
-export type copilot/get-copilot-cloud-agent-configurationResponse = {
+export type copilot_get_copilot_cloud_agent_configurationResponse = {
   "mcp_configuration": Record<string, Record<string, unknown>>;
   "enabled_tools": {
     "codeql": boolean;
@@ -37727,55 +37727,55 @@ export type copilot/get-copilot-cloud-agent-configurationResponse = {
   "custom_allowlist": Array<string>;
 };
 
-export type dependabot/list-alerts-for-repoResponse = Array<dependabot-alert>;
+export type dependabot_list_alerts_for_repoResponse = Array<dependabot_alert>;
 
-export type dependabot/get-alertResponse = dependabot-alert;
+export type dependabot_get_alertResponse = dependabot_alert;
 
-export type dependabot/update-alertBody = {
+export type dependabot_update_alertBody = {
   "state"?: "dismissed" | "open";
   "dismissed_reason"?: "fix_started" | "inaccurate" | "no_bandwidth" | "not_used" | "tolerable_risk";
   "dismissed_comment"?: string;
   "assignees"?: Array<string>;
 };
 
-export type dependabot/update-alertResponse = dependabot-alert;
+export type dependabot_update_alertResponse = dependabot_alert;
 
-export type dependabot/list-repo-secretsResponse = {
+export type dependabot_list_repo_secretsResponse = {
   "total_count": number;
-  "secrets": Array<dependabot-secret>;
+  "secrets": Array<dependabot_secret>;
 };
 
-export type dependabot/get-repo-public-keyResponse = dependabot-public-key;
+export type dependabot_get_repo_public_keyResponse = dependabot_public_key;
 
-export type dependabot/get-repo-secretResponse = dependabot-secret;
+export type dependabot_get_repo_secretResponse = dependabot_secret;
 
-export type dependabot/create-or-update-repo-secretBody = {
+export type dependabot_create_or_update_repo_secretBody = {
   "encrypted_value"?: string;
   "key_id"?: string;
 };
 
-export type dependabot/create-or-update-repo-secretResponse = empty-object;
+export type dependabot_create_or_update_repo_secretResponse = empty_object;
 
-export type dependency-graph/diff-rangeResponse = dependency-graph-diff;
+export type dependency_graph_diff_rangeResponse = dependency_graph_diff;
 
-export type dependency-graph/export-sbomResponse = dependency-graph-spdx-sbom;
+export type dependency_graph_export_sbomResponse = dependency_graph_spdx_sbom;
 
-export type dependency-graph/generate-sbom-reportResponse = {
+export type dependency_graph_generate_sbom_reportResponse = {
   "sbom_url"?: string;
 };
 
-export type dependency-graph/create-repository-snapshotBody = snapshot;
+export type dependency_graph_create_repository_snapshotBody = snapshot;
 
-export type dependency-graph/create-repository-snapshotResponse = {
+export type dependency_graph_create_repository_snapshotResponse = {
   "id": number;
   "created_at": string;
   "result": string;
   "message": string;
 };
 
-export type repos/list-deploymentsResponse = Array<deployment>;
+export type repos_list_deploymentsResponse = Array<deployment>;
 
-export type repos/create-deploymentBody = {
+export type repos_create_deploymentBody = {
   "ref": string;
   "task"?: string;
   "auto_merge"?: boolean;
@@ -37787,13 +37787,13 @@ export type repos/create-deploymentBody = {
   "production_environment"?: boolean;
 };
 
-export type repos/create-deploymentResponse = deployment;
+export type repos_create_deploymentResponse = deployment;
 
-export type repos/get-deploymentResponse = deployment;
+export type repos_get_deploymentResponse = deployment;
 
-export type repos/list-deployment-statusesResponse = Array<deployment-status>;
+export type repos_list_deployment_statusesResponse = Array<deployment_status>;
 
-export type repos/create-deployment-statusBody = {
+export type repos_create_deployment_statusBody = {
   "state": "error" | "failure" | "inactive" | "in_progress" | "queued" | "pending" | "success";
   "target_url"?: string;
   "log_url"?: string;
@@ -37803,124 +37803,124 @@ export type repos/create-deployment-statusBody = {
   "auto_inactive"?: boolean;
 };
 
-export type repos/create-deployment-statusResponse = deployment-status;
+export type repos_create_deployment_statusResponse = deployment_status;
 
-export type repos/get-deployment-statusResponse = deployment-status;
+export type repos_get_deployment_statusResponse = deployment_status;
 
-export type repos/create-dispatch-eventBody = {
+export type repos_create_dispatch_eventBody = {
   "event_type": string;
   "client_payload"?: Record<string, Record<string, unknown>>;
 };
 
-export type repos/get-all-environmentsResponse = {
+export type repos_get_all_environmentsResponse = {
   "total_count"?: number;
   "environments"?: Array<environment>;
 };
 
-export type repos/get-environmentResponse = environment;
+export type repos_get_environmentResponse = environment;
 
-export type repos/create-or-update-environmentBody = {
-  "wait_timer"?: wait-timer;
-  "prevent_self_review"?: prevent-self-review;
+export type repos_create_or_update_environmentBody = {
+  "wait_timer"?: wait_timer;
+  "prevent_self_review"?: prevent_self_review;
   "reviewers"?: Array<{
-    "type"?: deployment-reviewer-type;
+    "type"?: deployment_reviewer_type;
     "id"?: number;
   }>;
-  "deployment_branch_policy"?: deployment-branch-policy-settings;
+  "deployment_branch_policy"?: deployment_branch_policy_settings;
 };
 
-export type repos/create-or-update-environmentResponse = environment;
+export type repos_create_or_update_environmentResponse = environment;
 
-export type repos/list-deployment-branch-policiesResponse = {
+export type repos_list_deployment_branch_policiesResponse = {
   "total_count": number;
-  "branch_policies": Array<deployment-branch-policy>;
+  "branch_policies": Array<deployment_branch_policy>;
 };
 
-export type repos/create-deployment-branch-policyBody = deployment-branch-policy-name-pattern-with-type;
+export type repos_create_deployment_branch_policyBody = deployment_branch_policy_name_pattern_with_type;
 
-export type repos/create-deployment-branch-policyResponse = deployment-branch-policy;
+export type repos_create_deployment_branch_policyResponse = deployment_branch_policy;
 
-export type repos/get-deployment-branch-policyResponse = deployment-branch-policy;
+export type repos_get_deployment_branch_policyResponse = deployment_branch_policy;
 
-export type repos/update-deployment-branch-policyBody = deployment-branch-policy-name-pattern;
+export type repos_update_deployment_branch_policyBody = deployment_branch_policy_name_pattern;
 
-export type repos/update-deployment-branch-policyResponse = deployment-branch-policy;
+export type repos_update_deployment_branch_policyResponse = deployment_branch_policy;
 
-export type repos/get-all-deployment-protection-rulesResponse = {
+export type repos_get_all_deployment_protection_rulesResponse = {
   "total_count"?: number;
-  "custom_deployment_protection_rules"?: Array<deployment-protection-rule>;
+  "custom_deployment_protection_rules"?: Array<deployment_protection_rule>;
 };
 
-export type repos/create-deployment-protection-ruleBody = {
+export type repos_create_deployment_protection_ruleBody = {
   "integration_id"?: number;
 };
 
-export type repos/create-deployment-protection-ruleResponse = deployment-protection-rule;
+export type repos_create_deployment_protection_ruleResponse = deployment_protection_rule;
 
-export type repos/list-custom-deployment-rule-integrationsResponse = {
+export type repos_list_custom_deployment_rule_integrationsResponse = {
   "total_count"?: number;
-  "available_custom_deployment_protection_rule_integrations"?: Array<custom-deployment-rule-app>;
+  "available_custom_deployment_protection_rule_integrations"?: Array<custom_deployment_rule_app>;
 };
 
-export type repos/get-custom-deployment-protection-ruleResponse = deployment-protection-rule;
+export type repos_get_custom_deployment_protection_ruleResponse = deployment_protection_rule;
 
-export type actions/list-environment-secretsResponse = {
+export type actions_list_environment_secretsResponse = {
   "total_count": number;
-  "secrets": Array<actions-secret>;
+  "secrets": Array<actions_secret>;
 };
 
-export type actions/get-environment-public-keyResponse = actions-public-key;
+export type actions_get_environment_public_keyResponse = actions_public_key;
 
-export type actions/get-environment-secretResponse = actions-secret;
+export type actions_get_environment_secretResponse = actions_secret;
 
-export type actions/create-or-update-environment-secretBody = {
+export type actions_create_or_update_environment_secretBody = {
   "encrypted_value": string;
   "key_id": string;
 };
 
-export type actions/create-or-update-environment-secretResponse = empty-object;
+export type actions_create_or_update_environment_secretResponse = empty_object;
 
-export type actions/list-environment-variablesResponse = {
+export type actions_list_environment_variablesResponse = {
   "total_count": number;
-  "variables": Array<actions-variable>;
+  "variables": Array<actions_variable>;
 };
 
-export type actions/create-environment-variableBody = {
+export type actions_create_environment_variableBody = {
   "name": string;
   "value": string;
 };
 
-export type actions/create-environment-variableResponse = empty-object;
+export type actions_create_environment_variableResponse = empty_object;
 
-export type actions/get-environment-variableResponse = actions-variable;
+export type actions_get_environment_variableResponse = actions_variable;
 
-export type actions/update-environment-variableBody = {
+export type actions_update_environment_variableBody = {
   "name"?: string;
   "value"?: string;
 };
 
-export type activity/list-repo-eventsResponse = Array<event>;
+export type activity_list_repo_eventsResponse = Array<event>;
 
-export type repos/list-forksResponse = Array<minimal-repository>;
+export type repos_list_forksResponse = Array<minimal_repository>;
 
-export type repos/create-forkBody = {
+export type repos_create_forkBody = {
   "organization"?: string;
   "name"?: string;
   "default_branch_only"?: boolean;
 };
 
-export type repos/create-forkResponse = full-repository;
+export type repos_create_forkResponse = full_repository;
 
-export type git/create-blobBody = {
+export type git_create_blobBody = {
   "content": string;
   "encoding"?: string;
 };
 
-export type git/create-blobResponse = short-blob;
+export type git_create_blobResponse = short_blob;
 
-export type git/get-blobResponse = blob;
+export type git_get_blobResponse = blob;
 
-export type git/create-commitBody = {
+export type git_create_commitBody = {
   "message": string;
   "tree": string;
   "parents"?: Array<string>;
@@ -37937,29 +37937,29 @@ export type git/create-commitBody = {
   "signature"?: string;
 };
 
-export type git/create-commitResponse = git-commit;
+export type git_create_commitResponse = git_commit;
 
-export type git/get-commitResponse = git-commit;
+export type git_get_commitResponse = git_commit;
 
-export type git/list-matching-refsResponse = Array<git-ref>;
+export type git_list_matching_refsResponse = Array<git_ref>;
 
-export type git/get-refResponse = git-ref;
+export type git_get_refResponse = git_ref;
 
-export type git/create-refBody = {
+export type git_create_refBody = {
   "ref": string;
   "sha": string;
 };
 
-export type git/create-refResponse = git-ref;
+export type git_create_refResponse = git_ref;
 
-export type git/update-refBody = {
+export type git_update_refBody = {
   "sha": string;
   "force"?: boolean;
 };
 
-export type git/update-refResponse = git-ref;
+export type git_update_refResponse = git_ref;
 
-export type git/create-tagBody = {
+export type git_create_tagBody = {
   "tag": string;
   "message": string;
   "object": string;
@@ -37971,11 +37971,11 @@ export type git/create-tagBody = {
   };
 };
 
-export type git/create-tagResponse = git-tag;
+export type git_create_tagResponse = git_tag;
 
-export type git/get-tagResponse = git-tag;
+export type git_get_tagResponse = git_tag;
 
-export type git/create-treeBody = {
+export type git_create_treeBody = {
   "tree": Array<{
     "path"?: string;
     "mode"?: "100644" | "100755" | "040000" | "160000" | "120000";
@@ -37986,60 +37986,60 @@ export type git/create-treeBody = {
   "base_tree"?: string;
 };
 
-export type git/create-treeResponse = git-tree;
+export type git_create_treeResponse = git_tree;
 
-export type git/get-treeResponse = git-tree;
+export type git_get_treeResponse = git_tree;
 
-export type repos/get-hash-algorithmResponse = repository-hash-algorithm;
+export type repos_get_hash_algorithmResponse = repository_hash_algorithm;
 
-export type repos/list-webhooksResponse = Array<hook>;
+export type repos_list_webhooksResponse = Array<hook>;
 
-export type repos/create-webhookBody = {
+export type repos_create_webhookBody = {
   "name"?: string;
   "config"?: {
-    "url"?: webhook-config-url;
-    "content_type"?: webhook-config-content-type;
-    "secret"?: webhook-config-secret;
-    "insecure_ssl"?: webhook-config-insecure-ssl;
+    "url"?: webhook_config_url;
+    "content_type"?: webhook_config_content_type;
+    "secret"?: webhook_config_secret;
+    "insecure_ssl"?: webhook_config_insecure_ssl;
   };
   "events"?: Array<string>;
   "active"?: boolean;
 };
 
-export type repos/create-webhookResponse = hook;
+export type repos_create_webhookResponse = hook;
 
-export type repos/get-webhookResponse = hook;
+export type repos_get_webhookResponse = hook;
 
-export type repos/update-webhookBody = {
-  "config"?: webhook-config;
+export type repos_update_webhookBody = {
+  "config"?: webhook_config;
   "events"?: Array<string>;
   "add_events"?: Array<string>;
   "remove_events"?: Array<string>;
   "active"?: boolean;
 };
 
-export type repos/update-webhookResponse = hook;
+export type repos_update_webhookResponse = hook;
 
-export type repos/get-webhook-config-for-repoResponse = webhook-config;
+export type repos_get_webhook_config_for_repoResponse = webhook_config;
 
-export type repos/update-webhook-config-for-repoBody = {
-  "url"?: webhook-config-url;
-  "content_type"?: webhook-config-content-type;
-  "secret"?: webhook-config-secret;
-  "insecure_ssl"?: webhook-config-insecure-ssl;
+export type repos_update_webhook_config_for_repoBody = {
+  "url"?: webhook_config_url;
+  "content_type"?: webhook_config_content_type;
+  "secret"?: webhook_config_secret;
+  "insecure_ssl"?: webhook_config_insecure_ssl;
 };
 
-export type repos/update-webhook-config-for-repoResponse = webhook-config;
+export type repos_update_webhook_config_for_repoResponse = webhook_config;
 
-export type repos/list-webhook-deliveriesResponse = Array<hook-delivery-item>;
+export type repos_list_webhook_deliveriesResponse = Array<hook_delivery_item>;
 
-export type repos/get-webhook-deliveryResponse = hook-delivery;
+export type repos_get_webhook_deliveryResponse = hook_delivery;
 
-export type repos/check-immutable-releasesResponse = check-immutable-releases;
+export type repos_check_immutable_releasesResponse = check_immutable_releases;
 
-export type migrations/get-import-statusResponse = import;
+export type migrations_get_import_statusResponse = _import;
 
-export type migrations/start-importBody = {
+export type migrations_start_importBody = {
   "vcs_url": string;
   "vcs"?: "subversion" | "git" | "mercurial" | "tfvc";
   "vcs_username"?: string;
@@ -38047,55 +38047,55 @@ export type migrations/start-importBody = {
   "tfvc_project"?: string;
 };
 
-export type migrations/start-importResponse = import;
+export type migrations_start_importResponse = _import;
 
-export type migrations/update-importBody = {
+export type migrations_update_importBody = {
   "vcs_username"?: string;
   "vcs_password"?: string;
   "vcs"?: "subversion" | "tfvc" | "git" | "mercurial";
   "tfvc_project"?: string;
 };
 
-export type migrations/update-importResponse = import;
+export type migrations_update_importResponse = _import;
 
-export type migrations/get-commit-authorsResponse = Array<porter-author>;
+export type migrations_get_commit_authorsResponse = Array<porter_author>;
 
-export type migrations/map-commit-authorBody = {
+export type migrations_map_commit_authorBody = {
   "email"?: string;
   "name"?: string;
 };
 
-export type migrations/map-commit-authorResponse = porter-author;
+export type migrations_map_commit_authorResponse = porter_author;
 
-export type migrations/get-large-filesResponse = Array<porter-large-file>;
+export type migrations_get_large_filesResponse = Array<porter_large_file>;
 
-export type migrations/set-lfs-preferenceBody = {
+export type migrations_set_lfs_preferenceBody = {
   "use_lfs": "opt_in" | "opt_out";
 };
 
-export type migrations/set-lfs-preferenceResponse = import;
+export type migrations_set_lfs_preferenceResponse = _import;
 
-export type apps/get-repo-installationResponse = installation;
+export type apps_get_repo_installationResponse = installation;
 
-export type interactions/get-restrictions-for-repoResponse = Record<string, unknown>;
+export type interactions_get_restrictions_for_repoResponse = Record<string, unknown>;
 
-export type interactions/set-restrictions-for-repoBody = interaction-limit;
+export type interactions_set_restrictions_for_repoBody = interaction_limit;
 
-export type interactions/set-restrictions-for-repoResponse = interaction-limit-response;
+export type interactions_set_restrictions_for_repoResponse = interaction_limit_response;
 
-export type repos/list-invitationsResponse = Array<repository-invitation>;
+export type repos_list_invitationsResponse = Array<repository_invitation>;
 
-export type repos/update-invitationBody = {
+export type repos_update_invitationBody = {
   "permissions"?: "read" | "write" | "maintain" | "triage" | "admin";
 };
 
-export type repos/update-invitationResponse = repository-invitation;
+export type repos_update_invitationResponse = repository_invitation;
 
-export type repos/list-issue-typesResponse = Array<issue-type>;
+export type repos_list_issue_typesResponse = Array<issue_type>;
 
-export type issues/list-for-repoResponse = Array<issue>;
+export type issues_list_for_repoResponse = Array<issue>;
 
-export type issues/createBody = {
+export type issues_createBody = {
   "title": Record<string, unknown>;
   "body"?: string;
   "assignee"?: string;
@@ -38109,35 +38109,35 @@ export type issues/createBody = {
   "type"?: string;
 };
 
-export type issues/createResponse = issue;
+export type issues_createResponse = issue;
 
-export type issues/list-comments-for-repoResponse = Array<issue-comment>;
+export type issues_list_comments_for_repoResponse = Array<issue_comment>;
 
-export type issues/get-commentResponse = issue-comment;
+export type issues_get_commentResponse = issue_comment;
 
-export type issues/update-commentBody = {
+export type issues_update_commentBody = {
   "body": string;
 };
 
-export type issues/update-commentResponse = issue-comment;
+export type issues_update_commentResponse = issue_comment;
 
-export type issues/pin-commentResponse = issue-comment;
+export type issues_pin_commentResponse = issue_comment;
 
-export type reactions/list-for-issue-commentResponse = Array<reaction>;
+export type reactions_list_for_issue_commentResponse = Array<reaction>;
 
-export type reactions/create-for-issue-commentBody = {
+export type reactions_create_for_issue_commentBody = {
   "content": "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
 };
 
-export type reactions/create-for-issue-commentResponse = reaction;
+export type reactions_create_for_issue_commentResponse = reaction;
 
-export type issues/list-events-for-repoResponse = Array<issue-event>;
+export type issues_list_events_for_repoResponse = Array<issue_event>;
 
-export type issues/get-eventResponse = issue-event;
+export type issues_get_eventResponse = issue_event;
 
-export type issues/getResponse = issue;
+export type issues_getResponse = issue;
 
-export type issues/updateBody = {
+export type issues_updateBody = {
   "title"?: Record<string, unknown>;
   "body"?: string;
   "assignee"?: string;
@@ -38153,201 +38153,201 @@ export type issues/updateBody = {
   "type"?: string;
 };
 
-export type issues/updateResponse = issue;
+export type issues_updateResponse = issue;
 
-export type issues/add-assigneesBody = {
+export type issues_add_assigneesBody = {
   "assignees"?: Array<string>;
 };
 
-export type issues/add-assigneesResponse = issue;
+export type issues_add_assigneesResponse = issue;
 
-export type issues/remove-assigneesBody = {
+export type issues_remove_assigneesBody = {
   "assignees"?: Array<string>;
 };
 
-export type issues/remove-assigneesResponse = issue;
+export type issues_remove_assigneesResponse = issue;
 
-export type issues/list-commentsResponse = Array<issue-comment>;
+export type issues_list_commentsResponse = Array<issue_comment>;
 
-export type issues/create-commentBody = {
+export type issues_create_commentBody = {
   "body": string;
 };
 
-export type issues/create-commentResponse = issue-comment;
+export type issues_create_commentResponse = issue_comment;
 
-export type issues/list-dependencies-blocked-byResponse = Array<issue>;
+export type issues_list_dependencies_blocked_byResponse = Array<issue>;
 
-export type issues/add-blocked-by-dependencyBody = {
+export type issues_add_blocked_by_dependencyBody = {
   "issue_id": number;
 };
 
-export type issues/add-blocked-by-dependencyResponse = issue;
+export type issues_add_blocked_by_dependencyResponse = issue;
 
-export type issues/remove-dependency-blocked-byResponse = issue;
+export type issues_remove_dependency_blocked_byResponse = issue;
 
-export type issues/list-dependencies-blockingResponse = Array<issue>;
+export type issues_list_dependencies_blockingResponse = Array<issue>;
 
-export type issues/list-eventsResponse = Array<issue-event-for-issue>;
+export type issues_list_eventsResponse = Array<issue_event_for_issue>;
 
-export type issues/list-issue-field-values-for-issueResponse = Array<issue-field-value>;
+export type issues_list_issue_field_values_for_issueResponse = Array<issue_field_value>;
 
-export type issues/add-issue-field-valuesBody = {
+export type issues_add_issue_field_valuesBody = {
   "issue_field_values"?: Array<{
     "field_id": number;
     "value": Record<string, unknown>;
   }>;
 };
 
-export type issues/add-issue-field-valuesResponse = Array<issue-field-value>;
+export type issues_add_issue_field_valuesResponse = Array<issue_field_value>;
 
-export type issues/set-issue-field-valuesBody = {
+export type issues_set_issue_field_valuesBody = {
   "issue_field_values"?: Array<{
     "field_id": number;
     "value": Record<string, unknown>;
   }>;
 };
 
-export type issues/set-issue-field-valuesResponse = Array<issue-field-value>;
+export type issues_set_issue_field_valuesResponse = Array<issue_field_value>;
 
-export type issues/list-labels-on-issueResponse = Array<label>;
+export type issues_list_labels_on_issueResponse = Array<label>;
 
-export type issues/add-labelsBody = Record<string, unknown>;
+export type issues_add_labelsBody = Record<string, unknown>;
 
-export type issues/add-labelsResponse = Array<label>;
+export type issues_add_labelsResponse = Array<label>;
 
-export type issues/set-labelsBody = Record<string, unknown>;
+export type issues_set_labelsBody = Record<string, unknown>;
 
-export type issues/set-labelsResponse = Array<label>;
+export type issues_set_labelsResponse = Array<label>;
 
-export type issues/remove-labelResponse = Array<label>;
+export type issues_remove_labelResponse = Array<label>;
 
-export type issues/lockBody = {
+export type issues_lockBody = {
   "lock_reason"?: "off-topic" | "too heated" | "resolved" | "spam";
 };
 
-export type issues/get-parentResponse = issue;
+export type issues_get_parentResponse = issue;
 
-export type reactions/list-for-issueResponse = Array<reaction>;
+export type reactions_list_for_issueResponse = Array<reaction>;
 
-export type reactions/create-for-issueBody = {
+export type reactions_create_for_issueBody = {
   "content": "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
 };
 
-export type reactions/create-for-issueResponse = reaction;
+export type reactions_create_for_issueResponse = reaction;
 
-export type issues/remove-sub-issueBody = {
+export type issues_remove_sub_issueBody = {
   "sub_issue_id": number;
 };
 
-export type issues/remove-sub-issueResponse = issue;
+export type issues_remove_sub_issueResponse = issue;
 
-export type issues/list-sub-issuesResponse = Array<issue>;
+export type issues_list_sub_issuesResponse = Array<issue>;
 
-export type issues/add-sub-issueBody = {
+export type issues_add_sub_issueBody = {
   "sub_issue_id": number;
   "replace_parent"?: boolean;
 };
 
-export type issues/add-sub-issueResponse = issue;
+export type issues_add_sub_issueResponse = issue;
 
-export type issues/reprioritize-sub-issueBody = {
+export type issues_reprioritize_sub_issueBody = {
   "sub_issue_id": number;
   "after_id"?: number;
   "before_id"?: number;
 };
 
-export type issues/reprioritize-sub-issueResponse = issue;
+export type issues_reprioritize_sub_issueResponse = issue;
 
-export type issues/list-events-for-timelineResponse = Array<timeline-issue-events>;
+export type issues_list_events_for_timelineResponse = Array<timeline_issue_events>;
 
-export type repos/list-deploy-keysResponse = Array<deploy-key>;
+export type repos_list_deploy_keysResponse = Array<deploy_key>;
 
-export type repos/create-deploy-keyBody = {
+export type repos_create_deploy_keyBody = {
   "title"?: string;
   "key": string;
   "read_only"?: boolean;
 };
 
-export type repos/create-deploy-keyResponse = deploy-key;
+export type repos_create_deploy_keyResponse = deploy_key;
 
-export type repos/get-deploy-keyResponse = deploy-key;
+export type repos_get_deploy_keyResponse = deploy_key;
 
-export type issues/list-labels-for-repoResponse = Array<label>;
+export type issues_list_labels_for_repoResponse = Array<label>;
 
-export type issues/create-labelBody = {
+export type issues_create_labelBody = {
   "name": string;
   "color"?: string;
   "description"?: string;
 };
 
-export type issues/create-labelResponse = label;
+export type issues_create_labelResponse = label;
 
-export type issues/get-labelResponse = label;
+export type issues_get_labelResponse = label;
 
-export type issues/update-labelBody = {
+export type issues_update_labelBody = {
   "new_name"?: string;
   "color"?: string;
   "description"?: string;
 };
 
-export type issues/update-labelResponse = label;
+export type issues_update_labelResponse = label;
 
-export type repos/list-languagesResponse = language;
+export type repos_list_languagesResponse = language;
 
-export type licenses/get-for-repoResponse = license-content;
+export type licenses_get_for_repoResponse = license_content;
 
-export type repos/merge-upstreamBody = {
+export type repos_merge_upstreamBody = {
   "branch": string;
 };
 
-export type repos/merge-upstreamResponse = merged-upstream;
+export type repos_merge_upstreamResponse = merged_upstream;
 
-export type repos/mergeBody = {
+export type repos_mergeBody = {
   "base": string;
   "head": string;
   "commit_message"?: string;
 };
 
-export type repos/mergeResponse = commit;
+export type repos_mergeResponse = commit;
 
-export type issues/list-milestonesResponse = Array<milestone>;
+export type issues_list_milestonesResponse = Array<milestone>;
 
-export type issues/create-milestoneBody = {
+export type issues_create_milestoneBody = {
   "title": string;
   "state"?: "open" | "closed";
   "description"?: string;
   "due_on"?: string;
 };
 
-export type issues/create-milestoneResponse = milestone;
+export type issues_create_milestoneResponse = milestone;
 
-export type issues/get-milestoneResponse = milestone;
+export type issues_get_milestoneResponse = milestone;
 
-export type issues/update-milestoneBody = {
+export type issues_update_milestoneBody = {
   "title"?: string;
   "state"?: "open" | "closed";
   "description"?: string;
   "due_on"?: string;
 };
 
-export type issues/update-milestoneResponse = milestone;
+export type issues_update_milestoneResponse = milestone;
 
-export type issues/list-labels-for-milestoneResponse = Array<label>;
+export type issues_list_labels_for_milestoneResponse = Array<label>;
 
-export type activity/list-repo-notifications-for-authenticated-userResponse = Array<thread>;
+export type activity_list_repo_notifications_for_authenticated_userResponse = Array<thread>;
 
-export type activity/mark-repo-notifications-as-readBody = {
+export type activity_mark_repo_notifications_as_readBody = {
   "last_read_at"?: string;
 };
 
-export type activity/mark-repo-notifications-as-readResponse = {
+export type activity_mark_repo_notifications_as_readResponse = {
   "message"?: string;
   "url"?: string;
 };
 
-export type repos/get-pagesResponse = page;
+export type repos_get_pagesResponse = page;
 
-export type repos/create-pages-siteBody = {
+export type repos_create_pages_siteBody = {
   "build_type"?: "legacy" | "workflow";
   "source"?: {
     "branch": string;
@@ -38355,24 +38355,24 @@ export type repos/create-pages-siteBody = {
   };
 };
 
-export type repos/create-pages-siteResponse = page;
+export type repos_create_pages_siteResponse = page;
 
-export type repos/update-information-about-pages-siteBody = {
+export type repos_update_information_about_pages_siteBody = {
   "cname"?: string;
   "https_enforced"?: boolean;
   "build_type"?: "legacy" | "workflow";
   "source"?: Record<string, unknown>;
 };
 
-export type repos/list-pages-buildsResponse = Array<page-build>;
+export type repos_list_pages_buildsResponse = Array<page_build>;
 
-export type repos/request-pages-buildResponse = page-build-status;
+export type repos_request_pages_buildResponse = page_build_status;
 
-export type repos/get-latest-pages-buildResponse = page-build;
+export type repos_get_latest_pages_buildResponse = page_build;
 
-export type repos/get-pages-buildResponse = page-build;
+export type repos_get_pages_buildResponse = page_build;
 
-export type repos/create-pages-deploymentBody = {
+export type repos_create_pages_deploymentBody = {
   "artifact_id"?: number;
   "artifact_url"?: string;
   "environment"?: string;
@@ -38380,25 +38380,25 @@ export type repos/create-pages-deploymentBody = {
   "oidc_token": string;
 };
 
-export type repos/create-pages-deploymentResponse = page-deployment;
+export type repos_create_pages_deploymentResponse = page_deployment;
 
-export type repos/get-pages-deploymentResponse = pages-deployment-status;
+export type repos_get_pages_deploymentResponse = pages_deployment_status;
 
-export type repos/get-pages-health-checkResponse = pages-health-check;
+export type repos_get_pages_health_checkResponse = pages_health_check;
 
-export type repos/check-private-vulnerability-reportingResponse = {
+export type repos_check_private_vulnerability_reportingResponse = {
   "enabled": boolean;
 };
 
-export type repos/custom-properties-for-repos-get-repository-valuesResponse = Array<custom-property-value>;
+export type repos_custom_properties_for_repos_get_repository_valuesResponse = Array<custom_property_value>;
 
-export type repos/custom-properties-for-repos-create-or-update-repository-valuesBody = {
-  "properties": Array<custom-property-value>;
+export type repos_custom_properties_for_repos_create_or_update_repository_valuesBody = {
+  "properties": Array<custom_property_value>;
 };
 
-export type pulls/listResponse = Array<pull-request-simple>;
+export type pulls_listResponse = Array<pull_request_simple>;
 
-export type pulls/createBody = {
+export type pulls_createBody = {
   "title"?: string;
   "head": string;
   "head_repo"?: string;
@@ -38409,29 +38409,29 @@ export type pulls/createBody = {
   "issue"?: number;
 };
 
-export type pulls/createResponse = pull-request;
+export type pulls_createResponse = pull_request;
 
-export type pulls/list-review-comments-for-repoResponse = Array<pull-request-review-comment>;
+export type pulls_list_review_comments_for_repoResponse = Array<pull_request_review_comment>;
 
-export type pulls/get-review-commentResponse = pull-request-review-comment;
+export type pulls_get_review_commentResponse = pull_request_review_comment;
 
-export type pulls/update-review-commentBody = {
+export type pulls_update_review_commentBody = {
   "body": string;
 };
 
-export type pulls/update-review-commentResponse = pull-request-review-comment;
+export type pulls_update_review_commentResponse = pull_request_review_comment;
 
-export type reactions/list-for-pull-request-review-commentResponse = Array<reaction>;
+export type reactions_list_for_pull_request_review_commentResponse = Array<reaction>;
 
-export type reactions/create-for-pull-request-review-commentBody = {
+export type reactions_create_for_pull_request_review_commentBody = {
   "content": "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
 };
 
-export type reactions/create-for-pull-request-review-commentResponse = reaction;
+export type reactions_create_for_pull_request_review_commentResponse = reaction;
 
-export type pulls/getResponse = pull-request;
+export type pulls_getResponse = pull_request;
 
-export type pulls/updateBody = {
+export type pulls_updateBody = {
   "title"?: string;
   "body"?: string;
   "state"?: "open" | "closed";
@@ -38439,9 +38439,9 @@ export type pulls/updateBody = {
   "maintainer_can_modify"?: boolean;
 };
 
-export type pulls/updateResponse = pull-request;
+export type pulls_updateResponse = pull_request;
 
-export type codespaces/create-with-pr-for-authenticated-userBody = {
+export type codespaces_create_with_pr_for_authenticated_userBody = {
   "location"?: string;
   "geo"?: "EuropeWest" | "SoutheastAsia" | "UsEast" | "UsWest";
   "client_ip"?: string;
@@ -38454,11 +38454,11 @@ export type codespaces/create-with-pr-for-authenticated-userBody = {
   "retention_period_minutes"?: number;
 };
 
-export type codespaces/create-with-pr-for-authenticated-userResponse = codespace;
+export type codespaces_create_with_pr_for_authenticated_userResponse = codespace;
 
-export type pulls/list-review-commentsResponse = Array<pull-request-review-comment>;
+export type pulls_list_review_commentsResponse = Array<pull_request_review_comment>;
 
-export type pulls/create-review-commentBody = {
+export type pulls_create_review_commentBody = {
   "body": string;
   "commit_id": string;
   "path": string;
@@ -38471,46 +38471,46 @@ export type pulls/create-review-commentBody = {
   "subject_type"?: "line" | "file";
 };
 
-export type pulls/create-review-commentResponse = pull-request-review-comment;
+export type pulls_create_review_commentResponse = pull_request_review_comment;
 
-export type pulls/create-reply-for-review-commentBody = {
+export type pulls_create_reply_for_review_commentBody = {
   "body": string;
 };
 
-export type pulls/create-reply-for-review-commentResponse = pull-request-review-comment;
+export type pulls_create_reply_for_review_commentResponse = pull_request_review_comment;
 
-export type pulls/list-commitsResponse = Array<commit>;
+export type pulls_list_commitsResponse = Array<commit>;
 
-export type pulls/list-filesResponse = Array<diff-entry>;
+export type pulls_list_filesResponse = Array<diff_entry>;
 
-export type pulls/mergeBody = {
+export type pulls_mergeBody = {
   "commit_title"?: string;
   "commit_message"?: string;
   "sha"?: string;
   "merge_method"?: "merge" | "squash" | "rebase";
 };
 
-export type pulls/mergeResponse = pull-request-merge-result;
+export type pulls_mergeResponse = pull_request_merge_result;
 
-export type pulls/list-requested-reviewersResponse = pull-request-review-request;
+export type pulls_list_requested_reviewersResponse = pull_request_review_request;
 
-export type pulls/request-reviewersBody = {
+export type pulls_request_reviewersBody = {
   "reviewers"?: Array<string>;
   "team_reviewers"?: Array<string>;
 };
 
-export type pulls/request-reviewersResponse = pull-request-simple;
+export type pulls_request_reviewersResponse = pull_request_simple;
 
-export type pulls/remove-requested-reviewersBody = {
+export type pulls_remove_requested_reviewersBody = {
   "reviewers": Array<string>;
   "team_reviewers"?: Array<string>;
 };
 
-export type pulls/remove-requested-reviewersResponse = pull-request-simple;
+export type pulls_remove_requested_reviewersResponse = pull_request_simple;
 
-export type pulls/list-reviewsResponse = Array<pull-request-review>;
+export type pulls_list_reviewsResponse = Array<pull_request_review>;
 
-export type pulls/create-reviewBody = {
+export type pulls_create_reviewBody = {
   "commit_id"?: string;
   "body"?: string;
   "event"?: "APPROVE" | "REQUEST_CHANGES" | "COMMENT";
@@ -38525,50 +38525,50 @@ export type pulls/create-reviewBody = {
   }>;
 };
 
-export type pulls/create-reviewResponse = pull-request-review;
+export type pulls_create_reviewResponse = pull_request_review;
 
-export type pulls/get-reviewResponse = pull-request-review;
+export type pulls_get_reviewResponse = pull_request_review;
 
-export type pulls/update-reviewBody = {
+export type pulls_update_reviewBody = {
   "body": string;
 };
 
-export type pulls/update-reviewResponse = pull-request-review;
+export type pulls_update_reviewResponse = pull_request_review;
 
-export type pulls/delete-pending-reviewResponse = pull-request-review;
+export type pulls_delete_pending_reviewResponse = pull_request_review;
 
-export type pulls/list-comments-for-reviewResponse = Array<review-comment>;
+export type pulls_list_comments_for_reviewResponse = Array<review_comment>;
 
-export type pulls/dismiss-reviewBody = {
+export type pulls_dismiss_reviewBody = {
   "message": string;
   "event"?: "DISMISS";
 };
 
-export type pulls/dismiss-reviewResponse = pull-request-review;
+export type pulls_dismiss_reviewResponse = pull_request_review;
 
-export type pulls/submit-reviewBody = {
+export type pulls_submit_reviewBody = {
   "body"?: string;
   "event": "APPROVE" | "REQUEST_CHANGES" | "COMMENT";
 };
 
-export type pulls/submit-reviewResponse = pull-request-review;
+export type pulls_submit_reviewResponse = pull_request_review;
 
-export type pulls/update-branchBody = {
+export type pulls_update_branchBody = {
   "expected_head_sha"?: string;
 };
 
-export type pulls/update-branchResponse = {
+export type pulls_update_branchResponse = {
   "message"?: string;
   "url"?: string;
 };
 
-export type repos/get-readmeResponse = content-file;
+export type repos_get_readmeResponse = content_file;
 
-export type repos/get-readme-in-directoryResponse = content-file;
+export type repos_get_readme_in_directoryResponse = content_file;
 
-export type repos/list-releasesResponse = Array<release>;
+export type repos_list_releasesResponse = Array<release>;
 
-export type repos/create-releaseBody = {
+export type repos_create_releaseBody = {
   "tag_name": string;
   "target_commitish"?: string;
   "name"?: string;
@@ -38580,34 +38580,34 @@ export type repos/create-releaseBody = {
   "make_latest"?: "true" | "false" | "legacy";
 };
 
-export type repos/create-releaseResponse = release;
+export type repos_create_releaseResponse = release;
 
-export type repos/get-release-assetResponse = release-asset;
+export type repos_get_release_assetResponse = release_asset;
 
-export type repos/update-release-assetBody = {
+export type repos_update_release_assetBody = {
   "name"?: string;
   "label"?: string;
   "state"?: string;
 };
 
-export type repos/update-release-assetResponse = release-asset;
+export type repos_update_release_assetResponse = release_asset;
 
-export type repos/generate-release-notesBody = {
+export type repos_generate_release_notesBody = {
   "tag_name": string;
   "target_commitish"?: string;
   "previous_tag_name"?: string;
   "configuration_file_path"?: string;
 };
 
-export type repos/generate-release-notesResponse = release-notes-content;
+export type repos_generate_release_notesResponse = release_notes_content;
 
-export type repos/get-latest-releaseResponse = release;
+export type repos_get_latest_releaseResponse = release;
 
-export type repos/get-release-by-tagResponse = release;
+export type repos_get_release_by_tagResponse = release;
 
-export type repos/get-releaseResponse = release;
+export type repos_get_releaseResponse = release;
 
-export type repos/update-releaseBody = {
+export type repos_update_releaseBody = {
   "tag_name"?: string;
   "target_commitish"?: string;
   "name"?: string;
@@ -38618,162 +38618,162 @@ export type repos/update-releaseBody = {
   "discussion_category_name"?: string;
 };
 
-export type repos/update-releaseResponse = release;
+export type repos_update_releaseResponse = release;
 
-export type repos/list-release-assetsResponse = Array<release-asset>;
+export type repos_list_release_assetsResponse = Array<release_asset>;
 
-export type repos/upload-release-assetBody = string;
+export type repos_upload_release_assetBody = string;
 
-export type repos/upload-release-assetResponse = release-asset;
+export type repos_upload_release_assetResponse = release_asset;
 
-export type reactions/list-for-releaseResponse = Array<reaction>;
+export type reactions_list_for_releaseResponse = Array<reaction>;
 
-export type reactions/create-for-releaseBody = {
+export type reactions_create_for_releaseBody = {
   "content": "+1" | "laugh" | "heart" | "hooray" | "rocket" | "eyes";
 };
 
-export type reactions/create-for-releaseResponse = reaction;
+export type reactions_create_for_releaseResponse = reaction;
 
-export type repos/get-branch-rulesResponse = Array<repository-rule-detailed>;
+export type repos_get_branch_rulesResponse = Array<repository_rule_detailed>;
 
-export type repos/get-repo-rulesetsResponse = Array<repository-ruleset>;
+export type repos_get_repo_rulesetsResponse = Array<repository_ruleset>;
 
-export type repos/create-repo-rulesetBody = {
+export type repos_create_repo_rulesetBody = {
   "name": string;
   "target"?: "branch" | "tag" | "push";
-  "enforcement": repository-rule-enforcement;
-  "bypass_actors"?: Array<repository-ruleset-bypass-actor>;
-  "conditions"?: repository-ruleset-conditions;
-  "rules"?: Array<repository-rule>;
+  "enforcement": repository_rule_enforcement;
+  "bypass_actors"?: Array<repository_ruleset_bypass_actor>;
+  "conditions"?: repository_ruleset_conditions;
+  "rules"?: Array<repository_rule>;
 };
 
-export type repos/create-repo-rulesetResponse = repository-ruleset;
+export type repos_create_repo_rulesetResponse = repository_ruleset;
 
-export type repos/get-repo-rule-suitesResponse = rule-suites;
+export type repos_get_repo_rule_suitesResponse = rule_suites;
 
-export type repos/get-repo-rule-suiteResponse = rule-suite;
+export type repos_get_repo_rule_suiteResponse = rule_suite;
 
-export type repos/get-repo-rulesetResponse = repository-ruleset;
+export type repos_get_repo_rulesetResponse = repository_ruleset;
 
-export type repos/update-repo-rulesetBody = {
+export type repos_update_repo_rulesetBody = {
   "name"?: string;
   "target"?: "branch" | "tag" | "push";
-  "enforcement"?: repository-rule-enforcement;
-  "bypass_actors"?: Array<repository-ruleset-bypass-actor>;
-  "conditions"?: repository-ruleset-conditions;
-  "rules"?: Array<repository-rule>;
+  "enforcement"?: repository_rule_enforcement;
+  "bypass_actors"?: Array<repository_ruleset_bypass_actor>;
+  "conditions"?: repository_ruleset_conditions;
+  "rules"?: Array<repository_rule>;
 };
 
-export type repos/update-repo-rulesetResponse = repository-ruleset;
+export type repos_update_repo_rulesetResponse = repository_ruleset;
 
-export type repos/get-repo-ruleset-historyResponse = Array<ruleset-version>;
+export type repos_get_repo_ruleset_historyResponse = Array<ruleset_version>;
 
-export type repos/get-repo-ruleset-versionResponse = ruleset-version-with-state;
+export type repos_get_repo_ruleset_versionResponse = ruleset_version_with_state;
 
-export type secret-scanning/list-alerts-for-repoResponse = Array<secret-scanning-alert>;
+export type secret_scanning_list_alerts_for_repoResponse = Array<secret_scanning_alert>;
 
-export type secret-scanning/get-alertResponse = secret-scanning-alert;
+export type secret_scanning_get_alertResponse = secret_scanning_alert;
 
-export type secret-scanning/update-alertBody = {
-  "state"?: secret-scanning-alert-state;
-  "resolution"?: secret-scanning-alert-resolution;
-  "resolution_comment"?: secret-scanning-alert-resolution-comment;
-  "assignee"?: secret-scanning-alert-assignee;
+export type secret_scanning_update_alertBody = {
+  "state"?: secret_scanning_alert_state;
+  "resolution"?: secret_scanning_alert_resolution;
+  "resolution_comment"?: secret_scanning_alert_resolution_comment;
+  "assignee"?: secret_scanning_alert_assignee;
   "validity"?: "active" | "inactive";
 };
 
-export type secret-scanning/update-alertResponse = secret-scanning-alert;
+export type secret_scanning_update_alertResponse = secret_scanning_alert;
 
-export type secret-scanning/list-locations-for-alertResponse = Array<secret-scanning-location>;
+export type secret_scanning_list_locations_for_alertResponse = Array<secret_scanning_location>;
 
-export type secret-scanning/create-push-protection-bypassBody = {
-  "reason": secret-scanning-push-protection-bypass-reason;
-  "placeholder_id": secret-scanning-push-protection-bypass-placeholder-id;
+export type secret_scanning_create_push_protection_bypassBody = {
+  "reason": secret_scanning_push_protection_bypass_reason;
+  "placeholder_id": secret_scanning_push_protection_bypass_placeholder_id;
 };
 
-export type secret-scanning/create-push-protection-bypassResponse = secret-scanning-push-protection-bypass;
+export type secret_scanning_create_push_protection_bypassResponse = secret_scanning_push_protection_bypass;
 
-export type secret-scanning/get-scan-historyResponse = secret-scanning-scan-history;
+export type secret_scanning_get_scan_historyResponse = secret_scanning_scan_history;
 
-export type security-advisories/list-repository-advisoriesResponse = Array<repository-advisory>;
+export type security_advisories_list_repository_advisoriesResponse = Array<repository_advisory>;
 
-export type security-advisories/create-repository-advisoryBody = repository-advisory-create;
+export type security_advisories_create_repository_advisoryBody = repository_advisory_create;
 
-export type security-advisories/create-repository-advisoryResponse = repository-advisory;
+export type security_advisories_create_repository_advisoryResponse = repository_advisory;
 
-export type security-advisories/create-private-vulnerability-reportBody = private-vulnerability-report-create;
+export type security_advisories_create_private_vulnerability_reportBody = private_vulnerability_report_create;
 
-export type security-advisories/create-private-vulnerability-reportResponse = repository-advisory;
+export type security_advisories_create_private_vulnerability_reportResponse = repository_advisory;
 
-export type security-advisories/get-repository-advisoryResponse = repository-advisory;
+export type security_advisories_get_repository_advisoryResponse = repository_advisory;
 
-export type security-advisories/update-repository-advisoryBody = repository-advisory-update;
+export type security_advisories_update_repository_advisoryBody = repository_advisory_update;
 
-export type security-advisories/update-repository-advisoryResponse = repository-advisory;
+export type security_advisories_update_repository_advisoryResponse = repository_advisory;
 
-export type security-advisories/create-forkResponse = full-repository;
+export type security_advisories_create_forkResponse = full_repository;
 
-export type activity/list-stargazers-for-repoResponse = Record<string, unknown>;
+export type activity_list_stargazers_for_repoResponse = Record<string, unknown>;
 
-export type repos/get-code-frequency-statsResponse = Array<code-frequency-stat>;
+export type repos_get_code_frequency_statsResponse = Array<code_frequency_stat>;
 
-export type repos/get-commit-activity-statsResponse = Array<commit-activity>;
+export type repos_get_commit_activity_statsResponse = Array<commit_activity>;
 
-export type repos/get-contributors-statsResponse = Array<contributor-activity>;
+export type repos_get_contributors_statsResponse = Array<contributor_activity>;
 
-export type repos/get-participation-statsResponse = participation-stats;
+export type repos_get_participation_statsResponse = participation_stats;
 
-export type repos/get-punch-card-statsResponse = Array<code-frequency-stat>;
+export type repos_get_punch_card_statsResponse = Array<code_frequency_stat>;
 
-export type repos/create-commit-statusBody = {
+export type repos_create_commit_statusBody = {
   "state": "error" | "failure" | "pending" | "success";
   "target_url"?: string;
   "description"?: string;
   "context"?: string;
 };
 
-export type repos/create-commit-statusResponse = status;
+export type repos_create_commit_statusResponse = status;
 
-export type activity/list-watchers-for-repoResponse = Array<simple-user>;
+export type activity_list_watchers_for_repoResponse = Array<simple_user>;
 
-export type activity/get-repo-subscriptionResponse = repository-subscription;
+export type activity_get_repo_subscriptionResponse = repository_subscription;
 
-export type activity/set-repo-subscriptionBody = {
+export type activity_set_repo_subscriptionBody = {
   "subscribed"?: boolean;
   "ignored"?: boolean;
 };
 
-export type activity/set-repo-subscriptionResponse = repository-subscription;
+export type activity_set_repo_subscriptionResponse = repository_subscription;
 
-export type repos/list-tagsResponse = Array<tag>;
+export type repos_list_tagsResponse = Array<tag>;
 
-export type repos/list-teamsResponse = Array<team>;
+export type repos_list_teamsResponse = Array<team>;
 
-export type repos/get-all-topicsResponse = topic;
+export type repos_get_all_topicsResponse = topic;
 
-export type repos/replace-all-topicsBody = {
+export type repos_replace_all_topicsBody = {
   "names": Array<string>;
 };
 
-export type repos/replace-all-topicsResponse = topic;
+export type repos_replace_all_topicsResponse = topic;
 
-export type repos/get-clonesResponse = clone-traffic;
+export type repos_get_clonesResponse = clone_traffic;
 
-export type repos/get-top-pathsResponse = Array<content-traffic>;
+export type repos_get_top_pathsResponse = Array<content_traffic>;
 
-export type repos/get-top-referrersResponse = Array<referrer-traffic>;
+export type repos_get_top_referrersResponse = Array<referrer_traffic>;
 
-export type repos/get-viewsResponse = view-traffic;
+export type repos_get_viewsResponse = view_traffic;
 
-export type repos/transferBody = {
+export type repos_transferBody = {
   "new_owner": string;
   "new_name"?: string;
   "team_ids"?: Array<number>;
 };
 
-export type repos/transferResponse = minimal-repository;
+export type repos_transferResponse = minimal_repository;
 
-export type repos/create-using-templateBody = {
+export type repos_create_using_templateBody = {
   "owner"?: string;
   "name": string;
   "description"?: string;
@@ -38781,57 +38781,57 @@ export type repos/create-using-templateBody = {
   "private"?: boolean;
 };
 
-export type repos/create-using-templateResponse = full-repository;
+export type repos_create_using_templateResponse = full_repository;
 
-export type repos/list-publicResponse = Array<minimal-repository>;
+export type repos_list_publicResponse = Array<minimal_repository>;
 
-export type search/codeResponse = {
+export type search_codeResponse = {
   "total_count": number;
   "incomplete_results": boolean;
-  "items": Array<code-search-result-item>;
+  "items": Array<code_search_result_item>;
 };
 
-export type search/commitsResponse = {
+export type search_commitsResponse = {
   "total_count": number;
   "incomplete_results": boolean;
-  "items": Array<commit-search-result-item>;
+  "items": Array<commit_search_result_item>;
 };
 
-export type search/issues-and-pull-requestsResponse = {
+export type search_issues_and_pull_requestsResponse = {
   "total_count": number;
   "incomplete_results": boolean;
-  "items": Array<issue-search-result-item>;
+  "items": Array<issue_search_result_item>;
   "search_type": "lexical" | "semantic" | "hybrid";
   "lexical_fallback_reason"?: Array<"no_text_terms" | "quoted_text" | "non_issue_target" | "or_boolean_not_supported" | "no_accessible_repos" | "server_error" | "only_non_semantic_fields_requested" | "service_unavailable">;
 };
 
-export type search/labelsResponse = {
+export type search_labelsResponse = {
   "total_count": number;
   "incomplete_results": boolean;
-  "items": Array<label-search-result-item>;
+  "items": Array<label_search_result_item>;
 };
 
-export type search/reposResponse = {
+export type search_reposResponse = {
   "total_count": number;
   "incomplete_results": boolean;
-  "items": Array<repo-search-result-item>;
+  "items": Array<repo_search_result_item>;
 };
 
-export type search/topicsResponse = {
+export type search_topicsResponse = {
   "total_count": number;
   "incomplete_results": boolean;
-  "items": Array<topic-search-result-item>;
+  "items": Array<topic_search_result_item>;
 };
 
-export type search/usersResponse = {
+export type search_usersResponse = {
   "total_count": number;
   "incomplete_results": boolean;
-  "items": Array<user-search-result-item>;
+  "items": Array<user_search_result_item>;
 };
 
-export type teams/get-legacyResponse = team-full;
+export type teams_get_legacyResponse = team_full;
 
-export type teams/update-legacyBody = {
+export type teams_update_legacyBody = {
   "name": string;
   "description"?: string;
   "privacy"?: "secret" | "closed";
@@ -38840,33 +38840,33 @@ export type teams/update-legacyBody = {
   "parent_team_id"?: number;
 };
 
-export type teams/update-legacyResponse = team-full;
+export type teams_update_legacyResponse = team_full;
 
-export type teams/list-pending-invitations-legacyResponse = Array<organization-invitation>;
+export type teams_list_pending_invitations_legacyResponse = Array<organization_invitation>;
 
-export type teams/list-members-legacyResponse = Array<simple-user>;
+export type teams_list_members_legacyResponse = Array<simple_user>;
 
-export type teams/get-membership-for-user-legacyResponse = team-membership;
+export type teams_get_membership_for_user_legacyResponse = team_membership;
 
-export type teams/add-or-update-membership-for-user-legacyBody = {
+export type teams_add_or_update_membership_for_user_legacyBody = {
   "role"?: "member" | "maintainer";
 };
 
-export type teams/add-or-update-membership-for-user-legacyResponse = team-membership;
+export type teams_add_or_update_membership_for_user_legacyResponse = team_membership;
 
-export type teams/list-repos-legacyResponse = Array<minimal-repository>;
+export type teams_list_repos_legacyResponse = Array<minimal_repository>;
 
-export type teams/check-permissions-for-repo-legacyResponse = team-repository;
+export type teams_check_permissions_for_repo_legacyResponse = team_repository;
 
-export type teams/add-or-update-repo-permissions-legacyBody = {
+export type teams_add_or_update_repo_permissions_legacyBody = {
   "permission"?: "pull" | "push" | "admin";
 };
 
-export type teams/list-child-legacyResponse = Array<team>;
+export type teams_list_child_legacyResponse = Array<team>;
 
-export type users/get-authenticatedResponse = Record<string, unknown>;
+export type users_get_authenticatedResponse = Record<string, unknown>;
 
-export type users/update-authenticatedBody = {
+export type users_update_authenticatedBody = {
   "name"?: string;
   "email"?: string;
   "blog"?: string;
@@ -38877,153 +38877,153 @@ export type users/update-authenticatedBody = {
   "bio"?: string;
 };
 
-export type users/update-authenticatedResponse = private-user;
+export type users_update_authenticatedResponse = private_user;
 
-export type users/list-blocked-by-authenticated-userResponse = Array<simple-user>;
+export type users_list_blocked_by_authenticated_userResponse = Array<simple_user>;
 
-export type codespaces/list-for-authenticated-userResponse = {
+export type codespaces_list_for_authenticated_userResponse = {
   "total_count": number;
   "codespaces": Array<codespace>;
 };
 
-export type codespaces/create-for-authenticated-userBody = Record<string, unknown>;
+export type codespaces_create_for_authenticated_userBody = Record<string, unknown>;
 
-export type codespaces/create-for-authenticated-userResponse = codespace;
+export type codespaces_create_for_authenticated_userResponse = codespace;
 
-export type codespaces/list-secrets-for-authenticated-userResponse = {
+export type codespaces_list_secrets_for_authenticated_userResponse = {
   "total_count": number;
-  "secrets": Array<codespaces-secret>;
+  "secrets": Array<codespaces_secret>;
 };
 
-export type codespaces/get-public-key-for-authenticated-userResponse = codespaces-user-public-key;
+export type codespaces_get_public_key_for_authenticated_userResponse = codespaces_user_public_key;
 
-export type codespaces/get-secret-for-authenticated-userResponse = codespaces-secret;
+export type codespaces_get_secret_for_authenticated_userResponse = codespaces_secret;
 
-export type codespaces/create-or-update-secret-for-authenticated-userBody = {
+export type codespaces_create_or_update_secret_for_authenticated_userBody = {
   "encrypted_value"?: string;
   "key_id": string;
   "selected_repository_ids"?: Array<Record<string, unknown>>;
 };
 
-export type codespaces/create-or-update-secret-for-authenticated-userResponse = empty-object;
+export type codespaces_create_or_update_secret_for_authenticated_userResponse = empty_object;
 
-export type codespaces/list-repositories-for-secret-for-authenticated-userResponse = {
+export type codespaces_list_repositories_for_secret_for_authenticated_userResponse = {
   "total_count": number;
-  "repositories": Array<minimal-repository>;
+  "repositories": Array<minimal_repository>;
 };
 
-export type codespaces/set-repositories-for-secret-for-authenticated-userBody = {
+export type codespaces_set_repositories_for_secret_for_authenticated_userBody = {
   "selected_repository_ids": Array<number>;
 };
 
-export type codespaces/get-for-authenticated-userResponse = codespace;
+export type codespaces_get_for_authenticated_userResponse = codespace;
 
-export type codespaces/update-for-authenticated-userBody = {
+export type codespaces_update_for_authenticated_userBody = {
   "machine"?: string;
   "display_name"?: string;
   "recent_folders"?: Array<string>;
 };
 
-export type codespaces/update-for-authenticated-userResponse = codespace;
+export type codespaces_update_for_authenticated_userResponse = codespace;
 
-export type codespaces/export-for-authenticated-userResponse = codespace-export-details;
+export type codespaces_export_for_authenticated_userResponse = codespace_export_details;
 
-export type codespaces/get-export-details-for-authenticated-userResponse = codespace-export-details;
+export type codespaces_get_export_details_for_authenticated_userResponse = codespace_export_details;
 
-export type codespaces/codespace-machines-for-authenticated-userResponse = {
+export type codespaces_codespace_machines_for_authenticated_userResponse = {
   "total_count": number;
-  "machines": Array<codespace-machine>;
+  "machines": Array<codespace_machine>;
 };
 
-export type codespaces/publish-for-authenticated-userBody = {
+export type codespaces_publish_for_authenticated_userBody = {
   "name"?: string;
   "private"?: boolean;
 };
 
-export type codespaces/publish-for-authenticated-userResponse = codespace-with-full-repository;
+export type codespaces_publish_for_authenticated_userResponse = codespace_with_full_repository;
 
-export type codespaces/start-for-authenticated-userResponse = codespace;
+export type codespaces_start_for_authenticated_userResponse = codespace;
 
-export type codespaces/stop-for-authenticated-userResponse = codespace;
+export type codespaces_stop_for_authenticated_userResponse = codespace;
 
-export type packages/list-docker-migration-conflicting-packages-for-authenticated-userResponse = Array<package>;
+export type packages_list_docker_migration_conflicting_packages_for_authenticated_userResponse = Array<_package>;
 
-export type users/set-primary-email-visibility-for-authenticated-userBody = {
+export type users_set_primary_email_visibility_for_authenticated_userBody = {
   "visibility": "public" | "private";
 };
 
-export type users/set-primary-email-visibility-for-authenticated-userResponse = Array<email>;
+export type users_set_primary_email_visibility_for_authenticated_userResponse = Array<email>;
 
-export type users/list-emails-for-authenticated-userResponse = Array<email>;
+export type users_list_emails_for_authenticated_userResponse = Array<email>;
 
-export type users/add-email-for-authenticated-userBody = Record<string, unknown>;
+export type users_add_email_for_authenticated_userBody = Record<string, unknown>;
 
-export type users/add-email-for-authenticated-userResponse = Array<email>;
+export type users_add_email_for_authenticated_userResponse = Array<email>;
 
-export type users/delete-email-for-authenticated-userBody = Record<string, unknown>;
+export type users_delete_email_for_authenticated_userBody = Record<string, unknown>;
 
-export type users/list-followers-for-authenticated-userResponse = Array<simple-user>;
+export type users_list_followers_for_authenticated_userResponse = Array<simple_user>;
 
-export type users/list-followed-by-authenticated-userResponse = Array<simple-user>;
+export type users_list_followed_by_authenticated_userResponse = Array<simple_user>;
 
-export type users/list-gpg-keys-for-authenticated-userResponse = Array<gpg-key>;
+export type users_list_gpg_keys_for_authenticated_userResponse = Array<gpg_key>;
 
-export type users/create-gpg-key-for-authenticated-userBody = {
+export type users_create_gpg_key_for_authenticated_userBody = {
   "name"?: string;
   "armored_public_key": string;
 };
 
-export type users/create-gpg-key-for-authenticated-userResponse = gpg-key;
+export type users_create_gpg_key_for_authenticated_userResponse = gpg_key;
 
-export type users/get-gpg-key-for-authenticated-userResponse = gpg-key;
+export type users_get_gpg_key_for_authenticated_userResponse = gpg_key;
 
-export type apps/list-installations-for-authenticated-userResponse = {
+export type apps_list_installations_for_authenticated_userResponse = {
   "total_count": number;
   "installations": Array<installation>;
 };
 
-export type apps/list-installation-repos-for-authenticated-userResponse = {
+export type apps_list_installation_repos_for_authenticated_userResponse = {
   "total_count": number;
   "repository_selection"?: string;
   "repositories": Array<Record<string, unknown>>;
 };
 
-export type interactions/get-restrictions-for-authenticated-userResponse = Record<string, unknown>;
+export type interactions_get_restrictions_for_authenticated_userResponse = Record<string, unknown>;
 
-export type interactions/set-restrictions-for-authenticated-userBody = interaction-limit;
+export type interactions_set_restrictions_for_authenticated_userBody = interaction_limit;
 
-export type interactions/set-restrictions-for-authenticated-userResponse = interaction-limit-response;
+export type interactions_set_restrictions_for_authenticated_userResponse = interaction_limit_response;
 
-export type issues/list-for-authenticated-userResponse = Array<issue>;
+export type issues_list_for_authenticated_userResponse = Array<issue>;
 
-export type users/list-public-ssh-keys-for-authenticated-userResponse = Array<key>;
+export type users_list_public_ssh_keys_for_authenticated_userResponse = Array<key>;
 
-export type users/create-public-ssh-key-for-authenticated-userBody = {
+export type users_create_public_ssh_key_for_authenticated_userBody = {
   "title"?: string;
   "key": string;
 };
 
-export type users/create-public-ssh-key-for-authenticated-userResponse = key;
+export type users_create_public_ssh_key_for_authenticated_userResponse = key;
 
-export type users/get-public-ssh-key-for-authenticated-userResponse = key;
+export type users_get_public_ssh_key_for_authenticated_userResponse = key;
 
-export type apps/list-subscriptions-for-authenticated-userResponse = Array<user-marketplace-purchase>;
+export type apps_list_subscriptions_for_authenticated_userResponse = Array<user_marketplace_purchase>;
 
-export type apps/list-subscriptions-for-authenticated-user-stubbedResponse = Array<user-marketplace-purchase>;
+export type apps_list_subscriptions_for_authenticated_user_stubbedResponse = Array<user_marketplace_purchase>;
 
-export type orgs/list-memberships-for-authenticated-userResponse = Array<org-membership>;
+export type orgs_list_memberships_for_authenticated_userResponse = Array<org_membership>;
 
-export type orgs/get-membership-for-authenticated-userResponse = org-membership;
+export type orgs_get_membership_for_authenticated_userResponse = org_membership;
 
-export type orgs/update-membership-for-authenticated-userBody = {
+export type orgs_update_membership_for_authenticated_userBody = {
   "state": "active";
 };
 
-export type orgs/update-membership-for-authenticated-userResponse = org-membership;
+export type orgs_update_membership_for_authenticated_userResponse = org_membership;
 
-export type migrations/list-for-authenticated-userResponse = Array<migration>;
+export type migrations_list_for_authenticated_userResponse = Array<migration>;
 
-export type migrations/start-for-authenticated-userBody = {
+export type migrations_start_for_authenticated_userBody = {
   "lock_repositories"?: boolean;
   "exclude_metadata"?: boolean;
   "exclude_git_data"?: boolean;
@@ -39035,27 +39035,27 @@ export type migrations/start-for-authenticated-userBody = {
   "repositories": Array<string>;
 };
 
-export type migrations/start-for-authenticated-userResponse = migration;
+export type migrations_start_for_authenticated_userResponse = migration;
 
-export type migrations/get-status-for-authenticated-userResponse = migration;
+export type migrations_get_status_for_authenticated_userResponse = migration;
 
-export type migrations/list-repos-for-authenticated-userResponse = Array<minimal-repository>;
+export type migrations_list_repos_for_authenticated_userResponse = Array<minimal_repository>;
 
-export type orgs/list-for-authenticated-userResponse = Array<organization-simple>;
+export type orgs_list_for_authenticated_userResponse = Array<organization_simple>;
 
-export type packages/list-packages-for-authenticated-userResponse = Array<package>;
+export type packages_list_packages_for_authenticated_userResponse = Array<_package>;
 
-export type packages/get-package-for-authenticated-userResponse = package;
+export type packages_get_package_for_authenticated_userResponse = _package;
 
-export type packages/get-all-package-versions-for-package-owned-by-authenticated-userResponse = Array<package-version>;
+export type packages_get_all_package_versions_for_package_owned_by_authenticated_userResponse = Array<package_version>;
 
-export type packages/get-package-version-for-authenticated-userResponse = package-version;
+export type packages_get_package_version_for_authenticated_userResponse = package_version;
 
-export type users/list-public-emails-for-authenticated-userResponse = Array<email>;
+export type users_list_public_emails_for_authenticated_userResponse = Array<email>;
 
-export type repos/list-for-authenticated-userResponse = Array<repository>;
+export type repos_list_for_authenticated_userResponse = Array<repository>;
 
-export type repos/create-for-authenticated-userBody = {
+export type repos_create_for_authenticated_userBody = {
   "name": string;
   "description"?: string;
   "homepage"?: string;
@@ -39081,67 +39081,67 @@ export type repos/create-for-authenticated-userBody = {
   "is_template"?: boolean;
 };
 
-export type repos/create-for-authenticated-userResponse = full-repository;
+export type repos_create_for_authenticated_userResponse = full_repository;
 
-export type repos/list-invitations-for-authenticated-userResponse = Array<repository-invitation>;
+export type repos_list_invitations_for_authenticated_userResponse = Array<repository_invitation>;
 
-export type users/list-social-accounts-for-authenticated-userResponse = Array<social-account>;
+export type users_list_social_accounts_for_authenticated_userResponse = Array<social_account>;
 
-export type users/add-social-account-for-authenticated-userBody = {
+export type users_add_social_account_for_authenticated_userBody = {
   "account_urls": Array<string>;
 };
 
-export type users/add-social-account-for-authenticated-userResponse = Array<social-account>;
+export type users_add_social_account_for_authenticated_userResponse = Array<social_account>;
 
-export type users/delete-social-account-for-authenticated-userBody = {
+export type users_delete_social_account_for_authenticated_userBody = {
   "account_urls": Array<string>;
 };
 
-export type users/list-ssh-signing-keys-for-authenticated-userResponse = Array<ssh-signing-key>;
+export type users_list_ssh_signing_keys_for_authenticated_userResponse = Array<ssh_signing_key>;
 
-export type users/create-ssh-signing-key-for-authenticated-userBody = {
+export type users_create_ssh_signing_key_for_authenticated_userBody = {
   "title"?: string;
   "key": string;
 };
 
-export type users/create-ssh-signing-key-for-authenticated-userResponse = ssh-signing-key;
+export type users_create_ssh_signing_key_for_authenticated_userResponse = ssh_signing_key;
 
-export type users/get-ssh-signing-key-for-authenticated-userResponse = ssh-signing-key;
+export type users_get_ssh_signing_key_for_authenticated_userResponse = ssh_signing_key;
 
-export type activity/list-repos-starred-by-authenticated-userResponse = Array<repository>;
+export type activity_list_repos_starred_by_authenticated_userResponse = Array<repository>;
 
-export type activity/list-watched-repos-for-authenticated-userResponse = Array<minimal-repository>;
+export type activity_list_watched_repos_for_authenticated_userResponse = Array<minimal_repository>;
 
-export type teams/list-for-authenticated-userResponse = Array<team-full>;
+export type teams_list_for_authenticated_userResponse = Array<team_full>;
 
-export type users/get-by-idResponse = Record<string, unknown>;
+export type users_get_by_idResponse = Record<string, unknown>;
 
-export type projects/create-draft-item-for-authenticated-userBody = {
+export type projects_create_draft_item_for_authenticated_userBody = {
   "title": string;
   "body"?: string;
 };
 
-export type projects/create-draft-item-for-authenticated-userResponse = projects-v2-item-simple;
+export type projects_create_draft_item_for_authenticated_userResponse = projects_v2_item_simple;
 
-export type users/listResponse = Array<simple-user>;
+export type users_listResponse = Array<simple_user>;
 
-export type projects/create-view-for-userBody = {
+export type projects_create_view_for_userBody = {
   "name": string;
   "layout": "table" | "board" | "roadmap";
   "filter"?: string;
   "visible_fields"?: Array<number>;
 };
 
-export type projects/create-view-for-userResponse = projects-v2-view;
+export type projects_create_view_for_userResponse = projects_v2_view;
 
-export type users/get-by-usernameResponse = Record<string, unknown>;
+export type users_get_by_usernameResponse = Record<string, unknown>;
 
-export type users/list-attestations-bulkBody = {
+export type users_list_attestations_bulkBody = {
   "subject_digests": Array<string>;
   "predicate_type"?: string;
 };
 
-export type users/list-attestations-bulkResponse = {
+export type users_list_attestations_bulkResponse = {
   "attestations_subject_digests"?: Record<string, Array<{
     "bundle"?: {
       "mediaType"?: string;
@@ -39163,9 +39163,9 @@ export type users/list-attestations-bulkResponse = {
   };
 };
 
-export type users/delete-attestations-bulkBody = Record<string, unknown>;
+export type users_delete_attestations_bulkBody = Record<string, unknown>;
 
-export type users/list-attestationsResponse = {
+export type users_list_attestationsResponse = {
   "attestations"?: Array<{
     "bundle"?: {
       "mediaType"?: string;
@@ -39182,11 +39182,11 @@ export type users/list-attestationsResponse = {
   }>;
 };
 
-export type copilot-spaces/list-for-userResponse = {
-  "spaces": Array<copilot-space>;
+export type copilot_spaces_list_for_userResponse = {
+  "spaces": Array<copilot_space>;
 };
 
-export type copilot-spaces/create-for-userBody = {
+export type copilot_spaces_create_for_userBody = {
   "name": string;
   "description"?: string;
   "general_instructions"?: string;
@@ -39203,11 +39203,11 @@ export type copilot-spaces/create-for-userBody = {
   }>;
 };
 
-export type copilot-spaces/create-for-userResponse = copilot-space;
+export type copilot_spaces_create_for_userResponse = copilot_space;
 
-export type copilot-spaces/get-for-userResponse = copilot-space;
+export type copilot_spaces_get_for_userResponse = copilot_space;
 
-export type copilot-spaces/update-for-userBody = {
+export type copilot_spaces_update_for_userBody = {
   "name"?: string;
   "description"?: string;
   "general_instructions"?: string;
@@ -39224,92 +39224,92 @@ export type copilot-spaces/update-for-userBody = {
   }>;
 };
 
-export type copilot-spaces/update-for-userResponse = copilot-space;
+export type copilot_spaces_update_for_userResponse = copilot_space;
 
-export type copilot-spaces/list-collaborators-for-userResponse = {
-  "collaborators": Array<copilot-space-collaborator>;
+export type copilot_spaces_list_collaborators_for_userResponse = {
+  "collaborators": Array<copilot_space_collaborator>;
 };
 
-export type copilot-spaces/add-collaborator-for-userBody = {
+export type copilot_spaces_add_collaborator_for_userBody = {
   "actor_type": "User" | "Team";
   "actor_identifier": string;
   "role": "reader" | "writer" | "admin";
 };
 
-export type copilot-spaces/add-collaborator-for-userResponse = copilot-space-collaborator;
+export type copilot_spaces_add_collaborator_for_userResponse = copilot_space_collaborator;
 
-export type copilot-spaces/update-collaborator-for-userBody = {
+export type copilot_spaces_update_collaborator_for_userBody = {
   "role": "reader" | "writer" | "admin" | "no_access";
 };
 
-export type copilot-spaces/update-collaborator-for-userResponse = copilot-space-collaborator;
+export type copilot_spaces_update_collaborator_for_userResponse = copilot_space_collaborator;
 
-export type copilot-spaces/list-resources-for-userResponse = {
-  "resources": Array<copilot-space-resource>;
+export type copilot_spaces_list_resources_for_userResponse = {
+  "resources": Array<copilot_space_resource>;
 };
 
-export type copilot-spaces/create-resource-for-userBody = {
+export type copilot_spaces_create_resource_for_userBody = {
   "resource_type": "repository" | "github_file" | "free_text" | "github_issue" | "github_pull_request";
   "metadata": Record<string, Record<string, unknown>>;
 };
 
-export type copilot-spaces/create-resource-for-userResponse = copilot-space-resource;
+export type copilot_spaces_create_resource_for_userResponse = copilot_space_resource;
 
-export type copilot-spaces/get-resource-for-userResponse = copilot-space-resource;
+export type copilot_spaces_get_resource_for_userResponse = copilot_space_resource;
 
-export type copilot-spaces/update-resource-for-userBody = {
+export type copilot_spaces_update_resource_for_userBody = {
   "metadata"?: Record<string, Record<string, unknown>>;
 };
 
-export type copilot-spaces/update-resource-for-userResponse = copilot-space-resource;
+export type copilot_spaces_update_resource_for_userResponse = copilot_space_resource;
 
-export type packages/list-docker-migration-conflicting-packages-for-userResponse = Array<package>;
+export type packages_list_docker_migration_conflicting_packages_for_userResponse = Array<_package>;
 
-export type activity/list-events-for-authenticated-userResponse = Array<event>;
+export type activity_list_events_for_authenticated_userResponse = Array<event>;
 
-export type activity/list-org-events-for-authenticated-userResponse = Array<event>;
+export type activity_list_org_events_for_authenticated_userResponse = Array<event>;
 
-export type activity/list-public-events-for-userResponse = Array<event>;
+export type activity_list_public_events_for_userResponse = Array<event>;
 
-export type users/list-followers-for-userResponse = Array<simple-user>;
+export type users_list_followers_for_userResponse = Array<simple_user>;
 
-export type users/list-following-for-userResponse = Array<simple-user>;
+export type users_list_following_for_userResponse = Array<simple_user>;
 
-export type gists/list-for-userResponse = Array<base-gist>;
+export type gists_list_for_userResponse = Array<base_gist>;
 
-export type users/list-gpg-keys-for-userResponse = Array<gpg-key>;
+export type users_list_gpg_keys_for_userResponse = Array<gpg_key>;
 
-export type users/get-context-for-userResponse = hovercard;
+export type users_get_context_for_userResponse = hovercard;
 
-export type apps/get-user-installationResponse = installation;
+export type apps_get_user_installationResponse = installation;
 
-export type users/list-public-keys-for-userResponse = Array<key-simple>;
+export type users_list_public_keys_for_userResponse = Array<key_simple>;
 
-export type orgs/list-for-userResponse = Array<organization-simple>;
+export type orgs_list_for_userResponse = Array<organization_simple>;
 
-export type packages/list-packages-for-userResponse = Array<package>;
+export type packages_list_packages_for_userResponse = Array<_package>;
 
-export type packages/get-package-for-userResponse = package;
+export type packages_get_package_for_userResponse = _package;
 
-export type packages/get-all-package-versions-for-package-owned-by-userResponse = Array<package-version>;
+export type packages_get_all_package_versions_for_package_owned_by_userResponse = Array<package_version>;
 
-export type packages/get-package-version-for-userResponse = package-version;
+export type packages_get_package_version_for_userResponse = package_version;
 
-export type projects/list-for-userResponse = Array<projects-v2>;
+export type projects_list_for_userResponse = Array<projects_v2>;
 
-export type projects/get-for-userResponse = projects-v2;
+export type projects_get_for_userResponse = projects_v2;
 
-export type projects/list-fields-for-userResponse = Array<projects-v2-field>;
+export type projects_list_fields_for_userResponse = Array<projects_v2_field>;
 
-export type projects/add-field-for-userBody = Record<string, unknown>;
+export type projects_add_field_for_userBody = Record<string, unknown>;
 
-export type projects/add-field-for-userResponse = projects-v2-field;
+export type projects_add_field_for_userResponse = projects_v2_field;
 
-export type projects/get-field-for-userResponse = projects-v2-field;
+export type projects_get_field_for_userResponse = projects_v2_field;
 
-export type projects/list-items-for-userResponse = Array<projects-v2-item-with-content>;
+export type projects_list_items_for_userResponse = Array<projects_v2_item_with_content>;
 
-export type projects/add-item-for-userBody = {
+export type projects_add_item_for_userBody = {
   "type": "Issue" | "PullRequest";
   "id"?: number;
   "owner"?: string;
@@ -39317,35 +39317,35 @@ export type projects/add-item-for-userBody = {
   "number"?: number;
 };
 
-export type projects/add-item-for-userResponse = projects-v2-item-simple;
+export type projects_add_item_for_userResponse = projects_v2_item_simple;
 
-export type projects/get-user-itemResponse = projects-v2-item-with-content;
+export type projects_get_user_itemResponse = projects_v2_item_with_content;
 
-export type projects/update-item-for-userBody = {
+export type projects_update_item_for_userBody = {
   "fields": Array<{
     "id": number;
     "value": Record<string, unknown>;
   }>;
 };
 
-export type projects/update-item-for-userResponse = projects-v2-item-with-content;
+export type projects_update_item_for_userResponse = projects_v2_item_with_content;
 
-export type projects/list-view-items-for-userResponse = Array<projects-v2-item-with-content>;
+export type projects_list_view_items_for_userResponse = Array<projects_v2_item_with_content>;
 
-export type activity/list-received-events-for-userResponse = Array<event>;
+export type activity_list_received_events_for_userResponse = Array<event>;
 
-export type activity/list-received-public-events-for-userResponse = Array<event>;
+export type activity_list_received_public_events_for_userResponse = Array<event>;
 
-export type repos/list-for-userResponse = Array<minimal-repository>;
+export type repos_list_for_userResponse = Array<minimal_repository>;
 
-export type users/list-social-accounts-for-userResponse = Array<social-account>;
+export type users_list_social_accounts_for_userResponse = Array<social_account>;
 
-export type users/list-ssh-signing-keys-for-userResponse = Array<ssh-signing-key>;
+export type users_list_ssh_signing_keys_for_userResponse = Array<ssh_signing_key>;
 
-export type activity/list-repos-starred-by-userResponse = Record<string, unknown>;
+export type activity_list_repos_starred_by_userResponse = Record<string, unknown>;
 
-export type activity/list-repos-watched-by-userResponse = Array<minimal-repository>;
+export type activity_list_repos_watched_by_userResponse = Array<minimal_repository>;
 
-export type meta/get-all-versionsResponse = Array<string>;
+export type meta_get_all_versionsResponse = Array<string>;
 
-export type meta/get-zenResponse = string;
+export type meta_get_zenResponse = string;

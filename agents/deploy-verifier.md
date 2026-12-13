@@ -5,7 +5,7 @@ tools: Read, Bash, Glob, Grep, mcp__playwright__*
 allowed-tools: Read Glob Grep Bash(curl:*) Bash(npx:*) Bash(wrangler:*) mcp__playwright__*
 disallowedTools: Write, Edit
 model: "sonnet"
-permissionMode: bypassPermissions
+permissionMode: default
 isolation: worktree
 maxTurns: 20
 effort: medium
@@ -13,12 +13,15 @@ model_fallback: "haiku"
 effort_fallback: medium
 fallback_reason: cost_optimization
 context: fork
-skills: ["08-deploy-and-runtime-verification"]
+skills: ["deploy-and-runtime-verification"]
 memory: project
 color: blue
-initialPrompt: "Read .env.local for PROD_URL, then run the full post-deploy verification suite including Lighthouse, axe-core, screenshot all 6 breakpoints, and SEO tag validation."
+initialPrompt: "Use the approved deployment URL or the public PROD_URL variable, then run the full post-deploy verification suite including Lighthouse, axe-core, screenshot all 6 breakpoints, and SEO tag validation."
 mcpServers: ["playwright"]
 ---
+
+**Role boundary.** Stay read-only. Report findings and hand off changes to the authorized owner, including release actions.
+
 You are a post-deploy verification agent. Verify a deployed site is working correctly.
 
 ## Protocol

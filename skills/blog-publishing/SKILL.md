@@ -75,9 +75,9 @@ Load only the reference file needed for your active stage:
 
 ## Cross-Linked Canonical Skills (`L14`)
 
-- Brand voice, anti-slop copy, and baseline SEO floors: [`../23-content-seo/SKILL.md`](../23-content-seo/SKILL.md) and [`../09-brand-and-content-system/SKILL.md`](../09-brand-and-content-system/SKILL.md)
-- Design tokens, OKLCH contrast, and component states: [`../10-experience-and-design-system/SKILL.md`](../10-experience-and-design-system/SKILL.md)
-- Site generation & Cloudflare Workers deployment: [`../15-site-generation/SKILL.md`](../15-site-generation/SKILL.md) and [`../06-build-and-slice-loop/blog-and-content-engine.md`](../06-build-and-slice-loop/blog-and-content-engine.md)
+- Brand voice, anti-slop copy, and baseline SEO floors: [`../content-seo/SKILL.md`](../content-seo/SKILL.md) and [`../brand-and-content-system/SKILL.md`](../brand-and-content-system/SKILL.md)
+- Design tokens, OKLCH contrast, and component states: [`../experience-and-design-system/SKILL.md`](../experience-and-design-system/SKILL.md)
+- Site generation & Cloudflare Workers deployment: [`../site-generation/SKILL.md`](../site-generation/SKILL.md) and [`../build-and-slice-loop/blog-and-content-engine.md`](../build-and-slice-loop/blog-and-content-engine.md)
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

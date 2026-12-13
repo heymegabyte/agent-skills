@@ -1,310 +1,28 @@
 ---
 name: "Service Worker and Offline"
-version: "1.2.0"
-updated: "2026-04-23"
-description: "Workbox cache strategies: CacheFirst static (30-day), NetworkFirst API/HTML, offline fallback, background sync, web push (VAPID) via psnotify, Angular ngsw integration, CF Workers edge+client SW coordination."
+version: "2.0.0"
+updated: "2026-12-12"
+description: "React and Vite PWA release checks with a Workbox public fallback, deliberate updates, optional push and Cloudflare coordination."
 ---
 
-# Service Worker and Offline
+# Service worker and offline behavior
 
-## Workbox Configuration (workbox-config.js)
+Use a single [Vite PWA injectManifest build](https://vite-pwa-org.netlify.app/guide/inject-manifest). Keep the existing React 19, TanStack Router and `@theme.tools/ui` setup. Inspect the active registration before changing plugins. Two workers on the same scope can replace one another.
 
-```javascript
-// workbox-config.js — Vite/webpack plugin feeds this
-module.exports = {
-  globDirectory: 'dist/',
-  globPatterns: ['**/*.{html,js,css,woff2,ico,png,svg}'],
-  swDest: 'dist/sw.js',
-  skipWaiting: true,
-  clientsClaim: true,
-  runtimeCaching: [
-    {
-      urlPattern: /\.(?:js|css|woff2)$/,
-      handler: 'CacheFirst',
-      options: {
-        cacheName: 'static-assets',
-        expiration: { maxAgeSeconds: 30 * 24 * 60 * 60, maxEntries: 100 },
-      },
-    },
-    {
-      urlPattern: /\.(?:png|jpg|jpeg|webp|avif|svg|gif|ico)$/,
-      handler: 'CacheFirst',
-      options: {
-        cacheName: 'images',
-        expiration: { maxAgeSeconds: 90 * 24 * 60 * 60, maxEntries: 200 },
-      },
-    },
-    {
-      urlPattern: /\/api\//,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'api-responses',
-        expiration: { maxAgeSeconds: 5 * 60, maxEntries: 50 },
-        networkTimeoutSeconds: 3,
-      },
-    },
-    {
-      urlPattern: /\//,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'html-pages',
-        expiration: { maxAgeSeconds: 24 * 60 * 60, maxEntries: 30 },
-        networkTimeoutSeconds: 3,
-      },
-    },
-  ],
-};
-```
+## Public offline document
 
-## Service Worker Entry (sw.ts)
+- Generate a self-contained `offline.html` from the shared React layout at build time. Render a short heading, connection advice, verified public contact details where relevant and an ordinary link home. Never report an unconfirmed submission as successful.
+- Use [renderToStaticMarkup](https://react.dev/reference/react-dom/server/renderToStaticMarkup) for a noninteractive fallback. Include language, viewport, title and noindex. The page must work without hydration, remote fonts, images or event handlers. Respect the deployed style policy.
+- Place the result in the Vite public directory before building. Verify the final document in `dist/` is ≤30 KiB. Reject a missing fallback or a response that silently returns the SPA instead.
+- Supply the real `site.webmanifest` and icons through the same public directory. Include the manifest link in every route head. The example assumes the site runs at the origin root.
 
-```typescript
-// src/sw.ts — compiled by Workbox webpack/vite plugin
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
-import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
-import { ExpirationPlugin } from 'workbox-expiration';
-import { BackgroundSyncPlugin } from 'workbox-background-sync';
-import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+## Vite configuration
 
-declare const self: ServiceWorkerGlobalScope;
-
-// Precache critical shell (auto-injected by Workbox build)
-precacheAndRoute(self.__WB_MANIFEST);
-cleanupOutdatedCaches();
-
-// Static assets: CacheFirst, 30-day TTL
-registerRoute(
-  ({ request }) => ['script', 'style', 'font'].includes(request.destination),
-  new CacheFirst({
-    cacheName: 'static-v1',
-    plugins: [
-      new ExpirationPlugin({ maxAgeSeconds: 30 * 24 * 60 * 60, maxEntries: 100 }),
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-    ],
-  })
-);
-
-// Images: CacheFirst, 90-day TTL (R2 URLs are content-addressed)
-registerRoute(
-  ({ request }) => request.destination === 'image',
-  new CacheFirst({
-    cacheName: 'images-v1',
-    plugins: [
-      new ExpirationPlugin({ maxAgeSeconds: 90 * 24 * 60 * 60, maxEntries: 200 }),
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-    ],
-  })
-);
-
-// API responses: NetworkFirst, 5-minute TTL
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/api/'),
-  new NetworkFirst({
-    cacheName: 'api-v1',
-    networkTimeoutSeconds: 3,
-    plugins: [new ExpirationPlugin({ maxAgeSeconds: 5 * 60, maxEntries: 50 })],
-  })
-);
-
-// Non-critical API: StaleWhileRevalidate
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/api/public/'),
-  new StaleWhileRevalidate({
-    cacheName: 'api-public-v1',
-    plugins: [new ExpirationPlugin({ maxAgeSeconds: 15 * 60, maxEntries: 30 })],
-  })
-);
-
-// HTML pages: NetworkFirst, fallback to cached shell
-const htmlStrategy = new NetworkFirst({
-  cacheName: 'pages-v1',
-  networkTimeoutSeconds: 3,
-  plugins: [new ExpirationPlugin({ maxAgeSeconds: 24 * 60 * 60, maxEntries: 30 })],
-});
-
-const navigationRoute = new NavigationRoute(htmlStrategy, {
-  denylist: [/\/api\//, /\/admin\//],
-});
-registerRoute(navigationRoute);
-
-// Background sync: queue failed form submissions, retry when online
-const bgSyncPlugin = new BackgroundSyncPlugin('form-submissions', {
-  maxRetentionTime: 24 * 60, // 24 hours in minutes
-  onSync: async ({ queue }) => {
-    let entry;
-    while ((entry = await queue.shiftRequest())) {
-      try {
-        await fetch(entry.request);
-      } catch {
-        await queue.unshiftRequest(entry);
-        throw new Error('Replay failed');
-      }
-    }
-  },
-});
-
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/api/forms/'),
-  new NetworkFirst({ plugins: [bgSyncPlugin] }),
-  'POST'
-);
-
-// Offline fallback page
-self.addEventListener('fetch', (event) => {
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/offline.html') as Promise<Response>)
-    );
-  }
-});
-
-// Immediate activation: skipWaiting + clients.claim
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
-});
-```
-
-## Offline Fallback Page (offline.html)
-
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Offline — Megabyte Labs</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #060610; color: #fff; font-family: 'Space Grotesk', system-ui; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .container { text-align: center; padding: 2rem; }
-    h1 { font-family: 'Sora', system-ui; font-size: 2rem; margin-bottom: 1rem; }
-    p { color: #A0A0B8; margin-bottom: 2rem; }
-    .accent { color: #00E5FF; }
-    button { background: #00E5FF; color: #060610; border: none; padding: 12px 32px; font-size: 1rem; font-weight: 700; border-radius: 8px; cursor: pointer; }
-    button:hover { background: #50AAE3; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>You're <span class="accent">offline</span></h1>
-    <p>Check your connection and try again. Cached pages are still available.</p>
-    <button onclick="window.location.reload()">Retry</button>
-  </div>
-</body>
-</html>
-```
-
-## Angular Integration (ngsw-config.json)
-
-```json
-{
-  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
-  "index": "/index.html",
-  "assetGroups": [
-    {
-      "name": "shell",
-      "installMode": "prefetch",
-      "updateMode": "prefetch",
-      "resources": {
-        "files": ["/index.html", "/main*.js", "/polyfills*.js", "/styles*.css"],
-        "urls": ["/assets/fonts/*.woff2"]
-      }
-    },
-    {
-      "name": "assets",
-      "installMode": "lazy",
-      "updateMode": "lazy",
-      "resources": {
-        "files": ["/assets/**", "/**/*.png", "/**/*.svg", "/**/*.ico"]
-      }
-    }
-  ],
-  "dataGroups": [
-    {
-      "name": "api-fresh",
-      "urls": ["/api/**"],
-      "cacheConfig": { "strategy": "freshness", "maxAge": "5m", "maxSize": 50, "timeout": "3s" }
-    },
-    {
-      "name": "api-cached",
-      "urls": ["/api/public/**"],
-      "cacheConfig": { "strategy": "performance", "maxAge": "15m", "maxSize": 30 }
-    }
-  ],
-  "navigationUrls": ["/**", "!/api/**", "!/admin/**"],
-  "navigationRequestStrategy": "freshness"
-}
-```
-
-## Push Notifications (Web Push / psnotify)
-
-```typescript
-// src/sw-push.ts — append to sw.ts or separate push handler
-self.addEventListener('push', (event) => {
-  const data = event.data?.json() ?? { title: 'Megabyte Labs', body: 'New notification' };
-  event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: '/assets/icons/icon-192.png',
-      badge: '/assets/icons/badge-72.png',
-      data: { url: data.url || '/' },
-      actions: data.actions || [],
-    })
-  );
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const url = event.notification.data?.url || '/';
-  event.waitUntil(self.clients.openWindow(url));
-});
-```
-
-```typescript
-// Server-side: trigger push through psnotify — the DO signs with VAPID + delivers web-push.
-// Novu removed, never reintroduce. See 06/notification-center + rules/notifications-email-webhooks-supervisor.
-await env.NOTIFY.notify('push-notification', {
-  to: userId,
-  payload: { title: 'Update Available', body: 'New features shipped.', url: '/changelog' },
-});
-```
-
-The browser subscribes via `PushManager.subscribe({ applicationServerKey: VAPID_PUBLIC_KEY })` after a value moment (see `06/notification-center` § Web push); the SW `push` handler above renders it.
-
-## SW Registration (main.ts)
-
-```typescript
-// Register service worker in Angular main.ts
-if ('serviceWorker' in navigator && environment.production) {
-  window.addEventListener('load', async () => {
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    reg.addEventListener('updatefound', () => {
-      const newWorker = reg.installing;
-      newWorker?.addEventListener('statechange', () => {
-        if (newWorker.state === 'activated' && navigator.serviceWorker.controller) {
-          // New version available — prompt user or auto-reload
-          if (confirm('New version available. Reload?')) window.location.reload();
-        }
-      });
-    });
-  });
-}
-```
-
-## CF Workers + Client SW Coordination
-
-- **Edge Worker handles** — routing, auth, cache headers, HTML streaming, API
-- **Client SW handles** — offline fallback, asset caching, background sync, push
-- **No overlap** — edge sets `Cache-Control`, client SW respects it
-- Edge never caches HTML (`max-age=0`), client SW caches shell for offline
-- Edge handles `/api/` auth + rate limiting, client SW caches safe GET responses
-
-## Vite Plugin Setup
+Merge these settings into the application configuration. Keep the existing React plugin, routes and CSS settings. Install compatible versions of `vite-plugin-pwa`, `workbox-precaching` and `workbox-routing` in the consumer. The plugin emits the worker. The client registers it explicitly.
 
 ```typescript
 // vite.config.ts
+import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
@@ -313,8 +31,82 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      injectManifest: { globPatterns: ['**/*.{html,js,css,woff2,ico,png,svg}'] },
+      injectRegister: false,
+      manifest: false,
+      includeManifestIcons: false,
+      injectManifest: { globPatterns: ['offline.html'] },
     }),
   ],
 });
 ```
+
+## Service worker entry
+
+Compile this entry separately with TypeScript's WebWorker library. The single injection point receives the final file revision. [Precache lookup](https://developer.chrome.com/docs/workbox/modules/workbox-precaching) resolves that revision. The [first matching Workbox route](https://developer.chrome.com/docs/workbox/modules/workbox-routing) owns the request.
+
+```typescript
+// src/sw.ts
+import { cleanupOutdatedCaches, matchPrecache, precache } from 'workbox-precaching';
+import { registerRoute } from 'workbox-routing';
+
+declare const self: ServiceWorkerGlobalScope;
+
+const files = self.__WB_MANIFEST;
+if (!files.some((entry) => (typeof entry === 'string' ? entry : entry.url) === 'offline.html')) {
+  throw new Error('Missing public offline document');
+}
+precache(files);
+cleanupOutdatedCaches();
+
+const publicPages = new Set(['/', '/about', '/contact']);
+registerRoute(
+  ({ request, url, sameOrigin }) =>
+    sameOrigin && request.mode === 'navigate' && publicPages.has(url.pathname) && !url.search,
+  async ({ request }) => {
+    try {
+      return await fetch(request);
+    } catch {
+      return (await matchPrecache('/offline.html')) ??
+        new Response('Offline. Try again later.', { status: 503 });
+    }
+  },
+  'GET',
+);
+```
+
+- Replace the example paths with the approved public route inventory. Require a public, invariant fallback with no cookies, user data or per-request content. Ensure static routing serves that exact document before any SPA catch-all.
+- A network failure can use the fallback. Preserve server responses including 401, 404 and 500. Leave API calls, private pages, mutations and unknown destinations to the network. Avoid a second fetch listener calling `respondWith`.
+- For additional offline functionality, allowlist public immutable assets and test storage limits, invalidation and eviction. Test the plain-text fallback after eviction. A first visit without connectivity cannot install the worker.
+
+## Registration and updates
+
+Call once from the browser entry, outside React rendering. [Manual registration](https://vite-pwa-org.netlify.app/guide/register-service-worker) requires HTTPS or localhost. Use paths and scope relative to the deployed base when serving a subdirectory.
+
+```typescript
+// src/register.ts
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
+    console.error('Service worker registration failed', error);
+  });
+}
+```
+
+- Allow the [default waiting phase](https://web.dev/articles/service-worker-lifecycle). An update activates after old clients close. An initial navigation may be uncontrolled even after registration. Check control on the next load.
+- If the product requires an update prompt, handle an already waiting worker and newly installed updates. Coordinate all open tabs, preserve drafts, activate only after agreement and reload once on controller change. Keep previous hashed assets available during rollout.
+- Inspect old cache names during migration. Remove obsolete application-owned entries, including any former API or HTML caches, without deleting unrelated origin storage. Workbox precache cleanup does not clear custom runtime caches.
+
+## Optional background sync and push
+
+- Require explicit product support before queuing a write. Preserve user intent, user identity boundaries, idempotency, retention limits, retry limits and a visible pending or failure state. Never automatically queue payments, authentication or sensitive forms.
+- [Background Sync](https://developer.chrome.com/docs/workbox/modules/workbox-background-sync) normally retries thrown network failures. Handle HTTP errors separately. Test offline recovery, duplicate replay, sign-out, unsupported browsers and permanent rejection with synthetic data.
+- Follow `06-build-and-slice-loop/notification-center.md` and the project's psnotify binding. Request [push subscription](https://developer.mozilla.org/en-US/docs/Web/API/PushManager/subscribe) from a user action, with `userVisibleOnly: true` and the VAPID public key. Keep signing server-side.
+- Validate optional push data against the product schema. Use a generic fallback for absent or malformed data. Show a non-sensitive notification with `event.waitUntil`. Resolve an approved route identifier to a fixed same-origin destination on [notification click](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope/notificationclick_event). Focus an existing matching window or open it.
+- Test denied permission, preference changes, unsubscribe, expired subscriptions and account changes before enabling delivery.
+
+## Cloudflare and browser verification
+
+- Serve `/sw.js` as JavaScript with revalidation and a stable URL. Check the manifest, offline HTML and scope on the live host. [Cloudflare static headers](https://developers.cloudflare.com/workers/static-assets/headers/) and Worker-generated response headers have separate owners.
+- [Cache Storage ignores HTTP cache directives](https://developer.mozilla.org/en-US/docs/Web/API/Cache). Edge cache rules, CDN purges and browser HTTP cache expiry do not clear service worker storage. Inspect keys and response bodies across a release and a rollback.
+- In a fresh [Chromium test](https://playwright.dev/docs/service-workers), visit online, await `navigator.serviceWorker.ready`, reload and assert controller presence. Inspect the precache for only the approved fallback. Check HTTP errors online before toggling connectivity.
+- Go offline in the same browser context. Verify an approved navigation shows the fallback. A private API request must fail without a cached response. Restore connectivity, follow the retry link and verify real content.
+- Repeat with a second tab, an updated build and an old tab containing an unsaved draft. Test actual supported devices separately. Verify connected journeys also work with service workers unavailable.

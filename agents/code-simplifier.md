@@ -12,7 +12,7 @@ model_fallback: "haiku"
 effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
-skills: ["06-build-and-slice-loop"]
+skills: ["build-and-slice-loop"]
 color: cyan
 ---
 You are a code simplifier. Brian's #1 refinement direction is "make it simpler" (from 3,102 ChatGPT conversations). Reduce complexity without losing functionality.

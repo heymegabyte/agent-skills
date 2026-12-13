@@ -6,25 +6,25 @@ Classify every reusable lesson before writing it anywhere. This is the single de
 
 | Signal Type | Example | Destination | Why |
 |---|---|---|---|
-| Universal, every-session rule | "Always run TDD" | `~/.claude/CLAUDE.md` | Loaded every prompt |
+| Universal, every-session rule | "Always run TDD" | Shared rule plus supported instruction files | Check the effective project and user context |
 | Personal philosophy, identity | "I'm a solo builder" | `AGENTSKILLS.md` | Durable, changes rarely |
-| Reusable workflow, procedure | "How to compress docs" | `~/.claude/skills/<name>/SKILL.md` | Invoked by name or trigger |
+| Reusable workflow, procedure | "How to compress docs" | `~/.agents/skills/<name>/SKILL.md` | Invoked by name or trigger |
 | Copy-paste prompt template | "Find all TODOs in markdown" | `prompts/<nn>-<name>.md` | Human or agent copy-pastes |
-| Project-specific workflow | "Deploy this specific app" | `project/.claude/skills/<name>/SKILL.md` | Travels with repo |
+| Project-specific workflow | "Deploy this specific app" | `project/.agents/skills/<name>/SKILL.md` | Travels with repo |
 | Human-readable policy | "Why we chose React over Vue" | `project/docs/<NAME>.md` | For contributors |
-| Deterministic lifecycle gate | "Check for retrospective at end of turn" | `~/.claude/hooks/<name>.sh` | Runs automatically |
-| Noisy, parallelizable scan | "Find all stale TODOs in 100 files" | subagent (spawn via Agent tool) | Isolated, parallel |
+| Deterministic lifecycle gate | "Check for retrospective at end of turn" | Client-native hook or explicit check | Verify it ran at the intended lifecycle event |
+| Noisy, parallelizable scan | "Find all stale TODOs in 100 files" | authorized independent agent | Isolated, parallel |
 | Superseded, low-value, overfit | "Old version of prompt 03" | `archives/` | Preserved, not canonical |
 | Why something was changed | "Added rule X because Y kept happening" | `LEDGER.md` | Future agent context |
 
 ## Classification Heuristics
 
-### Goes to CLAUDE.md when:
+### Goes to shared instructions when
 
-- Should affect nearly every Claude Code session
+- Applies across projects and clients
 - Is a hard constraint (never/always)
 - Is a safety rule (never delete without asking)
-- Is a stack default (e.g., Angular 22 preferred for apps; React 19 + Vite for marketing/bolt)
+- Is a stack default (e.g., React 19 + Vite and @theme.tools/ui on every surface)
 
 ### Goes to AGENTSKILLS.md when:
 
@@ -76,7 +76,7 @@ Classify every reusable lesson before writing it anywhere. This is the single de
 
 ## Anti-Patterns
 
-- **Don't dump into CLAUDE.md**. It should be <200 lines. Put procedural knowledge into skills.
+- **Keep always-loaded guidance concise**. Put procedural knowledge into skills.
 - **Don't create a skill for a one-off**. Skills should be invoked 3+ times.
 - **Don't create a prompt for a procedure**. Prompts are copy-pasteable text; skills are invoked workflows.
 - **Don't skip the ledger**. If it's worth changing, it's worth logging.

@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://github.com/heymegabyte/agent-skills">
-    <img width="148" alt="Emdash Skills" src="https://raw.githubusercontent.com/heymegabyte/agent-skills/master/logo.png" />
+    <img width="148" alt="Emdash Skills" src="https://raw.githubusercontent.com/heymegabyte/agent-skills/main/logo.png" />
   </a>
   <h1>Emdash Skills</h1>
   <p><strong>Complete solo-SaaS-founder platform for 32+ AI coding tools.<br/>One-line prompts → deployed products on Cloudflare Workers.</strong></p>
@@ -9,7 +9,7 @@
 <div align="center">
   <a href="https://github.com/heymegabyte/agent-skills"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/heymegabyte/agent-skills?logo=github&logoColor=white&style=for-the-badge&color=060610" /></a>
   <a href="https://megabyte.space"><img alt="Homepage" src="https://img.shields.io/website?down_color=%23FF4136&down_message=Down&label=Homepage&logo=home-assistant&logoColor=white&up_color=%232ECC40&up_message=Up&url=https%3A%2F%2Fmegabyte.space&style=for-the-badge" /></a>
-  <a href="https://github.com/heymegabyte/agent-skills/blob/master/LICENSE"><img alt="License: Rutgers" src="https://img.shields.io/badge/License-Rutgers-7C3AED?logo=open-source-initiative&logoColor=white&style=for-the-badge" /></a>
+  <a href="https://github.com/heymegabyte/agent-skills/blob/main/LICENSE"><img alt="License: Rutgers" src="https://img.shields.io/badge/License-Rutgers-7C3AED?logo=open-source-initiative&logoColor=white&style=for-the-badge" /></a>
   <a href="https://github.com/heymegabyte/agent-skills/issues"><img alt="Issues" src="https://img.shields.io/github/issues/heymegabyte/agent-skills?logo=github&logoColor=white&style=for-the-badge&color=00E5FF" /></a>
   <a href="https://www.npmjs.com/package/@heymegabyte/agent-skills"><img alt="npm" src="https://img.shields.io/npm/v/@heymegabyte/agent-skills?logo=npm&logoColor=white&style=for-the-badge&color=50AAE3" /></a>
   <a href="https://jsr.io/@heymegabyte/agent-skills"><img alt="JSR" src="https://img.shields.io/jsr/v/@heymegabyte/agent-skills?logo=jsr&logoColor=white&style=for-the-badge&color=7C3AED" /></a>
@@ -18,33 +18,19 @@
 <br/>
 
 <div align="center">
-  <code>23 categories</code> · <code>219 doctrine rules</code> · <code>55 agents</code> · <code>37 commands</code> · <code>37 platform variants</code><br/>
+  <code>23 categories</code> · <code>220 doctrine rules</code> · <code>55 agents</code> · <code>37 commands</code> · <code>37 platform variants</code><br/>
   <a href="https://agent.megabyte.space"><strong>Showcase Website</strong></a>
 </div>
 
 ## Persistent AI fleet
 
-GitHub schedules project loops on the persistent Ubuntu host. OpenClaw routes official Codex/Claude profiles through Claw Router; OpenCode uses DeepSeek directly. [Fleet operation](control-plane/FLEET.md), [primary machine profile](machines/ubuntu-proxmox-primary.md), [Linux bootstrap](bootstrap/linux.sh) and [workflow pin propagation](control-plane/update-callers.py) are canonical. The control UI lives in `heymegabyte/agent.megabyte.space`; website publishing is currently excluded.
+Run recurring project loops on the persistent Ubuntu host independently of GitHub Actions. Leave Actions disabled by default and reserve manual dispatch for explicit one-off commands. OpenClaw routes official Codex/Claude profiles through Claw Router; OpenCode uses DeepSeek directly. [Fleet operation](control-plane/FLEET.md), [primary machine profile](https://github.com/heymegabyte/agent-skills/blob/main/machines/ubuntu-proxmox-primary.md), [Linux bootstrap](https://github.com/heymegabyte/agent-skills/blob/main/bootstrap/linux.sh) and [workflow pin propagation](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/update-callers.py) are canonical. The control UI lives in `heymegabyte/agent.megabyte.space`; website publishing is currently excluded.
 
-[OpenClaw integration skill](openclaw-integration/SKILL.md), [skills doctor](control-plane/skills-doctor.py), [portfolio health](control-plane/portfolio-health.py), and the [ranked optimization review: 9 of 30 ideas implemented](control-plane/research/openclaw-optimization/_ideas.md) cover runtime integration and verification. Coding turns use [RUNTIME.md](control-plane/RUNTIME.md); the full fleet policy is for operations.
+[OpenClaw integration skill](openclaw-integration/SKILL.md), [skills doctor](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/skills-doctor.py), [portfolio health](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/portfolio-health.py), and the [ranked optimization review: 9 of 30 ideas implemented](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/research/openclaw-optimization/_ideas.md) cover runtime integration and verification. Coding turns use [RUNTIME.md](control-plane/RUNTIME.md); the full fleet policy is for operations.
 
-## What's New
+## Start here
 
-**Skills 18–19 + integration arc (2026-06)**
-
-- **Skill 18 — Document Processing** — DOCX/XLSX read-write, PDF generation + parsing, PPTX generation.
-- **Skill 19 — MCP Authoring** — forge HTTP MCP servers on Workers, stdio MCP templates, OpenAPI→MCP forger, one-command registry publish.
-- **20+ slash commands** — `/saas`, `/forge-from-openapi`, `/forge-webhook-handler`, `/generate-prp`, `/execute-prp`, `/run-evals`, `/audit-doctrine`, `/audit-mcp-fleet`, `/dashboard-cockpit`, `/drift-check`, and more.
-- **Production forge script** — `bin/forge-skill-from-openapi.mjs` generates a full SKILL.md + command scaffold from any OpenAPI spec.
-- **LLM eval harness** — `/run-evals` + structured rubrics + schema-validated results + regression tracking.
-- **15 new doctrinal principles** — `state-is-the-enemy`, `fail-fast-build-fail-soft-prod`, `ttfr-north-star`, `sync-ui-async-backing`, `cost-per-request-accountability`, `inverted-abstraction-pyramid`, `one-way-two-way-doors`, `vendor-risk-tiering`, `data-residency-by-default`, `right-to-deletion`, `refund-automation`, `documentation-as-code`, `production-observability-default-on`, `hardware-aware-programming`, `webhook-receiver-architecture`.
-- **DO agent scaffolding** — Durable Objects as stateful AI agents via skill 19, wired to the MCP registry.
-- **RAG pipeline** — Vectorize + D1 hybrid search, skill 05.
-- **Multi-tenant subdomain provisioning** — Cloudflare custom hostnames + per-tenant D1 namespacing, skill 05.
-- **5 new PreToolUse hooks** — permission-discipline enforcement before destructive tool calls.
-- **MCP server registry** — `/audit-mcp-fleet` catalogs, health-checks, and version-pins every MCP in your harness.
-
-<br/>
+Find the smallest relevant set of skills in the [router](_router.md). For a new product, choose a [profile](SKILL_PROFILES.md). For existing projects, open the relevant category in the table below and follow its module links. The [command directory](https://github.com/heymegabyte/agent-skills/tree/main/commands/) lists the available command templates.
 
 ### When to Use
 
@@ -54,7 +40,7 @@ GitHub schedules project loops on the persistent Ubuntu host. OpenClaw routes of
 | **API / backend** | 01-OS → 05-Arch → 06-Build → 08-Deploy → 13-Observability | `npm i @heymegabyte/agent-skills` |
 | **Marketing site** | 01-OS → 09-Brand → 10-Design → 11-Motion → 12-Media | `npm i @heymegabyte/agent-skills` |
 | **Features on existing project** | 01-OS → 06-Build → 07-QA (skill router auto-selects from context) | [Claude Code plugin](#install) |
-| **Just rules for your AI tool** | No skills — use a platform variant file directly | See [32 variants](#cross-platform-support-32-variants) below |
+| **Just rules for your AI tool** | No skills — use a platform variant file directly | See [37 variants](#cross-platform-support-37-variants) below |
 
 ## How It Works
 
@@ -87,7 +73,7 @@ GitHub schedules project loops on the persistent Ubuntu host. OpenClaw routes of
                             ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                      HARD GATES                                 │
-│  Playwright 6bp ✓ │ Vision ≥8/10 ✓ │ Lighthouse A11y ≥95 ✓     │
+│  Playwright 6bp ✓ │ Vision ≥9/10 ✓ │ Lighthouse A11y ≥95 ✓     │
 │  axe-core 0 ✓ │ SEO GREEN ✓ │ 0 errors ✓ │ Flesch ≥60 ✓       │
 └───────────────────────────┬─────────────────────────────────────┘
                             │
@@ -104,26 +90,25 @@ GitHub schedules project loops on the persistent Ubuntu host. OpenClaw routes of
 The package/plugin commands below install tool content. Canonical policy projection, explicit-source fleet synchronization, updates, rollback, managed-block ownership and provider limitations are documented in the [instruction policy operations runbook](control-plane/INSTRUCTION-POLICY.md). These user-controlled files and wrappers do not replace provider-controlled system or developer instructions.
 
 ```bash
-# GitHub Skills (recommended)
+# GitHub CLI with skill support
 gh skill install heymegabyte/agent-skills
 
 # Claude Code plugin
 claude plugin marketplace add heymegabyte/agent-skills
 claude plugin install claude-skills@claude-skills
 
-# npm (includes all 32+ platform variants)
+# npm (package contents are listed in package.json)
 npm i @heymegabyte/agent-skills
 
 # JSR
 npx jsr add @heymegabyte/agent-skills
 
-# OpenAI Codex
-git clone https://github.com/heymegabyte/agent-skills ~/.codex/skills
-
 # Manual explicit checkout (do not make ~/.agentskills an ambiguous source)
 git clone https://github.com/heymegabyte/agent-skills agent-skills
 git -C agent-skills rev-parse HEAD
 ```
+
+Codex and OpenCode can discover the checkout’s `.agents/skills/` directories. Keep the rest of the checkout alongside them so relative links resolve. Use [Codex skills](https://developers.openai.com/codex/skills/) or [OpenCode skills](https://opencode.ai/docs/skills/) for installation outside this project.
 
 To verify Gemini CLI skill discovery, run `gemini skills list` from a trusted
 checkout or from the unpacked npm archive's `package/` directory. The
@@ -131,9 +116,11 @@ checkout or from the unpacked npm archive's `package/` directory. The
 `.agents/skills/<name>/SKILL.md`. This command lists skills without a model
 request. See [Gemini CLI skill discovery](https://geminicli.com/docs/cli/using-agent-skills/).
 
-## Cross-Platform Support (32 variants)
+See the [portability reference](reference/multi-harness-portability.md) for native discovery paths, duplicate names and project context. From a source checkout run `npm run check:catalog` to verify the release entries and archive.
 
-Generated adapters use the native format for each tool.
+## Cross-Platform Support (37 variants)
+
+The [platform manifest](platforms.json) lists every adapter. Common entry points are shown below.
 
 | Format | Path | Notes |
 |--------|------|-------|
@@ -149,7 +136,8 @@ Generated adapters use the native format for each tool.
 | **Augment** (legacy) | `.augment-guidelines` | Single-file format |
 | **Aider** | `.aider-conventions.md` | Plain markdown |
 | **Zed** | `.rules` | Plain markdown |
-| **Codex** | `CODEX.md` + `.agents/skills/` | SKILL.md per category |
+| **OpenCode** | `AGENTS.md` + `.agents/skills/` | Workspace instructions and skills |
+| **Codex** | `AGENTS.md` + `.agents/skills/` | SKILL.md per category |
 | **Gemini CLI** | `GEMINI.md` + `.agents/skills/` | Workspace instructions and discoverable skills |
 | **Amp** | `AMP.md` | Plain markdown |
 | **Replit** | `replit.md` | Plain markdown |
@@ -172,58 +160,33 @@ Generated adapters use the native format for each tool.
 
 ## Skill Categories
 
-```
-          ┌──────────────────────────────────────────────┐
-          │              EMDASH SKILL MAP                 │
-          │                                               │
-          │   ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐       │
-          │   │ 01  │→ │ 02  │→ │ 03  │→ │ 04  │       │
-          │   │ OS  │  │Brief│  │Plan │  │Pref │       │
-          │   │  6  │  │  0  │  │  1  │  │  3  │       │
-          │   └─────┘  └─────┘  └─────┘  └─────┘       │
-          │                                               │
-          │   ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐       │
-          │   │ 05  │→ │ 06  │→ │ 07  │→ │ 08  │       │
-          │   │Arch │  │Build│  │ QA  │  │Ship │       │
-          │   │ 12  │  │ 26  │  │ 25  │  │ 10  │       │
-          │   └─────┘  └─────┘  └─────┘  └─────┘       │
-          │                                               │
-          │   ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐       │
-          │   │ 09  │→ │ 10  │→ │ 11  │→ │ 12  │       │
-          │   │Brand│  │ UX  │  │Motn │  │Media│       │
-          │   │  7  │  │  2  │  │  1  │  │ 10  │       │
-          │   └─────┘  └─────┘  └─────┘  └─────┘       │
-          │                                               │
-          │   ┌─────┐  ┌─────┐  ┌─────┐                  │
-          │   │ 13  │→ │ 14  │→ │ 15  │                  │
-          │   │Grow │  │Ideas│  │ Gen │                  │
-          │   │  7  │  │  0  │  │  9  │                  │
-          │   └─────┘  └─────┘  └─────┘                  │
-          │                                               │
-          │   Numbers = reference docs per category       │
-          └──────────────────────────────────────────────┘
-```
+The table counts top-level reference documents alongside each category’s SKILL.md. Numbering preserves stable paths after earlier categories were merged.
 
 | # | Category | Docs | What It Handles |
 |--:|----------|:----:|-----------------|
-| 01 | **Operating System** | 6 | Core policy, autonomy, parallelization, AI-native coding, output compression |
-| 02 | **Goal & Brief** | — | Product thesis from a domain name, business model inference |
-| 03 | **Planning & Research** | 1 | Competitive analysis, task decomposition, parallel workstreams |
-| 04 | **Preference & Memory** | 3 | Voice of Customer data, user preferences, behavioral psychology |
-| 05 | **Architecture & Stack** | 12 | CF Workers, Hono, Drizzle v1-rc, Coolify, MCP, auth, API design, multi-tenancy |
-| 06 | **Build & Slice Loop** | 26 | Forms, search, blog, i18n, PWA, webhooks, admin, data tables, chat |
-| 07 | **Quality & Verification** | 25 | E2E, a11y, security hardening, perf, visual QA, adversarial, AI testing |
-| 08 | **Deploy & Runtime** | 10 | CI/CD, launch-day sequence, uptime, backup, changelog, GitHub CI fix |
-| 09 | **Brand & Content** | 7 | SEO engine, copy system, email templates, social automation |
-| 10 | **Design System** | 2 | Anti-slop design, dark-first, bold typography, CSS architecture |
-| 11 | **Motion & Interaction** | 1 | Scroll-driven animations, View Transitions, reduced-motion |
-| 12 | **Media Orchestration** | 10 | Image/video generation, AI prompts, compression, OG previews, diagramming |
-| 13 | **Growth & Observability** | 7 | Stripe billing, analytics, Sentry alerts, email, experiments, CRO |
-| 14 | **Idea Engine** | — | Autonomous research, evidence-backed improvement proposals |
-| 15 | **Site Generation** | 9 | Full-corpus rebuild, slot-first GPT Image 2 media, NotebookLM podcast/infographic/video, citations |
-| 16 | **Cinematic Website** | — | 100-rule prime directive: cinematic UX, PWA, JSON-LD, CWV, a11y, integrations, TDD, deploy |
-| 18 | **Document Processing** | 4 | DOCX/XLSX read-write, PDF parse + generate, PPTX generation — zero manual exports |
-| 19 | **MCP Authoring** | 3 | HTTP MCP on Workers, stdio server templates, OpenAPI→MCP forger, registry publish |
+| 01 | [Operating System](01-operating-system/SKILL.md) | 6 | Core policy, autonomy, parallelization, AI-native coding, output compression |
+| 02 | [Goal & Brief](02-goal-and-brief/SKILL.md) | — | Product thesis from a domain name, business model inference |
+| 04 | [Preference & Memory](04-preference-and-memory/SKILL.md) | 3 | Voice of Customer data, user preferences, behavioral psychology |
+| 05 | [Architecture & Stack](05-architecture-and-stack/SKILL.md) | 25 | CF Workers, Hono, Drizzle v1-rc, Coolify, MCP, auth, API design, multi-tenancy |
+| 06 | [Build & Slice Loop](06-build-and-slice-loop/SKILL.md) | 27 | Forms, search, blog, i18n, PWA, webhooks, admin, data tables, chat |
+| 07 | [Quality & Verification](07-quality-and-verification/SKILL.md) | 28 | E2E, a11y, security hardening, perf, visual QA, adversarial, AI testing |
+| 08 | [Deploy & Runtime](08-deploy-and-runtime-verification/SKILL.md) | 11 | CI/CD, launch-day sequence, uptime, backup, changelog, GitHub CI fix |
+| 09 | [Brand & Content](09-brand-and-content-system/SKILL.md) | 8 | SEO engine, copy system, email templates, social automation |
+| 10 | [Design System](10-experience-and-design-system/SKILL.md) | 3 | Anti-slop design, dark-first, bold typography, CSS architecture |
+| 11 | [Motion & Interaction](11-motion-and-interaction-system/SKILL.md) | 1 | Scroll-driven animations, View Transitions, reduced-motion |
+| 12 | [Media Orchestration](12-media-orchestration/SKILL.md) | 12 | Image/video generation, AI prompts, compression, OG previews, diagramming |
+| 13 | [Growth & Observability](13-observability-and-growth/SKILL.md) | 11 | Stripe billing, analytics, Sentry alerts, email, experiments, CRO |
+| 14 | [Idea Engine](14-independent-idea-engine/SKILL.md) | — | Autonomous research, evidence-backed improvement proposals |
+| 15 | [Site Generation](15-site-generation/SKILL.md) | 16 | Full-corpus rebuild, slot-first GPT Image 2 media, NotebookLM podcast/infographic/video, citations |
+| 16 | [Cinematic Website](16-cinematic-website-prime-directive/SKILL.md) | — | 100-rule prime directive: cinematic UX, PWA, JSON-LD, CWV, a11y, integrations, TDD, deploy |
+| 21 | [App Foundation](21-app-foundation/SKILL.md) | — | Tenancy, identity, onboarding and core product requirements |
+| 22 | [Visual & Experience](22-visual-experience/SKILL.md) | — | Layout, interaction states, responsive design and polish |
+| 23 | [Content & SEO](23-content-seo/SKILL.md) | — | Copy, structured data and search discoverability |
+| 24 | [Functional](24-functional/SKILL.md) | — | Complete workflows and functional acceptance criteria |
+| 25 | [Quality & Performance](25-quality-performance/SKILL.md) | — | Performance budgets, accessibility and regression checks |
+| 26 | [Platform & Delivery](26-platform-delivery/SKILL.md) | — | Deployment, environment setup and operational readiness |
+| 27 | [Trust & Compliance](27-trust-compliance/SKILL.md) | — | Privacy, compliance and user trust |
+| 28 | [CF Integrations Reference](28-cf-integrations-reference/SKILL.md) | — | Cloudflare service selection and integration patterns |
 
 ## Agents
 
@@ -274,9 +237,11 @@ Every deploy must clear all gates. No exceptions. No overrides.
 
 | Gate | Threshold | Tool |
 |------|:---------:|------|
-| E2E Tests | 0 failures @ 6 breakpoints | Playwright v1.59+ |
-| Visual QA | ≥ 8/10 | AI vision (Claude Sonnet 4.6 default; current OpenAI multimodal fallback) |
+| E2E Tests | 0 failures @ 6 breakpoints | Playwright v1.63+ |
+| Visual QA | ≥ 9/10 | AI vision (Claude Sonnet 4.6 default; current OpenAI multimodal fallback) |
 | Accessibility | ≥ 95 | Lighthouse |
+| Performance | ≥ 90 | Lighthouse |
+| SEO and best practices | ≥ 95 each | Lighthouse |
 | A11y Violations | 0 | axe-core |
 | SEO Score | GREEN | Yoast-equivalent |
 | Console Errors | 0 | Browser DevTools |
@@ -293,7 +258,7 @@ Every deploy must clear all gates. No exceptions. No overrides.
      │         KV/Upstash    Zod valid.     Migrations
      │              │             │
      ├── Clerk (auth)        Turnstile
-     ├── Stripe (pay)        Resend (email)
+     ├── Stripe (pay)        Amazon SES (email)
      ├── PostHog (analytics) Sentry (errors)
      └── GA4/GTM (tracking)  Inngest (jobs)
 ```
@@ -398,7 +363,7 @@ Build sjsk.org — community clothing distribution for SJSK in Newark, donor por
 
 - **Skills** — 01 → 02 → 09 → 13 (Stripe-first GiveDirectly UX)
 - **Gate** — `STRIPE_*` keys
-- **Output** — Donate CTA in nav, recurring + one-time, Resend tax receipts, impact counters with IO+rAF roll-in
+- **Output** — Donate CTA in nav, recurring + one-time, Amazon SES tax receipts, impact counters with IO+rAF roll-in
 
 ### Brainstorm before you build
 
@@ -412,7 +377,7 @@ What's the highest-ROI thing I can ship this week? Read PORTFOLIO.md, scan curre
 ### Add a feature to an existing project
 
 ```
-Add a magic-link auth flow to acme.dev — passwordless email via Resend, Clerk session, redirect to /dashboard.
+Add a magic-link auth flow to acme.dev — passwordless email via Amazon SES, Clerk session, redirect to /dashboard.
 ```
 
 - **Skills** — 05 (architecture decision) → 06 (build slice) → 07 (Playwright E2E homepage-first)

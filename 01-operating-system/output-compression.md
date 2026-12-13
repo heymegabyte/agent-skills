@@ -15,7 +15,7 @@ Keep JSON, CSV, porcelain, NUL-delimited filenames, patches, protocol streams, l
 
 Follow the emitted `rtk recall <hash>` reference before repeating work. For a known marker, use `rtk recall <hash> --grep <pattern>`. Use `--full` when the decision needs the entire result. Use `rtk bypass <command>` for raw execution when appropriate. `rtk proxy` is its older alias. If recovery evidence is unavailable, report the gap and consult preserved artifacts before considering a rerun. For completed-output adapter artifacts, use `pnpm rtk:recover --store <private-store> <artifact-id>` from the agent-skills checkout. Take both values from the tool result and quote the store path in the shell. For a known marker, add `--contains <literal>` to return just matching lines. The `--stats-store <private-store>` option reports observed retrieval counts and bytes. An absent journal returns `null`. The bounded journal records completed CLI retrievals when space and the store lock are available. Use repeated `--adapter-recovery-store <private-store>` arguments with `pnpm rtk:metrics` to total selected stores.
 
-Use `pnpm rtk:setup` to provision the pinned binary and `pnpm rtk:rollback` to remove its managed activation. Provisioning alone establishes installation. See the [native interception qualification](../openspec/changes/qualify-rtk-native-shell-interception/evidence.md) for measured capabilities and limits. Assess coverage over eligible shell commands and keep raw exceptions and unknowns separate. RTK estimates do not measure provider billing or subscription usage.
+Use `pnpm rtk:setup` to provision the pinned binary and `pnpm rtk:rollback` to remove its managed activation. Provisioning alone establishes installation. See the [native interception qualification](https://github.com/heymegabyte/agent-skills/blob/main/openspec/changes/qualify-rtk-native-shell-interception/evidence.md) for measured capabilities and limits. Assess coverage over eligible shell commands and keep raw exceptions and unknowns separate. RTK estimates do not measure provider billing or subscription usage.
 
 For a qualified release transition, stage the target checkout's pin with
 `pnpm rtk:setup --stage-only`. Activate it with
@@ -39,12 +39,12 @@ review evidence and machine-consumed output on the exact path.
 
 ## Context compatibility review
 
-Use the existing [loop self-improvement cycle](../commands/run-the-loop.md#7--loop-self-improvement-mandate-1-every-cycle) when the Codebase Memory, Context Mode, RTK, or harness pin changes. Read the candidate release notes and inspect the installed CLI or MCP schema. Stage the candidate in a private versioned directory and retain the last verified bundle for rollback.
+Use the existing [loop self-improvement cycle](https://github.com/heymegabyte/agent-skills/blob/main/commands/run-the-loop.md#7--loop-self-improvement-mandate-1-every-cycle) when the Codebase Memory, Context Mode, RTK, or harness pin changes. Read the candidate release notes and inspect the installed CLI or MCP schema. Stage the candidate in a private versioned directory and retain the last verified bundle for rollback.
 
 - Run `pnpm context:verify` with the pinned binary paths to check graph freshness, evidence integrity, policy drift, permissions and launcher composition. Run `pnpm rtk:verify` for rewrite, raw output, and recall behavior.
 - Recheck the actual affected profile with one bounded native turn. Record which tools loaded, which calls completed, and any authorization, hook, provider or runtime failure. Keep staged, loopback and live evidence identifiable.
 - Review missed eligible commands, stale graph results, excessive retrieval, recall failures, completed-task correctness, and elapsed time. Compare presented bytes separately from provider-reported usage.
-- File a scoped OpenSpec for justified changes. Preserve previous known-good profile settings, evidence and rollback steps before promotion. [Fleet capability and rollout evidence](../openspec/changes/verify-unified-context-rollout/evidence.md).
+- File a scoped OpenSpec for justified changes. Preserve previous known-good profile settings, evidence and rollback steps before promotion. [Fleet capability and rollout evidence](https://github.com/heymegabyte/agent-skills/blob/main/openspec/changes/verify-unified-context-rollout/evidence.md).
 
 ## Command capability map
 

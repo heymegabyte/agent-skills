@@ -75,3 +75,9 @@ RETROSPECTIVE_DONE session=bootstrap timestamp=2026-06-30T05:14:00Z
 - **Verification:** `git status` clean pre-change; dry-run matched apply (4,154); post: `find skills -name '*.md'` = 8 SKILL.md; rules/ (160) + reference/ (42) + numbered skills untouched; all 8 SKILL.md carry the collapse pointer.
 - **Follow-up risk:** Re-forge overwrites the local SKILL.md pointer (acceptable — it also restores `commands/`). Doctrine workstreams 2–14 still pending; contradiction recon must be verified per-item (fonts flag was a false positive).
 - **Retrospective marker:** RETROSPECTIVE_DONE session=loop-rearch turn=1
+
+## 2026-12-12 — Verify skill distribution from the consumer side
+
+- The repository-wide review found inconsistent provider catalogs and broken archive links. The 26 release skills now use a common inventory. The gateway also indexes local packages.
+- Check `npm run check:catalog` before release. This builds a temporary archive without lifecycle hooks and validates the extracted content. Keep entry-file checks separate from live client permissions and tool access.
+- [Review scope and evidence](openspec/changes/reconcile-portable-skill-catalog/verification.md) records the pinned inventory, external sources, negative controls and remaining research gaps.

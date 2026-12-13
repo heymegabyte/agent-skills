@@ -11,7 +11,7 @@ model_fallback: "haiku"
 effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
-skills: ["13-observability-and-growth"]
+skills: ["observability-and-growth"]
 memory: project
 background: true
 color: blue

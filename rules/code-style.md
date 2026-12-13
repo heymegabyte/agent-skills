@@ -102,7 +102,7 @@ Use strict TypeScript, Google TypeScript style, and module settings that match t
 - **Anchor positioning** — Chrome/Edge 133+, Firefox late 2025, Safari Interop 2025; polyfill v0.7+ for Safari.
 - OKLCH color; `color-mix(in oklch, ...)` for derived shades. `text-wrap: balance` headings, `pretty` body.
 - **View Transitions**: same-document SPA GA Chrome+Safari 18+; cross-document MPA Chrome 126+, Safari 18+, Firefox 144 (Oct 2025) — `@view-transition { navigation: auto; }`.
-- **Scroll-driven**: Chrome stable, Safari 26 (2025); Firefox unsupported — pair `prefers-reduced-motion` AND `animation-duration:1ms` fallback.
+- **Scroll-driven** — show content by default. Enable motion only with timeline support and a no-preference motion setting.
 - `color-scheme: dark` on dark-first sites.
 
 ## Accessibility (WCAG 2.2 AA)
@@ -119,15 +119,12 @@ Use strict TypeScript, Google TypeScript style, and module settings that match t
 - 3.3.8 Accessible Authentication (Minimum) — **AA**
 - 3.3.9 Accessible Authentication (Enhanced) — AAA
 
-- **"axe 0 violations ≠ accessible."** axe-core catches ~57% of issues by volume, ~30% of WCAG SC fully automated; auto-tests ONLY 2.5.8 of the 9 new criteria. The 6 AA-level criteria (2.4.11, 2.5.7, 2.5.8, 3.2.6, 3.3.7, 3.3.8) require MANUAL review — never claim AA from a green axe run alone.
-- **2.5.8 inline exemption is NARROW.** Covers `<a>` text links in running prose only. Any chip/pill/tag/badge/button with a real border OR non-transparent background is a box control — must clear 24px. A 23px bordered chip is an AA failure axe never flags. Classify by box-vs-inline (not tag). Remedy: `inline-flex min-h-[24px] items-center`.
+- Use the [accessibility gate](../07-quality-and-verification/accessibility-gate.md) to verify complete journeys manually alongside automated results. The six new criteria required for AA include two Level A criteria.
+- Prefer 24 × 24 CSS pixel or larger interactive areas. For undersized controls, check the [spacing test and exceptions](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). The spacing test centers a 24 CSS pixel diameter circle on each undersized target's bounding box. It must avoid other targets and their corresponding circles. A border or tag name alone cannot determine compliance.
 
-### ADA + EU deadlines
+### US and EU deadlines
 
-- DOJ Title II ≥50K pop → Apr 26 2027; <50K / special districts → Apr 26 2028 (WCAG 2.1 AA).
-- HHS Section 504: May 2026 for federal-fund healthcare.
-- **EU EAA** live Jun 28 2025 (EN 301 549 ≈ WCAG 2.1 AA) for EU-facing e-commerce/banking/media — fines to €3M / 4% rev.
-- WCAG 3.0 Working Draft Mar 3 2026 (Bronze/Silver/Gold, ~174 requirements; CR ~Q4 2027) — keep targeting 2.2 AA.
+See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) for DOJ Title II population thresholds, HHS Section 504 employee thresholds, EU service exemptions and official sources. Verify applicability and current national law before making claims.
 
 ## Bash
 

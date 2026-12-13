@@ -16,7 +16,7 @@
 
 ### Ambiguous cases
 
-- Angular + auth + billing → **SaaS**
+- Subscription app + auth + billing → **SaaS**
 - `wrangler.toml` + minimal routes → **Marketing** or **API**
 - DB schema + background jobs → **SaaS**
 - Single Hono route file → **API Service**

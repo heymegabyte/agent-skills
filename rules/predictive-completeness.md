@@ -36,7 +36,7 @@ both: enumerate the arc, build it pass-1.
 ## Predictable extensions — the arc every naive first pass omits (build them unbidden)
 
 - **Every state** — empty (→ first-action launchpad, per `[[embarrassingly-easy-to-use]]`), loading
-  (contextual copy), error (RFC7807 + retry), success (+ obvious next action), offline, over-limit,
+  (contextual copy), error (RFC 9457 + retry), success (+ obvious next action), offline, over-limit,
   unauthorized.
 - **Every surface** — full page set (source sitemap 1:N), 6 breakpoints + mobile, WCAG 2.2 AA
   (`#wcag22`), SEO + per-route JSON-LD (`#jsonld`), i18n by demographics, PWA.

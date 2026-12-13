@@ -157,7 +157,10 @@ export function searchEntries(
   query: string,
   opts: { kind?: EntryKind; limit?: number } = {},
 ): RankedHit[] {
-  const tokens = tokenize(expandTerms(query));
+  // An acronym inside a package name is literal, not a request for synonyms.
+  const raw = query.trim().toLowerCase();
+  const direct = entries.some((e) => (!opts.kind || e.kind === opts.kind) && e.name.toLowerCase() === raw);
+  const tokens = tokenize(direct ? raw : expandTerms(query));
   if (tokens.length === 0) return [];
   const limit = Math.min(Math.max(opts.limit ?? 10, 1), 25);
 
@@ -186,7 +189,7 @@ export function formatHit(hit: RankedHit): string {
     `### ${entry.name} — ${meta.join(' · ')}`,
     `path: ${entry.path}`,
     `desc: ${truncate(entry.description, 220)}`,
-    `loaded by: load_skill({ name: "${entry.name}" })`,
+    `loaded by: load_skill({ name: ${JSON.stringify(entry.path)} })`,
   ].join('\n');
 }
 

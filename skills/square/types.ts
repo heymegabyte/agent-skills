@@ -2717,7 +2717,7 @@ export type CreatePaymentRequest = {
   "amount_money"?: Money;
   "tip_money"?: Money;
   "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<AppFeeAllocation>;
+  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
   "delay_duration"?: string;
   "delay_action"?: string;
   "autocomplete"?: boolean;
@@ -7537,7 +7537,7 @@ export type Payment = {
   "tip_money"?: Money;
   "total_money"?: Money;
   "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<AppFeeAllocation>;
+  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
   "approved_money"?: Money;
   "processing_fee"?: Array<ProcessingFee>;
   "refunded_money"?: Money;
@@ -7573,7 +7573,7 @@ export type Payment = {
   "receipt_url"?: string;
   "device_details"?: DeviceDetails;
   "application_details"?: ApplicationDetails;
-  "buyer_currency_exchange"?: CurrencyExchange;
+  "buyer_currency_exchange"?: unknown; /* unresolved CurrencyExchange */
   "is_offline_payment"?: boolean;
   "offline_payment_details"?: OfflinePaymentDetails;
   "version_token"?: string;
@@ -7749,7 +7749,7 @@ export type PaymentRefund = {
   "destination_details"?: DestinationDetails;
   "amount_money": Money;
   "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<AppFeeAllocation>;
+  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
   "processing_fee"?: Array<ProcessingFee>;
   "payment_id"?: string;
   "order_id"?: string;
@@ -8075,7 +8075,7 @@ export type RefundPaymentRequest = {
   "idempotency_key": string;
   "amount_money": Money;
   "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<AppFeeAllocation>;
+  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
   "payment_id"?: string;
   "destination_id"?: string;
   "unlinked"?: boolean;
@@ -10901,13 +10901,7 @@ export type WorkweekConfig = {
 
 export type RevokeTokenBody = RevokeTokenRequest;
 
-export type RevokeTokenResponse = RevokeTokenResponse;
-
 export type ObtainTokenBody = ObtainTokenRequest;
-
-export type ObtainTokenResponse = ObtainTokenResponse;
-
-export type RetrieveTokenStatusResponse = RetrieveTokenStatusResponse;
 
 export type V1ListOrdersResponse = Array<V1Order>;
 
@@ -10919,342 +10913,112 @@ export type V1UpdateOrderResponse = V1Order;
 
 export type RegisterDomainBody = RegisterDomainRequest;
 
-export type RegisterDomainResponse = RegisterDomainResponse;
-
-export type ListBankAccountsResponse = ListBankAccountsResponse;
-
 export type CreateBankAccountBody = CreateBankAccountRequest;
-
-export type CreateBankAccountResponse = CreateBankAccountResponse;
-
-export type GetBankAccountByV1IdResponse = GetBankAccountByV1IdResponse;
-
-export type GetBankAccountResponse = GetBankAccountResponse;
-
-export type DisableBankAccountResponse = DisableBankAccountResponse;
-
-export type ListBookingsResponse = ListBookingsResponse;
 
 export type CreateBookingBody = CreateBookingRequest;
 
-export type CreateBookingResponse = CreateBookingResponse;
-
 export type SearchAvailabilityBody = SearchAvailabilityRequest;
-
-export type SearchAvailabilityResponse = SearchAvailabilityResponse;
 
 export type BulkRetrieveBookingsBody = BulkRetrieveBookingsRequest;
 
-export type BulkRetrieveBookingsResponse = BulkRetrieveBookingsResponse;
-
-export type RetrieveBusinessBookingProfileResponse = RetrieveBusinessBookingProfileResponse;
-
-export type ListBookingCustomAttributeDefinitionsResponse = ListBookingCustomAttributeDefinitionsResponse;
-
 export type CreateBookingCustomAttributeDefinitionBody = CreateBookingCustomAttributeDefinitionRequest;
-
-export type CreateBookingCustomAttributeDefinitionResponse = CreateBookingCustomAttributeDefinitionResponse;
-
-export type RetrieveBookingCustomAttributeDefinitionResponse = RetrieveBookingCustomAttributeDefinitionResponse;
 
 export type UpdateBookingCustomAttributeDefinitionBody = UpdateBookingCustomAttributeDefinitionRequest;
 
-export type UpdateBookingCustomAttributeDefinitionResponse = UpdateBookingCustomAttributeDefinitionResponse;
-
-export type DeleteBookingCustomAttributeDefinitionResponse = DeleteBookingCustomAttributeDefinitionResponse;
-
 export type BulkDeleteBookingCustomAttributesBody = BulkDeleteBookingCustomAttributesRequest;
-
-export type BulkDeleteBookingCustomAttributesResponse = BulkDeleteBookingCustomAttributesResponse;
 
 export type BulkUpsertBookingCustomAttributesBody = BulkUpsertBookingCustomAttributesRequest;
 
-export type BulkUpsertBookingCustomAttributesResponse = BulkUpsertBookingCustomAttributesResponse;
-
-export type ListLocationBookingProfilesResponse = ListLocationBookingProfilesResponse;
-
-export type RetrieveLocationBookingProfileResponse = RetrieveLocationBookingProfileResponse;
-
-export type ListTeamMemberBookingProfilesResponse = ListTeamMemberBookingProfilesResponse;
-
 export type BulkRetrieveTeamMemberBookingProfilesBody = BulkRetrieveTeamMemberBookingProfilesRequest;
-
-export type BulkRetrieveTeamMemberBookingProfilesResponse = BulkRetrieveTeamMemberBookingProfilesResponse;
-
-export type RetrieveTeamMemberBookingProfileResponse = RetrieveTeamMemberBookingProfileResponse;
-
-export type RetrieveBookingResponse = RetrieveBookingResponse;
 
 export type UpdateBookingBody = UpdateBookingRequest;
 
-export type UpdateBookingResponse = UpdateBookingResponse;
-
 export type CancelBookingBody = CancelBookingRequest;
-
-export type CancelBookingResponse = CancelBookingResponse;
-
-export type ListBookingCustomAttributesResponse = ListBookingCustomAttributesResponse;
-
-export type RetrieveBookingCustomAttributeResponse = RetrieveBookingCustomAttributeResponse;
 
 export type UpsertBookingCustomAttributeBody = UpsertBookingCustomAttributeRequest;
 
-export type UpsertBookingCustomAttributeResponse = UpsertBookingCustomAttributeResponse;
-
-export type DeleteBookingCustomAttributeResponse = DeleteBookingCustomAttributeResponse;
-
-export type ListCardsResponse = ListCardsResponse;
-
 export type CreateCardBody = CreateCardRequest;
-
-export type CreateCardResponse = CreateCardResponse;
-
-export type RetrieveCardResponse = RetrieveCardResponse;
-
-export type DisableCardResponse = DisableCardResponse;
-
-export type ListCashDrawerShiftsResponse = ListCashDrawerShiftsResponse;
-
-export type RetrieveCashDrawerShiftResponse = RetrieveCashDrawerShiftResponse;
-
-export type ListCashDrawerShiftEventsResponse = ListCashDrawerShiftEventsResponse;
 
 export type BatchDeleteCatalogObjectsBody = BatchDeleteCatalogObjectsRequest;
 
-export type BatchDeleteCatalogObjectsResponse = BatchDeleteCatalogObjectsResponse;
-
 export type BatchRetrieveCatalogObjectsBody = BatchRetrieveCatalogObjectsRequest;
 
-export type BatchRetrieveCatalogObjectsResponse = BatchRetrieveCatalogObjectsResponse;
-
 export type BatchUpsertCatalogObjectsBody = BatchUpsertCatalogObjectsRequest;
-
-export type BatchUpsertCatalogObjectsResponse = BatchUpsertCatalogObjectsResponse;
 
 export type CreateCatalogImageBody = {
   "request"?: CreateCatalogImageRequest;
   "image_file"?: string;
 };
 
-export type CreateCatalogImageResponse = CreateCatalogImageResponse;
-
 export type UpdateCatalogImageBody = {
   "request"?: UpdateCatalogImageRequest;
   "image_file"?: string;
 };
 
-export type UpdateCatalogImageResponse = UpdateCatalogImageResponse;
-
-export type CatalogInfoResponse = CatalogInfoResponse;
-
-export type ListCatalogResponse = ListCatalogResponse;
-
 export type UpsertCatalogObjectBody = UpsertCatalogObjectRequest;
-
-export type UpsertCatalogObjectResponse = UpsertCatalogObjectResponse;
-
-export type RetrieveCatalogObjectResponse = RetrieveCatalogObjectResponse;
-
-export type DeleteCatalogObjectResponse = DeleteCatalogObjectResponse;
 
 export type SearchCatalogObjectsBody = SearchCatalogObjectsRequest;
 
-export type SearchCatalogObjectsResponse = SearchCatalogObjectsResponse;
-
 export type SearchCatalogItemsBody = SearchCatalogItemsRequest;
-
-export type SearchCatalogItemsResponse = SearchCatalogItemsResponse;
 
 export type UpdateItemModifierListsBody = UpdateItemModifierListsRequest;
 
-export type UpdateItemModifierListsResponse = UpdateItemModifierListsResponse;
-
 export type UpdateItemTaxesBody = UpdateItemTaxesRequest;
-
-export type UpdateItemTaxesResponse = UpdateItemTaxesResponse;
-
-export type ListChannelsResponse = ListChannelsResponse;
 
 export type BulkRetrieveChannelsBody = BulkRetrieveChannelsRequest;
 
-export type BulkRetrieveChannelsResponse = BulkRetrieveChannelsResponse;
-
-export type RetrieveChannelResponse = RetrieveChannelResponse;
-
-export type ListCustomersResponse = ListCustomersResponse;
-
 export type CreateCustomerBody = CreateCustomerRequest;
-
-export type CreateCustomerResponse = CreateCustomerResponse;
 
 export type BulkCreateCustomersBody = BulkCreateCustomersRequest;
 
-export type BulkCreateCustomersResponse = BulkCreateCustomersResponse;
-
 export type BulkDeleteCustomersBody = BulkDeleteCustomersRequest;
-
-export type BulkDeleteCustomersResponse = BulkDeleteCustomersResponse;
 
 export type BulkRetrieveCustomersBody = BulkRetrieveCustomersRequest;
 
-export type BulkRetrieveCustomersResponse = BulkRetrieveCustomersResponse;
-
 export type BulkUpdateCustomersBody = BulkUpdateCustomersRequest;
-
-export type BulkUpdateCustomersResponse = BulkUpdateCustomersResponse;
-
-export type ListCustomerCustomAttributeDefinitionsResponse = ListCustomerCustomAttributeDefinitionsResponse;
 
 export type CreateCustomerCustomAttributeDefinitionBody = CreateCustomerCustomAttributeDefinitionRequest;
 
-export type CreateCustomerCustomAttributeDefinitionResponse = CreateCustomerCustomAttributeDefinitionResponse;
-
-export type RetrieveCustomerCustomAttributeDefinitionResponse = RetrieveCustomerCustomAttributeDefinitionResponse;
-
 export type UpdateCustomerCustomAttributeDefinitionBody = UpdateCustomerCustomAttributeDefinitionRequest;
-
-export type UpdateCustomerCustomAttributeDefinitionResponse = UpdateCustomerCustomAttributeDefinitionResponse;
-
-export type DeleteCustomerCustomAttributeDefinitionResponse = DeleteCustomerCustomAttributeDefinitionResponse;
 
 export type BulkUpsertCustomerCustomAttributesBody = BulkUpsertCustomerCustomAttributesRequest;
 
-export type BulkUpsertCustomerCustomAttributesResponse = BulkUpsertCustomerCustomAttributesResponse;
-
-export type ListCustomerGroupsResponse = ListCustomerGroupsResponse;
-
 export type CreateCustomerGroupBody = CreateCustomerGroupRequest;
-
-export type CreateCustomerGroupResponse = CreateCustomerGroupResponse;
-
-export type RetrieveCustomerGroupResponse = RetrieveCustomerGroupResponse;
 
 export type UpdateCustomerGroupBody = UpdateCustomerGroupRequest;
 
-export type UpdateCustomerGroupResponse = UpdateCustomerGroupResponse;
-
-export type DeleteCustomerGroupResponse = DeleteCustomerGroupResponse;
-
 export type SearchCustomersBody = SearchCustomersRequest;
-
-export type SearchCustomersResponse = SearchCustomersResponse;
-
-export type ListCustomerSegmentsResponse = ListCustomerSegmentsResponse;
-
-export type RetrieveCustomerSegmentResponse = RetrieveCustomerSegmentResponse;
-
-export type RetrieveCustomerResponse = RetrieveCustomerResponse;
 
 export type UpdateCustomerBody = UpdateCustomerRequest;
 
-export type UpdateCustomerResponse = UpdateCustomerResponse;
-
-export type DeleteCustomerResponse = DeleteCustomerResponse;
-
 export type CreateCustomerCardBody = CreateCustomerCardRequest;
-
-export type CreateCustomerCardResponse = CreateCustomerCardResponse;
-
-export type DeleteCustomerCardResponse = DeleteCustomerCardResponse;
-
-export type ListCustomerCustomAttributesResponse = ListCustomerCustomAttributesResponse;
-
-export type RetrieveCustomerCustomAttributeResponse = RetrieveCustomerCustomAttributeResponse;
 
 export type UpsertCustomerCustomAttributeBody = UpsertCustomerCustomAttributeRequest;
 
-export type UpsertCustomerCustomAttributeResponse = UpsertCustomerCustomAttributeResponse;
-
-export type DeleteCustomerCustomAttributeResponse = DeleteCustomerCustomAttributeResponse;
-
-export type AddGroupToCustomerResponse = AddGroupToCustomerResponse;
-
-export type RemoveGroupFromCustomerResponse = RemoveGroupFromCustomerResponse;
-
-export type ListDevicesResponse = ListDevicesResponse;
-
-export type ListDeviceCodesResponse = ListDeviceCodesResponse;
-
 export type CreateDeviceCodeBody = CreateDeviceCodeRequest;
-
-export type CreateDeviceCodeResponse = CreateDeviceCodeResponse;
-
-export type GetDeviceCodeResponse = GetDeviceCodeResponse;
-
-export type GetDeviceResponse = GetDeviceResponse;
-
-export type ListDisputesResponse = ListDisputesResponse;
-
-export type RetrieveDisputeResponse = RetrieveDisputeResponse;
-
-export type AcceptDisputeResponse = AcceptDisputeResponse;
-
-export type ListDisputeEvidenceResponse = ListDisputeEvidenceResponse;
 
 export type CreateDisputeEvidenceFileBody = {
   "request"?: CreateDisputeEvidenceFileRequest;
   "image_file"?: string;
 };
 
-export type CreateDisputeEvidenceFileResponse = CreateDisputeEvidenceFileResponse;
-
 export type CreateDisputeEvidenceTextBody = CreateDisputeEvidenceTextRequest;
-
-export type CreateDisputeEvidenceTextResponse = CreateDisputeEvidenceTextResponse;
-
-export type RetrieveDisputeEvidenceResponse = RetrieveDisputeEvidenceResponse;
-
-export type DeleteDisputeEvidenceResponse = DeleteDisputeEvidenceResponse;
-
-export type SubmitEvidenceResponse = SubmitEvidenceResponse;
-
-export type ListEmployeesResponse = ListEmployeesResponse;
-
-export type RetrieveEmployeeResponse = RetrieveEmployeeResponse;
 
 export type SearchEventsBody = SearchEventsRequest;
 
-export type SearchEventsResponse = SearchEventsResponse;
-
-export type DisableEventsResponse = DisableEventsResponse;
-
-export type EnableEventsResponse = EnableEventsResponse;
-
-export type ListEventTypesResponse = ListEventTypesResponse;
-
-export type ListGiftCardsResponse = ListGiftCardsResponse;
-
 export type CreateGiftCardBody = CreateGiftCardRequest;
-
-export type CreateGiftCardResponse = CreateGiftCardResponse;
-
-export type ListGiftCardActivitiesResponse = ListGiftCardActivitiesResponse;
 
 export type CreateGiftCardActivityBody = CreateGiftCardActivityRequest;
 
-export type CreateGiftCardActivityResponse = CreateGiftCardActivityResponse;
-
 export type RetrieveGiftCardFromGANBody = RetrieveGiftCardFromGANRequest;
-
-export type RetrieveGiftCardFromGANResponse = RetrieveGiftCardFromGANResponse;
 
 export type RetrieveGiftCardFromNonceBody = RetrieveGiftCardFromNonceRequest;
 
-export type RetrieveGiftCardFromNonceResponse = RetrieveGiftCardFromNonceResponse;
-
 export type LinkCustomerToGiftCardBody = LinkCustomerToGiftCardRequest;
-
-export type LinkCustomerToGiftCardResponse = LinkCustomerToGiftCardResponse;
 
 export type UnlinkCustomerFromGiftCardBody = UnlinkCustomerFromGiftCardRequest;
 
-export type UnlinkCustomerFromGiftCardResponse = UnlinkCustomerFromGiftCardResponse;
-
-export type RetrieveGiftCardResponse = RetrieveGiftCardResponse;
-
 export type DeprecatedRetrieveInventoryAdjustmentResponse = RetrieveInventoryAdjustmentResponse;
-
-export type RetrieveInventoryAdjustmentResponse = RetrieveInventoryAdjustmentResponse;
 
 export type DeprecatedBatchChangeInventoryBody = BatchChangeInventoryRequest;
 
@@ -11270,621 +11034,217 @@ export type DeprecatedBatchRetrieveInventoryCountsResponse = BatchRetrieveInvent
 
 export type BatchChangeInventoryBody = BatchChangeInventoryRequest;
 
-export type BatchChangeInventoryResponse = BatchChangeInventoryResponse;
-
 export type BatchRetrieveInventoryChangesBody = BatchRetrieveInventoryChangesRequest;
-
-export type BatchRetrieveInventoryChangesResponse = BatchRetrieveInventoryChangesResponse;
 
 export type BatchRetrieveInventoryCountsBody = BatchRetrieveInventoryCountsRequest;
 
-export type BatchRetrieveInventoryCountsResponse = BatchRetrieveInventoryCountsResponse;
-
 export type DeprecatedRetrieveInventoryPhysicalCountResponse = RetrieveInventoryPhysicalCountResponse;
-
-export type RetrieveInventoryPhysicalCountResponse = RetrieveInventoryPhysicalCountResponse;
-
-export type RetrieveInventoryTransferResponse = RetrieveInventoryTransferResponse;
-
-export type RetrieveInventoryCountResponse = RetrieveInventoryCountResponse;
-
-export type RetrieveInventoryChangesResponse = RetrieveInventoryChangesResponse;
-
-export type ListInvoicesResponse = ListInvoicesResponse;
 
 export type CreateInvoiceBody = CreateInvoiceRequest;
 
-export type CreateInvoiceResponse = CreateInvoiceResponse;
-
 export type SearchInvoicesBody = SearchInvoicesRequest;
 
-export type SearchInvoicesResponse = SearchInvoicesResponse;
-
-export type GetInvoiceResponse = GetInvoiceResponse;
-
 export type UpdateInvoiceBody = UpdateInvoiceRequest;
-
-export type UpdateInvoiceResponse = UpdateInvoiceResponse;
-
-export type DeleteInvoiceResponse = DeleteInvoiceResponse;
 
 export type CreateInvoiceAttachmentBody = {
   "request"?: CreateInvoiceAttachmentRequest;
   "image_file"?: string;
 };
 
-export type CreateInvoiceAttachmentResponse = CreateInvoiceAttachmentResponse;
-
-export type DeleteInvoiceAttachmentResponse = DeleteInvoiceAttachmentResponse;
-
 export type CancelInvoiceBody = CancelInvoiceRequest;
-
-export type CancelInvoiceResponse = CancelInvoiceResponse;
 
 export type PublishInvoiceBody = PublishInvoiceRequest;
 
-export type PublishInvoiceResponse = PublishInvoiceResponse;
-
-export type ListBreakTypesResponse = ListBreakTypesResponse;
-
 export type CreateBreakTypeBody = CreateBreakTypeRequest;
-
-export type CreateBreakTypeResponse = CreateBreakTypeResponse;
-
-export type GetBreakTypeResponse = GetBreakTypeResponse;
 
 export type UpdateBreakTypeBody = UpdateBreakTypeRequest;
 
-export type UpdateBreakTypeResponse = UpdateBreakTypeResponse;
-
-export type DeleteBreakTypeResponse = DeleteBreakTypeResponse;
-
-export type ListEmployeeWagesResponse = ListEmployeeWagesResponse;
-
-export type GetEmployeeWageResponse = GetEmployeeWageResponse;
-
 export type CreateScheduledShiftBody = CreateScheduledShiftRequest;
-
-export type CreateScheduledShiftResponse = CreateScheduledShiftResponse;
 
 export type BulkPublishScheduledShiftsBody = BulkPublishScheduledShiftsRequest;
 
-export type BulkPublishScheduledShiftsResponse = BulkPublishScheduledShiftsResponse;
-
 export type SearchScheduledShiftsBody = SearchScheduledShiftsRequest;
-
-export type SearchScheduledShiftsResponse = SearchScheduledShiftsResponse;
-
-export type RetrieveScheduledShiftResponse = RetrieveScheduledShiftResponse;
 
 export type UpdateScheduledShiftBody = UpdateScheduledShiftRequest;
 
-export type UpdateScheduledShiftResponse = UpdateScheduledShiftResponse;
-
 export type PublishScheduledShiftBody = PublishScheduledShiftRequest;
-
-export type PublishScheduledShiftResponse = PublishScheduledShiftResponse;
 
 export type CreateShiftBody = CreateShiftRequest;
 
-export type CreateShiftResponse = CreateShiftResponse;
-
 export type SearchShiftsBody = SearchShiftsRequest;
-
-export type SearchShiftsResponse = SearchShiftsResponse;
-
-export type GetShiftResponse = GetShiftResponse;
 
 export type UpdateShiftBody = UpdateShiftRequest;
 
-export type UpdateShiftResponse = UpdateShiftResponse;
-
-export type DeleteShiftResponse = DeleteShiftResponse;
-
-export type ListTeamMemberWagesResponse = ListTeamMemberWagesResponse;
-
-export type GetTeamMemberWageResponse = GetTeamMemberWageResponse;
-
 export type CreateTimecardBody = CreateTimecardRequest;
-
-export type CreateTimecardResponse = CreateTimecardResponse;
 
 export type SearchTimecardsBody = SearchTimecardsRequest;
 
-export type SearchTimecardsResponse = SearchTimecardsResponse;
-
-export type RetrieveTimecardResponse = RetrieveTimecardResponse;
-
 export type UpdateTimecardBody = UpdateTimecardRequest;
-
-export type UpdateTimecardResponse = UpdateTimecardResponse;
-
-export type DeleteTimecardResponse = DeleteTimecardResponse;
-
-export type ListWorkweekConfigsResponse = ListWorkweekConfigsResponse;
 
 export type UpdateWorkweekConfigBody = UpdateWorkweekConfigRequest;
 
-export type UpdateWorkweekConfigResponse = UpdateWorkweekConfigResponse;
-
-export type ListLocationsResponse = ListLocationsResponse;
-
 export type CreateLocationBody = CreateLocationRequest;
-
-export type CreateLocationResponse = CreateLocationResponse;
-
-export type ListLocationCustomAttributeDefinitionsResponse = ListLocationCustomAttributeDefinitionsResponse;
 
 export type CreateLocationCustomAttributeDefinitionBody = CreateLocationCustomAttributeDefinitionRequest;
 
-export type CreateLocationCustomAttributeDefinitionResponse = CreateLocationCustomAttributeDefinitionResponse;
-
-export type RetrieveLocationCustomAttributeDefinitionResponse = RetrieveLocationCustomAttributeDefinitionResponse;
-
 export type UpdateLocationCustomAttributeDefinitionBody = UpdateLocationCustomAttributeDefinitionRequest;
-
-export type UpdateLocationCustomAttributeDefinitionResponse = UpdateLocationCustomAttributeDefinitionResponse;
-
-export type DeleteLocationCustomAttributeDefinitionResponse = DeleteLocationCustomAttributeDefinitionResponse;
 
 export type BulkDeleteLocationCustomAttributesBody = BulkDeleteLocationCustomAttributesRequest;
 
-export type BulkDeleteLocationCustomAttributesResponse = BulkDeleteLocationCustomAttributesResponse;
-
 export type BulkUpsertLocationCustomAttributesBody = BulkUpsertLocationCustomAttributesRequest;
-
-export type BulkUpsertLocationCustomAttributesResponse = BulkUpsertLocationCustomAttributesResponse;
-
-export type RetrieveLocationResponse = RetrieveLocationResponse;
 
 export type UpdateLocationBody = UpdateLocationRequest;
 
-export type UpdateLocationResponse = UpdateLocationResponse;
-
 export type CreateCheckoutBody = CreateCheckoutRequest;
-
-export type CreateCheckoutResponse = CreateCheckoutResponse;
-
-export type ListLocationCustomAttributesResponse = ListLocationCustomAttributesResponse;
-
-export type RetrieveLocationCustomAttributeResponse = RetrieveLocationCustomAttributeResponse;
 
 export type UpsertLocationCustomAttributeBody = UpsertLocationCustomAttributeRequest;
 
-export type UpsertLocationCustomAttributeResponse = UpsertLocationCustomAttributeResponse;
-
-export type DeleteLocationCustomAttributeResponse = DeleteLocationCustomAttributeResponse;
-
-export type ListTransactionsResponse = ListTransactionsResponse;
-
-export type RetrieveTransactionResponse = RetrieveTransactionResponse;
-
-export type CaptureTransactionResponse = CaptureTransactionResponse;
-
-export type VoidTransactionResponse = VoidTransactionResponse;
-
 export type CreateLoyaltyAccountBody = CreateLoyaltyAccountRequest;
-
-export type CreateLoyaltyAccountResponse = CreateLoyaltyAccountResponse;
 
 export type SearchLoyaltyAccountsBody = SearchLoyaltyAccountsRequest;
 
-export type SearchLoyaltyAccountsResponse = SearchLoyaltyAccountsResponse;
-
-export type RetrieveLoyaltyAccountResponse = RetrieveLoyaltyAccountResponse;
-
 export type AccumulateLoyaltyPointsBody = AccumulateLoyaltyPointsRequest;
-
-export type AccumulateLoyaltyPointsResponse = AccumulateLoyaltyPointsResponse;
 
 export type AdjustLoyaltyPointsBody = AdjustLoyaltyPointsRequest;
 
-export type AdjustLoyaltyPointsResponse = AdjustLoyaltyPointsResponse;
-
 export type SearchLoyaltyEventsBody = SearchLoyaltyEventsRequest;
-
-export type SearchLoyaltyEventsResponse = SearchLoyaltyEventsResponse;
-
-export type ListLoyaltyProgramsResponse = ListLoyaltyProgramsResponse;
-
-export type RetrieveLoyaltyProgramResponse = RetrieveLoyaltyProgramResponse;
 
 export type CalculateLoyaltyPointsBody = CalculateLoyaltyPointsRequest;
 
-export type CalculateLoyaltyPointsResponse = CalculateLoyaltyPointsResponse;
-
-export type ListLoyaltyPromotionsResponse = ListLoyaltyPromotionsResponse;
-
 export type CreateLoyaltyPromotionBody = CreateLoyaltyPromotionRequest;
-
-export type CreateLoyaltyPromotionResponse = CreateLoyaltyPromotionResponse;
-
-export type RetrieveLoyaltyPromotionResponse = RetrieveLoyaltyPromotionResponse;
-
-export type CancelLoyaltyPromotionResponse = CancelLoyaltyPromotionResponse;
 
 export type CreateLoyaltyRewardBody = CreateLoyaltyRewardRequest;
 
-export type CreateLoyaltyRewardResponse = CreateLoyaltyRewardResponse;
-
 export type SearchLoyaltyRewardsBody = SearchLoyaltyRewardsRequest;
-
-export type SearchLoyaltyRewardsResponse = SearchLoyaltyRewardsResponse;
-
-export type RetrieveLoyaltyRewardResponse = RetrieveLoyaltyRewardResponse;
-
-export type DeleteLoyaltyRewardResponse = DeleteLoyaltyRewardResponse;
 
 export type RedeemLoyaltyRewardBody = RedeemLoyaltyRewardRequest;
 
-export type RedeemLoyaltyRewardResponse = RedeemLoyaltyRewardResponse;
-
-export type ListMerchantsResponse = ListMerchantsResponse;
-
-export type ListMerchantCustomAttributeDefinitionsResponse = ListMerchantCustomAttributeDefinitionsResponse;
-
 export type CreateMerchantCustomAttributeDefinitionBody = CreateMerchantCustomAttributeDefinitionRequest;
-
-export type CreateMerchantCustomAttributeDefinitionResponse = CreateMerchantCustomAttributeDefinitionResponse;
-
-export type RetrieveMerchantCustomAttributeDefinitionResponse = RetrieveMerchantCustomAttributeDefinitionResponse;
 
 export type UpdateMerchantCustomAttributeDefinitionBody = UpdateMerchantCustomAttributeDefinitionRequest;
 
-export type UpdateMerchantCustomAttributeDefinitionResponse = UpdateMerchantCustomAttributeDefinitionResponse;
-
-export type DeleteMerchantCustomAttributeDefinitionResponse = DeleteMerchantCustomAttributeDefinitionResponse;
-
 export type BulkDeleteMerchantCustomAttributesBody = BulkDeleteMerchantCustomAttributesRequest;
-
-export type BulkDeleteMerchantCustomAttributesResponse = BulkDeleteMerchantCustomAttributesResponse;
 
 export type BulkUpsertMerchantCustomAttributesBody = BulkUpsertMerchantCustomAttributesRequest;
 
-export type BulkUpsertMerchantCustomAttributesResponse = BulkUpsertMerchantCustomAttributesResponse;
-
-export type RetrieveMerchantResponse = RetrieveMerchantResponse;
-
-export type ListMerchantCustomAttributesResponse = ListMerchantCustomAttributesResponse;
-
-export type RetrieveMerchantCustomAttributeResponse = RetrieveMerchantCustomAttributeResponse;
-
 export type UpsertMerchantCustomAttributeBody = UpsertMerchantCustomAttributeRequest;
-
-export type UpsertMerchantCustomAttributeResponse = UpsertMerchantCustomAttributeResponse;
-
-export type DeleteMerchantCustomAttributeResponse = DeleteMerchantCustomAttributeResponse;
-
-export type RetrieveLocationSettingsResponse = RetrieveLocationSettingsResponse;
 
 export type UpdateLocationSettingsBody = UpdateLocationSettingsRequest;
 
-export type UpdateLocationSettingsResponse = UpdateLocationSettingsResponse;
-
-export type RetrieveMerchantSettingsResponse = RetrieveMerchantSettingsResponse;
-
 export type UpdateMerchantSettingsBody = UpdateMerchantSettingsRequest;
-
-export type UpdateMerchantSettingsResponse = UpdateMerchantSettingsResponse;
-
-export type ListPaymentLinksResponse = ListPaymentLinksResponse;
 
 export type CreatePaymentLinkBody = CreatePaymentLinkRequest;
 
-export type CreatePaymentLinkResponse = CreatePaymentLinkResponse;
-
-export type RetrievePaymentLinkResponse = RetrievePaymentLinkResponse;
-
 export type UpdatePaymentLinkBody = UpdatePaymentLinkRequest;
-
-export type UpdatePaymentLinkResponse = UpdatePaymentLinkResponse;
-
-export type DeletePaymentLinkResponse = DeletePaymentLinkResponse;
 
 export type CreateOrderBody = CreateOrderRequest;
 
-export type CreateOrderResponse = CreateOrderResponse;
-
 export type BatchRetrieveOrdersBody = BatchRetrieveOrdersRequest;
-
-export type BatchRetrieveOrdersResponse = BatchRetrieveOrdersResponse;
 
 export type CalculateOrderBody = CalculateOrderRequest;
 
-export type CalculateOrderResponse = CalculateOrderResponse;
-
 export type CloneOrderBody = CloneOrderRequest;
-
-export type CloneOrderResponse = CloneOrderResponse;
-
-export type ListOrderCustomAttributeDefinitionsResponse = ListOrderCustomAttributeDefinitionsResponse;
 
 export type CreateOrderCustomAttributeDefinitionBody = CreateOrderCustomAttributeDefinitionRequest;
 
-export type CreateOrderCustomAttributeDefinitionResponse = CreateOrderCustomAttributeDefinitionResponse;
-
-export type RetrieveOrderCustomAttributeDefinitionResponse = RetrieveOrderCustomAttributeDefinitionResponse;
-
 export type UpdateOrderCustomAttributeDefinitionBody = UpdateOrderCustomAttributeDefinitionRequest;
-
-export type UpdateOrderCustomAttributeDefinitionResponse = UpdateOrderCustomAttributeDefinitionResponse;
-
-export type DeleteOrderCustomAttributeDefinitionResponse = DeleteOrderCustomAttributeDefinitionResponse;
 
 export type BulkDeleteOrderCustomAttributesBody = BulkDeleteOrderCustomAttributesRequest;
 
-export type BulkDeleteOrderCustomAttributesResponse = BulkDeleteOrderCustomAttributesResponse;
-
 export type BulkUpsertOrderCustomAttributesBody = BulkUpsertOrderCustomAttributesRequest;
-
-export type BulkUpsertOrderCustomAttributesResponse = BulkUpsertOrderCustomAttributesResponse;
 
 export type SearchOrdersBody = SearchOrdersRequest;
 
-export type SearchOrdersResponse = SearchOrdersResponse;
-
-export type RetrieveOrderResponse = RetrieveOrderResponse;
-
 export type UpdateOrderBody = UpdateOrderRequest;
-
-export type UpdateOrderResponse = UpdateOrderResponse;
-
-export type ListOrderCustomAttributesResponse = ListOrderCustomAttributesResponse;
-
-export type RetrieveOrderCustomAttributeResponse = RetrieveOrderCustomAttributeResponse;
 
 export type UpsertOrderCustomAttributeBody = UpsertOrderCustomAttributeRequest;
 
-export type UpsertOrderCustomAttributeResponse = UpsertOrderCustomAttributeResponse;
-
-export type DeleteOrderCustomAttributeResponse = DeleteOrderCustomAttributeResponse;
-
 export type PayOrderBody = PayOrderRequest;
-
-export type PayOrderResponse = PayOrderResponse;
-
-export type ListPaymentsResponse = ListPaymentsResponse;
 
 export type CreatePaymentBody = CreatePaymentRequest;
 
-export type CreatePaymentResponse = CreatePaymentResponse;
-
 export type CancelPaymentByIdempotencyKeyBody = CancelPaymentByIdempotencyKeyRequest;
-
-export type CancelPaymentByIdempotencyKeyResponse = CancelPaymentByIdempotencyKeyResponse;
-
-export type GetPaymentResponse = GetPaymentResponse;
 
 export type UpdatePaymentBody = UpdatePaymentRequest;
 
-export type UpdatePaymentResponse = UpdatePaymentResponse;
-
-export type CancelPaymentResponse = CancelPaymentResponse;
-
 export type CompletePaymentBody = CompletePaymentRequest;
-
-export type CompletePaymentResponse = CompletePaymentResponse;
-
-export type ListPayoutsResponse = ListPayoutsResponse;
-
-export type GetPayoutResponse = GetPayoutResponse;
-
-export type ListPayoutEntriesResponse = ListPayoutEntriesResponse;
-
-export type ListPaymentRefundsResponse = ListPaymentRefundsResponse;
 
 export type RefundPaymentBody = RefundPaymentRequest;
 
-export type RefundPaymentResponse = RefundPaymentResponse;
-
-export type GetPaymentRefundResponse = GetPaymentRefundResponse;
-
-export type ListSitesResponse = ListSitesResponse;
-
-export type RetrieveSnippetResponse = RetrieveSnippetResponse;
-
 export type UpsertSnippetBody = UpsertSnippetRequest;
-
-export type UpsertSnippetResponse = UpsertSnippetResponse;
-
-export type DeleteSnippetResponse = DeleteSnippetResponse;
 
 export type CreateSubscriptionBody = CreateSubscriptionRequest;
 
-export type CreateSubscriptionResponse = CreateSubscriptionResponse;
-
 export type BulkSwapPlanBody = BulkSwapPlanRequest;
-
-export type BulkSwapPlanResponse = BulkSwapPlanResponse;
 
 export type SearchSubscriptionsBody = SearchSubscriptionsRequest;
 
-export type SearchSubscriptionsResponse = SearchSubscriptionsResponse;
-
-export type RetrieveSubscriptionResponse = RetrieveSubscriptionResponse;
-
 export type UpdateSubscriptionBody = UpdateSubscriptionRequest;
-
-export type UpdateSubscriptionResponse = UpdateSubscriptionResponse;
-
-export type DeleteSubscriptionActionResponse = DeleteSubscriptionActionResponse;
 
 export type ChangeBillingAnchorDateBody = ChangeBillingAnchorDateRequest;
 
-export type ChangeBillingAnchorDateResponse = ChangeBillingAnchorDateResponse;
-
-export type CancelSubscriptionResponse = CancelSubscriptionResponse;
-
-export type ListSubscriptionEventsResponse = ListSubscriptionEventsResponse;
-
 export type PauseSubscriptionBody = PauseSubscriptionRequest;
-
-export type PauseSubscriptionResponse = PauseSubscriptionResponse;
 
 export type ResumeSubscriptionBody = ResumeSubscriptionRequest;
 
-export type ResumeSubscriptionResponse = ResumeSubscriptionResponse;
-
 export type SwapPlanBody = SwapPlanRequest;
-
-export type SwapPlanResponse = SwapPlanResponse;
 
 export type CreateTeamMemberBody = CreateTeamMemberRequest;
 
-export type CreateTeamMemberResponse = CreateTeamMemberResponse;
-
 export type BulkCreateTeamMembersBody = BulkCreateTeamMembersRequest;
-
-export type BulkCreateTeamMembersResponse = BulkCreateTeamMembersResponse;
 
 export type BulkUpdateTeamMembersBody = BulkUpdateTeamMembersRequest;
 
-export type BulkUpdateTeamMembersResponse = BulkUpdateTeamMembersResponse;
-
-export type ListJobsResponse = ListJobsResponse;
-
 export type CreateJobBody = CreateJobRequest;
-
-export type CreateJobResponse = CreateJobResponse;
-
-export type RetrieveJobResponse = RetrieveJobResponse;
 
 export type UpdateJobBody = UpdateJobRequest;
 
-export type UpdateJobResponse = UpdateJobResponse;
-
 export type SearchTeamMembersBody = SearchTeamMembersRequest;
-
-export type SearchTeamMembersResponse = SearchTeamMembersResponse;
-
-export type RetrieveTeamMemberResponse = RetrieveTeamMemberResponse;
 
 export type UpdateTeamMemberBody = UpdateTeamMemberRequest;
 
-export type UpdateTeamMemberResponse = UpdateTeamMemberResponse;
-
-export type RetrieveWageSettingResponse = RetrieveWageSettingResponse;
-
 export type UpdateWageSettingBody = UpdateWageSettingRequest;
-
-export type UpdateWageSettingResponse = UpdateWageSettingResponse;
 
 export type CreateTerminalActionBody = CreateTerminalActionRequest;
 
-export type CreateTerminalActionResponse = CreateTerminalActionResponse;
-
 export type SearchTerminalActionsBody = SearchTerminalActionsRequest;
-
-export type SearchTerminalActionsResponse = SearchTerminalActionsResponse;
-
-export type GetTerminalActionResponse = GetTerminalActionResponse;
-
-export type CancelTerminalActionResponse = CancelTerminalActionResponse;
-
-export type DismissTerminalActionResponse = DismissTerminalActionResponse;
 
 export type CreateTerminalCheckoutBody = CreateTerminalCheckoutRequest;
 
-export type CreateTerminalCheckoutResponse = CreateTerminalCheckoutResponse;
-
 export type SearchTerminalCheckoutsBody = SearchTerminalCheckoutsRequest;
-
-export type SearchTerminalCheckoutsResponse = SearchTerminalCheckoutsResponse;
-
-export type GetTerminalCheckoutResponse = GetTerminalCheckoutResponse;
-
-export type CancelTerminalCheckoutResponse = CancelTerminalCheckoutResponse;
-
-export type DismissTerminalCheckoutResponse = DismissTerminalCheckoutResponse;
 
 export type CreateTerminalRefundBody = CreateTerminalRefundRequest;
 
-export type CreateTerminalRefundResponse = CreateTerminalRefundResponse;
-
 export type SearchTerminalRefundsBody = SearchTerminalRefundsRequest;
-
-export type SearchTerminalRefundsResponse = SearchTerminalRefundsResponse;
-
-export type GetTerminalRefundResponse = GetTerminalRefundResponse;
-
-export type CancelTerminalRefundResponse = CancelTerminalRefundResponse;
-
-export type DismissTerminalRefundResponse = DismissTerminalRefundResponse;
 
 export type CreateTransferOrderBody = CreateTransferOrderRequest;
 
-export type CreateTransferOrderResponse = CreateTransferOrderResponse;
-
 export type SearchTransferOrdersBody = SearchTransferOrdersRequest;
-
-export type SearchTransferOrdersResponse = SearchTransferOrdersResponse;
-
-export type RetrieveTransferOrderResponse = RetrieveTransferOrderResponse;
 
 export type UpdateTransferOrderBody = UpdateTransferOrderRequest;
 
-export type UpdateTransferOrderResponse = UpdateTransferOrderResponse;
-
-export type DeleteTransferOrderResponse = DeleteTransferOrderResponse;
-
 export type CancelTransferOrderBody = CancelTransferOrderRequest;
-
-export type CancelTransferOrderResponse = CancelTransferOrderResponse;
 
 export type ReceiveTransferOrderBody = ReceiveTransferOrderRequest;
 
-export type ReceiveTransferOrderResponse = ReceiveTransferOrderResponse;
-
 export type StartTransferOrderBody = StartTransferOrderRequest;
-
-export type StartTransferOrderResponse = StartTransferOrderResponse;
 
 export type BulkCreateVendorsBody = BulkCreateVendorsRequest;
 
-export type BulkCreateVendorsResponse = BulkCreateVendorsResponse;
-
 export type BulkRetrieveVendorsBody = BulkRetrieveVendorsRequest;
-
-export type BulkRetrieveVendorsResponse = BulkRetrieveVendorsResponse;
 
 export type BulkUpdateVendorsBody = BulkUpdateVendorsRequest;
 
-export type BulkUpdateVendorsResponse = BulkUpdateVendorsResponse;
-
 export type CreateVendorBody = CreateVendorRequest;
-
-export type CreateVendorResponse = CreateVendorResponse;
 
 export type SearchVendorsBody = SearchVendorsRequest;
 
-export type SearchVendorsResponse = SearchVendorsResponse;
-
-export type RetrieveVendorResponse = RetrieveVendorResponse;
-
 export type UpdateVendorBody = UpdateVendorRequest;
-
-export type UpdateVendorResponse = UpdateVendorResponse;
-
-export type ListWebhookEventTypesResponse = ListWebhookEventTypesResponse;
-
-export type ListWebhookSubscriptionsResponse = ListWebhookSubscriptionsResponse;
 
 export type CreateWebhookSubscriptionBody = CreateWebhookSubscriptionRequest;
 
-export type CreateWebhookSubscriptionResponse = CreateWebhookSubscriptionResponse;
-
-export type RetrieveWebhookSubscriptionResponse = RetrieveWebhookSubscriptionResponse;
-
 export type UpdateWebhookSubscriptionBody = UpdateWebhookSubscriptionRequest;
-
-export type UpdateWebhookSubscriptionResponse = UpdateWebhookSubscriptionResponse;
-
-export type DeleteWebhookSubscriptionResponse = DeleteWebhookSubscriptionResponse;
 
 export type UpdateWebhookSubscriptionSignatureKeyBody = UpdateWebhookSubscriptionSignatureKeyRequest;
 
-export type UpdateWebhookSubscriptionSignatureKeyResponse = UpdateWebhookSubscriptionSignatureKeyResponse;
-
 export type TestWebhookSubscriptionBody = TestWebhookSubscriptionRequest;
-
-export type TestWebhookSubscriptionResponse = TestWebhookSubscriptionResponse;

@@ -138,6 +138,16 @@
       "consumerOwns": ["provider credentials", "product grants"],
       "contributeWhen": ["reusable connector, trigger, sync, or action emerges"]
     },
+    "mcp-estate-control-plane": {
+      "packages": ["@theme.tools/integrations", "@theme.tools/telemetry"],
+      "consumerOwns": ["server selection", "local access policy"],
+      "contributeWhen": ["multiple consumers need the same connector interface"]
+    },
+    "paperclip-stage-verdict": {
+      "packages": ["@theme.tools/workflows", "@theme.tools/agent-ui"],
+      "consumerOwns": ["review authority", "stage decisions"],
+      "contributeWhen": ["another workflow needs the same review state UI"]
+    },
     "openclaw-integration": {
       "packages": [
         "@theme.tools/integrations",

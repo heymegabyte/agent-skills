@@ -3,7 +3,7 @@
 // Source: Twilio - Messaging v1.0.0
 // DO NOT EDIT — re-run forge to regenerate
 
-export type messaging.v1.service.alpha_sender = {
+export type messaging_v1_service_alpha_sender = {
   "sid"?: string;
   "account_sid"?: string;
   "service_sid"?: string;
@@ -14,7 +14,7 @@ export type messaging.v1.service.alpha_sender = {
   "url"?: string;
 };
 
-export type messaging.v1.service.addons = {
+export type messaging_v1_service_addons = {
   "sid"?: string;
   "account_sid"?: string;
   "service_sid"?: string;
@@ -25,12 +25,12 @@ export type messaging.v1.service.addons = {
   "url"?: string;
 };
 
-export type messaging.v1.brand_registrations.brand_registration_otp = {
+export type messaging_v1_brand_registrations_brand_registration_otp = {
   "account_sid"?: string;
   "brand_registration_sid"?: string;
 };
 
-export type messaging.v1.brand_registrations = {
+export type messaging_v1_brand_registrations = {
   "sid"?: string;
   "account_sid"?: string;
   "customer_profile_bundle_sid"?: string;
@@ -63,7 +63,7 @@ export type brand_registrations_enum_identity_status = "SELF_DECLARED" | "UNVERI
 /** DEPRECATED. Feedback on how to improve brand score */
 export type brand_registrations_enum_brand_feedback = "TAX_ID" | "STOCK_SYMBOL" | "NONPROFIT" | "GOVERNMENT_ENTITY" | "OTHERS";
 
-export type messaging.v1.brand_registrations.brand_vetting = {
+export type messaging_v1_brand_registrations_brand_vetting = {
   "account_sid"?: string;
   "brand_sid"?: string;
   "brand_vetting_sid"?: string;
@@ -79,7 +79,7 @@ export type messaging.v1.brand_registrations.brand_vetting = {
 /** The third-party provider that has conducted the vetting. One of “CampaignVerify” (Campaign Verify tokens) or “AEGIS” (Secondary Vetting). */
 export type brand_vetting_enum_vetting_provider = "campaign-verify" | "aegis";
 
-export type messaging.v1.service.channel_sender = {
+export type messaging_v1_service_channel_sender = {
   "account_sid"?: string;
   "messaging_service_sid"?: string;
   "sid"?: string;
@@ -91,11 +91,11 @@ export type messaging.v1.service.channel_sender = {
   "url"?: string;
 };
 
-export type messaging.v1.deactivation = {
+export type messaging_v1_deactivation = {
   "redirect_to"?: string;
 };
 
-export type messaging.v1.service.destination_alpha_sender = {
+export type messaging_v1_service_destination_alpha_sender = {
   "sid"?: string;
   "account_sid"?: string;
   "service_sid"?: string;
@@ -107,7 +107,7 @@ export type messaging.v1.service.destination_alpha_sender = {
   "iso_country_code"?: string;
 };
 
-export type messaging.v1.domain_cert_v4 = {
+export type messaging_v1_domain_cert_v4 = {
   "domain_sid"?: string;
   "date_updated"?: string;
   "date_expires"?: string;
@@ -118,14 +118,14 @@ export type messaging.v1.domain_cert_v4 = {
   "cert_in_validation"?: Record<string, unknown>;
 };
 
-export type messaging.v1.domain_dns_validation = {
+export type messaging_v1_domain_dns_validation = {
   "domain_sid"?: string;
   "is_valid"?: boolean;
   "reason"?: string;
   "url"?: string;
 };
 
-export type messaging.v1.domain_config = {
+export type messaging_v1_domain_config = {
   "domain_sid"?: string;
   "config_sid"?: string;
   "fallback_url"?: string;
@@ -137,7 +137,7 @@ export type messaging.v1.domain_config = {
   "disable_https"?: boolean;
 };
 
-export type messaging.v1.domain_config_messaging_service = {
+export type messaging_v1_domain_config_messaging_service = {
   "domain_sid"?: string;
   "config_sid"?: string;
   "messaging_service_sid"?: string;
@@ -149,7 +149,7 @@ export type messaging.v1.domain_config_messaging_service = {
   "url"?: string;
 };
 
-export type messaging.v1.external_campaign = {
+export type messaging_v1_external_campaign = {
   "sid"?: string;
   "account_sid"?: string;
   "campaign_id"?: string;
@@ -157,19 +157,19 @@ export type messaging.v1.external_campaign = {
   "date_created"?: string;
 };
 
-export type messaging.v1.linkshortening_messaging_service = {
+export type messaging_v1_linkshortening_messaging_service = {
   "domain_sid"?: string;
   "messaging_service_sid"?: string;
   "url"?: string;
 };
 
-export type messaging.v1.linkshortening_messaging_service_domain_association = {
+export type messaging_v1_linkshortening_messaging_service_domain_association = {
   "domain_sid"?: string;
   "messaging_service_sid"?: string;
   "url"?: string;
 };
 
-export type messaging.v1.service.phone_number = {
+export type messaging_v1_service_phone_number = {
   "sid"?: string;
   "account_sid"?: string;
   "service_sid"?: string;
@@ -181,7 +181,7 @@ export type messaging.v1.service.phone_number = {
   "url"?: string;
 };
 
-export type messaging.v1.service.generic_sender = {
+export type messaging_v1_service_generic_sender = {
   "sid"?: string;
   "account_sid"?: string;
   "service_sid"?: string;
@@ -192,14 +192,14 @@ export type messaging.v1.service.generic_sender = {
   "country_code"?: string;
 };
 
-export type messaging.v1.service.service_for_number = {
+export type messaging_v1_service_service_for_number = {
   "number_sid"?: string;
   "sid"?: string;
   "friendly_name"?: string;
   "url"?: string;
 };
 
-export type messaging.v1.request_managed_cert = {
+export type messaging_v1_request_managed_cert = {
   "domain_sid"?: string;
   "date_updated"?: string;
   "date_created"?: string;
@@ -211,7 +211,7 @@ export type messaging.v1.request_managed_cert = {
   "requesting"?: boolean;
 };
 
-export type messaging.v1.service = {
+export type messaging_v1_service = {
   "sid"?: string;
   "account_sid"?: string;
   "friendly_name"?: string;
@@ -240,7 +240,7 @@ export type messaging.v1.service = {
 /** Reserved. */
 export type service_enum_scan_message_content = "inherit" | "enable" | "disable";
 
-export type messaging.v1.service.short_code = {
+export type messaging_v1_service_short_code = {
   "sid"?: string;
   "account_sid"?: string;
   "service_sid"?: string;
@@ -252,7 +252,7 @@ export type messaging.v1.service.short_code = {
   "url"?: string;
 };
 
-export type messaging.v1.tollfree_verification = {
+export type messaging_v1_tollfree_verification = {
   "sid"?: string;
   "account_sid"?: string;
   "customer_profile_sid"?: string;
@@ -326,9 +326,9 @@ export type tollfree_verification_enum_use_case_categories = Array<"TWO_FACTOR_A
 /** Describe how a user opts-in to text messages. */
 export type tollfree_verification_enum_opt_in_type = "VERBAL" | "WEB_FORM" | "PAPER_FORM" | "VIA_TEXT" | "MOBILE_QR_CODE" | "IMPORT" | "IMPORT_PLEASE_REPLACE";
 
-export type messaging.v1.service.us_app_to_person_response = Record<string, unknown>;
+export type messaging_v1_service_us_app_to_person_response = Record<string, unknown>;
 
-export type messaging.v1.service.us_app_to_person = {
+export type messaging_v1_service_us_app_to_person = {
   "sid"?: string;
   "account_sid"?: string;
   "brand_registration_sid"?: string;
@@ -359,11 +359,11 @@ export type messaging.v1.service.us_app_to_person = {
   "errors"?: Array<Record<string, unknown>>;
 };
 
-export type messaging.v1.service.us_app_to_person_usecase = {
+export type messaging_v1_service_us_app_to_person_usecase = {
   "us_app_to_person_usecases"?: Array<Record<string, unknown>>;
 };
 
-export type messaging.v1.service.us_app_to_person_v2 = {
+export type messaging_v1_service_us_app_to_person_v2 = {
   "sid"?: string;
   "account_sid"?: string;
   "brand_registration_sid"?: string;
@@ -396,7 +396,7 @@ export type messaging.v1.service.us_app_to_person_v2 = {
   "terms_and_conditions_url": string;
 };
 
-export type messaging.v1.usecase = {
+export type messaging_v1_usecase = {
   "usecases"?: Array<Record<string, unknown>>;
 };
 
@@ -407,7 +407,7 @@ export type whatsapp_sender_enum_status = "Configuring" | "PendingVerification" 
 export type whatsapp_template_enum_category = "ACCOUNT_UPDATE" | "ALERT_UPDATE" | "AUTO_REPLY" | "APPOINTMENT_UPDATE" | "ISSUE_RESOLUTION" | "PAYMENT_UPDATE" | "PERSONAL_FINANCE_UPDATE" | "RESERVATION_UPDATE" | "SHIPPING_UPDATE" | "TICKET_UPDATE" | "TRANSPORTATION_UPDATE" | "MARKETING" | "OTP" | "TRANSACTIONAL" | "AUTHENTICATION" | "UTILITY";
 
 export type ListAlphaSenderResponse = {
-  "alpha_senders"?: Array<messaging.v1.service.alpha_sender>;
+  "alpha_senders"?: Array<messaging_v1_service_alpha_sender>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -423,18 +423,18 @@ export type CreateAlphaSenderBody = {
   "AlphaSender": string;
 };
 
-export type CreateAlphaSenderResponse = messaging.v1.service.alpha_sender;
+export type CreateAlphaSenderResponse = messaging_v1_service_alpha_sender;
 
-export type FetchAlphaSenderResponse = messaging.v1.service.alpha_sender;
+export type FetchAlphaSenderResponse = messaging_v1_service_alpha_sender;
 
-export type CreateBrandRegistrationOtpResponse = messaging.v1.brand_registrations.brand_registration_otp;
+export type CreateBrandRegistrationOtpResponse = messaging_v1_brand_registrations_brand_registration_otp;
 
-export type FetchBrandRegistrationsResponse = messaging.v1.brand_registrations;
+export type FetchBrandRegistrationsResponse = messaging_v1_brand_registrations;
 
-export type UpdateBrandRegistrationsResponse = messaging.v1.brand_registrations;
+export type UpdateBrandRegistrationsResponse = messaging_v1_brand_registrations;
 
 export type ListBrandRegistrationsResponse = {
-  "data"?: Array<messaging.v1.brand_registrations>;
+  "data"?: Array<messaging_v1_brand_registrations>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -454,10 +454,10 @@ export type CreateBrandRegistrationsBody = {
   "SkipAutomaticSecVet"?: boolean;
 };
 
-export type CreateBrandRegistrationsResponse = messaging.v1.brand_registrations;
+export type CreateBrandRegistrationsResponse = messaging_v1_brand_registrations;
 
 export type ListBrandVettingResponse = {
-  "data"?: Array<messaging.v1.brand_registrations.brand_vetting>;
+  "data"?: Array<messaging_v1_brand_registrations_brand_vetting>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -474,12 +474,12 @@ export type CreateBrandVettingBody = {
   "VettingId"?: string;
 };
 
-export type CreateBrandVettingResponse = messaging.v1.brand_registrations.brand_vetting;
+export type CreateBrandVettingResponse = messaging_v1_brand_registrations_brand_vetting;
 
-export type FetchBrandVettingResponse = messaging.v1.brand_registrations.brand_vetting;
+export type FetchBrandVettingResponse = messaging_v1_brand_registrations_brand_vetting;
 
 export type ListChannelSenderResponse = {
-  "senders"?: Array<messaging.v1.service.channel_sender>;
+  "senders"?: Array<messaging_v1_service_channel_sender>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -495,12 +495,12 @@ export type CreateChannelSenderBody = {
   "Sid": string;
 };
 
-export type CreateChannelSenderResponse = messaging.v1.service.channel_sender;
+export type CreateChannelSenderResponse = messaging_v1_service_channel_sender;
 
-export type FetchChannelSenderResponse = messaging.v1.service.channel_sender;
+export type FetchChannelSenderResponse = messaging_v1_service_channel_sender;
 
 export type ListDestinationAlphaSenderResponse = {
-  "alpha_senders"?: Array<messaging.v1.service.destination_alpha_sender>;
+  "alpha_senders"?: Array<messaging_v1_service_destination_alpha_sender>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -517,19 +517,19 @@ export type CreateDestinationAlphaSenderBody = {
   "IsoCountryCode"?: string;
 };
 
-export type CreateDestinationAlphaSenderResponse = messaging.v1.service.destination_alpha_sender;
+export type CreateDestinationAlphaSenderResponse = messaging_v1_service_destination_alpha_sender;
 
-export type FetchDestinationAlphaSenderResponse = messaging.v1.service.destination_alpha_sender;
+export type FetchDestinationAlphaSenderResponse = messaging_v1_service_destination_alpha_sender;
 
-export type FetchDomainCertV4Response = messaging.v1.domain_cert_v4;
+export type FetchDomainCertV4Response = messaging_v1_domain_cert_v4;
 
 export type UpdateDomainCertV4Body = {
   "TlsCert": string;
 };
 
-export type UpdateDomainCertV4Response = messaging.v1.domain_cert_v4;
+export type UpdateDomainCertV4Response = messaging_v1_domain_cert_v4;
 
-export type FetchDomainConfigResponse = messaging.v1.domain_config;
+export type FetchDomainConfigResponse = messaging_v1_domain_config;
 
 export type UpdateDomainConfigBody = {
   "FallbackUrl"?: string;
@@ -538,11 +538,11 @@ export type UpdateDomainConfigBody = {
   "DisableHttps"?: boolean;
 };
 
-export type UpdateDomainConfigResponse = messaging.v1.domain_config;
+export type UpdateDomainConfigResponse = messaging_v1_domain_config;
 
-export type FetchDomainConfigMessagingServiceResponse = messaging.v1.domain_config_messaging_service;
+export type FetchDomainConfigMessagingServiceResponse = messaging_v1_domain_config_messaging_service;
 
-export type FetchDomainDnsValidationResponse = messaging.v1.domain_dns_validation;
+export type FetchDomainDnsValidationResponse = messaging_v1_domain_dns_validation;
 
 export type CreateExternalCampaignBody = {
   "CampaignId": string;
@@ -550,14 +550,14 @@ export type CreateExternalCampaignBody = {
   "CnpMigration"?: boolean;
 };
 
-export type CreateExternalCampaignResponse = messaging.v1.external_campaign;
+export type CreateExternalCampaignResponse = messaging_v1_external_campaign;
 
-export type CreateLinkshorteningMessagingServiceResponse = messaging.v1.linkshortening_messaging_service;
+export type CreateLinkshorteningMessagingServiceResponse = messaging_v1_linkshortening_messaging_service;
 
-export type FetchLinkshorteningMessagingServiceDomainAssociationResponse = messaging.v1.linkshortening_messaging_service_domain_association;
+export type FetchLinkshorteningMessagingServiceDomainAssociationResponse = messaging_v1_linkshortening_messaging_service_domain_association;
 
 export type ListPhoneNumberResponse = {
-  "phone_numbers"?: Array<messaging.v1.service.phone_number>;
+  "phone_numbers"?: Array<messaging_v1_service_phone_number>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -573,14 +573,14 @@ export type CreatePhoneNumberBody = {
   "PhoneNumberSid": string;
 };
 
-export type CreatePhoneNumberResponse = messaging.v1.service.phone_number;
+export type CreatePhoneNumberResponse = messaging_v1_service_phone_number;
 
-export type FetchPhoneNumberResponse = messaging.v1.service.phone_number;
+export type FetchPhoneNumberResponse = messaging_v1_service_phone_number;
 
-export type UpdateRequestManagedCertResponse = messaging.v1.request_managed_cert;
+export type UpdateRequestManagedCertResponse = messaging_v1_request_managed_cert;
 
 export type ListServiceResponse = {
-  "services"?: Array<messaging.v1.service>;
+  "services"?: Array<messaging_v1_service>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -611,9 +611,9 @@ export type CreateServiceBody = {
   "UseInboundWebhookOnNumber"?: boolean;
 };
 
-export type CreateServiceResponse = messaging.v1.service;
+export type CreateServiceResponse = messaging_v1_service;
 
-export type FetchServiceResponse = messaging.v1.service;
+export type FetchServiceResponse = messaging_v1_service;
 
 export type UpdateServiceBody = {
   "FriendlyName"?: string;
@@ -634,10 +634,10 @@ export type UpdateServiceBody = {
   "UseInboundWebhookOnNumber"?: boolean;
 };
 
-export type UpdateServiceResponse = messaging.v1.service;
+export type UpdateServiceResponse = messaging_v1_service;
 
 export type ListShortCodeResponse = {
-  "short_codes"?: Array<messaging.v1.service.short_code>;
+  "short_codes"?: Array<messaging_v1_service_short_code>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -653,11 +653,11 @@ export type CreateShortCodeBody = {
   "ShortCodeSid": string;
 };
 
-export type CreateShortCodeResponse = messaging.v1.service.short_code;
+export type CreateShortCodeResponse = messaging_v1_service_short_code;
 
-export type FetchShortCodeResponse = messaging.v1.service.short_code;
+export type FetchShortCodeResponse = messaging_v1_service_short_code;
 
-export type FetchTollfreeVerificationResponse = messaging.v1.tollfree_verification;
+export type FetchTollfreeVerificationResponse = messaging_v1_tollfree_verification;
 
 export type UpdateTollfreeVerificationBody = {
   "BusinessName"?: string;
@@ -697,10 +697,10 @@ export type UpdateTollfreeVerificationBody = {
   "VettingId"?: string;
 };
 
-export type UpdateTollfreeVerificationResponse = messaging.v1.tollfree_verification;
+export type UpdateTollfreeVerificationResponse = messaging_v1_tollfree_verification;
 
 export type ListTollfreeVerificationResponse = {
-  "verifications"?: Array<messaging.v1.tollfree_verification>;
+  "verifications"?: Array<messaging_v1_tollfree_verification>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -752,10 +752,10 @@ export type CreateTollfreeVerificationBody = {
   "VettingId"?: string;
 };
 
-export type CreateTollfreeVerificationResponse = messaging.v1.tollfree_verification;
+export type CreateTollfreeVerificationResponse = messaging_v1_tollfree_verification;
 
 export type ListUsAppToPersonResponse = {
-  "compliance"?: Array<messaging.v1.service.us_app_to_person_response>;
+  "compliance"?: Array<messaging_v1_service_us_app_to_person_response>;
   "meta"?: {
     "first_page_url"?: string;
     "key"?: string;
@@ -788,9 +788,9 @@ export type CreateUsAppToPersonBody = {
   "TermsAndConditionsUrl"?: string;
 };
 
-export type CreateUsAppToPersonResponse = messaging.v1.service.us_app_to_person_response;
+export type CreateUsAppToPersonResponse = messaging_v1_service_us_app_to_person_response;
 
-export type FetchUsAppToPersonResponse = messaging.v1.service.us_app_to_person_response;
+export type FetchUsAppToPersonResponse = messaging_v1_service_us_app_to_person_response;
 
 export type UpdateUsAppToPersonBody = {
   "HasEmbeddedLinks": boolean;
@@ -804,8 +804,8 @@ export type UpdateUsAppToPersonBody = {
   "TermsAndConditionsUrl"?: string;
 };
 
-export type UpdateUsAppToPersonResponse = messaging.v1.service.us_app_to_person_response;
+export type UpdateUsAppToPersonResponse = messaging_v1_service_us_app_to_person_response;
 
-export type FetchUsAppToPersonUsecaseResponse = messaging.v1.service.us_app_to_person_usecase;
+export type FetchUsAppToPersonUsecaseResponse = messaging_v1_service_us_app_to_person_usecase;
 
-export type FetchUsecaseResponse = messaging.v1.usecase;
+export type FetchUsecaseResponse = messaging_v1_usecase;

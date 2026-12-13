@@ -18,9 +18,7 @@ paths:
 
 # Agent Neutrality — No Privileged Tool
 
-The system brands as **Agent Skills** and works identically across 32+ AI coding tools. Claude Code
-is ONE platform among them — listed, never privileged. Neutral ≠ erased: platform-specific adapters
-keep their precision; only the BRAND and generic prose are neutral. (Brian directive 2026-10-03.)
+Use **Agent Skills** as the shared name. Preserve each client's native configuration and permission model. Verify discovery separately for every target using [the portability reference](../reference/multi-harness-portability.md).
 
 ## Default phrasing (new skills/rules/docs)
 

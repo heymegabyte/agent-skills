@@ -1,3 +1,7 @@
+---
+description: "Generate a retrospective from recent agent-skills Git history with optional date and output overrides."
+---
+
 # /retro — Auto-generate arc retrospective
 
 Generate a timestamped arc retrospective from the past 7 days of git history in `~/.agentskills`.

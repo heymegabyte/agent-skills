@@ -4,29 +4,29 @@ Route prompts to smallest useful subset. Load `01-operating-system` FIRST always
 
 ## Category Map
 
-- **01 — Operating System** — `ai-native-coding`, `architecture-thought-loop`, `autonomous-orchestrator`, `one-line-saas`, `output-compression`, `context-engineering`
-- **02 — Goal and Brief** — —
+- **01 — Operating System** — `ai-native-coding`, `architecture-thought-loop`, `autonomous-orchestrator`, `context-engineering`, `one-line-saas`, `output-compression`
+- **02 — Goal and Brief** — Entry only
 - **04 — Preference and Memory** — `brian-decision-model`, `brian-voc-data`, `wisdom-and-human-psychology`
 - **05 — Architecture and Stack** — `ai-technology-integration`, `api-design-and-documentation`, `auth-and-session-management`, `auth0-token-vault`, `background-jobs-and-workflows`, `cf-2026-updates`, `cf-agents-do-pattern`, `cf-auto-provision`, `cf-browser-rendering`, `cf-do-rate-limiter`, `cf-hyperdrive`, `cf-rag-vectorize-pattern`, `cf-saas-template-stack`, `cf-websocket-do-pattern`, `cf-workflows-pattern`, `cf-zero-trust-access`, `coolify-docker-proxmox`, `drizzle-orm-and-migrations`, `dynamic-sitemap-from-d1`, `enterprise-multi-tenancy`, `heartbeat-polling`, `mcp-and-cloud-integrations`, `multi-tenant-subdomain-provisioning`, `openapi-generation`, `shared-api-pool`
-- **06 — Build and Slice Loop** — `admin-dashboard`, `ai-chat-widget`, `blog-and-content-engine`, `chat-native-dashboard`, `contact-forms-and-endpoints`, `copilot-and-ai-features`, `custom-error-pages`, `data-tables`, `domain-provisioning`, `easter-eggs`, `empty-states-and-loading`, `file-uploads-and-storage`, `internationalization`, `keyboard-shortcuts-and-command-palette`, `microcopy-library`, `notification-center`, `onboarding-and-first-run`, `pre-digested-builds`, `pwa-kit`, `realtime-and-websockets`, `rich-text-editor`, `site-search`, `stripe-first-donations`, `web-manifest-system`, `webhook-system`
-- **07 — Quality and Verification** — `accessibility-gate`, `adversarial-testing`, `agentic-security`, `audio-video-sync`, `chrome-and-browser-workflows`, `completeness-verification`, `computer-use-automation`, `contract-testing`, `e2e-accumulation`, `eval-driven-development`, `evidence-collection`, `llm-evals`, `performance-optimization`, `picovoice-eagle-biometric`, `security-hardening`, `semgrep-codebase-rules`, `slop-detection`, `spec-driven-development`, `stagehand-ai-fallback`, `stagehand-ai-testing`, `tdd-verification`, `testing-matrices`, `typescript-engineering`, `ui-completeness-sweep`, `visual-inspection-loop`, `visual-regression`, `wcag-2-2-2026`
+- **06 — Build and Slice Loop** — `admin-dashboard`, `ai-chat-widget`, `blog-and-content-engine`, `build-breaking-rules`, `chat-native-dashboard`, `contact-forms-and-endpoints`, `copilot-and-ai-features`, `custom-error-pages`, `data-tables`, `domain-provisioning`, `easter-eggs`, `empty-states-and-loading`, `file-uploads-and-storage`, `internationalization`, `keyboard-shortcuts-and-command-palette`, `microcopy-library`, `notification-center`, `onboarding-and-first-run`, `parallel-swarm-planning`, `pre-digested-builds`, `pwa-kit`, `realtime-and-websockets`, `rich-text-editor`, `site-search`, `stripe-first-donations`, `web-manifest-system`, `webhook-system`
+- **07 — Quality and Verification** — `accessibility-gate`, `adversarial-testing`, `agentic-security`, `audio-video-sync`, `build-breaking-rules`, `chrome-and-browser-workflows`, `completeness-verification`, `computer-use-automation`, `contract-testing`, `e2e-accumulation`, `eval-driven-development`, `evidence-collection`, `llm-evals`, `performance-optimization`, `picovoice-eagle-biometric`, `security-hardening`, `semgrep-codebase-rules`, `slop-detection`, `spec-driven-development`, `stagehand-ai-fallback`, `stagehand-ai-testing`, `tdd-verification`, `testing-matrices`, `typescript-engineering`, `ui-completeness-sweep`, `visual-inspection-loop`, `visual-regression`, `wcag-2-2-2026`
 - **08 — Deploy and Runtime** — `backup-and-disaster-recovery`, `changelog-and-releases`, `ci-cd-pipeline`, `critical-css`, `font-subsetting`, `gh-fix-ci`, `launch-day-sequence`, `pipeline-health-check`, `r2-lifecycle`, `service-worker`, `uptime-and-health`
-- **09 — Brand and Content** — `ai-search-geo`, `documentation-and-codebase-hygiene`, `email-templates`, `grammar-audit`, `per-route-metadata`, `seo-and-keywords`, `social-automation`
-- **10 — Experience and Design** — `cinematic-doctrine`, `design-tokens`
-- **11 — Motion and Interaction** — —
-- **12 — Media Orchestration** — `30-ideogram-methods`, `compression-pipeline`, `image-optimization`, `image-profiling`, `lightbox-classifier`, `media-prompts`, `notebooklm-pipeline`, `og-card-pipeline`, `og-image-generation`, `social-brand-hex`, `technical-diagramming`
+- **09 — Brand and Content** — `ai-search-geo`, `build-breaking-rules`, `documentation-and-codebase-hygiene`, `email-templates`, `grammar-audit`, `per-route-metadata`, `seo-and-keywords`, `social-automation`
+- **10 — Experience and Design** — `build-breaking-rules`, `cinematic-doctrine`, `design-tokens`
+- **11 — Motion and Interaction** — `build-breaking-rules`
+- **12 — Media Orchestration** — `30-ideogram-methods`, `build-breaking-rules`, `compression-pipeline`, `image-optimization`, `image-profiling`, `lightbox-classifier`, `media-prompts`, `notebooklm-pipeline`, `og-card-pipeline`, `og-image-generation`, `social-brand-hex`, `technical-diagramming`
 - **13 — Observability and Growth** — `activation-funnel`, `analytics-configuration`, `conversion-optimization`, `email-marketing-and-listmonk`, `feature-flags-and-experiments`, `mcp-server-registry`, `sentry-alert-rules`, `square-payments`, `stripe-billing`, `user-feedback-collection`, `workers-tracing-otlp`
-- **14 — Independent Idea Engine** — —
-- **15 — Site Generation** — `bolt-artifact-protocol`, `build-prompts`, `domain-features`, `homepage-block-library`, `local-seo`, `media-acquisition`, `non-technical-owner-onboarding`, `page-set-expansion`, `pseo-templates`, `quality-gates`, `research-pipeline`, `small-business-mode`, `source-fidelity-loop`, `template-improvements-100`, `template-system`
-- **16 — Cinematic Website Prime Directive** — —
-- **21 — App Foundation** — —
-- **22 — Visual Experience** — —
-- **23 — Content and SEO** — —
-- **24 — Functional** — —
-- **25 — Quality and Performance** — —
-- **26 — Platform and Delivery** — —
-- **27 — Trust and Compliance** — —
-- **28 — CF Integrations Reference** — —
+- **14 — Independent Idea Engine** — Entry only
+- **15 — Site Generation** — `bolt-artifact-protocol`, `build-breaking-rules`, `build-prompts`, `domain-features`, `homepage-block-library`, `local-seo`, `media-acquisition`, `non-technical-owner-onboarding`, `page-set-expansion`, `pseo-templates`, `quality-gates`, `research-pipeline`, `small-business-mode`, `source-fidelity-loop`, `template-improvements-100`, `template-system`
+- **16 — Cinematic Website Prime Directive** — Entry only
+- **21 — App Foundation** — Entry only
+- **22 — Visual Experience** — Entry only
+- **23 — Content and SEO** — Entry only
+- **24 — Functional** — Entry only
+- **25 — Quality and Performance** — Entry only
+- **26 — Platform and Delivery** — Entry only
+- **27 — Trust and Compliance** — Entry only
+- **28 — CF Integrations Reference** — Entry only
 
 ## Task Routing
 

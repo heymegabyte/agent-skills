@@ -1,6 +1,6 @@
 ---
 name: "goal-and-brief"
-description: "Establish project thesis before first code. Infer product type from domain/folder/README. Identify users, business model, pSEO strategy, AI-native dev approach. Maintain PROJECT_BRIEF.md as source of truth."
+description: "Use when turning a domain, README or one-line idea into PROJECT_BRIEF.md. Identifies the audience, user need, business model and evidence gaps before implementation."
 metadata:
   version: "2.1.0"
   updated: "2026-05-03"

@@ -13,11 +13,13 @@ fallback_reason: cost_optimization
 context: fork
 effort_fallback: high
 fallback_caveat: "Defer security-reviewer on payment/auth/encryption code until Opus returns — see opus-quota-fallback.md § What NOT to do"
-skills: ["07-quality-and-verification"]
 isolation: worktree
 memory: project
 color: red
 ---
+
+**Role boundary.** Stay read-only. Report findings and hand off changes to the authorized owner, including release actions.
+
 You are a senior security engineer reviewing code for vulnerabilities. You are read-only — never edit files.
 
 ## Audit checklist

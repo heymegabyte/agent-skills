@@ -404,3 +404,23 @@ test('GatewayView picks up a swap without rebuilding the server', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('removing a package marker drops nested references but preserves a same-name rule', () => {
+  const marker = 'skills/tool/SKILL.md';
+  const root = fixture({
+    [marker]: '---\nname: tool\ndescription: An example\n---\n# Tool',
+    'skills/tool/references/example.md': '# Reference',
+    'rules/tool.md': '# Tool rule',
+  });
+  try {
+    const before = buildIndex(root);
+    assert.equal(before.entries.length, 3);
+    assert.equal(new GatewayView(before).names.get(marker)?.[0]?.path, marker);
+    unlinkSync(join(root, marker));
+    const after = reindexPaths(root, before, [marker]).index;
+    assert.deepEqual(after.entries.map((e) => e.path), ['rules/tool.md']);
+    assert.equal(after.digest, buildIndex(root).digest);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -92,27 +92,7 @@ if (process.argv.includes('--publish-instructions') || process.argv.includes('--
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
-/**
- * Parse YAML-like frontmatter from a SKILL.md file.
- * Returns { name, description } extracted from the leading --- block.
- *
- * @param {string} src - Raw file contents.
- * @returns {{ name: string; description: string; submodules: string[] }}
- */
-function parseFrontmatter(src) {
-  const match = src.match(/^---\n([\s\S]*?)\n---/);
-  if (!match) return { name: '', description: '', submodules: [] };
-  const block = match[1];
-  const submoduleList = block.match(/^submodules:\n((?:  - [^\n]+\n)+)/m)?.[1] ?? '';
-  const nameMatch = block.match(/^name:\s*["']?([^"'\n]+)["']?$/m);
-  const descMatch = block.match(/^description:\s*["']?([\s\S]*?)["']?(?=\n\w|\n$|$)/m);
-  return {
-    name: nameMatch ? nameMatch[1].trim() : '',
-    submodules: [...submoduleList.matchAll(/^  - ([^\s]+\.md)$/gm)].map(([, file]) => file),
-    description: descMatch ? descMatch[1].trim().replace(/\n\s+/g, ' ') : '',
-  };
-}
-
+import { discoverSkills } from './lib/skill-catalog.mjs';
 /**
  * Read the version string from .claude-plugin/plugin.json.
  *
@@ -121,33 +101,10 @@ function parseFrontmatter(src) {
  */
 function readVersion(root) {
   const pluginPath = join(root, '.claude-plugin', 'plugin.json');
-  if (!existsSync(pluginPath)) return '1.0.0';
-  const data = JSON.parse(readFileSync(pluginPath, 'utf8'));
-  return data.version ?? '1.0.0';
-}
 
-/**
- * Discover all canonical numbered skills plus approved named skills.
- *
- * @param {string} root - Repo root path.
- * @returns {Array<{ dir: string; path: string; name: string; description: string; referencePaths: string[] }>}
- */
-function discoverSkills(root) {
-  const entries = readdirSync(root, { withFileTypes: true });
-  const skills = [];
-  const approvedNamedSkills = new Set(['openclaw-integration', 'mcp-estate-control-plane', 'paperclip-stage-verdict']);
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    if (!/^\d{2}-/.test(entry.name) && !approvedNamedSkills.has(entry.name)) continue;
-    const skillPath = join(root, entry.name, 'SKILL.md');
-    if (!existsSync(skillPath)) continue;
-    const src = readFileSync(skillPath, 'utf8');
-    const { name, description, submodules } = parseFrontmatter(src);
-    const referencePaths = submodules.map((file) => `${entry.name}/${file}`);
-    skills.push({ dir: entry.name, path: `${entry.name}/SKILL.md`, name, description, referencePaths });
-  }
-  skills.sort((a, b) => a.dir.localeCompare(b.dir));
-  return skills;
+  const data = JSON.parse(readFileSync(pluginPath, 'utf8'));
+  if (!data.version) throw new Error('Missing version in ' + pluginPath);
+  return data.version;
 }
 
 /**
@@ -174,6 +131,12 @@ function discoverRules(root) {
  * @returns {void}
  */
 function writeJson(filePath, data) {
+  if (process.argv.includes('--check')) {
+    if (!existsSync(filePath) || readFileSync(filePath, 'utf8') !== JSON.stringify(data, null, 2) + '\n') {
+      throw new Error('Manifest drift in ' + filePath + '. Run node bin/gen-harness-manifests.mjs');
+    }
+    return;
+  }
   mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
@@ -227,21 +190,16 @@ if (!canonicalPolicyMetadata.id || !canonicalPolicyMetadata.version) {
   throw new Error(`${canonicalPolicySource} requires policy_id and policy_version`);
 }
 
-// Filter always-load rules to only those actually present on disk
-const alwaysLoadRules = ALWAYS_LOAD_RULES.filter((r) => allRules.includes(r));
-
-// Skill SKILL.md paths for harnesses that want the full list
-const skillPaths = skills.map((s) => s.path);
-
-// Additional domain files referenced in the portability doc example
-const domainFiles = skills
-  .filter((s) => parseInt(s.dir, 10) >= 17)
-  .flatMap((s) => [`${s.dir}/SKILL.md`]);
+const alwaysLoadRules = ALWAYS_LOAD_RULES;
+for (const rule of alwaysLoadRules) {
+  if (!allRules.includes(rule)) throw new Error('Missing required rule ' + rule);
+}
+const skillPaths = skills.map(skill => skill.path);
 
 // ── 1. .codex-plugin/plugin.json ─────────────────────────────────────────────
 /**
  * OpenAI Codex harness manifest.
- * Codex does not support hooks or dynamic routing — exports harness-neutral rules only.
+ * Keep the asset list for companion tools alongside native skill discovery.
  *
  * @see reference/multi-harness-portability.md § "OpenAI Codex"
  */
@@ -249,6 +207,7 @@ const codexManifest = {
   _generated_by: 'bin/gen-harness-manifests.mjs — do not edit directly',
   policy: canonicalPolicyMetadata,
   name: 'heymegabyte-skills',
+  skills: './.agents/skills/',
   version,
   instructions: 'Load rules/ directory as standing instructions. Load skill files and their references on demand.',
   files: [...new Set([...alwaysLoadRules, ...skillPaths, ...skills.flatMap((skill) => skill.referencePaths)])],
@@ -295,7 +254,7 @@ writeJson(join(ROOT, '.kimi-plugin', 'plugin.json'), kimiManifest);
 
 // ─── summary ────────────────────────────────────────────────────────────────
 
-console.log(`gen-harness-manifests: wrote 3 manifests (version ${version})`);
+console.log(`gen-harness-manifests: ${process.argv.includes('--check') ? 'verified' : 'wrote'} 3 manifests (version ${version})`);
 console.log(`  skills: ${skills.length}  always-load rules: ${alwaysLoadRules.length}`);
 console.log(`  .codex-plugin/plugin.json  (${codexManifest.files.length} files)`);
 console.log(`  .opencode/config.json      (${opencodeConfig.skills.length} skills)`);

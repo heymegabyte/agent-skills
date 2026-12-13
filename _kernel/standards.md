@@ -4,16 +4,12 @@ Reference these by ID. Don't repeat definitions across files.
 
 ## #wcag22 — WCAG 2.2 AA (9 new criteria)
 
-- 2.4.11 Focus Appearance · 2.4.12 Focus Not Obscured Min · 2.4.13 Focus Not Obscured Enhanced · 2.5.7 Dragging Movements · 2.5.8 Target Size 24px · 3.2.6 Consistent Help · 3.3.7 Redundant Entry · 3.3.8 Accessible Auth Min · 3.3.9 Accessible Auth Enhanced
-- axe-core auto-tests ONLY 2.5.8; other 8 require manual review or axe DevTools Pro
-- Contrast ≥4.5:1 normal, ≥3:1 large/UI
+- [WCAG 2.2 additions](../07-quality-and-verification/accessibility-gate.md#wcag-22-additions) include two A, four AA and three AAA criteria. Verify every applicable A and AA criterion manually alongside axe scans.
+- Contrast ≥4.5:1 normal text, ≥3:1 large text and required visual cues.
 
-## #ada — ADA deadlines (DOJ Title II, extended Apr 2026 IFR)
+## #ada — Web and mobile accessibility deadlines
 
-- ≥50K pop → Apr 26 2027
-- <50K / special districts → Apr 26 2028
-- Standard: WCAG 2.1 AA
-- HHS Section 504: May 2026 healthcare federal-fund recipients
+See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) for DOJ Title II population thresholds, HHS Section 504 employee thresholds, EU service exemptions and official sources. Verify applicability and current national law before making claims.
 
 ## #owasp2025 — OWASP Top 10:2025
 

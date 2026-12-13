@@ -3,6 +3,13 @@
   "_comment": "Golden tests for the skills-gateway-mcp MCP server. This server is pure-local: it indexes the plugin directory, so every test runs live with no API key and no mock. Run via /run-mcp-evals skills-gateway-mcp. Scoring tiers follow commands/run-mcp-evals.md § Step 4.",
   "tests": [
     {
+      "id": "load-packaged-skill-by-path",
+      "tool": "load_skill",
+      "input": { "name": "skills/stripe/SKILL.md" },
+      "expected_contains": ["path: skills/stripe/SKILL.md\n\n"],
+      "scoring": "exact-match-keys"
+    },
+    {
       "id": "list-tools-presence",
       "_comment": "__meta_ prefix = MCP list_tools call, no tool invocation. The gateway must advertise exactly 3 meta-tools — that constraint is the whole point of the design.",
       "tool": "__meta_list_tools",

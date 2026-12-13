@@ -1,183 +1,156 @@
 ---
 name: "Stripe-First Donations"
-version: "1.0.0"
-updated: "2026-05-03"
-description: "Every non-profit/donation-CTA site uses Stripe Connect Standard as the primary payment rail with GiveDirectly-style preset amounts, monthly-default frequency toggle, 2.9%+30¢ platform fee with cover-the-fees checkbox. PayPal/Donorbox/Network for Good are NEVER primary — they may appear as secondary fallbacks only. Build-breaking validator `validate-donation-stripe-first.mjs` fails any site whose primary donation widget is not Stripe Connect."
+version: "2.0.0"
+updated: "2026-12-12"
+description: "Build a Stripe-hosted donation checkout with Link, validated amounts, explicit monthly consent, optional additional gifts, account-scoped reconciliation and verified donor acknowledgements."
 ---
 
 # Stripe-First Donations
 
-## Why Stripe Connect Standard (***NON-NEGOTIABLE PRIMARY RAIL***)
+## Choose the receiving account
 
-GiveDirectly | GiveWell | charity:water | Watsi | Mercy Corps | Wikimedia all run Stripe Connect Standard. Reasons:
+- Follow [payment policy](../rules/payments.md). The primary donation action opens [Stripe-hosted Checkout](https://docs.stripe.com/payments/checkout). Enable [Stripe Link checkout](https://docs.stripe.com/payments/link/checkout-link) in the receiving account’s payment method settings and test eligibility for both modes.
+- For an organization collecting directly, use its own account. For a multi-tenant platform collecting on behalf of an onboarded organization, use [Connect direct charges](https://docs.stripe.com/connect/direct-charges) when supported by its account configuration.
+- Resolve the organization, campaign, product, currency, environment and Stripe account from verified server configuration. In Connect mode create and retrieve objects in the same connected account. Keep product and customer IDs scoped to that account.
+- Confirm supported methods, currencies, recurring capability, fees and payout schedule for each organization. Offer eligible Link bank payments where available. Never promise a particular wallet, nonprofit discount, conversion rate, settlement time or tax outcome.
 
-1. Lowest published rate 2.2% + 30¢ for verified non-profits via Stripe's non-profit pricing program (`https://stripe.com/nonprofits`)
-2. Inline embedded checkout (no redirect)
-3. ACH + SEPA + iDEAL + Apple Pay + Google Pay native
-4. Recurring (`price.recurring.interval=month`) with one API call
-5. Stripe Tax handles sales-tax/VAT/GST automatically
-6. Stripe Radar fraud-blocks bad cards
+## Component contract
 
-- PayPal Smart Buttons require redirect, lose 1.7-3% of conversions, no native ACH
-- Donorbox/Network for Good iframe widgets degrade brand recognition + add ~$50/mo fees on top of processing
-- Stripe Connect Standard onboards the org's own bank account so funds settle T+2 to the org, NOT to a platform account
+Use the [DonationForm template](../15-site-generation/template-system.md#donationformtsx) with shared React 19 controls from `@theme.tools/ui`. The site owns content and routing. Reusable money handling belongs in the shared billing implementation. The following is an integration contract, not an exported component API.
 
-## The Component Contract (drop into `src/components/donation/StripeDonationForm.tsx`)
+- Render `<form data-donation>` with labelled monthly and one-time choices, presets, a custom amount, currency, tribute options, optional donor-wall anonymity and one primary action.
+- Obtain a server quote before redirect. Show recipient, campaign, gift, optional extra, total, currency, cadence and cancellation terms. Announce changes. Preserve input when validation, network calls or Checkout fail.
+- Support “In honor of” and “In memory of” without automatically publishing personal information. Keep tribute text, email and names out of analytics, URLs and Stripe metadata. Store private fields behind the donation reference.
+- Disable repeat submissions during session creation. Only follow the hosted URL returned by the server. This flow needs no browser-side Payment Element, separate PaymentIntent or second subscription. A dedicated [Elements](https://docs.stripe.com/payments/payment-element) integration requires its own reviewed contract.
 
-```tsx
-import { useState } from 'react';
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
+## Presets and custom amounts
 
-interface StripeDonationFormProps {
-  orgConnectId: string;          // acct_xxx from Stripe Connect onboarding (server-side env)
-  presets?: number[];            // default GiveDirectly: [10, 25, 50, 100, 250, 500]
-  defaultMonthly?: boolean;      // default true — recurring is the bottom-line move
-  defaultAmount?: number;        // default 50
-  currency?: 'usd' | 'eur' | 'gbp' | 'cad' | 'aud';  // default 'usd'
-  coverFees?: boolean;           // default true — checkbox shown checked
-  brandColor: string;            // primary brand hex for button + selected preset border
-  onSuccess?: (paymentIntentId: string) => void;
-  onError?: (msg: string) => void;
-}
+- The local USD preset policy is $10, $25, $50, $100, $250 and $1,000 plus Custom. Store these as `[1000, 2500, 5000, 10000, 25000, 100000]` in USD minor units. Treat them as choices, not evidence of donor impact.
+- Offer only approved values within configured bounds for the receiving account, currency, campaign and cadence. Configure other currencies separately. Omit unsupported presets and clear an invalid selection rather than silently changing it.
+- Parse the donor’s localized decimal input using the supported currency precision. Reject excess decimal places, ambiguous separators, nonpositive values, invalid numbers and overflow. Never multiply an unvalidated floating-point input by 100.
+- Validate the gift and final total against organization policy and [Stripe amount limits](https://docs.stripe.com/currencies). Use integer minor units through storage and Checkout. Format display values with the correct currency and locale.
+- Authorize a custom amount on the server before constructing the line item. For monthly gifts apply that fixed agreed amount every month. A donor choosing a new amount starts a fresh quote.
 
-export function StripeDonationForm(props: StripeDonationFormProps) {
-  const presets = props.presets ?? [10, 25, 50, 100, 250, 500];
-  const [amount, setAmount] = useState(props.defaultAmount ?? 50);
-  const [frequency, setFrequency] = useState<'one-time' | 'monthly'>(props.defaultMonthly ? 'monthly' : 'one-time');
-  const [coverFees, setCoverFees] = useState(props.coverFees ?? true);
-  // Stripe + Elements wiring — see /api/donate/intent endpoint below
-  // ...
-}
-```
+## Frequency and consent
 
-## Preset Amounts (GiveDirectly Pattern)
+- The project’s quality gate initially highlights Monthly where recurring donations are available. Keep One-time equally accessible. If monthly billing is unavailable, disable it with an explanation and record the capability exception.
+- A highlighted choice never authorizes recurring payment. Require a separate unchecked acknowledgement of the exact monthly total, first charge, renewal schedule and cancellation method. Show the same cadence in Checkout.
+- Use explicit actions such as “Continue to donate $50 monthly” and “Continue to donate $50 once” for a validated USD quote. Reset recurring consent on edits to amount, currency, campaign, recipient, extra contribution or cadence.
+- Record the accepted quote, terms version and time. Provide a tested subscription management path, such as the [Stripe customer portal](https://docs.stripe.com/customer-management), with access verified for the correct donor and account.
 
-- Universal preset ladder — `[10, 25, 50, 100, 250, 500]`
-- 6-tile grid (3×2) is the highest-converting layout (Donorbox 2024 benchmark — 6 presets vs 4 presets = +18% completion)
-- $50 is highlighted as default
-- Custom-amount input shows beneath the grid with `min={1} max={50000} step={1}`
-- Currency symbol prefix matches `currency` prop
-- **Never** use round even ladders like `[5, 10, 20, 50, 100, 200]` — the GiveDirectly spread tests significantly better
+## Optional extra contribution
 
-## Frequency Toggle (Monthly = Default)
+- Offer an unchecked additional gift only when the organization has configured it. Show the exact increment and total. If it recurs, disclose that it is included every month before requesting consent.
+- For example, an organization offering an optional $2 contribution on a $50 USD monthly gift displays $52 per month when selected and $50 per month when cleared. This illustrates an extra donation, not a fee estimate.
+- Keep provider processing costs, optional donor gifts and platform revenue distinct. Never compute `application_fee_amount` from a guessed processor rate. This contract collects no platform fee. Reconcile actual costs with Stripe records and [account-specific pricing](https://stripe.com/pricing).
+- Do not claim the organization receives the gross charge or that an extra contribution covers every cost. Omit unverifiable impact and tax claims.
 
-- Two-tab segmented control above the amount grid — `[Monthly] [One-time]`
-- Monthly is selected by default and visually emphasized (brand-color background, white text)
-- Below the toggle — small italic copy `"Monthly donations help us plan and budget — change or cancel anytime"`
-- **Why monthly default** — GiveDirectly + charity:water both default monthly. LTV per donor is 4-7× higher than one-time when monthly is the default vs opt-in (Bloomerang, 2023).
-- **Build-breaking** — any donation widget where one-time is the default OR monthly is hidden behind a click = fail
+## Backend endpoint
 
-## Cover-The-Fees Checkbox
-
-- **Label** — `"Cover the 2.9% + $0.30 fee so 100% of my gift reaches the mission"`
-- Checkbox checked by default
-- **Math** — `displayedTotal = amount + (amount * 0.029 + 0.30)` rounded to nearest cent
-- Show the bumped total under the checkbox — `"You'll be charged $51.78 — $50.00 to {OrgName} + $1.78 fee coverage"`
-- When unchecked — `"You'll be charged $50.00 — {OrgName} receives $48.25 after Stripe fees"`
-- ~75% of donors leave the box checked when default-on (Classy 2024 study)
-- For non-profit Stripe pricing rate (2.2% + 30¢), substitute — `amount * 0.022 + 0.30`
-- Fee-cover math MUST live server-side — client value is display-only
-
-## Backend Endpoint (`POST /api/donate/intent`)
+1. In Hono, validate a strict Zod 4 body containing `campaignId`, `currency`, `amountMinor`, `recurrence`, `addExtra` and approved tribute/privacy options. Resolve the tenant independently. Reject mismatched campaigns and unavailable configurations before calling Stripe.
+2. Issue an expiring quote bound to this donor session and the server’s policy version. On `POST /api/donate/checkout` validate the quote ID, attempt ID and recurring acknowledgement. Reload the quote and recompute its total. Return a revised quote for renewed approval when terms change.
+3. Build [Checkout Session parameters](https://docs.stripe.com/api/checkout/sessions/create) from the accepted quote. Use a configured product in the receiving account. Keep automatic currency conversion off for this fixed-currency example. Adapt the fields to the project’s pinned Stripe API and SDK versions.
 
 ```ts
-import { Hono } from 'hono';
-import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
-import Stripe from 'stripe';
+interface GiftPolicy {
+  currency: string;
+  minMinor: number;
+  maxMinor: number;
+  extraMinor?: number;
+  monthlyEnabled: boolean;
+  productId: string;
+  successUrl: string;
+  cancelUrl: string;
+}
 
-const donateBody = z.object({
-  amount: z.number().int().min(100).max(5_000_000),  // cents
-  frequency: z.enum(['one-time', 'monthly']),
-  coverFees: z.boolean(),
-  email: z.string().email(),
-  name: z.string().min(1).max(120),
-  currency: z.enum(['usd', 'eur', 'gbp', 'cad', 'aud']).default('usd'),
-});
+interface AcceptedGift {
+  reference: string;
+  currency: string;
+  amountMinor: number;
+  recurrence: 'one-time' | 'monthly';
+  addExtra: boolean;
+  monthlyConsent: boolean;
+}
 
-app.post('/api/donate/intent', zValidator('json', donateBody), async (c) => {
-  const stripe = new Stripe(c.env.STRIPE_SECRET_KEY, { apiVersion: '2024-11-20.acacia' });
-  const { amount, frequency, coverFees, email, name, currency } = c.req.valid('json');
-
-  const totalCents = coverFees
-    ? Math.round((amount / 100 + (amount / 100) * 0.029 + 0.30) * 100)
-    : amount;
-
-  if (frequency === 'monthly') {
-    const customer = await stripe.customers.create(
-      { email, name, metadata: { source: 'donation_widget' } },
-      { stripeAccount: c.env.ORG_CONNECT_ID }
-    );
-    const price = await stripe.prices.create(
-      { unit_amount: totalCents, currency, recurring: { interval: 'month' }, product_data: { name: `Monthly donation to ${c.env.ORG_NAME}` } },
-      { stripeAccount: c.env.ORG_CONNECT_ID }
-    );
-    const subscription = await stripe.subscriptions.create(
-      { customer: customer.id, items: [{ price: price.id }], payment_behavior: 'default_incomplete', payment_settings: { save_default_payment_method: 'on_subscription' }, expand: ['latest_invoice.payment_intent'] },
-      { stripeAccount: c.env.ORG_CONNECT_ID }
-    );
-    const pi = (subscription.latest_invoice as Stripe.Invoice).payment_intent as Stripe.PaymentIntent;
-    return c.json({ clientSecret: pi.client_secret, type: 'subscription', subscriptionId: subscription.id });
+function checkoutParams(gift: AcceptedGift, policy: GiftPolicy) {
+  const monthly = gift.recurrence === 'monthly';
+  if (gift.currency !== policy.currency) throw new Error('Unsupported currency');
+  if (monthly && (!policy.monthlyEnabled || !gift.monthlyConsent)) {
+    throw new Error('Monthly unavailable or consent missing');
   }
-
-  const paymentIntent = await stripe.paymentIntents.create(
-    { amount: totalCents, currency, automatic_payment_methods: { enabled: true }, receipt_email: email, metadata: { donor_name: name, original_amount_cents: String(amount), cover_fees: String(coverFees) } },
-    { stripeAccount: c.env.ORG_CONNECT_ID }
-  );
-  return c.json({ clientSecret: paymentIntent.client_secret, type: 'one-time' });
-});
+  const extra = gift.addExtra ? policy.extraMinor : 0;
+  if (extra === undefined || (gift.addExtra && extra <= 0)) {
+    throw new Error('Extra contribution unavailable');
+  }
+  const total = gift.amountMinor + extra;
+  const amounts = [gift.amountMinor, extra, total, policy.minMinor, policy.maxMinor];
+  if (!amounts.every(Number.isSafeInteger) || policy.minMinor < 1 ||
+      gift.amountMinor < policy.minMinor || total > policy.maxMinor) {
+    throw new RangeError('Unsupported amount');
+  }
+  const metadata = { donation_ref: gift.reference };
+  return {
+    mode: monthly ? 'subscription' as const : 'payment' as const,
+    line_items: [{
+      quantity: 1,
+      price_data: {
+        currency: policy.currency,
+        product: policy.productId,
+        unit_amount: total,
+        ...(monthly ? { recurring: { interval: 'month' as const } } : {}),
+      },
+    }],
+    metadata,
+    ...(monthly ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
+    adaptive_pricing: { enabled: false },
+    success_url: policy.successUrl,
+    cancel_url: policy.cancelUrl,
+  };
+}
 ```
 
-- Note `stripeAccount: ORG_CONNECT_ID` on every call — funds route to the org's connected account, NOT the platform
-- Webhook handler at `/webhooks/stripe` MUST verify `event.account === ORG_CONNECT_ID` for donation events
+4. Persist an attempt keyed to account, environment, donation and quote. Pass its stable [idempotency key](https://docs.stripe.com/api/idempotent_requests) to `stripe.checkout.sessions.create`. Set the SDK’s `stripeAccount` option only for Connect direct charges. Keep hosted Checkout as the default UI. Use server-owned HTTPS return URLs.
+5. Save the Session ID before returning the hosted URL. Retry the same attempt with identical parameters. Reconcile uncertain results before creating a replacement. [Expire](https://docs.stripe.com/api/checkout/sessions/expire) superseded open sessions and prevent a second live attempt after payment.
+6. If a deployed tenant uses `/api/sites/<id>/donate-checkout`, route it through the same validated handler. Check the path ID against tenant context. Retire old intent-only clients as a coordinated migration because their response shape differs.
 
-## Connect Onboarding Flow (one-time per org)
+## Connect onboarding
 
-1. Org owner signs into admin dashboard → "Set up donations" → POST `/api/connect/onboard`
-2. Server creates Account Link via `stripe.accountLinks.create({ account, refresh_url, return_url, type: 'account_onboarding' })`
-3. Owner completes Stripe-hosted onboarding (bank account, EIN/501c3 verification, identity)
-4. Webhook `account.updated` with `charges_enabled=true` and `details_submitted=true` flips `orgs.stripe_connect_status='live'` in D1
-5. Donation widget hides until `stripe_connect_status='live'`. Until then, show `"Donations open soon — sign up for alerts"` + email capture.
+1. For Connect only, authorize the organization owner in the admin dashboard and resolve the correct connected account. Select the appropriate [hosted onboarding](https://docs.stripe.com/connect/hosted-onboarding) flow for that account’s configuration and API version.
+2. For supported Accounts v1 integrations, create a short-lived [Account Link](https://docs.stripe.com/api/account_links/create) with trusted return and refresh URLs. Regenerate expired links after rechecking authorization.
+3. On return, retrieve the [account](https://docs.stripe.com/api/accounts/object). Check required payment capabilities, charge and payout readiness and outstanding restrictions. Reconcile connected account changes through [Connect events](https://docs.stripe.com/connect/webhooks).
+4. Keep checkout unavailable until verified. If capabilities change, suspend affected operations and show an honest status with optional alerts. A successful onboarding redirect alone cannot activate donations.
 
-## Receipt Email (Resend)
+## Payment evidence and receipts
 
-- Triggered by webhook `payment_intent.succeeded` (one-time) or `invoice.payment_succeeded` (recurring)
-- Template includes — org name + 501(c)(3) EIN + donation amount + date + payment method last4 + tax-deductible language + monthly cancel link (recurring only)
-- Send via Resend with `from: "donations@{org-domain}"` (verified)
-- Subject — `"Your $50 donation to {OrgName} — receipt"`
+- Verify the raw request and signature at `/webhooks/stripe` using the appropriate endpoint configuration. Check live/test mode, expected account, currency, amount, campaign and internal reference. Quarantine mismatches. Handle [duplicate and unordered events](https://docs.stripe.com/webhooks).
+- **One-time gifts** use [Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment). For `checkout.session.completed` or `checkout.session.async_payment_succeeded` retrieve the Session and require `mode=payment` and `payment_status=paid`. Keep unpaid delayed methods pending and handle asynchronous failures.
+- **Monthly gifts** use [Billing webhooks](https://docs.stripe.com/billing/subscriptions/webhooks). Link the Checkout Session to its subscription, then reconcile each `invoice.paid` to the expected subscription and positive payment. Check actual payment evidence before counting an invoice marked paid out of band. Never count the subscription Session as a second gift.
+- Deduplicate events by environment, account and event ID. Enforce one gift and one acknowledgement per paid one-time Session or subscription invoice. Persist the ledger entry and acknowledgement job together. Reconcile late events, failures, refunds, disputes and cancellations.
+- Show pending status until the ledger confirms the payment. A return URL, analytics click or saved Session cannot establish a paid gift. Verify access before displaying donor details.
+- Dispatch the organization’s acknowledgement through [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email-api.html) with a verified sender. Target dispatch within 30 seconds of verified payment. Coordinate with [Stripe receipts](https://docs.stripe.com/receipts) to avoid duplicate messages.
+- Include organization, date, amount, currency, reference and monthly management instructions when applicable. Use only verified legal status and approved jurisdiction-specific language. For US acknowledgements review [IRS requirements](https://www.irs.gov/charities-non-profits/charitable-organizations/charitable-contributions-written-acknowledgments), including goods or services received.
 
-## Secondary Rails (NEVER PRIMARY)
+## Secondary giving options
 
-- PayPal Smart Buttons | Donorbox | Network for Good | Givebutter | GoFundMe Charity may appear as a "More ways to give" expand below the Stripe form for donors who insist
-- Acceptable secondary widget shape — `<details><summary>More ways to give</summary>...</details>` collapsed by default
-- **Never** an iframe widget that competes with the Stripe form for above-the-fold attention
-- **Build-breaking** — any site with a Donorbox/PayPal/Givebutter widget rendered ABOVE the Stripe form OR with no Stripe form at all = fail
+- Place approved external giving links below Stripe in “Other ways to give.” Preserve supported check, donor-advised fund, employer match, volunteer match, planned giving and in-kind routes.
+- Display only verified destinations and program terms. Keep secondary providers out of the primary flow and label departures from the organization’s site. Never silently switch processors after a decline.
 
-## Validator (`scripts/validators/validate-donation-stripe-first.mjs`)
+## Validator and release checks
 
-```js
-// Pseudo: load every page HTML, find donation sections (heuristic: contains 'donate'|'give'|'support our mission'),
-// assert: Stripe Elements present (script src=js.stripe.com OR @stripe/stripe-js bundle string),
-// assert: NOT preceded above-the-fold by donorbox.org iframe OR paypal.com/sdk/js.
-fail when: donation page exists AND js.stripe.com NOT in HTML.
-fail when: donorbox.org iframe present AND js.stripe.com missing.
-fail when: paypal.com/sdk/js present AND js.stripe.com missing.
-fail when: monthly toggle missing on donation form (assert ['monthly','one-time'] both as text content of toggle buttons).
-fail when: presets missing — assert at least 5 of [10, 25, 50, 100, 250, 500] visible as button labels with $ prefix.
-fail when: cover-fees checkbox missing — assert any input[type=checkbox] sibling text contains 'cover'+'fee'.
-```
+The [quality gate](../15-site-generation/quality-gates.md) names `validate-donation-stripe-first.mjs`. This repository does not ship that executable. Check the consuming project for its implementation and capture equivalent tests if absent.
 
-Runs in `report` mode initially → flips to `strict` after njsk.org + lonemountainglobal.com benchmarks pass clean.
+- Validate actual rendered controls, keyboard operation, currency-specific amounts, cadence changes, explicit consent, optional extra totals, recipient identity and correct endpoint. Static Stripe script detection cannot prove hosted Checkout works.
+- Exercise both modes in a [Stripe sandbox](https://docs.stripe.com/testing). Check cancellation, retries, delayed payment, duplicate and out-of-order events, cross-account rejection, refunds and disabled onboarding. Use [Billing simulations](https://docs.stripe.com/billing/testing/test-clocks) where supported to verify renewals.
+- Record sanitized evidence for account scope, Session mode, line item, paid event, ledger, acknowledgement and cancellation. Exclude payment details, donor identity, hosted URLs and credentials. Never run a live donation as a test.
 
-## Reference Incidents (canonical fixes)
+## Historical migration examples
 
-- **njsk.org (2026-05-02)** — Original site uses PayPal Smart Buttons exclusively → rebuild MUST replace with Stripe Connect form using GiveDirectly presets. Connect onboarding deferred to admin dashboard; widget shows "Donations launching soon" until org completes onboarding.
-- **lonemountainglobal.com (2026-05-02)** — Source uses Donorbox iframe widget. Rebuild replaces with native Stripe form. Donorbox kept ONLY in the `<details>` "More ways to give" expand for donor familiarity.
+- The May 2026 njsk.org brief called for replacing a PayPal-first experience. Keep the primary form unavailable until the designated recipient is verified.
+- The May 2026 lonemountainglobal.com brief moved a Donorbox-first experience to a secondary link. Reconfirm the organization’s current destination before reuse.
+- These historical briefs establish migration requirements only. Reverify live behavior independently before reporting deployment status.
 
-## Cross-Refs
+## Related guidance
 
-- Validator registered in `~/.agentskills/15-site-generation/quality-gates.md` row 67 (`validate-donation-stripe-first.mjs`)
-- Component lives in `~/.agentskills/15-site-generation/template-system.md` `<StripeDonationForm>` entry
-- Fee-cover banned-words exemption — "100% of my gift reaches the mission" stays — it's a quantitative, sourced claim (the math actually delivers 100% to the org when fees covered)
-- Pricing program — `https://stripe.com/nonprofits` — orgs MUST apply once verified 501(c)(3) for the 2.2% + 30¢ rate
+- [Payment routing and donation tiers](../rules/payments.md)
+- [Template and donor-facing evidence](../15-site-generation/template-system.md#donationformtsx)
+- [Site release checks](../15-site-generation/build-breaking-rules.md)

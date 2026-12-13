@@ -13,8 +13,10 @@ function appendQuery(url: string, query?: Record<string, string>): string {
 export class TwilioClient {
   constructor(
     private readonly apiToken: string,
-    private readonly baseUrl: string = 'https://messaging.twilio.com',
-  ) {}
+    private readonly baseUrl: string = "https://messaging.twilio.com",
+  ) {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
 
   private async request<T>(method: string, url: string, body?: string): Promise<T> {
     const res = await fetch(url, {
@@ -30,240 +32,240 @@ export class TwilioClient {
       const text = await res.text().catch(() => '');
       throw new Error(`${method} ${url} → ${res.status}: ${text}`);
     }
-    if (res.status === 204) return undefined as T;
+    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
     return res.json() as T;
   }
 
-  async ListAlphaSender(ServiceSid: string, query?: Record<string, string>): Promise<ListAlphaSenderResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services/${ServiceSid}/AlphaSenders`, query));
-  },
+  async ListAlphaSender(ServiceSid: string, query?: Record<string, string>): Promise<T.ListAlphaSenderResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders", query));
+  }
 
-  async CreateAlphaSender(ServiceSid: string, body?: CreateAlphaSenderBody): Promise<CreateAlphaSenderResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${ServiceSid}/AlphaSenders`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateAlphaSender(ServiceSid: string, body?: T.CreateAlphaSenderBody): Promise<T.CreateAlphaSenderResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders", JSON.stringify(body));
+  }
 
-  async FetchAlphaSender(ServiceSid: string, Sid: string): Promise<FetchAlphaSenderResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/${ServiceSid}/AlphaSenders/${Sid}`);
-  },
+  async FetchAlphaSender(ServiceSid: string, Sid: string): Promise<T.FetchAlphaSenderResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders/" + encodeURIComponent(Sid));
+  }
 
-  async DeleteAlphaSender(ServiceSid: string, Sid: string): Promise<DeleteAlphaSenderResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Services/${ServiceSid}/AlphaSenders/${Sid}`);
-  },
+  async DeleteAlphaSender(ServiceSid: string, Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders/" + encodeURIComponent(Sid));
+  }
 
-  async CreateBrandRegistrationOtp(BrandRegistrationSid: string, body?: Record<string, unknown>): Promise<CreateBrandRegistrationOtpResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/a2p/BrandRegistrations/${BrandRegistrationSid}/SmsOtp`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateBrandRegistrationOtp(BrandRegistrationSid: string, body?: Record<string, unknown>): Promise<T.CreateBrandRegistrationOtpResponse> {
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandRegistrationSid) + "/SmsOtp", JSON.stringify(body));
+  }
 
-  async FetchBrandRegistrations(Sid: string): Promise<FetchBrandRegistrationsResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/a2p/BrandRegistrations/${Sid}`);
-  },
+  async FetchBrandRegistrations(Sid: string): Promise<T.FetchBrandRegistrationsResponse> {
+    return this.request('GET', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(Sid));
+  }
 
-  async UpdateBrandRegistrations(Sid: string, body?: Record<string, unknown>): Promise<UpdateBrandRegistrationsResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/a2p/BrandRegistrations/${Sid}`, body ? JSON.stringify(body) : undefined);
-  },
+  async UpdateBrandRegistrations(Sid: string, body?: Record<string, unknown>): Promise<T.UpdateBrandRegistrationsResponse> {
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(Sid), JSON.stringify(body));
+  }
 
-  async ListBrandRegistrations(query?: Record<string, string>): Promise<ListBrandRegistrationsResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/a2p/BrandRegistrations`, query));
-  },
+  async ListBrandRegistrations(query?: Record<string, string>): Promise<T.ListBrandRegistrationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/a2p/BrandRegistrations", query));
+  }
 
-  async CreateBrandRegistrations(body?: CreateBrandRegistrationsBody): Promise<CreateBrandRegistrationsResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/a2p/BrandRegistrations`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateBrandRegistrations(body?: T.CreateBrandRegistrationsBody): Promise<T.CreateBrandRegistrationsResponse> {
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations", JSON.stringify(body));
+  }
 
-  async ListBrandVetting(BrandSid: string, query?: Record<string, string>): Promise<ListBrandVettingResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/a2p/BrandRegistrations/${BrandSid}/Vettings`, query));
-  },
+  async ListBrandVetting(BrandSid: string, query?: Record<string, string>): Promise<T.ListBrandVettingResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings", query));
+  }
 
-  async CreateBrandVetting(BrandSid: string, body?: CreateBrandVettingBody): Promise<CreateBrandVettingResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/a2p/BrandRegistrations/${BrandSid}/Vettings`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateBrandVetting(BrandSid: string, body?: T.CreateBrandVettingBody): Promise<T.CreateBrandVettingResponse> {
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings", JSON.stringify(body));
+  }
 
-  async FetchBrandVetting(BrandSid: string, BrandVettingSid: string): Promise<FetchBrandVettingResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/a2p/BrandRegistrations/${BrandSid}/Vettings/${BrandVettingSid}`);
-  },
+  async FetchBrandVetting(BrandSid: string, BrandVettingSid: string): Promise<T.FetchBrandVettingResponse> {
+    return this.request('GET', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings/" + encodeURIComponent(BrandVettingSid));
+  }
 
-  async ListChannelSender(MessagingServiceSid: string, query?: Record<string, string>): Promise<ListChannelSenderResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/ChannelSenders`, query));
-  },
+  async ListChannelSender(MessagingServiceSid: string, query?: Record<string, string>): Promise<T.ListChannelSenderResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders", query));
+  }
 
-  async CreateChannelSender(MessagingServiceSid: string, body?: CreateChannelSenderBody): Promise<CreateChannelSenderResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/ChannelSenders`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateChannelSender(MessagingServiceSid: string, body?: T.CreateChannelSenderBody): Promise<T.CreateChannelSenderResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders", JSON.stringify(body));
+  }
 
-  async FetchChannelSender(MessagingServiceSid: string, Sid: string): Promise<FetchChannelSenderResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/ChannelSenders/${Sid}`);
-  },
+  async FetchChannelSender(MessagingServiceSid: string, Sid: string): Promise<T.FetchChannelSenderResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders/" + encodeURIComponent(Sid));
+  }
 
-  async DeleteChannelSender(MessagingServiceSid: string, Sid: string): Promise<DeleteChannelSenderResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/ChannelSenders/${Sid}`);
-  },
+  async DeleteChannelSender(MessagingServiceSid: string, Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders/" + encodeURIComponent(Sid));
+  }
 
-  async FetchDeactivation(query?: Record<string, string>): Promise<FetchDeactivationResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Deactivations`, query));
-  },
+  async FetchDeactivation(query?: Record<string, string>): Promise<unknown> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Deactivations", query));
+  }
 
-  async ListDestinationAlphaSender(ServiceSid: string, query?: Record<string, string>): Promise<ListDestinationAlphaSenderResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services/${ServiceSid}/DestinationAlphaSenders`, query));
-  },
+  async ListDestinationAlphaSender(ServiceSid: string, query?: Record<string, string>): Promise<T.ListDestinationAlphaSenderResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders", query));
+  }
 
-  async CreateDestinationAlphaSender(ServiceSid: string, body?: CreateDestinationAlphaSenderBody): Promise<CreateDestinationAlphaSenderResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${ServiceSid}/DestinationAlphaSenders`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateDestinationAlphaSender(ServiceSid: string, body?: T.CreateDestinationAlphaSenderBody): Promise<T.CreateDestinationAlphaSenderResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders", JSON.stringify(body));
+  }
 
-  async FetchDestinationAlphaSender(ServiceSid: string, Sid: string): Promise<FetchDestinationAlphaSenderResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/${ServiceSid}/DestinationAlphaSenders/${Sid}`);
-  },
+  async FetchDestinationAlphaSender(ServiceSid: string, Sid: string): Promise<T.FetchDestinationAlphaSenderResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders/" + encodeURIComponent(Sid));
+  }
 
-  async DeleteDestinationAlphaSender(ServiceSid: string, Sid: string): Promise<DeleteDestinationAlphaSenderResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Services/${ServiceSid}/DestinationAlphaSenders/${Sid}`);
-  },
+  async DeleteDestinationAlphaSender(ServiceSid: string, Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders/" + encodeURIComponent(Sid));
+  }
 
-  async FetchDomainCertV4(DomainSid: string): Promise<FetchDomainCertV4Response> {
-    return this.request('GET', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/Certificate`);
-  },
+  async FetchDomainCertV4(DomainSid: string): Promise<T.FetchDomainCertV4Response> {
+    return this.request('GET', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate");
+  }
 
-  async UpdateDomainCertV4(DomainSid: string, body?: UpdateDomainCertV4Body): Promise<UpdateDomainCertV4Response> {
-    return this.request('POST', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/Certificate`, body ? JSON.stringify(body) : undefined);
-  },
+  async UpdateDomainCertV4(DomainSid: string, body?: T.UpdateDomainCertV4Body): Promise<T.UpdateDomainCertV4Response> {
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate", JSON.stringify(body));
+  }
 
-  async DeleteDomainCertV4(DomainSid: string): Promise<DeleteDomainCertV4Response> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/Certificate`);
-  },
+  async DeleteDomainCertV4(DomainSid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate");
+  }
 
-  async FetchDomainConfig(DomainSid: string): Promise<FetchDomainConfigResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/Config`);
-  },
+  async FetchDomainConfig(DomainSid: string): Promise<T.FetchDomainConfigResponse> {
+    return this.request('GET', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Config");
+  }
 
-  async UpdateDomainConfig(DomainSid: string, body?: UpdateDomainConfigBody): Promise<UpdateDomainConfigResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/Config`, body ? JSON.stringify(body) : undefined);
-  },
+  async UpdateDomainConfig(DomainSid: string, body?: T.UpdateDomainConfigBody): Promise<T.UpdateDomainConfigResponse> {
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Config", JSON.stringify(body));
+  }
 
-  async FetchDomainConfigMessagingService(MessagingServiceSid: string): Promise<FetchDomainConfigMessagingServiceResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/LinkShortening/MessagingService/${MessagingServiceSid}/DomainConfig`);
-  },
+  async FetchDomainConfigMessagingService(MessagingServiceSid: string): Promise<T.FetchDomainConfigMessagingServiceResponse> {
+    return this.request('GET', this.baseUrl + "/v1/LinkShortening/MessagingService/" + encodeURIComponent(MessagingServiceSid) + "/DomainConfig");
+  }
 
-  async FetchDomainDnsValidation(DomainSid: string): Promise<FetchDomainDnsValidationResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/ValidateDns`);
-  },
+  async FetchDomainDnsValidation(DomainSid: string): Promise<T.FetchDomainDnsValidationResponse> {
+    return this.request('GET', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/ValidateDns");
+  }
 
-  async CreateExternalCampaign(body?: CreateExternalCampaignBody): Promise<CreateExternalCampaignResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/PreregisteredUsa2p`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateExternalCampaign(body?: T.CreateExternalCampaignBody): Promise<T.CreateExternalCampaignResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/PreregisteredUsa2p", JSON.stringify(body));
+  }
 
-  async CreateLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string, body?: Record<string, unknown>): Promise<CreateLinkshorteningMessagingServiceResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/MessagingServices/${MessagingServiceSid}`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string, body?: Record<string, unknown>): Promise<T.CreateLinkshorteningMessagingServiceResponse> {
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/MessagingServices/" + encodeURIComponent(MessagingServiceSid), JSON.stringify(body));
+  }
 
-  async DeleteLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string): Promise<DeleteLinkshorteningMessagingServiceResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/MessagingServices/${MessagingServiceSid}`);
-  },
+  async DeleteLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/MessagingServices/" + encodeURIComponent(MessagingServiceSid));
+  }
 
-  async FetchLinkshorteningMessagingServiceDomainAssociation(MessagingServiceSid: string): Promise<FetchLinkshorteningMessagingServiceDomainAssociationResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/LinkShortening/MessagingServices/${MessagingServiceSid}/Domain`);
-  },
+  async FetchLinkshorteningMessagingServiceDomainAssociation(MessagingServiceSid: string): Promise<T.FetchLinkshorteningMessagingServiceDomainAssociationResponse> {
+    return this.request('GET', this.baseUrl + "/v1/LinkShortening/MessagingServices/" + encodeURIComponent(MessagingServiceSid) + "/Domain");
+  }
 
-  async ListPhoneNumber(ServiceSid: string, query?: Record<string, string>): Promise<ListPhoneNumberResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services/${ServiceSid}/PhoneNumbers`, query));
-  },
+  async ListPhoneNumber(ServiceSid: string, query?: Record<string, string>): Promise<T.ListPhoneNumberResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers", query));
+  }
 
-  async CreatePhoneNumber(ServiceSid: string, body?: CreatePhoneNumberBody): Promise<CreatePhoneNumberResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${ServiceSid}/PhoneNumbers`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreatePhoneNumber(ServiceSid: string, body?: T.CreatePhoneNumberBody): Promise<T.CreatePhoneNumberResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers", JSON.stringify(body));
+  }
 
-  async FetchPhoneNumber(ServiceSid: string, Sid: string): Promise<FetchPhoneNumberResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/${ServiceSid}/PhoneNumbers/${Sid}`);
-  },
+  async FetchPhoneNumber(ServiceSid: string, Sid: string): Promise<T.FetchPhoneNumberResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers/" + encodeURIComponent(Sid));
+  }
 
-  async DeletePhoneNumber(ServiceSid: string, Sid: string): Promise<DeletePhoneNumberResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Services/${ServiceSid}/PhoneNumbers/${Sid}`);
-  },
+  async DeletePhoneNumber(ServiceSid: string, Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers/" + encodeURIComponent(Sid));
+  }
 
-  async UpdateRequestManagedCert(DomainSid: string, body?: Record<string, unknown>): Promise<UpdateRequestManagedCertResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/LinkShortening/Domains/${DomainSid}/RequestManagedCert`, body ? JSON.stringify(body) : undefined);
-  },
+  async UpdateRequestManagedCert(DomainSid: string, body?: Record<string, unknown>): Promise<T.UpdateRequestManagedCertResponse> {
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/RequestManagedCert", JSON.stringify(body));
+  }
 
-  async ListService(query?: Record<string, string>): Promise<ListServiceResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services`, query));
-  },
+  async ListService(query?: Record<string, string>): Promise<T.ListServiceResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services", query));
+  }
 
-  async CreateService(body?: CreateServiceBody): Promise<CreateServiceResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateService(body?: T.CreateServiceBody): Promise<T.CreateServiceResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services", JSON.stringify(body));
+  }
 
-  async FetchService(Sid: string): Promise<FetchServiceResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/${Sid}`);
-  },
+  async FetchService(Sid: string): Promise<T.FetchServiceResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid));
+  }
 
-  async UpdateService(Sid: string, body?: UpdateServiceBody): Promise<UpdateServiceResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${Sid}`, body ? JSON.stringify(body) : undefined);
-  },
+  async UpdateService(Sid: string, body?: T.UpdateServiceBody): Promise<T.UpdateServiceResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid), JSON.stringify(body));
+  }
 
-  async DeleteService(Sid: string): Promise<DeleteServiceResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Services/${Sid}`);
-  },
+  async DeleteService(Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid));
+  }
 
-  async ListShortCode(ServiceSid: string, query?: Record<string, string>): Promise<ListShortCodeResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services/${ServiceSid}/ShortCodes`, query));
-  },
+  async ListShortCode(ServiceSid: string, query?: Record<string, string>): Promise<T.ListShortCodeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes", query));
+  }
 
-  async CreateShortCode(ServiceSid: string, body?: CreateShortCodeBody): Promise<CreateShortCodeResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${ServiceSid}/ShortCodes`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateShortCode(ServiceSid: string, body?: T.CreateShortCodeBody): Promise<T.CreateShortCodeResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes", JSON.stringify(body));
+  }
 
-  async FetchShortCode(ServiceSid: string, Sid: string): Promise<FetchShortCodeResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/${ServiceSid}/ShortCodes/${Sid}`);
-  },
+  async FetchShortCode(ServiceSid: string, Sid: string): Promise<T.FetchShortCodeResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes/" + encodeURIComponent(Sid));
+  }
 
-  async DeleteShortCode(ServiceSid: string, Sid: string): Promise<DeleteShortCodeResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Services/${ServiceSid}/ShortCodes/${Sid}`);
-  },
+  async DeleteShortCode(ServiceSid: string, Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes/" + encodeURIComponent(Sid));
+  }
 
-  async FetchTollfreeVerification(Sid: string): Promise<FetchTollfreeVerificationResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Tollfree/Verifications/${Sid}`);
-  },
+  async FetchTollfreeVerification(Sid: string): Promise<T.FetchTollfreeVerificationResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid));
+  }
 
-  async UpdateTollfreeVerification(Sid: string, body?: UpdateTollfreeVerificationBody): Promise<UpdateTollfreeVerificationResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Tollfree/Verifications/${Sid}`, body ? JSON.stringify(body) : undefined);
-  },
+  async UpdateTollfreeVerification(Sid: string, body?: T.UpdateTollfreeVerificationBody): Promise<T.UpdateTollfreeVerificationResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid), JSON.stringify(body));
+  }
 
-  async DeleteTollfreeVerification(Sid: string): Promise<DeleteTollfreeVerificationResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Tollfree/Verifications/${Sid}`);
-  },
+  async DeleteTollfreeVerification(Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid));
+  }
 
-  async ListTollfreeVerification(query?: Record<string, string>): Promise<ListTollfreeVerificationResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Tollfree/Verifications`, query));
-  },
+  async ListTollfreeVerification(query?: Record<string, string>): Promise<T.ListTollfreeVerificationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Tollfree/Verifications", query));
+  }
 
-  async CreateTollfreeVerification(body?: CreateTollfreeVerificationBody): Promise<CreateTollfreeVerificationResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Tollfree/Verifications`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateTollfreeVerification(body?: T.CreateTollfreeVerificationBody): Promise<T.CreateTollfreeVerificationResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Tollfree/Verifications", JSON.stringify(body));
+  }
 
-  async ListUsAppToPerson(MessagingServiceSid: string, query?: Record<string, string>): Promise<ListUsAppToPersonResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/Compliance/Usa2p`, query));
-  },
+  async ListUsAppToPerson(MessagingServiceSid: string, query?: Record<string, string>): Promise<T.ListUsAppToPersonResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p", query));
+  }
 
-  async CreateUsAppToPerson(MessagingServiceSid: string, body?: CreateUsAppToPersonBody): Promise<CreateUsAppToPersonResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/Compliance/Usa2p`, body ? JSON.stringify(body) : undefined);
-  },
+  async CreateUsAppToPerson(MessagingServiceSid: string, body?: T.CreateUsAppToPersonBody): Promise<T.CreateUsAppToPersonResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p", JSON.stringify(body));
+  }
 
-  async FetchUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<FetchUsAppToPersonResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/Compliance/Usa2p/${Sid}`);
-  },
+  async FetchUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<T.FetchUsAppToPersonResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid));
+  }
 
-  async UpdateUsAppToPerson(MessagingServiceSid: string, Sid: string, body?: UpdateUsAppToPersonBody): Promise<UpdateUsAppToPersonResponse> {
-    return this.request('POST', `https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/Compliance/Usa2p/${Sid}`, body ? JSON.stringify(body) : undefined);
-  },
+  async UpdateUsAppToPerson(MessagingServiceSid: string, Sid: string, body?: T.UpdateUsAppToPersonBody): Promise<T.UpdateUsAppToPersonResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid), JSON.stringify(body));
+  }
 
-  async DeleteUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<DeleteUsAppToPersonResponse> {
-    return this.request('DELETE', `https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/Compliance/Usa2p/${Sid}`);
-  },
+  async DeleteUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<unknown> {
+    return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid));
+  }
 
-  async FetchUsAppToPersonUsecase(MessagingServiceSid: string, query?: Record<string, string>): Promise<FetchUsAppToPersonUsecaseResponse> {
-    return this.request('GET', appendQuery(`https://messaging.twilio.com/v1/Services/${MessagingServiceSid}/Compliance/Usa2p/Usecases`, query));
-  },
+  async FetchUsAppToPersonUsecase(MessagingServiceSid: string, query?: Record<string, string>): Promise<T.FetchUsAppToPersonUsecaseResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/Usecases", query));
+  }
 
-  async FetchUsecase(): Promise<FetchUsecaseResponse> {
-    return this.request('GET', `https://messaging.twilio.com/v1/Services/Usecases`);
-  },
+  async FetchUsecase(): Promise<T.FetchUsecaseResponse> {
+    return this.request('GET', this.baseUrl + "/v1/Services/Usecases");
+  }
 
 }

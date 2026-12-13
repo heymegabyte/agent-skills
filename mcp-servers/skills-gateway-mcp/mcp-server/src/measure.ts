@@ -140,7 +140,7 @@ export function measure(root: string): MeasureReport {
     },
     {
       tool: 'load_skill',
-      text: loadSkillForMeasure(root, index.entries, '05-architecture-and-stack'),
+      text: loadSkillForMeasure(root, index.entries, 'architecture-and-stack'),
     },
   ];
   // Keep one representative sample per tool; probes may repeat a tool.

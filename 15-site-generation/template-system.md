@@ -1,28 +1,28 @@
 ---
 name: "template-system"
-description: "Vite+React+Tailwind+shadcn/ui starter template architecture. Pre-installed in container, customized per build. Component library, routing, animation presets."
+description: "React 19 + Vite + Tailwind v4 + @theme.tools/ui starter template architecture. Pre-installed in container, customized per build. Component library, routing, animation presets."
 updated: "2026-04-24"
 ---
 
 # Template System
 
-Container pre-bakes `~/template/` — a production-ready Vite+React+Tailwind+shadcn/ui starter. Claude Code copies it to `~/build/`, writes context files, then customizes. Never generates from scratch.
+Container pre-bakes `~/template/` — a production-ready React 19 + Vite + Tailwind v4 + @theme.tools/ui starter. The build agent copies it to `~/build/`, writes context files, then customizes. Never generates from scratch.
 
 ## Template Structure
 
 ```
 template/
 ├── index.html          — entry point, meta tags, GTM snippet placeholder
-├── package.json        — deps pre-installed (react, react-router, tailwind, shadcn, lucide)
+├── package.json        — declared React, TanStack Router, Tailwind and shared UI dependencies
 ├── vite.config.ts      — build config, path aliases (@/ → src/)
-├── tailwind.config.ts  — brand color slots (primary/secondary/accent), font slots, dark mode
+├── src/theme.css       — Tailwind v4 theme tokens and dark mode
 ├── tsconfig.json       — strict mode, path aliases
-├── postcss.config.js   — tailwind + autoprefixer
+├── bun.lock            — frozen dependencies for a Bun-based image
 ├── src/
 │   ├── main.tsx        — router setup, scroll restoration
 │   ├── App.tsx         — layout shell (header+outlet+footer), route definitions
 │   ├── components/
-│   │   ├── ui/         — shadcn components (button, card, badge, dialog, sheet, carousel)
+│   │   ├── ui/         — product composition using @theme.tools/ui exports
 │   │   ├── Header.tsx  — responsive nav, mobile sheet menu, logo slot
 │   │   ├── Footer.tsx  — columns layout, social links, copyright, legal links
 │   │   ├── Hero.tsx    — full-width, parallax-ready, gradient overlay, CTA slots
@@ -45,14 +45,14 @@ template/
 │   ├── robots.txt      — template (SITE_URL placeholder)
 │   ├── sitemap.xml     — template (SITE_URL placeholder)
 │   ├── feed.xml        — Atom RSS feed (generated during build from blog posts)
-│   ├── _redirects      — Cloudflare Pages redirect rules (301s for merged/renamed URLs)
+│   ├── _redirects      — Cloudflare static asset redirect rules (301s for merged/renamed URLs)
 ├── inspect.js          — post-build checker (validates build output, checks for placeholders)
 └── validate-urls.js    — compares original sitemap URLs against new routes + _redirects, exits 1 if any 404
 ```
 
 ## Customization Points
 
-### Brand tokens (`tailwind.config.ts`)
+### Brand tokens (`src/theme.css`)
 
 - `primary` → `_brand.json.colors.primary`
 - `secondary` → `colors.secondary`
@@ -73,9 +73,9 @@ SITE_NAME | HERO_HEADLINE | HERO_SUBTEXT | HERO_CTA | PHONE | EMAIL | ADDRESS | 
 
 - Read `_scraped_content.json` to determine page count and structure.
 - **Minimum 4 pages** (Home/About/Services/Contact); never reduce vs original site.
-- Blog posts get individual dynamic routes (`/blog/:slug`).
-- Merged thin pages get 301 redirects in `public/_redirects`.
-- Each page gets its own route in `App.tsx`.
+- Blog posts get individual dynamic routes (`/blog/$slug`).
+- Use [static asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) for asset requests. Handle Worker-served redirects in the Worker and test the response status and destination.
+- Register each route in the TanStack Router route tree.
 
 ## Animation Presets (Pre-Built)
 
@@ -131,13 +131,11 @@ Runs after `npm run build`. Checks:
 4. No `console.error`/`console.warn` in source
 5. Bundle size under 500KB gzip
 
-Exit code 1 on any failure → Claude Code sees error → fixes → rebuilds.
+Exit code 1 on any failure → the build agent receives diagnostics → fixes → rebuilds.
 
-## shadcn/ui Components Pre-Installed
+## Shared UI components
 
-Button (variants: default/outline/ghost/link) | Card (header/content/footer) | Badge | Dialog | Sheet (mobile nav) | Carousel (testimonials/gallery) | Accordion (FAQ) | Tabs (services) | Avatar (team) | Separator | ScrollArea.
-
-All styled via CSS variables matching brand tokens.
+Inspect the installed `@theme.tools/ui` exports before composing buttons, cards, badges, dialogs, mobile menus and carousels. Use [Tailwind v4 theme variables](https://tailwindcss.com/docs/theme) to connect each brand slot to approved tokens. For legacy templates follow the [component migration guide](../rules/shadcn-design-system.md).
 
 ## Local Business Component Patterns (***CRITICAL***)
 
@@ -230,10 +228,9 @@ Utility module. Exports:
 
 ### DonationForm.tsx
 
-- One-time + monthly toggle (defaults MONTHLY); suggested amounts ($10/$25/$50/$100/$250).
-- Stripe Payment Links OR external donation URL; tribute fields; cover-fees checkbox (default ON).
-- Fires `donation_click` + `donation_amount`; glassmorphism card.
-- Props: `stripePaymentLink`, `externalDonationUrl`, `suggestedAmounts`, `defaultRecurrence`.
+- Compose the shared React controls for `/donate` and `/give` using the [Stripe-first donation contract](../06-build-and-slice-loop/stripe-first-donations.md).
+- Offer suggested amounts, Custom, monthly and one-time choices, optional tribute and anonymity. Confirm the full total and cadence before continuing to Stripe-hosted Checkout.
+- Resolve currencies, limits, supported choices and recipient on the server. Use the single `DonationFormProps` definition below. Keep secondary links under “Other ways to give.”
 
 ### BlogList.tsx
 
@@ -571,69 +568,52 @@ Build pipeline: scrape source CDN URLs → download to `public/assets/migrated/<
 
 **Validator** (`validate-no-cdn-hotlinks.mjs`) greps `dist/**/*.{html,js,css}` for `cdnHosts[]` — any match=fail.
 
-### Stripe-first DonationForm (***supersedes prior spec — Stripe-Checkout-only, no PayPal fallback***)
+### Stripe-first DonationForm
 
-Every non-profit `/donate` page MUST default to Stripe Checkout primary CTA; external-platform link demoted to "Other ways to give" footer.
+1. Load public campaign settings for the current site. If the recipient or payment capabilities are unavailable, display the status and disable submission. Keep account identifiers and product selection on the server.
+2. Use approved minor-unit presets from [payment policy](../rules/payments.md), filtered by campaign, currency and cadence. Render only supported impact tiers and validate custom entries against the same limits.
+3. Request a server quote. Show the complete total including any optional extra contribution. Start the extra unchecked. Show Monthly first when supported, keep One-time visible and require affirmative consent to the exact recurring terms.
+4. Submit the accepted quote and attempt ID to `POST /api/donate/checkout`. The Worker creates a hosted Checkout Session in `payment` or `subscription` mode with Link enabled where eligible. Existing site-specific routes may delegate to that handler.
+5. Redirect to the returned URL. Show pending status until the server reconciles a paid Session or subscription invoice. Refer to the [Stripe integration guide](../06-build-and-slice-loop/stripe-first-donations.md) for retries, account scope, webhooks and acknowledgement.
 
-**Implementation** (requires Stripe Connect OAuth — skill 06 stripe-first-donations.md):
+### DonationForm props
 
-1. Non-profit connects Stripe via Standard OAuth → stores `stripe_account_id` (acct_*) on `sites.stripe_connect_account`.
-2. DonationForm POSTs to `/api/sites/<id>/donate-checkout` with `{amount_cents, recurrence, donor_email?, on_behalf_of?, in_memory_of?}`.
-3. Worker creates Stripe Checkout Session with `application_fee_amount = round(amount * 0.029 + 30)` and `transfer_data.destination = <stripe_account_id>`.
-4. Returns Checkout URL → `window.location.href` redirect.
-
-**GiveDirectly preset amounts**: `[10, 25, 50, 100, 250, 500]` + Custom. Defaults `recurrence: 'monthly'`. Cover-fees checkbox defaults ON. Tribute fields map to `metadata.tribute_*`.
-
-**DonationForm props (post-three-site-review)**:
+This is the template’s public display contract. Validate public configuration during ingestion and independently validate every amount and account association in the Worker. Migrate legacy major-unit fields using the configured currency precision before rendering.
 
 ```ts
 interface DonationFormProps {
-  siteId: string;                                    // for /api/sites/<id>/donate-checkout
-  stripeConnectAccountId: string;                    // acct_* — required, build fails if missing
-  ein: string;                                       // 501(c)(3) EIN, cited inline in tax-deductibility FAQ
+  siteId: string;
+  campaignId: string;
   orgName: string;
-  defaultRecurrence?: 'monthly' | 'one-time';        // defaults 'monthly'
-  suggestedAmounts?: number[];                       // defaults [10,25,50,100,250,500]
-  impactTiers: Array<{amount:number; outcome:string}>;
-  allocations: Array<{label:string; pct:number; refId?:string}>;
-  externalDonationUrl?: string;                      // demoted to "Other ways to give" footer ONLY
-  mailingAddress?: string[];                         // for mail-in checks
+  currency: string;
+  suggestedAmountsMinor: readonly number[];
+  monthlyEnabled: boolean;
+  extraMinor?: number;
+  impactTiers: ReadonlyArray<{ amountMinor: number; outcome: string; refId: string }>;
+  allocations: ReadonlyArray<{ label: string; pct: number; refId: string }>;
+  ein?: string;
+  externalDonationUrl?: string;
+  mailingAddress?: readonly string[];
   majorGiftsEmail?: string;
   liveGoalEnabled?: boolean;
 }
 ```
 
-**Validator** (`validate-donation-stripe-first.mjs`): for every `_research.json.category === 'non-profit'`, asserts `/donate` primary CTA posts to `/api/sites/<id>/donate-checkout`; external URL MUST appear only in `<section data-donate-section="other-ways">`.
+## DonationForm page composition
 
-## DonationForm — Non-Profit /donate Page Spec (***EXPANDED***)
+Use the same form and consent behavior for nonprofit `/donate` and church `/give` routes. Keep the primary action reachable from the homepage and relevant program pages.
 
-Used by nonprofits at `/donate`, churches at `/give`.
+1. **Hero** — Give one sourced mission statement and a link to the form. Verify the receiving organization’s identity before showing legal status, EIN or tax language.
+2. **Impact tiers** — Select up to four documented outcomes from `_research.json.donations.impact_tiers`. Include a cited amount, currency and period. A card may prefill a supported amount. It must never submit or change frequency.
+3. **Where your money goes** — Use `_research.json.donations.allocations` from a verified report with one fiscal year and denominator. Explain rounding. Omit unsupported figures, incomplete breakdowns and invented percentages.
+4. **Donation form** — Include tribute and donor-wall privacy choices. Update the primary button with the quoted amount and cadence. With analytics consent, track `donation_click`, `donation_amount` and `donation_recurrence` using nonidentifying categories. Keep personal details and payment confirmation out of client analytics.
+5. **Monthly goal** — Require `liveGoalEnabled`, a configured `VITE_PROJECTSITES_API`, a positive goal and verified totals in the same currency and period. Show the reporting time. Omit the widget when data is unavailable.
+6. **Donor FAQ** — Review all topics below and publish only verified, relevant answers. Use the approved inline renderer, keep answers under 120 words and match any [FAQPage markup](https://developers.google.com/search/docs/appearance/structured-data/faqpage) to visible content and eligibility.
+7. **Other ways to give** — Place approved alternatives in `<section data-donate-section="other-ways">` below Stripe. Retain supported mail-in, planned giving, employer match, donor-advised fund, in-kind and major-gift contact paths.
 
-### Composed sections (top-to-bottom)
+Donor FAQ coverage includes tax status, one-time versus recurring gifts, changing or cancelling a subscription, tribute gifts, stock, crypto, donor-advised funds, corporate matching, IRA qualified charitable distributions, bequests, acknowledgement timing, receipt sender, donor privacy, refunds, volunteer-hour matching and large gifts. Refer uncertain financial or tax questions to the organization’s approved contact.
 
-1. **Hero** — Mission headline + 1-sentence impact statement; brand-primary CTA scrolls to form.
-2. **Impact tiers (4 cards)** — From `_research.json.donations.impact_tiers` (soup-kitchen defaults: `$25→5 meals`, `$100→20 meals`, `$500→100 meals`, `$1,000→200 meals`; presets in `donation-tier-presets.json` for food-pantry|disaster-relief|education|medical|environmental|animal-welfare). Each card: amount, outcome, supporting line, "Give $X →" button pre-fills form.
-3. **"Where Your Money Goes" — 4-bar breakdown** — Animated horizontal bars from `_research.json.donations.allocations[]`; default soup-kitchen: program 92%, admin 5%, fundraising 3%, infrastructure 1% (pull actual from Form 990/GuideStar, cite per rules/citations.md).
-4. **Donation form** — One-time + monthly toggle (DEFAULT MONTHLY); suggested amounts; custom input; Stripe Payment Links or `externalDonationUrl`; tribute fields; cover-fees checkbox (default ON, adds ~3%); fires `donation_click` + `donation_amount` + `donation_recurrence`.
-5. **Live Monthly Goal widget (CONDITIONAL — env-gated)** — Render ONLY when `import.meta.env.VITE_PROJECTSITES_API` is set; shows `$X of $Y raised this month`. When env NOT set: `null` — never render empty bar showing `$0 / $0`. (Pattern from njsk.org incident 2026-04.)
-6. **Donor FAQ (16 accordions)** — Required topics: tax deductibility (EIN cited), recurring vs one-time, cancel/modify recurring, in-honor/in-memory, stock gifts, crypto gifts (PO Box via `<AddressBlock mapsMode='search'>`), DAF, corporate matching, IRA QCD, planned giving/bequests, gift acknowledgement timing, receipt sender domain, donor privacy, refunds, volunteer hours match, large-gift contact (`<MailLink>`). Each ≤120 words; runs through `renderInline`; generates `FAQPage` JSON-LD.
-7. **Other ways to give** — Mail-in check (`<AddressBlock mapsMode='search'>`), planned giving anchor, in-kind contact (`<MailLink>`).
-
-### DonationForm props (full)
-
-```ts
-stripePaymentLink?:string;
-externalDonationUrl?:string;
-suggestedAmounts:number[];
-defaultRecurrence:'monthly'|'one-time';
-impactTiers:Array<{amount:number;outcome:string}>;
-allocations:Array<{label:string;pct:number;refId?:string}>;
-ein:string;
-orgName:string;
-mailingAddress:string[];
-majorGiftsEmail:string;
-liveGoalEnabled?:boolean; // defaults to !!import.meta.env.VITE_PROJECTSITES_API
-```
+Test the release checks in [build-breaking rules](build-breaking-rules.md) against rendered behavior. Preserve pending, cancelled, failed and confirmed states across navigation.
 
 ## Jewel + Locale Components
 
@@ -698,11 +678,10 @@ Existing Google-reviews spec PLUS consent-tagged guest/volunteer/donor stories:
 
 ### CampaignThermometer.tsx
 
-- Animated SVG thermometer + `<CountUp>` percentage ticker + raised-as-of-date.
-- Named gift opportunities table (committed rows show donor name or "Anonymous donor").
-- Match-grant callout banner ("Every $1 → $2 through {matchSponsor}, expires {date}").
-- Stripe Checkout embed via `<DonationForm>` pass-through with `campaignId` metadata.
-- **Props**: `campaignName:string; goal:number; raised:number; asOf:string; opportunities:Array<{level:string;amount:number;naming:string;committed:boolean;donor?:string}>; match?:{sponsor:string;ratio:string;expires:string}; stripeAccountId:string; siteId:string`
+- Render a labelled, reduced-motion-aware progress indicator with goal, verified raised amount, currency and as-of date. Keep pledges separate from confirmed payments and account for reversals.
+- Display gift opportunities with documented amounts. Show a donor name only with publication consent. Show match terms only with verified sponsor, ratio, cap, valid dates and source.
+- Pass the campaign’s public `siteId` and `campaignId` to `DonationForm`. Validate both against the server-side campaign mapping before creating hosted Checkout. Reconcile gifts through the same ledger.
+- The campaign view uses `campaignName`, `currency`, `goalMinor`, `raisedMinor`, `asOf`, `opportunities` and optional verified `match` data. Keep Stripe account configuration on the Worker.
 
 ### ParishToolkitDownloads.tsx
 
@@ -738,17 +717,12 @@ Existing Google-reviews spec PLUS consent-tagged guest/volunteer/donor stories:
 
 Update tailwind safelist + index exports + `validate-route-metadata.mjs` registry + `validate-jewel-components.mjs`. Validator `scripts/validate-template-components.mjs` greps `template/src/components/` to confirm every helper exists pre-build.
 
-## Blog Routing (React Router)
+## Blog routing with TanStack Router
 
-```tsx
-<Route path="/blog" element={<BlogListPage />} />
-<Route path="/blog/:slug" element={<BlogPostPage />} />
-<Route path="/blog/:year/:slug" element={<BlogPostPage />} />
-```
-
-- Claude Code generates page components from `_scraped_content.json`.
-- Date-based URLs (e.g. `/blog/2024/summer-event`) → `:year/:slug`; flat URLs → `/blog/:slug`.
-- `BlogListPage` imports all posts as a static array.
+- Route `/blog` to the index and load only the current page of published post summaries.
+- Use [path parameters](https://tanstack.com/router/latest/docs/framework/react/guide/path-params) for `/blog/$slug` and existing dated paths such as `/blog/$year/$slug`. Check the requested year against the publication date.
+- Preserve original URLs from `_scraped_content.json`. When two paths identify one article, select a canonical URL and redirect its alias once.
+- Verify direct navigation, reload, back navigation, an unknown slug returning HTTP 404 and a dated URL whose year does not match.
 
 ## PWA & Print (***EVERY SITE***)
 
@@ -768,9 +742,8 @@ Update tailwind safelist + index exports + `validate-route-metadata.mjs` registr
 
 ### Service worker
 
-- `public/sw.js` caches app shell + images (cache-first, max 200) + HTML (network-first); excludes analytics.
-- Registered in `main.tsx` (production only); critical for rural/poor-connectivity areas.
-- Verify offline: disconnect → refresh → site loads.
+- Use the [service worker guide](../08-deploy-and-runtime-verification/service-worker.md) for the shared registration and public offline fallback. Keep personal content and API responses out of shared caches.
+- Test first load, offline navigation after activation, the next online visit and a version upgrade. A failed form submission must remain visibly unsent.
 
 ### Responsive images
 
@@ -786,20 +759,14 @@ Update tailwind safelist + index exports + `validate-route-metadata.mjs` registr
 ## Dual-Template Architecture
 
 - **`megabytespace/template.projectsites.dev`** — local business (this template). 19 components, CSS var brand slots, conversion tracking, PWA.
-- **`megabytespace/saas-starter`** — SaaS. Hono+D1+Clerk+Stripe+Inngest+Resend on CF Workers.
+- **`megabytespace/saas-starter`** — SaaS. Hono, D1, Better Auth, Stripe, Inngest and Amazon SES on CF Workers.
 
 Container selects from `_form_data.json.category`: local categories → `~/template-local`; SaaS categories → `~/template-saas`.
 
 See SKILL.md "Dual-Template Architecture" for full selection logic.
 
-## Dep Versions (Pinned)
+## Reproducible dependencies
 
-- react 19
-- react-router 7
-- tailwindcss 4
-- @shadcn/ui latest
-- lucide-react latest
-- vite 6
-- typescript 5.8
+Use the selected template’s manifest and lockfile for exact versions. Verify React 19, TanStack Router, Vite, Tailwind v4, TypeScript and the shared UI packages against [the stack policy](../rules/frontend-stack.md). Inspect actual exports before generation.
 
-Container runs `bun install` during image build — deps are cached, not fetched per build.
+For Bun images run `bun install --frozen-lockfile` against the committed lockfile during image creation. Cache using the lockfile, runtime and platform as inputs. Rebuild the image on a dependency change and smoke-test the generated site without fetching packages at request time.

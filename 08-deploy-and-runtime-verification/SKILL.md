@@ -1,6 +1,6 @@
 ---
 name: "deploy-and-runtime-verification"
-description: "MANDATORY deploy after every code change. Typecheck → deploy → purge CDN → E2E on production → visual verify → fix-forward loop. Workers Builds native CI/CD, D1 Time Travel PIT recovery, D1→R2 long-term backups, wrangler rollback, wrangler secrets management, structured observability, cross-browser smoke tests, rollback procedures, and GitHub auto-configuration."
+description: "Use when releasing a Worker, verifying a live route or recovering from a failed deployment. Covers Wrangler, cache purge, production smoke tests, D1 recovery and rollback."
 metadata:
   version: "2.1.0"
   updated: "2026-10-04"
@@ -177,7 +177,7 @@ Per `_kernel/standards.md#breakpoints` × 3 browsers (Chromium, Firefox, WebKit)
 
 - Homepage loads; primary CTA clickable; form submit succeeds (Turnstile invisible)
 - No console errors at any breakpoint
-- Lighthouse Perf ≥75 + A11y ≥95
+- Lighthouse performance ≥90, accessibility ≥95, best practices ≥95 and SEO ≥95
 
 ## Observability check post-deploy
 

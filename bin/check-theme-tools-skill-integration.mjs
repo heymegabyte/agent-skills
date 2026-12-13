@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { discoverSkills } from "./lib/skill-catalog.mjs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -12,14 +13,11 @@ if (mapping.version !== 1 || mapping.defaultContract !== "rules/theme-tools-skil
   failures.push("config/theme-tools-skill-map.json: does not satisfy the required top-level schema contract");
 }
 
-const numbered = readdirSync(root, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && /^\d{2}-/.test(entry.name) && existsSync(join(root, entry.name, "SKILL.md")))
-  .map((entry) => ({ id: entry.name, file: join(root, entry.name, "SKILL.md") }));
-
-const canonical = [...numbered, { id: "openclaw-integration", file: join(root, "openclaw-integration/SKILL.md") }];
+const canonical = discoverSkills(root).map(({ dir, path }) => ({ id: dir, file: join(root, path) }));
 for (const skill of canonical) {
   const body = readFileSync(skill.file, "utf8");
   if (!body.includes(contractMarker)) failures.push(`${skill.id}: missing required ecosystem contract reference`);
+  if (body.includes("`.tools/telemetry`")) failures.push(`${skill.id}: invalid telemetry package name`);
   const route = mapping.skills[skill.id];
   if (!route) failures.push(`${skill.id}: missing config/theme-tools-skill-map.json entry`);
   if (!route?.packages?.some((value) => value.startsWith("@theme.tools/") || value.startsWith("@theme-tools/"))) {

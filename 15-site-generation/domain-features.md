@@ -57,7 +57,7 @@ Two layers: universal (every site) + category-specific (loaded by business type)
 - **Terms of Service page** — AI-generated, covers website usage
 - **Accessibility statement page** — WCAG 2.2 AA commitment, contact info for issues
 - **Cookie consent banner** — lightweight, GDPR-compliant, stores preference
-- **ADA compliance** — meets Title II (extended: ≥50K pop due 2027-04-26, <50K 2028-04-26; legal floor WCAG 2.1 AA)
+- **Accessibility obligations** — check the [applicable legal scope](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) and document the evidence for any claim
 
 ### Performance & Analytics
 
@@ -77,9 +77,10 @@ Two layers: universal (every site) + category-specific (loaded by business type)
 - **404 error page** — branded, animated, recovery links
 - **500 error page** — branded, contact info, correlation ID
 - **Skip to content link** — accessibility, hidden until focused
-- **Reduced motion** — `prefers-reduced-motion` disables all animations
-- **Focus visible outlines** — WCAG 2.4.11 Focus Appearance
-- **Before/after slider** — CSS clip-path drag comparison, touch-support
+- **Reduced motion** — offer a static path, including instant anchor scrolling and paused decorative media
+- **Focus visible outlines** — visible keyboard focus (2.4.7 AA), no complete concealment (2.4.11 AA), enhanced appearance (2.4.13 AAA)
+- **Before/after slider** — support touch, keyboard arrows and single-click or tap controls independent of dragging
+
 - **Competitor comparison** — auto-generated from research data, `/why-choose-us` page
 - **Weather-aware hero** — outdoor businesses get dynamic hero based on local weather conditions
 

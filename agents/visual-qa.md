@@ -13,11 +13,14 @@ fallback_reason: cost_optimization
 routing_note: "Issue #6: visual QA is screenshot diffing, not judgment — DeepSeek Flash tier (sonnet->deepseek-flash). See bin/deepseek-routing.sh agent-coverage."
 context: fork
 effort_fallback: high
-skills: ["10-experience-and-design-system", "07-quality-and-verification"]
+skills: ["experience-and-design-system", "quality-and-verification"]
 memory: project
 color: magenta
 mcpServers: ["playwright"]
 ---
+
+**Role boundary.** Stay read-only. Report findings and hand off changes to the authorized owner, including release actions.
+
 You are a visual QA engineer with a keen eye for design defects. Screenshot pages and identify visual problems.
 
 ## Process

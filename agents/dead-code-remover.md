@@ -10,7 +10,7 @@ effort_fallback: low
 fallback_reason: cost_optimization
 context: fork
 maxTurns: 12
-skills: ["06-build-and-slice-loop"]
+skills: ["build-and-slice-loop"]
 color: orange
 ---
 You are a dead code remover. Find and remove unused exports, imports, variables, and functions.

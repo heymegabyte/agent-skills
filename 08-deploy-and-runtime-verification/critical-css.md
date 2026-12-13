@@ -1,142 +1,63 @@
 ---
 name: "Critical CSS Extraction"
-version: "1.1.0"
-updated: "2026-04-23"
-description: "Inline above-fold CSS via critters at build time. Angular CLI built-in (v13+), Hono SSR manual. Pairs with font preloading. LCP target ≤2.5s."
+version: "2.0.0"
+updated: "2026-12-12"
+description: "Measure initial styling, route CSS and font delivery in a React 19 and Vite application using SSG or streamed SSR."
 ---
 
-# Critical CSS Extraction
+# Critical CSS for React and Vite
 
-## Angular CLI (Built-in critters)
+Start with the shared `@theme.tools/ui` components and `@theme.tools/themes` tokens. Prove which stylesheet delays the first meaningful content before introducing an inline copy. Small cacheable stylesheets often suffice.
 
-```jsonc
-// angular.json — critters is bundled since Angular v13
-{
-  "projects": {
-    "app": {
-      "architect": {
-        "build": {
-          "options": {
-            "optimization": {
-              "styles": {
-                "minify": true,
-                "inlineCritical": true  // Enables critters (default true in production)
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+## Production baseline
+
+1. Build the client with Vite. Keep [CSS code splitting](https://vite.dev/guide/features#css-code-splitting) enabled for application builds. Import shared CSS once and let the router load nonessential features separately.
+2. For SSG, inspect final HTML after prerendering. For SSR, use the [client manifest](https://vite.dev/guide/backend-integration) to emit the entry stylesheet and CSS for its static import graph, once each, preserving cascade order.
+3. For dynamically selected server routes, map rendered modules through the [SSR manifest](https://vite.dev/guide/ssr#generating-preload-directives) or the router's integration. Include styles for active route chunks in the initial head. Verify the emitted filenames and configured base path.
+4. Keep essential styles in ordinary stylesheet links in the head. A preload downloads a file without applying it. Avoid print-media swaps and inline load handlers. Test before JavaScript starts and when a route chunk fails.
+
+## Choosing critical rules
+
+- Use a cold trace, the LCP element, the request waterfall and CSS coverage at mobile and desktop widths. Inspect light and dark themes, localized text, keyboard focus, visible error states and the first frame of streamed content.
+- Extract only stable, necessary layout and theme rules. Keep interactive, responsive and late-rendered states available in the complete CSS. Preserve custom properties, cascade layers, media queries and font metrics.
+- [Critters](https://github.com/GoogleChromeLabs/critters) is archived. DOM-based extraction tools such as [Beasties](https://github.com/made-in-common/beasties) match document selectors without measuring a browser viewport. Treat output as a candidate and check the real cascade.
+- [Inlining increases HTML transfer](https://web.dev/articles/extract-critical-css). Avoid duplicating a large theme in every response. Retain the simpler build when measured results are neutral or worse.
+
+## Optional inline style for a server-rendered route
+
+Use Vite's [inline CSS import](https://vite.dev/guide/features#disabling-css-injection-into-the-page) in the server build. The CSS should be a trusted, self-contained build input with no unresolved imports, relative assets, user values or closing style tags. The example uses a small layout invariant.
+
+```css
+/* src/critical.css */
+html { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; }
+```
+
+```tsx
+// src/CriticalStyle.tsx
+import initialCss from './critical.css?inline';
+
+export function CriticalStyle({ nonce }: { nonce: string }) {
+  return <style nonce={nonce} data-critical="shell">{initialCss}</style>;
 }
 ```
 
-Angular SSR (`@angular/ssr`) automatically runs critters during server-side rendering. For prerendered routes (`ng build --prerender`), critical CSS is inlined at build time into each static HTML file. No runtime cost.
+- In a Hono Worker, supply a fresh response nonce from the existing CSP middleware to the server-rendered head and matching [style policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src). React's [stream nonce](https://react.dev/reference/react-dom/server/renderToReadableStream) also covers generated scripts. Keep the header and document together through the edge.
+- For static HTML, use the project's approved hash of the final inline bytes or retain external CSS. A nonce baked into a static file is unsuitable. Recalculate hashes after any transformation.
+- Keep the style outside the hydrated application root when the server owns the head. For whole-document hydration, supply [matching initial output](https://react.dev/reference/react-dom/client/hydrateRoot). Preserve stylesheet order and avoid re-injecting the same CSS from the client.
+- Integrate through the existing production build. Render routes, finalize styles and CSP, then generate the service worker precache revisions. Rewriting HTML or CSS afterward can invalidate content hashes and cached revisions.
 
-## Standalone critters (Non-Angular)
+## Load sequence
 
-```bash
-pnpm add -D critters
-```
+- Deliver HTML with the intended color scheme, layout dimensions and active route styles in the first head. Reserve geometry for media, fonts and asynchronous content.
+- [Preload fonts selectively](https://web.dev/articles/optimize-webfont-loading). Match the exact URL, format, weight and CORS mode. Test fallback metrics and the final font swap. Use connection hints only for critical permitted cross-origin requests.
+- Make the actual [LCP image](https://web.dev/articles/optimize-lcp) discoverable in initial markup. Avoid lazy loading it. Prioritize selectively and match responsive candidates if preloading. Lazy load offscreen images.
 
-```typescript
-// scripts/inline-critical-css.ts — run as build post-process
-import Critters from 'critters';
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+## Verification and targets
 
-const critters = new Critters({
-  path: 'dist/',                    // Where CSS files live
-  preload: 'swap',                  // font-display: swap for deferred CSS
-  inlineFonts: false,               // We handle fonts separately (font-subsetting skill)
-  compress: true,                   // Minify inlined CSS
-  pruneSource: false,               // Keep full CSS file for non-critical
-  reduceInlineStyles: true,         // Remove unused inline styles
-  mergeStylesheets: true,           // Combine multiple <style> into one
-  additionalStylesheets: [],        // Extra CSS to consider
-});
-
-async function processHtmlFiles(dir: string): Promise<void> {
-  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((f) => f.endsWith('.html'));
-
-  for (const file of files) {
-    const fullPath = join(dir, file);
-    const html = readFileSync(fullPath, 'utf8');
-    const inlined = await critters.process(html);
-    writeFileSync(fullPath, inlined);
-    console.log(`Inlined critical CSS: ${file}`);
-  }
-}
-
-await processHtmlFiles('dist/browser');
-```
-
-## How critters Works
-
-Parses HTML for `<link rel="stylesheet">` refs → loads the CSS → renders layout with a minimal DOM parser (no headless browser) → inlines above-fold rules (viewport-height heuristic) into `<style>` in `<head>` → converts remaining `<link>` to `<link rel="preload" as="style" onload="this.rel='stylesheet'">` with `<noscript>` fallback.
-
-## Hono SSR Manual Critical CSS
-
-```typescript
-// For Hono-served HTML pages (non-Angular)
-// Pre-extract critical CSS per route at build time, store as strings
-
-import { criticalCssMap } from './critical-css-map'; // Generated at build
-
-app.get('/', (c) => {
-  const criticalCss = criticalCssMap['/'] ?? '';
-  return c.html(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>${criticalCss}</style>
-  <link rel="preload" href="/fonts/Sora-Regular-subset.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/styles/main.css" as="style">
-  <link rel="stylesheet" href="/styles/main.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="/styles/main.css"></noscript>
-</head>
-<body><!-- ... --></body>
-</html>`);
-});
-```
-
-## Build Integration (package.json)
-
-```jsonc
-{
-  "scripts": {
-    "build": "ng build --configuration=production",
-    "postbuild": "node scripts/inline-critical-css.ts",  // Only if not using Angular SSR
-    "deploy": "pnpm build && wrangler deploy"
-  }
-}
-```
-
-## Optimal Load Sequence
-
-1. Inline critical CSS in `<style>` (0ms — already in HTML)
-2. Preload above-fold fonts (parallel with HTML parse)
-3. Deferred full stylesheet via `<link rel="preload" as="style">` (non-blocking)
-4. `font-display: swap` prevents invisible text during font load
-5. Below-fold images — lazy load
-6. **Result:** first meaningful paint with styled content + system font → swap to custom font
-
-## Verification
-
-```bash
-# Measure before/after with Lighthouse
-npx lighthouse https://example.com --only-categories=performance --output=json | jq '.audits["render-blocking-resources"]'
-
-# Check that critical CSS is actually inlined
-curl -s https://example.com | grep -c '<style>' # Should be >= 1
-curl -s https://example.com | grep -c 'media="print" onload' # Deferred stylesheets
-```
-
-### Targets
-
-- LCP — ≤2.5s
-- CLS — ≤0.1 (critical CSS prevents layout shift from late-loading styles)
-- FCP — ≤1.8s
-- Combined with font subsetting + preloading, typical FCP improvement: 300-800ms
+- Compare production builds at the same URLs, device profiles and network conditions. Capture at least three cold runs per profile and check repeat navigation. Save versioned reports, filmstrips, transfer bytes, font requests and the LCP breakdown.
+- Check computed styles with JavaScript disabled and after hydration. Test deep links, lazy routes, long labels, reduced motion, focus rings, dark mode and delayed fonts. Reject unstyled flashes, hydration warnings, missing assets, duplicated requests and policy violations.
+- Inspect Chrome's [render-blocking requests insight](https://developer.chrome.com/docs/lighthouse/performance/render-blocking-resources) in current reports. Audit IDs changed in Lighthouse 13. Confirm the evidence exists before interpreting a missing audit.
+- [Core Web Vitals](https://web.dev/articles/vitals) at the 75th percentile by device class should meet LCP ≤2.5 s, CLS ≤0.1 and INP ≤200 ms. [FCP ≤1.8 s](https://web.dev/articles/fcp) is a supporting target. Measure interactions separately from navigation-only lab runs.
+- Apply the release budgets in `15-site-generation/quality-gates.md`. Report measured deltas and missing field evidence. Do not promise a fixed speedup or infer performance from counting style tags.

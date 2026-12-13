@@ -42,7 +42,9 @@ Zod is the source of truth at every runtime boundary; errors are typed, human-re
 - **@t3-oss/env-core** — env validation
 - **libphonenumber-js** — phone validation
 
-## Error contract (RFC7807-style envelope)
+## Error contract ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html))
+
+- For HTTP problems use `application/problem+json` with a stable type and title, safe detail and matching HTTP status. Keep domain fields as extensions.
 
 - Stable `code` (taxonomy) + `message` (user-safe) + `request_id`/`correlationId` + `errors[]` (field map for validation) + "what to do next"
 - `zodIssueToHumanMessage(issue)` + `zodErrorToFieldMap(error)` helpers — never show raw Zod output to a human
