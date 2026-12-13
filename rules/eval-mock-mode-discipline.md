@@ -24,7 +24,7 @@ Governs `[[run-mcp-evals]]`, `[[forge-from-openapi]]`, and every MCP server gene
 
 ## When to use mock vs. live
 
-### CI (push / PR / scheduled)
+### Local checks and approved independent runners
 
 - Run `--mock-only` by default.
 - Tests without `mock_response` are **skipped** (not failed); appear in NDJSON as `mode: "skip"`.
@@ -145,17 +145,9 @@ When `--ci` output shows `skip` entries:
 - Detect bare `fetch` calls and replace with `httpFetch`.
 - Emit a migration note when adding the hook.
 
-## CI gate policy
+## Eval gate policy
 
-```yaml
-- name: MCP Eval (mock-only)
-  run: npx claude --headless "/run-mcp-evals --mock-only --ci"
-  # Passes even if some tests are skipped (live_only).
-  # Fails if any mock test fails or any server fails to spawn.
-```
-
-- Never add live-mode steps to CI without injecting the API key via a repository secret.
-- Gate live-mode on `workflow_dispatch` or `release/**` — not on every push.
+Run `/run-mcp-evals --mock-only --ci` in the approved harness for each candidate. Fail on a mock failure or server startup failure and record live-only skips explicitly. Run the authorized live contract suite separately before release with scoped broker access. A missing prerequisite leaves live verification blocked. Never interpret a skipped live result as a pass.
 
 ## See also
 

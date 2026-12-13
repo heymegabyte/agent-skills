@@ -9,6 +9,8 @@ description: "Debug failing GitHub PR checks via gh CLI. Fetch GH Actions logs, 
 
 ## Overview
 
+Use this guide to diagnose existing runs. Follow the [manual-only policy](../rules/github-actions-manual-only.md). Reproduce checks locally or on an approved independent runner. Never add or retrigger an Actions job as a routine repair.
+
 Use `gh` to locate failing PR checks, fetch GitHub Actions logs for actionable failures, summarize the failure snippet, then propose a fix plan and implement after explicit approval.
 
 - If a plan-oriented skill (for example `create-plan`) is available, use it; otherwise draft a concise plan inline and request approval before implementing.
@@ -75,7 +77,7 @@ Use `gh` to locate failing PR checks, fetch GitHub Actions logs for actionable f
 
 ### 8. Recheck status
 
-- After changes, suggest re-running the relevant tests and `gh pr checks` to confirm
+- After changes, rerun the relevant local or independent runner checks and record their results. Use `gh pr checks` only to inspect existing reports.
 
 ## Bundled Resources
 

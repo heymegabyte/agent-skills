@@ -44,16 +44,15 @@ Drift is the gap between how the system is SUPPOSED to be structured and how it 
 ## Per-repo enforcement
 
 - Validators live at `tools/architecture-validation/`
-- `pnpm validate:architecture` runs locally + in CI
-- CI fails the merge on serious drift (missing manifest, unguarded route, untyped AI output, untyped tool)
+- Run `pnpm validate:architecture` locally or on an approved independent runner before push and deployment.
+- Block integration and release on serious drift (missing manifest, unguarded route, untyped AI output, untyped tool).
 - Cosmetic drift (missing README, unused export) warns; structural drift blocks
 
 ## Canonical implementation (projectsites.dev)
 
 - `scripts/validate-feature-manifests.mjs` — asserts every module has all 7 manifest fields + colocated tests
 - `scripts/validate-feature-drift.mjs` — asserts route↔flag↔manifest↔e2e↔FEATURES.md coherence, flags dead flags/routes/folders
-- `.github/workflows/feature-architecture.yml` runs both on every push
-- Copy these verbatim into every new emdash project; wire into `predeploy` + CI
+- Run both validators before every push. Wire them into the project's verification and `predeploy` commands. Preserve both checks when starting a new project.
 
 ## Build-artifact drift guards
 

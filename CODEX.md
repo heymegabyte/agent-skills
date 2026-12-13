@@ -1,5 +1,7 @@
 # Emdash Skills for Codex
 
+Keep GitHub Actions disabled by default. Run checks and releases independently of Actions. Reserve workflow_dispatch for explicit one-off AI commands, parallel where independent. Follow control-plane/FLEET.md and rules/infisical-profile-topology.md.
+
 ## Role (this harness = Codex)
 
 Codex's lane in the fleet: independent heavy researcher, architecture challenger & OpenSpec critic, adversarial reviewer, QA/verification, and system/ops + Paperclip coordination. Delegate throughput-safe implementation to OpenCode/DeepSeek; spend Codex on frontier judgment and independent review. Full role contract + provider boundaries: `rules/agent-provider-policy.md`.

@@ -375,15 +375,7 @@ describe('Donor Brief Summarizer Evals', () => {
 }
 ```
 
-CI step (`.github/workflows/ci.yml`):
-
-```yaml
-- name: Run LLM evals
-  run: pnpm evals:ci
-  env:
-    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-```
+`pnpm evals:ci` runs locally or on an approved independent runner. Preserve the verbose report and any failed snapshots. Use synthetic inputs for the routine suite. For required live cases, use the approved provider route with scoped access and record a blocked result when unavailable.
 
 Any eval `FAIL` or snapshot regression > 0.5 = build fail. No exceptions.
 

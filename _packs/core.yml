@@ -23,6 +23,7 @@ members:
   - rules/universal-competitor-api-backwards-compatibility
   - rules/solo-builder-doctrine
   - rules/main-only-branch
+  - rules/github-actions-manual-only
   - rules/no-staging-doctrine
   - rules/code-style
   - rules/instruction-compression-playbook

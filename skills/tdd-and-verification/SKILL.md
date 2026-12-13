@@ -50,7 +50,7 @@ Use `computeAffectedSelectionManifest` (`packages/testing/src/nx-selector.ts`) a
 
 ## 4. Five-Minute (300-Second) Required CI Gate (`@theme-tools/testing/ci-gate`)
 
-The required CI path (`.github/workflows/ci-required-5min.yml`) enforces a strict **300-second** wall-clock budget:
+Run the required gate locally or on an approved runner independent of GitHub Actions. Enforce the **300-second** wall-clock budget across all phases.
 - **`0–30s` (`selection_and_restore`)**: Checkout, pnpm store restore, baseline verification, `computeAffectedSelectionManifest`, and duration-balanced shard partitioning (`partitionSelectedSpecsAcrossShards`).
 - **`30–120s` (`deterministic_and_build`)**: Parallel static/typecheck, unit/property/contract suites, 15-theme contrast validation, and static preview builds (`apps/web`, `apps/ui`).
 - **`120–270s` (`remote_browser_and_smoke`)**: Sharded Playwright E2E journeys over Cloudflare Browser Run CDP against the verified preview artifact.

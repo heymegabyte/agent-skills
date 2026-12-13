@@ -166,31 +166,18 @@ const IGNORE_REGIONS: Record<string, Array<{ x: number; y: number; w: number; h:
 5. Regression → generate fix suggestions
 6. Flaky → increase threshold or add ignore region
 
-## CI Integration (GitHub Actions)
+## Reproducible visual checks
 
-```yaml
-# .github/workflows/visual-regression.yml
-name: Visual Regression
-on: [pull_request]
-jobs:
-  visual-test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: bun install
-      - run: bunx playwright install --with-deps chromium
-      - run: bun run test:visual
-        env:
-          PROD_URL: ${{ vars.STAGING_URL }}
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: visual-diffs
-          path: screenshots/diffs/
-          retention-days: 7
+For every UI change, run locally or on an approved independent runner with the same browser, OS, fonts, viewport and dependency lock as the baseline. Use an isolated preview. Follow the [manual-only Actions policy](../rules/github-actions-manual-only.md).
+
+```bash
+set -euo pipefail
+bun install --frozen-lockfile
+bunx playwright install chromium
+PROD_URL="${STAGING_URL:?Expected an approved preview}" bun run test:visual
 ```
+
+Prepare browser system dependencies in the runner image. Keep failed comparisons and `screenshots/diffs/` for seven days or the project's longer retention period. Capture artifacts even on failure, preserve the test exit code and review diffs before accepting a baseline update.
 
 ## Commands
 

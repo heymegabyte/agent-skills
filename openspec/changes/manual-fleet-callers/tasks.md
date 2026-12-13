@@ -1,0 +1,3 @@
+- [x] Test isolated fresh and scheduled callers, revision validation, replay and shared workflow compatibility.
+- [x] Remove the generated schedule and document authorized one-off dispatch.
+- [x] Run local tests and strict OpenSpec validation.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate obvious per-project schedules with matching immutable workflow/code pins."""
+"""Generate manual-only project callers with matching immutable workflow/code pins."""
 import argparse
 from pathlib import Path
 import re
@@ -23,8 +23,6 @@ for project in manifest()['projects']:
     content = f'''name: Run the Loop
 
 on:
-  schedule:
-    - cron: '2,17,32,47 * * * *'
   workflow_dispatch:
     inputs:
       runtime:

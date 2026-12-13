@@ -7,6 +7,16 @@ agent-skills + the project repo declare the thin per-repo variable set. (Brian d
 
 Cross-links: `[[secret-provisioning]]` · `[[fleet-secret-handling]]` · `[[secret-auto-provisioning]]` · `[[cloudflare-native-provisioning]]` · `[[domain-named-project-dns]]` · `[[secret-hygiene]]` · `[[cloudflare-lock-in-is-leverage]]` · `[[machine-recovery-repo]]`
 
+## Independent LLC ownership
+
+- Each LLC must be transferable on its own. Share provisioning code, keep control of resources separate.
+- Keep Google Cloud projects, service accounts, federation and OAuth clients separate by LLC. Never depend on a central Google automation project.
+- Use one Infisical organization, **Megabyte Labs**, with a dedicated project per property. Resolve the organization ID before matching a domain.
+- For example, store post.vision OAuth details only in the `post.vision` project. Write to the requested environment only. Never replicate production entries across environments by default.
+- Reuse the verified project ID on later runs. Record the shared organization as a handoff dependency. Never give a buyer access to another property.
+- Scope each workload to its product and environment. The host defaults below cover host tools only. Never grant a shared host identity access to LLC projects by default.
+- Record shared parents, billing, recovery contacts, domains and CI dependencies as unresolved until independent handoff is verified. Recheck ownership and grants after a transfer.
+
 ## The topology
 
 - **GH repo name = the website domain** (`bz.rocks`, `projectsites.dev`, …) — the repo IS the project identity (extends `[[domain-named-project-dns]]`).
@@ -23,7 +33,7 @@ Cross-links: `[[secret-provisioning]]` · `[[fleet-secret-handling]]` · `[[secr
 ## install.doctor's job (auto-provision)
 
 - On host bootstrap, install.doctor sets up the Infisical host identity, `~/.infisical.json` binding, and the universal-auth client secret so `get-secret` works with zero manual steps — the host comes up "mostly-loaded."
-- A new project/domain repo gets an Infisical project named for the domain + its thin var set; the consuming host identity is granted read. Codify both the host provisioning (install.doctor) and the per-repo var manifest (project repo) so a fresh clone + fresh host reproduce the secret estate (`[[machine-recovery-repo]]`).
+- Create the domain project inside the verified Megabyte Labs Infisical organization. Use a dedicated workload identity for approved reads. Keep host provisioning in install.doctor and variable names in the project repo.
 
 ## Google Cloud and Workspace credential bootstrap
 

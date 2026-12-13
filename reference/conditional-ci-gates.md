@@ -1,161 +1,50 @@
-# Conditional CI Gates — implementation reference
+# Conditional CI gates
 
-Sourced on demand by rules/conditional-ci-gates.md.
+Apply the [gate rule](../rules/conditional-ci-gates.md) locally or on an approved independent runner. Use the repository's declared feature set and deployment target. Retain the exact revision, applicability decision, commands, results and evidence for each check.
 
-## GitHub Actions: `hashFiles` conditional pattern
+## Check selection
 
-`hashFiles(...)` returns an empty string when no files match the glob. Use this to gate entire steps on feature presence — no external scripts, no env flags.
+| Feature evidence | Required verification |
+|---|---|
+| Email sender or domain configuration | Check SPF, DKIM and DMARC with `node scripts/validate-email-auth.mjs` and scoped inputs. |
+| LLM cases or a declared evaluation suite | Run `node tools/evals/runner.mjs --fail-threshold 0.85` where that is the project's threshold. Keep stricter thresholds. Record every skipped case separately. |
+| A feature module or `src/**/manifest.ts` | Run `node scripts/validate-manifests.mjs` and check for modules missing manifests. |
+| Observability enabled for the target Worker | Run `node scripts/validate-observability.mjs` against that environment. |
+| Sentry client configuration | Verify source maps locally. At authorized release, upload to the verified target with the approved CLI and check the receipt. |
+| D1 bindings or feature flag migrations | Run the project's Drizzle migration checks and verify expected tables and columns against the approved target. |
+| Playwright journeys or a required browser contract | Run `pnpm exec playwright test --config=playwright.config.ts` and reconcile expected specs, counts and reports. |
 
-```yaml
-# .github/workflows/validate.yml
+## Local gate example
 
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
+Use the project's feature selector to supply `EMAIL_AUTH_REQUIRED`. An omitted or unknown value must stop the check. This npm example assumes the specific validation script checks all three DNS records. A script that merely warns and exits zero on missing inputs needs an explicit readiness check first.
 
-      # Gate: only runs if the email-auth validation script exists
-      - name: Validate email auth config
-        if: hashFiles('scripts/validate-email-auth.mjs') != ''
-        run: node scripts/validate-email-auth.mjs
-
-      # Gate: only runs if eval cases directory is non-empty
-      - name: Run evals
-        if: hashFiles('tools/evals/cases/**') != ''
-        run: node tools/evals/runner.mjs
-
-      # Gate: only runs if feature manifests exist anywhere in src/
-      - name: Validate feature manifests
-        if: hashFiles('src/**/manifest.ts') != ''
-        run: node scripts/validate-manifests.mjs
-
-      # Gate: only runs if Sentry is wired (sentry.client.config.ts present)
-      - name: Sentry source maps upload
-        if: hashFiles('sentry.client.config.ts') != ''
-        run: npx @sentry/cli sourcemaps upload dist/
-
-      # Gate: only runs if Playwright specs exist
-      - name: E2E tests
-        if: hashFiles('e2e/**/*.spec.ts') != ''
-        run: npx playwright test --config=playwright.config.ts
+```bash
+set -euo pipefail
+case "${EMAIL_AUTH_REQUIRED:-unknown}" in
+  yes)
+    test -f scripts/validate-email-auth.mjs
+    : "${DOMAIN:?Expected the approved sender domain}"
+    node scripts/validate-email-auth.mjs
+    ;;
+  no)
+    printf '%s\n' 'SKIP email authentication. No sender declared for this target.'
+    ;;
+  *)
+    printf '%s\n' 'BLOCKED email authentication. Applicability unknown.' >&2
+    exit 2
+    ;;
+esac
 ```
 
-## Wrangler: content-based presence check
+Verify required access through the approved broker before executing provider checks. Preserve a blocked result when access is unavailable. Do not print any values or turn an incomplete result into a pass.
 
-For Cloudflare-specific features, `hashFiles` returns a hash string — not file contents. Use a grep step for content-based gating.
+## Wrangler configuration
 
-```yaml
-# .github/workflows/deploy.yml
+Inspect the exact environment resolved from the project's TOML or JSONC, including any overrides. Match the binding, database and deployment target. A text search alone cannot establish production applicability. If the configuration fails to parse or a required binding is missing, block release.
 
-jobs:
-  deploy:
-    steps:
+## Verification cases
 
-      # Better: use a lightweight presence script
-      - name: Check observability opt-in
-        id: obs-check
-        run: |
-          if grep -q '\[observability\]' wrangler.toml 2>/dev/null; then
-            echo "enabled=true" >> $GITHUB_OUTPUT
-          else
-            echo "enabled=false" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Validate observability config
-        if: steps.obs-check.outputs.enabled == 'true'
-        run: node scripts/validate-observability.mjs
-```
-
-For multi-environment wrangler setups:
-
-```yaml
-      - name: Check D1 binding exists for prod
-        id: d1-check
-        run: |
-          if grep -qA5 '\[env\.production\]' wrangler.toml | grep -q 'd1_databases'; then
-            echo "has_d1=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Validate D1 schema drift
-        if: steps.d1-check.outputs.has_d1 == 'true'
-        run: npx drizzle-kit check
-```
-
-## Anti-patterns: hardcoded checks that fail on bare-template repos
-
-```yaml
-# WRONG — fails if the script does not exist yet
-- name: Validate email auth
-  run: node scripts/validate-email-auth.mjs   # FileNotFound exit 1
-
-# WRONG — assumes feature flags table always exists
-- name: Check feature flags
-  run: npx wrangler d1 execute DB --command "SELECT 1 FROM feature_flags LIMIT 1"
-  # D1 table not created yet on first deploy
-
-# WRONG — hard-requirement on evals that not every project uses
-- name: Run evals
-  run: node tools/evals/runner.mjs
-  # Directory doesn't exist → crash
-
-# WRONG — env var required even on projects that don't need it
-- name: Upload to Sentry
-  env:
-    SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-  run: npx sentry-cli sourcemaps upload dist/
-  # Secret not set in template repos → masked empty string → CLI error
-```
-
-## Correct patterns for each anti-pattern
-
-```yaml
-# CORRECT — file-presence gate
-- name: Validate email auth
-  if: hashFiles('scripts/validate-email-auth.mjs') != ''
-  run: node scripts/validate-email-auth.mjs
-
-# CORRECT — gate on migration file that creates the table
-- name: Check feature flags table
-  if: hashFiles('drizzle/**/feature_flags*') != ''
-  run: npx wrangler d1 execute DB --command "SELECT 1 FROM feature_flags LIMIT 1"
-
-# CORRECT — gate on cases directory
-- name: Run evals
-  if: hashFiles('tools/evals/cases/**') != ''
-  run: node tools/evals/runner.mjs
-
-# CORRECT — gate on sentry config presence
-- name: Upload to Sentry
-  if: |
-    hashFiles('sentry.client.config.ts') != '' &&
-    env.SENTRY_AUTH_TOKEN != ''
-  env:
-    SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-  run: npx sentry-cli sourcemaps upload dist/
-```
-
-## Named example: email-auth gate
-
-The script itself must also exit 0 with a warning when `DOMAIN` or `RESEND_API_KEY` is absent — two layers of conditional defense.
-
-```yaml
-- name: Validate email auth (SPF / DKIM / DMARC)
-  if: hashFiles('scripts/validate-email-auth.mjs') != ''
-  run: node scripts/validate-email-auth.mjs
-  env:
-    RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-    DOMAIN: ${{ vars.DOMAIN }}
-```
-
-## Named example: eval gate
-
-Zero case files → step skipped → CI green. First case file committed → gate activates automatically on next push. No workflow edits required.
-
-```yaml
-- name: Run LLM evals
-  if: hashFiles('tools/evals/cases/**/*.json') != ''
-  run: |
-    node tools/evals/runner.mjs --fail-threshold 0.85
-  env:
-    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-```
+- A bare template without the optional feature records a justified skip and still runs universal checks.
+- A declared feature with no validator or missing inputs blocks release.
+- A failing validator keeps its exit status and evidence.
+- Adding the first evaluation case activates the suite on the next local check. A required suite with zero executed cases remains incomplete.

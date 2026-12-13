@@ -60,7 +60,7 @@ public status page at `status.<domain>`** (e.g. `status.projectsites.dev`, `stat
 2. **Wire the subdomain**: run `node scripts/provision-uptime-domains.mjs` (idempotent) — upserts a
    proxied `uptime` CNAME → `uptimeflare.pages.dev` in that zone + attaches `uptime.<domain>` as a
    Pages custom domain. Zones not in the CF account (client domains) are reported for a manual CNAME.
-3. **Commit + push** → GitHub Actions (Terraform) redeploys worker + D1 + Pages.
+3. Commit and push the verified configuration. Run the authorized Terraform and Pages deployment below, then check the live status view.
 4. This is a REQUIRED companion step of launching a domain — fold it into `[[domain-named-project-dns]]`
    and the `uptime-kuma-register` flow so a new product is monitored the same turn it goes live.
 
@@ -101,15 +101,11 @@ public status page at `status.<domain>`** (e.g. `status.projectsites.dev`, `stat
   mitigates it; if `CPULimitExceeded` appears, raise `kvWriteCooldownMinutes` or the cron interval, or
   move to the paid Workers plan (`[[scale-honesty-100x]]`).
 
-## Deploy (CF-native, GitHub Actions + Terraform)
+## Deploy with Terraform and Wrangler
 
-- Push to `main` → `.github/workflows/deploy.yml` runs Terraform: creates D1 (`uptimeflare_d1`), the
-  Worker (`uptimeflare_worker` + `RemoteChecker` DO + 1-min cron), and the Pages project
-  (`uptimeflare`), then `wrangler pages deploy`. A post-step runs the domain provisioner.
-- **Needs repo secret `CLOUDFLARE_API_TOKEN`** scoped: Account › Cloudflare Pages:Edit + D1:Edit +
-  Workers Scripts:Edit + Zone › DNS:Edit + Zone:Read (or the global key). The default fleet token is
-  under-scoped (zone-read only); set a properly-scoped token via
-  `gh secret set CLOUDFLARE_API_TOKEN -R heymegabyte/uptime.megabyte.space`.
+- From the reviewed revision, run Terraform validation and review the saved plan locally or on an approved runner. Verify the remote state target and intended D1 (`uptimeflare_d1`), Worker (`uptimeflare_worker` with `RemoteChecker` DO and 1-min cron) and Pages project (`uptimeflare`). Keep the Worker monitoring schedule intact.
+- Apply the verified plan only with deployment authority. Run `wrangler pages deploy` with the project's built output and explicit target. Run the domain provisioner, then verify DNS, HTTPS, monitor results and each affected status page.
+- Use broker-provided access scoped to the intended account and zone. Confirm required Pages, D1, Worker and DNS permissions before applying. A missing grant blocks deployment. Retain the plan digest, deployment IDs and verification results.
 
 ## Division of labor (don't confuse the three monitoring surfaces)
 

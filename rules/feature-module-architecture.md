@@ -69,7 +69,7 @@ See `feature-flags` for full promotion lifecycle (experimental → beta → stab
 npm run validate:features        # local
 ```
 
-Runs in CI at `.github/workflows/feature-architecture.yml` on every push. Fails on:
+Run this check for every revision before push and deployment, locally or on an approved runner. It fails when any of these conditions holds.
 
 - Module folder exists but `manifest.ts` is missing or has <7 fields
 - API handler references a slug with no D1 seed row

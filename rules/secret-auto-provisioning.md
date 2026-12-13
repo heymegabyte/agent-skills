@@ -143,8 +143,8 @@ Update as vendor reality surfaces (per `prompt-as-training-signal` §6).
 ## Security model
 
 - Tier 2 always mints scoped. Global keys ONLY for bootstrapping.
-- CF: never put `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL` on Worker. Worker gets scoped `CF_API_TOKEN`. Global lives in chezmoi + GitHub Actions OIDC.
-- GitHub Actions: OIDC + `cloudflare/wrangler-action@v3` instead of long-lived repo secrets.
+- Use a scoped Cloudflare deployment identity from the approved broker. Keep global credentials off Workers.
+- Use local or approved runner identities independent of GitHub Actions. Do not provision standing Actions credentials or issuer trust for deployment.
 
 ### Rotation cadence
 
@@ -157,7 +157,7 @@ Update as vendor reality surfaces (per `prompt-as-training-signal` §6).
 
 1. **chezmoi** — age-encrypted at rest, `~/.local/share/chezmoi/home/.chezmoitemplates/secrets-{hostname}/`.
 2. **CF Worker secrets** — encrypted, exposed at `env.KEY`.
-3. **GitHub Actions secrets** — OIDC + CI-only credentials only.
+3. **Runner inputs** — scoped, short-lived broker access for the authorized task.
 4. NEVER: env files in repo, `.env.local` checked in, secret-bearing screenshots/logs.
 
 ### Log redaction

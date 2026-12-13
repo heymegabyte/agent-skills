@@ -46,7 +46,7 @@ These are useful across EVERY Brian project. Ship them here once; all projects i
 
 These are specific to a single project's stack or runtime. Ship them to the project root.
 
-- `.github/workflows/*.yml` — CI/CD pipelines run by GitHub Actions in that project's repo
+- Project-specific verification scripts and runner configuration. For any existing Actions files follow the [manual-only policy](github-actions-manual-only.md).
 - `wrangler.toml` — Cloudflare Workers config (project-bound; each Worker has its own)
 - `package.json` patches — dependency additions or script entries
 - `src/` — application code: components, routes, workers, services
@@ -72,7 +72,7 @@ These are specific to a single project's stack or runtime. Ship them to the proj
 
 ## Anti-patterns
 
-- **Shipping CI workflows to the plugin** — `.github/workflows/ci.yml` in the plugin repo never runs; GitHub Actions only runs workflows in the repo being pushed to. This is the canonical failure case from Task #40.
+- **Making delivery depend on Actions** — keep project checks executable locally or on an approved independent runner.
 - **Shipping `wrangler.toml` to the plugin** — each Worker has its own account ID, route bindings, D1 database IDs. A shared one is always wrong.
 - **Shipping project `src/` components to the plugin** — app components have no meaning outside their project.
 - **Shipping plugin `rules/` to a project's `.claude/rules/`** — rules should live in the plugin and be inherited globally; duplicating them in project-level `.claude/` creates drift.

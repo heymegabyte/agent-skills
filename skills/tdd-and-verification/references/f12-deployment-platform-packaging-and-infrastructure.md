@@ -10,7 +10,9 @@ itemCount: 30
 
 - **Default Verification Layer**: `contract`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `apps/web/worker/index.ts, nx.json & .github/workflows/ci-required-5min.yml`
+- **Historical pilot evidence**: `apps/web/worker/index.ts, nx.json & .github/workflows/ci-required-5min.yml`
+
+The workflow paths below identify the original pilot. Run every required obligation locally or on an approved independent runner under the [manual-only Actions policy](../../../rules/github-actions-manual-only.md). Retain fresh evidence for the revision under review.
 
 ## Complete 30-Recommendation Obligation Matrix
 

@@ -1,15 +1,13 @@
 ---
 name: "CI/CD Pipeline"
-version: "1.2.0"
-updated: "2026-04-23"
-description: "Workers Builds (native, preferred) + GitHub Actions fallback. Auto-deploy on main push, E2E on PR, branch previews, Lighthouse audit, auto-merge on passing PRs."
+version: "1.3.0"
+updated: "2026-12-13"
+description: "Run release gates locally or on approved independent runners. Rehearse migrations and verify previews, deployments and edge results."
 ---
 
 # CI/CD Pipeline
 
-## Note on Usage
-
-Brian deploys live from CLI (`npx wrangler deploy`). This pipeline exists for: contributor PRs, auto-test-on-push safety net, branch previews, Lighthouse tracking over time.
+Run each required check on the exact candidate before integration, including direct main changes and contributor PRs. Use local execution or an approved runner independent of GitHub Actions. The [manual-only exception](../rules/github-actions-manual-only.md) is reserved for exceptional AI-triggered parallel commands. Keep the release path functional without it.
 
 ## Check a saved OpenTofu plan
 
@@ -54,101 +52,29 @@ Record schema evidence separately from package publication, apply receipts,
 and edge verification. A Worker rollback preserves storage changes. Use the
 existing data recovery procedure if the schema or data requires recovery.
 
-## GitHub Actions Workflow
+## Verify each candidate
 
-### `.github/workflows/deploy.yml`
+Use the repository's frozen package manager, toolchain, full test scripts and coverage thresholds. For an npm project with these local binaries, start with the following commands in a clean checkout. Prepare the approved browser image and start the project's isolated test server before browser tests.
 
-```yaml
-name: Deploy
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx eslint . --max-warnings=0
-      - run: npx prettier --check .
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
-      - name: Run E2E tests
-        run: npx playwright test
-        env:
-          PROD_URL: ${{ secrets.PROD_URL }}
-
-  deploy:
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - name: Deploy to Cloudflare
-        run: npx wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Purge Cache
-        run: |
-          curl -s -X POST "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/purge_cache" \
-            -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" \
-            --data '{"purge_everything":true}'
-
-  lighthouse:
-    needs: deploy
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: treosh/lighthouse-ci-action@v12
-        with:
-          urls: ${{ secrets.PROD_URL }}
-          uploadArtifacts: true
+```bash
+set -euo pipefail
+npm ci
+npm exec --offline -- tsc --noEmit
+npm exec --offline -- eslint . --max-warnings=0
+npm exec --offline -- prettier --check .
+npm exec --offline -- vitest run --coverage
+npm run build
+npm exec --offline -- playwright test
 ```
 
-## Required GitHub Secrets
+Preserve test reports, traces, screenshots and coverage on failure as well as success. Verify every expected shard completed. Block integration on missing or failing results. Use the [conditional checks](../reference/conditional-ci-gates.md) for additional features.
 
-- **`CLOUDFLARE_API_TOKEN`** — Wrangler deploy token
-- **`CF_ZONE_ID`** — for cache purge
-- **`PROD_URL`** — `https://domain.com`
+## Preview and publish
 
-Set via: `gh secret set CLOUDFLARE_API_TOKEN --body "..."` or through GitHub UI.
-
-## Branch Preview Deploys (Optional)
-
-```yaml
-  preview:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - name: Deploy Preview
-        run: npx wrangler deploy --env preview
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Comment PR with preview URL
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: '🚀 Preview deployed: https://preview.domain.com'
-            });
-```
+1. For an authorized preview, use the project's isolated preview target and bindings. Run the browser suite there and record the preview URL. Post a PR comment only with permission.
+2. For production, verify the tested revision matches the approved main revision, target account and deployment environment. Record the previous release for rollback. Keep PR and preview runs separate from production authority.
+3. Verify scoped deployment and cache access through the approved broker. Run the project's release command, such as `npx wrangler deploy` for a qualified Worker. Record the deployment ID and purge the authorized cache scope. Verify the purge result.
+4. If publish, purge or verification fails, retain the result, identify the active version and follow the project's authorized recovery process. A successful push alone leaves deployment unverified.
 
 ## MCP Tools Available
 
@@ -156,12 +82,6 @@ Set via: `gh secret set CLOUDFLARE_API_TOKEN --body "..."` or through GitHub UI.
 
 - **`list_pull_requests`** — check open PRs and their CI status
 - **`pull_request_read`** — read PR details including check results
-- **`create_pull_request`** — create PRs programmatically for feature branches
-- **`merge_pull_request`** — auto-merge PRs that pass all checks
-- **`add_issue_comment`** — comment CI results on PRs
-- **`search_code`** — search for workflow files across repos
-- **`create_or_update_file`** — create / update `.github/workflows/*.yml` files
-- **`push_files`** — push workflow changes in a single commit
 
 ### Playwright MCP (`mcp__playwright__*`) — for E2E in CI verification
 
@@ -178,75 +98,21 @@ Set via: `gh secret set CLOUDFLARE_API_TOKEN --body "..."` or through GitHub UI.
 
 ## Deployment Verification Patterns
 
-### Post-Deploy Smoke Test (run after `wrangler deploy` in CI)
+Confirm the intended version is serving traffic. Verify the production URL, health endpoint, metadata images and favicon against the release contract. Use bounded retries for edge propagation. In this npm example supply the production origin and the project's actual health path.
 
-```yaml
-  verify:
-    needs: deploy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
-      - name: Wait for edge propagation
-        run: sleep 5
-      - name: Smoke test production
-        run: |
-          npx playwright test tests/smoke.spec.ts
-        env:
-          PROD_URL: ${{ secrets.PROD_URL }}
-      - name: Check health endpoint
-        run: |
-          STATUS=$(curl -s -o /dev/null -w '%{http_code}' "${{ secrets.PROD_URL }}/health")
-          if [ "$STATUS" != "200" ]; then
-            echo "Health check failed with status $STATUS"
-            exit 1
-          fi
+```bash
+set -euo pipefail
+: "${PROD_URL:?Expected production origin}" "${HEALTH_PATH:?Expected health path}"
+status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "${PROD_URL}${HEALTH_PATH}")
+test "$status" = 200
+npm exec --offline -- playwright test tests/smoke.spec.ts
 ```
 
-### PR Check Workflow (gate merges on quality)
+Check the health response body and asset types as well as status codes. Verify critical user journeys, browser console and backend telemetry. Run the pinned Lighthouse audit on the released URL, enforce the project's performance budget and retain its report.
 
-```yaml
-  pr-checks:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx vitest run --coverage
-      - name: Playwright E2E
-        run: npx playwright test
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-```
+## Acceptance criteria
 
-## Computer Use Integration
-
-Use `mcp__computer-use__*` for debugging CI failures visually:
-
-1. **GitHub Actions UI** — screenshot the Actions tab to see failed job steps when log parsing is insufficient
-2. **Preview deploy verification** — open the preview URL and screenshot at multiple viewports to verify the deploy looks correct before merging
-3. **Cloudflare dashboard** — screenshot Workers & Pages dashboard to verify deployment status and error rates
-
-## Acceptance Criteria
-
-1. CI runs on every push to main — GitHub Actions shows a workflow run for every main branch commit
-2. CI runs on every PR — PRs show check status (pass / fail) before merge
-3. TypeScript compilation passes — `npx tsc --noEmit` exits 0 in CI
-4. E2E tests pass in CI — Playwright test job exits 0, report artifact uploaded
-5. Deploy only happens on main push — deploy job has correct `if` condition, no deploy on PRs
-6. Lighthouse score tracked — Lighthouse CI job runs on main, scores uploaded as artifacts
-7. Health endpoint verified post-deploy — smoke test confirms `/health` returns 200
-8. Preview deploys comment on PR — PR has a bot comment with preview URL
-9. Secrets configured — `gh secret list` shows `CLOUDFLARE_API_TOKEN`, `CF_ZONE_ID`, `PROD_URL`
-10. Failed CI blocks merge — branch protection requires CI to pass before merge is allowed
+- Every main revision and PR under review has matching type, lint, format, unit, coverage, build and browser results.
+- All expected reports and any authorized preview URL are recorded against that revision.
+- Production has a verified revision, deployment and purge receipt, rollback target, healthy endpoint, smoke tests and Lighthouse results.
+- Missing authority or incomplete checks are recorded as blocked. A failed required check stops release.

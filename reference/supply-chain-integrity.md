@@ -49,14 +49,10 @@ git config --global user.signingkey "key::ssh-ed25519 AAAA..."
 git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
 ```
 
-CI verification step:
+Verify the exact release commit locally or on an approved runner with a trusted signer configuration. Require successful signature verification and the approved signer identity for this repository.
 
-```yaml
-# .github/workflows/verify-commits.yml
-- name: Verify commit signatures
-  run: |
-    git log --show-signature -1 | grep -E "(gpg|Good signature|using RSA|using ED25519)" \
-      || (echo "ERROR: unsigned commit" && exit 1)
+```bash
+git verify-commit "${RELEASE_SHA:?Expected the exact release commit}"
 ```
 
 ---
@@ -88,37 +84,19 @@ console.log(`SBOM uploaded to R2: ${r2Key}`);
 
 ---
 
-## Full CI workflow: supply-chain audit
+## Supply-chain checks on the release runner
 
-```yaml
-# .github/workflows/supply-chain.yml
-name: Supply Chain Integrity
+Use a clean checkout of the verified revision and pinned audit tools on the local or approved independent runner. Run both the registry audit and the approved Socket deep scan. Confirm external scan permissions before starting. Preserve the existing severity threshold.
 
-on: [push, pull_request]
-
-jobs:
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: npm audit (blocks on moderate+)
-        run: npm audit --audit-level=moderate --ignore-scripts
-
-      - name: Socket CLI deep scan
-        uses: nicolo-ribaudo/socket-npm-action@v1
-        # or run manually:
-        # npx @socket.dev/cli@latest npm-audit --strict
-
-      - name: Generate SBOM
-        run: npx @cyclonedx/cyclonedx-npm --output-file sbom.json
-
-      - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sbom
-          path: sbom.json
+```bash
+set -euo pipefail
+npm ci --ignore-scripts
+npm audit --audit-level=moderate --ignore-scripts
+npm exec --offline -- cyclonedx-npm --output-file sbom.json --output-format JSON
+test -s sbom.json
 ```
+
+Run the repository's qualified Socket command in strict mode. Archive the scan results and SBOM with the exact revision and digest in the approved artifact store. A missing tool, unavailable required scan or failed upload blocks release. Follow the [manual-only Actions policy](../rules/github-actions-manual-only.md).
 
 ---
 
