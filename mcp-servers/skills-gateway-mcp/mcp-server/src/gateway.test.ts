@@ -252,3 +252,33 @@ test('indexed headings match loadable sections, including deep headings and fenc
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('thematic breaks cannot turn ordinary prose into metadata', () => {
+  for (const line of ['---', '----', '---text']) {
+    assert.deepEqual(parseFrontmatter(line + '\nVisible prose\nname: example\n---\nEnd'), {});
+  }
+});
+
+test('Windows formatted headings remain selectable', () => {
+  assert.equal(extractSection('## One\r\nVisible\r\n## Two\r\nOther', 'One'), '## One\r\nVisible');
+});
+
+test('block descriptions contribute searchable text', () => {
+  for (const marker of ['>', '|', '>-', '|+']) {
+    const fm = parseFrontmatter('---\ndescription: ' + marker + '\n  first line\n  second line\nname: sample\n---\n');
+    assert.equal(fm.description, 'first line second line');
+    assert.equal(fm.name, 'sample');
+  }
+});
+
+test('all repeated sections are returned without repeating nested matches', () => {
+  const body = '# Install\nA\n## Install\nB\n# Other\nC\n# Install\nD';
+  assert.equal(extractSection(body, 'install'), '# Install\nA\n## Install\nB\n\n# Install\nD');
+});
+
+test('site prompt examples leave the following headings visible', () => {
+  const doc = buildIndex(REPO_ROOT).entries.find(e => e.path === '15-site-generation/build-prompts.md');
+  for (const heading of ['Prompt Assembly Logic', 'Operations', 'Hard gate']) {
+    assert.ok(doc?.sections.includes(heading), heading);
+  }
+});

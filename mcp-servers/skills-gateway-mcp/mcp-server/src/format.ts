@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { IndexEntry } from './index-builder.js';
+import { stripFrontmatter, type IndexEntry } from './index-builder.js';
 import { formatHits, searchEntries } from './search.js';
 
 export const RULE_BODY_CAP = 4000;
@@ -20,7 +20,7 @@ export function findRuleForMeasure(root: string, entries: readonly IndexEntry[],
   const blocks = hits.map((hit) => {
     let body = '';
     try {
-      body = readFileSync(join(root, hit.entry.path), 'utf-8').replace(/^---[\s\S]*?\n---\n*/, '');
+      body = stripFrontmatter(readFileSync(join(root, hit.entry.path), 'utf-8'));
     } catch {
       body = hit.entry.summary;
     }
@@ -37,7 +37,7 @@ export function findRuleForMeasure(root: string, entries: readonly IndexEntry[],
 export function loadSkillForMeasure(root: string, entries: readonly IndexEntry[], name: string): string {
   const entry = entries.find((e) => e.name === name);
   if (!entry) return `No entry named "${name}".`;
-  let content = readFileSync(join(root, entry.path), 'utf-8').replace(/^---[\s\S]*?\n---\n*/, '');
+  const content = stripFrontmatter(readFileSync(join(root, entry.path), 'utf-8'));
   return `# ${entry.name} (${entry.kind})\npath: ${entry.path}\n\n${content}`;
 }
 

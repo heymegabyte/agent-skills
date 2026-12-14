@@ -137,7 +137,7 @@ import → strip_cms_residue → ai_block_typing(lead/heading/paragraph/quote/ca
 
 ## Master Prompt Template
 
-```
+````
 # Build a Stunning Website for {{businessName}}
 
 ## Phase 0 Monitor Fan-Out (***REBUILD/OPTIMIZE/ENHANCE PROMPTS — FIRE BEFORE ANY CODE | ONE MULTI-TOOL MESSAGE***)
@@ -861,7 +861,7 @@ Review the entire site one more time:
 After successful build, run: `node /home/cuser/upload-to-r2.mjs`
 This uploads all dist/ files to R2 at sites/{{slug}}/{{version}}/.
 
-```
+````
 
 ## Prompt Assembly Logic
 

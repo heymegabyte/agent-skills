@@ -49,6 +49,16 @@ test('load_skill recovers long Unicode bodies, detects changes and preserves sho
     assert.equal((await call(first)).isError, true);
     put('short');
     assert.deepEqual((await call()).content, [{ type: 'text', text: header + 'short' }]);
+    for (const [prefix, markdown] of [
+      ['', '---\nVisible prose\n---\nEnd'],
+      ['', '----\nVisible prose\n----\nEnd'],
+      ['---\nname: large\n---\n', '\n\n# Leading blank lines\n'],
+      ['---\r\nname: large\r\n---\r\n', '\r\n# First\r\nBody\r\n'],
+      ['---\nname: large\n---', ''],
+    ]) {
+      writeFileSync(path, prefix + markdown);
+      assert.deepEqual((await call()).content, [{ type: 'text', text: header + markdown }]);
+    }
   } finally {
     await client.close();
     rmSync(root, { recursive: true, force: true });

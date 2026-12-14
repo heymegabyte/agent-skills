@@ -38,6 +38,7 @@ import {
   INDEX_FILENAME,
   INDEX_VERSION,
   markdownHeadings,
+  stripFrontmatter,
   writeIndexCache,
   type IndexEntry,
   type IndexFile,
@@ -183,7 +184,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
         } catch (err) {
           return toolError(`Could not read ${entry.path}: ${String(err)}`);
         }
-        content = content.replace(/^---[\s\S]*?\n---\n*/, '');
+        content = stripFrontmatter(content);
         if (sections && sections.length > 0) {
           const parts: string[] = [];
           const missing: string[] = [];
@@ -231,10 +232,14 @@ export function extractSection(markdown: string, title: string): string | null {
   const wanted = title.trim().toLowerCase();
   const lines = markdown.split('\n');
   const headings = markdownHeadings(lines);
-  const start = headings.find(h => h.title.toLowerCase() === wanted);
-  if (!start) return null;
-  const end = headings.find(h => h.line > start.line && h.level <= start.level);
-  return lines.slice(start.line, end?.line).join('\n').trimEnd();
+  const matches: string[] = [];
+  for (let i = 0; i < headings.length;) {
+    const start = headings[i++];
+    if (start.title.toLowerCase() !== wanted) continue;
+    while (i < headings.length && headings[i].level > start.level) i++;
+    matches.push(lines.slice(start.line, headings[i]?.line).join('\n').trimEnd());
+  }
+  return matches.length ? matches.join('\n\n') : null;
 }
 
 /** Keep short responses unchanged. Bind continuation positions to the exact rendered document. */

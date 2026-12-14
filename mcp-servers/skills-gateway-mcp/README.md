@@ -13,7 +13,7 @@ into a few meta-tools.
 | Tool | Purpose |
 | --- | --- |
 | `search_skills(query, kind?, max_results?)` | Ranked full-text search across skills, rules, agents, and commands. Returns short summaries plus the exact `name` to pass to `load_skill`. |
-| `load_skill(name, sections?, cursor?)` | Load by name or indexed path. Results are capped at 60,000 characters. Use `sections` for individual ATX headings (levels 1–6) and their subsections. Unknown names fail with `isError: true` and a "did you mean" hint. |
+| `load_skill(name, sections?, cursor?)` | Load by name or indexed path. Results are capped at 60,000 characters. Use `sections` for individual ATX headings (levels 1–6) and their subsections. Repeated titles return all matching sections in document order. Full loads preserve body whitespace after the metadata delimiter. Unknown names fail with `isError: true` and a "did you mean" hint. |
 | `find_rule(topic, max_results?)` | Authoritative rule text for a topic. Returns rule files only, so a doctrine question never yields a skill. |
 
 Inputs are Zod `.strict()` schemas: an unknown key or an out-of-range

@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce loss in client and section tests.
+- [x] 1.2 Share metadata extraction and invalidate old cache entries.
+- [x] 1.3 Run tests, golden evaluations and installed comparisons.

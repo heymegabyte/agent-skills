@@ -43,14 +43,14 @@ export interface IndexEntry {
 }
 
 export interface IndexFile {
-  version: 1;
+  version: typeof INDEX_VERSION;
   builtAt: string;
   root: string;
   entries: IndexEntry[];
   digest: string;
 }
 
-export const INDEX_VERSION = 1;
+export const INDEX_VERSION = 2;
 export const INDEX_FILENAME = '.skills-gateway-index.json';
 const SUMMARY_CAP = 600;
 const SKIP_DIRS = new Set(['node_modules', '__pycache__', '.git', 'dist', '.pytest_cache']);
@@ -71,19 +71,29 @@ export interface Frontmatter {
  * (`[a, b]`, `"*"`), and block arrays (`- item`) are supported — no YAML dep.
  */
 export function parseFrontmatter(text: string): Frontmatter {
-  if (!text.startsWith('---')) return {};
-  const end = text.indexOf('\n---', 3);
-  if (end === -1) return {};
+  const header = metadata(text);
+  if (!header) return {};
   const fm: Frontmatter = {};
   let key = '';
-  for (const raw of text.slice(3, end).split('\n')) {
+  const lines = header.fields.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
     const line = raw.replace(/\r$/, '');
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
     const kv = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
     if (kv) {
       key = kv[1];
       const val = kv[2].trim();
-      if (val === '') {
+      if (/^[|>][+-]?(?:\s+#.*)?$/.test(val)) {
+        // Search metadata is single-line. Full loads keep the original Markdown body.
+        const block: string[] = [];
+        while (i + 1 < lines.length && /^(?:\s|$)/.test(lines[i + 1])) {
+          const part = lines[++i].trim();
+          if (part) block.push(part);
+        }
+        fm[key] = block.join(' ');
+        key = '';
+      } else if (val === '') {
         fm[key] = [];
       } else if (val.startsWith('[') && val.endsWith(']')) {
         fm[key] = splitList(val.slice(1, -1));
@@ -134,10 +144,21 @@ function splitList(s: string): string[] {
   return out.map(unquote).filter((v) => v.length > 0);
 }
 
-function stripFrontmatter(text: string): string {
-  if (!text.startsWith('---')) return text;
-  const end = text.indexOf('\n---', 3);
-  return end === -1 ? text : text.slice(end + 4);
+function metadata(text: string) {
+  const open = /^\uFEFF?---[ \t]*\r?\n/.exec(text);
+  if (!open) return null;
+  const delimiter = /^---[ \t]*(?:\r?\n|$)/gm;
+  delimiter.lastIndex = open[0].length;
+  const close = delimiter.exec(text);
+  if (!close) return null;
+  const fields = text.slice(open[0].length, close.index);
+  const first = fields.split(/\r?\n/).find(line => line.trim() && !line.trimStart().startsWith('#'));
+  if (!first || !/^[A-Za-z_][\w-]*:(?:\s|$)/.test(first)) return null;
+  return { fields, offset: delimiter.lastIndex };
+}
+
+export function stripFrontmatter(text: string): string {
+  return text.slice(metadata(text)?.offset ?? 0);
 }
 
 /** Remove fenced code so code samples never become search terms. */
@@ -160,14 +181,14 @@ export function markdownHeadings(lines: string[]) {
       fence = opener[1];
       continue;
     }
-    const match = raw.match(/^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)$/);
+    const match = raw.replace(/\r$/, '').match(/^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)$/);
     if (match) out.push({ line, level: match[1].length, title: match[2].replace(/\s+#+\s*$/, '').trim() });
   }
   return out;
 }
 
 function firstParagraph(body: string, cap = SUMMARY_CAP): string {
-  const prose = stripFences(stripFrontmatter(body))
+  const prose = stripFences(body)
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#') && !l.startsWith('|') && !l.startsWith('---') && !l.startsWith('>'));
