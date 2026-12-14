@@ -190,6 +190,64 @@ class SkillRouterTest(unittest.TestCase):
         discovered = {item["id"]: item for item in router.discover_skills()}
         self.assertEqual(discovered["rules/derived"]["description"], "Durable invoice reconciliation")
 
+    def test_cache_keys_preserve_exact_identity_and_canonical_paths(self):
+        path = router.session_cache_path
+        self.assertNotEqual(path("/tmp/a/b"), path("/tmp/a-b"))
+        self.assertNotEqual(path("/tmp/a", "a/b"), path("/tmp/a", "a-b"))
+        self.assertEqual(path("/tmp/a/../b"), path("/tmp/b"))
+        path("..").resolve().relative_to(self.projects.resolve())
+        self.assertLess(len(path(".", "x" * 2000).name), 256)
+
+    def test_cache_bad_history_never_breaks_routing_or_tracking(self):
+        self.write_rule()
+        cwd = str(self.skills)
+        path = router.session_cache_path(cwd)
+        path.parent.mkdir(parents=True)
+        now = int(router.time.time())
+        for bad in (b"\xff", b"{", b"null", b"[]", b"{}", b'{"active": 1}',
+                    json.dumps({"active": [[]], "updated_at": now}).encode(),
+                    json.dumps({"active": ["rules/sample"], "updated_at": now + 500}).encode()):
+            with self.subTest(bad=bad):
+                path.write_bytes(bad)
+                self.assertFalse(router.cmd_route("", cwd, cache_only=True)["selected"])
+                router.cmd_track("new", cwd)
+                self.assertEqual(json.loads(path.read_text())["active"], ["new"])
+
+    def test_idle_boundary_and_catalog_removal(self):
+        self.write_rule()
+        cwd = str(self.skills)
+        with patch.object(router.time, "time", return_value=100000):
+            router.cmd_track("rules/sample", cwd)
+            router.cmd_track("removed", cwd)
+        with patch.object(router.time, "time", return_value=186399):
+            result = router.cmd_route("", cwd, cache_only=True)
+            self.assertEqual(result["selected"][0]["reason"], "session-cache")
+            self.assertNotIn("removed", result["dropped_for_budget"])
+        with patch.object(router.time, "time", return_value=186400):
+            self.assertFalse(router.cmd_route("", cwd, cache_only=True)["selected"])
+            router.cmd_track("new", cwd)
+            self.assertEqual(json.loads(router.session_cache_path(cwd).read_text())["active"], ["new"])
+
+    def test_failed_cache_replace_preserves_previous_file(self):
+        router.cmd_track("one")
+        path = router.session_cache_path(router.os.getcwd())
+        before = set(path.parent.iterdir())
+        with patch.object(router.os, "replace", side_effect=OSError):
+            with self.assertRaises(OSError):
+                router.cmd_track("two")
+        self.assertEqual(set(path.parent.iterdir()), before)
+        self.assertEqual(json.loads(path.read_text())["active"], ["one"])
+
+    def test_parallel_track_merges_real_processes(self):
+        env = dict(router.os.environ, AGENT_SKILLS_STATE_ROOT=str(self.projects.parent))
+        ids = [f"rule-{index}" for index in range(12)]
+        workers = [router.subprocess.Popen(
+            [router.sys.executable, str(ROUTER_PATH), "track", sid, "--cwd", str(self.skills)], env=env,
+        ) for sid in ids]
+        self.assertEqual([worker.wait(timeout=20) for worker in workers], [0] * len(ids))
+        data = json.loads(router.session_cache_path(str(self.skills)).read_text())
+        self.assertCountEqual(data["active"], ids)
+
     def test_session_cache_uses_session_identity_and_ttl_metadata(self):
         original = router.os.environ.get("AGENT_SKILLS_SESSION_ID")
         router.os.environ["AGENT_SKILLS_SESSION_ID"] = "test-session"
@@ -267,6 +325,50 @@ class SkillRouterTest(unittest.TestCase):
         result = router.cmd_fingerprint(str(project))
         self.assertTrue(result["has_auth"])
         self.assertTrue({"nx-workspace", "monorepo", "bun", "software-project", "typescript"}.issubset(result["concerns"]))
+
+    def test_project_signals_match_whole_paths_and_json_config(self):
+        self.assertFalse(router.path_match(["shop.example"], {"cwd": "/tmp/shop.example.backup"}))
+        (self.skills / "wrangler.json").write_text('{"d1_databases":[],"r2_buckets":[],"ai":{}}')
+        actual = router.cmd_fingerprint(str(self.skills))["concerns"]
+        self.assertTrue({"cloudflare-workers", "d1-database", "r2-storage", "workers-ai"} <= set(actual))
+
+    def test_budget_never_splits_dependency_groups(self):
+        self.write_rule(name="root", depends_on=["rules/middle"])
+        self.write_rule(name="middle", depends_on=["rules/base"])
+        self.write_rule(name="other", depends_on=["rules/base"])
+        self.write_rule(name="base")
+        router.cmd_sync_metadata(quiet=True)
+        conn = router.db_open()
+        self.addCleanup(conn.close)
+        conn.execute("UPDATE skills SET tokens = CASE id WHEN 'rules/root' THEN 1 ELSE 2 END")
+        choices = [("rules/root", "trigger-match"), ("rules/middle", "dependency:rules/root"),
+                   ("rules/base", "dependency:rules/middle"), ("rules/other", "trigger-match")]
+        self.assertEqual(router.apply_budget(choices, conn, 1), [])
+        self.assertCountEqual(router.apply_budget(choices, conn, 4), ["rules/other", "rules/base"])
+        self.assertCountEqual(router.apply_budget(choices, conn, 7), dict(choices))
+
+    def test_correct_digest_does_not_override_schema(self):
+        base = json.loads(self.write_evidence().read_text())["evidence"][0]
+        many = [f"item{i}" for i in range(129)]
+        for override in ({"unknown": True}, {"generatedAt": "2026-01-01X00:00:00Z"},
+                         {"generatedAt": "2026-01-01T00:00:00+00:60"},
+                         {"unresolvedQuestions": ["x"] * 1001}, {"unresolvedQuestions": ["x" * 2001]},
+                         {"contradictions": [{"id": "x", "summary": "x" * 4001}]},
+                         {"contradictions": [{"id": "x", "summary": "x", "extra": True}]},
+                         {"contradictions": [{"id": f"c{i}", "summary": "x"} for i in range(1001)]},
+                         {"evidence": [dict(base, id=f"e{i}") for i in range(1001)]},
+                         {"evidence": [dict(base, extra=True)]},
+                         {"evidence": [dict(base, sourceVersion="v" * 257)]},
+                         {"evidence": [dict(base, routingTags=many)]}):
+            with self.subTest(key=next(iter(override))), self.assertRaises(ValueError):
+                router.load_routable_evidence(str(self.write_evidence(**override)))
+
+    def test_fully_qualified_tag_preserves_citation(self):
+        self.write_rule()
+        item = json.loads(self.write_evidence().read_text())["evidence"][0]
+        path = self.write_evidence(evidence=[dict(item, skillIds=[], routingTags=["rules/sample"])])
+        result = router.cmd_route("", self.temp.name, evidence_path=str(path), offline=True)
+        self.assertEqual(result["selected"][0]["evidence_ids"], ["evidence:billing"])
 
     def test_route_expands_declared_dependencies(self):
         self.write_rule(name="base", trigger="base only")

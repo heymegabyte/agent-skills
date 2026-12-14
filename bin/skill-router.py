@@ -14,9 +14,9 @@ Usage:
   skill-router.py check-index          # Verify the existing snapshot without updating it
   skill-router.py rebuild-index        # Generate embeddings for every skill/rule
   skill-router.py fingerprint <cwd>    # Emit project fingerprint JSON
-  skill-router.py route <prompt> [--cwd PATH] [--cache PATH] [--tool TOOL]
+  skill-router.py route <prompt> [--cwd PATH] [--tool TOOL]
                                        # Resolve full skill manifest for a prompt
-  skill-router.py track <skill_id>     # Append used skill to session cache
+  skill-router.py track <skill_id> [--cwd PATH]  # Append used skill to session cache
 """
 # PEP 563: defer annotation evaluation so PEP-604 unions (`str | None`) parse on
 # Python 3.9 (system python3), not just 3.10+. Keeps the router runnable by hooks.
@@ -33,6 +33,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from decimal import Decimal
@@ -444,10 +445,11 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
             pass
 
     # wrangler signal
-    if (cwd_p / "wrangler.toml").exists() or (cwd_p / "wrangler.jsonc").exists():
+    configs = ("wrangler.toml", "wrangler.jsonc", "wrangler.json")
+    if any((cwd_p / name).is_file() for name in configs):
         fp["concerns"].append("cloudflare-workers")
         try:
-            for f in ("wrangler.toml", "wrangler.jsonc"):
+            for f in configs:
                 p = cwd_p / f
                 if p.exists():
                     content = p.read_text().lower()
@@ -512,10 +514,31 @@ def fingerprint_path(cwd: str) -> Path:
 
 
 def session_cache_path(cwd: str, session_id: str | None = None) -> Path:
-    encoded = cwd.replace("/", "-").lstrip("-")
-    raw_session = session_id or os.environ.get("AGENT_SKILLS_SESSION_ID", "default")
-    safe_session = re.sub(r"[^A-Za-z0-9_.-]+", "-", raw_session).replace("..", "-").strip("-.") or "default"
-    return PROJECTS_DIR / encoded / f"active-skills-{safe_session}.json"
+    project = hashlib.sha256(os.fsencode(Path(cwd).resolve())).hexdigest()
+    session = session_id if session_id is not None else os.environ.get("AGENT_SKILLS_SESSION_ID", "default")
+    label = re.sub(r"[^A-Za-z0-9_-]+", "-", session[:40]).strip("-") or "session"
+    digest = hashlib.sha256(os.fsencode(session)).hexdigest()
+    return PROJECTS_DIR / project / f"active-skills-{label}-{digest}.json"
+
+
+SESSION_IDLE_SECONDS = 24 * 60 * 60
+
+
+def recent_skills(path: Path, now: int) -> list[str]:
+    """Treat malformed or expired session hints as a cold start."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError, RecursionError):
+        return []
+    if not isinstance(data, dict):
+        return []
+    updated = data.get("updated_at")
+    active = data.get("active")
+    if type(updated) is not int or not 0 <= now - updated < SESSION_IDLE_SECONDS:
+        return []
+    if not isinstance(active, list) or not all(isinstance(sid, str) and sid.strip() and sid.isprintable() for sid in active):
+        return []
+    return list(dict.fromkeys(active))
 
 
 # -----------------------------------------------------------------------------
@@ -735,25 +758,39 @@ def apply_budget(selections: list[tuple[str, str]], conn: sqlite3.Connection,
     skill_ids = [s[0] for s in selections]
     reason_map = dict(selections)
     cur = conn.execute(
-        f"SELECT id, priority, tokens FROM skills WHERE id IN ({','.join('?' * len(skill_ids))})",
+        f"SELECT id, priority, tokens, depends_on FROM skills WHERE id IN ({','.join('?' * len(skill_ids))})",
         skill_ids,
     )
     rows = []
-    for sid, pri, toks in cur.fetchall():
+    dependencies = {}
+    for sid, pri, toks, raw in cur.fetchall():
+        dependencies[sid] = json.loads(raw)
         eff_pri = reason_priority(reason_map.get(sid, ""), pri)
         if sid in reserved and reason_map[sid] != "tier-1 always":
             eff_pri = -50
         rows.append((sid, eff_pri, toks))
     # Sort by effective priority asc, then size asc (load smaller first within tier to fit more)
     rows.sort(key=lambda r: (r[1], r[2], r[0]))
-    out = []
+    costs = {sid: tokens for sid, _, tokens in rows}
+    accepted = set()
     used = 0
-    for sid, _eff, toks in rows:
-        if used + toks > budget_tokens:
+    for sid, _, _ in rows:
+        if sid in accepted or reason_map[sid].startswith("dependency:"):
             continue
-        out.append(sid)
-        used += toks
-    return out
+        group = set()
+        pending = [sid]
+        while pending:
+            current = pending.pop()
+            if current not in accepted and current not in group:
+                group.add(current)
+                pending.extend(dependencies.get(current, ()))
+        if not group.issubset(costs):
+            continue
+        cost = sum(costs[item] for item in group)
+        if used + cost <= budget_tokens:
+            accepted.update(group)
+            used += cost
+    return [sid for sid, _, _ in rows if sid in accepted]
 
 
 # -----------------------------------------------------------------------------
@@ -775,8 +812,6 @@ def path_match(skill_paths: list[str], fingerprint: dict) -> bool:
         elif pattern.startswith("org:"):
             if fingerprint.get(f"is_{pattern[4:]}", False):
                 return True
-        elif pattern in cwd:
-            return True
         elif pattern == "*":
             return True
         elif fnmatch.fnmatch(cwd, pattern) or fnmatch.fnmatch(Path(cwd).name, pattern):
@@ -792,13 +827,20 @@ ROUTABLE_EVIDENCE_BUDGET_STATES = {"within_budget", "partial", "exhausted", "can
 ROUTABLE_EVIDENCE_IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 
 
-def _parse_routable_timestamp(value, field: str) -> int:
+def _parse_routable_timestamp(value, field: str) -> float:
+    # fromisoformat also accepts non-RFC separators and normalizes invalid offset minutes.
+    match = isinstance(value, str) and re.fullmatch(
+        r"(\d{4}-\d{2}-\d{2})[Tt](\d{2}:\d{2}:\d{2})(?:\.(\d+))?([Zz]|[+-]\d{2}:[0-5]\d)",
+        value, re.ASCII,
+    )
+    if not match:
+        raise ValueError(f"research evidence {field} is invalid")
+    date, clock, fraction, offset = match.groups()
+    micros = (fraction or "")[:6].ljust(6, "0")
+    zone = "+00:00" if offset.upper() == "Z" else offset
     try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            raise ValueError
-        return int(parsed.timestamp())
-    except (TypeError, ValueError):
+        return datetime.fromisoformat(f"{date}T{clock}.{micros}{zone}").timestamp()
+    except (ValueError, OverflowError, OSError):
         raise ValueError(f"research evidence {field} is invalid") from None
 
 
@@ -809,7 +851,7 @@ def _validate_identifier(value, field: str) -> str:
 
 
 def _validate_identifier_list(value, field: str, require_nonempty: bool = False) -> list[str]:
-    if not isinstance(value, list) or (require_nonempty and not value):
+    if not isinstance(value, list) or len(value) > 128 or (require_nonempty and not value):
         raise ValueError(f"research evidence {field} is invalid")
     identifiers = [_validate_identifier(item, field) for item in value]
     if len(identifiers) != len(set(identifiers)):
@@ -844,6 +886,8 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
     artifact = json.loads(Path(path).read_text())
     required = {"schemaVersion", "artifactId", "tenantId", "environmentId", "generatedAt", "expiresAt", "readiness",
                 "evidence", "contradictions", "unresolvedQuestions", "budgetStatus", "integrityDigest"}
+    if not isinstance(artifact, dict) or set(artifact) - required:
+        raise ValueError("research evidence has invalid fields")
     if not required.issubset(artifact):
         raise ValueError(f"research evidence missing fields: {sorted(required - set(artifact))}")
     if artifact["schemaVersion"] != "1.0.0":
@@ -855,6 +899,8 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
         raise ValueError("research evidence tenant scope mismatch")
     if expected_environment and artifact["environmentId"] != expected_environment:
         raise ValueError("research evidence environment scope mismatch")
+    if not isinstance(artifact["integrityDigest"], str) or not re.fullmatch("[a-f0-9]{64}", artifact["integrityDigest"]):
+        raise ValueError("research evidence integrity mismatch")
     canonical = {key: value for key, value in artifact.items() if key != "integrityDigest"}
     broker_digest = hashlib.sha256(_broker_evidence_json(canonical).encode("utf-8")).hexdigest()
     legacy = json.dumps(canonical, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -862,7 +908,7 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
     if not any(hmac.compare_digest(digest, artifact["integrityDigest"])
                for digest in (broker_digest, legacy_digest)):
         raise ValueError("research evidence integrity mismatch")
-    current = int(time.time()) if now is None else now
+    current = time.time() if now is None else now
     generated = _parse_routable_timestamp(artifact["generatedAt"], "generatedAt")
     expires = _parse_routable_timestamp(artifact["expiresAt"], "expiresAt")
     if generated > current + 300:
@@ -871,32 +917,36 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
         raise ValueError("research evidence is stale")
     if expires <= generated:
         raise ValueError("research evidence expiry must follow generation")
-    if artifact["readiness"] not in ROUTABLE_EVIDENCE_READINESS:
+    if not isinstance(artifact["readiness"], str) or artifact["readiness"] not in ROUTABLE_EVIDENCE_READINESS:
         raise ValueError("research evidence readiness is invalid")
-    if artifact["budgetStatus"] not in ROUTABLE_EVIDENCE_BUDGET_STATES:
+    if not isinstance(artifact["budgetStatus"], str) or artifact["budgetStatus"] not in ROUTABLE_EVIDENCE_BUDGET_STATES:
         raise ValueError("research evidence budgetStatus is invalid")
     contradictions = artifact["contradictions"]
-    if not isinstance(contradictions, list):
+    if not isinstance(contradictions, list) or len(contradictions) > 1000:
         raise ValueError("research evidence contradictions is invalid")
     contradiction_ids = set()
     for index, contradiction in enumerate(contradictions):
-        if not isinstance(contradiction, dict):
+        if not isinstance(contradiction, dict) or set(contradiction) != {"id", "summary"}:
             raise ValueError(f"research evidence contradictions[{index}] is invalid")
         contradiction_id = _validate_identifier(contradiction.get("id"), f"contradictions[{index}].id")
         if contradiction_id in contradiction_ids:
             raise ValueError("research evidence contradiction ids contain duplicates")
-        if not isinstance(contradiction.get("summary"), str) or not contradiction["summary"].strip():
+        if not isinstance(contradiction.get("summary"), str) or not contradiction["summary"].strip() or len(contradiction["summary"]) > 4000:
             raise ValueError(f"research evidence contradictions[{index}].summary is invalid")
         contradiction_ids.add(contradiction_id)
     unresolved = artifact["unresolvedQuestions"]
-    if not isinstance(unresolved, list) or any(not isinstance(item, str) or not item.strip() for item in unresolved):
+    if not isinstance(unresolved, list) or len(unresolved) > 1000 or any(
+        not isinstance(item, str) or not item.strip() or len(item) > 2000 for item in unresolved
+    ):
         raise ValueError("research evidence unresolvedQuestions is invalid")
     evidence = artifact["evidence"]
-    if not isinstance(evidence, list) or not evidence:
+    if not isinstance(evidence, list) or not 1 <= len(evidence) <= 1000:
         raise ValueError("research evidence evidence is invalid")
     evidence_ids = set()
+    fields = {"id", "skillIds", "routingTags", "sourceVersion", "researchDate", "citationIds",
+              "confidence", "contradictionIds"}
     for index, item in enumerate(evidence):
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or set(item) - fields:
             raise ValueError(f"research evidence evidence[{index}] is invalid")
         evidence_id = _validate_identifier(item.get("id"), f"evidence[{index}].id")
         if evidence_id in evidence_ids:
@@ -908,7 +958,7 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
         referenced_contradictions = _validate_identifier_list(item.get("contradictionIds"), f"evidence[{index}].contradictionIds")
         if any(identifier not in contradiction_ids for identifier in referenced_contradictions):
             raise ValueError(f"research evidence evidence[{index}].contradictionIds references an unknown contradiction")
-        if not isinstance(item.get("sourceVersion"), str) or not item["sourceVersion"].strip():
+        if not isinstance(item.get("sourceVersion"), str) or not item["sourceVersion"].strip() or len(item["sourceVersion"]) > 256:
             raise ValueError(f"research evidence evidence[{index}].sourceVersion is invalid")
         research_date = item.get("researchDate")
         if not isinstance(research_date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", research_date):
@@ -932,7 +982,7 @@ def evidence_for_skill(skill_id: str, artifact: dict | None, limit: int = 8) -> 
             continue
         skill_ids = item.get("skillIds", [])
         routing_tags = item.get("routingTags", [])
-        if skill_id in skill_ids or skill_id.split("/")[-1] in routing_tags or "all" in routing_tags:
+        if skill_id in skill_ids or skill_id in routing_tags or skill_id.removeprefix("rules/") in routing_tags or "all" in routing_tags:
             selected.append(item["id"])
     return sorted(set(selected))[:limit]
 
@@ -1002,15 +1052,9 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
             selected[sid] = f"path-match {paths}"
 
     # 3. Session cache
-    cache_p = session_cache_path(cwd)
-    if cache_p.exists():
-        try:
-            cache = json.loads(cache_p.read_text())
-            for sid in cache.get("active", []):
-                if sid not in selected:
-                    selected[sid] = "session-cache"
-        except json.JSONDecodeError:
-            pass
+    for sid in recent_skills(session_cache_path(cwd), int(time.time())):
+        if sid not in selected and conn.execute("SELECT 1 FROM skills WHERE id=?", (sid,)).fetchone():
+            selected[sid] = "session-cache"
 
     # Reasons by strength — stronger overwrites weaker
     REASON_STRENGTH = {
@@ -1162,17 +1206,23 @@ def cmd_track(skill_id: str, cwd: str | None = None) -> None:
     cwd = cwd or os.getcwd()
     p = session_cache_path(cwd)
     p.parent.mkdir(parents=True, exist_ok=True)
-    if p.exists():
+    if not skill_id.strip() or not skill_id.isprintable():
+        raise ValueError("invalid skill ID")
+    # Serialize the whole read/merge/replace operation across hook processes.
+    with closing(sqlite3.connect(p.parent / "session-writer.sqlite", timeout=5)) as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        now = int(time.time())
+        active = recent_skills(p, now)
+        if skill_id not in active:
+            active.append(skill_id)
+        tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=p.parent, delete=False)
+        pending = Path(tmp.name)
         try:
-            data = json.loads(p.read_text())
-        except json.JSONDecodeError:
-            data = {"active": []}
-    else:
-        data = {"active": []}
-    if skill_id not in data["active"]:
-        data["active"].append(skill_id)
-    data["updated_at"] = int(time.time())
-    p.write_text(json.dumps(data, indent=2))
+            with tmp:
+                json.dump({"active": active, "updated_at": now}, tmp, indent=2)
+            os.replace(pending, p)
+        finally:
+            pending.unlink(missing_ok=True)
 
 
 # -----------------------------------------------------------------------------
