@@ -28,7 +28,7 @@
  *           [--source "…"] [--intent "…"]
  *   req list [--status …] [--priority …] [--json]
  *   req show R-NNN [--json]
- *   req update R-NNN [--status …] [--title …] [--description …]
+ *   req update R-NNN [--status …] [--priority …] [--title …] [--description …]
  *                    [--link-test <path>] [--link-golden-path <id>]
  *                    [--link-route <str>] [--link-decision <id>]
  *                    [--add-acceptance "…"] [--add-evidence "…"]
@@ -41,7 +41,7 @@
  * Styled output degrades to plain text when stdout is not a TTY (CI/pipes).
  * No `gum` dependency — the repo's bin/*.mjs use plain console + emoji; mirror that.
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, lstatSync, openSync, fchmodSync, fsyncSync, closeSync, renameSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 // ── presentation (TTY-aware; plain fallback matches repo convention) ──
@@ -61,51 +61,89 @@ const LEDGER_DIR = join(process.cwd(), '.pcc', 'ledger');
 const LEDGER_PATH = join(LEDGER_DIR, 'requirements.jsonl');
 
 // ── ledger I/O (read-all / mutate / rewrite — JSONL is small) ──
+const nonblank = (value) => typeof value === 'string' && value.trim().length > 0;
+const edges = ['tests', 'golden_paths', 'acceptance', 'decisions', 'routes', 'evidence'];
+
 function readLedger() {
-  if (!existsSync(LEDGER_PATH)) return [];
-  const raw = readFileSync(LEDGER_PATH, 'utf8');
+  let raw;
+  try {
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(LEDGER_PATH));
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
   const out = [];
-  for (const line of raw.split('\n')) {
-    const t = line.trim();
-    if (!t) continue;
+  const seen = new Set();
+  for (const [index, line] of raw.split('\n').entries()) {
+    if (!line.trim()) continue;
+    const problem = (reason) => new Error(`corrupt ledger line ${index + 1}: ${reason}`);
+    let record;
     try {
-      out.push(JSON.parse(t));
+      record = JSON.parse(line);
     } catch {
-      throw new Error(`corrupt ledger line (not valid JSON): ${t.slice(0, 80)}`);
+      throw problem('invalid JSON');
     }
+    if (!nonblank(record?.id) || normalizeId(record.id) !== record.id) throw problem('invalid ID');
+    if (seen.has(record.id)) throw problem('duplicate ID');
+    seen.add(record.id);
+    if (!nonblank(record.title) || !PRIORITIES.includes(record.priority) || !STATUSES.includes(record.status)) {
+      throw problem('invalid title, priority or status');
+    }
+    for (const key of edges) {
+      if (!Array.isArray(record[key]) || !record[key].every(nonblank)) throw problem(`invalid ${key}`);
+    }
+    out.push(record);
   }
   return out;
 }
 
-function writeLedger(records) {
+// The exclusive sibling doubles as the pending snapshot. Never remove another writer's lock.
+function mutate(operation) {
   mkdirSync(LEDGER_DIR, { recursive: true });
-  // one compact JSON object per line, trailing newline — append-friendly + stable.
-  const body = records.map((r) => JSON.stringify(r)).join('\n');
-  writeFileSync(LEDGER_PATH, records.length ? body + '\n' : '');
-}
-
-function appendRecord(record) {
-  // true append when the file exists + is well-formed; else full rewrite via readLedger.
-  const records = readLedger();
-  records.push(record);
-  writeLedger(records);
+  const lock = LEDGER_PATH + '.lock';
+  let fd;
+  try {
+    fd = openSync(lock, 'wx', 0o600);
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error(`ledger locked at ${lock}. Check for an active writer before recovery.`);
+    throw error;
+  }
+  let message;
+  try {
+    try {
+      const current = lstatSync(LEDGER_PATH, { throwIfNoEntry: false });
+      if (current && !current.isFile()) throw new Error('ledger must be a regular file');
+      const records = readLedger();
+      message = operation(records);
+      writeFileSync(fd, records.map((record) => JSON.stringify(record)).join('\n') + '\n');
+      if (current) fchmodSync(fd, current.mode & 0o777);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(lock, LEDGER_PATH);
+  } catch (error) {
+    unlinkSync(lock);
+    throw error;
+  }
+  console.log(message);
 }
 
 function nextId(records) {
-  let max = 0;
+  let max = 0n;
   for (const r of records) {
-    const m = /^R-(\d+)$/.exec(r.id || '');
-    if (m) max = Math.max(max, Number(m[1]));
+    const id = BigInt(r.id.slice(2));
+    if (id > max) max = id;
   }
-  return `R-${String(max + 1).padStart(3, '0')}`;
+  return `R-${String(max + 1n).padStart(3, '0')}`;
 }
 
 function normalizeId(raw) {
   if (!raw) return null;
   const s = String(raw).toUpperCase();
   const m = /^R-?(\d+)$/.exec(s);
-  if (!m) return null;
-  return `R-${String(Number(m[1])).padStart(3, '0')}`;
+  if (!m || BigInt(m[1]) === 0n) return null;
+  return `R-${String(BigInt(m[1])).padStart(3, '0')}`;
 }
 
 function findById(records, id) {
@@ -114,29 +152,45 @@ function findById(records, id) {
 }
 
 // ── arg parsing (supports repeated flags → arrays) ──
-function parseArgs(argv) {
-  const flags = {};
+const options = {
+  add: ['title', 'description', 'priority', 'acceptance', 'source', 'intent'],
+  list: ['status', 'priority', 'json'],
+  show: ['json'],
+  update: ['status', 'title', 'description', 'priority', 'link-test', 'link-route', 'link-decision',
+    'link-golden-path', 'add-acceptance', 'add-evidence'],
+  close: ['force'],
+  coverage: ['json'],
+};
+
+function parseArgs(cmd, argv) {
+  const flags = Object.create(null);
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a.startsWith('--')) {
-      const key = a.slice(2);
-      const next = argv[i + 1];
-      if (next === undefined || next.startsWith('--')) {
-        flags[key] = true; // boolean flag
-      } else {
-        // repeated → array; else scalar
-        if (key in flags) {
-          flags[key] = Array.isArray(flags[key]) ? [...flags[key], next] : [flags[key], next];
-        } else {
-          flags[key] = next;
-        }
-        i++;
-      }
+    const arg = argv[i];
+    if (!arg.startsWith('--')) {
+      positional.push(arg);
+      continue;
+    }
+    const key = arg.slice(2);
+    if (!Object.hasOwn(options, cmd) || !options[cmd].includes(key)) fail(`unknown option: ${arg}`);
+    if (key === 'json' || key === 'force') {
+      flags[key] = true;
+      continue;
+    }
+    const value = argv[++i];
+    if (value === undefined || value.startsWith('--') || (!nonblank(value) && key !== 'description')) {
+      fail(`${arg} requires a value`);
+    }
+    if (key === 'acceptance' || key.startsWith('link-') || key.startsWith('add-')) {
+      (flags[key] ??= []).push(value);
     } else {
-      positional.push(a);
+      if (key in flags) fail(`duplicate option: ${arg}`);
+      flags[key] = value;
     }
   }
+  if (positional.length !== Number(['show', 'update', 'close'].includes(cmd))) fail('unexpected or missing argument');
+  if (flags.status && !STATUSES.includes(flags.status)) fail(`--status must be one of: ${STATUSES.join(' | ')}`);
+  if (flags.priority && !PRIORITIES.includes(flags.priority)) fail(`--priority must be one of: ${PRIORITIES.join(' | ')}`);
   return { flags, positional };
 }
 
@@ -145,9 +199,8 @@ function asArray(v) {
   return Array.isArray(v) ? v : [v];
 }
 
-function fail(msg, code = 1) {
-  console.error(`${red('✗')} ${msg}`);
-  process.exit(code);
+function fail(msg) {
+  throw new Error(msg);
 }
 
 function nowIso() {
@@ -213,37 +266,25 @@ function statusColor(s) {
 function renderRow(r) {
   const idc = cyan(r.id.padEnd(6));
   const pri = r.priority.padEnd(6);
-  const st = r.status.padEnd(11);
+  const st = statusColor(r.status) + ' '.repeat(11 - r.status.length);
   const cov = `${(r.tests || []).length}t/${(r.golden_paths || []).length}g`;
-  const title = r.title.length > 52 ? r.title.slice(0, 51) + '…' : r.title;
-  return `  ${idc} ${pri} ${statusColor(st)} ${dim(cov.padEnd(8))} ${title}`;
+  const characters = Array.from(r.title);
+  const title = characters.length > 52 ? characters.slice(0, 51).join('') + '…' : r.title;
+  return `  ${idc} ${pri} ${st} ${dim(cov.padEnd(8))} ${title}`;
 }
 
 // ── commands ──
-function cmdAdd(flags) {
-  const title = flags.title;
-  if (!title || title === true) fail('`add` requires --title "…"');
-  const priority = flags.priority || 'should';
-  if (!PRIORITIES.includes(priority)) fail(`--priority must be one of: ${PRIORITIES.join(' | ')}`);
-  const records = readLedger();
-  const id = nextId(records);
-  const record = newRecord(id, {
-    title: String(title),
-    description: flags.description && flags.description !== true ? String(flags.description) : '',
-    priority,
-    acceptance: asArray(flags.acceptance).filter((a) => a !== true),
-    source: flags.source && flags.source !== true ? String(flags.source) : '',
-    intent: flags.intent && flags.intent !== true ? String(flags.intent) : '',
-  });
-  appendRecord(record);
-  console.log(`${green('✓')} added ${cyan(id)} ${bold(record.title)} ${dim(`[${priority}]`)}`);
-  console.log(dim(`  ledger: ${LEDGER_PATH}`));
+function cmdAdd(records, flags) {
+  if (!flags.title) fail('`add` requires --title "…"');
+  const record = newRecord(nextId(records), { priority: 'should', ...flags });
+  records.push(record);
+  return `${green('✓')} added ${cyan(record.id)} ${bold(record.title)} ${dim(`[${record.priority}]`)}\n${dim(`  ledger: ${LEDGER_PATH}`)}`;
 }
 
 function cmdList(flags) {
   let records = readLedger();
-  if (flags.status && flags.status !== true) records = records.filter((r) => r.status === flags.status);
-  if (flags.priority && flags.priority !== true) records = records.filter((r) => r.priority === flags.priority);
+  if (flags.status) records = records.filter((r) => r.status === flags.status);
+  if (flags.priority) records = records.filter((r) => r.priority === flags.priority);
   if (flags.json) {
     console.log(JSON.stringify(records, null, 2));
     return;
@@ -283,34 +324,31 @@ function cmdShow(positional, flags) {
   console.log(dim(`  created ${r.created} · updated ${r.updated}`));
 }
 
-function cmdUpdate(positional, flags) {
-  const records = readLedger();
+function cmdUpdate(records, positional, flags) {
   const r = findById(records, positional[0]);
   if (!r) fail(`no such requirement: ${positional[0] || '(missing id)'}`);
   const changes = [];
 
-  if (flags.status && flags.status !== true) {
-    if (!STATUSES.includes(flags.status)) fail(`--status must be one of: ${STATUSES.join(' | ')}`);
+  if (flags.status) {
     r.status = flags.status;
     changes.push(`status=${flags.status}`);
   }
-  if (flags.title && flags.title !== true) {
+  if (flags.title) {
     r.title = String(flags.title);
     changes.push('title');
   }
-  if (flags.description && flags.description !== true) {
+  if (flags.description !== undefined) {
     r.description = String(flags.description);
     changes.push('description');
   }
-  if (flags.priority && flags.priority !== true) {
-    if (!PRIORITIES.includes(flags.priority)) fail(`--priority must be one of: ${PRIORITIES.join(' | ')}`);
+  if (flags.priority) {
     r.priority = flags.priority;
     changes.push(`priority=${flags.priority}`);
   }
 
   // link edges (de-duplicated) — these are the §64 coverage-graph edges.
   const addEdge = (field, raw, label) => {
-    for (const v of asArray(raw).filter((x) => x !== true)) {
+    for (const v of asArray(raw)) {
       if (!r[field].includes(v)) {
         r[field].push(v);
         changes.push(`${label}+${v}`);
@@ -326,16 +364,12 @@ function cmdUpdate(positional, flags) {
 
   if (!changes.length) fail('nothing to update — pass --status / --link-test / --add-acceptance / etc.');
 
+  if (flags.status === 'closed') checkClosure(r, false);
   r.updated = nowIso();
-  writeLedger(records);
-  console.log(`${green('✓')} updated ${cyan(r.id)}: ${changes.join(', ')}`);
+  return `${green('✓')} updated ${cyan(r.id)}: ${changes.join(', ')}`;
 }
 
-function cmdClose(positional, flags) {
-  const records = readLedger();
-  const r = findById(records, positional[0]);
-  if (!r) fail(`no such requirement: ${positional[0] || '(missing id)'}`);
-  const force = flags.force === true;
+function checkClosure(r, force) {
   const hasAcceptance = (r.acceptance || []).length > 0;
   const hasCoverage = (r.tests || []).length > 0 || (r.golden_paths || []).length > 0;
 
@@ -354,11 +388,18 @@ function cmdClose(positional, flags) {
     }
   }
 
+  return hasAcceptance && hasCoverage;
+}
+
+function cmdClose(records, positional, flags) {
+  const r = findById(records, positional[0]);
+  if (!r) fail(`no such requirement: ${positional[0] || '(missing id)'}`);
+  const force = flags.force === true;
+  const proven = checkClosure(r, force);
   r.status = 'closed';
   r.updated = nowIso();
-  writeLedger(records);
-  const note = force && !(hasAcceptance && hasCoverage) ? dim(' (forced — unproven)') : '';
-  console.log(`${green('✓')} closed ${cyan(r.id)}${note}`);
+  const note = !proven ? dim(' (forced — unproven)') : '';
+  return `${green('✓')} closed ${cyan(r.id)}${note}`;
 }
 
 function cmdCoverage(flags) {
@@ -392,7 +433,8 @@ function cmdCoverage(flags) {
         2
       )
     );
-    process.exit(gatePass ? 0 : 2);
+    process.exitCode = gatePass ? 0 : 2;
+    return;
   }
 
   console.log(bold('Requirement coverage'));
@@ -414,14 +456,13 @@ function cmdCoverage(flags) {
 
   console.log('');
   if (gatePass) {
-    console.log(`  ${green('✓ GATE PASS')} — every \`must\` requirement has a test or a golden-path.`);
-    process.exit(0);
+    console.log(`  ${green('✓ GATE PASS')} — every active \`must\` requirement has a test or a golden-path.`);
   } else {
     console.log(
       `  ${red('✗ GATE FAIL')} — ${a.mustUncovered.length} \`must\` requirement(s) with ` +
         `NO test AND NO golden-path: ${red(a.mustUncovered.map((r) => r.id).join(', '))}`
     );
-    process.exit(2);
+    process.exitCode = 2;
   }
 }
 
@@ -433,34 +474,33 @@ ${bold('Commands')}
             [--acceptance "…" …] [--source "…"] [--intent "…"]
   ${cyan('list')}      [--status …] [--priority …] [--json]
   ${cyan('show')}      R-NNN [--json]
-  ${cyan('update')}    R-NNN [--status …] [--title …] [--description …]
+  ${cyan('update')}    R-NNN [--status …] [--priority …] [--title …] [--description …]
             [--link-test <path>] [--link-golden-path <id>] [--link-route <str>]
             [--link-decision <id>] [--add-acceptance "…"] [--add-evidence "…"]
-  ${cyan('close')}     R-NNN [--force]   ${dim('(refuses w/o acceptance OR w/o test+golden-path)')}
-  ${cyan('coverage')}  [--json]          ${dim('(closure gate; exit 2 if a must lacks test+golden-path)')}
+  ${cyan('close')}     R-NNN [--force]   ${dim('(requires acceptance and either test or golden path)')}
+  ${cyan('coverage')}  [--json]          ${dim('(exit 2 if an active must lacks both test and golden path)')}
 
 Ledger lives per-project at ${dim('.pcc/ledger/requirements.jsonl')} (created on first add).`);
 }
 
 // ── dispatch ──
 function main() {
-  const [, , cmd, ...rest] = process.argv;
-  const { flags, positional } = parseArgs(rest);
+  const [, , name, ...rest] = process.argv;
+  const cmd = name === 'ls' ? 'list' : name === 'cov' ? 'coverage' : name;
   try {
+    const { flags, positional } = parseArgs(cmd, rest);
     switch (cmd) {
       case 'add':
-        return cmdAdd(flags);
+        return mutate((records) => cmdAdd(records, flags));
       case 'list':
-      case 'ls':
         return cmdList(flags);
       case 'show':
         return cmdShow(positional, flags);
       case 'update':
-        return cmdUpdate(positional, flags);
+        return mutate((records) => cmdUpdate(records, positional, flags));
       case 'close':
-        return cmdClose(positional, flags);
+        return mutate((records) => cmdClose(records, positional, flags));
       case 'coverage':
-      case 'cov':
         return cmdCoverage(flags);
       case 'help':
       case '--help':
@@ -471,7 +511,8 @@ function main() {
         fail(`unknown command: ${cmd}\n  run \`req help\` for usage.`);
     }
   } catch (e) {
-    fail(e.message);
+    console.error(`${red('✗')} ${e.message}`);
+    process.exitCode = 1;
   }
 }
 

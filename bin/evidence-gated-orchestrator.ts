@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 import {
@@ -676,6 +677,9 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
     let convergence: ImprovementConvergenceState | undefined;
     for (let round = 1; convergence?.status !== 'converged'; round += 1) {
       if (round > 8) throw new Error('Improvement review did not converge within eight rounds');
+      // Allow rapid local reviews to sample distinct millisecond timestamps.
+      const lastRefresh = convergence?.rounds.at(-1)?.refreshedAt;
+      if (lastRefresh && Date.parse(lastRefresh) === Date.now()) await delay(2);
       const refreshed = await configured.refreshImprovements(structuredClone({ round, contracts, executions, reuseExtraction, reuseExtractions }));
       const phase = evaluateImprovementPhase({
         candidates: refreshed.candidates, policy: refreshed.policy, priorFingerprints: seenImprovements,

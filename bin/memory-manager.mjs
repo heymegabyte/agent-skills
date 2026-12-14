@@ -6,20 +6,20 @@
  * Usage:
  *   node memory-manager.mjs store <tier> <data>     Store a memory entry
  *   node memory-manager.mjs retrieve <query> [limit]  Search across tiers
- *   node memory-manager.mjs promote <id>             Promote to next tier
+ *   node memory-manager.mjs promote <id> <L1|L2>             Promote to next tier
  *   node memory-manager.mjs decay                    Run decay pass (age all entries)
  *   node memory-manager.mjs prune [aggressiveness]   Prune low-confidence entries
  *   node memory-manager.mjs stats                    Show memory health
  *   node memory-manager.mjs consolidate              Run sleep/dream cycle
  *
  * Tiers:
- *   L1 (episodic)  — raw traces, 30-day TTL, auto-promote every 10 episodes
- *   L2 (semantic)  — abstracted facts, permanent, consolidate every 50 entries
- *   L3 (procedural)— skills/rules/agents, versioned, prune stale every 100 uses
- *   L4 (identity)  — kernel docs, permanent, manual review only
+ *   L1 (episodic) — decay can archive weak entries after 30 days
+ *   L2 (semantic) — facts and summaries, eligible for explicit pruning
+ *   L3 (procedural) — local procedural records
+ *   L4 (identity) — outside this CLI, manual review only
  */
 
-import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync, unlinkSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync, unlinkSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
@@ -38,13 +38,13 @@ const LESSONS_FILE = join(MEMORY_ROOT, 'lessons.ndjson');
 /**
  * @typedef {Object} MemoryEntry
  * @property {string} id - Unique hash
- * @property {'L1'|'L2'|'L3'|'L4'} tier
+ * @property {'L1'|'L2'|'L3'} tier
  * @property {'fact'|'pattern'|'lesson'|'rule'|'skill'|'agent'|'episode'} kind
  * @property {string} text - Content
  * @property {number} confidence - 0.0 to 1.0
  * @property {number} successCount - Times this memory led to a good outcome
  * @property {number} failureCount - Times this memory was wrong
- * @property {number} accessCount - Times this memory was retrieved
+ * @property {number} accessCount - Recorded observations from stores (retrieval is read-only)
  * @property {number} createdAt - Unix timestamp
  * @property {number} updatedAt - Unix timestamp
  * @property {number} lastAccessedAt - Unix timestamp
@@ -57,15 +57,15 @@ const LESSONS_FILE = join(MEMORY_ROOT, 'lessons.ndjson');
 
 /**
  * Calculate confidence with time decay.
- * Formula: base × log(1+success) × recency_decay
+ * Formula: base × max(0.1, log(1+success)) × failure penalty × recency decay
  * recency_decay: 1.0 at t=0, decays to 0.2 over 90 days
  */
 function calculateConfidence(entry) {
   const base = entry.baseConfidence ?? 0.3;
-  const successBonus = Math.max(0.1, Math.log(1 + (entry.successCount || 0)));
+  const successBonus = Math.max(0.1, Math.log1p(entry.successCount));
   const failurePenalty = 1 / (1 + (entry.failureCount || 0));
 
-  const ageDays = (Date.now() - (entry.updatedAt || entry.createdAt)) / (1000 * 60 * 60 * 24);
+  const ageDays = Math.max(0, Date.now() - entry.updatedAt) / (1000 * 60 * 60 * 24);
   const recencyDecay = Math.max(0.2, 1.0 - (ageDays / 90) * 0.8);
 
   return Math.min(1.0, Math.max(0.0, base * successBonus * failurePenalty * recencyDecay));
@@ -84,56 +84,96 @@ function tierPath(tier) {
     case 'L1': return EPISODIC_DIR;
     case 'L2': return SEMANTIC_DIR;
     case 'L3': return PROCEDURAL_DIR;
-    case 'L4': return join(MEMORY_ROOT, '..', '..', 'plugins', 'heymegabyte-agent-skills');
-    default: return EPISODIC_DIR;
+    default: throw new Error('Expected L1, L2 or L3');
+  }
+}
+
+function writeJson(path, value) {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const temporary = path + '.' + crypto.randomUUID() + '.tmp';
+  try {
+    writeFileSync(temporary, JSON.stringify(value, null, 2), { flag: 'wx', mode: 0o600 });
+    renameSync(temporary, path);
+  } finally {
+    if (existsSync(temporary)) unlinkSync(temporary);
   }
 }
 
 function writeEntry(entry) {
-  const dir = tierPath(entry.tier);
-  mkdirSync(dir, { recursive: true });
-  const path = join(dir, `${entry.id}.json`);
-  writeFileSync(path, JSON.stringify(entry, null, 2));
+  writeJson(join(tierPath(entry.tier), entry.id + '.json'), entry);
+}
+
+function archive(entry, reason) {
+  mkdirSync(ARCHIVE_DIR, { recursive: true, mode: 0o700 });
+  const name = [reason, entry.tier, entry.id, crypto.randomUUID()].join('_');
+  renameSync(join(tierPath(entry.tier), entry.id + '.json'), join(ARCHIVE_DIR, name + '.json'));
+}
+
+const probability = n => Number.isFinite(n) && n >= 0 && n <= 1;
+const validId = id => typeof id === 'string' && /^[a-f0-9]{12}$/.test(id);
+
+function validate(data) {
+  if (!data || typeof data.text !== 'string' || !data.text.trim() ||
+      (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.some(tag => typeof tag !== 'string'))) ||
+      (data.baseConfidence !== undefined && !probability(data.baseConfidence)) ||
+      ['success', 'failure'].some(k => data[k] !== undefined && typeof data[k] !== 'boolean') ||
+      ['kind', 'source', 'supersededBy'].some(k => data[k] != null && typeof data[k] !== 'string')) {
+    throw new Error('Expected memory text, optional string tags and confidence in [0,1]');
+  }
 }
 
 function readEntry(id, tier) {
-  const dir = tierPath(tier);
-  const path = join(dir, `${id}.json`);
+  if (!validId(id)) throw new Error('Expected a 12-character hex memory ID');
+  const path = join(tierPath(tier), id + '.json');
   if (!existsSync(path)) return null;
-  return JSON.parse(readFileSync(path, 'utf-8'));
+  const data = JSON.parse(readFileSync(path, 'utf8'));
+  validate(data);
+  if (data.tier !== tier || data.id !== id || !probability(data.confidence) ||
+      !Array.isArray(data.tags) || typeof data.kind !== 'string' ||
+      ['accessCount', 'successCount', 'failureCount', 'createdAt', 'updatedAt', 'lastAccessedAt']
+        .some(k => !Number.isSafeInteger(data[k]) || data[k] < 0)) {
+    throw new Error('Inconsistent memory record');
+  }
+  return data;
 }
 
 function readAllEntries(tier) {
   const dir = tierPath(tier);
   if (!existsSync(dir)) return [];
   const entries = [];
-  for (const file of readdirSync(dir)) {
+  for (const file of readdirSync(dir).sort()) {
     if (!file.endsWith('.json')) continue;
     try {
-      entries.push(JSON.parse(readFileSync(join(dir, file), 'utf-8')));
-    } catch { /* skip corrupt */ }
+      const entry = readEntry(file.slice(0, -5), tier);
+      if (entry) entries.push(entry);
+    } catch (error) {
+      if (error.code) throw error;
+      console.error('[memory] Skipped malformed record in ' + tier);
+    }
   }
   return entries;
 }
 
 // ── Commands ─────────────────────────────────────────────────────────────────
 
-function storeMemory(tier, data) {
-  const id = crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 12);
+function storeMemory(tier, data, identity = data) {
+  validate(data);
+  const id = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex').slice(0, 12);
   const now = Date.now();
   const existing = readEntry(id, tier);
+  if (identity !== data && existing) return null;
 
   const entry = {
     id,
     tier,
     kind: data.kind || 'fact',
     text: data.text || '',
-    confidence: existing ? calculateConfidence(existing) : (data.baseConfidence || 0.3),
-    baseConfidence: data.baseConfidence || 0.3,
+    confidence: 0,
+    baseConfidence: data.baseConfidence ?? 0.3,
     successCount: (existing?.successCount || 0) + (data.success ? 1 : 0),
     failureCount: (existing?.failureCount || 0) + (data.failure ? 1 : 0),
     accessCount: (existing?.accessCount || 0) + 1,
-    createdAt: existing?.createdAt || now,
+    createdAt: existing?.createdAt ?? now,
     updatedAt: now,
     lastAccessedAt: now,
     tags: data.tags || [],
@@ -148,17 +188,20 @@ function storeMemory(tier, data) {
 
 function retrieveMemory(query, limit = 10) {
   const results = [];
-  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!query?.trim() || !Number.isSafeInteger(limit) || limit < 0) throw new Error('Expected a query and nonnegative integer limit');
+  const normalize = value => value.normalize('NFC').toLowerCase();
+  const tokens = new Set(normalize(query).split(/\s+/).filter(Boolean));
 
   for (const tier of ['L2', 'L3', 'L1']) {
     const entries = readAllEntries(tier);
     for (const entry of entries) {
       if (entry.supersededBy) continue;
       let score = 0;
-      const searchText = `${entry.text} ${entry.tags.join(' ')}`.toLowerCase();
+      const searchText = normalize(entry.text);
+      const tags = entry.tags.map(normalize);
       for (const token of tokens) {
-        if (searchText.includes(token)) score += 1;
-        if (entry.tags.some(t => t.toLowerCase().includes(token))) score += 2;
+        if (tags.some(tag => tag.includes(token))) score += 3;
+        else if (searchText.includes(token)) score += 1;
       }
       if (score > 0) {
         score *= entry.confidence;
@@ -173,7 +216,7 @@ function retrieveMemory(query, limit = 10) {
 }
 
 function promoteMemory(id, fromTier) {
-  const tiers = ['L1', 'L2', 'L3', 'L4'];
+  const tiers = ['L1', 'L2', 'L3'];
   const fromIdx = tiers.indexOf(fromTier);
   if (fromIdx < 0 || fromIdx >= tiers.length - 1) return null;
 
@@ -181,22 +224,13 @@ function promoteMemory(id, fromTier) {
   if (!entry) return null;
 
   const newTier = tiers[fromIdx + 1];
-  entry.tier = newTier;
-  entry.confidence = Math.min(1.0, entry.confidence + 0.2);
-  entry.updatedAt = Date.now();
-
-  // Write to new tier
-  writeEntry(entry);
-
-  // Archive old tier copy
-  const oldPath = join(tierPath(fromTier), `${id}.json`);
-  if (existsSync(oldPath)) {
-    const archivePath = join(ARCHIVE_DIR, `${fromTier}_${id}.json`);
-    mkdirSync(ARCHIVE_DIR, { recursive: true });
-    renameSync(oldPath, archivePath);
-  }
-
-  return entry;
+  if (entry.supersededBy || readEntry(id, newTier)) return null;
+  const promoted = { ...entry, tier: newTier };
+  promoted.confidence = Math.min(1, entry.confidence + 0.2);
+  promoted.updatedAt = Date.now();
+  writeEntry(promoted);
+  archive(entry, 'promoted');
+  return promoted;
 }
 
 function decayMemories() {
@@ -208,25 +242,20 @@ function decayMemories() {
       const newConfidence = calculateConfidence(entry);
       if (Math.abs(newConfidence - entry.confidence) > 0.01) {
         entry.confidence = newConfidence;
-        entry.updatedAt = Date.now();
         writeEntry(entry);
         stats.decayed++;
       }
 
-      // Auto-archive L1 entries >30 days old with confidence <0.1
+      // Auto-archive L1 entries >30 days old with confidence <0.15
       const ageDays = (Date.now() - entry.createdAt) / (1000 * 60 * 60 * 24);
-      if (tier === 'L1' && ageDays > 30 && entry.confidence < 0.15) {
-        const oldPath = join(EPISODIC_DIR, `${entry.id}.json`);
-        if (existsSync(oldPath)) {
-          renameSync(oldPath, join(ARCHIVE_DIR, `expired_${entry.id}.json`));
-          stats.archived++;
-        }
+      if (tier === 'L1' && ageDays > 30 && newConfidence < 0.15) {
+        archive(entry, 'expired');
+        stats.archived++;
       }
 
       // Auto-promote L1 entries with confidence >0.7 and ≥5 successes
-      if (tier === 'L1' && entry.confidence > 0.7 && entry.successCount >= 5 && entry.accessCount >= 3) {
-        promoteMemory(entry.id, 'L1');
-        stats.promoted++;
+      if (tier === 'L1' && newConfidence > 0.7 && entry.successCount >= 5 && entry.accessCount >= 3) {
+        if (promoteMemory(entry.id, 'L1')) stats.promoted++;
       }
     }
   }
@@ -235,6 +264,7 @@ function decayMemories() {
 }
 
 function pruneMemories(aggressiveness = 0.5) {
+  if (!probability(aggressiveness)) throw new Error('Expected pruning fraction in [0,1]');
   const stats = { pruned: 0, archived: 0 };
 
   for (const tier of ['L1', 'L2']) {
@@ -247,11 +277,9 @@ function pruneMemories(aggressiveness = 0.5) {
       const entry = entries[i];
       const ageDays = (Date.now() - entry.lastAccessedAt) / (1000 * 60 * 60 * 24);
       if (ageDays > 60 && entry.accessCount < 3) {
-        const oldPath = join(tierPath(tier), `${entry.id}.json`);
-        if (existsSync(oldPath)) {
-          renameSync(oldPath, join(ARCHIVE_DIR, `pruned_${entry.id}.json`));
-          stats.pruned++;
-        }
+        archive(entry, 'pruned');
+        stats.archived++;
+        stats.pruned++;
       }
     }
   }
@@ -272,64 +300,42 @@ function consolidateCycle() {
   const l1Entries = readAllEntries('L1').filter(e => !e.supersededBy);
   if (l1Entries.length >= 10) {
     // Group by kind + tags
-    const clusters = {};
+    const clusters = new Map();
     for (const entry of l1Entries) {
-      const key = `${entry.kind}:${entry.tags.slice(0, 3).sort().join(',')}`;
-      if (!clusters[key]) clusters[key] = [];
-      clusters[key].push(entry);
+      const key = JSON.stringify([entry.kind, entry.tags.slice(0, 3).sort()]);
+      if (!clusters.has(key)) clusters.set(key, []);
+      clusters.get(key).push(entry);
     }
 
-    let abstractsCreated = 0;
-    for (const [key, cluster] of Object.entries(clusters)) {
+    for (const [key, cluster] of clusters) {
       if (cluster.length < 3) continue; // need at least 3 to abstract
       const summary = cluster.map(e => e.text).join('; ');
-      storeMemory('L2', {
+      const created = storeMemory('L2', {
         kind: 'pattern',
-        text: `Abstracted from ${cluster.length} episodes (${key}): ${summary.slice(0, 500)}`,
+        text: `Abstracted from ${cluster.length} episodes (${key}): ${summary.slice(0, 500).toWellFormed()}`,
         baseConfidence: Math.min(0.6, cluster.reduce((s, e) => s + e.confidence, 0) / cluster.length),
         tags: cluster[0].tags,
         source: 'sleep-cycle-rem',
-      });
-      abstractsCreated++;
+      }, { episodes: cluster.map(entry => entry.id) });
+      if (created) abstractsCreated++;
     }
     console.error(`[memory] REM: ${abstractsCreated} abstracts created from ${l1Entries.length} L1 entries`);
   }
 
-  // Consolidation Phase: Connect — merge near-duplicate L2 entries
-  const l2Entries = readAllEntries('L2').filter(e => !e.supersededBy);
+  // Preserve complete text. Only suppress identical facts, keeping their originals.
+  const representatives = new Map();
   let merges = 0;
-  for (let i = 0; i < l2Entries.length; i++) {
-    for (let j = i + 1; j < l2Entries.length; j++) {
-      const a = l2Entries[i];
-      const b = l2Entries[j];
-      const overlap = a.tags.filter(t => b.tags.includes(t)).length / Math.max(1, a.tags.length + b.tags.length);
-      if (overlap > 0.7) {
-        // Merge b into a
-        a.text = `${a.text}; ${b.text}`.slice(0, 1000);
-        a.successCount += b.successCount;
-        a.accessCount += b.accessCount;
-        a.confidence = Math.max(a.confidence, b.confidence);
-        a.updatedAt = Date.now();
-        b.supersededBy = a.id;
-        writeEntry(a);
-        writeEntry(b);
-        merges++;
-      }
-    }
+  for (const entry of readAllEntries('L2').sort((a, b) => b.confidence - a.confidence)) {
+    if (entry.supersededBy) continue;
+    const key = JSON.stringify([entry.kind, entry.text, [...new Set(entry.tags)].sort(), entry.source]);
+    const prior = representatives.get(key);
+    if (prior) {
+      entry.supersededBy = prior.id;
+      writeEntry(entry);
+      merges++;
+    } else representatives.set(key, entry);
   }
   console.error(`[memory] Consolidation: ${merges} merges`);
-
-  // Compaction Phase: Summarize verbose entries
-  let compacted = 0;
-  for (const entry of readAllEntries('L2')) {
-    if (entry.text.length > 800) {
-      entry.text = entry.text.slice(0, 500) + `... (compacted ${new Date().toISOString().slice(0, 10)}, was ${entry.text.length} chars)`;
-      entry.updatedAt = Date.now();
-      writeEntry(entry);
-      compacted++;
-    }
-  }
-  console.error(`[memory] Compaction: ${compacted} entries compacted`);
 
   // Prune low-value entries
   const pruneStats = pruneMemories(0.3);
@@ -339,7 +345,6 @@ function consolidateCycle() {
   console.error(`[memory] Consolidation complete in ${duration}ms`);
 
   // Update metrics
-  mkdirSync(METRICS_DIR, { recursive: true });
   const metrics = {
     lastConsolidation: new Date().toISOString(),
     duration,
@@ -349,10 +354,10 @@ function consolidateCycle() {
     decays: decayStats,
     abstracts: abstractsCreated,
     merges,
-    compacted,
+    compacted: 0,
     prunes: pruneStats,
   };
-  writeFileSync(join(METRICS_DIR, 'last-consolidation.json'), JSON.stringify(metrics, null, 2));
+  writeJson(join(METRICS_DIR, 'last-consolidation.json'), metrics);
 
   return metrics;
 }
@@ -393,23 +398,24 @@ try {
     }
     case 'retrieve': {
       const [query, limitStr] = args;
-      const results = retrieveMemory(query, parseInt(limitStr) || 10);
+      const results = retrieveMemory(query, limitStr === undefined ? 10 : Number(limitStr));
       for (const r of results) {
-        console.log(`[${r.tier}] conf=${r.entry.confidence.toFixed(2)} score=${r.score.toFixed(2)}: ${r.entry.text.slice(0, 200)}`);
+        console.log(`[${r.tier}] conf=${r.entry.confidence.toFixed(2)} score=${r.score.toFixed(2)}: ${r.entry.text.slice(0, 200).toWellFormed()}`);
       }
       break;
     }
     case 'promote': {
       const [id, fromTier] = args;
       const result = promoteMemory(id, fromTier);
-      console.log(result ? `Promoted ${id} to ${result.tier}` : `Not found: ${id}`);
+      if (!result) throw new Error('Expected an active L1/L2 record with an empty target');
+      console.log(`Promoted ${id} to ${result.tier}`);
       break;
     }
     case 'decay':
       console.log(JSON.stringify(decayMemories(), null, 2));
       break;
     case 'prune': {
-      const agg = parseFloat(args[0]) || 0.5;
+      const agg = args.length ? Number(args[0]) : 0.5;
       console.log(JSON.stringify(pruneMemories(agg), null, 2));
       break;
     }
@@ -420,9 +426,10 @@ try {
       console.log(JSON.stringify(showStats(), null, 2));
       break;
     default:
+      if (command && !['--help', '-h'].includes(command)) process.exitCode = 1;
       console.log('Usage: memory-manager.mjs {store|retrieve|promote|decay|prune|consolidate|stats} [args]');
   }
 } catch (err) {
   console.error(`[memory-manager] error: ${err.message}`);
-  process.exit(1);
+  process.exitCode = 1;
 }

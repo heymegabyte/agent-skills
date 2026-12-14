@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -14,6 +15,7 @@ import {
   loadImprovementConvergenceState,
   recordImprovementConvergenceRound,
   reopenImprovementConvergence,
+  verifyImprovementConvergenceState,
   saveImprovementPhase,
   saveImprovementConvergenceState,
   type DurableImprovementCandidate,
@@ -40,8 +42,9 @@ describe("persisted post-request improvement phase", () => {
     assert.equal(state.rankedCandidates.find(({ id }) => id === "IMPROVEMENT-CONFLICT")?.reasons.includes("conflicting-candidate"), true);
   });
 
-  it("persists digest-bound state and detects mutation", () => {
+  it("persists digest-bound state and detects mutation", (t) => {
     const directory = mkdtempSync(join(tmpdir(), "improvement-phase-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
     const path = join(directory, "state.json");
     saveImprovementPhase(path, evaluateImprovementPhase(fixture));
     assert.equal(loadImprovementPhase(path).runId, fixture.runId);
@@ -64,7 +67,7 @@ describe("persisted post-request improvement phase", () => {
     assert.equal(bundle.ledger.records.length, 1);
     assert.equal(bundle.ledger.records[0].implementation.state, "proposed");
     assert.equal(bundle.ledger.records[0].requirement.id, requirements[0].id);
-    assert.equal(bundle.ledger.records.some((record: any) => record.requirement.id.includes("EXTERNAL")), false);
+    assert.equal(bundle.ledger.records.some((record) => record.requirement.id.includes("EXTERNAL")), false);
   });
 
   it("refuses candidates without objective verification or evidence", () => {
@@ -110,7 +113,7 @@ describe("persisted post-request improvement phase", () => {
     assert.equal(convergence.rounds.at(-1)?.disposition, "work-reopened");
   });
 
-  it("persists convergence and requires genuinely changed evidence to reopen it", () => {
+  it("persists convergence and requires genuinely changed evidence to reopen it", (t) => {
     let convergence = createImprovementConvergenceState(evaluateImprovementPhase(fixture));
     for (const round of convergenceFixture.stableNoWinnerRounds) convergence = recordImprovementConvergenceRound(convergence, round);
     assert.throws(() => reopenImprovementConvergence(convergence, convergenceFixture.stableNoWinnerRounds[1]), /unchanged evidence/);
@@ -118,6 +121,7 @@ describe("persisted post-request improvement phase", () => {
     assert.equal(convergence.status, "open");
     assert.equal(convergence.consecutiveNoWinnerRounds, 0);
     const directory = mkdtempSync(join(tmpdir(), "improvement-convergence-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
     const path = join(directory, "state.json"); saveImprovementConvergenceState(path, convergence);
     const persisted = loadImprovementConvergenceState(path);
     assert.equal(persisted.resetRoundOffsets.at(-1), 2);
@@ -157,4 +161,41 @@ it("supplies reuse citations to same-run review while the host retains admission
   assert.match(result.reviewReceipt?.requestDigest ?? "", /^sha256:[a-f0-9]{64}$/);
   assert.match(result.reviewReceipt?.responseDigest ?? "", /^sha256:[a-f0-9]{64}$/);
   assert.deepEqual(result.reviewReceipt?.evidenceIds, result.refresh.evidenceIds);
+});
+
+it("admits distinct trace IDs and snapshots nested inputs", () => {
+  const first = structuredClone(fixture.candidates[0]);
+  const other = { ...first, id: "other", title: first.title.toUpperCase(), risk: .15 };
+  const state = evaluateImprovementPhase({ ...fixture, candidates: [other, first] });
+  assert.deepEqual(state.rankedCandidates[1].reasons, ["duplicate-or-repetitive"]);
+  assert.equal(state.rankedCandidates[1].taskId, null);
+  Object.assign(first, { evidenceIds: [] });
+  Object.assign(first.authority, { evidenceIds: [] });
+  assert.equal(acceptedImprovementRequirements(state).length, 1);
+});
+
+it("rejects blank evidence, replayed timestamps, unrelated winners and premature reopening", () => {
+  const candidate = { ...fixture.candidates[0], evidenceIds: [" "] };
+  assert.equal(evaluateImprovementPhase({ ...fixture, candidates: [candidate] }).rankedCandidates[0].disposition, "rejected");
+  const initial = createImprovementConvergenceState(evaluateImprovementPhase(fixture));
+  const [first, second] = convergenceFixture.stableNoWinnerRounds;
+  const one = recordImprovementConvergenceRound(initial, first);
+  assert.throws(() => recordImprovementConvergenceRound(one, first), /timestamp/);
+  assert.throws(() => recordImprovementConvergenceRound(one, { ...second, winnerIds: ["missing"] }), /winner/);
+  assert.throws(() => reopenImprovementConvergence(one, { ...second, coverageIds: ["new"] }), /converged/);
+  const done = recordImprovementConvergenceRound(one, second);
+  assert.throws(() => reopenImprovementConvergence(done, { ...second, evidenceIds: ["a", "a"] }), /duplicate/);
+  const open = reopenImprovementConvergence(done, { ...second, evidenceIds: ["new"], refreshedAt: "2026-11-26T00:00:00Z" });
+  assert.throws(() => recordImprovementConvergenceRound(open, second), /timestamp/);
+});
+
+it("replays the nested receipt even when the enclosing digest was recalculated", () => {
+  const state = recordImprovementConvergenceRound(createImprovementConvergenceState(evaluateImprovementPhase(fixture)), convergenceFixture.stableNoWinnerRounds[0]);
+  const { stateDigest, ...payload } = state;
+  const keys = new Set<string>();
+  JSON.stringify(payload, (key, value) => { keys.add(key); return value; });
+  const digest = () => "sha256:" + createHash("sha256").update(JSON.stringify(payload, [...keys].sort((a,b) => a.localeCompare(b)))).digest("hex");
+  assert.equal(digest(), stateDigest);
+  Object.assign(payload.rounds[0], { receiptDigest: "sha256:" + "a".repeat(64) });
+  assert.throws(() => verifyImprovementConvergenceState({ ...payload, stateDigest: digest() }), /receipt replay/);
 });
