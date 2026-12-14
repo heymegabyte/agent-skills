@@ -174,6 +174,7 @@ const validationFiles = [
   'bin/lib/audit-catalog.mjs', 'bin/skill-router.py', 'bin/provider-capability.sh',
   'bin/lib/provider-capability.mjs', 'bin/with-subscription-cli.sh', 'rules/agent-provider-policy.md',
   'schemas/harness-capability-matrix.schema.json', 'bin/hook-health.mjs', 'template/utils/date.ts',
+  'template/utils/deprecation-headers.ts',
   'bin/effort-escalator.py',
   'bin/lib/agent_metadata.py', 'bin/lib/skill_metadata.py', 'bin/deepseek-routing.sh', 'bin/check-agent-fallback.sh',
   'rules/model-routing.md', 'rules/website-build-doctrine.md', 'rules/vendored-skill-compression.md',

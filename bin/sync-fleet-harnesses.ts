@@ -71,37 +71,65 @@ export class FleetSourceError extends Error {
   }
 }
 
+// A caller running inside a Git hook can export a different checkout and index.
+// Keep process-wide configuration while clearing repository-local selectors.
+function localGitEnvironment(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_REPLACE_OBJECTS: "1" };
+  for (const key of [
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_IMPLICIT_WORK_TREE",
+    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
+    "GIT_REPLACE_REF_BASE", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT",
+  ]) delete env[key];
+  return env;
+}
+
 function git(sourceRoot: string, args: readonly string[]): string {
-  const result = spawnSync("git", ["-C", sourceRoot, ...args], { encoding: "utf8" });
-  if (result.status !== 0) {
-    throw new FleetSourceError("invalid-source-root", (result.stderr || result.stdout).trim() || `git ${args.join(" ")} failed`);
+  const result = spawnSync("git", ["-C", sourceRoot, ...args], {
+    encoding: "utf8", env: localGitEnvironment(), timeout: 30_000,
+  });
+  if (result.error || result.status !== 0) {
+    throw new FleetSourceError("invalid-source-root", `selected source failed Git ${args[0]}`);
   }
-  return result.stdout.trim();
+  // Remove only Git's record terminator. Whitespace may belong to a checkout path.
+  return result.stdout.replace(/\n$/, "");
+}
+
+function resolvedSource(path: string, classification: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    throw new FleetSourceError(classification, `cannot resolve ${path}`);
+  }
 }
 
 export function verifyFleetSource(selection: SourceSelection): SourceSelectionReceipt {
-  const sourceRoot = realpathSync(selection.sourceRoot);
+  const sourceRoot = resolvedSource(selection.sourceRoot, "invalid-source-root");
   if (!/^[0-9a-f]{40}$/.test(selection.expectedRevision)) {
     throw new FleetSourceError("invalid-expected-revision", "--expected-revision must be a full 40-character Git SHA");
   }
-  const actualRevision = git(sourceRoot, ["rev-parse", "HEAD"]);
+  const top = git(sourceRoot, ["rev-parse", "--show-toplevel"]);
+  if (resolvedSource(top, "invalid-source-root") !== sourceRoot) {
+    throw new FleetSourceError("invalid-source-root", "--source-root must select the worktree root");
+  }
+  const actualRevision = git(sourceRoot, ["rev-parse", "--verify", "HEAD^{commit}"]);
   if (actualRevision !== selection.expectedRevision) {
     throw new FleetSourceError("source-revision-mismatch", `selected source is ${actualRevision}, expected ${selection.expectedRevision}`);
   }
-  const dirty = git(sourceRoot, ["status", "--porcelain=v1"]);
+  const dirty = git(sourceRoot, ["status", "--porcelain=v1", "--untracked-files=normal", "--ignore-submodules=none"]);
   if (dirty) {
     throw new FleetSourceError("dirty-selected-source", `selected source has ${dirty.split(/\r?\n/).length} dirty path(s)`);
   }
-  const remoteMainRevision = git(sourceRoot, ["rev-parse", "--verify", "origin/main"]);
+  const remoteMainRevision = git(sourceRoot, ["show-ref", "--verify", "--hash", "refs/remotes/origin/main"]);
   if (remoteMainRevision !== actualRevision) {
     throw new FleetSourceError("divergent-selected-source", `selected source ${actualRevision} differs from origin/main ${remoteMainRevision}`);
   }
   let installedLinkState: SourceSelectionReceipt["installedLinkState"] = "absent";
-  if (existsSync(selection.installedLink)) {
-    if (!lstatSync(selection.installedLink).isSymbolicLink()) {
+  const installed = lstatSync(selection.installedLink, { throwIfNoEntry: false });
+  if (installed) {
+    if (!installed.isSymbolicLink()) {
       throw new FleetSourceError("ambiguous-installed-source", `${selection.installedLink} exists but is not a symbolic link`);
     }
-    const installedSource = realpathSync(selection.installedLink);
+    const installedSource = resolvedSource(selection.installedLink, "ambiguous-installed-source");
     if (installedSource !== sourceRoot) {
       throw new FleetSourceError("ambiguous-installed-source", `${selection.installedLink} resolves to ${installedSource}, not selected source ${sourceRoot}`);
     }
@@ -140,6 +168,7 @@ function parseSourceSelection(args: readonly string[]) {
       targetKeys.add(key);
     }
     else if (["--source-root", "--expected-revision", "--installed-link", "--switch-to", "--previous-revision", "--rollback-slot"].includes(arg)) {
+      if (values.has(arg)) throw new FleetSourceError("invalid-arguments", `${arg} may be supplied only once`);
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new FleetSourceError("invalid-arguments", `${arg} requires a value`);
       values.set(arg, value);
@@ -307,6 +336,7 @@ function runAsyncCommand(
 ): Promise<{ readonly status: number; readonly stdout: string; readonly stderr: string }> {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
+      env: command === "git" ? localGitEnvironment() : process.env,
       stdio: [input !== undefined ? "pipe" : "ignore", "pipe", "pipe"],
     });
     let stdout = "";

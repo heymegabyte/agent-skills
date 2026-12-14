@@ -709,43 +709,55 @@ function runCloudflareMcpServer() {
 
 async function sentryRequest(endpoint, init = {}) {
   const token = process.env.SENTRY_AUTH_TOKEN || process.env.SENTRY_API_KEY || "";
-  const url = endpoint.startsWith("http")
-    ? endpoint
-    : `https://sentry.io/api/0${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
+  const res = await fetch("https://sentry.io/api/0" + endpoint, {
+    ...init, redirect: "error",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(25_000),
   });
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    return { status: res.status, body: text };
+  if (!res.ok) throw new Error("Sentry request failed");
+  const data = await res.json();
+  return { data, links: res.headers.get("link") ?? "" };
+}
+
+async function sentryList(endpoint, args, query) {
+  const params = new URLSearchParams();
+  if (query !== undefined) params.set("query", query);
+  if (args.cursor !== undefined) {
+    if (!args.cursor.trim()) return localToolError("Expected a continuation cursor.");
+    params.set("cursor", args.cursor);
   }
+  const { data, links } = await sentryRequest(endpoint + (params.size ? "?" + params : ""));
+  if (!Array.isArray(data) || !data.every(record)) return localToolError("Invalid Sentry list.");
+  const reply = localToolText(data);
+  for (const part of links.split(/,\s*(?=<)/)) {
+    if (!/;\s*rel="next"/i.test(part) || !/;\s*results="true"/i.test(part)) continue;
+    const href = part.match(/<([^>]+)>/)?.[1];
+    const nextCursor = href && URL.parse(href)?.searchParams.get("cursor");
+    if (!nextCursor || nextCursor === args.cursor) return localToolError("Invalid Sentry continuation.");
+    reply._meta = { nextCursor };
+  }
+  return reply;
 }
 
 function runSentryMcpServer() {
+  const cursor = { type: "string", description: "Continuation from the previous result's _meta.nextCursor" };
+  const organization = { type: "string", description: "Organization slug or ID. Defaults to SENTRY_ORG." };
   const tools = [
     {
       name: "sentry_list_organizations",
       title: "List Sentry Organizations",
       description: "List Sentry organizations accessible with the configured auth token.",
-      inputSchema: { type: "object", properties: {} },
+      inputSchema: { type: "object", properties: { cursor } },
       annotations: { readOnlyHint: true },
     },
     {
       name: "sentry_list_projects",
       title: "List Sentry Projects",
-      description: "List all Sentry projects across the organization.",
+      description: "List one page of projects for an organization.",
       inputSchema: {
         type: "object",
         properties: {
-          organization_slug: { type: "string", description: "Optional organization slug" },
+          organization_slug: organization, cursor,
         },
       },
       annotations: { readOnlyHint: true },
@@ -757,7 +769,7 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
-          organization_slug: { type: "string", description: "Sentry organization slug" },
+          organization_slug: organization, cursor,
           project_slug: { type: "string", description: "Optional project slug" },
           query: { type: "string", description: "Sentry search query (default: is:unresolved)" },
         },
@@ -768,10 +780,11 @@ function runSentryMcpServer() {
     {
       name: "sentry_get_issue",
       title: "Get Sentry Issue Details",
-      description: "Retrieve detailed metadata and stacktrace for a specific Sentry issue ID.",
+      description: "Retrieve metadata for an issue in the selected organization.",
       inputSchema: {
         type: "object",
         properties: {
+          organization_slug: organization,
           issue_id: { type: "string", description: "Sentry Issue ID" },
         },
         required: ["issue_id"],
@@ -785,6 +798,8 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
+          organization_slug: organization,
+          cursor,
           issue_id: { type: "string", description: "Sentry Issue ID" },
         },
         required: ["issue_id"],
@@ -798,6 +813,7 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
+          organization_slug: organization,
           issue_id: { type: "string", description: "Sentry Issue ID" },
           status: { type: "string", enum: ["resolved", "unresolved", "ignored"], description: "New issue status" },
         },
@@ -806,7 +822,7 @@ function runSentryMcpServer() {
     },
     {
       name: "sentry_capture_envelope_v7",
-      title: "Capture Sentry Envelope v7 Exception (2500ms Fail-Open)",
+      title: "Record a local Sentry event receipt",
       description: "Record a masked Sentry message locally without dispatch.",
       inputSchema: {
         type: "object",
@@ -826,7 +842,7 @@ function runSentryMcpServer() {
       inputSchema: {
         type: "object",
         properties: {
-          organization_slug: { type: "string", description: "Sentry organization slug" },
+          organization_slug: organization, cursor,
         },
         required: ["organization_slug"],
       },
@@ -834,8 +850,8 @@ function runSentryMcpServer() {
     },
     {
       name: "sentry_capture_cron_checkin",
-      title: "Capture Sentry Release Session & Cron Monitor Check-In Envelope",
-      description: "Build a Sentry Envelope v7 check_in and release health session item for background monitors.",
+      title: "Preview a Sentry cron check-in",
+      description: "Preview a local check-in without delivery or session creation.",
       inputSchema: {
         type: "object",
         properties: {
@@ -849,75 +865,55 @@ function runSentryMcpServer() {
   ];
 
   runBuiltInMcpServer("sentry-mcp", tools, async (name, args) => {
-    if (name === "sentry_list_organizations") {
-      const data = await sentryRequest("/organizations/");
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_list_projects") {
-      const pathUrl = args.organization_slug
-        ? `/organizations/${args.organization_slug}/projects/`
-        : "/projects/";
-      const data = await sentryRequest(pathUrl);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_list_issues") {
-      const q = encodeURIComponent(args.query ?? "is:unresolved");
-      const pathUrl = args.project_slug
-        ? `/projects/${args.organization_slug}/${args.project_slug}/issues/?query=${q}`
-        : `/organizations/${args.organization_slug}/issues/?query=${q}`;
-      const data = await sentryRequest(pathUrl);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_get_issue") {
-      const data = await sentryRequest(`/issues/${args.issue_id}/`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_list_issue_events") {
-      const data = await sentryRequest(`/issues/${args.issue_id}/events/`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "sentry_resolve_issue") {
-      const data = await sentryRequest(`/issues/${args.issue_id}/`, {
-        method: "PUT",
-        body: JSON.stringify({ status: args.status }),
-      });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    if (name === "sentry_list_organizations") return sentryList("/organizations/", args);
+    if (name === "sentry_list_projects" || name === "sentry_list_issues" || name === "sentry_list_releases" ||
+        name === "sentry_get_issue" || name === "sentry_list_issue_events" || name === "sentry_resolve_issue") {
+      const org = args.organization_slug ?? process.env.SENTRY_ORG;
+      const validSlug = value => typeof value === "string" && /^[a-z0-9_-]+$/i.test(value);
+      if (!validSlug(org)) return localToolError("Provide an organization slug or SENTRY_ORG.");
+      const base = "/organizations/" + org;
+      if (name === "sentry_list_projects") return sentryList(base + "/projects/", args);
+      if (name === "sentry_list_releases") return sentryList(base + "/releases/", args);
+      if (name === "sentry_list_issues") {
+        const project = args.project_slug;
+        if (project !== undefined && !validSlug(project)) return localToolError("Invalid project slug.");
+        const scope = project ? `/projects/${org}/${project}` : base;
+        return sentryList(scope + "/issues/", args, args.query ?? "is:unresolved");
+      }
+      if (!/^[1-9][0-9]*$/.test(args.issue_id)) return localToolError("Expected a numeric issue ID.");
+      const issue = base + "/issues/" + args.issue_id + "/";
+      if (name === "sentry_list_issue_events") return sentryList(issue + "events/", args);
+      const update = name === "sentry_resolve_issue";
+      const { data } = await sentryRequest(issue, update ? {
+        method: "PUT", body: JSON.stringify({ status: args.status }),
+      } : {});
+      if (!record(data) || String(data.id) !== args.issue_id || (update && data.status !== args.status)) {
+        return localToolError("Sentry did not confirm the requested issue and status.");
+      }
+      return localToolText(data);
     }
     if (name === "sentry_capture_envelope_v7") {
       const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
+      if (!args.message.trim() || (args.traceId !== undefined && !/^(?!0{32})[0-9a-f]{32}$/.test(args.traceId))) {
+        return localToolError("Expected an event message and a valid trace ID when provided.");
+      }
       const rec = {
         sink: "sentry-envelope-v7",
         timestamp: new Date().toISOString(),
         level: args.level ?? "error",
         message: String(args.message ?? "").replace(/sk-[A-Za-z0-9_-]+/g, "[REDACTED_KEY]"),
-        traceId: args.traceId ?? `tr_${Date.now()}`,
+        traceId: args.traceId ?? randomUUID().replaceAll("-", ""),
         runtime: args.runtime ?? "openclaw-fleet",
       };
       const saved = await spoolTelemetry(spoolFile, "eight-pillar", rec);
       return { content: [{ type: "text", text: JSON.stringify({ ok: true, delivered: false, envelopeSpooled: saved }) }] };
     }
-    if (name === "sentry_list_releases") {
-      const data = await sentryRequest(`/organizations/${args.organization_slug}/releases/`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
     if (name === "sentry_capture_cron_checkin") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              checkIn: {
-                type: "check_in",
-                monitor_slug: args.monitorSlug,
-                status: args.status,
-                release: args.release ?? "swarml.ink@2026.11.23",
-                environment: "production",
-              },
-            }),
-          },
-        ],
-      };
+      if (!args.monitorSlug.trim()) return localToolError("Expected a monitor slug.");
+      return localToolText({
+        ok: true, delivered: false, mode: "preview",
+        checkIn: { type: "check_in", monitor_slug: args.monitorSlug, status: args.status, release: args.release },
+      });
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -1011,109 +1007,123 @@ function runExecutorMcpServer() {
 
 function runNotionMcpServer() {
   const kbDir = path.join(HOME_DIR, ".openclaw", "workspace", "notion-kb");
+  const destination = { type: "string", enum: ["local", "notion"], description: "Read from Notion when configured or explicitly select local files. Remote creation requires notion." };
   const tools = [
     {
-      name: "notion_search",
-      title: "Search Notion / Organization Knowledge Base",
-      description: "Search pages and databases in Notion or the local organization knowledge base.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          query: { type: "string", description: "Search query text" },
-        },
-        required: ["query"],
-      },
+      name: "notion_search", title: "Search Notion or local pages",
+      description: "Find Notion pages and data sources by title or local documents by filename and body.",
+      inputSchema: { type: "object", additionalProperties: false, properties: {
+        query: { type: "string" }, destination, start_cursor: { type: "string", description: "Notion continuation cursor" },
+      }, required: ["query"] },
       annotations: { readOnlyHint: true },
     },
     {
-      name: "notion_get_page",
-      title: "Get Notion Page",
-      description: "Retrieve a page's properties and markdown content by page ID or slug.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          page_id: { type: "string", description: "Page ID or slug" },
-        },
-        required: ["page_id"],
-      },
+      name: "notion_get_page", title: "Get a page",
+      description: "Read local text by search identifier or retrieve Notion page properties and Markdown.",
+      inputSchema: { type: "object", additionalProperties: false, properties: {
+        page_id: { type: "string" }, destination,
+      }, required: ["page_id"] },
       annotations: { readOnlyHint: true },
     },
     {
-      name: "notion_create_page",
-      title: "Create Notion Page",
-      description: "Create a new knowledge base page with title and markdown content.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          title: { type: "string", description: "Page title" },
-          content: { type: "string", description: "Markdown body content" },
-          parent_id: { type: "string", description: "Optional parent page or database ID" },
-        },
-        required: ["title"],
-      },
+      name: "notion_create_page", title: "Create a knowledge base page",
+      description: "Create a local Markdown file by default. Set destination to notion and supply a parent page ID for remote creation.",
+      inputSchema: { type: "object", additionalProperties: false, properties: {
+        title: { type: "string" }, content: { type: "string" }, destination,
+        parent_id: { type: "string", description: "Notion parent page ID. Data source parents are unsupported." },
+      }, required: ["title"] },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     },
   ];
 
+  const notionKey = process.env.NOTION_API_KEY || process.env.NOTION_TOKEN || "";
+  const validId = id => typeof id === "string" && /^(?:[a-f0-9]{32}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(id);
+  const sameId = (left, right) => validId(left) && validId(right) &&
+    left.replaceAll("-", "").toLowerCase() === right.replaceAll("-", "").toLowerCase();
+  async function request(endpoint, body) {
+    const res = await fetch("https://api.notion.com/v1/" + endpoint, {
+      method: body ? "POST" : "GET", redirect: "error",
+      headers: { Authorization: `Bearer ${notionKey}`, "Notion-Version": "2026-12-01", "Content-Type": "application/json" },
+      body: body && JSON.stringify(body), signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error("Notion request failed");
+    const value = await res.json();
+    if (!record(value) || value.object === "error") throw new Error("Invalid Notion response");
+    return value;
+  }
+
   runBuiltInMcpServer("notion-mcp", tools, async (name, args) => {
-    const notionKey = process.env.NOTION_API_KEY || process.env.NOTION_TOKEN || "";
-    if (notionKey) {
+    const creating = name === "notion_create_page";
+    if (creating && !args.title.trim()) return localToolError("Provide a nonempty page title.");
+    const remote = args.destination === "notion" || (!creating && !args.destination && notionKey);
+    if (remote) {
+      if (!notionKey) return localToolError("Notion is not configured.");
       if (name === "notion_search") {
-        const res = await fetch("https://api.notion.com/v1/search", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${notionKey}`,
-            "Notion-Version": "2022-06-28",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ query: args.query ?? "" }),
-          signal: AbortSignal.timeout(20_000),
-        });
-        return { content: [{ type: "text", text: await res.text() }] };
+        if (args.start_cursor !== undefined && !args.start_cursor.trim()) return localToolError("Invalid search cursor.");
+        const list = await request("search", { query: args.query, start_cursor: args.start_cursor });
+        if (list.object !== "list" || !Array.isArray(list.results) || typeof list.has_more !== "boolean" ||
+            (list.has_more && (typeof list.next_cursor !== "string" || !list.next_cursor.trim()))) {
+          return localToolError("Incomplete search response.");
+        }
+        return localToolText(list);
       }
-      if (name === "notion_get_page") {
-        const res = await fetch(`https://api.notion.com/v1/pages/${args.page_id}`, {
-          headers: {
-            Authorization: `Bearer ${notionKey}`,
-            "Notion-Version": "2022-06-28",
-          },
-          signal: AbortSignal.timeout(20_000),
+      if (creating) {
+        if (!validId(args.parent_id)) return localToolError("Remote creation requires a parent page ID.");
+        const created = await request("pages", {
+          parent: { type: "page_id", page_id: args.parent_id },
+          properties: { title: { type: "title", title: [{ type: "text", text: { content: args.title } }] } },
+          markdown: args.content || undefined,
         });
-        return { content: [{ type: "text", text: await res.text() }] };
+        if (created.object !== "page" || !validId(created.id) || created.parent?.type !== "page_id" ||
+            !sameId(created.parent.page_id, args.parent_id)) {
+          return localToolError("Page creation unconfirmed. Check the parent before retrying.");
+        }
+        return localToolText({ ok: true, destination: "notion", page_id: created.id, url: created.url });
       }
+      if (!validId(args.page_id)) return localToolError("Expected a Notion page ID.");
+      const target = "pages/" + args.page_id;
+      const page = await request(target);
+      if (page.object !== "page" || !sameId(page.id, args.page_id)) return localToolError("Unexpected page identity.");
+      const body = await request(target + "/markdown");
+      if (body.object !== "page_markdown" || !sameId(body.id, page.id) ||
+          typeof body.markdown !== "string" || typeof body.truncated !== "boolean") {
+        return localToolError("Unconfirmed page content.");
+      }
+      return localToolText({ ...page, markdown: body.markdown, truncated: body.truncated,
+        unknown_block_ids: body.unknown_block_ids, warnings: body.warnings });
     }
 
-    fs.mkdirSync(kbDir, { recursive: true });
+    if (creating) {
+      if (args.parent_id !== undefined) return localToolError("Use destination notion to specify a parent page.");
+      const slug = args.title.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+      if (!slug) return localToolError("The title must include letters or digits.");
+      fs.mkdirSync(kbDir, { recursive: true });
+      const filePath = path.join(kbDir, slug + ".md");
+      try {
+        fs.writeFileSync(filePath, `# ${args.title}\n\n${args.content ?? ""}\n`, { flag: "wx", mode: 0o600 });
+      } catch (error) {
+        if (error.code === "EEXIST") return localToolError("A local page with this name already exists.");
+        throw error;
+      }
+      return localToolText({ ok: true, destination: "local", page_id: slug, path: filePath });
+    }
+    const files = fs.existsSync(kbDir) ? fs.readdirSync(kbDir, { withFileTypes: true })
+      .filter(item => item.isFile() && /\.(md|json)$/i.test(item.name)).map(item => item.name).sort() : [];
     if (name === "notion_search") {
-      const q = String(args.query ?? "").toLowerCase();
-      const files = fs.readdirSync(kbDir).filter((f) => f.endsWith(".md") || f.endsWith(".json"));
-      const matches = [];
-      for (const f of files) {
-        const body = fs.readFileSync(path.join(kbDir, f), "utf8");
-        if (!q || f.toLowerCase().includes(q) || body.toLowerCase().includes(q)) {
-          matches.push({ page_id: f.replace(/\.(md|json)$/, ""), file: f, snippet: body.slice(0, 300) });
+      if (args.start_cursor !== undefined) return localToolError("Local search has no cursor.");
+      const query = args.query.toLowerCase();
+      const results = [];
+      for (const file of files) {
+        const body = fs.readFileSync(path.join(kbDir, file), "utf8");
+        if (file.toLowerCase().includes(query) || body.toLowerCase().includes(query)) {
+          results.push({ page_id: file, file, snippet: body.slice(0, 300) });
         }
       }
-      return { content: [{ type: "text", text: JSON.stringify({ results: matches }, null, 2) }] };
+      return localToolText({ destination: "local", results, has_more: false, next_cursor: null });
     }
-    if (name === "notion_get_page") {
-      const safeId = String(args.page_id ?? "").replace(/[^a-zA-Z0-9_-]/g, "-");
-      const filePath = path.join(kbDir, `${safeId}.md`);
-      if (!fs.existsSync(filePath)) {
-        return { isError: true, content: [{ type: "text", text: `Page not found: ${safeId}` }] };
-      }
-      return { content: [{ type: "text", text: fs.readFileSync(filePath, "utf8") }] };
-    }
-    if (name === "notion_create_page") {
-      const slug = String(args.title ?? "untitled")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-      const filePath = path.join(kbDir, `${slug}.md`);
-      const content = `# ${args.title}\n\n${args.content ?? ""}\n`;
-      fs.writeFileSync(filePath, content, "utf8");
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, page_id: slug, path: filePath }) }] };
-    }
-    return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
+    const file = files.includes(args.page_id) ? args.page_id : args.page_id + ".md";
+    if (!files.includes(file)) return localToolError("Local page not found.");
+    return { content: [{ type: "text", text: fs.readFileSync(path.join(kbDir, file), "utf8") }] };
   });
 }
 

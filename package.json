@@ -182,6 +182,7 @@
     "template/utils/idempotency.ts",
     "template/utils/fetch-with-retry.ts",
     "template/utils/date.ts",
+    "template/utils/deprecation-headers.ts",
     "reference/template-utility-conventions.md",
     "fixtures/**",
     "schemas/**",
