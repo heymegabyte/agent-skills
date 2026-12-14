@@ -5,9 +5,9 @@
 
 /** ACH-specific details about `BANK_ACCOUNT` type payments with the `transfer_type` of `ACH`. */
 export type ACHDetails = {
-  "routing_number"?: string;
-  "account_number_suffix"?: string;
-  "account_type"?: string;
+  "routing_number"?: (string) | null;
+  "account_number_suffix"?: (string) | null;
+  "account_type"?: (string) | null;
 };
 
 /** Defines the fields in an `AcceptDispute` response. */
@@ -17,20 +17,20 @@ export type AcceptDisputeResponse = {
 };
 
 export type AcceptedPaymentMethods = {
-  "apple_pay"?: boolean;
-  "google_pay"?: boolean;
-  "cash_app_pay"?: boolean;
-  "afterpay_clearpay"?: boolean;
+  "apple_pay"?: (boolean) | null;
+  "google_pay"?: (boolean) | null;
+  "cash_app_pay"?: (boolean) | null;
+  "afterpay_clearpay"?: (boolean) | null;
 };
 
-/** Represents an [AccumulateLoyaltyPoints](api-endpoint:Loyalty-AccumulateLoyaltyPoints) request. */
+/** Represents an `AccumulateLoyaltyPoints` request. */
 export type AccumulateLoyaltyPointsRequest = {
   "accumulate_points": LoyaltyEventAccumulatePoints;
   "idempotency_key": string;
   "location_id": string;
 };
 
-/** Represents an [AccumulateLoyaltyPoints](api-endpoint:Loyalty-AccumulateLoyaltyPoints) response. */
+/** Represents an `AccumulateLoyaltyPoints` response. */
 export type AccumulateLoyaltyPointsResponse = {
   "errors"?: Array<Error>;
   "event"?: LoyaltyEvent;
@@ -42,7 +42,7 @@ export type ActionCancelReason = "BUYER_CANCELED" | "SELLER_CANCELED" | "TIMED_O
 export type ActivityType = "ADJUSTMENT" | "APP_FEE_REFUND" | "APP_FEE_REVENUE" | "AUTOMATIC_SAVINGS" | "AUTOMATIC_SAVINGS_REVERSED" | "CHARGE" | "DEPOSIT_FEE" | "DEPOSIT_FEE_REVERSED" | "DISPUTE" | "ESCHEATMENT" | "FEE" | "FREE_PROCESSING" | "HOLD_ADJUSTMENT" | "INITIAL_BALANCE_CHANGE" | "MONEY_TRANSFER" | "MONEY_TRANSFER_REVERSAL" | "OPEN_DISPUTE" | "OTHER" | "OTHER_ADJUSTMENT" | "PAID_SERVICE_FEE" | "PAID_SERVICE_FEE_REFUND" | "REDEMPTION_CODE" | "REFUND" | "RELEASE_ADJUSTMENT" | "RESERVE_HOLD" | "RESERVE_RELEASE" | "RETURNED_PAYOUT" | "SQUARE_CAPITAL_PAYMENT" | "SQUARE_CAPITAL_REVERSED_PAYMENT" | "SUBSCRIPTION_FEE" | "SUBSCRIPTION_FEE_PAID_REFUND" | "SUBSCRIPTION_FEE_REFUND" | "TAX_ON_FEE" | "THIRD_PARTY_FEE" | "THIRD_PARTY_FEE_REFUND" | "PAYOUT" | "AUTOMATIC_BITCOIN_CONVERSIONS" | "AUTOMATIC_BITCOIN_CONVERSIONS_REVERSED" | "CREDIT_CARD_REPAYMENT" | "CREDIT_CARD_REPAYMENT_REVERSED" | "LOCAL_OFFERS_CASHBACK" | "LOCAL_OFFERS_FEE" | "PERCENTAGE_PROCESSING_ENROLLMENT" | "PERCENTAGE_PROCESSING_DEACTIVATION" | "PERCENTAGE_PROCESSING_REPAYMENT" | "PERCENTAGE_PROCESSING_REPAYMENT_REVERSED" | "PROCESSING_FEE" | "PROCESSING_FEE_REFUND" | "UNDO_PROCESSING_FEE_REFUND" | "GIFT_CARD_LOAD_FEE" | "GIFT_CARD_LOAD_FEE_REFUND" | "UNDO_GIFT_CARD_LOAD_FEE_REFUND" | "BALANCE_FOLDERS_TRANSFER" | "BALANCE_FOLDERS_TRANSFER_REVERSED" | "GIFT_CARD_POOL_TRANSFER" | "GIFT_CARD_POOL_TRANSFER_REVERSED" | "SQUARE_PAYROLL_TRANSFER" | "SQUARE_PAYROLL_TRANSFER_REVERSED";
 
 /** Defines the fields that are included in the response body of
-a request to the [AddGroupToCustomer](api-endpoint:Customers-AddGroupToCustomer) endpoint. */
+a request to the `AddGroupToCustomer` endpoint. */
 export type AddGroupToCustomerResponse = {
   "errors"?: Array<Error>;
 };
@@ -50,38 +50,38 @@ export type AddGroupToCustomerResponse = {
 /** Represents an additional recipient (other than the merchant) receiving a portion of this tender. */
 export type AdditionalRecipient = {
   "location_id": string;
-  "description"?: string;
+  "description"?: (string) | null;
   "amount_money": Money;
-  "receivable_id"?: string;
+  "receivable_id"?: (string) | null;
 };
 
-/** Represents a postal address in a country. 
+/** Represents a postal address in a country.
 For more information, see [Working with Addresses](https://developer.squareup.com/docs/build-basics/working-with-addresses). */
 export type Address = {
-  "address_line_1"?: string;
-  "address_line_2"?: string;
-  "address_line_3"?: string;
-  "locality"?: string;
-  "sublocality"?: string;
-  "sublocality_2"?: string;
-  "sublocality_3"?: string;
-  "administrative_district_level_1"?: string;
-  "administrative_district_level_2"?: string;
-  "administrative_district_level_3"?: string;
-  "postal_code"?: string;
-  "country"?: Country;
-  "first_name"?: string;
-  "last_name"?: string;
+  "address_line_1"?: (string) | null;
+  "address_line_2"?: (string) | null;
+  "address_line_3"?: (string) | null;
+  "locality"?: (string) | null;
+  "sublocality"?: (string) | null;
+  "sublocality_2"?: (string) | null;
+  "sublocality_3"?: (string) | null;
+  "administrative_district_level_1"?: (string) | null;
+  "administrative_district_level_2"?: (string) | null;
+  "administrative_district_level_3"?: (string) | null;
+  "postal_code"?: (string) | null;
+  "country"?: (Country) | null;
+  "first_name"?: (string) | null;
+  "last_name"?: (string) | null;
 };
 
-/** Represents an [AdjustLoyaltyPoints](api-endpoint:Loyalty-AdjustLoyaltyPoints) request. */
+/** Represents an `AdjustLoyaltyPoints` request. */
 export type AdjustLoyaltyPointsRequest = {
   "idempotency_key": string;
   "adjust_points": LoyaltyEventAdjustPoints;
-  "allow_negative_balance"?: boolean;
+  "allow_negative_balance"?: (boolean) | null;
 };
 
-/** Represents an [AdjustLoyaltyPoints](api-endpoint:Loyalty-AdjustLoyaltyPoints) request. */
+/** Represents an `AdjustLoyaltyPoints` response. */
 export type AdjustLoyaltyPointsResponse = {
   "errors"?: Array<Error>;
   "event"?: LoyaltyEvent;
@@ -89,13 +89,13 @@ export type AdjustLoyaltyPointsResponse = {
 
 /** Additional details about Afterpay payments. */
 export type AfterpayDetails = {
-  "email_address"?: string;
+  "email_address"?: (string) | null;
 };
 
 /** Details about the application that took the payment. */
 export type ApplicationDetails = {
-  "square_product"?: ApplicationDetailsExternalSquareProduct;
-  "application_id"?: string;
+  "square_product"?: (ApplicationDetailsExternalSquareProduct) | null;
+  "application_id"?: (string) | null;
 };
 
 /** A list of products to return to external callers. */
@@ -105,29 +105,29 @@ export type ApplicationType = "TERMINAL_API";
 
 /** Defines an appointment segment of a booking. */
 export type AppointmentSegment = {
-  "duration_minutes"?: number;
-  "service_variation_id"?: string;
+  "duration_minutes"?: (number) | null;
+  "service_variation_id"?: (string) | null;
   "team_member_id": string;
-  "service_variation_version"?: number;
+  "service_variation_version"?: (number) | null;
   "intermission_minutes"?: number;
   "any_team_member"?: boolean;
   "resource_ids"?: Array<string>;
 };
 
-/** Defines the values for the `archived_state` query expression 
-used in [SearchCatalogItems](api-endpoint:Catalog-SearchCatalogItems) 
+/** Defines the values for the `archived_state` query expression
+used in `SearchCatalogItems`
 to return the archived, not archived or either type of catalog items. */
 export type ArchivedState = "ARCHIVED_STATE_NOT_ARCHIVED" | "ARCHIVED_STATE_ARCHIVED" | "ARCHIVED_STATE_ALL";
 
 /** Defines an appointment slot that encapsulates the appointment segments, location and starting time available for booking. */
 export type Availability = {
-  "start_at"?: string;
+  "start_at"?: (string) | null;
   "location_id"?: string;
-  "appointment_segments"?: Array<AppointmentSegment>;
+  "appointment_segments"?: (Array<AppointmentSegment>) | null;
 };
 
-/** Represents a bank account. For more information about 
-linking a bank account to a Square account, see 
+/** Represents a bank account. For more information about
+linking a bank account to a Square account, see
 [Bank Accounts API](https://developer.squareup.com/docs/bank-accounts-api). */
 export type BankAccount = {
   "id": string;
@@ -137,16 +137,16 @@ export type BankAccount = {
   "account_type": BankAccountType;
   "holder_name": string;
   "primary_bank_identification_number": string;
-  "secondary_bank_identification_number"?: string;
-  "debit_mandate_reference_id"?: string;
-  "reference_id"?: string;
-  "location_id"?: string;
+  "secondary_bank_identification_number"?: (string) | null;
+  "debit_mandate_reference_id"?: (string) | null;
+  "reference_id"?: (string) | null;
+  "location_id"?: (string) | null;
   "status": BankAccountStatus;
   "creditable": boolean;
   "debitable": boolean;
-  "fingerprint"?: string;
+  "fingerprint"?: (string) | null;
   "version"?: number;
-  "bank_name"?: string;
+  "bank_name"?: (string) | null;
   "customer_id"?: string;
 };
 
@@ -154,55 +154,55 @@ export type BankAccount = {
 account in the Seller Dashboard. Square sets the initial status to
 `VERIFICATION_IN_PROGRESS` and publishes the event. */
 export type BankAccountCreatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: BankAccountCreatedEventData;
+  "data"?: (BankAccountCreatedEventData) | null;
 };
 
 export type BankAccountCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: BankAccountCreatedEventObject;
+  "object"?: (BankAccountCreatedEventObject) | null;
 };
 
 export type BankAccountCreatedEventObject = {
-  "bank_account"?: BankAccount;
+  "bank_account"?: (BankAccount) | null;
 };
 
 /** Published when Square sets the status of a
-[BankAccount](entity:BankAccount) to `DISABLED`. */
+{@link BankAccount} to `DISABLED`. */
 export type BankAccountDisabledEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: BankAccountDisabledEventData;
+  "data"?: (BankAccountDisabledEventData) | null;
 };
 
 export type BankAccountDisabledEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: BankAccountDisabledEventObject;
+  "object"?: (BankAccountDisabledEventObject) | null;
 };
 
 export type BankAccountDisabledEventObject = {
-  "bank_account"?: BankAccount;
+  "bank_account"?: (BankAccount) | null;
 };
 
 /** Additional details about BANK_ACCOUNT type payments. */
 export type BankAccountPaymentDetails = {
-  "bank_name"?: string;
-  "transfer_type"?: string;
-  "account_ownership_type"?: string;
-  "fingerprint"?: string;
-  "country"?: string;
-  "statement_description"?: string;
-  "ach_details"?: ACHDetails;
-  "errors"?: Array<Error>;
+  "bank_name"?: (string) | null;
+  "transfer_type"?: (string) | null;
+  "account_ownership_type"?: (string) | null;
+  "fingerprint"?: (string) | null;
+  "country"?: (string) | null;
+  "statement_description"?: (string) | null;
+  "ach_details"?: (ACHDetails) | null;
+  "errors"?: (Array<Error>) | null;
 };
 
 /** Indicates the current verification status of a `BankAccount` object. */
@@ -212,30 +212,30 @@ export type BankAccountStatus = "VERIFICATION_IN_PROGRESS" | "VERIFIED" | "DISAB
 export type BankAccountType = "CHECKING" | "SAVINGS" | "INVESTMENT" | "OTHER" | "BUSINESS_CHECKING";
 
 /** Published when Square sets the status of a
-[BankAccount](entity:BankAccount) to `VERIFIED`. */
+{@link BankAccount} to `VERIFIED`. */
 export type BankAccountVerifiedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: BankAccountVerifiedEventData;
+  "data"?: (BankAccountVerifiedEventData) | null;
 };
 
 export type BankAccountVerifiedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: BankAccountVerifiedEventObject;
+  "object"?: (BankAccountVerifiedEventObject) | null;
 };
 
 export type BankAccountVerifiedEventObject = {
-  "bank_account"?: BankAccount;
+  "bank_account"?: (BankAccount) | null;
 };
 
 export type BatchChangeInventoryRequest = {
   "idempotency_key": string;
-  "changes"?: Array<InventoryChange>;
-  "ignore_unchanged_counts"?: boolean;
+  "changes"?: (Array<InventoryChange>) | null;
+  "ignore_unchanged_counts"?: (boolean) | null;
 };
 
 export type BatchChangeInventoryResponse = {
@@ -256,10 +256,10 @@ export type BatchDeleteCatalogObjectsResponse = {
 
 export type BatchRetrieveCatalogObjectsRequest = {
   "object_ids": Array<string>;
-  "include_related_objects"?: boolean;
-  "catalog_version"?: number;
-  "include_deleted_objects"?: boolean;
-  "include_category_path_to_root"?: boolean;
+  "include_related_objects"?: (boolean) | null;
+  "catalog_version"?: (number) | null;
+  "include_deleted_objects"?: (boolean) | null;
+  "include_category_path_to_root"?: (boolean) | null;
 };
 
 export type BatchRetrieveCatalogObjectsResponse = {
@@ -269,14 +269,14 @@ export type BatchRetrieveCatalogObjectsResponse = {
 };
 
 export type BatchRetrieveInventoryChangesRequest = {
-  "catalog_object_ids"?: Array<string>;
-  "location_ids"?: Array<string>;
-  "types"?: Array<InventoryChangeType>;
-  "states"?: Array<InventoryState>;
-  "updated_after"?: string;
-  "updated_before"?: string;
-  "cursor"?: string;
-  "limit"?: number;
+  "catalog_object_ids"?: (Array<string>) | null;
+  "location_ids"?: (Array<string>) | null;
+  "types"?: (Array<InventoryChangeType>) | null;
+  "states"?: (Array<InventoryState>) | null;
+  "updated_after"?: (string) | null;
+  "updated_before"?: (string) | null;
+  "cursor"?: (string) | null;
+  "limit"?: (number) | null;
 };
 
 export type BatchRetrieveInventoryChangesResponse = {
@@ -286,12 +286,12 @@ export type BatchRetrieveInventoryChangesResponse = {
 };
 
 export type BatchRetrieveInventoryCountsRequest = {
-  "catalog_object_ids"?: Array<string>;
-  "location_ids"?: Array<string>;
-  "updated_after"?: string;
-  "cursor"?: string;
-  "states"?: Array<InventoryState>;
-  "limit"?: number;
+  "catalog_object_ids"?: (Array<string>) | null;
+  "location_ids"?: (Array<string>) | null;
+  "updated_after"?: (string) | null;
+  "cursor"?: (string) | null;
+  "states"?: (Array<InventoryState>) | null;
+  "limit"?: (number) | null;
 };
 
 export type BatchRetrieveInventoryCountsResponse = {
@@ -303,7 +303,7 @@ export type BatchRetrieveInventoryCountsResponse = {
 /** Defines the fields that are included in requests to the
 `BatchRetrieveOrders` endpoint. */
 export type BatchRetrieveOrdersRequest = {
-  "location_id"?: string;
+  "location_id"?: (string) | null;
   "order_ids": Array<string>;
 };
 
@@ -334,18 +334,18 @@ export type Booking = {
   "status"?: BookingStatus;
   "created_at"?: string;
   "updated_at"?: string;
-  "start_at"?: string;
-  "location_id"?: string;
-  "customer_id"?: string;
-  "customer_note"?: string;
-  "seller_note"?: string;
-  "appointment_segments"?: Array<AppointmentSegment>;
+  "start_at"?: (string) | null;
+  "location_id"?: (string) | null;
+  "customer_id"?: (string) | null;
+  "customer_note"?: (string) | null;
+  "seller_note"?: (string) | null;
+  "appointment_segments"?: (Array<AppointmentSegment>) | null;
   "transition_time_minutes"?: number;
   "all_day"?: boolean;
-  "location_type"?: BusinessAppointmentSettingsBookingLocationType;
+  "location_type"?: (BusinessAppointmentSettingsBookingLocationType) | null;
   "creator_details"?: BookingCreatorDetails;
   "source"?: BookingBookingSource;
-  "address"?: Address;
+  "address"?: (Address) | null;
 };
 
 /** Supported sources a booking was created from. */
@@ -353,24 +353,24 @@ export type BookingBookingSource = "FIRST_PARTY_MERCHANT" | "FIRST_PARTY_BUYER" 
 
 /** Published when a booking is created.
 
-To receive this event with buyer-level permissions, you must have `APPOINTMENTS_READ` set for the OAuth scope.  
+To receive this event with buyer-level permissions, you must have `APPOINTMENTS_READ` set for the OAuth scope.
 To receive this event with seller-level permissions, you must have `APPOINTMENTS_ALL_READ` and `APPOINTMENTS_READ` set for the OAuth scope. */
 export type BookingCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: BookingCreatedEventData;
+  "data"?: (BookingCreatedEventData) | null;
 };
 
 export type BookingCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: BookingCreatedEventObject;
+  "object"?: (BookingCreatedEventObject) | null;
 };
 
 export type BookingCreatedEventObject = {
-  "booking"?: Booking;
+  "booking"?: (Booking) | null;
 };
 
 /** Information about a booking creator. */
@@ -383,150 +383,150 @@ export type BookingCreatorDetails = {
 /** Supported types of a booking creator. */
 export type BookingCreatorDetailsCreatorType = "TEAM_MEMBER" | "CUSTOMER";
 
-/** Published when a booking [custom attribute definition](entity:CustomAttributeDefinition) 
-is created by the subscribing application. Subscribe to this event to be notified 
+/** Published when a booking {@link CustomAttributeDefinition | custom attribute definition}
+is created by the subscribing application. Subscribe to this event to be notified
 when your application creates a booking custom attribute definition. */
 export type BookingCustomAttributeDefinitionOwnedCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a booking [custom attribute definition](entity:CustomAttributeDefinition) 
-is deleted by the subscribing application. Subscribe to this event to be notified 
+/** Published when a booking {@link CustomAttributeDefinition | custom attribute definition}
+is deleted by the subscribing application. Subscribe to this event to be notified
 when your application deletes a booking custom attribute definition. */
 export type BookingCustomAttributeDefinitionOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a booking [custom attribute definition](entity:CustomAttributeDefinition) 
-is updated by the subscribing application. Subscribe to this event to be notified 
+/** Published when a booking {@link CustomAttributeDefinition | custom attribute definition}
+is updated by the subscribing application. Subscribe to this event to be notified
 when your application updates a booking custom attribute definition. */
 export type BookingCustomAttributeDefinitionOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a booking [custom attribute definition](entity:CustomAttributeDefinition) 
+/** Published when a booking {@link CustomAttributeDefinition | custom attribute definition}
 with the `visibility` field set to `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES` is created.
-An application that subscribes to this event is notified when a booking custom attribute definition is created 
+An application that subscribes to this event is notified when a booking custom attribute definition is created
 by any application for which the subscribing application has read access to the booking custom attribute definition. */
 export type BookingCustomAttributeDefinitionVisibleCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a booking [custom attribute definition](entity:CustomAttributeDefinition) 
+/** Published when a booking {@link CustomAttributeDefinition | custom attribute definition}
 with the `visibility` field set to `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES` is deleted.
-An application that subscribes to this event is notified when a booking custom attribute definition is deleted 
+An application that subscribes to this event is notified when a booking custom attribute definition is deleted
 by any application for which the subscribing application has read access to the booking custom attribute definition. */
 export type BookingCustomAttributeDefinitionVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a booking [custom attribute definition](entity:CustomAttributeDefinition) 
+/** Published when a booking {@link CustomAttributeDefinition | custom attribute definition}
 with the `visibility` field set to `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES` is updated.
-An application that subscribes to this event is notified when a booking custom attribute definition is updated 
+An application that subscribes to this event is notified when a booking custom attribute definition is updated
 by any application for which the subscribing application has read access to the booking custom attribute definition. */
 export type BookingCustomAttributeDefinitionVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Represents an individual delete request in a [BulkDeleteBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkDeleteBookingCustomAttributes)
+/** Represents an individual delete request in a `BulkDeleteBookingCustomAttributes`
 request. An individual request contains a booking ID, the custom attribute to delete, and an optional idempotency key. */
 export type BookingCustomAttributeDeleteRequest = {
   "booking_id": string;
   "key": string;
 };
 
-/** Represents a response for an individual upsert request in a [BulkDeleteBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkDeleteBookingCustomAttributes) operation. */
+/** Represents a response for an individual upsert request in a `BulkDeleteBookingCustomAttributes` operation. */
 export type BookingCustomAttributeDeleteResponse = {
   "booking_id"?: string;
   "errors"?: Array<Error>;
 };
 
-/** Published when a booking [custom attribute](entity:CustomAttribute) 
-associated with a [custom attribute definition](entity:CustomAttributeDefinition) that is
+/** Published when a booking {@link CustomAttribute | custom attribute}
+associated with a {@link CustomAttributeDefinition | custom attribute definition} that is
 owned by the subscribing application is deleted.
-Subscribe to this event to be notified 
+Subscribe to this event to be notified
 when your application deletes a booking custom attribute. */
 export type BookingCustomAttributeOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a booking [custom attribute](entity:CustomAttribute) 
-is updated by the subscribing application. Subscribe to this event to be notified 
+/** Published when a booking {@link CustomAttribute | custom attribute}
+is updated by the subscribing application. Subscribe to this event to be notified
 when your application updates a booking custom attribute. */
 export type BookingCustomAttributeOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Represents an individual upsert request in a [BulkUpsertBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkUpsertBookingCustomAttributes)
+/** Represents an individual upsert request in a `BulkUpsertBookingCustomAttributes`
 request. An individual request contains a booking ID, the custom attribute to create or update,
 and an optional idempotency key. */
 export type BookingCustomAttributeUpsertRequest = {
   "booking_id": string;
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents a response for an individual upsert request in a [BulkUpsertBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkUpsertBookingCustomAttributes) operation. */
+/** Represents a response for an individual upsert request in a `BulkUpsertBookingCustomAttributes` operation. */
 export type BookingCustomAttributeUpsertResponse = {
   "booking_id"?: string;
   "custom_attribute"?: CustomAttribute;
   "errors"?: Array<Error>;
 };
 
-/** Published when a booking [custom attribute](entity:CustomAttribute) with
+/** Published when a booking {@link CustomAttribute | custom attribute} with
 the `visibility` field set to `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES` is deleted.
-An application that subscribes to this event is notified when a booking custom attribute is deleted 
+An application that subscribes to this event is notified when a booking custom attribute is deleted
 by any application for which the subscribing application has read access to the booking custom attribute. */
 export type BookingCustomAttributeVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a booking [custom attribute](entity:CustomAttribute) 
+/** Published when a booking {@link CustomAttribute | custom attribute}
 with the `visibility` field set to `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES` is updated.
-An application that subscribes to this event is notified when a booking custom attribute is updated 
+An application that subscribes to this event is notified when a booking custom attribute is updated
 by any application for which the subscribing application has read access to the booking custom attribute. */
 export type BookingCustomAttributeVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
 /** Supported booking statuses. */
@@ -534,39 +534,39 @@ export type BookingStatus = "PENDING" | "CANCELLED_BY_CUSTOMER" | "CANCELLED_BY_
 
 /** Published when a booking is updated or cancelled.
 
-To receive this event with buyer-level permissions, you must have `APPOINTMENTS_READ` set for the OAuth scope.  
+To receive this event with buyer-level permissions, you must have `APPOINTMENTS_READ` set for the OAuth scope.
 To receive this event with seller-level permissions, you must have `APPOINTMENTS_ALL_READ` and `APPOINTMENTS_READ` set for the OAuth scope. */
 export type BookingUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: BookingUpdatedEventData;
+  "data"?: (BookingUpdatedEventData) | null;
 };
 
 export type BookingUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: BookingUpdatedEventObject;
+  "object"?: (BookingUpdatedEventObject) | null;
 };
 
 export type BookingUpdatedEventObject = {
-  "booking"?: Booking;
+  "booking"?: (Booking) | null;
 };
 
-/** A record of a team member's break on a [timecard](entity:Timecard). */
+/** A record of a team member's break on a {@link Timecard | timecard}. */
 export type Break = {
   "id"?: string;
   "start_at": string;
-  "end_at"?: string;
+  "end_at"?: (string) | null;
   "break_type_id": string;
   "name": string;
   "expected_duration": string;
   "is_paid": boolean;
 };
 
-/** A template for a type of [break](entity:Break) that can be added to a
-[timecard](entity:Timecard), including the expected duration and paid status. */
+/** A template for a type of {@link Break | break} that can be added to a
+{@link Timecard | timecard}, including the expected duration and paid status. */
 export type BreakType = {
   "id"?: string;
   "location_id": string;
@@ -579,29 +579,29 @@ export type BreakType = {
 };
 
 /** Defines the customer data provided in individual create requests for a
-[BulkCreateCustomers](api-endpoint:Customers-BulkCreateCustomers) operation. */
+`BulkCreateCustomers` operation. */
 export type BulkCreateCustomerData = {
-  "given_name"?: string;
-  "family_name"?: string;
-  "company_name"?: string;
-  "nickname"?: string;
-  "email_address"?: string;
-  "address"?: Address;
-  "phone_number"?: string;
-  "reference_id"?: string;
-  "note"?: string;
-  "birthday"?: string;
-  "tax_ids"?: CustomerTaxIds;
+  "given_name"?: (string) | null;
+  "family_name"?: (string) | null;
+  "company_name"?: (string) | null;
+  "nickname"?: (string) | null;
+  "email_address"?: (string) | null;
+  "address"?: (Address) | null;
+  "phone_number"?: (string) | null;
+  "reference_id"?: (string) | null;
+  "note"?: (string) | null;
+  "birthday"?: (string) | null;
+  "tax_ids"?: (CustomerTaxIds) | null;
 };
 
 /** Defines the body parameters that can be included in requests to the
-[BulkCreateCustomers](api-endpoint:Customers-BulkCreateCustomers) endpoint. */
+`BulkCreateCustomers` endpoint. */
 export type BulkCreateCustomersRequest = {
   "customers": Record<string, BulkCreateCustomerData>;
 };
 
 /** Defines the fields included in the response body from the
-[BulkCreateCustomers](api-endpoint:Customers-BulkCreateCustomers) endpoint. */
+`BulkCreateCustomers` endpoint. */
 export type BulkCreateCustomersResponse = {
   "responses"?: Record<string, CreateCustomerResponse>;
   "errors"?: Array<Error>;
@@ -618,23 +618,23 @@ export type BulkCreateTeamMembersResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents an input to a call to [BulkCreateVendors](api-endpoint:Vendors-BulkCreateVendors). */
+/** Represents an input to a call to `BulkCreateVendors`. */
 export type BulkCreateVendorsRequest = {
   "vendors": Record<string, Vendor>;
 };
 
-/** Represents an output from a call to [BulkCreateVendors](api-endpoint:Vendors-BulkCreateVendors). */
+/** Represents an output from a call to `BulkCreateVendors`. */
 export type BulkCreateVendorsResponse = {
   "errors"?: Array<Error>;
   "responses"?: Record<string, CreateVendorResponse>;
 };
 
-/** Represents a [BulkDeleteBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkDeleteBookingCustomAttributes) request. */
+/** Represents a `BulkDeleteBookingCustomAttributes` request. */
 export type BulkDeleteBookingCustomAttributesRequest = {
   "values": Record<string, BookingCustomAttributeDeleteRequest>;
 };
 
-/** Represents a [BulkDeleteBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkDeleteBookingCustomAttributes) response,
+/** Represents a `BulkDeleteBookingCustomAttributes` response,
 which contains a map of responses that each corresponds to an individual delete request. */
 export type BulkDeleteBookingCustomAttributesResponse = {
   "values"?: Record<string, BookingCustomAttributeDeleteResponse>;
@@ -642,64 +642,64 @@ export type BulkDeleteBookingCustomAttributesResponse = {
 };
 
 /** Defines the body parameters that can be included in requests to the
-[BulkDeleteCustomers](api-endpoint:Customers-BulkDeleteCustomers) endpoint. */
+`BulkDeleteCustomers` endpoint. */
 export type BulkDeleteCustomersRequest = {
   "customer_ids": Array<string>;
 };
 
 /** Defines the fields included in the response body from the
-[BulkDeleteCustomers](api-endpoint:Customers-BulkDeleteCustomers) endpoint. */
+`BulkDeleteCustomers` endpoint. */
 export type BulkDeleteCustomersResponse = {
   "responses"?: Record<string, DeleteCustomerResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [BulkDeleteLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkDeleteLocationCustomAttributes) request. */
+/** Represents a `BulkDeleteLocationCustomAttributes` request. */
 export type BulkDeleteLocationCustomAttributesRequest = {
   "values": Record<string, BulkDeleteLocationCustomAttributesRequestLocationCustomAttributeDeleteRequest>;
 };
 
-/** Represents an individual delete request in a [BulkDeleteLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkDeleteLocationCustomAttributes)
+/** Represents an individual delete request in a `BulkDeleteLocationCustomAttributes`
 request. An individual request contains an optional ID of the associated custom attribute definition
 and optional key of the associated custom attribute definition. */
 export type BulkDeleteLocationCustomAttributesRequestLocationCustomAttributeDeleteRequest = {
   "key"?: string;
 };
 
-/** Represents a [BulkDeleteLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkDeleteLocationCustomAttributes) response,
+/** Represents a `BulkDeleteLocationCustomAttributes` response,
 which contains a map of responses that each corresponds to an individual delete request. */
 export type BulkDeleteLocationCustomAttributesResponse = {
   "values": Record<string, BulkDeleteLocationCustomAttributesResponseLocationCustomAttributeDeleteResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents an individual delete response in a [BulkDeleteLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkDeleteLocationCustomAttributes)
+/** Represents an individual delete response in a `BulkDeleteLocationCustomAttributes`
 request. */
 export type BulkDeleteLocationCustomAttributesResponseLocationCustomAttributeDeleteResponse = {
   "location_id"?: string;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [BulkDeleteMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkDeleteMerchantCustomAttributes) request. */
+/** Represents a `BulkDeleteMerchantCustomAttributes` request. */
 export type BulkDeleteMerchantCustomAttributesRequest = {
   "values": Record<string, BulkDeleteMerchantCustomAttributesRequestMerchantCustomAttributeDeleteRequest>;
 };
 
-/** Represents an individual delete request in a [BulkDeleteMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkDeleteMerchantCustomAttributes)
+/** Represents an individual delete request in a `BulkDeleteMerchantCustomAttributes`
 request. An individual request contains an optional ID of the associated custom attribute definition
 and optional key of the associated custom attribute definition. */
 export type BulkDeleteMerchantCustomAttributesRequestMerchantCustomAttributeDeleteRequest = {
   "key"?: string;
 };
 
-/** Represents a [BulkDeleteMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkDeleteMerchantCustomAttributes) response,
+/** Represents a `BulkDeleteMerchantCustomAttributes` response,
 which contains a map of responses that each corresponds to an individual delete request. */
 export type BulkDeleteMerchantCustomAttributesResponse = {
   "values": Record<string, BulkDeleteMerchantCustomAttributesResponseMerchantCustomAttributeDeleteResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents an individual delete response in a [BulkDeleteMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkDeleteMerchantCustomAttributes)
+/** Represents an individual delete response in a `BulkDeleteMerchantCustomAttributes`
 request. */
 export type BulkDeleteMerchantCustomAttributesResponseMerchantCustomAttributeDeleteResponse = {
   "errors"?: Array<Error>;
@@ -723,19 +723,19 @@ export type BulkDeleteOrderCustomAttributesResponse = {
 };
 
 /** Represents options for an individual publish request in a
-[BulkPublishScheduledShifts](api-endpoint:Labor-BulkPublishScheduledShifts)
+`BulkPublishScheduledShifts`
 operation, provided as the value in a key-value pair. */
 export type BulkPublishScheduledShiftsData = {
   "version"?: number;
 };
 
-/** Represents a [BulkPublishScheduledShifts](api-endpoint:Labor-BulkPublishScheduledShifts) request. */
+/** Represents a `BulkPublishScheduledShifts` request. */
 export type BulkPublishScheduledShiftsRequest = {
   "scheduled_shifts": Record<string, BulkPublishScheduledShiftsData>;
-  "scheduled_shift_notification_audience"?: ScheduledShiftNotificationAudience;
+  "scheduled_shift_notification_audience"?: (ScheduledShiftNotificationAudience) | null;
 };
 
-/** Represents a [BulkPublishScheduledShifts](api-endpoint:Labor-BulkPublishScheduledShifts) response.
+/** Represents a `BulkPublishScheduledShifts` response.
 Either `scheduled_shifts` or `errors` is present in the response. */
 export type BulkPublishScheduledShiftsResponse = {
   "responses"?: Record<string, PublishScheduledShiftResponse>;
@@ -754,7 +754,7 @@ export type BulkRetrieveBookingsResponse = {
 };
 
 /** Defines the fields that are included in the request body for the
-[BulkRetrieveChannels](api-endpoint:Channels-BulkRetrieveChannels) endpoint. */
+`BulkRetrieveChannels` endpoint. */
 export type BulkRetrieveChannelsRequest = {
   "channel_ids": Array<string>;
 };
@@ -762,49 +762,49 @@ export type BulkRetrieveChannelsRequest = {
 export type BulkRetrieveChannelsRequestConstants = "MAX_BATCH_SIZE";
 
 /** Defines the fields that are included in the request body for the
-[BulkRetrieveChannels](api-endpoint:Channels-BulkRetrieveChannels) endpoint. */
+`BulkRetrieveChannels` endpoint. */
 export type BulkRetrieveChannelsResponse = {
   "errors"?: Array<Error>;
   "responses"?: Record<string, RetrieveChannelResponse>;
 };
 
 /** Defines the body parameters that can be included in requests to the
-[BulkRetrieveCustomers](api-endpoint:Customers-BulkRetrieveCustomers) endpoint. */
+`BulkRetrieveCustomers` endpoint. */
 export type BulkRetrieveCustomersRequest = {
   "customer_ids": Array<string>;
 };
 
 /** Defines the fields included in the response body from the
-[BulkRetrieveCustomers](api-endpoint:Customers-BulkRetrieveCustomers) endpoint. */
+`BulkRetrieveCustomers` endpoint. */
 export type BulkRetrieveCustomersResponse = {
   "responses"?: Record<string, RetrieveCustomerResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Request payload for the [BulkRetrieveTeamMemberBookingProfiles](api-endpoint:Bookings-BulkRetrieveTeamMemberBookingProfiles) endpoint. */
+/** Request payload for the `BulkRetrieveTeamMemberBookingProfiles` endpoint. */
 export type BulkRetrieveTeamMemberBookingProfilesRequest = {
   "team_member_ids": Array<string>;
 };
 
-/** Response payload for the [BulkRetrieveTeamMemberBookingProfiles](api-endpoint:Bookings-BulkRetrieveTeamMemberBookingProfiles) endpoint. */
+/** Response payload for the `BulkRetrieveTeamMemberBookingProfiles` endpoint. */
 export type BulkRetrieveTeamMemberBookingProfilesResponse = {
   "team_member_booking_profiles"?: Record<string, RetrieveTeamMemberBookingProfileResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents an input to a call to [BulkRetrieveVendors](api-endpoint:Vendors-BulkRetrieveVendors). */
+/** Represents an input to a call to `BulkRetrieveVendors`. */
 export type BulkRetrieveVendorsRequest = {
-  "vendor_ids"?: Array<string>;
+  "vendor_ids"?: (Array<string>) | null;
 };
 
-/** Represents an output from a call to [BulkRetrieveVendors](api-endpoint:Vendors-BulkRetrieveVendors). */
+/** Represents an output from a call to `BulkRetrieveVendors`. */
 export type BulkRetrieveVendorsResponse = {
   "errors"?: Array<Error>;
   "responses"?: Record<string, RetrieveVendorResponse>;
 };
 
 /** Defines input parameters in a call to the
-[BulkSwapPlan](api-endpoint:Subscriptions-BulkSwapPlan) endpoint. */
+`BulkSwapPlan` endpoint. */
 export type BulkSwapPlanRequest = {
   "new_plan_variation_id": string;
   "old_plan_variation_id": string;
@@ -812,37 +812,37 @@ export type BulkSwapPlanRequest = {
 };
 
 /** Defines output parameters in a response of the
-[BulkSwapPlan](api-endpoint:Subscriptions-BulkSwapPlan) endpoint. */
+`BulkSwapPlan` endpoint. */
 export type BulkSwapPlanResponse = {
   "errors"?: Array<Error>;
   "affected_subscriptions"?: number;
 };
 
 /** Defines the customer data provided in individual update requests for a
-[BulkUpdateCustomers](api-endpoint:Customers-BulkUpdateCustomers) operation. */
+`BulkUpdateCustomers` operation. */
 export type BulkUpdateCustomerData = {
-  "given_name"?: string;
-  "family_name"?: string;
-  "company_name"?: string;
-  "nickname"?: string;
-  "email_address"?: string;
-  "address"?: Address;
-  "phone_number"?: string;
-  "reference_id"?: string;
-  "note"?: string;
-  "birthday"?: string;
-  "tax_ids"?: CustomerTaxIds;
+  "given_name"?: (string) | null;
+  "family_name"?: (string) | null;
+  "company_name"?: (string) | null;
+  "nickname"?: (string) | null;
+  "email_address"?: (string) | null;
+  "address"?: (Address) | null;
+  "phone_number"?: (string) | null;
+  "reference_id"?: (string) | null;
+  "note"?: (string) | null;
+  "birthday"?: (string) | null;
+  "tax_ids"?: (CustomerTaxIds) | null;
   "version"?: number;
 };
 
 /** Defines the body parameters that can be included in requests to the
-[BulkUpdateCustomers](api-endpoint:Customers-BulkUpdateCustomers) endpoint. */
+`BulkUpdateCustomers` endpoint. */
 export type BulkUpdateCustomersRequest = {
   "customers": Record<string, BulkUpdateCustomerData>;
 };
 
 /** Defines the fields included in the response body from the
-[BulkUpdateCustomers](api-endpoint:Customers-BulkUpdateCustomers) endpoint. */
+`BulkUpdateCustomers` endpoint. */
 export type BulkUpdateCustomersResponse = {
   "responses"?: Record<string, UpdateCustomerResponse>;
   "errors"?: Array<Error>;
@@ -859,107 +859,107 @@ export type BulkUpdateTeamMembersResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents an input to a call to [BulkUpdateVendors](api-endpoint:Vendors-BulkUpdateVendors). */
+/** Represents an input to a call to `BulkUpdateVendors`. */
 export type BulkUpdateVendorsRequest = {
   "vendors": Record<string, UpdateVendorRequest>;
 };
 
-/** Represents an output from a call to [BulkUpdateVendors](api-endpoint:Vendors-BulkUpdateVendors). */
+/** Represents an output from a call to `BulkUpdateVendors`. */
 export type BulkUpdateVendorsResponse = {
   "errors"?: Array<Error>;
   "responses"?: Record<string, UpdateVendorResponse>;
 };
 
-/** Represents a [BulkUpsertBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkUpsertBookingCustomAttributes) request. */
+/** Represents a `BulkUpsertBookingCustomAttributes` request. */
 export type BulkUpsertBookingCustomAttributesRequest = {
   "values": Record<string, BookingCustomAttributeUpsertRequest>;
 };
 
-/** Represents a [BulkUpsertBookingCustomAttributes](api-endpoint:BookingCustomAttributes-BulkUpsertBookingCustomAttributes) response,
+/** Represents a `BulkUpsertBookingCustomAttributes` response,
 which contains a map of responses that each corresponds to an individual upsert request. */
 export type BulkUpsertBookingCustomAttributesResponse = {
   "values"?: Record<string, BookingCustomAttributeUpsertResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [BulkUpsertCustomerCustomAttributes](api-endpoint:CustomerCustomAttributes-BulkUpsertCustomerCustomAttributes) request. */
+/** Represents a `BulkUpsertCustomerCustomAttributes` request. */
 export type BulkUpsertCustomerCustomAttributesRequest = {
   "values": Record<string, BulkUpsertCustomerCustomAttributesRequestCustomerCustomAttributeUpsertRequest>;
 };
 
-/** Represents an individual upsert request in a [BulkUpsertCustomerCustomAttributes](api-endpoint:CustomerCustomAttributes-BulkUpsertCustomerCustomAttributes)
+/** Represents an individual upsert request in a `BulkUpsertCustomerCustomAttributes`
 request. An individual request contains a customer ID, the custom attribute to create or update,
 and an optional idempotency key. */
 export type BulkUpsertCustomerCustomAttributesRequestCustomerCustomAttributeUpsertRequest = {
   "customer_id": string;
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents a [BulkUpsertCustomerCustomAttributes](api-endpoint:CustomerCustomAttributes-BulkUpsertCustomerCustomAttributes) response,
+/** Represents a `BulkUpsertCustomerCustomAttributes` response,
 which contains a map of responses that each corresponds to an individual upsert request. */
 export type BulkUpsertCustomerCustomAttributesResponse = {
   "values"?: Record<string, BulkUpsertCustomerCustomAttributesResponseCustomerCustomAttributeUpsertResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents a response for an individual upsert request in a [BulkUpsertCustomerCustomAttributes](api-endpoint:CustomerCustomAttributes-BulkUpsertCustomerCustomAttributes) operation. */
+/** Represents a response for an individual upsert request in a `BulkUpsertCustomerCustomAttributes` operation. */
 export type BulkUpsertCustomerCustomAttributesResponseCustomerCustomAttributeUpsertResponse = {
   "customer_id"?: string;
   "custom_attribute"?: CustomAttribute;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [BulkUpsertLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkUpsertLocationCustomAttributes) request. */
+/** Represents a `BulkUpsertLocationCustomAttributes` request. */
 export type BulkUpsertLocationCustomAttributesRequest = {
   "values": Record<string, BulkUpsertLocationCustomAttributesRequestLocationCustomAttributeUpsertRequest>;
 };
 
-/** Represents an individual upsert request in a [BulkUpsertLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkUpsertLocationCustomAttributes)
+/** Represents an individual upsert request in a `BulkUpsertLocationCustomAttributes`
 request. An individual request contains a location ID, the custom attribute to create or update,
 and an optional idempotency key. */
 export type BulkUpsertLocationCustomAttributesRequestLocationCustomAttributeUpsertRequest = {
   "location_id": string;
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents a [BulkUpsertLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkUpsertLocationCustomAttributes) response,
+/** Represents a `BulkUpsertLocationCustomAttributes` response,
 which contains a map of responses that each corresponds to an individual upsert request. */
 export type BulkUpsertLocationCustomAttributesResponse = {
   "values"?: Record<string, BulkUpsertLocationCustomAttributesResponseLocationCustomAttributeUpsertResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents a response for an individual upsert request in a [BulkUpsertLocationCustomAttributes](api-endpoint:LocationCustomAttributes-BulkUpsertLocationCustomAttributes) operation. */
+/** Represents a response for an individual upsert request in a `BulkUpsertLocationCustomAttributes` operation. */
 export type BulkUpsertLocationCustomAttributesResponseLocationCustomAttributeUpsertResponse = {
   "location_id"?: string;
   "custom_attribute"?: CustomAttribute;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [BulkUpsertMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkUpsertMerchantCustomAttributes) request. */
+/** Represents a `BulkUpsertMerchantCustomAttributes` request. */
 export type BulkUpsertMerchantCustomAttributesRequest = {
   "values": Record<string, BulkUpsertMerchantCustomAttributesRequestMerchantCustomAttributeUpsertRequest>;
 };
 
-/** Represents an individual upsert request in a [BulkUpsertMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkUpsertMerchantCustomAttributes)
+/** Represents an individual upsert request in a `BulkUpsertMerchantCustomAttributes`
 request. An individual request contains a merchant ID, the custom attribute to create or update,
 and an optional idempotency key. */
 export type BulkUpsertMerchantCustomAttributesRequestMerchantCustomAttributeUpsertRequest = {
   "merchant_id": string;
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents a [BulkUpsertMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkUpsertMerchantCustomAttributes) response,
+/** Represents a `BulkUpsertMerchantCustomAttributes` response,
 which contains a map of responses that each corresponds to an individual upsert request. */
 export type BulkUpsertMerchantCustomAttributesResponse = {
   "values"?: Record<string, BulkUpsertMerchantCustomAttributesResponseMerchantCustomAttributeUpsertResponse>;
   "errors"?: Array<Error>;
 };
 
-/** Represents a response for an individual upsert request in a [BulkUpsertMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-BulkUpsertMerchantCustomAttributes) operation. */
+/** Represents a response for an individual upsert request in a `BulkUpsertMerchantCustomAttributes` operation. */
 export type BulkUpsertMerchantCustomAttributesResponseMerchantCustomAttributeUpsertResponse = {
   "merchant_id"?: string;
   "custom_attribute"?: CustomAttribute;
@@ -974,7 +974,7 @@ export type BulkUpsertOrderCustomAttributesRequest = {
 /** Represents one upsert within the bulk operation. */
 export type BulkUpsertOrderCustomAttributesRequestUpsertCustomAttribute = {
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
   "order_id": string;
 };
 
@@ -986,19 +986,19 @@ export type BulkUpsertOrderCustomAttributesResponse = {
 
 /** The service appointment settings, including where and how the service is provided. */
 export type BusinessAppointmentSettings = {
-  "location_types"?: Array<BusinessAppointmentSettingsBookingLocationType>;
-  "alignment_time"?: BusinessAppointmentSettingsAlignmentTime;
-  "min_booking_lead_time_seconds"?: number;
-  "max_booking_lead_time_seconds"?: number;
-  "any_team_member_booking_enabled"?: boolean;
-  "multiple_service_booking_enabled"?: boolean;
-  "max_appointments_per_day_limit_type"?: BusinessAppointmentSettingsMaxAppointmentsPerDayLimitType;
-  "max_appointments_per_day_limit"?: number;
-  "cancellation_window_seconds"?: number;
-  "cancellation_fee_money"?: Money;
-  "cancellation_policy"?: BusinessAppointmentSettingsCancellationPolicy;
-  "cancellation_policy_text"?: string;
-  "skip_booking_flow_staff_selection"?: boolean;
+  "location_types"?: (Array<BusinessAppointmentSettingsBookingLocationType>) | null;
+  "alignment_time"?: (BusinessAppointmentSettingsAlignmentTime) | null;
+  "min_booking_lead_time_seconds"?: (number) | null;
+  "max_booking_lead_time_seconds"?: (number) | null;
+  "any_team_member_booking_enabled"?: (boolean) | null;
+  "multiple_service_booking_enabled"?: (boolean) | null;
+  "max_appointments_per_day_limit_type"?: (BusinessAppointmentSettingsMaxAppointmentsPerDayLimitType) | null;
+  "max_appointments_per_day_limit"?: (number) | null;
+  "cancellation_window_seconds"?: (number) | null;
+  "cancellation_fee_money"?: (Money) | null;
+  "cancellation_policy"?: (BusinessAppointmentSettingsCancellationPolicy) | null;
+  "cancellation_policy_text"?: (string) | null;
+  "skip_booking_flow_staff_selection"?: (boolean) | null;
 };
 
 /** Time units of a service duration for bookings. */
@@ -1015,14 +1015,14 @@ export type BusinessAppointmentSettingsMaxAppointmentsPerDayLimitType = "PER_TEA
 
 /** A seller's business booking profile, including booking policy, appointment settings, etc. */
 export type BusinessBookingProfile = {
-  "seller_id"?: string;
+  "seller_id"?: (string) | null;
   "created_at"?: string;
-  "booking_enabled"?: boolean;
-  "customer_timezone_choice"?: BusinessBookingProfileCustomerTimezoneChoice;
-  "booking_policy"?: BusinessBookingProfileBookingPolicy;
-  "allow_user_cancel"?: boolean;
-  "business_appointment_settings"?: BusinessAppointmentSettings;
-  "support_seller_level_writes"?: boolean;
+  "booking_enabled"?: (boolean) | null;
+  "customer_timezone_choice"?: (BusinessBookingProfileCustomerTimezoneChoice) | null;
+  "booking_policy"?: (BusinessBookingProfileBookingPolicy) | null;
+  "allow_user_cancel"?: (boolean) | null;
+  "business_appointment_settings"?: (BusinessAppointmentSettings) | null;
+  "support_seller_level_writes"?: (boolean) | null;
 };
 
 /** Policies for accepting bookings. */
@@ -1033,32 +1033,32 @@ export type BusinessBookingProfileCustomerTimezoneChoice = "BUSINESS_LOCATION_TI
 
 /** The hours of operation for a location. */
 export type BusinessHours = {
-  "periods"?: Array<BusinessHoursPeriod>;
+  "periods"?: (Array<BusinessHoursPeriod>) | null;
 };
 
 /** Represents a period of time during which a business location is open. */
 export type BusinessHoursPeriod = {
-  "day_of_week"?: DayOfWeek;
-  "start_local_time"?: string;
-  "end_local_time"?: string;
+  "day_of_week"?: (DayOfWeek) | null;
+  "start_local_time"?: (string) | null;
+  "end_local_time"?: (string) | null;
 };
 
 /** Additional details about a Buy Now Pay Later payment type. */
 export type BuyNowPayLaterDetails = {
-  "brand"?: string;
-  "afterpay_details"?: AfterpayDetails;
-  "clearpay_details"?: ClearpayDetails;
+  "brand"?: (string) | null;
+  "afterpay_details"?: (AfterpayDetails) | null;
+  "clearpay_details"?: (ClearpayDetails) | null;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [CalculateLoyaltyPoints](api-endpoint:Loyalty-CalculateLoyaltyPoints) request. */
+/** Represents a `CalculateLoyaltyPoints` request. */
 export type CalculateLoyaltyPointsRequest = {
-  "order_id"?: string;
-  "transaction_amount_money"?: Money;
-  "loyalty_account_id"?: string;
+  "order_id"?: (string) | null;
+  "transaction_amount_money"?: (Money) | null;
+  "loyalty_account_id"?: (string) | null;
 };
 
-/** Represents a [CalculateLoyaltyPoints](api-endpoint:Loyalty-CalculateLoyaltyPoints) response. */
+/** Represents a `CalculateLoyaltyPoints` response. */
 export type CalculateLoyaltyPointsResponse = {
   "errors"?: Array<Error>;
   "points"?: number;
@@ -1067,7 +1067,7 @@ export type CalculateLoyaltyPointsResponse = {
 
 export type CalculateOrderRequest = {
   "order": Order;
-  "proposed_rewards"?: Array<OrderReward>;
+  "proposed_rewards"?: (Array<OrderReward>) | null;
 };
 
 export type CalculateOrderResponse = {
@@ -1076,8 +1076,8 @@ export type CalculateOrderResponse = {
 };
 
 export type CancelBookingRequest = {
-  "idempotency_key"?: string;
-  "booking_version"?: number;
+  "idempotency_key"?: (string) | null;
+  "booking_version"?: (number) | null;
 };
 
 export type CancelBookingResponse = {
@@ -1096,7 +1096,7 @@ export type CancelInvoiceResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [CancelLoyaltyPromotion](api-endpoint:Loyalty-CancelLoyaltyPromotion) response.
+/** Represents a `CancelLoyaltyPromotion` response.
 Either `loyalty_promotion` or `errors` is present in the response. */
 export type CancelLoyaltyPromotionResponse = {
   "errors"?: Array<Error>;
@@ -1104,26 +1104,26 @@ export type CancelLoyaltyPromotionResponse = {
 };
 
 /** Describes a request to cancel a payment using
-[CancelPaymentByIdempotencyKey](api-endpoint:Payments-CancelPaymentByIdempotencyKey). */
+`CancelPaymentByIdempotencyKey`. */
 export type CancelPaymentByIdempotencyKeyRequest = {
   "idempotency_key": string;
 };
 
 /** Defines the response returned by
-[CancelPaymentByIdempotencyKey](api-endpoint:Payments-CancelPaymentByIdempotencyKey).
+`CancelPaymentByIdempotencyKey`.
 On success, `errors` is empty. */
 export type CancelPaymentByIdempotencyKeyResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Defines the response returned by [CancelPayment](api-endpoint:Payments-CancelPayment). */
+/** Defines the response returned by `CancelPayment`. */
 export type CancelPaymentResponse = {
   "errors"?: Array<Error>;
   "payment"?: Payment;
 };
 
-/** Defines output parameters in a response from the 
-[CancelSubscription](api-endpoint:Subscriptions-CancelSubscription) endpoint. */
+/** Defines output parameters in a response from the
+`CancelSubscription` endpoint. */
 export type CancelSubscriptionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
@@ -1158,7 +1158,7 @@ export type CancelTransferOrderResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [CaptureTransaction](api-endpoint:Transactions-CaptureTransaction) endpoint. */
+a request to the `CaptureTransaction` endpoint. */
 export type CaptureTransactionResponse = {
   "errors"?: Array<Error>;
 };
@@ -1169,14 +1169,14 @@ export type Card = {
   "id"?: string;
   "card_brand"?: CardBrand;
   "last_4"?: string;
-  "exp_month"?: number;
-  "exp_year"?: number;
-  "cardholder_name"?: string;
-  "billing_address"?: Address;
+  "exp_month"?: (number) | null;
+  "exp_year"?: (number) | null;
+  "cardholder_name"?: (string) | null;
+  "billing_address"?: (Address) | null;
   "fingerprint"?: string;
-  "customer_id"?: string;
+  "customer_id"?: (string) | null;
   "merchant_id"?: string;
-  "reference_id"?: string;
+  "reference_id"?: (string) | null;
   "enabled"?: boolean;
   "card_type"?: CardType;
   "prepaid_type"?: CardPrepaidType;
@@ -1191,23 +1191,23 @@ export type Card = {
 };
 
 /** Published when Square automatically updates the expiration date or
-primary account number (PAN) of a [card](entity:Card) or adds or removes an issuer alert. */
+primary account number (PAN) of a {@link Card | card} or adds or removes an issuer alert. */
 export type CardAutomaticallyUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CardAutomaticallyUpdatedEventData;
+  "data"?: (CardAutomaticallyUpdatedEventData) | null;
 };
 
 export type CardAutomaticallyUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CardAutomaticallyUpdatedEventObject;
+  "object"?: (CardAutomaticallyUpdatedEventObject) | null;
 };
 
 export type CardAutomaticallyUpdatedEventObject = {
-  "card"?: Card;
+  "card"?: (Card) | null;
 };
 
 /** Indicates a card's brand, such as `VISA` or `MASTERCARD`. */
@@ -1216,73 +1216,73 @@ export type CardBrand = "OTHER_BRAND" | "VISA" | "MASTERCARD" | "AMERICAN_EXPRES
 /** Indicates the brand for a co-branded card. */
 export type CardCoBrand = "UNKNOWN" | "AFTERPAY" | "CLEARPAY";
 
-/** Published when a [card](entity:Card) is created or imported. */
+/** Published when a {@link Card | card} is created or imported. */
 export type CardCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CardCreatedEventData;
+  "data"?: (CardCreatedEventData) | null;
 };
 
 export type CardCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CardCreatedEventObject;
+  "object"?: (CardCreatedEventObject) | null;
 };
 
 export type CardCreatedEventObject = {
-  "card"?: Card;
+  "card"?: (Card) | null;
 };
 
-/** Published when a [card](entity:Card) is disabled. */
+/** Published when a {@link Card | card} is disabled. */
 export type CardDisabledEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CardDisabledEventData;
+  "data"?: (CardDisabledEventData) | null;
 };
 
 export type CardDisabledEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CardDisabledEventObject;
+  "object"?: (CardDisabledEventObject) | null;
 };
 
 export type CardDisabledEventObject = {
-  "card"?: Card;
+  "card"?: (Card) | null;
 };
 
-/** Published when a [card](entity:Card) is GDPR forgotten or vaulted. */
+/** Published when a {@link Card | card} is GDPR forgotten or vaulted. */
 export type CardForgottenEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CardForgottenEventData;
+  "data"?: (CardForgottenEventData) | null;
 };
 
 export type CardForgottenEventCard = {
   "id"?: string;
-  "customer_id"?: string;
-  "enabled"?: boolean;
-  "reference_id"?: string;
+  "customer_id"?: (string) | null;
+  "enabled"?: (boolean) | null;
+  "reference_id"?: (string) | null;
   "version"?: number;
-  "merchant_id"?: string;
+  "merchant_id"?: (string) | null;
 };
 
 export type CardForgottenEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CardForgottenEventObject;
+  "object"?: (CardForgottenEventObject) | null;
 };
 
 export type CardForgottenEventObject = {
-  "card"?: CardForgottenEventCard;
+  "card"?: (CardForgottenEventCard) | null;
 };
 
-/** Indicates the type of issuer alert for a [card on file](entity:Card). */
+/** Indicates the type of issuer alert for a {@link Card | card on file}. */
 export type CardIssuerAlert = "ISSUER_ALERT_CARD_CLOSED";
 
 /** Reflects the current status of a card payment. Contains only non-confidential information. */
@@ -1299,7 +1299,7 @@ export type CardPaymentDetails = {
   "verification_method"?: string;
   "verification_results"?: string;
   "statement_description"?: string;
-  "device_details"?: DeviceDetails;
+  "device_details"?: (DeviceDetails) | null;
   "card_payment_timeline"?: CardPaymentTimeline;
   "refund_requires_card_presence"?: boolean;
   "errors"?: Array<Error>;
@@ -1309,9 +1309,9 @@ export type CardPaymentDetails = {
 
 /** The timeline for card payments. */
 export type CardPaymentTimeline = {
-  "authorized_at"?: string;
-  "captured_at"?: string;
-  "voided_at"?: string;
+  "authorized_at"?: (string) | null;
+  "captured_at"?: (string) | null;
+  "voided_at"?: (string) | null;
 };
 
 /** Indicates a card's prepaid type, such as `NOT_PREPAID` or `PREPAID`. */
@@ -1323,41 +1323,41 @@ to make the eligibility determination, proposed_card_surcharge_money and
 proposed_additional_amount_money will match the values in the request, while card_surcharge_money
 and additional_amount_money are present only when the payment has a surcharge applied. */
 export type CardSurchargeDetails = {
-  "card_surcharge_money"?: Money;
+  "card_surcharge_money"?: (Money) | null;
 };
 
 /** Indicates a card's type, such as `CREDIT` or `DEBIT`. */
 export type CardType = "UNKNOWN_CARD_TYPE" | "CREDIT" | "DEBIT";
 
-/** Published when a [card](entity:Card) is updated by the seller in the Square Dashboard. */
+/** Published when a {@link Card | card} is updated by the seller in the Square Dashboard. */
 export type CardUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CardUpdatedEventData;
+  "data"?: (CardUpdatedEventData) | null;
 };
 
 export type CardUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CardUpdatedEventObject;
+  "object"?: (CardUpdatedEventObject) | null;
 };
 
 export type CardUpdatedEventObject = {
-  "card"?: Card;
+  "card"?: (Card) | null;
 };
 
 /** Additional details about `WALLET` type payments with the `brand` of `CASH_APP`. */
 export type CashAppDetails = {
-  "buyer_full_name"?: string;
-  "buyer_country_code"?: string;
+  "buyer_full_name"?: (string) | null;
+  "buyer_country_code"?: (string) | null;
   "buyer_cashtag"?: string;
 };
 
 export type CashDrawerDevice = {
   "id"?: string;
-  "name"?: string;
+  "name"?: (string) | null;
 };
 
 /** The types of events on a CashDrawerShift.
@@ -1371,19 +1371,19 @@ and cash_paid_out_money fields are all computed by summing their respective
 event types. */
 export type CashDrawerShift = {
   "id"?: string;
-  "state"?: CashDrawerShiftState;
-  "opened_at"?: string;
-  "ended_at"?: string;
-  "closed_at"?: string;
-  "description"?: string;
-  "opened_cash_money"?: Money;
-  "cash_payment_money"?: Money;
-  "cash_refunds_money"?: Money;
-  "cash_paid_in_money"?: Money;
-  "cash_paid_out_money"?: Money;
-  "expected_cash_money"?: Money;
-  "closed_cash_money"?: Money;
-  "device"?: CashDrawerDevice;
+  "state"?: (CashDrawerShiftState) | null;
+  "opened_at"?: (string) | null;
+  "ended_at"?: (string) | null;
+  "closed_at"?: (string) | null;
+  "description"?: (string) | null;
+  "opened_cash_money"?: (Money) | null;
+  "cash_payment_money"?: (Money) | null;
+  "cash_refunds_money"?: (Money) | null;
+  "cash_paid_in_money"?: (Money) | null;
+  "cash_paid_out_money"?: (Money) | null;
+  "expected_cash_money"?: (Money) | null;
+  "closed_cash_money"?: (Money) | null;
+  "device"?: (CashDrawerDevice) | null;
   "created_at"?: string;
   "updated_at"?: string;
   "location_id"?: string;
@@ -1395,10 +1395,10 @@ export type CashDrawerShift = {
 
 export type CashDrawerShiftEvent = {
   "id"?: string;
-  "event_type"?: CashDrawerEventType;
-  "event_money"?: Money;
+  "event_type"?: (CashDrawerEventType) | null;
+  "event_money"?: (Money) | null;
   "created_at"?: string;
-  "description"?: string;
+  "description"?: (string) | null;
   "team_member_id"?: string;
 };
 
@@ -1411,20 +1411,20 @@ at the end of the shift, and the amount that should be in the drawer at shift
 end based on summing all cash drawer shift events. */
 export type CashDrawerShiftSummary = {
   "id"?: string;
-  "state"?: CashDrawerShiftState;
-  "opened_at"?: string;
-  "ended_at"?: string;
-  "closed_at"?: string;
-  "description"?: string;
-  "opened_cash_money"?: Money;
-  "expected_cash_money"?: Money;
-  "closed_cash_money"?: Money;
+  "state"?: (CashDrawerShiftState) | null;
+  "opened_at"?: (string) | null;
+  "ended_at"?: (string) | null;
+  "closed_at"?: (string) | null;
+  "description"?: (string) | null;
+  "opened_cash_money"?: (Money) | null;
+  "expected_cash_money"?: (Money) | null;
+  "closed_cash_money"?: (Money) | null;
   "created_at"?: string;
   "updated_at"?: string;
   "location_id"?: string;
 };
 
-/** Stores details about a cash payment. Contains only non-confidential information. For more information, see 
+/** Stores details about a cash payment. Contains only non-confidential information. For more information, see
 [Take Cash Payments](https://developer.squareup.com/docs/payments-api/take-payments/cash-payments). */
 export type CashPaymentDetails = {
   "buyer_supplied_money": Money;
@@ -1433,24 +1433,24 @@ export type CashPaymentDetails = {
 
 /** Represents a time period of availability. */
 export type CatalogAvailabilityPeriod = {
-  "start_local_time"?: string;
-  "end_local_time"?: string;
-  "day_of_week"?: DayOfWeek;
+  "start_local_time"?: (string) | null;
+  "end_local_time"?: (string) | null;
+  "day_of_week"?: (DayOfWeek) | null;
 };
 
 /** A category to which a `CatalogItem` instance belongs. */
 export type CatalogCategory = {
-  "name"?: string;
-  "image_ids"?: Array<string>;
-  "category_type"?: CatalogCategoryType;
-  "parent_category"?: CatalogObjectCategory;
-  "is_top_level"?: boolean;
-  "channels"?: Array<string>;
-  "availability_period_ids"?: Array<string>;
-  "online_visibility"?: boolean;
+  "name"?: (string) | null;
+  "image_ids"?: (Array<string>) | null;
+  "category_type"?: (CatalogCategoryType) | null;
+  "parent_category"?: (CatalogObjectCategory) | null;
+  "is_top_level"?: (boolean) | null;
+  "channels"?: (Array<string>) | null;
+  "availability_period_ids"?: (Array<string>) | null;
+  "online_visibility"?: (boolean) | null;
   "root_category"?: string;
-  "ecom_seo_data"?: CatalogEcomSeoData;
-  "path_to_root"?: Array<CategoryPathToRootNode>;
+  "ecom_seo_data"?: (CatalogEcomSeoData) | null;
+  "path_to_root"?: (Array<CategoryPathToRootNode>) | null;
 };
 
 /** Indicates the type of a category. */
@@ -1464,16 +1464,16 @@ to store any sensitive information (personally identifiable information, card de
 export type CatalogCustomAttributeDefinition = {
   "type": CatalogCustomAttributeDefinitionType;
   "name": string;
-  "description"?: string;
-  "source_application"?: SourceApplication;
+  "description"?: (string) | null;
+  "source_application"?: (SourceApplication) | null;
   "allowed_object_types": Array<CatalogObjectType>;
-  "seller_visibility"?: CatalogCustomAttributeDefinitionSellerVisibility;
-  "app_visibility"?: CatalogCustomAttributeDefinitionAppVisibility;
-  "string_config"?: CatalogCustomAttributeDefinitionStringConfig;
-  "number_config"?: CatalogCustomAttributeDefinitionNumberConfig;
-  "selection_config"?: CatalogCustomAttributeDefinitionSelectionConfig;
+  "seller_visibility"?: (CatalogCustomAttributeDefinitionSellerVisibility) | null;
+  "app_visibility"?: (CatalogCustomAttributeDefinitionAppVisibility) | null;
+  "string_config"?: (CatalogCustomAttributeDefinitionStringConfig) | null;
+  "number_config"?: (CatalogCustomAttributeDefinitionNumberConfig) | null;
+  "selection_config"?: (CatalogCustomAttributeDefinitionSelectionConfig) | null;
   "custom_attribute_usage_count"?: number;
-  "key"?: string;
+  "key"?: (string) | null;
 };
 
 /** Defines the visibility of a custom attribute to applications other than their
@@ -1481,18 +1481,18 @@ creating application. */
 export type CatalogCustomAttributeDefinitionAppVisibility = "APP_VISIBILITY_HIDDEN" | "APP_VISIBILITY_READ_ONLY" | "APP_VISIBILITY_READ_WRITE_VALUES";
 
 export type CatalogCustomAttributeDefinitionNumberConfig = {
-  "precision"?: number;
+  "precision"?: (number) | null;
 };
 
 /** Configuration associated with `SELECTION`-type custom attribute definitions. */
 export type CatalogCustomAttributeDefinitionSelectionConfig = {
-  "max_allowed_selections"?: number;
-  "allowed_selections"?: Array<CatalogCustomAttributeDefinitionSelectionConfigCustomAttributeSelection>;
+  "max_allowed_selections"?: (number) | null;
+  "allowed_selections"?: (Array<CatalogCustomAttributeDefinitionSelectionConfigCustomAttributeSelection>) | null;
 };
 
 /** A named selection for this `SELECTION`-type custom attribute definition. */
 export type CatalogCustomAttributeDefinitionSelectionConfigCustomAttributeSelection = {
-  "uid"?: string;
+  "uid"?: (string) | null;
   "name": string;
 };
 
@@ -1503,7 +1503,7 @@ export type CatalogCustomAttributeDefinitionSellerVisibility = "SELLER_VISIBILIT
 
 /** Configuration associated with Custom Attribute Definitions of type `STRING`. */
 export type CatalogCustomAttributeDefinitionStringConfig = {
-  "enforce_uniqueness"?: boolean;
+  "enforce_uniqueness"?: (boolean) | null;
 };
 
 /** Defines the possible types for a custom attribute. */
@@ -1513,26 +1513,26 @@ export type CatalogCustomAttributeDefinitionType = "STRING" | "BOOLEAN" | "NUMBE
 added to `ITEM` and `ITEM_VARIATION` type catalog objects.
 [Read more about custom attributes](https://developer.squareup.com/docs/catalog-api/add-custom-attributes). */
 export type CatalogCustomAttributeValue = {
-  "name"?: string;
-  "string_value"?: string;
+  "name"?: (string) | null;
+  "string_value"?: (string) | null;
   "custom_attribute_definition_id"?: string;
   "type"?: CatalogCustomAttributeDefinitionType;
-  "number_value"?: string;
-  "boolean_value"?: boolean;
-  "selection_uid_values"?: Array<string>;
+  "number_value"?: (string) | null;
+  "boolean_value"?: (boolean) | null;
+  "selection_uid_values"?: (Array<string>) | null;
   "key"?: string;
 };
 
 /** A discount applicable to items. */
 export type CatalogDiscount = {
-  "name"?: string;
-  "discount_type"?: CatalogDiscountType;
-  "percentage"?: string;
-  "amount_money"?: Money;
-  "pin_required"?: boolean;
-  "label_color"?: string;
-  "modify_tax_basis"?: CatalogDiscountModifyTaxBasis;
-  "maximum_amount_money"?: Money;
+  "name"?: (string) | null;
+  "discount_type"?: (CatalogDiscountType) | null;
+  "percentage"?: (string) | null;
+  "amount_money"?: (Money) | null;
+  "pin_required"?: (boolean) | null;
+  "label_color"?: (string) | null;
+  "modify_tax_basis"?: (CatalogDiscountModifyTaxBasis) | null;
+  "maximum_amount_money"?: (Money) | null;
 };
 
 export type CatalogDiscountModifyTaxBasis = "MODIFY_TAX_BASIS" | "DO_NOT_MODIFY_TAX_BASIS";
@@ -1542,16 +1542,16 @@ export type CatalogDiscountType = "FIXED_PERCENTAGE" | "FIXED_AMOUNT" | "VARIABL
 
 /** SEO data for for a seller's Square Online store. */
 export type CatalogEcomSeoData = {
-  "page_title"?: string;
-  "page_description"?: string;
-  "permalink"?: string;
+  "page_title"?: (string) | null;
+  "page_description"?: (string) | null;
+  "permalink"?: (string) | null;
 };
 
 /** A mapping between a temporary client-supplied ID and a permanent server-generated ID.
 
-When calling [UpsertCatalogObject](api-endpoint:Catalog-UpsertCatalogObject) or
-[BatchUpsertCatalogObjects](api-endpoint:Catalog-BatchUpsertCatalogObjects) to
-create a [CatalogObject](entity:CatalogObject) instance, you can supply
+When calling `UpsertCatalogObject` or
+`BatchUpsertCatalogObjects` to
+create a {@link CatalogObject} instance, you can supply
 a temporary ID for the to-be-created object, especially when the object is to be referenced
 elsewhere in the same request body. This temporary ID can be any string unique within
 the call, but must be prefixed by "#".
@@ -1559,8 +1559,8 @@ the call, but must be prefixed by "#".
 After the request is submitted and the object created, a permanent server-generated ID is assigned
 to the new object. The permanent ID is unique across the Square catalog. */
 export type CatalogIdMapping = {
-  "client_object_id"?: string;
-  "object_id"?: string;
+  "client_object_id"?: (string) | null;
+  "object_id"?: (string) | null;
 };
 
 /** An image file to use in Square catalogs. It can be associated with
@@ -1570,10 +1570,10 @@ Only the first image on an item is displayed in Square Point of Sale (SPOS).
 Images on items and variations are displayed through Square Online Store.
 Images on other object types are for use by 3rd party application developers. */
 export type CatalogImage = {
-  "name"?: string;
-  "url"?: string;
-  "caption"?: string;
-  "photo_studio_order_id"?: string;
+  "name"?: (string) | null;
+  "url"?: (string) | null;
+  "caption"?: (string) | null;
+  "photo_studio_order_id"?: (string) | null;
 };
 
 export type CatalogInfoResponse = {
@@ -1583,62 +1583,62 @@ export type CatalogInfoResponse = {
 };
 
 export type CatalogInfoResponseLimits = {
-  "batch_upsert_max_objects_per_batch"?: number;
-  "batch_upsert_max_total_objects"?: number;
-  "batch_retrieve_max_object_ids"?: number;
-  "search_max_page_limit"?: number;
-  "batch_delete_max_object_ids"?: number;
-  "update_item_taxes_max_item_ids"?: number;
-  "update_item_taxes_max_taxes_to_enable"?: number;
-  "update_item_taxes_max_taxes_to_disable"?: number;
-  "update_item_modifier_lists_max_item_ids"?: number;
-  "update_item_modifier_lists_max_modifier_lists_to_enable"?: number;
-  "update_item_modifier_lists_max_modifier_lists_to_disable"?: number;
+  "batch_upsert_max_objects_per_batch"?: (number) | null;
+  "batch_upsert_max_total_objects"?: (number) | null;
+  "batch_retrieve_max_object_ids"?: (number) | null;
+  "search_max_page_limit"?: (number) | null;
+  "batch_delete_max_object_ids"?: (number) | null;
+  "update_item_taxes_max_item_ids"?: (number) | null;
+  "update_item_taxes_max_taxes_to_enable"?: (number) | null;
+  "update_item_taxes_max_taxes_to_disable"?: (number) | null;
+  "update_item_modifier_lists_max_item_ids"?: (number) | null;
+  "update_item_modifier_lists_max_modifier_lists_to_enable"?: (number) | null;
+  "update_item_modifier_lists_max_modifier_lists_to_disable"?: (number) | null;
 };
 
-/** A [CatalogObject](entity:CatalogObject) instance of the `ITEM` type, also referred to as an item, in the catalog. */
+/** A {@link CatalogObject} instance of the `ITEM` type, also referred to as an item, in the catalog. */
 export type CatalogItem = {
-  "name"?: string;
-  "description"?: string;
-  "abbreviation"?: string;
-  "label_color"?: string;
-  "is_taxable"?: boolean;
-  "category_id"?: string;
-  "buyer_facing_name"?: string;
-  "tax_ids"?: Array<string>;
-  "modifier_list_info"?: Array<CatalogItemModifierListInfo>;
-  "variations"?: Array<CatalogObject>;
-  "product_type"?: CatalogItemProductType;
-  "skip_modifier_screen"?: boolean;
-  "item_options"?: Array<CatalogItemOptionForItem>;
-  "ecom_uri"?: string;
-  "ecom_image_uris"?: Array<string>;
-  "image_ids"?: Array<string>;
-  "sort_name"?: string;
-  "categories"?: Array<CatalogObjectCategory>;
-  "description_html"?: string;
+  "name"?: (string) | null;
+  "description"?: (string) | null;
+  "abbreviation"?: (string) | null;
+  "label_color"?: (string) | null;
+  "is_taxable"?: (boolean) | null;
+  "category_id"?: (string) | null;
+  "buyer_facing_name"?: (string) | null;
+  "tax_ids"?: (Array<string>) | null;
+  "modifier_list_info"?: (Array<CatalogItemModifierListInfo>) | null;
+  "variations"?: (Array<CatalogObject>) | null;
+  "product_type"?: (CatalogItemProductType) | null;
+  "skip_modifier_screen"?: (boolean) | null;
+  "item_options"?: (Array<CatalogItemOptionForItem>) | null;
+  "ecom_uri"?: (string) | null;
+  "ecom_image_uris"?: (Array<string>) | null;
+  "image_ids"?: (Array<string>) | null;
+  "sort_name"?: (string) | null;
+  "categories"?: (Array<CatalogObjectCategory>) | null;
+  "description_html"?: (string) | null;
   "description_plaintext"?: string;
-  "kitchen_name"?: string;
-  "channels"?: Array<string>;
-  "is_archived"?: boolean;
-  "ecom_seo_data"?: CatalogEcomSeoData;
-  "food_and_beverage_details"?: CatalogItemFoodAndBeverageDetails;
-  "reporting_category"?: CatalogObjectCategory;
-  "is_alcoholic"?: boolean;
+  "kitchen_name"?: (string) | null;
+  "channels"?: (Array<string>) | null;
+  "is_archived"?: (boolean) | null;
+  "ecom_seo_data"?: (CatalogEcomSeoData) | null;
+  "food_and_beverage_details"?: (CatalogItemFoodAndBeverageDetails) | null;
+  "reporting_category"?: (CatalogObjectCategory) | null;
+  "is_alcoholic"?: (boolean) | null;
 };
 
 /** The food and beverage-specific details of a `FOOD_AND_BEV` item. */
 export type CatalogItemFoodAndBeverageDetails = {
-  "calorie_count"?: number;
-  "dietary_preferences"?: Array<CatalogItemFoodAndBeverageDetailsDietaryPreference>;
-  "ingredients"?: Array<CatalogItemFoodAndBeverageDetailsIngredient>;
+  "calorie_count"?: (number) | null;
+  "dietary_preferences"?: (Array<CatalogItemFoodAndBeverageDetailsDietaryPreference>) | null;
+  "ingredients"?: (Array<CatalogItemFoodAndBeverageDetailsIngredient>) | null;
 };
 
 /** Dietary preferences that can be assigned to an `FOOD_AND_BEV` item and its ingredients. */
 export type CatalogItemFoodAndBeverageDetailsDietaryPreference = {
-  "type"?: CatalogItemFoodAndBeverageDetailsDietaryPreferenceType;
-  "standard_name"?: CatalogItemFoodAndBeverageDetailsDietaryPreferenceStandardDietaryPreference;
-  "custom_name"?: string;
+  "type"?: (CatalogItemFoodAndBeverageDetailsDietaryPreferenceType) | null;
+  "standard_name"?: (CatalogItemFoodAndBeverageDetailsDietaryPreferenceStandardDietaryPreference) | null;
+  "custom_name"?: (string) | null;
 };
 
 /** Standard dietary preferences for food and beverage items that are recommended on item creation. */
@@ -1649,9 +1649,9 @@ export type CatalogItemFoodAndBeverageDetailsDietaryPreferenceType = "STANDARD" 
 
 /** Describes the ingredient used in a `FOOD_AND_BEV` item. */
 export type CatalogItemFoodAndBeverageDetailsIngredient = {
-  "type"?: CatalogItemFoodAndBeverageDetailsDietaryPreferenceType;
-  "standard_name"?: CatalogItemFoodAndBeverageDetailsIngredientStandardIngredient;
-  "custom_name"?: string;
+  "type"?: (CatalogItemFoodAndBeverageDetailsDietaryPreferenceType) | null;
+  "standard_name"?: (CatalogItemFoodAndBeverageDetailsIngredientStandardIngredient) | null;
+  "custom_name"?: (string) | null;
 };
 
 /** Standard ingredients for food and beverage items that are recommended on item creation. */
@@ -1661,40 +1661,40 @@ export type CatalogItemFoodAndBeverageDetailsIngredientStandardIngredient = "CEL
 and provides the ability to override global modifier list settings. */
 export type CatalogItemModifierListInfo = {
   "modifier_list_id": string;
-  "modifier_overrides"?: Array<CatalogModifierOverride>;
-  "min_selected_modifiers"?: number;
-  "max_selected_modifiers"?: number;
-  "enabled"?: boolean;
-  "ordinal"?: number;
-  "allow_quantities"?: CatalogModifierToggleOverrideType;
-  "is_conversational"?: CatalogModifierToggleOverrideType;
-  "hidden_from_customer_override"?: CatalogModifierToggleOverrideType;
+  "modifier_overrides"?: (Array<CatalogModifierOverride>) | null;
+  "min_selected_modifiers"?: (number) | null;
+  "max_selected_modifiers"?: (number) | null;
+  "enabled"?: (boolean) | null;
+  "ordinal"?: (number) | null;
+  "allow_quantities"?: (CatalogModifierToggleOverrideType) | null;
+  "is_conversational"?: (CatalogModifierToggleOverrideType) | null;
+  "hidden_from_customer_override"?: (CatalogModifierToggleOverrideType) | null;
 };
 
 /** A group of variations for a `CatalogItem`. */
 export type CatalogItemOption = {
-  "name"?: string;
-  "display_name"?: string;
-  "description"?: string;
-  "show_colors"?: boolean;
-  "values"?: Array<CatalogObject>;
+  "name"?: (string) | null;
+  "display_name"?: (string) | null;
+  "description"?: (string) | null;
+  "show_colors"?: (boolean) | null;
+  "values"?: (Array<CatalogObject>) | null;
 };
 
 /**  An option that can be assigned to an item.
 For example, a t-shirt item may offer a color option or a size option. */
 export type CatalogItemOptionForItem = {
-  "item_option_id"?: string;
+  "item_option_id"?: (string) | null;
 };
 
 /** An enumerated value that can link a
 `CatalogItemVariation` to an item option as one of
 its item option values. */
 export type CatalogItemOptionValue = {
-  "item_option_id"?: string;
-  "name"?: string;
-  "description"?: string;
-  "color"?: string;
-  "ordinal"?: number;
+  "item_option_id"?: (string) | null;
+  "name"?: (string) | null;
+  "description"?: (string) | null;
+  "color"?: (string) | null;
+  "ordinal"?: (number) | null;
 };
 
 /** A `CatalogItemOptionValue` links an item variation to an item option as
@@ -1702,14 +1702,14 @@ an item option value. For example, a t-shirt item may offer a color option and
 a size option. An item option value would represent each variation of t-shirt:
 For example, "Color:Red, Size:Small" or "Color:Blue, Size:Medium". */
 export type CatalogItemOptionValueForItemVariation = {
-  "item_option_id"?: string;
-  "item_option_value_id"?: string;
+  "item_option_id"?: (string) | null;
+  "item_option_value_id"?: (string) | null;
 };
 
 /** The type of a CatalogItem. Connect V2 only allows the creation of `REGULAR` or `APPOINTMENTS_SERVICE` items. */
 export type CatalogItemProductType = "REGULAR" | "GIFT_CARD" | "APPOINTMENTS_SERVICE" | "FOOD_AND_BEV" | "EVENT" | "DIGITAL" | "DONATION" | "LEGACY_SQUARE_ONLINE_SERVICE" | "LEGACY_SQUARE_ONLINE_MEMBERSHIP";
 
-/** An item variation, representing a product for sale, in the Catalog object model. Each [item](entity:CatalogItem) must have at least one
+/** An item variation, representing a product for sale, in the Catalog object model. Each {@link CatalogItem | item} must have at least one
 item variation and can have at most 250 item variations.
 
 An item variation can be sellable, stockable, or both if it has a unit of measure for its count for the sold number of the variation, the stocked
@@ -1720,48 +1720,48 @@ converted to stockable count. Typically, the seller defines this unit conversion
 the `stockable_conversion` property on the variation to specify the conversion. Thus, when two glasses of the wine are sold, the sellable count
 decreases by 2, and the stockable count automatically decreases by 0.4 bottle according to the conversion. */
 export type CatalogItemVariation = {
-  "item_id"?: string;
-  "name"?: string;
-  "sku"?: string;
-  "upc"?: string;
+  "item_id"?: (string) | null;
+  "name"?: (string) | null;
+  "sku"?: (string) | null;
+  "upc"?: (string) | null;
   "ordinal"?: number;
-  "pricing_type"?: CatalogPricingType;
-  "price_money"?: Money;
-  "location_overrides"?: Array<ItemVariationLocationOverrides>;
-  "track_inventory"?: boolean;
-  "inventory_alert_type"?: InventoryAlertType;
-  "inventory_alert_threshold"?: number;
-  "user_data"?: string;
-  "service_duration"?: number;
-  "available_for_booking"?: boolean;
-  "item_option_values"?: Array<CatalogItemOptionValueForItemVariation>;
-  "measurement_unit_id"?: string;
-  "sellable"?: boolean;
-  "stockable"?: boolean;
-  "image_ids"?: Array<string>;
-  "team_member_ids"?: Array<string>;
-  "stockable_conversion"?: CatalogStockConversion;
-  "kitchen_name"?: string;
+  "pricing_type"?: (CatalogPricingType) | null;
+  "price_money"?: (Money) | null;
+  "location_overrides"?: (Array<ItemVariationLocationOverrides>) | null;
+  "track_inventory"?: (boolean) | null;
+  "inventory_alert_type"?: (InventoryAlertType) | null;
+  "inventory_alert_threshold"?: (number) | null;
+  "user_data"?: (string) | null;
+  "service_duration"?: (number) | null;
+  "available_for_booking"?: (boolean) | null;
+  "item_option_values"?: (Array<CatalogItemOptionValueForItemVariation>) | null;
+  "measurement_unit_id"?: (string) | null;
+  "sellable"?: (boolean) | null;
+  "stockable"?: (boolean) | null;
+  "image_ids"?: (Array<string>) | null;
+  "team_member_ids"?: (Array<string>) | null;
+  "stockable_conversion"?: (CatalogStockConversion) | null;
+  "kitchen_name"?: (string) | null;
 };
 
 /** Represents the unit used to measure a `CatalogItemVariation` and
 specifies the precision for decimal quantities. */
 export type CatalogMeasurementUnit = {
-  "measurement_unit"?: MeasurementUnit;
-  "precision"?: number;
+  "measurement_unit"?: (MeasurementUnit) | null;
+  "precision"?: (number) | null;
 };
 
 /** A modifier that can be applied to items at the time of sale. For example, a cheese modifier for a burger, or a flavor modifier for a serving of ice cream. */
 export type CatalogModifier = {
-  "name"?: string;
-  "price_money"?: Money;
-  "on_by_default"?: boolean;
-  "ordinal"?: number;
-  "modifier_list_id"?: string;
-  "location_overrides"?: Array<ModifierLocationOverrides>;
-  "kitchen_name"?: string;
-  "image_id"?: string;
-  "hidden_online"?: boolean;
+  "name"?: (string) | null;
+  "price_money"?: (Money) | null;
+  "on_by_default"?: (boolean) | null;
+  "ordinal"?: (number) | null;
+  "modifier_list_id"?: (string) | null;
+  "location_overrides"?: (Array<ModifierLocationOverrides>) | null;
+  "kitchen_name"?: (string) | null;
+  "image_id"?: (string) | null;
+  "hidden_online"?: (boolean) | null;
 };
 
 /** A container for a list of modifiers, or a text-based modifier.
@@ -1770,20 +1770,20 @@ For non text-based modifiers, this represents a list of modifiers that can be ap
 (For example, a list of condiments for a hot dog, or a list of ice cream flavors).
 Each element of the modifier list is a `CatalogObject` instance of the `MODIFIER` type. */
 export type CatalogModifierList = {
-  "name"?: string;
-  "ordinal"?: number;
-  "selection_type"?: CatalogModifierListSelectionType;
-  "modifiers"?: Array<CatalogObject>;
-  "image_ids"?: Array<string>;
-  "allow_quantities"?: boolean;
-  "is_conversational"?: boolean;
-  "modifier_type"?: CatalogModifierListModifierType;
-  "max_length"?: number;
-  "text_required"?: boolean;
-  "internal_name"?: string;
-  "min_selected_modifiers"?: number;
-  "max_selected_modifiers"?: number;
-  "hidden_from_customer"?: boolean;
+  "name"?: (string) | null;
+  "ordinal"?: (number) | null;
+  "selection_type"?: (CatalogModifierListSelectionType) | null;
+  "modifiers"?: (Array<CatalogObject>) | null;
+  "image_ids"?: (Array<string>) | null;
+  "allow_quantities"?: (boolean) | null;
+  "is_conversational"?: (boolean) | null;
+  "modifier_type"?: (CatalogModifierListModifierType) | null;
+  "max_length"?: (number) | null;
+  "text_required"?: (boolean) | null;
+  "internal_name"?: (string) | null;
+  "min_selected_modifiers"?: (number) | null;
+  "max_selected_modifiers"?: (number) | null;
+  "hidden_from_customer"?: (boolean) | null;
 };
 
 /** Defines the type of `CatalogModifierList`. */
@@ -1795,9 +1795,9 @@ export type CatalogModifierListSelectionType = "SINGLE" | "MULTIPLE";
 /** Options to control how to override the default behavior of the specified modifier. */
 export type CatalogModifierOverride = {
   "modifier_id": string;
-  "on_by_default"?: boolean;
-  "hidden_online_override"?: CatalogModifierToggleOverrideType;
-  "on_by_default_override"?: CatalogModifierToggleOverrideType;
+  "on_by_default"?: (boolean) | null;
+  "hidden_online_override"?: (CatalogModifierToggleOverrideType) | null;
+  "on_by_default_override"?: (CatalogModifierToggleOverrideType) | null;
 };
 
 /** Item level overrides for bool attributes */
@@ -1818,31 +1818,31 @@ export type CatalogObject = {
   "id": string;
   "updated_at"?: string;
   "version"?: number;
-  "is_deleted"?: boolean;
-  "custom_attribute_values"?: Record<string, CatalogCustomAttributeValue>;
-  "catalog_v1_ids"?: Array<CatalogV1Id>;
-  "present_at_all_locations"?: boolean;
-  "present_at_location_ids"?: Array<string>;
-  "absent_at_location_ids"?: Array<string>;
-  "item_data"?: CatalogItem;
-  "category_data"?: CatalogCategory;
-  "item_variation_data"?: CatalogItemVariation;
-  "tax_data"?: CatalogTax;
-  "discount_data"?: CatalogDiscount;
-  "modifier_list_data"?: CatalogModifierList;
-  "modifier_data"?: CatalogModifier;
-  "time_period_data"?: CatalogTimePeriod;
-  "product_set_data"?: CatalogProductSet;
-  "pricing_rule_data"?: CatalogPricingRule;
-  "image_data"?: CatalogImage;
-  "measurement_unit_data"?: CatalogMeasurementUnit;
-  "subscription_plan_data"?: CatalogSubscriptionPlan;
-  "item_option_data"?: CatalogItemOption;
-  "item_option_value_data"?: CatalogItemOptionValue;
-  "custom_attribute_definition_data"?: CatalogCustomAttributeDefinition;
-  "quick_amounts_settings_data"?: CatalogQuickAmountsSettings;
-  "subscription_plan_variation_data"?: CatalogSubscriptionPlanVariation;
-  "availability_period_data"?: CatalogAvailabilityPeriod;
+  "is_deleted"?: (boolean) | null;
+  "custom_attribute_values"?: (Record<string, CatalogCustomAttributeValue>) | null;
+  "catalog_v1_ids"?: (Array<CatalogV1Id>) | null;
+  "present_at_all_locations"?: (boolean) | null;
+  "present_at_location_ids"?: (Array<string>) | null;
+  "absent_at_location_ids"?: (Array<string>) | null;
+  "item_data"?: (CatalogItem) | null;
+  "category_data"?: (CatalogCategory) | null;
+  "item_variation_data"?: (CatalogItemVariation) | null;
+  "tax_data"?: (CatalogTax) | null;
+  "discount_data"?: (CatalogDiscount) | null;
+  "modifier_list_data"?: (CatalogModifierList) | null;
+  "modifier_data"?: (CatalogModifier) | null;
+  "time_period_data"?: (CatalogTimePeriod) | null;
+  "product_set_data"?: (CatalogProductSet) | null;
+  "pricing_rule_data"?: (CatalogPricingRule) | null;
+  "image_data"?: (CatalogImage) | null;
+  "measurement_unit_data"?: (CatalogMeasurementUnit) | null;
+  "subscription_plan_data"?: (CatalogSubscriptionPlan) | null;
+  "item_option_data"?: (CatalogItemOption) | null;
+  "item_option_value_data"?: (CatalogItemOptionValue) | null;
+  "custom_attribute_definition_data"?: (CatalogCustomAttributeDefinition) | null;
+  "quick_amounts_settings_data"?: (CatalogQuickAmountsSettings) | null;
+  "subscription_plan_variation_data"?: (CatalogSubscriptionPlanVariation) | null;
+  "availability_period_data"?: (CatalogAvailabilityPeriod) | null;
 };
 
 /** A batch of catalog objects. */
@@ -1850,20 +1850,20 @@ export type CatalogObjectBatch = {
   "objects": Array<CatalogObject>;
 };
 
-/** A category that can be assigned to an item or a parent category that can be assigned 
-to another category. For example, a clothing category can be assigned to a t-shirt item or 
+/** A category that can be assigned to an item or a parent category that can be assigned
+to another category. For example, a clothing category can be assigned to a t-shirt item or
 be made as the parent category to the pants category. */
 export type CatalogObjectCategory = {
   "id"?: string;
-  "ordinal"?: number;
+  "ordinal"?: (number) | null;
 };
 
 /** A reference to a Catalog object at a specific version. In general this is
 used as an entry point into a graph of catalog objects, where the objects exist
 at a specific version. */
 export type CatalogObjectReference = {
-  "object_id"?: string;
-  "catalog_version"?: number;
+  "object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
 };
 
 /** Possible types of CatalogObjects returned from the catalog, each
@@ -1873,19 +1873,19 @@ export type CatalogObjectType = "ITEM" | "IMAGE" | "CATEGORY" | "ITEM_VARIATION"
 /** Defines how discounts are automatically applied to a set of items that match the pricing rule
 during the active time period. */
 export type CatalogPricingRule = {
-  "name"?: string;
-  "time_period_ids"?: Array<string>;
-  "discount_id"?: string;
-  "match_products_id"?: string;
-  "apply_products_id"?: string;
-  "exclude_products_id"?: string;
-  "valid_from_date"?: string;
-  "valid_from_local_time"?: string;
-  "valid_until_date"?: string;
-  "valid_until_local_time"?: string;
-  "exclude_strategy"?: ExcludeStrategy;
-  "minimum_order_subtotal_money"?: Money;
-  "customer_group_ids_any"?: Array<string>;
+  "name"?: (string) | null;
+  "time_period_ids"?: (Array<string>) | null;
+  "discount_id"?: (string) | null;
+  "match_products_id"?: (string) | null;
+  "apply_products_id"?: (string) | null;
+  "exclude_products_id"?: (string) | null;
+  "valid_from_date"?: (string) | null;
+  "valid_from_local_time"?: (string) | null;
+  "valid_until_date"?: (string) | null;
+  "valid_until_local_time"?: (string) | null;
+  "exclude_strategy"?: (ExcludeStrategy) | null;
+  "minimum_order_subtotal_money"?: (Money) | null;
+  "customer_group_ids_any"?: (Array<string>) | null;
 };
 
 /** Indicates whether the price of a CatalogItemVariation should be entered manually at the time of sale. */
@@ -1897,24 +1897,24 @@ For example, including a category in a product set will include all of its
 items and associated item variations in the product set. Including an item in
 a product set will also include its item variations. */
 export type CatalogProductSet = {
-  "name"?: string;
-  "product_ids_any"?: Array<string>;
-  "product_ids_all"?: Array<string>;
-  "quantity_exact"?: number;
-  "quantity_min"?: number;
-  "quantity_max"?: number;
-  "all_products"?: boolean;
+  "name"?: (string) | null;
+  "product_ids_any"?: (Array<string>) | null;
+  "product_ids_all"?: (Array<string>) | null;
+  "quantity_exact"?: (number) | null;
+  "quantity_min"?: (number) | null;
+  "quantity_max"?: (number) | null;
+  "all_products"?: (boolean) | null;
 };
 
 /** A query composed of one or more different types of filters to narrow the scope of targeted objects when calling the `SearchCatalogObjects` endpoint.
 
-Although a query can have multiple filters, only certain query types can be combined per call to [SearchCatalogObjects](api-endpoint:Catalog-SearchCatalogObjects).
+Although a query can have multiple filters, only certain query types can be combined per call to `SearchCatalogObjects`.
 Any combination of the following types may be used together:
-- [exact_query](entity:CatalogQueryExact)
-- [prefix_query](entity:CatalogQueryPrefix)
-- [range_query](entity:CatalogQueryRange)
-- [sorted_attribute_query](entity:CatalogQuerySortedAttribute)
-- [text_query](entity:CatalogQueryText)
+- {@link CatalogQueryExact | exact_query}
+- {@link CatalogQueryPrefix | prefix_query}
+- {@link CatalogQueryRange | range_query}
+- {@link CatalogQuerySortedAttribute | sorted_attribute_query}
+- {@link CatalogQueryText | text_query}
 
 All other query types cannot be combined with any others.
 
@@ -1930,19 +1930,19 @@ Searchable attribute and objects queryable by searchable attributes:
 - `caption`: `CatalogImage`
 - `display_name`: `CatalogItemOption`
 
-For example, to search for [CatalogItem](entity:CatalogItem) objects by searchable attributes, you can use
+For example, to search for {@link CatalogItem} objects by searchable attributes, you can use
 the `"name"`, `"description"`, or `"abbreviation"` attribute in an applicable query filter. */
 export type CatalogQuery = {
-  "sorted_attribute_query"?: CatalogQuerySortedAttribute;
-  "exact_query"?: CatalogQueryExact;
-  "set_query"?: CatalogQuerySet;
-  "prefix_query"?: CatalogQueryPrefix;
-  "range_query"?: CatalogQueryRange;
-  "text_query"?: CatalogQueryText;
-  "items_for_tax_query"?: CatalogQueryItemsForTax;
-  "items_for_modifier_list_query"?: CatalogQueryItemsForModifierList;
-  "items_for_item_options_query"?: CatalogQueryItemsForItemOptions;
-  "item_variations_for_item_option_values_query"?: CatalogQueryItemVariationsForItemOptionValues;
+  "sorted_attribute_query"?: (CatalogQuerySortedAttribute) | null;
+  "exact_query"?: (CatalogQueryExact) | null;
+  "set_query"?: (CatalogQuerySet) | null;
+  "prefix_query"?: (CatalogQueryPrefix) | null;
+  "range_query"?: (CatalogQueryRange) | null;
+  "text_query"?: (CatalogQueryText) | null;
+  "items_for_tax_query"?: (CatalogQueryItemsForTax) | null;
+  "items_for_modifier_list_query"?: (CatalogQueryItemsForModifierList) | null;
+  "items_for_item_options_query"?: (CatalogQueryItemsForItemOptions) | null;
+  "item_variations_for_item_option_values_query"?: (CatalogQueryItemVariationsForItemOptionValues) | null;
 };
 
 /** The query filter to return the search result by exact match of the specified attribute name and value. */
@@ -1953,12 +1953,12 @@ export type CatalogQueryExact = {
 
 /** The query filter to return the item variations containing the specified item option value IDs. */
 export type CatalogQueryItemVariationsForItemOptionValues = {
-  "item_option_value_ids"?: Array<string>;
+  "item_option_value_ids"?: (Array<string>) | null;
 };
 
 /** The query filter to return the items containing the specified item option IDs. */
 export type CatalogQueryItemsForItemOptions = {
-  "item_option_ids"?: Array<string>;
+  "item_option_ids"?: (Array<string>) | null;
 };
 
 /** The query filter to return the items containing the specified modifier list IDs. */
@@ -1980,8 +1980,8 @@ export type CatalogQueryPrefix = {
 /** The query filter to return the search result whose named attribute values fall between the specified range. */
 export type CatalogQueryRange = {
   "attribute_name": string;
-  "attribute_min_value"?: number;
-  "attribute_max_value"?: number;
+  "attribute_min_value"?: (number) | null;
+  "attribute_max_value"?: (number) | null;
 };
 
 /** The query filter to return the search result(s) by exact match of the specified `attribute_name` and any of
@@ -1994,8 +1994,8 @@ export type CatalogQuerySet = {
 /** The query expression to specify the key to sort search results. */
 export type CatalogQuerySortedAttribute = {
   "attribute_name": string;
-  "initial_attribute_value"?: string;
-  "sort_order"?: SortOrder;
+  "initial_attribute_value"?: (string) | null;
+  "sort_order"?: (SortOrder) | null;
 };
 
 /** The query filter to return the search result whose searchable attribute values contain all of the specified keywords or tokens, independent of the token order or case. */
@@ -2007,8 +2007,8 @@ export type CatalogQueryText = {
 export type CatalogQuickAmount = {
   "type": CatalogQuickAmountType;
   "amount": Money;
-  "score"?: number;
-  "ordinal"?: number;
+  "score"?: (number) | null;
+  "ordinal"?: (number) | null;
 };
 
 /** Determines the type of a specific Quick Amount. */
@@ -2017,14 +2017,14 @@ export type CatalogQuickAmountType = "QUICK_AMOUNT_TYPE_MANUAL" | "QUICK_AMOUNT_
 /** A parent Catalog Object model represents a set of Quick Amounts and the settings control the amounts. */
 export type CatalogQuickAmountsSettings = {
   "option": CatalogQuickAmountsSettingsOption;
-  "eligible_for_auto_amounts"?: boolean;
-  "amounts"?: Array<CatalogQuickAmount>;
+  "eligible_for_auto_amounts"?: (boolean) | null;
+  "amounts"?: (Array<CatalogQuickAmount>) | null;
 };
 
 /** Determines a seller's option on Quick Amounts feature. */
 export type CatalogQuickAmountsSettingsOption = "DISABLED" | "MANUAL" | "AUTO";
 
-/** Represents the rule of conversion between a stockable [CatalogItemVariation](entity:CatalogItemVariation)
+/** Represents the rule of conversion between a stockable {@link CatalogItemVariation}
 and a non-stockable sell-by or receive-by `CatalogItemVariation` that
 share the same underlying stock. */
 export type CatalogStockConversion = {
@@ -2037,11 +2037,11 @@ export type CatalogStockConversion = {
 For more information, see [Subscription Plans and Variations](https://developer.squareup.com/docs/subscriptions-api/plans-and-variations). */
 export type CatalogSubscriptionPlan = {
   "name": string;
-  "phases"?: Array<SubscriptionPhase>;
-  "subscription_plan_variations"?: Array<CatalogObject>;
-  "eligible_item_ids"?: Array<string>;
-  "eligible_category_ids"?: Array<string>;
-  "all_items"?: boolean;
+  "phases"?: (Array<SubscriptionPhase>) | null;
+  "subscription_plan_variations"?: (Array<CatalogObject>) | null;
+  "eligible_item_ids"?: (Array<string>) | null;
+  "eligible_category_ids"?: (Array<string>) | null;
+  "all_items"?: (boolean) | null;
 };
 
 /** Describes a subscription plan variation. A subscription plan variation represents how the subscription for a product or service is sold.
@@ -2049,41 +2049,41 @@ For more information, see [Subscription Plans and Variations](https://developer.
 export type CatalogSubscriptionPlanVariation = {
   "name": string;
   "phases": Array<SubscriptionPhase>;
-  "subscription_plan_id"?: string;
-  "monthly_billing_anchor_date"?: number;
-  "can_prorate"?: boolean;
-  "successor_plan_variation_id"?: string;
+  "subscription_plan_id"?: (string) | null;
+  "monthly_billing_anchor_date"?: (number) | null;
+  "can_prorate"?: (boolean) | null;
+  "successor_plan_variation_id"?: (string) | null;
 };
 
 /** A tax applicable to an item. */
 export type CatalogTax = {
-  "name"?: string;
-  "calculation_phase"?: TaxCalculationPhase;
-  "inclusion_type"?: TaxInclusionType;
-  "percentage"?: string;
-  "applies_to_custom_amounts"?: boolean;
-  "enabled"?: boolean;
-  "applies_to_product_set_id"?: string;
+  "name"?: (string) | null;
+  "calculation_phase"?: (TaxCalculationPhase) | null;
+  "inclusion_type"?: (TaxInclusionType) | null;
+  "percentage"?: (string) | null;
+  "applies_to_custom_amounts"?: (boolean) | null;
+  "enabled"?: (boolean) | null;
+  "applies_to_product_set_id"?: (string) | null;
 };
 
 /** Represents a time period - either a single period or a repeating period. */
 export type CatalogTimePeriod = {
-  "event"?: string;
+  "event"?: (string) | null;
 };
 
 /** A Square API V1 identifier of an item, including the object ID and its associated location ID. */
 export type CatalogV1Id = {
-  "catalog_v1_id"?: string;
-  "location_id"?: string;
+  "catalog_v1_id"?: (string) | null;
+  "location_id"?: (string) | null;
 };
 
 /** Published when the catalog is updated. */
 export type CatalogVersionUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CatalogVersionUpdatedEventData;
+  "data"?: (CatalogVersionUpdatedEventData) | null;
 };
 
 export type CatalogVersionUpdatedEventCatalogVersion = {
@@ -2091,29 +2091,29 @@ export type CatalogVersionUpdatedEventCatalogVersion = {
 };
 
 export type CatalogVersionUpdatedEventData = {
-  "type"?: string;
-  "object"?: CatalogVersionUpdatedEventObject;
+  "type"?: (string) | null;
+  "object"?: (CatalogVersionUpdatedEventObject) | null;
 };
 
 export type CatalogVersionUpdatedEventObject = {
-  "catalog_version"?: CatalogVersionUpdatedEventCatalogVersion;
+  "catalog_version"?: (CatalogVersionUpdatedEventCatalogVersion) | null;
 };
 
 /** A node in the path from a retrieved category to its root node. */
 export type CategoryPathToRootNode = {
-  "category_id"?: string;
-  "category_name"?: string;
+  "category_id"?: (string) | null;
+  "category_name"?: (string) | null;
 };
 
 /** Defines input parameters in a request to the
-[ChangeBillingAnchorDate](api-endpoint:Subscriptions-ChangeBillingAnchorDate) endpoint. */
+`ChangeBillingAnchorDate` endpoint. */
 export type ChangeBillingAnchorDateRequest = {
-  "monthly_billing_anchor_date"?: number;
-  "effective_date"?: string;
+  "monthly_billing_anchor_date"?: (number) | null;
+  "effective_date"?: (string) | null;
 };
 
 /** Defines output parameters in a request to the
-[ChangeBillingAnchorDate](api-endpoint:Subscriptions-ChangeBillingAnchorDate) endpoint. */
+`ChangeBillingAnchorDate` endpoint. */
 export type ChangeBillingAnchorDateResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
@@ -2126,10 +2126,10 @@ export type ChangeTiming = "IMMEDIATE" | "END_OF_BILLING_CYCLE";
 export type Channel = {
   "id"?: string;
   "merchant_id"?: string;
-  "name"?: string;
+  "name"?: (string) | null;
   "version"?: number;
-  "reference"?: Reference;
-  "status"?: ChannelStatus;
+  "reference"?: (Reference) | null;
+  "status"?: (ChannelStatus) | null;
   "created_at"?: string;
   "updated_at"?: string;
 };
@@ -2148,31 +2148,31 @@ export type ChargeRequestAdditionalRecipient = {
 payment types using a checkout workflow hosted on squareup.com. */
 export type Checkout = {
   "id"?: string;
-  "checkout_page_url"?: string;
-  "ask_for_shipping_address"?: boolean;
-  "merchant_support_email"?: string;
-  "pre_populate_buyer_email"?: string;
-  "pre_populate_shipping_address"?: Address;
-  "redirect_url"?: string;
-  "order"?: Order;
+  "checkout_page_url"?: (string) | null;
+  "ask_for_shipping_address"?: (boolean) | null;
+  "merchant_support_email"?: (string) | null;
+  "pre_populate_buyer_email"?: (string) | null;
+  "pre_populate_shipping_address"?: (Address) | null;
+  "redirect_url"?: (string) | null;
+  "order"?: (Order) | null;
   "created_at"?: string;
-  "additional_recipients"?: Array<AdditionalRecipient>;
+  "additional_recipients"?: (Array<AdditionalRecipient>) | null;
 };
 
 export type CheckoutLocationSettings = {
-  "location_id"?: string;
-  "customer_notes_enabled"?: boolean;
-  "policies"?: Array<CheckoutLocationSettingsPolicy>;
-  "branding"?: CheckoutLocationSettingsBranding;
-  "tipping"?: CheckoutLocationSettingsTipping;
-  "coupons"?: CheckoutLocationSettingsCoupons;
+  "location_id"?: (string) | null;
+  "customer_notes_enabled"?: (boolean) | null;
+  "policies"?: (Array<CheckoutLocationSettingsPolicy>) | null;
+  "branding"?: (CheckoutLocationSettingsBranding) | null;
+  "tipping"?: (CheckoutLocationSettingsTipping) | null;
+  "coupons"?: (CheckoutLocationSettingsCoupons) | null;
   "updated_at"?: string;
 };
 
 export type CheckoutLocationSettingsBranding = {
-  "header_type"?: CheckoutLocationSettingsBrandingHeaderType;
-  "button_color"?: string;
-  "button_shape"?: CheckoutLocationSettingsBrandingButtonShape;
+  "header_type"?: (CheckoutLocationSettingsBrandingHeaderType) | null;
+  "button_color"?: (string) | null;
+  "button_shape"?: (CheckoutLocationSettingsBrandingButtonShape) | null;
 };
 
 export type CheckoutLocationSettingsBrandingButtonShape = "SQUARED" | "ROUNDED" | "PILL";
@@ -2180,39 +2180,39 @@ export type CheckoutLocationSettingsBrandingButtonShape = "SQUARED" | "ROUNDED" 
 export type CheckoutLocationSettingsBrandingHeaderType = "BUSINESS_NAME" | "FRAMED_LOGO" | "FULL_WIDTH_LOGO";
 
 export type CheckoutLocationSettingsCoupons = {
-  "enabled"?: boolean;
+  "enabled"?: (boolean) | null;
 };
 
 export type CheckoutLocationSettingsPolicy = {
-  "uid"?: string;
-  "title"?: string;
-  "description"?: string;
+  "uid"?: (string) | null;
+  "title"?: (string) | null;
+  "description"?: (string) | null;
 };
 
 export type CheckoutLocationSettingsTipping = {
-  "percentages"?: Array<number>;
-  "smart_tipping_enabled"?: boolean;
-  "default_percent"?: number;
-  "smart_tips"?: Array<Money>;
-  "default_smart_tip"?: Money;
+  "percentages"?: (Array<number>) | null;
+  "smart_tipping_enabled"?: (boolean) | null;
+  "default_percent"?: (number) | null;
+  "smart_tips"?: (Array<Money>) | null;
+  "default_smart_tip"?: (Money) | null;
 };
 
 export type CheckoutMerchantSettings = {
-  "payment_methods"?: CheckoutMerchantSettingsPaymentMethods;
+  "payment_methods"?: (CheckoutMerchantSettingsPaymentMethods) | null;
   "updated_at"?: string;
 };
 
 export type CheckoutMerchantSettingsPaymentMethods = {
-  "apple_pay"?: CheckoutMerchantSettingsPaymentMethodsPaymentMethod;
-  "google_pay"?: CheckoutMerchantSettingsPaymentMethodsPaymentMethod;
-  "cash_app"?: CheckoutMerchantSettingsPaymentMethodsPaymentMethod;
-  "afterpay_clearpay"?: CheckoutMerchantSettingsPaymentMethodsAfterpayClearpay;
+  "apple_pay"?: (CheckoutMerchantSettingsPaymentMethodsPaymentMethod) | null;
+  "google_pay"?: (CheckoutMerchantSettingsPaymentMethodsPaymentMethod) | null;
+  "cash_app"?: (CheckoutMerchantSettingsPaymentMethodsPaymentMethod) | null;
+  "afterpay_clearpay"?: (CheckoutMerchantSettingsPaymentMethodsAfterpayClearpay) | null;
 };
 
 /** The settings allowed for AfterpayClearpay. */
 export type CheckoutMerchantSettingsPaymentMethodsAfterpayClearpay = {
-  "order_eligibility_range"?: CheckoutMerchantSettingsPaymentMethodsAfterpayClearpayEligibilityRange;
-  "item_eligibility_range"?: CheckoutMerchantSettingsPaymentMethodsAfterpayClearpayEligibilityRange;
+  "order_eligibility_range"?: (CheckoutMerchantSettingsPaymentMethodsAfterpayClearpayEligibilityRange) | null;
+  "item_eligibility_range"?: (CheckoutMerchantSettingsPaymentMethodsAfterpayClearpayEligibilityRange) | null;
   "enabled"?: boolean;
 };
 
@@ -2224,40 +2224,40 @@ export type CheckoutMerchantSettingsPaymentMethodsAfterpayClearpayEligibilityRan
 
 /** The settings allowed for a payment method. */
 export type CheckoutMerchantSettingsPaymentMethodsPaymentMethod = {
-  "enabled"?: boolean;
+  "enabled"?: (boolean) | null;
 };
 
 export type CheckoutOptions = {
-  "allow_tipping"?: boolean;
-  "custom_fields"?: Array<CustomField>;
-  "subscription_plan_id"?: string;
-  "redirect_url"?: string;
-  "merchant_support_email"?: string;
-  "ask_for_shipping_address"?: boolean;
-  "accepted_payment_methods"?: AcceptedPaymentMethods;
-  "app_fee_money"?: Money;
-  "shipping_fee"?: ShippingFee;
-  "enable_coupon"?: boolean;
-  "enable_loyalty"?: boolean;
+  "allow_tipping"?: (boolean) | null;
+  "custom_fields"?: (Array<CustomField>) | null;
+  "subscription_plan_id"?: (string) | null;
+  "redirect_url"?: (string) | null;
+  "merchant_support_email"?: (string) | null;
+  "ask_for_shipping_address"?: (boolean) | null;
+  "accepted_payment_methods"?: (AcceptedPaymentMethods) | null;
+  "app_fee_money"?: (Money) | null;
+  "shipping_fee"?: (ShippingFee) | null;
+  "enable_coupon"?: (boolean) | null;
+  "enable_loyalty"?: (boolean) | null;
 };
 
 export type CheckoutOptionsPaymentType = "CARD_PRESENT" | "MANUAL_CARD_ENTRY" | "FELICA_ID" | "FELICA_QUICPAY" | "FELICA_TRANSPORTATION_GROUP" | "FELICA_ALL" | "PAYPAY" | "QR_CODE";
 
 /** Additional details about Clearpay payments. */
 export type ClearpayDetails = {
-  "email_address"?: string;
+  "email_address"?: (string) | null;
 };
 
 /** Defines the fields that are included in requests to the
-[CloneOrder](api-endpoint:Orders-CloneOrder) endpoint. */
+`CloneOrder` endpoint. */
 export type CloneOrderRequest = {
   "order_id": string;
   "version"?: number;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [CloneOrder](api-endpoint:Orders-CloneOrder) endpoint. */
+a request to the `CloneOrder` endpoint. */
 export type CloneOrderResponse = {
   "order"?: Order;
   "errors"?: Array<Error>;
@@ -2268,15 +2268,15 @@ export type CollectedData = {
 };
 
 /** Describes a request to complete (capture) a payment using
-[CompletePayment](api-endpoint:Payments-CompletePayment).
+`CompletePayment`.
 
 By default, payments are set to `autocomplete` immediately after they are created.
 To complete payments manually, set `autocomplete` to `false`. */
 export type CompletePaymentRequest = {
-  "version_token"?: string;
+  "version_token"?: (string) | null;
 };
 
-/** Defines the response returned by[CompletePayment](api-endpoint:Payments-CompletePayment). */
+/** Defines the response returned by`CompletePayment`. */
 export type CompletePaymentResponse = {
   "errors"?: Array<Error>;
   "payment"?: Payment;
@@ -2285,11 +2285,11 @@ export type CompletePaymentResponse = {
 /** The wrapper object for the component entries of a given component type. */
 export type Component = {
   "type": ComponentComponentType;
-  "application_details"?: DeviceComponentDetailsApplicationDetails;
-  "card_reader_details"?: DeviceComponentDetailsCardReaderDetails;
-  "battery_details"?: DeviceComponentDetailsBatteryDetails;
-  "wifi_details"?: DeviceComponentDetailsWiFiDetails;
-  "ethernet_details"?: DeviceComponentDetailsEthernetDetails;
+  "application_details"?: (DeviceComponentDetailsApplicationDetails) | null;
+  "card_reader_details"?: (DeviceComponentDetailsCardReaderDetails) | null;
+  "battery_details"?: (DeviceComponentDetailsBatteryDetails) | null;
+  "wifi_details"?: (DeviceComponentDetailsWiFiDetails) | null;
+  "ethernet_details"?: (DeviceComponentDetailsEthernetDetails) | null;
 };
 
 /** An enum for ComponentType. */
@@ -2303,14 +2303,14 @@ export type ConfirmationOptions = {
   "title": string;
   "body": string;
   "agree_button_text": string;
-  "disagree_button_text"?: string;
+  "disagree_button_text"?: (string) | null;
   "decision"?: ConfirmationDecision;
 };
 
 /** Latitude and longitude coordinates. */
 export type Coordinates = {
-  "latitude"?: number;
-  "longitude"?: number;
+  "latitude"?: (number) | null;
+  "longitude"?: (number) | null;
 };
 
 /** Indicates the country associated with another entity, such as a business.
@@ -2330,13 +2330,13 @@ export type CreateBankAccountResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [CreateBookingCustomAttributeDefinition](api-endpoint:BookingCustomAttributes-CreateBookingCustomAttributeDefinition) request. */
+/** Represents a `CreateBookingCustomAttributeDefinition` request. */
 export type CreateBookingCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
   "idempotency_key"?: string;
 };
 
-/** Represents a [CreateBookingCustomAttributeDefinition](api-endpoint:BookingCustomAttributes-CreateBookingCustomAttributeDefinition) response.
+/** Represents a `CreateBookingCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type CreateBookingCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
@@ -2377,7 +2377,7 @@ export type CreateCardRequest = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [CreateCard](api-endpoint:Cards-CreateCard) endpoint.
+a request to the `CreateCard` endpoint.
 
 Note: if there are errors processing the request, the card field will not be
 present. */
@@ -2437,13 +2437,13 @@ export type CreateCustomerCardResponse = {
   "card"?: Card;
 };
 
-/** Represents a [CreateCustomerCustomAttributeDefinition](api-endpoint:CustomerCustomAttributes-CreateCustomerCustomAttributeDefinition) request. */
+/** Represents a `CreateCustomerCustomAttributeDefinition` request. */
 export type CreateCustomerCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
   "idempotency_key"?: string;
 };
 
-/** Represents a [CreateCustomerCustomAttributeDefinition](api-endpoint:CustomerCustomAttributes-CreateCustomerCustomAttributeDefinition) response.
+/** Represents a `CreateCustomerCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type CreateCustomerCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
@@ -2451,14 +2451,14 @@ export type CreateCustomerCustomAttributeDefinitionResponse = {
 };
 
 /** Defines the body parameters that can be included in a request to the
-[CreateCustomerGroup](api-endpoint:CustomerGroups-CreateCustomerGroup) endpoint. */
+`CreateCustomerGroup` endpoint. */
 export type CreateCustomerGroupRequest = {
   "idempotency_key"?: string;
   "group": CustomerGroup;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [CreateCustomerGroup](api-endpoint:CustomerGroups-CreateCustomerGroup) endpoint.
+a request to the `CreateCustomerGroup` endpoint.
 
 Either `errors` or `group` is present in a given response (never both). */
 export type CreateCustomerGroupResponse = {
@@ -2484,8 +2484,8 @@ export type CreateCustomerRequest = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [CreateCustomer](api-endpoint:Customers-CreateCustomer) or
-[BulkCreateCustomers](api-endpoint:Customers-BulkCreateCustomers) endpoint.
+a request to the `CreateCustomer` or
+`BulkCreateCustomers` endpoint.
 
 Either `errors` or `customer` is present in a given response (never both). */
 export type CreateCustomerResponse = {
@@ -2542,7 +2542,7 @@ export type CreateGiftCardActivityResponse = {
   "gift_card_activity"?: GiftCardActivity;
 };
 
-/** Represents a [CreateGiftCard](api-endpoint:GiftCards-CreateGiftCard) request. */
+/** Represents a `CreateGiftCard` request. */
 export type CreateGiftCardRequest = {
   "idempotency_key": string;
   "location_id": string;
@@ -2556,13 +2556,13 @@ export type CreateGiftCardResponse = {
   "gift_card"?: GiftCard;
 };
 
-/** Represents a [CreateInvoiceAttachment](api-endpoint:Invoices-CreateInvoiceAttachment) request. */
+/** Represents a `CreateInvoiceAttachment` request. */
 export type CreateInvoiceAttachmentRequest = {
   "idempotency_key"?: string;
   "description"?: string;
 };
 
-/** Represents a [CreateInvoiceAttachment](api-endpoint:Invoices-CreateInvoiceAttachment) response. */
+/** Represents a `CreateInvoiceAttachment` response. */
 export type CreateInvoiceAttachmentResponse = {
   "attachment"?: InvoiceAttachment;
   "errors"?: Array<Error>;
@@ -2580,38 +2580,38 @@ export type CreateInvoiceResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [CreateJob](api-endpoint:Team-CreateJob) request. */
+/** Represents a `CreateJob` request. */
 export type CreateJobRequest = {
   "job": Job;
   "idempotency_key": string;
 };
 
-/** Represents a [CreateJob](api-endpoint:Team-CreateJob) response. Either `job` or `errors`
+/** Represents a `CreateJob` response. Either `job` or `errors`
 is present in the response. */
 export type CreateJobResponse = {
   "job"?: Job;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [CreateLocationCustomAttributeDefinition](api-endpoint:LocationCustomAttributes-CreateLocationCustomAttributeDefinition) request. */
+/** Represents a `CreateLocationCustomAttributeDefinition` request. */
 export type CreateLocationCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
   "idempotency_key"?: string;
 };
 
-/** Represents a [CreateLocationCustomAttributeDefinition](api-endpoint:LocationCustomAttributes-CreateLocationCustomAttributeDefinition) response.
+/** Represents a `CreateLocationCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type CreateLocationCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
   "errors"?: Array<Error>;
 };
 
-/** The request object for the [CreateLocation](api-endpoint:Locations-CreateLocation) endpoint. */
+/** The request object for the `CreateLocation` endpoint. */
 export type CreateLocationRequest = {
   "location"?: Location;
 };
 
-/** The response object returned by the [CreateLocation](api-endpoint:Locations-CreateLocation) endpoint. */
+/** The response object returned by the `CreateLocation` endpoint. */
 export type CreateLocationResponse = {
   "errors"?: Array<Error>;
   "location"?: Location;
@@ -2629,13 +2629,13 @@ export type CreateLoyaltyAccountResponse = {
   "loyalty_account"?: LoyaltyAccount;
 };
 
-/** Represents a [CreateLoyaltyPromotion](api-endpoint:Loyalty-CreateLoyaltyPromotion) request. */
+/** Represents a `CreateLoyaltyPromotion` request. */
 export type CreateLoyaltyPromotionRequest = {
   "loyalty_promotion": LoyaltyPromotion;
   "idempotency_key": string;
 };
 
-/** Represents a [CreateLoyaltyPromotion](api-endpoint:Loyalty-CreateLoyaltyPromotion) response.
+/** Represents a `CreateLoyaltyPromotion` response.
 Either `loyalty_promotion` or `errors` is present in the response. */
 export type CreateLoyaltyPromotionResponse = {
   "errors"?: Array<Error>;
@@ -2654,13 +2654,13 @@ export type CreateLoyaltyRewardResponse = {
   "reward"?: LoyaltyReward;
 };
 
-/** Represents a [CreateMerchantCustomAttributeDefinition](api-endpoint:MerchantCustomAttributes-CreateMerchantCustomAttributeDefinition) request. */
+/** Represents a `CreateMerchantCustomAttributeDefinition` request. */
 export type CreateMerchantCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
   "idempotency_key"?: string;
 };
 
-/** Represents a [CreateMerchantCustomAttributeDefinition](api-endpoint:MerchantCustomAttributes-CreateMerchantCustomAttributeDefinition) response.
+/** Represents a `CreateMerchantCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type CreateMerchantCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
@@ -2710,14 +2710,14 @@ export type CreatePaymentLinkResponse = {
 };
 
 /** Describes a request to create a payment using
-[CreatePayment](api-endpoint:Payments-CreatePayment). */
+`CreatePayment`. */
 export type CreatePaymentRequest = {
   "source_id": string;
   "idempotency_key": string;
   "amount_money"?: Money;
   "tip_money"?: Money;
   "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
+  "app_fee_allocations"?: Array<unknown /* unresolved AppFeeAllocation */>;
   "delay_duration"?: string;
   "delay_action"?: string;
   "autocomplete"?: boolean;
@@ -2740,7 +2740,7 @@ export type CreatePaymentRequest = {
   "offline_payment_details"?: OfflinePaymentDetails;
 };
 
-/** Defines the response returned by [CreatePayment](api-endpoint:Payments-CreatePayment).
+/** Defines the response returned by `CreatePayment`.
 
 If there are errors processing the request, the `payment` field might not be
 present, or it might be present with a status of `FAILED`. */
@@ -2749,13 +2749,13 @@ export type CreatePaymentResponse = {
   "payment"?: Payment;
 };
 
-/** Represents a [CreateScheduledShift](api-endpoint:Labor-CreateScheduledShift) request. */
+/** Represents a `CreateScheduledShift` request. */
 export type CreateScheduledShiftRequest = {
   "idempotency_key"?: string;
   "scheduled_shift": ScheduledShift;
 };
 
-/** Represents a [CreateScheduledShift](api-endpoint:Labor-CreateScheduledShift) response.
+/** Represents a `CreateScheduledShift` response.
 Either `scheduled_shift` or `errors` is present in the response. */
 export type CreateScheduledShiftResponse = {
   "scheduled_shift"?: ScheduledShift;
@@ -2776,8 +2776,8 @@ export type CreateShiftResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Defines input parameters in a request to the 
-[CreateSubscription](api-endpoint:Subscriptions-CreateSubscription) endpoint. */
+/** Defines input parameters in a request to the
+`CreateSubscription` endpoint. */
 export type CreateSubscriptionRequest = {
   "idempotency_key"?: string;
   "location_id": string;
@@ -2795,7 +2795,7 @@ export type CreateSubscriptionRequest = {
 };
 
 /** Defines output parameters in a response from the
-[CreateSubscription](api-endpoint:Subscriptions-CreateSubscription) endpoint. */
+`CreateSubscription` endpoint. */
 export type CreateSubscriptionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
@@ -2857,21 +2857,21 @@ export type CreateTimecardResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Data for creating a new transfer order to move [CatalogItemVariation](entity:CatalogItemVariation)s
-between [Location](entity:Location)s. Used with the [CreateTransferOrder](api-endpoint:TransferOrders-CreateTransferOrder)
+/** Data for creating a new transfer order to move {@link CatalogItemVariation}s
+between {@link Location}s. Used with the `CreateTransferOrder`
 endpoint. */
 export type CreateTransferOrderData = {
   "source_location_id": string;
   "destination_location_id": string;
-  "expected_at"?: string;
-  "notes"?: string;
-  "tracking_number"?: string;
-  "created_by_team_member_id"?: string;
-  "line_items"?: Array<CreateTransferOrderLineData>;
+  "expected_at"?: (string) | null;
+  "notes"?: (string) | null;
+  "tracking_number"?: (string) | null;
+  "created_by_team_member_id"?: (string) | null;
+  "line_items"?: (Array<CreateTransferOrderLineData>) | null;
 };
 
-/** Data for creating a new transfer order line item. Each line item specifies a 
-[CatalogItemVariation](entity:CatalogItemVariation) and quantity to transfer. */
+/** Data for creating a new transfer order line item. Each line item specifies a
+{@link CatalogItemVariation} and quantity to transfer. */
 export type CreateTransferOrderLineData = {
   "item_variation_id": string;
   "quantity_ordered": string;
@@ -2889,28 +2889,28 @@ export type CreateTransferOrderResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents an input to a call to [CreateVendor](api-endpoint:Vendors-CreateVendor). */
+/** Represents an input to a call to `CreateVendor`. */
 export type CreateVendorRequest = {
   "idempotency_key": string;
   "vendor"?: Vendor;
 };
 
-/** Represents an output from a call to [CreateVendor](api-endpoint:Vendors-CreateVendor). */
+/** Represents an output from a call to `CreateVendor`. */
 export type CreateVendorResponse = {
   "errors"?: Array<Error>;
   "vendor"?: Vendor;
 };
 
-/** Creates a [Subscription](entity:WebhookSubscription). */
+/** Creates a {@link WebhookSubscription | Subscription}. */
 export type CreateWebhookSubscriptionRequest = {
   "idempotency_key"?: string;
   "subscription": WebhookSubscription;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [CreateWebhookSubscription](api-endpoint:WebhookSubscriptions-CreateWebhookSubscription) endpoint.
+a request to the `CreateWebhookSubscription` endpoint.
 
-Note: if there are errors processing the request, the [Subscription](entity:WebhookSubscription) will not be
+Note: if there are errors processing the request, the {@link WebhookSubscription | Subscription} will not be
 present. */
 export type CreateWebhookSubscriptionResponse = {
   "errors"?: Array<Error>;
@@ -2924,8 +2924,8 @@ export type Currency = "UNKNOWN_CURRENCY" | "AED" | "AFN" | "ALL" | "AMD" | "ANG
 /** A custom attribute value. Each custom attribute value has a corresponding
 `CustomAttributeDefinition` object. */
 export type CustomAttribute = {
-  "key"?: string;
-  "value"?: Record<string, unknown>;
+  "key"?: (string) | null;
+  "value"?: (unknown) | null;
   "version"?: number;
   "visibility"?: CustomAttributeDefinitionVisibility;
   "definition"?: CustomAttributeDefinition;
@@ -2936,11 +2936,11 @@ export type CustomAttribute = {
 /** Represents a definition for custom attribute values. A custom attribute definition
 specifies the key, visibility, schema, and other properties for a custom attribute. */
 export type CustomAttributeDefinition = {
-  "key"?: string;
-  "schema"?: Record<string, unknown>;
-  "name"?: string;
-  "description"?: string;
-  "visibility"?: CustomAttributeDefinitionVisibility;
+  "key"?: (string) | null;
+  "schema"?: (Record<string, unknown>) | null;
+  "name"?: (string) | null;
+  "description"?: (string) | null;
+  "visibility"?: (CustomAttributeDefinitionVisibility) | null;
   "version"?: number;
   "updated_at"?: string;
   "created_at"?: string;
@@ -2949,13 +2949,13 @@ export type CustomAttributeDefinition = {
 /** Represents an object in the CustomAttributeDefinition event notification
 payload that contains the affected custom attribute definition. */
 export type CustomAttributeDefinitionEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CustomAttributeDefinitionEventDataObject;
+  "object"?: (CustomAttributeDefinitionEventDataObject) | null;
 };
 
 export type CustomAttributeDefinitionEventDataObject = {
-  "custom_attribute_definition"?: CustomAttributeDefinition;
+  "custom_attribute_definition"?: (CustomAttributeDefinition) | null;
 };
 
 /** The level of permission that a seller or other applications requires to
@@ -2965,25 +2965,25 @@ and custom attribute definition. */
 export type CustomAttributeDefinitionVisibility = "VISIBILITY_HIDDEN" | "VISIBILITY_READ_ONLY" | "VISIBILITY_READ_WRITE_VALUES";
 
 export type CustomAttributeEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CustomAttributeEventDataObject;
+  "object"?: (CustomAttributeEventDataObject) | null;
 };
 
 export type CustomAttributeEventDataObject = {
-  "custom_attribute"?: CustomAttribute;
+  "custom_attribute"?: (CustomAttribute) | null;
 };
 
 /** Supported custom attribute query expressions for calling the
-[SearchCatalogItems](api-endpoint:Catalog-SearchCatalogItems)
+`SearchCatalogItems`
 endpoint to search for items or item variations. */
 export type CustomAttributeFilter = {
-  "custom_attribute_definition_id"?: string;
-  "key"?: string;
-  "string_filter"?: string;
-  "number_filter"?: Range;
-  "selection_uids_filter"?: Array<string>;
-  "bool_filter"?: boolean;
+  "custom_attribute_definition_id"?: (string) | null;
+  "key"?: (string) | null;
+  "string_filter"?: (string) | null;
+  "number_filter"?: (Range) | null;
+  "selection_uids_filter"?: (Array<string>) | null;
+  "bool_filter"?: (boolean) | null;
 };
 
 /** Describes a custom form field to add to the checkout page to collect more information from buyers during checkout.
@@ -2998,65 +2998,65 @@ export type Customer = {
   "id"?: string;
   "created_at"?: string;
   "updated_at"?: string;
-  "given_name"?: string;
-  "family_name"?: string;
-  "nickname"?: string;
-  "company_name"?: string;
-  "email_address"?: string;
-  "address"?: Address;
-  "phone_number"?: string;
-  "birthday"?: string;
-  "reference_id"?: string;
-  "note"?: string;
-  "preferences"?: CustomerPreferences;
-  "creation_source"?: CustomerCreationSource;
-  "group_ids"?: Array<string>;
-  "segment_ids"?: Array<string>;
+  "given_name"?: (string) | null;
+  "family_name"?: (string) | null;
+  "nickname"?: (string) | null;
+  "company_name"?: (string) | null;
+  "email_address"?: (string) | null;
+  "address"?: (Address) | null;
+  "phone_number"?: (string) | null;
+  "birthday"?: (string) | null;
+  "reference_id"?: (string) | null;
+  "note"?: (string) | null;
+  "preferences"?: (CustomerPreferences) | null;
+  "creation_source"?: (CustomerCreationSource) | null;
+  "group_ids"?: (Array<string>) | null;
+  "segment_ids"?: (Array<string>) | null;
   "version"?: number;
-  "tax_ids"?: CustomerTaxIds;
+  "tax_ids"?: (CustomerTaxIds) | null;
 };
 
-/** The customer address filter. This filter is used in a [CustomerCustomAttributeFilterValue](entity:CustomerCustomAttributeFilterValue) filter when
+/** The customer address filter. This filter is used in a {@link CustomerCustomAttributeFilterValue} filter when
 searching by an `Address`-type custom attribute. */
 export type CustomerAddressFilter = {
-  "postal_code"?: CustomerTextFilter;
-  "country"?: Country;
+  "postal_code"?: (CustomerTextFilter) | null;
+  "country"?: (Country) | null;
 };
 
-/** Published when a [customer](entity:Customer) is created. Subscribe to this event to track customer profiles affected by a merge operation.
+/** Published when a {@link Customer | customer} is created. Subscribe to this event to track customer profiles affected by a merge operation.
 For more information, see [Use Customer Webhooks](https://developer.squareup.com/docs/customers-api/use-the-api/customer-webhooks).
 
 The `customer` object in the event notification does not include the `segment_ids` field. */
 export type CustomerCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomerCreatedEventData;
+  "data"?: (CustomerCreatedEventData) | null;
 };
 
 /** The data associated with the event. */
 export type CustomerCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CustomerCreatedEventObject;
+  "object"?: (CustomerCreatedEventObject) | null;
 };
 
 /** Information about the change that triggered the event. */
 export type CustomerCreatedEventEventContext = {
-  "merge"?: CustomerCreatedEventEventContextMerge;
+  "merge"?: (CustomerCreatedEventEventContextMerge) | null;
 };
 
 /** Information about a merge operation, which creates a new customer using aggregated properties from two or more existing customers. */
 export type CustomerCreatedEventEventContextMerge = {
-  "from_customer_ids"?: Array<string>;
-  "to_customer_id"?: string;
+  "from_customer_ids"?: (Array<string>) | null;
+  "to_customer_id"?: (string) | null;
 };
 
 /** An object that contains the customer associated with the event. */
 export type CustomerCreatedEventObject = {
-  "customer"?: Customer;
-  "event_context"?: CustomerCreatedEventEventContext;
+  "customer"?: (Customer) | null;
+  "event_context"?: (CustomerCreatedEventEventContext) | null;
 };
 
 /** Indicates the method used to create the customer profile. */
@@ -3067,279 +3067,279 @@ export type CustomerCreationSource = "OTHER" | "APPOINTMENTS" | "COUPON" | "DELE
 If one or more creation sources are set, customer profiles are included in,
 or excluded from, the result if they match at least one of the filter criteria. */
 export type CustomerCreationSourceFilter = {
-  "values"?: Array<CustomerCreationSource>;
-  "rule"?: CustomerInclusionExclusion;
+  "values"?: (Array<CustomerCreationSource>) | null;
+  "rule"?: (CustomerInclusionExclusion) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition) 
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 is created by the subscribing application.
 
-This event is replaced by 
-[customer.custom_attribute_definition.owned.created](webhook:customer.custom_attribute_definition.owned.created). */
+This event is replaced by
+`customer.custom_attribute_definition.owned.created`. */
 export type CustomerCustomAttributeDefinitionCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to all applications is created. A notification is sent when any application creates a custom
 attribute definition whose `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`.
 
-This event is replaced by 
-[customer.custom_attribute_definition.visible.created](webhook:customer.custom_attribute_definition.visible.created),
+This event is replaced by
+`customer.custom_attribute_definition.visible.created`,
 which applies to custom attribute definitions that are visible to the subscribing application. */
 export type CustomerCustomAttributeDefinitionCreatedPublicEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 created by the subscribing application is deleted. A custom attribute definition can only be deleted by
 the application that created it.
 
-This event is replaced by 
-[customer.custom_attribute_definition.owned.deleted](webhook:customer.custom_attribute_definition.owned.deleted). */
+This event is replaced by
+`customer.custom_attribute_definition.owned.deleted`. */
 export type CustomerCustomAttributeDefinitionDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to all applications is deleted. A notification is sent when any application deletes a custom
 attribute definition whose `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`.
 
-This event is replaced by 
-[customer.custom_attribute_definition.visible.deleted](webhook:customer.custom_attribute_definition.visible.deleted),
+This event is replaced by
+`customer.custom_attribute_definition.visible.deleted`,
 which applies to custom attribute definitions that are visible to the subscribing application. */
 export type CustomerCustomAttributeDefinitionDeletedPublicEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition) 
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 is created by the subscribing application. */
 export type CustomerCustomAttributeDefinitionOwnedCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 created by the subscribing application is deleted. A custom attribute definition can only be deleted by
 the application that created it. */
 export type CustomerCustomAttributeDefinitionOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 created by the subscribing application is updated. A custom attribute definition can only be updated by
 the application that created it. */
 export type CustomerCustomAttributeDefinitionOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 created by the subscribing application is updated. A custom attribute definition can only be updated by
 the application that created it.
 
-This event is replaced by 
-[customer.custom_attribute_definition.owned.updated](webhook:customer.custom_attribute_definition.owned.updated). */
+This event is replaced by
+`customer.custom_attribute_definition.owned.updated`. */
 export type CustomerCustomAttributeDefinitionUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to all applications is updated. A notification is sent when any application updates a custom
 attribute definition whose `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`.
 
-This event is replaced by 
-[customer.custom_attribute_definition.visible.updated](webhook:customer.custom_attribute_definition.visible.updated),
+This event is replaced by
+`customer.custom_attribute_definition.visible.updated`,
 which applies to custom attribute definitions that are visible to the subscribing application. */
 export type CustomerCustomAttributeDefinitionUpdatedPublicEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to the subscribing application is created. A notification is sent when your application
 creates a custom attribute definition or another application creates a custom attribute definition whose
 `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type CustomerCustomAttributeDefinitionVisibleCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to the subscribing application is deleted. A custom attribute definition can only be deleted
 by the application that created it. A notification is sent when your application deletes a custom attribute
 definition or when another application deletes a custom attribute definition whose `visibility` is
 `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type CustomerCustomAttributeDefinitionVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a customer {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to the subscribing application is updated. A custom attribute definition can only be updated
 by the application that created it. A notification is sent when your application updates a custom
 attribute definition or when another application updates a custom attribute definition whose `visibility` is
 `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type CustomerCustomAttributeDefinitionVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) owned by the
+/** Published when a customer {@link CustomAttribute | custom attribute} owned by the
 subscribing application is deleted. Custom attributes are owned by the application that created the
-corresponding [custom attribute definition](entity:CustomAttributeDefinition). Custom attributes whose
+corresponding {@link CustomAttributeDefinition | custom attribute definition}. Custom attributes whose
 `visibility` is `VISIBILITY_READ_WRITE_VALUES` can be deleted by any application.
 
-This event is replaced by 
-[customer.custom_attribute.owned.deleted](webhook:customer.custom_attribute.owned.deleted). */
+This event is replaced by
+`customer.custom_attribute.owned.deleted`. */
 export type CustomerCustomAttributeDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) that is visible
+/** Published when a customer {@link CustomAttribute | custom attribute} that is visible
 to all applications is deleted. A notification is sent when any application deletes a custom attribute
 whose `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`.
 
-This event is replaced by 
-[customer.custom_attribute.visible.deleted](webhook:customer.custom_attribute.visible.deleted),
+This event is replaced by
+`customer.custom_attribute.visible.deleted`,
 which applies to custom attributes that are visible to the subscribing application. */
 export type CustomerCustomAttributeDeletedPublicEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** The custom attribute filter. Use this filter in a set of [custom attribute filters](entity:CustomerCustomAttributeFilters) to search
-based on the value or last updated date of a customer-related [custom attribute](entity:CustomAttribute). */
+/** The custom attribute filter. Use this filter in a set of {@link CustomerCustomAttributeFilters | custom attribute filters} to search
+based on the value or last updated date of a customer-related {@link CustomAttribute | custom attribute}. */
 export type CustomerCustomAttributeFilter = {
   "key": string;
-  "filter"?: CustomerCustomAttributeFilterValue;
+  "filter"?: (CustomerCustomAttributeFilterValue) | null;
   "updated_at"?: TimeRange;
 };
 
-/** A type-specific filter used in a [custom attribute filter](entity:CustomerCustomAttributeFilter) to search based on the value 
-of a customer-related [custom attribute](entity:CustomAttribute). */
+/** A type-specific filter used in a {@link CustomerCustomAttributeFilter | custom attribute filter} to search based on the value
+of a customer-related {@link CustomAttribute | custom attribute}. */
 export type CustomerCustomAttributeFilterValue = {
-  "email"?: CustomerTextFilter;
-  "phone"?: CustomerTextFilter;
-  "text"?: CustomerTextFilter;
-  "selection"?: FilterValue;
-  "date"?: TimeRange;
-  "number"?: FloatNumberRange;
-  "boolean"?: boolean;
-  "address"?: CustomerAddressFilter;
+  "email"?: (CustomerTextFilter) | null;
+  "phone"?: (CustomerTextFilter) | null;
+  "text"?: (CustomerTextFilter) | null;
+  "selection"?: (FilterValue) | null;
+  "date"?: (TimeRange) | null;
+  "number"?: (FloatNumberRange) | null;
+  "boolean"?: (boolean) | null;
+  "address"?: (CustomerAddressFilter) | null;
 };
 
-/** The custom attribute filters in a set of [customer filters](entity:CustomerFilter) used in a search query. Use this filter
-to search based on [custom attributes](entity:CustomAttribute) that are assigned to customer profiles. For more information, see
+/** The custom attribute filters in a set of {@link CustomerFilter | customer filters} used in a search query. Use this filter
+to search based on {@link CustomAttribute | custom attributes} that are assigned to customer profiles. For more information, see
 [Search by custom attribute](https://developer.squareup.com/docs/customers-api/use-the-api/search-customers#search-by-custom-attribute). */
 export type CustomerCustomAttributeFilters = {
-  "filters"?: Array<CustomerCustomAttributeFilter>;
+  "filters"?: (Array<CustomerCustomAttributeFilter>) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) owned by the
+/** Published when a customer {@link CustomAttribute | custom attribute} owned by the
 subscribing application is deleted. Custom attributes are owned by the application that created the
-corresponding [custom attribute definition](entity:CustomAttributeDefinition). Custom attributes whose
+corresponding {@link CustomAttributeDefinition | custom attribute definition}. Custom attributes whose
 `visibility` is `VISIBILITY_READ_WRITE_VALUES` can be deleted by any application. */
 export type CustomerCustomAttributeOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) owned by the
+/** Published when a customer {@link CustomAttribute | custom attribute} owned by the
 subscribing application is created or updated. Custom attributes are owned by the application that created
-the corresponding [custom attribute definition](entity:CustomAttributeDefinition). Custom attributes whose
+the corresponding {@link CustomAttributeDefinition | custom attribute definition}. Custom attributes whose
 `visibility` is `VISIBILITY_READ_WRITE_VALUES` can be created or updated by any application. */
 export type CustomerCustomAttributeOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) owned by the
+/** Published when a customer {@link CustomAttribute | custom attribute} owned by the
 subscribing application is created or updated. Custom attributes are owned by the application that created
-the corresponding [custom attribute definition](entity:CustomAttributeDefinition). Custom attributes whose
+the corresponding {@link CustomAttributeDefinition | custom attribute definition}. Custom attributes whose
 `visibility` is `VISIBILITY_READ_WRITE_VALUES` can be created or updated by any application.
 
-This event is replaced by 
-[customer.custom_attribute.owned.updated](webhook:customer.custom_attribute.owned.updated). */
+This event is replaced by
+`customer.custom_attribute.owned.updated`. */
 export type CustomerCustomAttributeUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) that is visible
+/** Published when a customer {@link CustomAttribute | custom attribute} that is visible
 to all applications is created or updated. A notification is sent when any application creates or updates
 a custom attribute whose `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`.
 
-This event is replaced by 
-[customer.custom_attribute.visible.updated](webhook:customer.custom_attribute.visible.updated),
+This event is replaced by
+`customer.custom_attribute.visible.updated`,
 which applies to custom attributes that are visible to the subscribing application. */
 export type CustomerCustomAttributeUpdatedPublicEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) that is visible to the
+/** Published when a customer {@link CustomAttribute | custom attribute} that is visible to the
 subscribing application is deleted. A notification is sent when:
 - Your application deletes a custom attribute owned by your application, regardless of the `visibility` setting.
 - Any application deletes a custom attribute whose `visibility` is `VISIBILITY_READ_ONLY`
@@ -3347,16 +3347,16 @@ or `VISIBILITY_READ_WRITE_VALUES`.
 
 Custom attributes set to `VISIBILITY_READ_WRITE_VALUES` can be deleted by any application, but those set to
 `VISIBILITY_READ_ONLY` or `VISIBILITY_HIDDEN` can only be deleted by the owner. Custom attributes are owned
-by the application that created the corresponding [custom attribute definition](entity:CustomAttributeDefinition). */
+by the application that created the corresponding {@link CustomAttributeDefinition | custom attribute definition}. */
 export type CustomerCustomAttributeVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a customer [custom attribute](entity:CustomAttribute) that is visible to the
+/** Published when a customer {@link CustomAttribute | custom attribute} that is visible to the
 subscribing application is created or updated. A notification is sent when:
 - Your application creates or updates a custom attribute owned by your application, regardless of the `visibility` setting.
 - Any application creates or updates a custom attribute whose `visibility` is `VISIBILITY_READ_ONLY`
@@ -3364,73 +3364,73 @@ or `VISIBILITY_READ_WRITE_VALUES`.
 
 Custom attributes set to `VISIBILITY_READ_WRITE_VALUES` can be created or updated by any application, but those set to
 `VISIBILITY_READ_ONLY` or `VISIBILITY_HIDDEN` can only be created or updated by the owner. Custom attributes are owned
-by the application that created the corresponding [custom attribute definition](entity:CustomAttributeDefinition). */
+by the application that created the corresponding {@link CustomAttributeDefinition | custom attribute definition}. */
 export type CustomerCustomAttributeVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a [customer](entity:Customer) is deleted.  For more information, see [Use Customer Webhooks](https://developer.squareup.com/docs/customers-api/use-the-api/customer-webhooks).
+/** Published when a {@link Customer | customer} is deleted.  For more information, see [Use Customer Webhooks](https://developer.squareup.com/docs/customers-api/use-the-api/customer-webhooks).
 
 The `customer` object in the event notification does not include the following fields: `group_ids` and `segment_ids`. */
 export type CustomerDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomerDeletedEventData;
+  "data"?: (CustomerDeletedEventData) | null;
 };
 
 /** The data associated with the event. */
 export type CustomerDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CustomerDeletedEventObject;
+  "object"?: (CustomerDeletedEventObject) | null;
 };
 
 /** Information about the change that triggered the event. */
 export type CustomerDeletedEventEventContext = {
-  "merge"?: CustomerDeletedEventEventContextMerge;
+  "merge"?: (CustomerDeletedEventEventContextMerge) | null;
 };
 
 /** Information about a merge operation, which creates a new customer using aggregated properties from two or more existing customers. */
 export type CustomerDeletedEventEventContextMerge = {
-  "from_customer_ids"?: Array<string>;
-  "to_customer_id"?: string;
+  "from_customer_ids"?: (Array<string>) | null;
+  "to_customer_id"?: (string) | null;
 };
 
 /** An object that contains the customer associated with the event. */
 export type CustomerDeletedEventObject = {
-  "customer"?: Customer;
-  "event_context"?: CustomerDeletedEventEventContext;
+  "customer"?: (Customer) | null;
+  "event_context"?: (CustomerDeletedEventEventContext) | null;
 };
 
 /** Details about the customer making the payment. */
 export type CustomerDetails = {
-  "customer_initiated"?: boolean;
-  "seller_keyed_in"?: boolean;
+  "customer_initiated"?: (boolean) | null;
+  "seller_keyed_in"?: (boolean) | null;
 };
 
-/** Represents the filtering criteria in a [search query](entity:CustomerQuery) that defines how to filter
-customer profiles returned in [SearchCustomers](api-endpoint:Customers-SearchCustomers) results. */
+/** Represents the filtering criteria in a {@link CustomerQuery | search query} that defines how to filter
+customer profiles returned in `SearchCustomers` results. */
 export type CustomerFilter = {
-  "creation_source"?: CustomerCreationSourceFilter;
+  "creation_source"?: (CustomerCreationSourceFilter) | null;
   "created_at"?: TimeRange;
   "updated_at"?: TimeRange;
-  "email_address"?: CustomerTextFilter;
-  "phone_number"?: CustomerTextFilter;
-  "reference_id"?: CustomerTextFilter;
-  "group_ids"?: FilterValue;
-  "custom_attribute"?: CustomerCustomAttributeFilters;
-  "segment_ids"?: FilterValue;
+  "email_address"?: (CustomerTextFilter) | null;
+  "phone_number"?: (CustomerTextFilter) | null;
+  "reference_id"?: (CustomerTextFilter) | null;
+  "group_ids"?: (FilterValue) | null;
+  "custom_attribute"?: (CustomerCustomAttributeFilters) | null;
+  "segment_ids"?: (FilterValue) | null;
 };
 
-/** Represents a group of customer profiles. 
+/** Represents a group of customer profiles.
 
-Customer groups can be created, be modified, and have their membership defined using 
+Customer groups can be created, be modified, and have their membership defined using
 the Customers API or within the Customer Directory in the Square Seller Dashboard or Point of Sale. */
 export type CustomerGroup = {
   "id"?: string;
@@ -3445,16 +3445,16 @@ export type CustomerInclusionExclusion = "INCLUDE" | "EXCLUDE";
 
 /** Represents communication preferences for the customer profile. */
 export type CustomerPreferences = {
-  "email_unsubscribed"?: boolean;
+  "email_unsubscribed"?: (boolean) | null;
 };
 
-/** Represents filtering and sorting criteria for a [SearchCustomers](api-endpoint:Customers-SearchCustomers) request. */
+/** Represents filtering and sorting criteria for a `SearchCustomers` request. */
 export type CustomerQuery = {
-  "filter"?: CustomerFilter;
-  "sort"?: CustomerSort;
+  "filter"?: (CustomerFilter) | null;
+  "sort"?: (CustomerSort) | null;
 };
 
-/** Represents a group of customer profiles that match one or more predefined filter criteria. 
+/** Represents a group of customer profiles that match one or more predefined filter criteria.
 
 Segments (also known as Smart Groups) are defined and created within the Customer Directory in the
 Square Seller Dashboard or Point of Sale. */
@@ -3465,51 +3465,51 @@ export type CustomerSegment = {
   "updated_at"?: string;
 };
 
-/** Represents the sorting criteria in a [search query](entity:CustomerQuery) that defines how to sort
-customer profiles returned in [SearchCustomers](api-endpoint:Customers-SearchCustomers) results. */
+/** Represents the sorting criteria in a {@link CustomerQuery | search query} that defines how to sort
+customer profiles returned in `SearchCustomers` results. */
 export type CustomerSort = {
-  "field"?: CustomerSortField;
-  "order"?: SortOrder;
+  "field"?: (CustomerSortField) | null;
+  "order"?: (SortOrder) | null;
 };
 
 /** Specifies customer attributes as the sort key to customer profiles returned from a search. */
 export type CustomerSortField = "DEFAULT" | "CREATED_AT";
 
-/** Represents the tax ID associated with a [customer profile](entity:Customer). The corresponding `tax_ids` field is available only for customers of sellers in EU countries or the United Kingdom. 
+/** Represents the tax ID associated with a {@link Customer | customer profile}. The corresponding `tax_ids` field is available only for customers of sellers in EU countries or the United Kingdom.
 For more information, see [Customer tax IDs](https://developer.squareup.com/docs/customers-api/what-it-does#customer-tax-ids). */
 export type CustomerTaxIds = {
-  "eu_vat"?: string;
+  "eu_vat"?: (string) | null;
 };
 
 /** A filter to select customers based on exact or fuzzy matching of
-customer attributes against a specified query. Depending on the customer attributes, 
+customer attributes against a specified query. Depending on the customer attributes,
 the filter can be case-sensitive. This filter can be exact or fuzzy, but it cannot be both. */
 export type CustomerTextFilter = {
-  "exact"?: string;
-  "fuzzy"?: string;
+  "exact"?: (string) | null;
+  "fuzzy"?: (string) | null;
 };
 
-/** Published when a [customer](entity:Customer) is updated. For more information, see [Use Customer Webhooks](https://developer.squareup.com/docs/customers-api/use-the-api/customer-webhooks).
+/** Published when a {@link Customer | customer} is updated. For more information, see [Use Customer Webhooks](https://developer.squareup.com/docs/customers-api/use-the-api/customer-webhooks).
 
 Updates to the 'segment_ids' customer field does not invoke a `customer.updated` event. In addition, the `customer` object in the event notification does not include this field. */
 export type CustomerUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomerUpdatedEventData;
+  "data"?: (CustomerUpdatedEventData) | null;
 };
 
 /** The data associated with the event. */
 export type CustomerUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: CustomerUpdatedEventObject;
+  "object"?: (CustomerUpdatedEventObject) | null;
 };
 
 /** An object that contains the customer associated with the event. */
 export type CustomerUpdatedEventObject = {
-  "customer"?: Customer;
+  "customer"?: (Customer) | null;
 };
 
 export type DataCollectionOptions = {
@@ -3525,26 +3525,26 @@ export type DataCollectionOptionsInputType = "EMAIL" | "PHONE_NUMBER";
 /** A range defined by two dates. Used for filtering a query for Connect v2
 objects that have date properties. */
 export type DateRange = {
-  "start_date"?: string;
-  "end_date"?: string;
+  "start_date"?: (string) | null;
+  "end_date"?: (string) | null;
 };
 
 /** Indicates the specific day  of the week. */
 export type DayOfWeek = "SUN" | "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT";
 
-/** Represents a [DeleteBookingCustomAttributeDefinition](api-endpoint:BookingCustomAttributes-DeleteBookingCustomAttributeDefinition) response
+/** Represents a `DeleteBookingCustomAttributeDefinition` response
 containing error messages when errors occurred during the request. The successful response does not contain any payload. */
 export type DeleteBookingCustomAttributeDefinitionResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [DeleteBookingCustomAttribute](api-endpoint:BookingCustomAttributes-DeleteBookingCustomAttribute) response.
+/** Represents a `DeleteBookingCustomAttribute` response.
 Either an empty object `{}` (for a successful deletion) or `errors` is present in the response. */
 export type DeleteBookingCustomAttributeResponse = {
   "errors"?: Array<Error>;
 };
 
-/** The response to a request to delete a `BreakType`. The response might contain a set 
+/** The response to a request to delete a `BreakType`. The response might contain a set
 of `Error` objects if the request resulted in errors. */
 export type DeleteBreakTypeResponse = {
   "errors"?: Array<Error>;
@@ -3567,14 +3567,14 @@ export type DeleteCustomerCustomAttributeDefinitionResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [DeleteCustomerCustomAttribute](api-endpoint:CustomerCustomAttributes-DeleteCustomerCustomAttribute) response.
+/** Represents a `DeleteCustomerCustomAttribute` response.
 Either an empty object `{}` (for a successful deletion) or `errors` is present in the response. */
 export type DeleteCustomerCustomAttributeResponse = {
   "errors"?: Array<Error>;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [DeleteCustomerGroup](api-endpoint:CustomerGroups-DeleteCustomerGroup) endpoint. */
+a request to the `DeleteCustomerGroup` endpoint. */
 export type DeleteCustomerGroupResponse = {
   "errors"?: Array<Error>;
 };
@@ -3590,7 +3590,7 @@ export type DeleteDisputeEvidenceResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [DeleteInvoiceAttachment](api-endpoint:Invoices-DeleteInvoiceAttachment) response. */
+/** Represents a `DeleteInvoiceAttachment` response. */
 export type DeleteInvoiceAttachmentResponse = {
   "errors"?: Array<Error>;
 };
@@ -3605,7 +3605,7 @@ export type DeleteLocationCustomAttributeDefinitionResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [DeleteLocationCustomAttribute](api-endpoint:LocationCustomAttributes-DeleteLocationCustomAttribute) response.
+/** Represents a `DeleteLocationCustomAttribute` response.
 Either an empty object `{}` (for a successful deletion) or `errors` is present in the response. */
 export type DeleteLocationCustomAttributeResponse = {
   "errors"?: Array<Error>;
@@ -3621,7 +3621,7 @@ export type DeleteMerchantCustomAttributeDefinitionResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [DeleteMerchantCustomAttribute](api-endpoint:MerchantCustomAttributes-DeleteMerchantCustomAttribute) response.
+/** Represents a `DeleteMerchantCustomAttribute` response.
 Either an empty object `{}` (for a successful deletion) or `errors` is present in the response. */
 export type DeleteMerchantCustomAttributeResponse = {
   "errors"?: Array<Error>;
@@ -3643,7 +3643,7 @@ export type DeletePaymentLinkResponse = {
   "cancelled_order_id"?: string;
 };
 
-/** The response to a request to delete a `Shift`. The response might contain a set of 
+/** The response to a request to delete a `Shift`. The response might contain a set of
 `Error` objects if the request resulted in errors. */
 export type DeleteShiftResponse = {
   "errors"?: Array<Error>;
@@ -3654,14 +3654,14 @@ export type DeleteSnippetResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Defines output parameters in a response of the [DeleteSubscriptionAction](api-endpoint:Subscriptions-DeleteSubscriptionAction)
+/** Defines output parameters in a response of the `DeleteSubscriptionAction`
 endpoint. */
 export type DeleteSubscriptionActionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
 };
 
-/** The response to a request to delete a `Timecard`. The response might contain a set of 
+/** The response to a request to delete a `Timecard`. The response might contain a set of
 `Error` objects if the request resulted in errors. */
 export type DeleteTimecardResponse = {
   "errors"?: Array<Error>;
@@ -3673,28 +3673,28 @@ export type DeleteTransferOrderResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [DeleteWebhookSubscription](api-endpoint:WebhookSubscriptions-DeleteWebhookSubscription) endpoint. */
+a request to the `DeleteWebhookSubscription` endpoint. */
 export type DeleteWebhookSubscriptionResponse = {
   "errors"?: Array<Error>;
 };
 
 /** Information about the destination against which the payout was made. */
 export type Destination = {
-  "type"?: DestinationType;
+  "type"?: (DestinationType) | null;
   "id"?: string;
 };
 
 /** Details about a refund's destination. */
 export type DestinationDetails = {
-  "card_details"?: DestinationDetailsCardRefundDetails;
-  "cash_details"?: DestinationDetailsCashRefundDetails;
-  "external_details"?: DestinationDetailsExternalRefundDetails;
+  "card_details"?: (DestinationDetailsCardRefundDetails) | null;
+  "cash_details"?: (DestinationDetailsCashRefundDetails) | null;
+  "external_details"?: (DestinationDetailsExternalRefundDetails) | null;
 };
 
 export type DestinationDetailsCardRefundDetails = {
-  "card"?: Card;
-  "entry_method"?: string;
-  "auth_result_code"?: string;
+  "card"?: (Card) | null;
+  "entry_method"?: (string) | null;
+  "auth_result_code"?: (string) | null;
 };
 
 /** Stores details about a cash refund. Contains only non-confidential information. */
@@ -3707,7 +3707,7 @@ export type DestinationDetailsCashRefundDetails = {
 export type DestinationDetailsExternalRefundDetails = {
   "type": string;
   "source": string;
-  "source_id"?: string;
+  "source_id"?: (string) | null;
 };
 
 /** List of possible destinations against which a payout can be made. */
@@ -3716,19 +3716,19 @@ export type DestinationType = "BANK_ACCOUNT" | "CARD" | "SQUARE_BALANCE" | "SQUA
 export type Device = {
   "id"?: string;
   "attributes": DeviceAttributes;
-  "components"?: Array<Component>;
+  "components"?: (Array<Component>) | null;
   "status"?: DeviceStatus;
 };
 
 export type DeviceAttributes = {
   "type": DeviceAttributesDeviceType;
   "manufacturer": string;
-  "model"?: string;
-  "name"?: string;
-  "manufacturers_id"?: string;
+  "model"?: (string) | null;
+  "name"?: (string) | null;
+  "manufacturers_id"?: (string) | null;
   "updated_at"?: string;
   "version"?: string;
-  "merchant_token"?: string;
+  "merchant_token"?: (string) | null;
 };
 
 /** An enum identifier of the device type. */
@@ -3736,20 +3736,20 @@ export type DeviceAttributesDeviceType = "TERMINAL" | "HANDHELD";
 
 export type DeviceCheckoutOptions = {
   "device_id": string;
-  "skip_receipt_screen"?: boolean;
-  "collect_signature"?: boolean;
-  "tip_settings"?: TipSettings;
-  "show_itemized_cart"?: boolean;
-  "allow_auto_card_surcharge"?: boolean;
+  "skip_receipt_screen"?: (boolean) | null;
+  "collect_signature"?: (boolean) | null;
+  "tip_settings"?: (TipSettings) | null;
+  "show_itemized_cart"?: (boolean) | null;
+  "allow_auto_card_surcharge"?: (boolean) | null;
 };
 
 export type DeviceCode = {
   "id"?: string;
-  "name"?: string;
+  "name"?: (string) | null;
   "code"?: string;
   "device_id"?: string;
   "product_type": ProductType;
-  "location_id"?: string;
+  "location_id"?: (string) | null;
   "status"?: DeviceCodeStatus;
   "pair_by"?: string;
   "created_at"?: string;
@@ -3761,37 +3761,37 @@ export type DeviceCode = {
 Terminal API client and the device_id of the paired Square Terminal is
 available. */
 export type DeviceCodePairedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DeviceCodePairedEventData;
+  "data"?: (DeviceCodePairedEventData) | null;
 };
 
 export type DeviceCodePairedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DeviceCodePairedEventObject;
+  "object"?: (DeviceCodePairedEventObject) | null;
 };
 
 export type DeviceCodePairedEventObject = {
-  "device_code"?: DeviceCode;
+  "device_code"?: (DeviceCode) | null;
 };
 
 /** DeviceCode.Status enum. */
 export type DeviceCodeStatus = "UNKNOWN" | "UNPAIRED" | "PAIRED" | "EXPIRED";
 
 export type DeviceComponentDetailsApplicationDetails = {
-  "application_type"?: ApplicationType;
+  "application_type"?: (ApplicationType) | null;
   "version"?: string;
-  "session_location"?: string;
-  "device_code_id"?: string;
+  "session_location"?: (string) | null;
+  "device_code_id"?: (string) | null;
 };
 
 export type DeviceComponentDetailsBatteryDetails = {
-  "visible_percent"?: number;
-  "external_power"?: DeviceComponentDetailsExternalPower;
+  "visible_percent"?: (number) | null;
+  "external_power"?: (DeviceComponentDetailsExternalPower) | null;
 };
 
 export type DeviceComponentDetailsCardReaderDetails = {
@@ -3799,9 +3799,9 @@ export type DeviceComponentDetailsCardReaderDetails = {
 };
 
 export type DeviceComponentDetailsEthernetDetails = {
-  "active"?: boolean;
-  "ip_address_v4"?: string;
-  "mac_address"?: string;
+  "active"?: (boolean) | null;
+  "ip_address_v4"?: (string) | null;
+  "mac_address"?: (string) | null;
 };
 
 /** An enum for ExternalPower. */
@@ -3809,71 +3809,71 @@ export type DeviceComponentDetailsExternalPower = "AVAILABLE_CHARGING" | "AVAILA
 
 /** A value qualified by unit of measure. */
 export type DeviceComponentDetailsMeasurement = {
-  "value"?: number;
+  "value"?: (number) | null;
 };
 
 export type DeviceComponentDetailsWiFiDetails = {
-  "active"?: boolean;
-  "ssid"?: string;
-  "ip_address_v4"?: string;
-  "secure_connection"?: string;
-  "signal_strength"?: DeviceComponentDetailsMeasurement;
-  "mac_address"?: string;
+  "active"?: (boolean) | null;
+  "ssid"?: (string) | null;
+  "ip_address_v4"?: (string) | null;
+  "secure_connection"?: (string) | null;
+  "signal_strength"?: (DeviceComponentDetailsMeasurement) | null;
+  "mac_address"?: (string) | null;
 };
 
 /** Published when a Device is created. */
 export type DeviceCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DeviceCreatedEventData;
+  "data"?: (DeviceCreatedEventData) | null;
 };
 
 export type DeviceCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DeviceCreatedEventObject;
+  "object"?: (DeviceCreatedEventObject) | null;
 };
 
 export type DeviceCreatedEventObject = {
-  "device"?: Device;
+  "device"?: (Device) | null;
 };
 
 /** Details about the device that took the payment. */
 export type DeviceDetails = {
-  "device_id"?: string;
-  "device_installation_id"?: string;
-  "device_name"?: string;
+  "device_id"?: (string) | null;
+  "device_installation_id"?: (string) | null;
+  "device_name"?: (string) | null;
 };
 
 export type DeviceMetadata = {
-  "battery_percentage"?: string;
-  "charging_state"?: string;
-  "location_id"?: string;
-  "merchant_id"?: string;
-  "network_connection_type"?: string;
-  "payment_region"?: string;
-  "serial_number"?: string;
-  "os_version"?: string;
-  "app_version"?: string;
-  "wifi_network_name"?: string;
-  "wifi_network_strength"?: string;
-  "ip_address"?: string;
+  "battery_percentage"?: (string) | null;
+  "charging_state"?: (string) | null;
+  "location_id"?: (string) | null;
+  "merchant_id"?: (string) | null;
+  "network_connection_type"?: (string) | null;
+  "payment_region"?: (string) | null;
+  "serial_number"?: (string) | null;
+  "os_version"?: (string) | null;
+  "app_version"?: (string) | null;
+  "wifi_network_name"?: (string) | null;
+  "wifi_network_strength"?: (string) | null;
+  "ip_address"?: (string) | null;
 };
 
 export type DeviceStatus = {
-  "category"?: DeviceStatusCategory;
+  "category"?: (DeviceStatusCategory) | null;
 };
 
 export type DeviceStatusCategory = "AVAILABLE" | "NEEDS_ATTENTION" | "OFFLINE";
 
 /** Additional details about `WALLET` type payments. Contains only non-confidential information. */
 export type DigitalWalletDetails = {
-  "status"?: string;
-  "brand"?: string;
-  "cash_app_details"?: CashAppDetails;
-  "lightning_details"?: LightningDetails;
+  "status"?: (string) | null;
+  "brand"?: (string) | null;
+  "cash_app_details"?: (CashAppDetails) | null;
+  "lightning_details"?: (LightningDetails) | null;
   "errors"?: Array<Error>;
 };
 
@@ -3884,7 +3884,7 @@ export type DisableBankAccountResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [DisableCard](api-endpoint:Cards-DisableCard) endpoint.
+a request to the `DisableCard` endpoint.
 
 Note: if there are errors processing the request, the card field will not be
 present. */
@@ -3894,7 +3894,7 @@ export type DisableCardResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [DisableEvents](api-endpoint:Events-DisableEvents) endpoint.
+a request to the `DisableEvents` endpoint.
 
 Note: if there are errors processing the request, the events field will not be
 present. */
@@ -3919,146 +3919,146 @@ export type DismissTerminalRefundResponse = {
 
 /** Represents a [dispute](https://developer.squareup.com/docs/disputes-api/overview) a cardholder initiated with their bank. */
 export type Dispute = {
-  "dispute_id"?: string;
+  "dispute_id"?: (string) | null;
   "id"?: string;
-  "amount_money"?: Money;
-  "reason"?: DisputeReason;
-  "state"?: DisputeState;
-  "due_at"?: string;
-  "disputed_payment"?: DisputedPayment;
-  "evidence_ids"?: Array<string>;
-  "card_brand"?: CardBrand;
+  "amount_money"?: (Money) | null;
+  "reason"?: (DisputeReason) | null;
+  "state"?: (DisputeState) | null;
+  "due_at"?: (string) | null;
+  "disputed_payment"?: (DisputedPayment) | null;
+  "evidence_ids"?: (Array<string>) | null;
+  "card_brand"?: (CardBrand) | null;
   "created_at"?: string;
   "updated_at"?: string;
-  "brand_dispute_id"?: string;
-  "reported_date"?: string;
-  "reported_at"?: string;
+  "brand_dispute_id"?: (string) | null;
+  "reported_date"?: (string) | null;
+  "reported_at"?: (string) | null;
   "version"?: number;
-  "location_id"?: string;
+  "location_id"?: (string) | null;
 };
 
-/** Published when a [Dispute](entity:Dispute) is created. */
+/** Published when a {@link Dispute} is created. */
 export type DisputeCreatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DisputeCreatedEventData;
+  "data"?: (DisputeCreatedEventData) | null;
 };
 
 export type DisputeCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DisputeCreatedEventObject;
+  "object"?: (DisputeCreatedEventObject) | null;
 };
 
 export type DisputeCreatedEventObject = {
-  "object"?: Dispute;
+  "object"?: (Dispute) | null;
 };
 
 export type DisputeEvidence = {
-  "evidence_id"?: string;
+  "evidence_id"?: (string) | null;
   "id"?: string;
-  "dispute_id"?: string;
-  "evidence_file"?: DisputeEvidenceFile;
-  "evidence_text"?: string;
-  "uploaded_at"?: string;
-  "evidence_type"?: DisputeEvidenceType;
+  "dispute_id"?: (string) | null;
+  "evidence_file"?: (DisputeEvidenceFile) | null;
+  "evidence_text"?: (string) | null;
+  "uploaded_at"?: (string) | null;
+  "evidence_type"?: (DisputeEvidenceType) | null;
 };
 
-/** Published when evidence is added to a [Dispute](entity:Dispute)
+/** Published when evidence is added to a {@link Dispute}
 from the Disputes Dashboard in the Seller Dashboard, the Square Point of Sale app,
-or by calling either [CreateDisputeEvidenceFile](api-endpoint:Disputes-CreateDisputeEvidenceFile) or [CreateDisputeEvidenceText](api-endpoint:Disputes-CreateDisputeEvidenceText). */
+or by calling either `CreateDisputeEvidenceFile` or `CreateDisputeEvidenceText`. */
 export type DisputeEvidenceAddedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DisputeEvidenceAddedEventData;
+  "data"?: (DisputeEvidenceAddedEventData) | null;
 };
 
 export type DisputeEvidenceAddedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DisputeEvidenceAddedEventObject;
+  "object"?: (DisputeEvidenceAddedEventObject) | null;
 };
 
 export type DisputeEvidenceAddedEventObject = {
-  "object"?: Dispute;
+  "object"?: (Dispute) | null;
 };
 
-/** Published when evidence is added to a [Dispute](entity:Dispute)
+/** Published when evidence is added to a {@link Dispute}
 from the Disputes Dashboard in the Seller Dashboard, the Square Point of Sale app,
-or by calling either [CreateDisputeEvidenceFile](api-endpoint:Disputes-CreateDisputeEvidenceFile) or [CreateDisputeEvidenceText](api-endpoint:Disputes-CreateDisputeEvidenceText). */
+or by calling either `CreateDisputeEvidenceFile` or `CreateDisputeEvidenceText`. */
 export type DisputeEvidenceCreatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DisputeEvidenceCreatedEventData;
+  "data"?: (DisputeEvidenceCreatedEventData) | null;
 };
 
 export type DisputeEvidenceCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DisputeEvidenceCreatedEventObject;
+  "object"?: (DisputeEvidenceCreatedEventObject) | null;
 };
 
 export type DisputeEvidenceCreatedEventObject = {
-  "object"?: Dispute;
+  "object"?: (Dispute) | null;
 };
 
-/** Published when evidence is removed from a [Dispute](entity:Dispute)
+/** Published when evidence is removed from a {@link Dispute}
 from the Disputes Dashboard in the Seller Dashboard, the Square Point of Sale app,
-or by calling [DeleteDisputeEvidence](api-endpoint:Disputes-DeleteDisputeEvidence). */
+or by calling `DeleteDisputeEvidence`. */
 export type DisputeEvidenceDeletedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DisputeEvidenceDeletedEventData;
+  "data"?: (DisputeEvidenceDeletedEventData) | null;
 };
 
 export type DisputeEvidenceDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DisputeEvidenceDeletedEventObject;
+  "object"?: (DisputeEvidenceDeletedEventObject) | null;
 };
 
 export type DisputeEvidenceDeletedEventObject = {
-  "object"?: Dispute;
+  "object"?: (Dispute) | null;
 };
 
 /** A file to be uploaded as dispute evidence. */
 export type DisputeEvidenceFile = {
-  "filename"?: string;
-  "filetype"?: string;
+  "filename"?: (string) | null;
+  "filetype"?: (string) | null;
 };
 
-/** Published when evidence is removed from a [Dispute](entity:Dispute)
+/** Published when evidence is removed from a {@link Dispute}
 from the Disputes Dashboard in the Seller Dashboard, the Square Point of Sale app,
-or by calling [DeleteDisputeEvidence](api-endpoint:Disputes-DeleteDisputeEvidence). */
+or by calling `DeleteDisputeEvidence`. */
 export type DisputeEvidenceRemovedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DisputeEvidenceRemovedEventData;
+  "data"?: (DisputeEvidenceRemovedEventData) | null;
 };
 
 export type DisputeEvidenceRemovedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DisputeEvidenceRemovedEventObject;
+  "object"?: (DisputeEvidenceRemovedEventObject) | null;
 };
 
 export type DisputeEvidenceRemovedEventObject = {
-  "object"?: Dispute;
+  "object"?: (Dispute) | null;
 };
 
 /** The type of the dispute evidence. */
@@ -4071,53 +4071,53 @@ export type DisputeReason = "AMOUNT_DIFFERS" | "CANCELLED" | "DUPLICATE" | "NO_K
 /** The list of possible dispute states. */
 export type DisputeState = "INQUIRY_EVIDENCE_REQUIRED" | "INQUIRY_PROCESSING" | "INQUIRY_CLOSED" | "EVIDENCE_REQUIRED" | "PROCESSING" | "WON" | "LOST" | "ACCEPTED";
 
-/** Published when the state of a [Dispute](entity:Dispute) changes.
+/** Published when the state of a {@link Dispute} changes.
 This includes the dispute resolution (WON, LOST) reported by the bank. The event
 data includes details of what changed. */
 export type DisputeStateChangedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DisputeStateChangedEventData;
+  "data"?: (DisputeStateChangedEventData) | null;
 };
 
 export type DisputeStateChangedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DisputeStateChangedEventObject;
+  "object"?: (DisputeStateChangedEventObject) | null;
 };
 
 export type DisputeStateChangedEventObject = {
-  "object"?: Dispute;
+  "object"?: (Dispute) | null;
 };
 
-/** Published when the state of a [Dispute](entity:Dispute) changes.
+/** Published when the state of a {@link Dispute} changes.
 This includes the dispute resolution (WON, LOST) reported by the bank. The event
 data includes details of what changed. */
 export type DisputeStateUpdatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: DisputeStateUpdatedEventData;
+  "data"?: (DisputeStateUpdatedEventData) | null;
 };
 
 export type DisputeStateUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: DisputeStateUpdatedEventObject;
+  "object"?: (DisputeStateUpdatedEventObject) | null;
 };
 
 export type DisputeStateUpdatedEventObject = {
-  "object"?: Dispute;
+  "object"?: (Dispute) | null;
 };
 
 /** The payment the cardholder disputed. */
 export type DisputedPayment = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 /** Determines item visibility in Ecom (Online Store) and Online Checkout. */
@@ -4125,40 +4125,40 @@ export type EcomVisibility = "UNINDEXED" | "UNAVAILABLE" | "HIDDEN" | "VISIBLE";
 
 /** Details specific to electronic money payments. */
 export type ElectronicMoneyDetails = {
-  "felica_details"?: FelicaDetails;
+  "felica_details"?: (FelicaDetails) | null;
 };
 
 /** An employee object that is used by the external API.
 
-DEPRECATED at version 2020-08-26. Replaced by [TeamMember](entity:TeamMember). */
+DEPRECATED at version 2020-08-26. Replaced by {@link TeamMember}. */
 export type Employee = {
   "id"?: string;
-  "first_name"?: string;
-  "last_name"?: string;
-  "email"?: string;
-  "phone_number"?: string;
-  "location_ids"?: Array<string>;
-  "status"?: EmployeeStatus;
-  "is_owner"?: boolean;
+  "first_name"?: (string) | null;
+  "last_name"?: (string) | null;
+  "email"?: (string) | null;
+  "phone_number"?: (string) | null;
+  "location_ids"?: (Array<string>) | null;
+  "status"?: (EmployeeStatus) | null;
+  "is_owner"?: (boolean) | null;
   "created_at"?: string;
   "updated_at"?: string;
 };
 
 /** The status of the Employee being retrieved.
 
-DEPRECATED at version 2020-08-26. Replaced by [TeamMemberStatus](entity:TeamMemberStatus). */
+DEPRECATED at version 2020-08-26. Replaced by {@link TeamMemberStatus}. */
 export type EmployeeStatus = "ACTIVE" | "INACTIVE";
 
-/** The hourly wage rate that an employee earns on a `Shift` for doing the job specified by the `title` property of this object. Deprecated at version 2020-08-26. Use [TeamMemberWage](entity:TeamMemberWage). */
+/** The hourly wage rate that an employee earns on a `Shift` for doing the job specified by the `title` property of this object. Deprecated at version 2020-08-26. Use {@link TeamMemberWage}. */
 export type EmployeeWage = {
   "id"?: string;
-  "employee_id"?: string;
-  "title"?: string;
-  "hourly_rate"?: Money;
+  "employee_id"?: (string) | null;
+  "title"?: (string) | null;
+  "hourly_rate"?: (Money) | null;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [EnableEvents](api-endpoint:Events-EnableEvents) endpoint.
+a request to the `EnableEvents` endpoint.
 
 Note: if there are errors processing the request, the events field will not be
 present. */
@@ -4185,25 +4185,25 @@ Square API. */
 export type ErrorCode = "INTERNAL_SERVER_ERROR" | "UNAUTHORIZED" | "ACCESS_TOKEN_EXPIRED" | "ACCESS_TOKEN_REVOKED" | "CLIENT_DISABLED" | "FORBIDDEN" | "INSUFFICIENT_SCOPES" | "APPLICATION_DISABLED" | "V1_APPLICATION" | "V1_ACCESS_TOKEN" | "CARD_PROCESSING_NOT_ENABLED" | "MERCHANT_SUBSCRIPTION_NOT_FOUND" | "BAD_REQUEST" | "MISSING_REQUIRED_PARAMETER" | "INCORRECT_TYPE" | "INVALID_TIME" | "INVALID_TIME_RANGE" | "INVALID_VALUE" | "INVALID_CURSOR" | "UNKNOWN_QUERY_PARAMETER" | "CONFLICTING_PARAMETERS" | "EXPECTED_JSON_BODY" | "INVALID_SORT_ORDER" | "VALUE_REGEX_MISMATCH" | "VALUE_TOO_SHORT" | "VALUE_TOO_LONG" | "VALUE_TOO_LOW" | "VALUE_TOO_HIGH" | "VALUE_EMPTY" | "ARRAY_LENGTH_TOO_LONG" | "ARRAY_LENGTH_TOO_SHORT" | "ARRAY_EMPTY" | "EXPECTED_BOOLEAN" | "EXPECTED_INTEGER" | "EXPECTED_FLOAT" | "EXPECTED_STRING" | "EXPECTED_OBJECT" | "EXPECTED_ARRAY" | "EXPECTED_MAP" | "EXPECTED_BASE64_ENCODED_BYTE_ARRAY" | "INVALID_ARRAY_VALUE" | "INVALID_ENUM_VALUE" | "INVALID_CONTENT_TYPE" | "INVALID_FORM_VALUE" | "CUSTOMER_NOT_FOUND" | "ONE_INSTRUMENT_EXPECTED" | "NO_FIELDS_SET" | "TOO_MANY_MAP_ENTRIES" | "MAP_KEY_LENGTH_TOO_SHORT" | "MAP_KEY_LENGTH_TOO_LONG" | "CUSTOMER_MISSING_NAME" | "CUSTOMER_MISSING_EMAIL" | "INVALID_PAUSE_LENGTH" | "INVALID_DATE" | "UNSUPPORTED_COUNTRY" | "UNSUPPORTED_CURRENCY" | "APPLE_TTP_PIN_TOKEN" | "CARD_EXPIRED" | "INVALID_EXPIRATION" | "INVALID_EXPIRATION_YEAR" | "INVALID_EXPIRATION_DATE" | "UNSUPPORTED_CARD_BRAND" | "UNSUPPORTED_ENTRY_METHOD" | "INVALID_ENCRYPTED_CARD" | "INVALID_CARD" | "PAYMENT_AMOUNT_MISMATCH" | "GENERIC_DECLINE" | "CVV_FAILURE" | "ADDRESS_VERIFICATION_FAILURE" | "INVALID_ACCOUNT" | "CURRENCY_MISMATCH" | "INSUFFICIENT_FUNDS" | "INSUFFICIENT_PERMISSIONS" | "CARDHOLDER_INSUFFICIENT_PERMISSIONS" | "INVALID_LOCATION" | "TRANSACTION_LIMIT" | "VOICE_FAILURE" | "PAN_FAILURE" | "EXPIRATION_FAILURE" | "CARD_NOT_SUPPORTED" | "READER_DECLINED" | "INVALID_PIN" | "MISSING_PIN" | "MISSING_ACCOUNT_TYPE" | "INVALID_POSTAL_CODE" | "INVALID_FEES" | "MANUALLY_ENTERED_PAYMENT_NOT_SUPPORTED" | "PAYMENT_LIMIT_EXCEEDED" | "GIFT_CARD_AVAILABLE_AMOUNT" | "ACCOUNT_UNUSABLE" | "BUYER_REFUSED_PAYMENT" | "DELAYED_TRANSACTION_EXPIRED" | "DELAYED_TRANSACTION_CANCELED" | "DELAYED_TRANSACTION_CAPTURED" | "DELAYED_TRANSACTION_FAILED" | "CARD_TOKEN_EXPIRED" | "CARD_TOKEN_USED" | "AMOUNT_TOO_HIGH" | "UNSUPPORTED_INSTRUMENT_TYPE" | "REFUND_AMOUNT_INVALID" | "REFUND_ALREADY_PENDING" | "PAYMENT_NOT_REFUNDABLE" | "PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE" | "REFUND_ERROR_PAYMENT_NEEDS_COMPLETION" | "REFUND_DECLINED" | "INSUFFICIENT_PERMISSIONS_FOR_REFUND" | "INVALID_CARD_DATA" | "SOURCE_USED" | "SOURCE_EXPIRED" | "UNSUPPORTED_LOYALTY_REWARD_TIER" | "LOCATION_MISMATCH" | "ORDER_UNPAID_NOT_RETURNABLE" | "PARTIAL_PAYMENT_DELAY_CAPTURE_NOT_SUPPORTED" | "IDEMPOTENCY_KEY_REUSED" | "UNEXPECTED_VALUE" | "SANDBOX_NOT_SUPPORTED" | "INVALID_EMAIL_ADDRESS" | "INVALID_PHONE_NUMBER" | "CHECKOUT_EXPIRED" | "BAD_CERTIFICATE" | "INVALID_SQUARE_VERSION_FORMAT" | "API_VERSION_INCOMPATIBLE" | "CARD_PRESENCE_REQUIRED" | "UNSUPPORTED_SOURCE_TYPE" | "CARD_MISMATCH" | "PLAID_ERROR" | "PLAID_ERROR_ITEM_LOGIN_REQUIRED" | "PLAID_ERROR_RATE_LIMIT" | "PAYMENT_SOURCE_NOT_ENABLED_FOR_TARGET" | "CARD_DECLINED" | "VERIFY_CVV_FAILURE" | "VERIFY_AVS_FAILURE" | "CARD_DECLINED_CALL_ISSUER" | "CARD_DECLINED_VERIFICATION_REQUIRED" | "BAD_EXPIRATION" | "CHIP_INSERTION_REQUIRED" | "ALLOWABLE_PIN_TRIES_EXCEEDED" | "RESERVATION_DECLINED" | "UNKNOWN_BODY_PARAMETER" | "NOT_FOUND" | "APPLE_PAYMENT_PROCESSING_CERTIFICATE_HASH_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "REQUEST_TIMEOUT" | "CONFLICT" | "GONE" | "REQUEST_ENTITY_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE_ENTITY" | "RATE_LIMITED" | "NOT_IMPLEMENTED" | "BAD_GATEWAY" | "SERVICE_UNAVAILABLE" | "TEMPORARY_ERROR" | "GATEWAY_TIMEOUT";
 
 export type Event = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: EventData;
+  "data"?: (EventData) | null;
 };
 
 export type EventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "deleted"?: boolean;
-  "object"?: Record<string, unknown>;
+  "deleted"?: (boolean) | null;
+  "object"?: (Record<string, unknown>) | null;
 };
 
-/** Contains metadata about a particular [Event](entity:Event). */
+/** Contains metadata about a particular {@link Event}. */
 export type EventMetadata = {
-  "event_id"?: string;
-  "api_version"?: string;
+  "event_id"?: (string) | null;
+  "api_version"?: (string) | null;
 };
 
 /** Contains the metadata of a webhook event type. */
@@ -4218,20 +4218,20 @@ will be excluded if the pricing rule uses an exclude set. */
 export type ExcludeStrategy = "LEAST_EXPENSIVE" | "MOST_EXPENSIVE";
 
 /** Stores details about an external payment. Contains only non-confidential information.
-For more information, see 
+For more information, see
 [Take External Payments](https://developer.squareup.com/docs/payments-api/take-payments/external-payments). */
 export type ExternalPaymentDetails = {
   "type": string;
   "source": string;
-  "source_id"?: string;
-  "source_fee_money"?: Money;
+  "source_id"?: (string) | null;
+  "source_fee_money"?: (Money) | null;
 };
 
 /** Details for Felica payments. */
 export type FelicaDetails = {
-  "terminal_id"?: string;
-  "felica_masked_card_number"?: string;
-  "felica_brand"?: FelicaDetailsFelicaBrand;
+  "terminal_id"?: (string) | null;
+  "felica_masked_card_number"?: (string) | null;
+  "felica_brand"?: (FelicaDetailsFelicaBrand) | null;
 };
 
 /** A Felica card's "sub-brand"--the actual brand on the Felica card */
@@ -4243,57 +4243,57 @@ all properties can be set or only a subset will be available.
 
 Refer to the documentation of the field. */
 export type FilterValue = {
-  "all"?: Array<string>;
-  "any"?: Array<string>;
-  "none"?: Array<string>;
+  "all"?: (Array<string>) | null;
+  "any"?: (Array<string>) | null;
+  "none"?: (Array<string>) | null;
 };
 
 /** Specifies a decimal number range. */
 export type FloatNumberRange = {
-  "start_at"?: string;
-  "end_at"?: string;
+  "start_at"?: (string) | null;
+  "end_at"?: (string) | null;
 };
 
 /** Contains details about how to fulfill this order.
 Orders can only be created with at most one fulfillment using the API.
 However, orders returned by the Orders API might contain multiple fulfillments because sellers can create multiple fulfillments using Square products such as Square Online. */
 export type Fulfillment = {
-  "uid"?: string;
-  "type"?: FulfillmentType;
-  "state"?: FulfillmentState;
+  "uid"?: (string) | null;
+  "type"?: (FulfillmentType) | null;
+  "state"?: (FulfillmentState) | null;
   "line_item_application"?: FulfillmentFulfillmentLineItemApplication;
   "entries"?: Array<FulfillmentFulfillmentEntry>;
-  "metadata"?: Record<string, string>;
-  "pickup_details"?: FulfillmentPickupDetails;
-  "shipment_details"?: FulfillmentShipmentDetails;
-  "delivery_details"?: FulfillmentDeliveryDetails;
+  "metadata"?: (Record<string, string>) | null;
+  "pickup_details"?: (FulfillmentPickupDetails) | null;
+  "shipment_details"?: (FulfillmentShipmentDetails) | null;
+  "delivery_details"?: (FulfillmentDeliveryDetails) | null;
 };
 
 /** Describes delivery details of an order fulfillment. */
 export type FulfillmentDeliveryDetails = {
-  "recipient"?: FulfillmentRecipient;
-  "schedule_type"?: FulfillmentDeliveryDetailsOrderFulfillmentDeliveryDetailsScheduleType;
+  "recipient"?: (FulfillmentRecipient) | null;
+  "schedule_type"?: (FulfillmentDeliveryDetailsOrderFulfillmentDeliveryDetailsScheduleType) | null;
   "placed_at"?: string;
-  "deliver_at"?: string;
-  "prep_time_duration"?: string;
-  "delivery_window_duration"?: string;
-  "note"?: string;
-  "completed_at"?: string;
+  "deliver_at"?: (string) | null;
+  "prep_time_duration"?: (string) | null;
+  "delivery_window_duration"?: (string) | null;
+  "note"?: (string) | null;
+  "completed_at"?: (string) | null;
   "in_progress_at"?: string;
   "rejected_at"?: string;
   "ready_at"?: string;
   "delivered_at"?: string;
   "canceled_at"?: string;
-  "cancel_reason"?: string;
-  "courier_pickup_at"?: string;
-  "courier_pickup_window_duration"?: string;
-  "is_no_contact_delivery"?: boolean;
-  "dropoff_notes"?: string;
-  "courier_provider_name"?: string;
-  "courier_support_phone_number"?: string;
-  "square_delivery_id"?: string;
-  "external_delivery_id"?: string;
-  "managed_delivery"?: boolean;
+  "cancel_reason"?: (string) | null;
+  "courier_pickup_at"?: (string) | null;
+  "courier_pickup_window_duration"?: (string) | null;
+  "is_no_contact_delivery"?: (boolean) | null;
+  "dropoff_notes"?: (string) | null;
+  "courier_provider_name"?: (string) | null;
+  "courier_support_phone_number"?: (string) | null;
+  "square_delivery_id"?: (string) | null;
+  "external_delivery_id"?: (string) | null;
+  "managed_delivery"?: (boolean) | null;
 };
 
 /** The schedule type of the delivery fulfillment. */
@@ -4303,10 +4303,10 @@ export type FulfillmentDeliveryDetailsOrderFulfillmentDeliveryDetailsScheduleTyp
 a valid `uid` for an order line item in the `line_item_uid` field, as well as a `quantity` to
 fulfill. */
 export type FulfillmentFulfillmentEntry = {
-  "uid"?: string;
+  "uid"?: (string) | null;
   "line_item_uid": string;
   "quantity": string;
-  "metadata"?: Record<string, string>;
+  "metadata"?: (Record<string, string>) | null;
 };
 
 /** The `line_item_application` describes what order line items this fulfillment applies
@@ -4315,14 +4315,14 @@ export type FulfillmentFulfillmentLineItemApplication = "ALL" | "ENTRY_LIST";
 
 /** Contains details necessary to fulfill a pickup order. */
 export type FulfillmentPickupDetails = {
-  "recipient"?: FulfillmentRecipient;
-  "expires_at"?: string;
-  "auto_complete_duration"?: string;
-  "schedule_type"?: FulfillmentPickupDetailsScheduleType;
-  "pickup_at"?: string;
-  "pickup_window_duration"?: string;
-  "prep_time_duration"?: string;
-  "note"?: string;
+  "recipient"?: (FulfillmentRecipient) | null;
+  "expires_at"?: (string) | null;
+  "auto_complete_duration"?: (string) | null;
+  "schedule_type"?: (FulfillmentPickupDetailsScheduleType) | null;
+  "pickup_at"?: (string) | null;
+  "pickup_window_duration"?: (string) | null;
+  "prep_time_duration"?: (string) | null;
+  "note"?: (string) | null;
   "placed_at"?: string;
   "accepted_at"?: string;
   "rejected_at"?: string;
@@ -4330,15 +4330,15 @@ export type FulfillmentPickupDetails = {
   "expired_at"?: string;
   "picked_up_at"?: string;
   "canceled_at"?: string;
-  "cancel_reason"?: string;
-  "is_curbside_pickup"?: boolean;
-  "curbside_pickup_details"?: FulfillmentPickupDetailsCurbsidePickupDetails;
+  "cancel_reason"?: (string) | null;
+  "is_curbside_pickup"?: (boolean) | null;
+  "curbside_pickup_details"?: (FulfillmentPickupDetailsCurbsidePickupDetails) | null;
 };
 
 /** Specific details for curbside pickup. */
 export type FulfillmentPickupDetailsCurbsidePickupDetails = {
-  "curbside_details"?: string;
-  "buyer_arrived_at"?: string;
+  "curbside_details"?: (string) | null;
+  "buyer_arrived_at"?: (string) | null;
 };
 
 /** The schedule type of the pickup fulfillment. */
@@ -4346,30 +4346,30 @@ export type FulfillmentPickupDetailsScheduleType = "SCHEDULED" | "ASAP";
 
 /** Information about the fulfillment recipient. */
 export type FulfillmentRecipient = {
-  "customer_id"?: string;
-  "display_name"?: string;
-  "email_address"?: string;
-  "phone_number"?: string;
-  "address"?: Address;
+  "customer_id"?: (string) | null;
+  "display_name"?: (string) | null;
+  "email_address"?: (string) | null;
+  "phone_number"?: (string) | null;
+  "address"?: (Address) | null;
 };
 
 /** Contains the details necessary to fulfill a shipment order. */
 export type FulfillmentShipmentDetails = {
-  "recipient"?: FulfillmentRecipient;
-  "carrier"?: string;
-  "shipping_note"?: string;
-  "shipping_type"?: string;
-  "tracking_number"?: string;
-  "tracking_url"?: string;
+  "recipient"?: (FulfillmentRecipient) | null;
+  "carrier"?: (string) | null;
+  "shipping_note"?: (string) | null;
+  "shipping_type"?: (string) | null;
+  "tracking_number"?: (string) | null;
+  "tracking_url"?: (string) | null;
   "placed_at"?: string;
   "in_progress_at"?: string;
   "packaged_at"?: string;
-  "expected_shipped_at"?: string;
+  "expected_shipped_at"?: (string) | null;
   "shipped_at"?: string;
-  "canceled_at"?: string;
-  "cancel_reason"?: string;
+  "canceled_at"?: (string) | null;
+  "cancel_reason"?: (string) | null;
   "failed_at"?: string;
-  "failure_reason"?: string;
+  "failure_reason"?: (string) | null;
 };
 
 /** The current state of this fulfillment. */
@@ -4422,7 +4422,7 @@ export type GetInvoiceResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Defines the response returned by [GetRefund](api-endpoint:Refunds-GetPaymentRefund).
+/** Defines the response returned by `GetPaymentRefund`.
 
 Note: If there are errors processing the request, the refund field might not be
 present or it might be present in a FAILED state. */
@@ -4431,7 +4431,7 @@ export type GetPaymentRefundResponse = {
   "refund"?: PaymentRefund;
 };
 
-/** Defines the response returned by [GetPayment](api-endpoint:Payments-GetPayment). */
+/** Defines the response returned by `GetPayment`. */
 export type GetPaymentResponse = {
   "errors"?: Array<Error>;
   "payment"?: Payment;
@@ -4477,15 +4477,15 @@ export type GetTerminalRefundResponse = {
 export type GiftCard = {
   "id"?: string;
   "type": GiftCardType;
-  "gan_source"?: GiftCardGANSource;
+  "gan_source"?: (GiftCardGANSource) | null;
   "state"?: GiftCardStatus;
   "balance_money"?: Money;
-  "gan"?: string;
+  "gan"?: (string) | null;
   "created_at"?: string;
   "customer_ids"?: Array<string>;
 };
 
-/** Represents an action performed on a [gift card](entity:GiftCard) that affects its state or balance. 
+/** Represents an action performed on a {@link GiftCard | gift card} that affects its state or balance.
 A gift card activity contains information about a specific activity type. For example, a `REDEEM` activity
 includes a `redeem_activity_details` field that contains information about the redemption. */
 export type GiftCardActivity = {
@@ -4493,18 +4493,18 @@ export type GiftCardActivity = {
   "type": GiftCardActivityType;
   "location_id": string;
   "created_at"?: string;
-  "gift_card_id"?: string;
-  "gift_card_gan"?: string;
+  "gift_card_id"?: (string) | null;
+  "gift_card_gan"?: (string) | null;
   "gift_card_balance_money"?: Money;
-  "load_activity_details"?: GiftCardActivityLoad;
-  "activate_activity_details"?: GiftCardActivityActivate;
-  "redeem_activity_details"?: GiftCardActivityRedeem;
-  "clear_balance_activity_details"?: GiftCardActivityClearBalance;
-  "deactivate_activity_details"?: GiftCardActivityDeactivate;
-  "adjust_increment_activity_details"?: GiftCardActivityAdjustIncrement;
-  "adjust_decrement_activity_details"?: GiftCardActivityAdjustDecrement;
-  "refund_activity_details"?: GiftCardActivityRefund;
-  "unlinked_activity_refund_activity_details"?: GiftCardActivityUnlinkedActivityRefund;
+  "load_activity_details"?: (GiftCardActivityLoad) | null;
+  "activate_activity_details"?: (GiftCardActivityActivate) | null;
+  "redeem_activity_details"?: (GiftCardActivityRedeem) | null;
+  "clear_balance_activity_details"?: (GiftCardActivityClearBalance) | null;
+  "deactivate_activity_details"?: (GiftCardActivityDeactivate) | null;
+  "adjust_increment_activity_details"?: (GiftCardActivityAdjustIncrement) | null;
+  "adjust_decrement_activity_details"?: (GiftCardActivityAdjustDecrement) | null;
+  "refund_activity_details"?: (GiftCardActivityRefund) | null;
+  "unlinked_activity_refund_activity_details"?: (GiftCardActivityUnlinkedActivityRefund) | null;
   "import_activity_details"?: GiftCardActivityImport;
   "block_activity_details"?: GiftCardActivityBlock;
   "unblock_activity_details"?: GiftCardActivityUnblock;
@@ -4513,245 +4513,245 @@ export type GiftCardActivity = {
   "transfer_balance_from_activity_details"?: GiftCardActivityTransferBalanceFrom;
 };
 
-/** Represents details about an `ACTIVATE` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about an `ACTIVATE` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityActivate = {
-  "amount_money"?: Money;
-  "order_id"?: string;
-  "line_item_uid"?: string;
-  "reference_id"?: string;
-  "buyer_payment_instrument_ids"?: Array<string>;
+  "amount_money"?: (Money) | null;
+  "order_id"?: (string) | null;
+  "line_item_uid"?: (string) | null;
+  "reference_id"?: (string) | null;
+  "buyer_payment_instrument_ids"?: (Array<string>) | null;
 };
 
-/** Represents details about an `ADJUST_DECREMENT` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about an `ADJUST_DECREMENT` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityAdjustDecrement = {
   "amount_money": Money;
   "reason": GiftCardActivityAdjustDecrementReason;
 };
 
-/** Indicates the reason for deducting money from a [gift card](entity:GiftCard). */
+/** Indicates the reason for deducting money from a {@link GiftCard | gift card}. */
 export type GiftCardActivityAdjustDecrementReason = "SUSPICIOUS_ACTIVITY" | "BALANCE_ACCIDENTALLY_INCREASED" | "SUPPORT_ISSUE" | "PURCHASE_WAS_REFUNDED";
 
-/** Represents details about an `ADJUST_INCREMENT` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about an `ADJUST_INCREMENT` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityAdjustIncrement = {
   "amount_money": Money;
   "reason": GiftCardActivityAdjustIncrementReason;
 };
 
-/** Indicates the reason for adding money to a [gift card](entity:GiftCard). */
+/** Indicates the reason for adding money to a {@link GiftCard | gift card}. */
 export type GiftCardActivityAdjustIncrementReason = "COMPLIMENTARY" | "SUPPORT_ISSUE" | "TRANSACTION_VOIDED";
 
-/** Represents details about a `BLOCK` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `BLOCK` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityBlock = {
   "reason": GiftCardActivityBlockReason;
 };
 
-/** Indicates the reason for blocking a [gift card](entity:GiftCard). */
+/** Indicates the reason for blocking a {@link GiftCard | gift card}. */
 export type GiftCardActivityBlockReason = "CHARGEBACK_BLOCK";
 
-/** Represents details about a `CLEAR_BALANCE` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `CLEAR_BALANCE` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityClearBalance = {
   "reason": GiftCardActivityClearBalanceReason;
 };
 
-/** Indicates the reason for clearing the balance of a [gift card](entity:GiftCard). */
+/** Indicates the reason for clearing the balance of a {@link GiftCard | gift card}. */
 export type GiftCardActivityClearBalanceReason = "SUSPICIOUS_ACTIVITY" | "REUSE_GIFTCARD" | "UNKNOWN_REASON";
 
-/** Published when a [gift card activity](entity:GiftCardActivity) is created. */
+/** Published when a {@link GiftCardActivity | gift card activity} is created. */
 export type GiftCardActivityCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: GiftCardActivityCreatedEventData;
+  "data"?: (GiftCardActivityCreatedEventData) | null;
 };
 
 /** Represents the data associated with a `gift_card.activity.created` event. */
 export type GiftCardActivityCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: GiftCardActivityCreatedEventObject;
+  "object"?: (GiftCardActivityCreatedEventObject) | null;
 };
 
-/** An object that contains the gift card activity associated with a 
+/** An object that contains the gift card activity associated with a
 `gift_card.activity.created` event. */
 export type GiftCardActivityCreatedEventObject = {
-  "gift_card_activity"?: GiftCardActivity;
+  "gift_card_activity"?: (GiftCardActivity) | null;
 };
 
-/** Represents details about a `DEACTIVATE` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `DEACTIVATE` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityDeactivate = {
   "reason": GiftCardActivityDeactivateReason;
 };
 
-/** Indicates the reason for deactivating a [gift card](entity:GiftCard). */
+/** Indicates the reason for deactivating a {@link GiftCard | gift card}. */
 export type GiftCardActivityDeactivateReason = "SUSPICIOUS_ACTIVITY" | "UNKNOWN_REASON" | "CHARGEBACK_DEACTIVATE";
 
-/** Represents details about an `IMPORT` [gift card activity type](entity:GiftCardActivityType).
-This activity type is used when Square imports a third-party gift card, in which case the 
+/** Represents details about an `IMPORT` {@link GiftCardActivityType | gift card activity type}.
+This activity type is used when Square imports a third-party gift card, in which case the
 `gan_source` of the gift card is set to `OTHER`. */
 export type GiftCardActivityImport = {
   "amount_money": Money;
 };
 
-/** Represents details about an `IMPORT_REVERSAL` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about an `IMPORT_REVERSAL` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityImportReversal = {
   "amount_money": Money;
 };
 
-/** Represents details about a `LOAD` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `LOAD` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityLoad = {
-  "amount_money"?: Money;
-  "order_id"?: string;
-  "line_item_uid"?: string;
-  "reference_id"?: string;
-  "buyer_payment_instrument_ids"?: Array<string>;
+  "amount_money"?: (Money) | null;
+  "order_id"?: (string) | null;
+  "line_item_uid"?: (string) | null;
+  "reference_id"?: (string) | null;
+  "buyer_payment_instrument_ids"?: (Array<string>) | null;
 };
 
-/** Represents details about a `REDEEM` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `REDEEM` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityRedeem = {
   "amount_money": Money;
   "payment_id"?: string;
-  "reference_id"?: string;
+  "reference_id"?: (string) | null;
   "status"?: GiftCardActivityRedeemStatus;
 };
 
-/** Indicates the status of a [gift card](entity:GiftCard) redemption. This status is relevant only for
-redemptions made from Square products (such as Square Point of Sale) because Square products use a 
+/** Indicates the status of a {@link GiftCard | gift card} redemption. This status is relevant only for
+redemptions made from Square products (such as Square Point of Sale) because Square products use a
 two-state process. Gift cards redeemed using the Gift Card Activities API always have a `COMPLETED` status. */
 export type GiftCardActivityRedeemStatus = "PENDING" | "COMPLETED" | "CANCELED";
 
-/** Represents details about a `REFUND` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `REFUND` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityRefund = {
-  "redeem_activity_id"?: string;
-  "amount_money"?: Money;
-  "reference_id"?: string;
+  "redeem_activity_id"?: (string) | null;
+  "amount_money"?: (Money) | null;
+  "reference_id"?: (string) | null;
   "payment_id"?: string;
 };
 
-/** Represents details about a `TRANSFER_BALANCE_FROM` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `TRANSFER_BALANCE_FROM` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityTransferBalanceFrom = {
   "transfer_to_gift_card_id": string;
   "amount_money": Money;
 };
 
-/** Represents details about a `TRANSFER_BALANCE_TO` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about a `TRANSFER_BALANCE_TO` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityTransferBalanceTo = {
   "transfer_from_gift_card_id": string;
   "amount_money": Money;
 };
 
-/** Indicates the type of [gift card activity](entity:GiftCardActivity). */
+/** Indicates the type of {@link GiftCardActivity | gift card activity}. */
 export type GiftCardActivityType = "ACTIVATE" | "LOAD" | "REDEEM" | "CLEAR_BALANCE" | "DEACTIVATE" | "ADJUST_INCREMENT" | "ADJUST_DECREMENT" | "REFUND" | "UNLINKED_ACTIVITY_REFUND" | "IMPORT" | "BLOCK" | "UNBLOCK" | "IMPORT_REVERSAL" | "TRANSFER_BALANCE_FROM" | "TRANSFER_BALANCE_TO";
 
-/** Represents details about an `UNBLOCK` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about an `UNBLOCK` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityUnblock = {
   "reason": GiftCardActivityUnblockReason;
 };
 
-/** Indicates the reason for unblocking a [gift card](entity:GiftCard). */
+/** Indicates the reason for unblocking a {@link GiftCard | gift card}. */
 export type GiftCardActivityUnblockReason = "CHARGEBACK_UNBLOCK";
 
-/** Represents details about an `UNLINKED_ACTIVITY_REFUND` [gift card activity type](entity:GiftCardActivityType). */
+/** Represents details about an `UNLINKED_ACTIVITY_REFUND` {@link GiftCardActivityType | gift card activity type}. */
 export type GiftCardActivityUnlinkedActivityRefund = {
   "amount_money": Money;
-  "reference_id"?: string;
+  "reference_id"?: (string) | null;
   "payment_id"?: string;
 };
 
-/** Published when a [gift card activity](entity:GiftCardActivity) is updated. 
+/** Published when a {@link GiftCardActivity | gift card activity} is updated.
 Subscribe to this event to be notified about the following changes:
-- An update to the `REDEEM` activity for a gift card redemption made from a Square product (such as Square Point of Sale). 
+- An update to the `REDEEM` activity for a gift card redemption made from a Square product (such as Square Point of Sale).
 These redemptions are initially assigned a `PENDING` state, but then change to a `COMPLETED` or `CANCELED` state.
 - An update to the `IMPORT` activity for an imported gift card when the balance is later adjusted by Square. */
 export type GiftCardActivityUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: GiftCardActivityUpdatedEventData;
+  "data"?: (GiftCardActivityUpdatedEventData) | null;
 };
 
 /** The data associated with a `gift_card.activity.updated` event. */
 export type GiftCardActivityUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: GiftCardActivityUpdatedEventObject;
+  "object"?: (GiftCardActivityUpdatedEventObject) | null;
 };
 
-/** An object that contains the gift card activity associated with a 
+/** An object that contains the gift card activity associated with a
 `gift_card.activity.updated` event. */
 export type GiftCardActivityUpdatedEventObject = {
-  "gift_card_activity"?: GiftCardActivity;
+  "gift_card_activity"?: (GiftCardActivity) | null;
 };
 
-/** Published when a [gift card](entity:GiftCard) is created. */
+/** Published when a {@link GiftCard | gift card} is created. */
 export type GiftCardCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: GiftCardCreatedEventData;
+  "data"?: (GiftCardCreatedEventData) | null;
 };
 
 /** The data associated with a `gift_card.created` event. */
 export type GiftCardCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: GiftCardCreatedEventObject;
+  "object"?: (GiftCardCreatedEventObject) | null;
 };
 
 /** An object that contains the gift card associated with a `gift_card.created` event. */
 export type GiftCardCreatedEventObject = {
-  "gift_card"?: GiftCard;
+  "gift_card"?: (GiftCard) | null;
 };
 
-/** Published when a [customer](entity:Customer) is linked to a [gift card](entity:GiftCard). */
+/** Published when a {@link Customer | customer} is linked to a {@link GiftCard | gift card}. */
 export type GiftCardCustomerLinkedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: GiftCardCustomerLinkedEventData;
+  "data"?: (GiftCardCustomerLinkedEventData) | null;
 };
 
 /** The data associated with a `gift_card.customer_linked` event. */
 export type GiftCardCustomerLinkedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: GiftCardCustomerLinkedEventObject;
+  "object"?: (GiftCardCustomerLinkedEventObject) | null;
 };
 
-/** An object that contains the gift card and customer ID associated with a 
+/** An object that contains the gift card and customer ID associated with a
 `gift_card.customer_linked` event. */
 export type GiftCardCustomerLinkedEventObject = {
-  "gift_card"?: GiftCard;
-  "linked_customer_id"?: string;
+  "gift_card"?: (GiftCard) | null;
+  "linked_customer_id"?: (string) | null;
 };
 
-/** Published when a [customer](entity:Customer) is unlinked from a [gift card](entity:GiftCard). */
+/** Published when a {@link Customer | customer} is unlinked from a {@link GiftCard | gift card}. */
 export type GiftCardCustomerUnlinkedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: GiftCardCustomerUnlinkedEventData;
+  "data"?: (GiftCardCustomerUnlinkedEventData) | null;
 };
 
 /** The data associated with a `gift_card.customer_unlinked` event. */
 export type GiftCardCustomerUnlinkedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: GiftCardCustomerUnlinkedEventObject;
+  "object"?: (GiftCardCustomerUnlinkedEventObject) | null;
 };
 
-/** An object that contains the gift card and the customer ID associated with a 
+/** An object that contains the gift card and the customer ID associated with a
 `gift_card.customer_linked` event. */
 export type GiftCardCustomerUnlinkedEventObject = {
-  "gift_card"?: GiftCard;
-  "unlinked_customer_id"?: string;
+  "gift_card"?: (GiftCard) | null;
+  "unlinked_customer_id"?: (string) | null;
 };
 
-/** Indicates the source that generated the gift card 
+/** Indicates the source that generated the gift card
 account number (GAN). */
 export type GiftCardGANSource = "SQUARE" | "OTHER";
 
@@ -4761,45 +4761,45 @@ export type GiftCardStatus = "ACTIVE" | "DEACTIVATED" | "BLOCKED" | "PENDING";
 /** Indicates the gift card type. */
 export type GiftCardType = "PHYSICAL" | "DIGITAL";
 
-/** Published when a [gift card](entity:GiftCard) is updated. This includes
+/** Published when a {@link GiftCard | gift card} is updated. This includes
 changes to the state, balance, and customer association. */
 export type GiftCardUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: GiftCardUpdatedEventData;
+  "data"?: (GiftCardUpdatedEventData) | null;
 };
 
 /** The data associated with a `gift_card.updated` event. */
 export type GiftCardUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: GiftCardUpdatedEventObject;
+  "object"?: (GiftCardUpdatedEventObject) | null;
 };
 
 /** An object that contains the gift card associated with a `gift_card.updated` event. */
 export type GiftCardUpdatedEventObject = {
-  "gift_card"?: GiftCard;
+  "gift_card"?: (GiftCard) | null;
 };
 
 /** Represents a change in state or quantity of product inventory at a
 particular time and location. */
 export type InventoryAdjustment = {
   "id"?: string;
-  "reference_id"?: string;
-  "from_state"?: InventoryState;
-  "to_state"?: InventoryState;
-  "location_id"?: string;
-  "catalog_object_id"?: string;
-  "catalog_object_type"?: string;
-  "quantity"?: string;
+  "reference_id"?: (string) | null;
+  "from_state"?: (InventoryState) | null;
+  "to_state"?: (InventoryState) | null;
+  "location_id"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_object_type"?: (string) | null;
+  "quantity"?: (string) | null;
   "total_price_money"?: Money;
-  "occurred_at"?: string;
+  "occurred_at"?: (string) | null;
   "created_at"?: string;
   "source"?: SourceApplication;
-  "employee_id"?: string;
-  "team_member_id"?: string;
+  "employee_id"?: (string) | null;
+  "team_member_id"?: (string) | null;
   "transaction_id"?: string;
   "refund_id"?: string;
   "purchase_order_id"?: string;
@@ -4819,12 +4819,12 @@ export type InventoryAlertType = "NONE" | "LOW_QUANTITY";
 
 /** Represents a single physical count, inventory, adjustment, or transfer
 that is part of the history of inventory changes for a particular
-[CatalogObject](entity:CatalogObject) instance. */
+{@link CatalogObject} instance. */
 export type InventoryChange = {
-  "type"?: InventoryChangeType;
-  "physical_count"?: InventoryPhysicalCount;
-  "adjustment"?: InventoryAdjustment;
-  "transfer"?: InventoryTransfer;
+  "type"?: (InventoryChangeType) | null;
+  "physical_count"?: (InventoryPhysicalCount) | null;
+  "adjustment"?: (InventoryAdjustment) | null;
+  "transfer"?: (InventoryTransfer) | null;
   "measurement_unit"?: CatalogMeasurementUnit;
   "measurement_unit_id"?: string;
 };
@@ -4836,33 +4836,33 @@ export type InventoryChangeType = "PHYSICAL_COUNT" | "ADJUSTMENT" | "TRANSFER";
 particular seller location based on the known history of physical counts and
 inventory adjustments. */
 export type InventoryCount = {
-  "catalog_object_id"?: string;
-  "catalog_object_type"?: string;
-  "state"?: InventoryState;
-  "location_id"?: string;
-  "quantity"?: string;
+  "catalog_object_id"?: (string) | null;
+  "catalog_object_type"?: (string) | null;
+  "state"?: (InventoryState) | null;
+  "location_id"?: (string) | null;
+  "quantity"?: (string) | null;
   "calculated_at"?: string;
   "is_estimated"?: boolean;
 };
 
 /** Published when the quantity is updated for a
-[CatalogItemVariation](entity:CatalogItemVariation). */
+{@link CatalogItemVariation}. */
 export type InventoryCountUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InventoryCountUpdatedEventData;
+  "data"?: (InventoryCountUpdatedEventData) | null;
 };
 
 export type InventoryCountUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InventoryCountUpdatedEventObject;
+  "object"?: (InventoryCountUpdatedEventObject) | null;
 };
 
 export type InventoryCountUpdatedEventObject = {
-  "inventory_counts"?: Array<InventoryCount>;
+  "inventory_counts"?: (Array<InventoryCount>) | null;
 };
 
 /** Represents the quantity of an item variation that is physically present
@@ -4871,16 +4871,16 @@ a physical count might come from an employee counting the item variations on
 hand or from syncing with an external system. */
 export type InventoryPhysicalCount = {
   "id"?: string;
-  "reference_id"?: string;
-  "catalog_object_id"?: string;
-  "catalog_object_type"?: string;
-  "state"?: InventoryState;
-  "location_id"?: string;
-  "quantity"?: string;
+  "reference_id"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_object_type"?: (string) | null;
+  "state"?: (InventoryState) | null;
+  "location_id"?: (string) | null;
+  "quantity"?: (string) | null;
   "source"?: SourceApplication;
-  "employee_id"?: string;
-  "team_member_id"?: string;
-  "occurred_at"?: string;
+  "employee_id"?: (string) | null;
+  "team_member_id"?: (string) | null;
+  "occurred_at"?: (string) | null;
   "created_at"?: string;
 };
 
@@ -4891,18 +4891,18 @@ export type InventoryState = "CUSTOM" | "IN_STOCK" | "SOLD" | "RETURNED_BY_CUSTO
 particular time from one location to another. */
 export type InventoryTransfer = {
   "id"?: string;
-  "reference_id"?: string;
-  "state"?: InventoryState;
-  "from_location_id"?: string;
-  "to_location_id"?: string;
-  "catalog_object_id"?: string;
-  "catalog_object_type"?: string;
-  "quantity"?: string;
-  "occurred_at"?: string;
+  "reference_id"?: (string) | null;
+  "state"?: (InventoryState) | null;
+  "from_location_id"?: (string) | null;
+  "to_location_id"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_object_type"?: (string) | null;
+  "quantity"?: (string) | null;
+  "occurred_at"?: (string) | null;
   "created_at"?: string;
   "source"?: SourceApplication;
-  "employee_id"?: string;
-  "team_member_id"?: string;
+  "employee_id"?: (string) | null;
+  "team_member_id"?: (string) | null;
 };
 
 /** Stores information about an invoice. You use the Invoices API to create and manage
@@ -4910,41 +4910,41 @@ invoices. For more information, see [Invoices API Overview](https://developer.sq
 export type Invoice = {
   "id"?: string;
   "version"?: number;
-  "location_id"?: string;
-  "order_id"?: string;
-  "primary_recipient"?: InvoiceRecipient;
-  "payment_requests"?: Array<InvoicePaymentRequest>;
-  "delivery_method"?: InvoiceDeliveryMethod;
-  "invoice_number"?: string;
-  "title"?: string;
-  "description"?: string;
-  "scheduled_at"?: string;
+  "location_id"?: (string) | null;
+  "order_id"?: (string) | null;
+  "primary_recipient"?: (InvoiceRecipient) | null;
+  "payment_requests"?: (Array<InvoicePaymentRequest>) | null;
+  "delivery_method"?: (InvoiceDeliveryMethod) | null;
+  "invoice_number"?: (string) | null;
+  "title"?: (string) | null;
+  "description"?: (string) | null;
+  "scheduled_at"?: (string) | null;
   "public_url"?: string;
   "next_payment_amount_money"?: Money;
   "status"?: InvoiceStatus;
   "timezone"?: string;
   "created_at"?: string;
   "updated_at"?: string;
-  "accepted_payment_methods"?: InvoiceAcceptedPaymentMethods;
-  "custom_fields"?: Array<InvoiceCustomField>;
+  "accepted_payment_methods"?: (InvoiceAcceptedPaymentMethods) | null;
+  "custom_fields"?: (Array<InvoiceCustomField>) | null;
   "subscription_id"?: string;
-  "sale_or_service_date"?: string;
-  "payment_conditions"?: string;
-  "store_payment_method_enabled"?: boolean;
+  "sale_or_service_date"?: (string) | null;
+  "payment_conditions"?: (string) | null;
+  "store_payment_method_enabled"?: (boolean) | null;
   "attachments"?: Array<InvoiceAttachment>;
   "creator_team_member_id"?: string;
 };
 
-/** The payment methods that customers can use to pay an [invoice](entity:Invoice) on the Square-hosted invoice payment page. */
+/** The payment methods that customers can use to pay an {@link Invoice | invoice} on the Square-hosted invoice payment page. */
 export type InvoiceAcceptedPaymentMethods = {
-  "card"?: boolean;
-  "square_gift_card"?: boolean;
-  "bank_account"?: boolean;
-  "buy_now_pay_later"?: boolean;
-  "cash_app_pay"?: boolean;
+  "card"?: (boolean) | null;
+  "square_gift_card"?: (boolean) | null;
+  "bank_account"?: (boolean) | null;
+  "buy_now_pay_later"?: (boolean) | null;
+  "cash_app_pay"?: (boolean) | null;
 };
 
-/** Represents a file attached to an [invoice](entity:Invoice). */
+/** Represents a file attached to an {@link Invoice | invoice}. */
 export type InvoiceAttachment = {
   "id"?: string;
   "filename"?: string;
@@ -4955,104 +4955,104 @@ export type InvoiceAttachment = {
   "uploaded_at"?: string;
 };
 
-/** Indicates the automatic payment method for an [invoice payment request](entity:InvoicePaymentRequest). */
+/** Indicates the automatic payment method for an {@link InvoicePaymentRequest | invoice payment request}. */
 export type InvoiceAutomaticPaymentSource = "NONE" | "CARD_ON_FILE" | "BANK_ON_FILE";
 
-/** Published when an [Invoice](entity:Invoice) is canceled. */
+/** Published when an {@link Invoice} is canceled. */
 export type InvoiceCanceledEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoiceCanceledEventData;
+  "data"?: (InvoiceCanceledEventData) | null;
 };
 
 export type InvoiceCanceledEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InvoiceCanceledEventObject;
+  "object"?: (InvoiceCanceledEventObject) | null;
 };
 
 export type InvoiceCanceledEventObject = {
-  "invoice"?: Invoice;
+  "invoice"?: (Invoice) | null;
 };
 
-/** Published when an [Invoice](entity:Invoice) is created. */
+/** Published when an {@link Invoice} is created. */
 export type InvoiceCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoiceCreatedEventData;
+  "data"?: (InvoiceCreatedEventData) | null;
 };
 
 export type InvoiceCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InvoiceCreatedEventObject;
+  "object"?: (InvoiceCreatedEventObject) | null;
 };
 
 export type InvoiceCreatedEventObject = {
-  "invoice"?: Invoice;
+  "invoice"?: (Invoice) | null;
 };
 
-/** An additional seller-defined and customer-facing field to include on the invoice. For more information, 
+/** An additional seller-defined and customer-facing field to include on the invoice. For more information,
 see [Custom fields](https://developer.squareup.com/docs/invoices-api/overview#custom-fields).
 
-Adding custom fields to an invoice requires an 
+Adding custom fields to an invoice requires an
 [Invoices Plus subscription](https://developer.squareup.com/docs/invoices-api/overview#invoices-plus-subscription). */
 export type InvoiceCustomField = {
-  "label"?: string;
-  "value"?: string;
-  "placement"?: InvoiceCustomFieldPlacement;
+  "label"?: (string) | null;
+  "value"?: (string) | null;
+  "placement"?: (InvoiceCustomFieldPlacement) | null;
 };
 
-/** Indicates where to render a custom field on the Square-hosted invoice page and in emailed or PDF 
+/** Indicates where to render a custom field on the Square-hosted invoice page and in emailed or PDF
 copies of the invoice. */
 export type InvoiceCustomFieldPlacement = "ABOVE_LINE_ITEMS" | "BELOW_LINE_ITEMS";
 
-/** Published when a draft [Invoice](entity:Invoice) is deleted. */
+/** Published when a draft {@link Invoice} is deleted. */
 export type InvoiceDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoiceDeletedEventData;
+  "data"?: (InvoiceDeletedEventData) | null;
 };
 
 export type InvoiceDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "deleted"?: boolean;
+  "deleted"?: (boolean) | null;
 };
 
-/** Indicates how Square delivers the [invoice](entity:Invoice) to the customer. */
+/** Indicates how Square delivers the {@link Invoice | invoice} to the customer. */
 export type InvoiceDeliveryMethod = "EMAIL" | "SHARE_MANUALLY" | "SMS";
 
 /** Describes query filters to apply. */
 export type InvoiceFilter = {
   "location_ids": Array<string>;
-  "customer_ids"?: Array<string>;
+  "customer_ids"?: (Array<string>) | null;
 };
 
-/** Published when a payment that is associated with an [invoice](entity:Invoice) is completed.
+/** Published when a payment that is associated with an {@link Invoice | invoice} is completed.
 For more information about invoice payments, see [Pay an invoice](https://developer.squareup.com/docs/invoices-api/pay-refund-invoices#pay-invoice). */
 export type InvoicePaymentMadeEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoicePaymentMadeEventData;
+  "data"?: (InvoicePaymentMadeEventData) | null;
 };
 
 export type InvoicePaymentMadeEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InvoicePaymentMadeEventObject;
+  "object"?: (InvoicePaymentMadeEventObject) | null;
 };
 
 export type InvoicePaymentMadeEventObject = {
-  "invoice"?: Invoice;
+  "invoice"?: (Invoice) | null;
 };
 
 /** Describes a payment request reminder (automatic notification) that Square sends
@@ -5060,8 +5060,8 @@ to the customer. You configure a reminder relative to the payment request
 `due_date`. */
 export type InvoicePaymentReminder = {
   "uid"?: string;
-  "relative_scheduled_days"?: number;
-  "message"?: string;
+  "relative_scheduled_days"?: (number) | null;
+  "message"?: (string) | null;
   "status"?: InvoicePaymentReminderStatus;
   "sent_at"?: string;
 };
@@ -5069,61 +5069,61 @@ export type InvoicePaymentReminder = {
 /** The status of a payment request reminder. */
 export type InvoicePaymentReminderStatus = "PENDING" | "NOT_APPLICABLE" | "SENT";
 
-/** Represents a payment request for an [invoice](entity:Invoice). Invoices can specify a maximum
-of 13 payment requests, with up to 12 `INSTALLMENT` request types. For more information, 
+/** Represents a payment request for an {@link Invoice | invoice}. Invoices can specify a maximum
+of 13 payment requests, with up to 12 `INSTALLMENT` request types. For more information,
 see [Configuring payment requests](https://developer.squareup.com/docs/invoices-api/create-publish-invoices#payment-requests).
 
-Adding `INSTALLMENT` payment requests to an invoice requires an 
+Adding `INSTALLMENT` payment requests to an invoice requires an
 [Invoices Plus subscription](https://developer.squareup.com/docs/invoices-api/overview#invoices-plus-subscription). */
 export type InvoicePaymentRequest = {
-  "uid"?: string;
-  "request_method"?: InvoiceRequestMethod;
-  "request_type"?: InvoiceRequestType;
-  "due_date"?: string;
-  "fixed_amount_requested_money"?: Money;
-  "percentage_requested"?: string;
-  "tipping_enabled"?: boolean;
-  "automatic_payment_source"?: InvoiceAutomaticPaymentSource;
-  "card_id"?: string;
-  "reminders"?: Array<InvoicePaymentReminder>;
+  "uid"?: (string) | null;
+  "request_method"?: (InvoiceRequestMethod) | null;
+  "request_type"?: (InvoiceRequestType) | null;
+  "due_date"?: (string) | null;
+  "fixed_amount_requested_money"?: (Money) | null;
+  "percentage_requested"?: (string) | null;
+  "tipping_enabled"?: (boolean) | null;
+  "automatic_payment_source"?: (InvoiceAutomaticPaymentSource) | null;
+  "card_id"?: (string) | null;
+  "reminders"?: (Array<InvoicePaymentReminder>) | null;
   "computed_amount_money"?: Money;
   "total_completed_amount_money"?: Money;
   "rounding_adjustment_included_money"?: Money;
 };
 
-/** Published when an [Invoice](entity:Invoice) transitions from a draft to a non-draft status. */
+/** Published when an {@link Invoice} transitions from a draft to a non-draft status. */
 export type InvoicePublishedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoicePublishedEventData;
+  "data"?: (InvoicePublishedEventData) | null;
 };
 
 export type InvoicePublishedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InvoicePublishedEventObject;
+  "object"?: (InvoicePublishedEventObject) | null;
 };
 
 export type InvoicePublishedEventObject = {
-  "invoice"?: Invoice;
+  "invoice"?: (Invoice) | null;
 };
 
 /** Describes query criteria for searching invoices. */
 export type InvoiceQuery = {
   "filter": InvoiceFilter;
-  "sort"?: InvoiceSort;
+  "sort"?: (InvoiceSort) | null;
 };
 
-/** Represents a snapshot of customer data. This object stores customer data that is displayed on the invoice 
+/** Represents a snapshot of customer data. This object stores customer data that is displayed on the invoice
 and that Square uses to deliver the invoice.
 
-When you provide a customer ID for a draft invoice, Square retrieves the associated customer profile and populates 
-the remaining `InvoiceRecipient` fields. You cannot update these fields after the invoice is published. 
+When you provide a customer ID for a draft invoice, Square retrieves the associated customer profile and populates
+the remaining `InvoiceRecipient` fields. You cannot update these fields after the invoice is published.
 Square updates the customer ID in response to a merge operation, but does not update other fields. */
 export type InvoiceRecipient = {
-  "customer_id"?: string;
+  "customer_id"?: (string) | null;
   "given_name"?: string;
   "family_name"?: string;
   "email_address"?: string;
@@ -5133,126 +5133,126 @@ export type InvoiceRecipient = {
   "tax_ids"?: InvoiceRecipientTaxIds;
 };
 
-/** Represents the tax IDs for an invoice recipient. The country of the seller account determines 
-whether the corresponding `tax_ids` field is available for the customer. For more information, 
+/** Represents the tax IDs for an invoice recipient. The country of the seller account determines
+whether the corresponding `tax_ids` field is available for the customer. For more information,
 see [Invoice recipient tax IDs](https://developer.squareup.com/docs/invoices-api/overview#recipient-tax-ids). */
 export type InvoiceRecipientTaxIds = {
   "eu_vat"?: string;
 };
 
-/** Published when a refund is applied toward a payment of an [invoice](entity:Invoice). 
+/** Published when a refund is applied toward a payment of an {@link Invoice | invoice}.
 For more information about invoice refunds, see [Refund an invoice](https://developer.squareup.com/docs/invoices-api/pay-refund-invoices#refund-invoice). */
 export type InvoiceRefundedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoiceRefundedEventData;
+  "data"?: (InvoiceRefundedEventData) | null;
 };
 
 export type InvoiceRefundedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InvoiceRefundedEventObject;
+  "object"?: (InvoiceRefundedEventObject) | null;
 };
 
 export type InvoiceRefundedEventObject = {
-  "invoice"?: Invoice;
+  "invoice"?: (Invoice) | null;
 };
 
-/** Specifies the action for Square to take for processing the invoice. For example, 
+/** Specifies the action for Square to take for processing the invoice. For example,
 email the invoice, charge a customer's card on file, or do nothing. DEPRECATED at
 version 2021-01-21. The corresponding `request_method` field is replaced by the
 `Invoice.delivery_method` and `InvoicePaymentRequest.automatic_payment_source` fields. */
 export type InvoiceRequestMethod = "EMAIL" | "CHARGE_CARD_ON_FILE" | "SHARE_MANUALLY" | "CHARGE_BANK_ON_FILE" | "SMS" | "SMS_CHARGE_CARD_ON_FILE" | "SMS_CHARGE_BANK_ON_FILE";
 
-/** Indicates the type of the payment request. For more information, see 
+/** Indicates the type of the payment request. For more information, see
 [Configuring payment requests](https://developer.squareup.com/docs/invoices-api/create-publish-invoices#payment-requests). */
 export type InvoiceRequestType = "BALANCE" | "DEPOSIT" | "INSTALLMENT";
 
-/** Published when an automatic scheduled payment for an [Invoice](entity:Invoice) has failed. */
+/** Published when an automatic scheduled payment for an {@link Invoice} has failed. */
 export type InvoiceScheduledChargeFailedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoiceScheduledChargeFailedEventData;
+  "data"?: (InvoiceScheduledChargeFailedEventData) | null;
 };
 
 export type InvoiceScheduledChargeFailedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InvoiceScheduledChargeFailedEventObject;
+  "object"?: (InvoiceScheduledChargeFailedEventObject) | null;
 };
 
 export type InvoiceScheduledChargeFailedEventObject = {
-  "invoice"?: Invoice;
+  "invoice"?: (Invoice) | null;
 };
 
 /** Identifies the sort field and sort order. */
 export type InvoiceSort = {
   "field": InvoiceSortField;
-  "order"?: SortOrder;
+  "order"?: (SortOrder) | null;
 };
 
 /** The field to use for sorting. */
 export type InvoiceSortField = "INVOICE_SORT_DATE";
 
-/** Indicates the status of an [invoice](entity:Invoice). */
+/** Indicates the status of an {@link Invoice | invoice}. */
 export type InvoiceStatus = "DRAFT" | "UNPAID" | "SCHEDULED" | "PARTIALLY_PAID" | "PAID" | "PARTIALLY_REFUNDED" | "REFUNDED" | "CANCELED" | "FAILED" | "PAYMENT_PENDING";
 
-/** Published when an [Invoice](entity:Invoice) is updated. */
+/** Published when an {@link Invoice} is updated. */
 export type InvoiceUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: InvoiceUpdatedEventData;
+  "data"?: (InvoiceUpdatedEventData) | null;
 };
 
 export type InvoiceUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: InvoiceUpdatedEventObject;
+  "object"?: (InvoiceUpdatedEventObject) | null;
 };
 
 export type InvoiceUpdatedEventObject = {
-  "invoice"?: Invoice;
+  "invoice"?: (Invoice) | null;
 };
 
 /** Price and inventory alerting overrides for a `CatalogItemVariation` at a specific `Location`. */
 export type ItemVariationLocationOverrides = {
-  "location_id"?: string;
-  "price_money"?: Money;
-  "pricing_type"?: CatalogPricingType;
-  "track_inventory"?: boolean;
-  "inventory_alert_type"?: InventoryAlertType;
-  "inventory_alert_threshold"?: number;
+  "location_id"?: (string) | null;
+  "price_money"?: (Money) | null;
+  "pricing_type"?: (CatalogPricingType) | null;
+  "track_inventory"?: (boolean) | null;
+  "inventory_alert_type"?: (InventoryAlertType) | null;
+  "inventory_alert_threshold"?: (number) | null;
   "sold_out"?: boolean;
   "sold_out_valid_until"?: string;
 };
 
-/** Represents a job that can be assigned to [team members](entity:TeamMember). This object defines the
-job's title and tip eligibility. Compensation is defined in a [job assignment](entity:JobAssignment)
+/** Represents a job that can be assigned to {@link TeamMember | team members}. This object defines the
+job's title and tip eligibility. Compensation is defined in a {@link JobAssignment | job assignment}
 in a team member's wage setting. */
 export type Job = {
   "id"?: string;
-  "title"?: string;
-  "is_tip_eligible"?: boolean;
+  "title"?: (string) | null;
+  "is_tip_eligible"?: (boolean) | null;
   "created_at"?: string;
   "updated_at"?: string;
   "version"?: number;
 };
 
-/** Represents a job assigned to a [team member](entity:TeamMember), including the compensation the team
-member earns for the job. Job assignments are listed in the team member's [wage setting](entity:WageSetting). */
+/** Represents a job assigned to a {@link TeamMember | team member}, including the compensation the team
+member earns for the job. Job assignments are listed in the team member's {@link WageSetting | wage setting}. */
 export type JobAssignment = {
-  "job_title"?: string;
+  "job_title"?: (string) | null;
   "pay_type": JobAssignmentPayType;
-  "hourly_rate"?: Money;
-  "annual_rate"?: Money;
-  "weekly_hours"?: number;
-  "job_id"?: string;
+  "hourly_rate"?: (Money) | null;
+  "annual_rate"?: (Money) | null;
+  "weekly_hours"?: (number) | null;
+  "job_id"?: (string) | null;
 };
 
 /** Enumerates the possible pay types that a job can be assigned. */
@@ -5260,233 +5260,233 @@ export type JobAssignmentPayType = "NONE" | "HOURLY" | "SALARY";
 
 /** Published when a Job is created. */
 export type JobCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: JobCreatedEventData;
+  "data"?: (JobCreatedEventData) | null;
 };
 
 export type JobCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: JobCreatedEventObject;
+  "object"?: (JobCreatedEventObject) | null;
 };
 
 export type JobCreatedEventObject = {
-  "job"?: Job;
+  "job"?: (Job) | null;
 };
 
 /** Published when a Job is updated. */
 export type JobUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: JobUpdatedEventData;
+  "data"?: (JobUpdatedEventData) | null;
 };
 
 export type JobUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: JobUpdatedEventObject;
+  "object"?: (JobUpdatedEventObject) | null;
 };
 
 export type JobUpdatedEventObject = {
-  "job"?: Job;
+  "job"?: (Job) | null;
 };
 
-/** Published when a [ScheduledShift](entity:ScheduledShift) is created. */
+/** Published when a {@link ScheduledShift} is created. */
 export type LaborScheduledShiftCreatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborScheduledShiftCreatedEventData;
+  "data"?: (LaborScheduledShiftCreatedEventData) | null;
 };
 
 export type LaborScheduledShiftCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LaborScheduledShiftCreatedEventObject;
+  "object"?: (LaborScheduledShiftCreatedEventObject) | null;
 };
 
 export type LaborScheduledShiftCreatedEventObject = {
-  "ScheduledShift"?: ScheduledShift;
+  "ScheduledShift"?: (ScheduledShift) | null;
 };
 
-/** Published when a [ScheduledShift](entity:ScheduledShift) is deleted. */
+/** Published when a {@link ScheduledShift} is deleted. */
 export type LaborScheduledShiftDeletedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborScheduledShiftDeletedEventData;
+  "data"?: (LaborScheduledShiftDeletedEventData) | null;
 };
 
 export type LaborScheduledShiftDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "deleted"?: boolean;
+  "deleted"?: (boolean) | null;
 };
 
-/** Published when a [ScheduledShift](entity:ScheduledShift) is published. */
+/** Published when a {@link ScheduledShift} is published. */
 export type LaborScheduledShiftPublishedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborScheduledShiftPublishedEventData;
+  "data"?: (LaborScheduledShiftPublishedEventData) | null;
 };
 
 export type LaborScheduledShiftPublishedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LaborScheduledShiftPublishedEventObject;
+  "object"?: (LaborScheduledShiftPublishedEventObject) | null;
 };
 
 export type LaborScheduledShiftPublishedEventObject = {
-  "ScheduledShift"?: ScheduledShift;
+  "ScheduledShift"?: (ScheduledShift) | null;
 };
 
-/** Published when a [ScheduledShift](entity:ScheduledShift) is updated. */
+/** Published when a {@link ScheduledShift} is updated. */
 export type LaborScheduledShiftUpdatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborScheduledShiftUpdatedEventData;
+  "data"?: (LaborScheduledShiftUpdatedEventData) | null;
 };
 
 export type LaborScheduledShiftUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LaborScheduledShiftUpdatedEventObject;
+  "object"?: (LaborScheduledShiftUpdatedEventObject) | null;
 };
 
 export type LaborScheduledShiftUpdatedEventObject = {
-  "ScheduledShift"?: ScheduledShift;
+  "ScheduledShift"?: (ScheduledShift) | null;
 };
 
-/** Published when a worker starts a [Shift](entity:Shift).
+/** Published when a worker starts a {@link Shift}.
 
 Deprecated at Square API version 2025-05-21. Replaced by `labor.timecard.created`. */
 export type LaborShiftCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborShiftCreatedEventData;
+  "data"?: (LaborShiftCreatedEventData) | null;
 };
 
 export type LaborShiftCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LaborShiftCreatedEventObject;
+  "object"?: (LaborShiftCreatedEventObject) | null;
 };
 
 export type LaborShiftCreatedEventObject = {
-  "shift"?: Shift;
+  "shift"?: (Shift) | null;
 };
 
-/** Published when a [Shift](entity:Shift) is deleted.
+/** Published when a {@link Shift} is deleted.
 
 Deprecated at Square API version 2025-05-21. Replaced by `labor.timecard.deleted`. */
 export type LaborShiftDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborShiftDeletedEventData;
+  "data"?: (LaborShiftDeletedEventData) | null;
 };
 
 export type LaborShiftDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "deleted"?: boolean;
+  "deleted"?: (boolean) | null;
 };
 
-/** Published when a [Shift](entity:Shift) is updated.
+/** Published when a {@link Shift} is updated.
 
 Deprecated at Square API version 2025-05-21. Replaced by `labor.timecard.updated`. */
 export type LaborShiftUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborShiftUpdatedEventData;
+  "data"?: (LaborShiftUpdatedEventData) | null;
 };
 
 export type LaborShiftUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LaborShiftUpdatedEventObject;
+  "object"?: (LaborShiftUpdatedEventObject) | null;
 };
 
 export type LaborShiftUpdatedEventObject = {
-  "shift"?: Shift;
+  "shift"?: (Shift) | null;
 };
 
-/** Published when a worker starts a [Timecard](entity:Timecard). */
+/** Published when a worker starts a {@link Timecard}. */
 export type LaborTimecardCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborTimecardCreatedEventData;
+  "data"?: (LaborTimecardCreatedEventData) | null;
 };
 
 export type LaborTimecardCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LaborTimecardCreatedEventObject;
+  "object"?: (LaborTimecardCreatedEventObject) | null;
 };
 
 export type LaborTimecardCreatedEventObject = {
-  "timecard"?: Timecard;
+  "timecard"?: (Timecard) | null;
 };
 
-/** Published when a [Timecard](entity:Timecard) is deleted. */
+/** Published when a {@link Timecard} is deleted. */
 export type LaborTimecardDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborTimecardDeletedEventData;
+  "data"?: (LaborTimecardDeletedEventData) | null;
 };
 
 export type LaborTimecardDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "deleted"?: boolean;
+  "deleted"?: (boolean) | null;
 };
 
-/** Published when a [Timecard](entity:Timecard) is updated. */
+/** Published when a {@link Timecard} is updated. */
 export type LaborTimecardUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LaborTimecardUpdatedEventData;
+  "data"?: (LaborTimecardUpdatedEventData) | null;
 };
 
 export type LaborTimecardUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LaborTimecardUpdatedEventObject;
+  "object"?: (LaborTimecardUpdatedEventObject) | null;
 };
 
 export type LaborTimecardUpdatedEventObject = {
-  "timecard"?: Timecard;
+  "timecard"?: (Timecard) | null;
 };
 
 /** Additional details about `WALLET` type payments with the `brand` of `LIGHTNING`. */
 export type LightningDetails = {
-  "payment_url"?: string;
+  "payment_url"?: (string) | null;
 };
 
 /** A request to link a customer to a gift card. */
@@ -5494,7 +5494,7 @@ export type LinkCustomerToGiftCardRequest = {
   "customer_id": string;
 };
 
-/** A response that contains the linked `GiftCard` object. If the request resulted in errors, 
+/** A response that contains the linked `GiftCard` object. If the request resulted in errors,
 the response contains a set of `Error` objects. */
 export type LinkCustomerToGiftCardResponse = {
   "errors"?: Array<Error>;
@@ -5508,7 +5508,7 @@ export type ListBankAccountsResponse = {
   "cursor"?: string;
 };
 
-/** Represents a [ListBookingCustomAttributeDefinitions](api-endpoint:BookingCustomAttributes-ListBookingCustomAttributeDefinitions) response.
+/** Represents a `ListBookingCustomAttributeDefinitions` response.
 Either `custom_attribute_definitions`, an empty object, or `errors` is present in the response.
 If additional results are available, the `cursor` field is also present along with `custom_attribute_definitions`. */
 export type ListBookingCustomAttributeDefinitionsResponse = {
@@ -5517,7 +5517,7 @@ export type ListBookingCustomAttributeDefinitionsResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [ListBookingCustomAttributes](api-endpoint:BookingCustomAttributes-ListBookingCustomAttributes) response.
+/** Represents a `ListBookingCustomAttributes` response.
 Either `custom_attributes`, an empty object, or `errors` is present in the response. If additional
 results are available, the `cursor` field is also present along with `custom_attributes`. */
 export type ListBookingCustomAttributesResponse = {
@@ -5542,7 +5542,7 @@ export type ListBreakTypesResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [ListCards](api-endpoint:Cards-ListCards) endpoint.
+a request to the `ListCards` endpoint.
 
 Note: if there are errors processing the request, the card field will not be
 present. */
@@ -5578,7 +5578,7 @@ export type ListChannelsResponse = {
   "cursor"?: string;
 };
 
-/** Represents a [ListCustomerCustomAttributeDefinitions](api-endpoint:CustomerCustomAttributes-ListCustomerCustomAttributeDefinitions) response.
+/** Represents a `ListCustomerCustomAttributeDefinitions` response.
 Either `custom_attribute_definitions`, an empty object, or `errors` is present in the response.
 If additional results are available, the `cursor` field is also present along with `custom_attribute_definitions`. */
 export type ListCustomerCustomAttributeDefinitionsResponse = {
@@ -5587,7 +5587,7 @@ export type ListCustomerCustomAttributeDefinitionsResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [ListCustomerCustomAttributes](api-endpoint:CustomerCustomAttributes-ListCustomerCustomAttributes) response.
+/** Represents a `ListCustomerCustomAttributes` response.
 Either `custom_attributes`, an empty object, or `errors` is present in the response. If additional
 results are available, the `cursor` field is also present along with `custom_attributes`. */
 export type ListCustomerCustomAttributesResponse = {
@@ -5597,7 +5597,7 @@ export type ListCustomerCustomAttributesResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [ListCustomerGroups](api-endpoint:CustomerGroups-ListCustomerGroups) endpoint.
+a request to the `ListCustomerGroups` endpoint.
 
 Either `errors` or `groups` is present in a given response (never both). */
 export type ListCustomerGroupsResponse = {
@@ -5667,7 +5667,7 @@ export type ListEmployeesResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [ListEventTypes](api-endpoint:Events-ListEventTypes) endpoint.
+a request to the `ListEventTypes` endpoint.
 
 Note: if there are errors processing the request, the event types field will not be
 present. */
@@ -5677,7 +5677,7 @@ export type ListEventTypesResponse = {
   "metadata"?: Array<EventTypeMetadata>;
 };
 
-/** A response that contains a list of `GiftCardActivity` objects. If the request resulted in errors, 
+/** A response that contains a list of `GiftCardActivity` objects. If the request resulted in errors,
 the response contains a set of `Error` objects. */
 export type ListGiftCardActivitiesResponse = {
   "errors"?: Array<Error>;
@@ -5685,7 +5685,7 @@ export type ListGiftCardActivitiesResponse = {
   "cursor"?: string;
 };
 
-/** A response that contains a list of `GiftCard` objects. If the request resulted in errors, 
+/** A response that contains a list of `GiftCard` objects. If the request resulted in errors,
 the response contains a set of `Error` objects. */
 export type ListGiftCardsResponse = {
   "errors"?: Array<Error>;
@@ -5700,7 +5700,7 @@ export type ListInvoicesResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [ListJobs](api-endpoint:Team-ListJobs) response. Either `jobs` or `errors`
+/** Represents a `ListJobs` response. Either `jobs` or `errors`
 is present in the response. If additional results are available, the `cursor` field is also present. */
 export type ListJobsResponse = {
   "jobs"?: Array<Job>;
@@ -5714,7 +5714,7 @@ export type ListLocationBookingProfilesResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [ListLocationCustomAttributeDefinitions](api-endpoint:LocationCustomAttributes-ListLocationCustomAttributeDefinitions) response.
+/** Represents a `ListLocationCustomAttributeDefinitions` response.
 Either `custom_attribute_definitions`, an empty object, or `errors` is present in the response.
 If additional results are available, the `cursor` field is also present along with `custom_attribute_definitions`. */
 export type ListLocationCustomAttributeDefinitionsResponse = {
@@ -5723,7 +5723,7 @@ export type ListLocationCustomAttributeDefinitionsResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [ListLocationCustomAttributes](api-endpoint:LocationCustomAttributes-ListLocationCustomAttributes) response.
+/** Represents a `ListLocationCustomAttributes` response.
 Either `custom_attributes`, an empty object, or `errors` is present in the response. If additional
 results are available, the `cursor` field is also present along with `custom_attributes`. */
 export type ListLocationCustomAttributesResponse = {
@@ -5733,7 +5733,7 @@ export type ListLocationCustomAttributesResponse = {
 };
 
 /** Defines the fields that are included in the response body of a request
-to the [ListLocations](api-endpoint:Locations-ListLocations) endpoint.
+to the `ListLocations` endpoint.
 
 Either `errors` or `locations` is present in a given response (never both). */
 export type ListLocationsResponse = {
@@ -5747,7 +5747,7 @@ export type ListLoyaltyProgramsResponse = {
   "programs"?: Array<LoyaltyProgram>;
 };
 
-/** Represents a [ListLoyaltyPromotions](api-endpoint:Loyalty-ListLoyaltyPromotions) response.
+/** Represents a `ListLoyaltyPromotions` response.
 One of `loyalty_promotions`, an empty object, or `errors` is present in the response.
 If additional results are available, the `cursor` field is also present along with `loyalty_promotions`. */
 export type ListLoyaltyPromotionsResponse = {
@@ -5756,7 +5756,7 @@ export type ListLoyaltyPromotionsResponse = {
   "cursor"?: string;
 };
 
-/** Represents a [ListMerchantCustomAttributeDefinitions](api-endpoint:MerchantCustomAttributes-ListMerchantCustomAttributeDefinitions) response.
+/** Represents a `ListMerchantCustomAttributeDefinitions` response.
 Either `custom_attribute_definitions`, an empty object, or `errors` is present in the response.
 If additional results are available, the `cursor` field is also present along with `custom_attribute_definitions`. */
 export type ListMerchantCustomAttributeDefinitionsResponse = {
@@ -5765,7 +5765,7 @@ export type ListMerchantCustomAttributeDefinitionsResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [ListMerchantCustomAttributes](api-endpoint:MerchantCustomAttributes-ListMerchantCustomAttributes) response.
+/** Represents a `ListMerchantCustomAttributes` response.
 Either `custom_attributes`, an empty object, or `errors` is present in the response. If additional
 results are available, the `cursor` field is also present along with `custom_attributes`. */
 export type ListMerchantCustomAttributesResponse = {
@@ -5774,7 +5774,7 @@ export type ListMerchantCustomAttributesResponse = {
   "errors"?: Array<Error>;
 };
 
-/** The response object returned by the [ListMerchant](api-endpoint:Merchants-ListMerchants) endpoint. */
+/** The response object returned by the `ListMerchants` endpoint. */
 export type ListMerchantsResponse = {
   "errors"?: Array<Error>;
   "merchant"?: Array<Merchant>;
@@ -5803,7 +5803,7 @@ export type ListPaymentLinksResponse = {
 
 export type ListPaymentRefundsRequestSortField = "CREATED_AT" | "UPDATED_AT";
 
-/** Defines the response returned by [ListPaymentRefunds](api-endpoint:Refunds-ListPaymentRefunds).
+/** Defines the response returned by `ListPaymentRefunds`.
 
 Either `errors` or `refunds` is present in a given response (never both). */
 export type ListPaymentRefundsResponse = {
@@ -5814,7 +5814,7 @@ export type ListPaymentRefundsResponse = {
 
 export type ListPaymentsRequestSortField = "CREATED_AT" | "OFFLINE_CREATED_AT" | "UPDATED_AT";
 
-/** Defines the response returned by [ListPayments](api-endpoint:Payments-ListPayments). */
+/** Defines the response returned by `ListPayments`. */
 export type ListPaymentsResponse = {
   "errors"?: Array<Error>;
   "payments"?: Array<Payment>;
@@ -5842,7 +5842,7 @@ export type ListSitesResponse = {
 };
 
 /** Defines output parameters in a response from the
-[ListSubscriptionEvents](api-endpoint:Subscriptions-ListSubscriptionEvents). */
+`ListSubscriptionEvents`. */
 export type ListSubscriptionEventsResponse = {
   "errors"?: Array<Error>;
   "subscription_events"?: Array<SubscriptionEvent>;
@@ -5864,7 +5864,7 @@ export type ListTeamMemberWagesResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [ListTransactions](api-endpoint:Transactions-ListTransactions) endpoint.
+a request to the `ListTransactions` endpoint.
 
 One of `errors` or `transactions` is present in a given response (never both). */
 export type ListTransactionsResponse = {
@@ -5874,7 +5874,7 @@ export type ListTransactionsResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [ListWebhookEventTypes](api-endpoint:WebhookSubscriptions-ListWebhookEventTypes) endpoint.
+a request to the `ListWebhookEventTypes` endpoint.
 
 Note: if there are errors processing the request, the event types field will not be
 present. */
@@ -5885,7 +5885,7 @@ export type ListWebhookEventTypesResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [ListWebhookSubscriptions](api-endpoint:WebhookSubscriptions-ListWebhookSubscriptions) endpoint.
+a request to the `ListWebhookSubscriptions` endpoint.
 
 Note: if there are errors processing the request, the subscriptions field will not be
 present. */
@@ -5907,154 +5907,154 @@ export type ListWorkweekConfigsResponse = {
 /** Represents one of a business' [locations](https://developer.squareup.com/docs/locations-api). */
 export type Location = {
   "id"?: string;
-  "name"?: string;
-  "address"?: Address;
-  "timezone"?: string;
+  "name"?: (string) | null;
+  "address"?: (Address) | null;
+  "timezone"?: (string) | null;
   "capabilities"?: Array<LocationCapability>;
-  "status"?: LocationStatus;
+  "status"?: (LocationStatus) | null;
   "created_at"?: string;
   "merchant_id"?: string;
   "country"?: Country;
-  "language_code"?: string;
+  "language_code"?: (string) | null;
   "currency"?: Currency;
-  "phone_number"?: string;
-  "business_name"?: string;
-  "type"?: LocationType;
-  "website_url"?: string;
-  "business_hours"?: BusinessHours;
-  "business_email"?: string;
-  "description"?: string;
-  "twitter_username"?: string;
-  "instagram_username"?: string;
-  "facebook_url"?: string;
-  "coordinates"?: Coordinates;
+  "phone_number"?: (string) | null;
+  "business_name"?: (string) | null;
+  "type"?: (LocationType) | null;
+  "website_url"?: (string) | null;
+  "business_hours"?: (BusinessHours) | null;
+  "business_email"?: (string) | null;
+  "description"?: (string) | null;
+  "twitter_username"?: (string) | null;
+  "instagram_username"?: (string) | null;
+  "facebook_url"?: (string) | null;
+  "coordinates"?: (Coordinates) | null;
   "logo_url"?: string;
   "pos_background_url"?: string;
-  "mcc"?: string;
+  "mcc"?: (string) | null;
   "full_format_logo_url"?: string;
   "tax_ids"?: TaxIds;
 };
 
 /** The booking profile of a seller's location, including the location's ID and whether the location is enabled for online booking. */
 export type LocationBookingProfile = {
-  "location_id"?: string;
-  "booking_site_url"?: string;
-  "online_booking_enabled"?: boolean;
+  "location_id"?: (string) | null;
+  "booking_site_url"?: (string) | null;
+  "online_booking_enabled"?: (boolean) | null;
 };
 
 /** The capabilities a location might have. */
 export type LocationCapability = "CREDIT_CARD_PROCESSING" | "AUTOMATIC_TRANSFERS" | "UNLINKED_REFUNDS";
 
-/** Published when a [Location](entity:Location) is created. */
+/** Published when a {@link Location} is created. */
 export type LocationCreatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LocationCreatedEventData;
+  "data"?: (LocationCreatedEventData) | null;
 };
 
 export type LocationCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
 };
 
-/** Published when a location [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a location {@link CustomAttributeDefinition | custom attribute definition}
 is created by the subscribing application. */
 export type LocationCustomAttributeDefinitionOwnedCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a location [custom attribute definition](entity:CustomAttributeDefinition) 
-created by the subscribing application is deleted. A custom attribute definition can only be deleted by 
+/** Published when a location {@link CustomAttributeDefinition | custom attribute definition}
+created by the subscribing application is deleted. A custom attribute definition can only be deleted by
 the application that created it. */
 export type LocationCustomAttributeDefinitionOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a location [custom attribute definition](entity:CustomAttributeDefinition) 
-created by the subscribing application is updated. A custom attribute definition can only be updated 
+/** Published when a location {@link CustomAttributeDefinition | custom attribute definition}
+created by the subscribing application is updated. A custom attribute definition can only be updated
 by the application that created it. */
 export type LocationCustomAttributeDefinitionOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a location [custom attribute definition](entity:CustomAttributeDefinition)
-that is visible to the subscribing application is created. A notification is sent when your application 
+/** Published when a location {@link CustomAttributeDefinition | custom attribute definition}
+that is visible to the subscribing application is created. A notification is sent when your application
 creates a custom attribute definition or another application creates a custom attribute definition whose
 `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type LocationCustomAttributeDefinitionVisibleCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a location [custom attribute definition](entity:CustomAttributeDefinition) 
-that is visible to the subscribing application is deleted. A custom attribute definition can only 
-be deleted by the application that created it. A notification is sent when your application deletes 
-a custom attribute definition or when another application deletes a custom attribute definition whose 
+/** Published when a location {@link CustomAttributeDefinition | custom attribute definition}
+that is visible to the subscribing application is deleted. A custom attribute definition can only
+be deleted by the application that created it. A notification is sent when your application deletes
+a custom attribute definition or when another application deletes a custom attribute definition whose
 `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type LocationCustomAttributeDefinitionVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a location [custom attribute definition](entity:CustomAttributeDefinition) 
+/** Published when a location {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to the subscribing application is updated. A custom attribute definition can only be updated
-by the application that created it. A notification is sent when your application updates a custom attribute 
-definition or when another application updates a custom attribute definition whose `visibility` is 
+by the application that created it. A notification is sent when your application updates a custom attribute
+definition or when another application updates a custom attribute definition whose `visibility` is
 `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type LocationCustomAttributeDefinitionVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a location [custom attribute](entity:CustomAttribute) 
+/** Published when a location {@link CustomAttribute | custom attribute}
 owned by the subscribing application is deleted. Custom attributes are owned by the
-application that created the corresponding [custom attribute definition](entity:CustomAttributeDefinition).
+application that created the corresponding {@link CustomAttributeDefinition | custom attribute definition}.
 Custom attributes whose `visibility` is `VISIBILITY_READ_WRITE_VALUES` can be deleted by any application. */
 export type LocationCustomAttributeOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a location [custom attribute](entity:CustomAttribute) owned by the
+/** Published when a location {@link CustomAttribute | custom attribute} owned by the
 subscribing application is created or updated. Custom attributes are owned by the application that created
-the corresponding [custom attribute definition](entity:CustomAttributeDefinition). Custom attributes whose
+the corresponding {@link CustomAttributeDefinition | custom attribute definition}. Custom attributes whose
 `visibility` is `VISIBILITY_READ_WRITE_VALUES` can be created or updated by any application. */
 export type LocationCustomAttributeOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a location [custom attribute](entity:CustomAttribute) that is visible to the
+/** Published when a location {@link CustomAttribute | custom attribute} that is visible to the
 subscribing application is deleted. A notification is sent when:
 - Your application deletes a custom attribute owned by your application, regardless of the `visibility` setting.
 - Any application deletes a custom attribute whose `visibility` is `VISIBILITY_READ_ONLY`
@@ -6062,16 +6062,16 @@ or `VISIBILITY_READ_WRITE_VALUES`.
 
 Custom attributes set to `VISIBILITY_READ_WRITE_VALUES` can be deleted by any application, but those set to
 `VISIBILITY_READ_ONLY` or `VISIBILITY_HIDDEN` can only be deleted by the owner. Custom attributes are owned
-by the application that created the corresponding [custom attribute definition](entity:CustomAttributeDefinition). */
+by the application that created the corresponding {@link CustomAttributeDefinition | custom attribute definition}. */
 export type LocationCustomAttributeVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a location [custom attribute](entity:CustomAttribute) that is visible
+/** Published when a location {@link CustomAttribute | custom attribute} that is visible
 to the subscribing application is created or updated. A notification is sent when:
 - Your application creates or updates a custom attribute owned by your application, regardless of the `visibility` setting.
 - Any application creates or updates a custom attribute whose `visibility` is `VISIBILITY_READ_ONLY`
@@ -6079,32 +6079,32 @@ or `VISIBILITY_READ_WRITE_VALUES`.
 
 Custom attributes set to `VISIBILITY_READ_WRITE_VALUES` can be created or updated by any application, but those set to
 `VISIBILITY_READ_ONLY` or `VISIBILITY_HIDDEN` can only be created or updated by the owner. Custom attributes are owned
-by the application that created the corresponding [custom attribute definition](entity:CustomAttributeDefinition). */
+by the application that created the corresponding {@link CustomAttributeDefinition | custom attribute definition}. */
 export type LocationCustomAttributeVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
 /** Published when online checkout location settings are updated */
 export type LocationSettingsUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LocationSettingsUpdatedEventData;
+  "data"?: (LocationSettingsUpdatedEventData) | null;
 };
 
 export type LocationSettingsUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LocationSettingsUpdatedEventObject;
+  "object"?: (LocationSettingsUpdatedEventObject) | null;
 };
 
 export type LocationSettingsUpdatedEventObject = {
-  "location_settings"?: CheckoutLocationSettings;
+  "location_settings"?: (CheckoutLocationSettings) | null;
 };
 
 /** A location's status. */
@@ -6113,74 +6113,74 @@ export type LocationStatus = "ACTIVE" | "INACTIVE";
 /** A location's type. */
 export type LocationType = "PHYSICAL" | "MOBILE";
 
-/** Published when a [Location](entity:Location) is updated. */
+/** Published when a {@link Location} is updated. */
 export type LocationUpdatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LocationUpdatedEventData;
+  "data"?: (LocationUpdatedEventData) | null;
 };
 
 export type LocationUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
 };
 
-/** Describes a loyalty account in a [loyalty program](entity:LoyaltyProgram). For more information, see
+/** Describes a loyalty account in a {@link LoyaltyProgram | loyalty program}. For more information, see
 [Create and Retrieve Loyalty Accounts](https://developer.squareup.com/docs/loyalty-api/loyalty-accounts). */
 export type LoyaltyAccount = {
   "id"?: string;
   "program_id": string;
   "balance"?: number;
   "lifetime_points"?: number;
-  "customer_id"?: string;
-  "enrolled_at"?: string;
+  "customer_id"?: (string) | null;
+  "enrolled_at"?: (string) | null;
   "created_at"?: string;
   "updated_at"?: string;
-  "mapping"?: LoyaltyAccountMapping;
-  "expiring_point_deadlines"?: Array<LoyaltyAccountExpiringPointDeadline>;
+  "mapping"?: (LoyaltyAccountMapping) | null;
+  "expiring_point_deadlines"?: (Array<LoyaltyAccountExpiringPointDeadline>) | null;
 };
 
-/** Published when a [loyalty account](entity:LoyaltyAccount) is created. */
+/** Published when a {@link LoyaltyAccount | loyalty account} is created. */
 export type LoyaltyAccountCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyAccountCreatedEventData;
+  "data"?: (LoyaltyAccountCreatedEventData) | null;
 };
 
 /** The data associated with a `loyalty.account.created` event. */
 export type LoyaltyAccountCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyAccountCreatedEventObject;
+  "object"?: (LoyaltyAccountCreatedEventObject) | null;
 };
 
 export type LoyaltyAccountCreatedEventObject = {
-  "loyalty_account"?: LoyaltyAccount;
+  "loyalty_account"?: (LoyaltyAccount) | null;
 };
 
-/** Published when a [loyalty account](entity:LoyaltyAccount) is deleted. */
+/** Published when a {@link LoyaltyAccount | loyalty account} is deleted. */
 export type LoyaltyAccountDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyAccountDeletedEventData;
+  "data"?: (LoyaltyAccountDeletedEventData) | null;
 };
 
 /** The data associated with a `loyalty.account.deleted` event. */
 export type LoyaltyAccountDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyAccountDeletedEventObject;
+  "object"?: (LoyaltyAccountDeletedEventObject) | null;
 };
 
 export type LoyaltyAccountDeletedEventObject = {
-  "loyalty_account"?: LoyaltyAccount;
+  "loyalty_account"?: (LoyaltyAccount) | null;
 };
 
 /** Represents a set of points for a loyalty account that are scheduled to expire on a specific date. */
@@ -6189,40 +6189,40 @@ export type LoyaltyAccountExpiringPointDeadline = {
   "expires_at": string;
 };
 
-/** Represents the mapping that associates a loyalty account with a buyer. 
+/** Represents the mapping that associates a loyalty account with a buyer.
 
-Currently, a loyalty account can only be mapped to a buyer by phone number. For more information, see 
+Currently, a loyalty account can only be mapped to a buyer by phone number. For more information, see
 [Loyalty Overview](https://developer.squareup.com/docs/loyalty/overview). */
 export type LoyaltyAccountMapping = {
   "id"?: string;
   "created_at"?: string;
-  "phone_number"?: string;
+  "phone_number"?: (string) | null;
 };
 
 /** The type of mapping. */
 export type LoyaltyAccountMappingType = "PHONE";
 
-/** Published when a [loyalty account](entity:LoyaltyAccount) is updated. */
+/** Published when a {@link LoyaltyAccount | loyalty account} is updated. */
 export type LoyaltyAccountUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyAccountUpdatedEventData;
+  "data"?: (LoyaltyAccountUpdatedEventData) | null;
 };
 
 /** The data associated with a `loyalty.account.updated` event. */
 export type LoyaltyAccountUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyAccountUpdatedEventObject;
+  "object"?: (LoyaltyAccountUpdatedEventObject) | null;
 };
 
 export type LoyaltyAccountUpdatedEventObject = {
-  "loyalty_account"?: LoyaltyAccount;
+  "loyalty_account"?: (LoyaltyAccount) | null;
 };
 
-/** Provides information about a loyalty event. 
+/** Provides information about a loyalty event.
 For more information, see [Search for Balance-Changing Loyalty Events](https://developer.squareup.com/docs/loyalty-api/loyalty-events). */
 export type LoyaltyEvent = {
   "id": string;
@@ -6244,8 +6244,8 @@ export type LoyaltyEvent = {
 /** Provides metadata when the event `type` is `ACCUMULATE_POINTS`. */
 export type LoyaltyEventAccumulatePoints = {
   "loyalty_program_id"?: string;
-  "points"?: number;
-  "order_id"?: string;
+  "points"?: (number) | null;
+  "order_id"?: (string) | null;
 };
 
 /** Provides metadata when the event `type` is `ACCUMULATE_PROMOTION_POINTS`. */
@@ -6260,7 +6260,7 @@ export type LoyaltyEventAccumulatePromotionPoints = {
 export type LoyaltyEventAdjustPoints = {
   "loyalty_program_id"?: string;
   "points": number;
-  "reason"?: string;
+  "reason"?: (string) | null;
 };
 
 /** Provides metadata when the event `type` is `CREATE_REWARD`. */
@@ -6270,24 +6270,24 @@ export type LoyaltyEventCreateReward = {
   "points": number;
 };
 
-/** Published when a [loyalty event](entity:LoyaltyEvent) is created. */
+/** Published when a {@link LoyaltyEvent | loyalty event} is created. */
 export type LoyaltyEventCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyEventCreatedEventData;
+  "data"?: (LoyaltyEventCreatedEventData) | null;
 };
 
 /** The data associated with a `loyalty.event.created` event. */
 export type LoyaltyEventCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyEventCreatedEventObject;
+  "object"?: (LoyaltyEventCreatedEventObject) | null;
 };
 
 export type LoyaltyEventCreatedEventObject = {
-  "loyalty_event"?: LoyaltyEvent;
+  "loyalty_event"?: (LoyaltyEvent) | null;
 };
 
 /** Filter events by date time range. */
@@ -6308,14 +6308,14 @@ export type LoyaltyEventExpirePoints = {
   "points": number;
 };
 
-/** The filtering criteria. If the request specifies multiple filters, 
+/** The filtering criteria. If the request specifies multiple filters,
 the endpoint uses a logical AND to evaluate them. */
 export type LoyaltyEventFilter = {
-  "loyalty_account_filter"?: LoyaltyEventLoyaltyAccountFilter;
-  "type_filter"?: LoyaltyEventTypeFilter;
-  "date_time_filter"?: LoyaltyEventDateTimeFilter;
-  "location_filter"?: LoyaltyEventLocationFilter;
-  "order_filter"?: LoyaltyEventOrderFilter;
+  "loyalty_account_filter"?: (LoyaltyEventLoyaltyAccountFilter) | null;
+  "type_filter"?: (LoyaltyEventTypeFilter) | null;
+  "date_time_filter"?: (LoyaltyEventDateTimeFilter) | null;
+  "location_filter"?: (LoyaltyEventLocationFilter) | null;
+  "order_filter"?: (LoyaltyEventOrderFilter) | null;
 };
 
 /** Filter events by location. */
@@ -6341,7 +6341,7 @@ export type LoyaltyEventOther = {
 
 /** Represents a query used to search for loyalty events. */
 export type LoyaltyEventQuery = {
-  "filter"?: LoyaltyEventFilter;
+  "filter"?: (LoyaltyEventFilter) | null;
 };
 
 /** Provides metadata when the event `type` is `REDEEM_REWARD`. */
@@ -6362,29 +6362,29 @@ export type LoyaltyEventTypeFilter = {
   "types": Array<LoyaltyEventType>;
 };
 
-/** Represents a Square loyalty program. Loyalty programs define how buyers can earn points and redeem points for rewards. 
-Square sellers can have only one loyalty program, which is created and managed from the Seller Dashboard. 
+/** Represents a Square loyalty program. Loyalty programs define how buyers can earn points and redeem points for rewards.
+Square sellers can have only one loyalty program, which is created and managed from the Seller Dashboard.
 For more information, see [Loyalty Program Overview](https://developer.squareup.com/docs/loyalty/overview). */
 export type LoyaltyProgram = {
   "id"?: string;
-  "status"?: LoyaltyProgramStatus;
-  "reward_tiers"?: Array<LoyaltyProgramRewardTier>;
-  "expiration_policy"?: LoyaltyProgramExpirationPolicy;
-  "terminology"?: LoyaltyProgramTerminology;
-  "location_ids"?: Array<string>;
+  "status"?: (LoyaltyProgramStatus) | null;
+  "reward_tiers"?: (Array<LoyaltyProgramRewardTier>) | null;
+  "expiration_policy"?: (LoyaltyProgramExpirationPolicy) | null;
+  "terminology"?: (LoyaltyProgramTerminology) | null;
+  "location_ids"?: (Array<string>) | null;
   "created_at"?: string;
   "updated_at"?: string;
-  "accrual_rules"?: Array<LoyaltyProgramAccrualRule>;
+  "accrual_rules"?: (Array<LoyaltyProgramAccrualRule>) | null;
 };
 
-/** Represents an accrual rule, which defines how buyers can earn points from the base [loyalty program](entity:LoyaltyProgram). */
+/** Represents an accrual rule, which defines how buyers can earn points from the base {@link LoyaltyProgram | loyalty program}. */
 export type LoyaltyProgramAccrualRule = {
   "accrual_type": LoyaltyProgramAccrualRuleType;
-  "points"?: number;
-  "visit_data"?: LoyaltyProgramAccrualRuleVisitData;
-  "spend_data"?: LoyaltyProgramAccrualRuleSpendData;
-  "item_variation_data"?: LoyaltyProgramAccrualRuleItemVariationData;
-  "category_data"?: LoyaltyProgramAccrualRuleCategoryData;
+  "points"?: (number) | null;
+  "visit_data"?: (LoyaltyProgramAccrualRuleVisitData) | null;
+  "spend_data"?: (LoyaltyProgramAccrualRuleSpendData) | null;
+  "item_variation_data"?: (LoyaltyProgramAccrualRuleItemVariationData) | null;
+  "category_data"?: (LoyaltyProgramAccrualRuleCategoryData) | null;
 };
 
 /** Represents additional data for rules with the `CATEGORY` accrual type. */
@@ -6400,12 +6400,12 @@ export type LoyaltyProgramAccrualRuleItemVariationData = {
 /** Represents additional data for rules with the `SPEND` accrual type. */
 export type LoyaltyProgramAccrualRuleSpendData = {
   "amount_money": Money;
-  "excluded_category_ids"?: Array<string>;
-  "excluded_item_variation_ids"?: Array<string>;
+  "excluded_category_ids"?: (Array<string>) | null;
+  "excluded_item_variation_ids"?: (Array<string>) | null;
   "tax_mode": LoyaltyProgramAccrualRuleTaxMode;
 };
 
-/** Indicates how taxes should be treated when calculating the purchase amount used for loyalty points accrual. 
+/** Indicates how taxes should be treated when calculating the purchase amount used for loyalty points accrual.
 This setting applies only to `SPEND` accrual rules or `VISIT` accrual rules that have a minimum spend requirement. */
 export type LoyaltyProgramAccrualRuleTaxMode = "BEFORE_TAX" | "AFTER_TAX";
 
@@ -6414,29 +6414,29 @@ export type LoyaltyProgramAccrualRuleType = "VISIT" | "SPEND" | "ITEM_VARIATION"
 
 /** Represents additional data for rules with the `VISIT` accrual type. */
 export type LoyaltyProgramAccrualRuleVisitData = {
-  "minimum_amount_money"?: Money;
+  "minimum_amount_money"?: (Money) | null;
   "tax_mode": LoyaltyProgramAccrualRuleTaxMode;
 };
 
-/** Published when a [loyalty program](entity:LoyaltyProgram) is created. */
+/** Published when a {@link LoyaltyProgram | loyalty program} is created. */
 export type LoyaltyProgramCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyProgramCreatedEventData;
+  "data"?: (LoyaltyProgramCreatedEventData) | null;
 };
 
 /** The data associated with a `loyalty.program.created` event. */
 export type LoyaltyProgramCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyProgramCreatedEventObject;
+  "object"?: (LoyaltyProgramCreatedEventObject) | null;
 };
 
 /** An object that contains the loyalty program associated with a `loyalty.program.created` event. */
 export type LoyaltyProgramCreatedEventObject = {
-  "loyalty_program"?: LoyaltyProgram;
+  "loyalty_program"?: (LoyaltyProgram) | null;
 };
 
 /** Describes when the loyalty program expires. */
@@ -6462,28 +6462,28 @@ export type LoyaltyProgramTerminology = {
   "other": string;
 };
 
-/** Published when a [loyalty program](entity:LoyaltyProgram) is updated. */
+/** Published when a {@link LoyaltyProgram | loyalty program} is updated. */
 export type LoyaltyProgramUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyProgramUpdatedEventData;
+  "data"?: (LoyaltyProgramUpdatedEventData) | null;
 };
 
 /** The data associated with a `loyalty.program.updated` event. */
 export type LoyaltyProgramUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyProgramUpdatedEventObject;
+  "object"?: (LoyaltyProgramUpdatedEventObject) | null;
 };
 
 /** An object that contains the loyalty program associated with a `loyalty.program.updated` event. */
 export type LoyaltyProgramUpdatedEventObject = {
-  "loyalty_program"?: LoyaltyProgram;
+  "loyalty_program"?: (LoyaltyProgram) | null;
 };
 
-/** Represents a promotion for a [loyalty program](entity:LoyaltyProgram). Loyalty promotions enable buyers
+/** Represents a promotion for a {@link LoyaltyProgram | loyalty program}. Loyalty promotions enable buyers
 to earn extra points on top of those earned from the base program.
 
 A loyalty program can have a maximum of 10 loyalty promotions with an `ACTIVE` or `SCHEDULED` status. */
@@ -6492,110 +6492,110 @@ export type LoyaltyPromotion = {
   "name": string;
   "incentive": LoyaltyPromotionIncentive;
   "available_time": LoyaltyPromotionAvailableTimeData;
-  "trigger_limit"?: LoyaltyPromotionTriggerLimit;
+  "trigger_limit"?: (LoyaltyPromotionTriggerLimit) | null;
   "status"?: LoyaltyPromotionStatus;
   "created_at"?: string;
   "canceled_at"?: string;
   "updated_at"?: string;
   "loyalty_program_id"?: string;
-  "minimum_spend_amount_money"?: Money;
-  "qualifying_item_variation_ids"?: Array<string>;
-  "qualifying_category_ids"?: Array<string>;
+  "minimum_spend_amount_money"?: (Money) | null;
+  "qualifying_item_variation_ids"?: (Array<string>) | null;
+  "qualifying_category_ids"?: (Array<string>) | null;
 };
 
 /** Represents scheduling information that determines when purchases can qualify to earn points
-from a [loyalty promotion](entity:LoyaltyPromotion). */
+from a {@link LoyaltyPromotion | loyalty promotion}. */
 export type LoyaltyPromotionAvailableTimeData = {
   "start_date"?: string;
   "end_date"?: string;
   "time_periods": Array<string>;
 };
 
-/** Published when a [loyalty promotion](entity:LoyaltyPromotion) is created. */
+/** Published when a {@link LoyaltyPromotion | loyalty promotion} is created. */
 export type LoyaltyPromotionCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyPromotionCreatedEventData;
+  "data"?: (LoyaltyPromotionCreatedEventData) | null;
 };
 
 /** The data associated with a `loyalty.promotion.created` event. */
 export type LoyaltyPromotionCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyPromotionCreatedEventObject;
+  "object"?: (LoyaltyPromotionCreatedEventObject) | null;
 };
 
 /** An object that contains the loyalty promotion associated with a `loyalty.promotion.created` event. */
 export type LoyaltyPromotionCreatedEventObject = {
-  "loyalty_promotion"?: LoyaltyPromotion;
+  "loyalty_promotion"?: (LoyaltyPromotion) | null;
 };
 
-/** Represents how points for a [loyalty promotion](entity:LoyaltyPromotion) are calculated,
+/** Represents how points for a {@link LoyaltyPromotion | loyalty promotion} are calculated,
 either by multiplying the points earned from the base program or by adding a specified number
 of points to the points earned from the base program. */
 export type LoyaltyPromotionIncentive = {
   "type": LoyaltyPromotionIncentiveType;
-  "points_multiplier_data"?: LoyaltyPromotionIncentivePointsMultiplierData;
-  "points_addition_data"?: LoyaltyPromotionIncentivePointsAdditionData;
+  "points_multiplier_data"?: (LoyaltyPromotionIncentivePointsMultiplierData) | null;
+  "points_addition_data"?: (LoyaltyPromotionIncentivePointsAdditionData) | null;
 };
 
-/** Represents the metadata for a `POINTS_ADDITION` type of [loyalty promotion incentive](entity:LoyaltyPromotionIncentive). */
+/** Represents the metadata for a `POINTS_ADDITION` type of {@link LoyaltyPromotionIncentive | loyalty promotion incentive}. */
 export type LoyaltyPromotionIncentivePointsAdditionData = {
   "points_addition": number;
 };
 
-/** Represents the metadata for a `POINTS_MULTIPLIER` type of [loyalty promotion incentive](entity:LoyaltyPromotionIncentive). */
+/** Represents the metadata for a `POINTS_MULTIPLIER` type of {@link LoyaltyPromotionIncentive | loyalty promotion incentive}. */
 export type LoyaltyPromotionIncentivePointsMultiplierData = {
-  "points_multiplier"?: number;
-  "multiplier"?: string;
+  "points_multiplier"?: (number) | null;
+  "multiplier"?: (string) | null;
 };
 
-/** Indicates the type of points incentive for a [loyalty promotion](entity:LoyaltyPromotion),
+/** Indicates the type of points incentive for a {@link LoyaltyPromotion | loyalty promotion},
 which is used to determine how buyers can earn points from the promotion. */
 export type LoyaltyPromotionIncentiveType = "POINTS_MULTIPLIER" | "POINTS_ADDITION";
 
-/** Indicates the status of a [loyalty promotion](entity:LoyaltyPromotion). */
+/** Indicates the status of a {@link LoyaltyPromotion | loyalty promotion}. */
 export type LoyaltyPromotionStatus = "ACTIVE" | "ENDED" | "CANCELED" | "SCHEDULED";
 
-/** Represents the number of times a buyer can earn points during a [loyalty promotion](entity:LoyaltyPromotion).
+/** Represents the number of times a buyer can earn points during a {@link LoyaltyPromotion | loyalty promotion}.
 If this field is not set, buyers can trigger the promotion an unlimited number of times to earn points during
 the time that the promotion is available.
 
 A purchase that is disqualified from earning points because of this limit might qualify for another active promotion. */
 export type LoyaltyPromotionTriggerLimit = {
   "times": number;
-  "interval"?: LoyaltyPromotionTriggerLimitInterval;
+  "interval"?: (LoyaltyPromotionTriggerLimitInterval) | null;
 };
 
-/** Indicates the time period that the [trigger limit](entity:LoyaltyPromotionTriggerLimit) applies to,
-which is used to determine the number of times a buyer can earn points for a [loyalty promotion](entity:LoyaltyPromotion). */
+/** Indicates the time period that the {@link LoyaltyPromotionTriggerLimit | trigger limit} applies to,
+which is used to determine the number of times a buyer can earn points for a {@link LoyaltyPromotion | loyalty promotion}. */
 export type LoyaltyPromotionTriggerLimitInterval = "ALL_TIME" | "DAY";
 
-/** Published when a [loyalty promotion](entity:LoyaltyPromotion) is updated. This event is
+/** Published when a {@link LoyaltyPromotion | loyalty promotion} is updated. This event is
 invoked only when a loyalty promotion is canceled. */
 export type LoyaltyPromotionUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: LoyaltyPromotionUpdatedEventData;
+  "data"?: (LoyaltyPromotionUpdatedEventData) | null;
 };
 
 /** The data associated with a `loyalty.promotion.updated` event. */
 export type LoyaltyPromotionUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: LoyaltyPromotionUpdatedEventObject;
+  "object"?: (LoyaltyPromotionUpdatedEventObject) | null;
 };
 
 /** An object that contains the loyalty promotion associated with a `loyalty.promotion.updated` event. */
 export type LoyaltyPromotionUpdatedEventObject = {
-  "loyalty_promotion"?: LoyaltyPromotion;
+  "loyalty_promotion"?: (LoyaltyPromotion) | null;
 };
 
-/** Represents a contract to redeem loyalty points for a [reward tier](entity:LoyaltyProgramRewardTier) discount. Loyalty rewards can be in an ISSUED, REDEEMED, or DELETED state. 
+/** Represents a contract to redeem loyalty points for a {@link LoyaltyProgramRewardTier | reward tier} discount. Loyalty rewards can be in an ISSUED, REDEEMED, or DELETED state.
 For more information, see [Manage loyalty rewards](https://developer.squareup.com/docs/loyalty-api/loyalty-rewards). */
 export type LoyaltyReward = {
   "id"?: string;
@@ -6603,7 +6603,7 @@ export type LoyaltyReward = {
   "loyalty_account_id": string;
   "reward_tier_id": string;
   "points"?: number;
-  "order_id"?: string;
+  "order_id"?: (string) | null;
   "created_at"?: string;
   "updated_at"?: string;
   "redeemed_at"?: string;
@@ -6616,14 +6616,14 @@ export type LoyaltyRewardStatus = "ISSUED" | "REDEEMED" | "DELETED";
 or inches. Exactly one of the following fields are required: `custom_unit`,
 `area_unit`, `length_unit`, `volume_unit`, and `weight_unit`. */
 export type MeasurementUnit = {
-  "custom_unit"?: MeasurementUnitCustom;
-  "area_unit"?: MeasurementUnitArea;
-  "length_unit"?: MeasurementUnitLength;
-  "volume_unit"?: MeasurementUnitVolume;
-  "weight_unit"?: MeasurementUnitWeight;
-  "generic_unit"?: MeasurementUnitGeneric;
-  "time_unit"?: MeasurementUnitTime;
-  "type"?: MeasurementUnitUnitType;
+  "custom_unit"?: (MeasurementUnitCustom) | null;
+  "area_unit"?: (MeasurementUnitArea) | null;
+  "length_unit"?: (MeasurementUnitLength) | null;
+  "volume_unit"?: (MeasurementUnitVolume) | null;
+  "weight_unit"?: (MeasurementUnitWeight) | null;
+  "generic_unit"?: (MeasurementUnitGeneric) | null;
+  "time_unit"?: (MeasurementUnitTime) | null;
+  "type"?: (MeasurementUnitUnitType) | null;
 };
 
 /** Unit of area used to measure a quantity. */
@@ -6655,157 +6655,157 @@ export type MeasurementUnitWeight = "IMPERIAL_WEIGHT_OUNCE" | "IMPERIAL_POUND" |
 /** Represents a business that sells with Square. */
 export type Merchant = {
   "id"?: string;
-  "business_name"?: string;
+  "business_name"?: (string) | null;
   "country": Country;
-  "language_code"?: string;
-  "currency"?: Currency;
-  "status"?: MerchantStatus;
-  "main_location_id"?: string;
+  "language_code"?: (string) | null;
+  "currency"?: (Currency) | null;
+  "status"?: (MerchantStatus) | null;
+  "main_location_id"?: (string) | null;
   "created_at"?: string;
 };
 
-/** Published when a merchant [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a merchant {@link CustomAttributeDefinition | custom attribute definition}
 is created by the subscribing application. Subscribe to this event to be notified
 when your application creates a merchant custom attribute definition. */
 export type MerchantCustomAttributeDefinitionOwnedCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a merchant [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a merchant {@link CustomAttributeDefinition | custom attribute definition}
 is deleted by the subscribing application. Subscribe to this event to be notified
 when your application deletes a merchant custom attribute definition. */
 export type MerchantCustomAttributeDefinitionOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a merchant [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a merchant {@link CustomAttributeDefinition | custom attribute definition}
 is updated by the subscribing application. Subscribe to this event to be notified
 when your application updates a merchant custom attribute definition. */
 export type MerchantCustomAttributeDefinitionOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a merchant [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a merchant {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to the subscribing application is created. A notification is sent when your application
 creates a custom attribute definition or another application creates a custom attribute definition whose
 `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type MerchantCustomAttributeDefinitionVisibleCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a merchant [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a merchant {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to the subscribing application is deleted. A notification is sent when your application
 deletes a custom attribute definition or another application deletes a custom attribute definition whose
 `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type MerchantCustomAttributeDefinitionVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a merchant [custom attribute definition](entity:CustomAttributeDefinition)
+/** Published when a merchant {@link CustomAttributeDefinition | custom attribute definition}
 that is visible to the subscribing application is updated. A notification is sent when your application
 updates a custom attribute definition or another application updates a custom attribute definition whose
 `visibility` is `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES`. */
 export type MerchantCustomAttributeDefinitionVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when a merchant [custom attribute](entity:CustomAttribute)
-associated with a [custom attribute definition](entity:CustomAttributeDefinition) that is
+/** Published when a merchant {@link CustomAttribute | custom attribute}
+associated with a {@link CustomAttributeDefinition | custom attribute definition} that is
 owned by the subscribing application is deleted. Subscribe to this event to be notified
 when your application deletes a merchant custom attribute. */
 export type MerchantCustomAttributeOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a merchant [custom attribute](entity:CustomAttribute)
-associated with a [custom attribute definition](entity:CustomAttributeDefinition) that is
+/** Published when a merchant {@link CustomAttribute | custom attribute}
+associated with a {@link CustomAttributeDefinition | custom attribute definition} that is
 owned by the subscribing application is updated. Subscribe to this event to be notified
 when your application updates a merchant custom attribute. */
 export type MerchantCustomAttributeOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a merchant [custom attribute](entity:CustomAttribute) with
+/** Published when a merchant {@link CustomAttribute | custom attribute} with
 the `visibility` field set to `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES` is deleted.
 An application that subscribes to this event is notified when a merchant custom attribute is deleted
 by any application for which the subscribing application has read access to the merchant custom attribute. */
 export type MerchantCustomAttributeVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when a merchant [custom attribute](entity:CustomAttribute) with
+/** Published when a merchant {@link CustomAttribute | custom attribute} with
 the `visibility` field set to `VISIBILITY_READ_ONLY` or `VISIBILITY_READ_WRITE_VALUES` is updated.
 An application that subscribes to this event is notified when a merchant custom attribute is updated
 by any application for which the subscribing application has read access to the merchant custom attribute. */
 export type MerchantCustomAttributeVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
 /** Published when online checkout merchant settings are updated */
 export type MerchantSettingsUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: MerchantSettingsUpdatedEventData;
+  "data"?: (MerchantSettingsUpdatedEventData) | null;
 };
 
 export type MerchantSettingsUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: MerchantSettingsUpdatedEventObject;
+  "object"?: (MerchantSettingsUpdatedEventObject) | null;
 };
 
 export type MerchantSettingsUpdatedEventObject = {
-  "merchant_settings"?: CheckoutMerchantSettings;
+  "merchant_settings"?: (CheckoutMerchantSettings) | null;
 };
 
 export type MerchantStatus = "ACTIVE" | "INACTIVE";
 
 /** Location-specific overrides for specified properties of a `CatalogModifier` object. */
 export type ModifierLocationOverrides = {
-  "location_id"?: string;
-  "price_money"?: Money;
+  "location_id"?: (string) | null;
+  "price_money"?: (Money) | null;
   "sold_out"?: boolean;
 };
 
@@ -6816,53 +6816,53 @@ sign of the value indicates the purpose of the money transfer. See
 [Working with Monetary Amounts](https://developer.squareup.com/docs/build-basics/working-with-monetary-amounts)
 for more information. */
 export type Money = {
-  "amount"?: number;
-  "currency"?: Currency;
+  "amount"?: (number) | null;
+  "currency"?: (Currency) | null;
 };
 
 /** Published when a merchant/application revokes all access tokens and refresh tokens granted to an application. */
 export type OauthAuthorizationRevokedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: OauthAuthorizationRevokedEventData;
+  "data"?: (OauthAuthorizationRevokedEventData) | null;
 };
 
 export type OauthAuthorizationRevokedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: OauthAuthorizationRevokedEventObject;
+  "object"?: (OauthAuthorizationRevokedEventObject) | null;
 };
 
 export type OauthAuthorizationRevokedEventObject = {
-  "revocation"?: OauthAuthorizationRevokedEventRevocationObject;
+  "revocation"?: (OauthAuthorizationRevokedEventRevocationObject) | null;
 };
 
 export type OauthAuthorizationRevokedEventRevocationObject = {
-  "revoked_at"?: string;
-  "revoker_type"?: OauthAuthorizationRevokedEventRevokerType;
+  "revoked_at"?: (string) | null;
+  "revoker_type"?: (OauthAuthorizationRevokedEventRevokerType) | null;
 };
 
 /** Defines the possible types for the revoking client. */
 export type OauthAuthorizationRevokedEventRevokerType = "APPLICATION" | "MERCHANT" | "SQUARE";
 
-/** Represents an [ObtainToken](api-endpoint:OAuth-ObtainToken) request. */
+/** Represents an `ObtainToken` request. */
 export type ObtainTokenRequest = {
   "client_id": string;
-  "client_secret"?: string;
-  "code"?: string;
-  "redirect_uri"?: string;
+  "client_secret"?: (string) | null;
+  "code"?: (string) | null;
+  "redirect_uri"?: (string) | null;
   "grant_type": string;
-  "refresh_token"?: string;
-  "migration_token"?: string;
-  "scopes"?: Array<string>;
-  "short_lived"?: boolean;
-  "code_verifier"?: string;
-  "use_jwt"?: boolean;
+  "refresh_token"?: (string) | null;
+  "migration_token"?: (string) | null;
+  "scopes"?: (Array<string>) | null;
+  "short_lived"?: (boolean) | null;
+  "code_verifier"?: (string) | null;
+  "use_jwt"?: (boolean) | null;
 };
 
-/** Represents an [ObtainToken](api-endpoint:OAuth-ObtainToken) response. */
+/** Represents an `ObtainToken` response. */
 export type ObtainTokenResponse = {
   "access_token"?: string;
   "token_type"?: string;
@@ -6891,33 +6891,33 @@ itemization data. */
 export type Order = {
   "id"?: string;
   "location_id": string;
-  "reference_id"?: string;
-  "source"?: OrderSource;
-  "customer_id"?: string;
-  "line_items"?: Array<OrderLineItem>;
-  "taxes"?: Array<OrderLineItemTax>;
-  "discounts"?: Array<OrderLineItemDiscount>;
-  "service_charges"?: Array<OrderServiceCharge>;
-  "fulfillments"?: Array<Fulfillment>;
+  "reference_id"?: (string) | null;
+  "source"?: (OrderSource) | null;
+  "customer_id"?: (string) | null;
+  "line_items"?: (Array<OrderLineItem>) | null;
+  "taxes"?: (Array<OrderLineItemTax>) | null;
+  "discounts"?: (Array<OrderLineItemDiscount>) | null;
+  "service_charges"?: (Array<OrderServiceCharge>) | null;
+  "fulfillments"?: (Array<Fulfillment>) | null;
   "returns"?: Array<OrderReturn>;
   "return_amounts"?: OrderMoneyAmounts;
   "net_amounts"?: OrderMoneyAmounts;
   "rounding_adjustment"?: OrderRoundingAdjustment;
   "tenders"?: Array<Tender>;
   "refunds"?: Array<Refund>;
-  "metadata"?: Record<string, string>;
+  "metadata"?: (Record<string, string>) | null;
   "created_at"?: string;
   "updated_at"?: string;
   "closed_at"?: string;
-  "state"?: OrderState;
+  "state"?: (OrderState) | null;
   "version"?: number;
   "total_money"?: Money;
   "total_tax_money"?: Money;
   "total_discount_money"?: Money;
   "total_tip_money"?: Money;
   "total_service_charge_money"?: Money;
-  "ticket_name"?: string;
-  "pricing_options"?: OrderPricingOptions;
+  "ticket_name"?: (string) | null;
+  "pricing_options"?: (OrderPricingOptions) | null;
   "rewards"?: Array<OrderReward>;
   "net_amount_due_money"?: Money;
 };
@@ -6927,131 +6927,131 @@ apportioned across all line items. */
 export type OrderCardSurchargeTreatmentType = "LINE_ITEM_TREATMENT" | "APPORTIONED_TREATMENT";
 
 export type OrderCreated = {
-  "order_id"?: string;
+  "order_id"?: (string) | null;
   "version"?: number;
-  "location_id"?: string;
-  "state"?: OrderState;
+  "location_id"?: (string) | null;
+  "state"?: (OrderState) | null;
   "created_at"?: string;
 };
 
-/** Published when an [Order](entity:Order) is created. This event is
-triggered only by the [CreateOrder](api-endpoint:Orders-CreateOrder) endpoint call.
+/** Published when an {@link Order} is created. This event is
+triggered only by the `CreateOrder` endpoint call.
 
 Creating an order in the Point of Sale app will **not** publish this event. */
 export type OrderCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: OrderCreatedEventData;
+  "data"?: (OrderCreatedEventData) | null;
 };
 
 export type OrderCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: OrderCreatedObject;
+  "object"?: (OrderCreatedObject) | null;
 };
 
 export type OrderCreatedObject = {
-  "order_created"?: OrderCreated;
+  "order_created"?: (OrderCreated) | null;
 };
 
-/** Published when an order [custom attribute definition](entity:CustomAttributeDefinition) that is owned by the subscribing app is created. */
+/** Published when an order {@link CustomAttributeDefinition | custom attribute definition} that is owned by the subscribing app is created. */
 export type OrderCustomAttributeDefinitionOwnedCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when an order [custom attribute definition](entity:CustomAttributeDefinition) that is owned by the subscribing app is deleted. */
+/** Published when an order {@link CustomAttributeDefinition | custom attribute definition} that is owned by the subscribing app is deleted. */
 export type OrderCustomAttributeDefinitionOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when an order [custom attribute definition](entity:CustomAttributeDefinition) that is owned by the subscribing app is updated. */
+/** Published when an order {@link CustomAttributeDefinition | custom attribute definition} that is owned by the subscribing app is updated. */
 export type OrderCustomAttributeDefinitionOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when an order [custom attribute definition](entity:CustomAttributeDefinition) that is visible to the subscribing app is created. */
+/** Published when an order {@link CustomAttributeDefinition | custom attribute definition} that is visible to the subscribing app is created. */
 export type OrderCustomAttributeDefinitionVisibleCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when an order [custom attribute definition](entity:CustomAttributeDefinition) that is visible to the subscribing app is deleted. */
+/** Published when an order {@link CustomAttributeDefinition | custom attribute definition} that is visible to the subscribing app is deleted. */
 export type OrderCustomAttributeDefinitionVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when an order [custom attribute definition](entity:CustomAttributeDefinition) that is visible to the subscribing app is updated. */
+/** Published when an order {@link CustomAttributeDefinition | custom attribute definition} that is visible to the subscribing app is updated. */
 export type OrderCustomAttributeDefinitionVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeDefinitionEventData;
+  "data"?: (CustomAttributeDefinitionEventData) | null;
 };
 
-/** Published when an order [custom attribute](entity:CustomAttribute) associated with a [custom attribute definition](entity:CustomAttributeDefinition) that is owned by the subscribing app is deleted. */
+/** Published when an order {@link CustomAttribute | custom attribute} associated with a {@link CustomAttributeDefinition | custom attribute definition} that is owned by the subscribing app is deleted. */
 export type OrderCustomAttributeOwnedDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when an order [custom attribute](entity:CustomAttribute) associated with a [custom attribute definition](entity:CustomAttributeDefinition) that is owned by the subscribing app is updated. */
+/** Published when an order {@link CustomAttribute | custom attribute} associated with a {@link CustomAttributeDefinition | custom attribute definition} that is owned by the subscribing app is updated. */
 export type OrderCustomAttributeOwnedUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when an order [custom attribute](entity:CustomAttribute) that is visible to the subscribing app is deleted. */
+/** Published when an order {@link CustomAttribute | custom attribute} that is visible to the subscribing app is deleted. */
 export type OrderCustomAttributeVisibleDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** Published when an order [custom attribute](entity:CustomAttribute) that is visible to the subscribing app is updated. */
+/** Published when an order {@link CustomAttribute | custom attribute} that is visible to the subscribing app is updated. */
 export type OrderCustomAttributeVisibleUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: CustomAttributeEventData;
+  "data"?: (CustomAttributeEventData) | null;
 };
 
-/** A lightweight description of an [order](entity:Order) that is returned when
-`returned_entries` is `true` on a [SearchOrdersRequest](api-endpoint:Orders-SearchOrders). */
+/** A lightweight description of an {@link Order | order} that is returned when
+`returned_entries` is `true` on a `SearchOrders`. */
 export type OrderEntry = {
-  "order_id"?: string;
+  "order_id"?: (string) | null;
   "version"?: number;
-  "location_id"?: string;
+  "location_id"?: (string) | null;
 };
 
 /** The schedule type of the delivery fulfillment. */
@@ -7071,67 +7071,67 @@ export type OrderFulfillmentState = "PROPOSED" | "RESERVED" | "PREPARED" | "COMP
 export type OrderFulfillmentType = "PICKUP" | "SHIPMENT" | "DELIVERY";
 
 export type OrderFulfillmentUpdated = {
-  "order_id"?: string;
+  "order_id"?: (string) | null;
   "version"?: number;
-  "location_id"?: string;
-  "state"?: OrderState;
+  "location_id"?: (string) | null;
+  "state"?: (OrderState) | null;
   "created_at"?: string;
   "updated_at"?: string;
-  "fulfillment_update"?: Array<OrderFulfillmentUpdatedUpdate>;
+  "fulfillment_update"?: (Array<OrderFulfillmentUpdatedUpdate>) | null;
 };
 
-/** Published when an [OrderFulfillment](entity:OrderFulfillment)
+/** Published when an {@link Fulfillment}
 is created or updated. This event is triggered only by the
-[UpdateOrder](api-endpoint:Orders-UpdateOrder) endpoint call. */
+`UpdateOrder` endpoint call. */
 export type OrderFulfillmentUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: OrderFulfillmentUpdatedEventData;
+  "data"?: (OrderFulfillmentUpdatedEventData) | null;
 };
 
 export type OrderFulfillmentUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: OrderFulfillmentUpdatedObject;
+  "object"?: (OrderFulfillmentUpdatedObject) | null;
 };
 
 export type OrderFulfillmentUpdatedObject = {
-  "order_fulfillment_updated"?: OrderFulfillmentUpdated;
+  "order_fulfillment_updated"?: (OrderFulfillmentUpdated) | null;
 };
 
 /** Information about fulfillment updates. */
 export type OrderFulfillmentUpdatedUpdate = {
-  "fulfillment_uid"?: string;
-  "old_state"?: FulfillmentState;
-  "new_state"?: FulfillmentState;
+  "fulfillment_uid"?: (string) | null;
+  "old_state"?: (FulfillmentState) | null;
+  "new_state"?: (FulfillmentState) | null;
 };
 
 /** Represents a line item in an order. Each line item describes a different
 product to purchase, with its own quantity and price details. */
 export type OrderLineItem = {
-  "uid"?: string;
-  "name"?: string;
+  "uid"?: (string) | null;
+  "name"?: (string) | null;
   "quantity": string;
-  "quantity_unit"?: OrderQuantityUnit;
-  "note"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "variation_name"?: string;
-  "item_type"?: OrderLineItemItemType;
-  "metadata"?: Record<string, string>;
-  "modifiers"?: Array<OrderLineItemModifier>;
-  "applied_taxes"?: Array<OrderLineItemAppliedTax>;
-  "applied_discounts"?: Array<OrderLineItemAppliedDiscount>;
-  "applied_service_charges"?: Array<OrderLineItemAppliedServiceCharge>;
-  "base_price_money"?: Money;
+  "quantity_unit"?: (OrderQuantityUnit) | null;
+  "note"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "variation_name"?: (string) | null;
+  "item_type"?: (OrderLineItemItemType) | null;
+  "metadata"?: (Record<string, string>) | null;
+  "modifiers"?: (Array<OrderLineItemModifier>) | null;
+  "applied_taxes"?: (Array<OrderLineItemAppliedTax>) | null;
+  "applied_discounts"?: (Array<OrderLineItemAppliedDiscount>) | null;
+  "applied_service_charges"?: (Array<OrderLineItemAppliedServiceCharge>) | null;
+  "base_price_money"?: (Money) | null;
   "variation_total_price_money"?: Money;
   "gross_sales_money"?: Money;
   "total_tax_money"?: Money;
   "total_discount_money"?: Money;
   "total_money"?: Money;
-  "pricing_blocklists"?: OrderLineItemPricingBlocklists;
+  "pricing_blocklists"?: (OrderLineItemPricingBlocklists) | null;
   "total_service_charge_money"?: Money;
 };
 
@@ -7142,13 +7142,13 @@ Line-item scoped discounts must have applied discounts added manually for any ap
 items. The corresponding applied money is automatically computed based on participating
 line items. */
 export type OrderLineItemAppliedDiscount = {
-  "uid"?: string;
+  "uid"?: (string) | null;
   "discount_uid": string;
   "applied_money"?: Money;
 };
 
 export type OrderLineItemAppliedServiceCharge = {
-  "uid"?: string;
+  "uid"?: (string) | null;
   "service_charge_uid": string;
   "applied_money"?: Money;
 };
@@ -7160,7 +7160,7 @@ Line item taxes must be referenced from any applicable line items.
 The corresponding applied money is automatically computed, based on the
 set of participating line items. */
 export type OrderLineItemAppliedTax = {
-  "uid"?: string;
+  "uid"?: (string) | null;
   "tax_uid": string;
   "applied_money"?: Money;
   "auto_applied"?: boolean;
@@ -7173,16 +7173,16 @@ Fixed-amount, order-scoped discounts are distributed across all non-zero line it
 The amount distributed to each line item is relative to the
 amount contributed by the item to the order subtotal. */
 export type OrderLineItemDiscount = {
-  "uid"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "name"?: string;
-  "type"?: OrderLineItemDiscountType;
-  "percentage"?: string;
-  "amount_money"?: Money;
-  "applied_money"?: Money;
-  "metadata"?: Record<string, string>;
-  "scope"?: OrderLineItemDiscountScope;
+  "uid"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "name"?: (string) | null;
+  "type"?: (OrderLineItemDiscountType) | null;
+  "percentage"?: (string) | null;
+  "amount_money"?: (Money) | null;
+  "applied_money"?: (Money) | null;
+  "metadata"?: (Record<string, string>) | null;
+  "scope"?: (OrderLineItemDiscountScope) | null;
   "reward_ids"?: Array<string>;
   "pricing_rule_id"?: string;
 };
@@ -7196,50 +7196,50 @@ export type OrderLineItemDiscountType = "UNKNOWN_DISCOUNT" | "FIXED_PERCENTAGE" 
 /** Represents the line item type. */
 export type OrderLineItemItemType = "ITEM" | "CUSTOM_AMOUNT" | "GIFT_CARD";
 
-/** A [CatalogModifier](entity:CatalogModifier). */
+/** A {@link CatalogModifier}. */
 export type OrderLineItemModifier = {
-  "uid"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "name"?: string;
-  "quantity"?: string;
-  "base_price_money"?: Money;
+  "uid"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "name"?: (string) | null;
+  "quantity"?: (string) | null;
+  "base_price_money"?: (Money) | null;
   "total_price_money"?: Money;
-  "metadata"?: Record<string, string>;
+  "metadata"?: (Record<string, string>) | null;
 };
 
 /** Describes pricing adjustments that are blocked from automatic
 application to a line item. For more information, see
 [Apply Taxes and Discounts](https://developer.squareup.com/docs/orders-api/apply-taxes-and-discounts). */
 export type OrderLineItemPricingBlocklists = {
-  "blocked_discounts"?: Array<OrderLineItemPricingBlocklistsBlockedDiscount>;
-  "blocked_taxes"?: Array<OrderLineItemPricingBlocklistsBlockedTax>;
-  "blocked_service_charges"?: Array<OrderLineItemPricingBlocklistsBlockedServiceCharge>;
+  "blocked_discounts"?: (Array<OrderLineItemPricingBlocklistsBlockedDiscount>) | null;
+  "blocked_taxes"?: (Array<OrderLineItemPricingBlocklistsBlockedTax>) | null;
+  "blocked_service_charges"?: (Array<OrderLineItemPricingBlocklistsBlockedServiceCharge>) | null;
 };
 
 /** A discount to block from applying to a line item. The discount must be
 identified by either `discount_uid` or `discount_catalog_object_id`, but not both. */
 export type OrderLineItemPricingBlocklistsBlockedDiscount = {
-  "uid"?: string;
-  "discount_uid"?: string;
-  "discount_catalog_object_id"?: string;
+  "uid"?: (string) | null;
+  "discount_uid"?: (string) | null;
+  "discount_catalog_object_id"?: (string) | null;
 };
 
 /** A service charge to block from applying to a line item. The service charge
 must be identified by either `service_charge_uid` or
 `service_charge_catalog_object_id`, but not both. */
 export type OrderLineItemPricingBlocklistsBlockedServiceCharge = {
-  "uid"?: string;
-  "service_charge_uid"?: string;
-  "service_charge_catalog_object_id"?: string;
+  "uid"?: (string) | null;
+  "service_charge_uid"?: (string) | null;
+  "service_charge_catalog_object_id"?: (string) | null;
 };
 
 /** A tax to block from applying to a line item. The tax must be
 identified by either `tax_uid` or `tax_catalog_object_id`, but not both. */
 export type OrderLineItemPricingBlocklistsBlockedTax = {
-  "uid"?: string;
-  "tax_uid"?: string;
-  "tax_catalog_object_id"?: string;
+  "uid"?: (string) | null;
+  "tax_uid"?: (string) | null;
+  "tax_catalog_object_id"?: (string) | null;
 };
 
 /** Represents a tax that applies to one or more line item in the order.
@@ -7248,15 +7248,15 @@ Fixed-amount, order-scoped taxes are distributed across all non-zero line item t
 The amount distributed to each line item is relative to the amount the item
 contributes to the order subtotal. */
 export type OrderLineItemTax = {
-  "uid"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "name"?: string;
-  "type"?: OrderLineItemTaxType;
-  "percentage"?: string;
-  "metadata"?: Record<string, string>;
-  "applied_money"?: Money;
-  "scope"?: OrderLineItemTaxScope;
+  "uid"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "name"?: (string) | null;
+  "type"?: (OrderLineItemTaxType) | null;
+  "percentage"?: (string) | null;
+  "metadata"?: (Record<string, string>) | null;
+  "applied_money"?: (Money) | null;
+  "scope"?: (OrderLineItemTaxScope) | null;
   "auto_applied"?: boolean;
 };
 
@@ -7268,41 +7268,41 @@ export type OrderLineItemTaxType = "UNKNOWN_TAX" | "ADDITIVE" | "INCLUSIVE";
 
 /** A collection of various money amounts. */
 export type OrderMoneyAmounts = {
-  "total_money"?: Money;
-  "tax_money"?: Money;
-  "discount_money"?: Money;
-  "tip_money"?: Money;
-  "service_charge_money"?: Money;
+  "total_money"?: (Money) | null;
+  "tax_money"?: (Money) | null;
+  "discount_money"?: (Money) | null;
+  "tip_money"?: (Money) | null;
+  "service_charge_money"?: (Money) | null;
 };
 
 /** Pricing options for an order. The options affect how the order's price is calculated.
 They can be used, for example, to apply automatic price adjustments that are based on preconfigured
-[pricing rules](entity:CatalogPricingRule). */
+{@link CatalogPricingRule | pricing rules}. */
 export type OrderPricingOptions = {
-  "auto_apply_discounts"?: boolean;
-  "auto_apply_taxes"?: boolean;
+  "auto_apply_discounts"?: (boolean) | null;
+  "auto_apply_taxes"?: (boolean) | null;
 };
 
 /** Contains the measurement unit for a quantity and a precision that
 specifies the number of digits after the decimal point for decimal quantities. */
 export type OrderQuantityUnit = {
-  "measurement_unit"?: MeasurementUnit;
-  "precision"?: number;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
+  "measurement_unit"?: (MeasurementUnit) | null;
+  "precision"?: (number) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
 };
 
 /** The set of line items, service charges, taxes, discounts, tips, and other items being returned in an order. */
 export type OrderReturn = {
-  "uid"?: string;
-  "source_order_id"?: string;
-  "return_line_items"?: Array<OrderReturnLineItem>;
-  "return_service_charges"?: Array<OrderReturnServiceCharge>;
-  "return_taxes"?: Array<OrderReturnTax>;
-  "return_discounts"?: Array<OrderReturnDiscount>;
-  "return_tips"?: Array<OrderReturnTip>;
-  "rounding_adjustment"?: OrderRoundingAdjustment;
-  "return_amounts"?: OrderMoneyAmounts;
+  "uid"?: (string) | null;
+  "source_order_id"?: (string) | null;
+  "return_line_items"?: (Array<OrderReturnLineItem>) | null;
+  "return_service_charges"?: (Array<OrderReturnServiceCharge>) | null;
+  "return_taxes"?: (Array<OrderReturnTax>) | null;
+  "return_discounts"?: (Array<OrderReturnDiscount>) | null;
+  "return_tips"?: (Array<OrderReturnTip>) | null;
+  "rounding_adjustment"?: (OrderRoundingAdjustment) | null;
+  "return_amounts"?: (OrderMoneyAmounts) | null;
 };
 
 /** Represents a discount being returned that applies to one or more return line items in an
@@ -7312,72 +7312,72 @@ Fixed-amount, order-scoped discounts are distributed across all non-zero return 
 The amount distributed to each return line item is relative to that item’s contribution to the
 order subtotal. */
 export type OrderReturnDiscount = {
-  "uid"?: string;
-  "source_discount_uid"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "name"?: string;
-  "type"?: OrderLineItemDiscountType;
-  "percentage"?: string;
-  "amount_money"?: Money;
+  "uid"?: (string) | null;
+  "source_discount_uid"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "name"?: (string) | null;
+  "type"?: (OrderLineItemDiscountType) | null;
+  "percentage"?: (string) | null;
+  "amount_money"?: (Money) | null;
   "applied_money"?: Money;
-  "scope"?: OrderLineItemDiscountScope;
+  "scope"?: (OrderLineItemDiscountScope) | null;
 };
 
 /** The line item being returned in an order. */
 export type OrderReturnLineItem = {
-  "uid"?: string;
-  "source_line_item_uid"?: string;
-  "name"?: string;
+  "uid"?: (string) | null;
+  "source_line_item_uid"?: (string) | null;
+  "name"?: (string) | null;
   "quantity": string;
-  "quantity_unit"?: OrderQuantityUnit;
-  "note"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "variation_name"?: string;
-  "item_type"?: OrderLineItemItemType;
-  "return_modifiers"?: Array<OrderReturnLineItemModifier>;
-  "applied_taxes"?: Array<OrderLineItemAppliedTax>;
-  "applied_discounts"?: Array<OrderLineItemAppliedDiscount>;
-  "base_price_money"?: Money;
+  "quantity_unit"?: (OrderQuantityUnit) | null;
+  "note"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "variation_name"?: (string) | null;
+  "item_type"?: (OrderLineItemItemType) | null;
+  "return_modifiers"?: (Array<OrderReturnLineItemModifier>) | null;
+  "applied_taxes"?: (Array<OrderLineItemAppliedTax>) | null;
+  "applied_discounts"?: (Array<OrderLineItemAppliedDiscount>) | null;
+  "base_price_money"?: (Money) | null;
   "variation_total_price_money"?: Money;
   "gross_return_money"?: Money;
   "total_tax_money"?: Money;
   "total_discount_money"?: Money;
   "total_money"?: Money;
-  "applied_service_charges"?: Array<OrderLineItemAppliedServiceCharge>;
+  "applied_service_charges"?: (Array<OrderLineItemAppliedServiceCharge>) | null;
   "total_service_charge_money"?: Money;
 };
 
 /** A line item modifier being returned. */
 export type OrderReturnLineItemModifier = {
-  "uid"?: string;
-  "source_modifier_uid"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "name"?: string;
-  "base_price_money"?: Money;
+  "uid"?: (string) | null;
+  "source_modifier_uid"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "name"?: (string) | null;
+  "base_price_money"?: (Money) | null;
   "total_price_money"?: Money;
-  "quantity"?: string;
+  "quantity"?: (string) | null;
 };
 
 /** Represents the service charge applied to the original order. */
 export type OrderReturnServiceCharge = {
-  "uid"?: string;
-  "source_service_charge_uid"?: string;
-  "name"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "percentage"?: string;
-  "amount_money"?: Money;
+  "uid"?: (string) | null;
+  "source_service_charge_uid"?: (string) | null;
+  "name"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "percentage"?: (string) | null;
+  "amount_money"?: (Money) | null;
   "applied_money"?: Money;
   "total_money"?: Money;
   "total_tax_money"?: Money;
   "calculation_phase"?: OrderServiceChargeCalculationPhase;
-  "taxable"?: boolean;
-  "applied_taxes"?: Array<OrderLineItemAppliedTax>;
-  "treatment_type"?: OrderServiceChargeTreatmentType;
-  "scope"?: OrderServiceChargeScope;
+  "taxable"?: (boolean) | null;
+  "applied_taxes"?: (Array<OrderLineItemAppliedTax>) | null;
+  "treatment_type"?: (OrderServiceChargeTreatmentType) | null;
+  "scope"?: (OrderServiceChargeScope) | null;
   "type"?: OrderServiceChargeType;
 };
 
@@ -7387,23 +7387,23 @@ Fixed-amount, order-scoped taxes are distributed across all non-zero return line
 The amount distributed to each return line item is relative to that item’s contribution to the
 order subtotal. */
 export type OrderReturnTax = {
-  "uid"?: string;
-  "source_tax_uid"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "name"?: string;
-  "type"?: OrderLineItemTaxType;
-  "percentage"?: string;
+  "uid"?: (string) | null;
+  "source_tax_uid"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "name"?: (string) | null;
+  "type"?: (OrderLineItemTaxType) | null;
+  "percentage"?: (string) | null;
   "applied_money"?: Money;
-  "scope"?: OrderLineItemTaxScope;
+  "scope"?: (OrderLineItemTaxScope) | null;
 };
 
 /** A tip being returned. */
 export type OrderReturnTip = {
-  "uid"?: string;
+  "uid"?: (string) | null;
   "applied_money"?: Money;
-  "source_tender_uid"?: string;
-  "source_tender_id"?: string;
+  "source_tender_uid"?: (string) | null;
+  "source_tender_id"?: (string) | null;
 };
 
 /** Represents a reward that can be applied to an order if the necessary
@@ -7416,29 +7416,29 @@ export type OrderReward = {
 /** A rounding adjustment of the money being returned. Commonly used to apply cash rounding
 when the minimum unit of the account is smaller than the lowest physical denomination of the currency. */
 export type OrderRoundingAdjustment = {
-  "uid"?: string;
-  "name"?: string;
-  "amount_money"?: Money;
+  "uid"?: (string) | null;
+  "name"?: (string) | null;
+  "amount_money"?: (Money) | null;
 };
 
 /** Represents a service charge applied to an order. */
 export type OrderServiceCharge = {
-  "uid"?: string;
-  "name"?: string;
-  "catalog_object_id"?: string;
-  "catalog_version"?: number;
-  "percentage"?: string;
-  "amount_money"?: Money;
+  "uid"?: (string) | null;
+  "name"?: (string) | null;
+  "catalog_object_id"?: (string) | null;
+  "catalog_version"?: (number) | null;
+  "percentage"?: (string) | null;
+  "amount_money"?: (Money) | null;
   "applied_money"?: Money;
   "total_money"?: Money;
   "total_tax_money"?: Money;
-  "calculation_phase"?: OrderServiceChargeCalculationPhase;
-  "taxable"?: boolean;
-  "applied_taxes"?: Array<OrderLineItemAppliedTax>;
-  "metadata"?: Record<string, string>;
+  "calculation_phase"?: (OrderServiceChargeCalculationPhase) | null;
+  "taxable"?: (boolean) | null;
+  "applied_taxes"?: (Array<OrderLineItemAppliedTax>) | null;
+  "metadata"?: (Record<string, string>) | null;
   "type"?: OrderServiceChargeType;
-  "treatment_type"?: OrderServiceChargeTreatmentType;
-  "scope"?: OrderServiceChargeScope;
+  "treatment_type"?: (OrderServiceChargeTreatmentType) | null;
+  "scope"?: (OrderServiceChargeScope) | null;
 };
 
 /** Represents a phase in the process of calculating order totals.
@@ -7459,54 +7459,54 @@ export type OrderServiceChargeType = "AUTO_GRATUITY" | "CUSTOM";
 
 /** Represents the origination details of an order. */
 export type OrderSource = {
-  "name"?: string;
+  "name"?: (string) | null;
 };
 
 /** The state of the order. */
 export type OrderState = "OPEN" | "COMPLETED" | "CANCELED" | "DRAFT";
 
 export type OrderUpdated = {
-  "order_id"?: string;
+  "order_id"?: (string) | null;
   "version"?: number;
-  "location_id"?: string;
-  "state"?: OrderState;
+  "location_id"?: (string) | null;
+  "state"?: (OrderState) | null;
   "created_at"?: string;
   "updated_at"?: string;
 };
 
-/** Published when an [Order](entity:Order) is updated. This
-event is triggered by the [UpdateOrder](api-endpoint:Orders-UpdateOrder)
+/** Published when an {@link Order} is updated. This
+event is triggered by the `UpdateOrder`
 endpoint call, Order Manager, or the Square Dashboard. */
 export type OrderUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: OrderUpdatedEventData;
+  "data"?: (OrderUpdatedEventData) | null;
 };
 
 export type OrderUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: OrderUpdatedObject;
+  "object"?: (OrderUpdatedObject) | null;
 };
 
 export type OrderUpdatedObject = {
-  "order_updated"?: OrderUpdated;
+  "order_updated"?: (OrderUpdated) | null;
 };
 
 /** Defines input parameters in a request to the
-[PauseSubscription](api-endpoint:Subscriptions-PauseSubscription) endpoint. */
+`PauseSubscription` endpoint. */
 export type PauseSubscriptionRequest = {
-  "pause_effective_date"?: string;
-  "pause_cycle_duration"?: number;
-  "resume_effective_date"?: string;
-  "resume_change_timing"?: ChangeTiming;
-  "pause_reason"?: string;
+  "pause_effective_date"?: (string) | null;
+  "pause_cycle_duration"?: (number) | null;
+  "resume_effective_date"?: (string) | null;
+  "resume_change_timing"?: (ChangeTiming) | null;
+  "pause_reason"?: (string) | null;
 };
 
 /** Defines output parameters in a response from the
-[PauseSubscription](api-endpoint:Subscriptions-PauseSubscription) endpoint. */
+`PauseSubscription` endpoint. */
 export type PauseSubscriptionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
@@ -7514,15 +7514,15 @@ export type PauseSubscriptionResponse = {
 };
 
 /** Defines the fields that are included in requests to the
-[PayOrder](api-endpoint:Orders-PayOrder) endpoint. */
+`PayOrder` endpoint. */
 export type PayOrderRequest = {
   "idempotency_key": string;
-  "order_version"?: number;
-  "payment_ids"?: Array<string>;
+  "order_version"?: (number) | null;
+  "payment_ids"?: (Array<string>) | null;
 };
 
 /** Defines the fields that are included in the response body of a request to the
-[PayOrder](api-endpoint:Orders-PayOrder) endpoint. */
+`PayOrder` endpoint. */
 export type PayOrderResponse = {
   "errors"?: Array<Error>;
   "order"?: Order;
@@ -7533,23 +7533,23 @@ export type Payment = {
   "id"?: string;
   "created_at"?: string;
   "updated_at"?: string;
-  "amount_money"?: Money;
-  "tip_money"?: Money;
+  "amount_money"?: (Money) | null;
+  "tip_money"?: (Money) | null;
   "total_money"?: Money;
-  "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
-  "approved_money"?: Money;
+  "app_fee_money"?: (Money) | null;
+  "app_fee_allocations"?: (Array<unknown /* unresolved AppFeeAllocation */>) | null;
+  "approved_money"?: (Money) | null;
   "processing_fee"?: Array<ProcessingFee>;
   "refunded_money"?: Money;
   "status"?: string;
   "delay_duration"?: string;
-  "delay_action"?: string;
+  "delay_action"?: (string) | null;
   "delayed_until"?: string;
   "source_type"?: string;
-  "card_details"?: CardPaymentDetails;
-  "cash_details"?: CashPaymentDetails;
+  "card_details"?: (CardPaymentDetails) | null;
+  "cash_details"?: (CashPaymentDetails) | null;
   "bank_account_details"?: BankAccountPaymentDetails;
-  "electronic_money_details"?: ElectronicMoneyDetails;
+  "electronic_money_details"?: (ElectronicMoneyDetails) | null;
   "external_details"?: ExternalPaymentDetails;
   "wallet_details"?: DigitalWalletDetails;
   "buy_now_pay_later_details"?: BuyNowPayLaterDetails;
@@ -7559,7 +7559,7 @@ export type Payment = {
   "reference_id"?: string;
   "customer_id"?: string;
   "employee_id"?: string;
-  "team_member_id"?: string;
+  "team_member_id"?: (string) | null;
   "refund_ids"?: Array<string>;
   "risk_evaluation"?: RiskEvaluation;
   "terminal_checkout_id"?: string;
@@ -7573,165 +7573,165 @@ export type Payment = {
   "receipt_url"?: string;
   "device_details"?: DeviceDetails;
   "application_details"?: ApplicationDetails;
-  "buyer_currency_exchange"?: unknown; /* unresolved CurrencyExchange */
+  "buyer_currency_exchange"?: unknown /* unresolved CurrencyExchange */;
   "is_offline_payment"?: boolean;
   "offline_payment_details"?: OfflinePaymentDetails;
-  "version_token"?: string;
+  "version_token"?: (string) | null;
 };
 
 export type PaymentBalanceActivityAppFeeRefundDetail = {
-  "payment_id"?: string;
-  "refund_id"?: string;
-  "location_id"?: string;
+  "payment_id"?: (string) | null;
+  "refund_id"?: (string) | null;
+  "location_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityAppFeeRevenueDetail = {
-  "payment_id"?: string;
-  "location_id"?: string;
+  "payment_id"?: (string) | null;
+  "location_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityAutomaticSavingsDetail = {
-  "payment_id"?: string;
-  "payout_id"?: string;
+  "payment_id"?: (string) | null;
+  "payout_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityAutomaticSavingsReversedDetail = {
-  "payment_id"?: string;
-  "payout_id"?: string;
+  "payment_id"?: (string) | null;
+  "payout_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityChargeDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityDepositFeeDetail = {
-  "payout_id"?: string;
+  "payout_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityDepositFeeReversedDetail = {
-  "payout_id"?: string;
+  "payout_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityDisputeDetail = {
-  "payment_id"?: string;
-  "dispute_id"?: string;
+  "payment_id"?: (string) | null;
+  "dispute_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityFeeDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityFreeProcessingDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityHoldAdjustmentDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityOpenDisputeDetail = {
-  "payment_id"?: string;
-  "dispute_id"?: string;
+  "payment_id"?: (string) | null;
+  "dispute_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityOtherAdjustmentDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityOtherDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityRefundDetail = {
-  "payment_id"?: string;
-  "refund_id"?: string;
+  "payment_id"?: (string) | null;
+  "refund_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityReleaseAdjustmentDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityReserveHoldDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityReserveReleaseDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivitySquareCapitalPaymentDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivitySquareCapitalReversedPaymentDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivitySquarePayrollTransferDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivitySquarePayrollTransferReversedDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityTaxOnFeeDetail = {
-  "payment_id"?: string;
-  "tax_rate_description"?: string;
+  "payment_id"?: (string) | null;
+  "tax_rate_description"?: (string) | null;
 };
 
 export type PaymentBalanceActivityThirdPartyFeeDetail = {
-  "payment_id"?: string;
+  "payment_id"?: (string) | null;
 };
 
 export type PaymentBalanceActivityThirdPartyFeeRefundDetail = {
-  "payment_id"?: string;
-  "refund_id"?: string;
+  "payment_id"?: (string) | null;
+  "refund_id"?: (string) | null;
 };
 
-/** Published when a [Payment](entity:Payment) is created. */
+/** Published when a {@link Payment} is created. */
 export type PaymentCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: PaymentCreatedEventData;
+  "data"?: (PaymentCreatedEventData) | null;
 };
 
 export type PaymentCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: PaymentCreatedEventObject;
+  "object"?: (PaymentCreatedEventObject) | null;
 };
 
 export type PaymentCreatedEventObject = {
-  "payment"?: Payment;
+  "payment"?: (Payment) | null;
 };
 
 export type PaymentLink = {
   "id"?: string;
   "version": number;
-  "description"?: string;
+  "description"?: (string) | null;
   "order_id"?: string;
-  "checkout_options"?: CheckoutOptions;
-  "pre_populated_data"?: PrePopulatedData;
+  "checkout_options"?: (CheckoutOptions) | null;
+  "pre_populated_data"?: (PrePopulatedData) | null;
   "url"?: string;
   "long_url"?: string;
   "created_at"?: string;
   "updated_at"?: string;
-  "payment_note"?: string;
+  "payment_note"?: (string) | null;
 };
 
 export type PaymentLinkRelatedResources = {
-  "orders"?: Array<Order>;
-  "subscription_plans"?: Array<CatalogObject>;
+  "orders"?: (Array<Order>) | null;
+  "subscription_plans"?: (Array<CatalogObject>) | null;
 };
 
 export type PaymentOptions = {
-  "autocomplete"?: boolean;
-  "delay_duration"?: string;
-  "accept_partial_authorization"?: boolean;
-  "delay_action"?: PaymentOptionsDelayAction;
+  "autocomplete"?: (boolean) | null;
+  "delay_duration"?: (string) | null;
+  "accept_partial_authorization"?: (boolean) | null;
+  "delay_action"?: (PaymentOptionsDelayAction) | null;
 };
 
 /** Describes the action to be applied to a delayed capture payment when the delay_duration
@@ -7742,60 +7742,60 @@ export type PaymentOptionsDelayAction = "CANCEL" | "COMPLETE";
 the original payment and the amount of money refunded. */
 export type PaymentRefund = {
   "id": string;
-  "status"?: string;
-  "location_id"?: string;
+  "status"?: (string) | null;
+  "location_id"?: (string) | null;
   "unlinked"?: boolean;
-  "destination_type"?: string;
+  "destination_type"?: (string) | null;
   "destination_details"?: DestinationDetails;
   "amount_money": Money;
-  "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
-  "processing_fee"?: Array<ProcessingFee>;
-  "payment_id"?: string;
-  "order_id"?: string;
-  "reason"?: string;
+  "app_fee_money"?: (Money) | null;
+  "app_fee_allocations"?: Array<unknown /* unresolved AppFeeAllocation */>;
+  "processing_fee"?: (Array<ProcessingFee>) | null;
+  "payment_id"?: (string) | null;
+  "order_id"?: (string) | null;
+  "reason"?: (string) | null;
   "created_at"?: string;
   "updated_at"?: string;
   "team_member_id"?: string;
   "terminal_refund_id"?: string;
 };
 
-/** Published when a [Payment](entity:Payment) is updated.
+/** Published when a {@link Payment} is updated.
 Typically the `payment.status`, or `card_details.status` fields are updated
 as a payment is canceled, authorized, or completed. */
 export type PaymentUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: PaymentUpdatedEventData;
+  "data"?: (PaymentUpdatedEventData) | null;
 };
 
 export type PaymentUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: PaymentUpdatedEventObject;
+  "object"?: (PaymentUpdatedEventObject) | null;
 };
 
 export type PaymentUpdatedEventObject = {
-  "payment"?: Payment;
+  "payment"?: (Payment) | null;
 };
 
 /** An accounting of the amount owed the seller and record of the actual transfer to their
 external bank account or to the Square balance. */
 export type Payout = {
   "id": string;
-  "status"?: PayoutStatus;
+  "status"?: (PayoutStatus) | null;
   "location_id": string;
   "created_at"?: string;
   "updated_at"?: string;
-  "amount_money"?: Money;
-  "destination"?: Destination;
+  "amount_money"?: (Money) | null;
+  "destination"?: (Destination) | null;
   "version"?: number;
-  "type"?: PayoutType;
-  "payout_fee"?: Array<PayoutFee>;
-  "arrival_date"?: string;
-  "end_to_end_id"?: string;
+  "type"?: (PayoutType) | null;
+  "payout_fee"?: (Array<PayoutFee>) | null;
+  "arrival_date"?: (string) | null;
+  "end_to_end_id"?: (string) | null;
 };
 
 /** One or more PayoutEntries that make up a Payout. Each one has a date, amount, and type of activity.
@@ -7803,106 +7803,106 @@ The total amount of the payout will equal the sum of the payout entries for a ba
 export type PayoutEntry = {
   "id": string;
   "payout_id": string;
-  "effective_at"?: string;
-  "type"?: ActivityType;
-  "gross_amount_money"?: Money;
-  "fee_amount_money"?: Money;
-  "net_amount_money"?: Money;
-  "type_app_fee_revenue_details"?: PaymentBalanceActivityAppFeeRevenueDetail;
-  "type_app_fee_refund_details"?: PaymentBalanceActivityAppFeeRefundDetail;
-  "type_automatic_savings_details"?: PaymentBalanceActivityAutomaticSavingsDetail;
-  "type_automatic_savings_reversed_details"?: PaymentBalanceActivityAutomaticSavingsReversedDetail;
-  "type_charge_details"?: PaymentBalanceActivityChargeDetail;
-  "type_deposit_fee_details"?: PaymentBalanceActivityDepositFeeDetail;
-  "type_deposit_fee_reversed_details"?: PaymentBalanceActivityDepositFeeReversedDetail;
-  "type_dispute_details"?: PaymentBalanceActivityDisputeDetail;
-  "type_fee_details"?: PaymentBalanceActivityFeeDetail;
-  "type_free_processing_details"?: PaymentBalanceActivityFreeProcessingDetail;
-  "type_hold_adjustment_details"?: PaymentBalanceActivityHoldAdjustmentDetail;
-  "type_open_dispute_details"?: PaymentBalanceActivityOpenDisputeDetail;
-  "type_other_details"?: PaymentBalanceActivityOtherDetail;
-  "type_other_adjustment_details"?: PaymentBalanceActivityOtherAdjustmentDetail;
-  "type_refund_details"?: PaymentBalanceActivityRefundDetail;
-  "type_release_adjustment_details"?: PaymentBalanceActivityReleaseAdjustmentDetail;
-  "type_reserve_hold_details"?: PaymentBalanceActivityReserveHoldDetail;
-  "type_reserve_release_details"?: PaymentBalanceActivityReserveReleaseDetail;
-  "type_square_capital_payment_details"?: PaymentBalanceActivitySquareCapitalPaymentDetail;
-  "type_square_capital_reversed_payment_details"?: PaymentBalanceActivitySquareCapitalReversedPaymentDetail;
-  "type_tax_on_fee_details"?: PaymentBalanceActivityTaxOnFeeDetail;
-  "type_third_party_fee_details"?: PaymentBalanceActivityThirdPartyFeeDetail;
-  "type_third_party_fee_refund_details"?: PaymentBalanceActivityThirdPartyFeeRefundDetail;
-  "type_square_payroll_transfer_details"?: PaymentBalanceActivitySquarePayrollTransferDetail;
-  "type_square_payroll_transfer_reversed_details"?: PaymentBalanceActivitySquarePayrollTransferReversedDetail;
+  "effective_at"?: (string) | null;
+  "type"?: (ActivityType) | null;
+  "gross_amount_money"?: (Money) | null;
+  "fee_amount_money"?: (Money) | null;
+  "net_amount_money"?: (Money) | null;
+  "type_app_fee_revenue_details"?: (PaymentBalanceActivityAppFeeRevenueDetail) | null;
+  "type_app_fee_refund_details"?: (PaymentBalanceActivityAppFeeRefundDetail) | null;
+  "type_automatic_savings_details"?: (PaymentBalanceActivityAutomaticSavingsDetail) | null;
+  "type_automatic_savings_reversed_details"?: (PaymentBalanceActivityAutomaticSavingsReversedDetail) | null;
+  "type_charge_details"?: (PaymentBalanceActivityChargeDetail) | null;
+  "type_deposit_fee_details"?: (PaymentBalanceActivityDepositFeeDetail) | null;
+  "type_deposit_fee_reversed_details"?: (PaymentBalanceActivityDepositFeeReversedDetail) | null;
+  "type_dispute_details"?: (PaymentBalanceActivityDisputeDetail) | null;
+  "type_fee_details"?: (PaymentBalanceActivityFeeDetail) | null;
+  "type_free_processing_details"?: (PaymentBalanceActivityFreeProcessingDetail) | null;
+  "type_hold_adjustment_details"?: (PaymentBalanceActivityHoldAdjustmentDetail) | null;
+  "type_open_dispute_details"?: (PaymentBalanceActivityOpenDisputeDetail) | null;
+  "type_other_details"?: (PaymentBalanceActivityOtherDetail) | null;
+  "type_other_adjustment_details"?: (PaymentBalanceActivityOtherAdjustmentDetail) | null;
+  "type_refund_details"?: (PaymentBalanceActivityRefundDetail) | null;
+  "type_release_adjustment_details"?: (PaymentBalanceActivityReleaseAdjustmentDetail) | null;
+  "type_reserve_hold_details"?: (PaymentBalanceActivityReserveHoldDetail) | null;
+  "type_reserve_release_details"?: (PaymentBalanceActivityReserveReleaseDetail) | null;
+  "type_square_capital_payment_details"?: (PaymentBalanceActivitySquareCapitalPaymentDetail) | null;
+  "type_square_capital_reversed_payment_details"?: (PaymentBalanceActivitySquareCapitalReversedPaymentDetail) | null;
+  "type_tax_on_fee_details"?: (PaymentBalanceActivityTaxOnFeeDetail) | null;
+  "type_third_party_fee_details"?: (PaymentBalanceActivityThirdPartyFeeDetail) | null;
+  "type_third_party_fee_refund_details"?: (PaymentBalanceActivityThirdPartyFeeRefundDetail) | null;
+  "type_square_payroll_transfer_details"?: (PaymentBalanceActivitySquarePayrollTransferDetail) | null;
+  "type_square_payroll_transfer_reversed_details"?: (PaymentBalanceActivitySquarePayrollTransferReversedDetail) | null;
 };
 
-/** Published when a [Payout](entity:Payout) has failed. */
+/** Published when a {@link Payout} has failed. */
 export type PayoutFailedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: PayoutFailedEventData;
+  "data"?: (PayoutFailedEventData) | null;
 };
 
 export type PayoutFailedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: PayoutFailedEventObject;
+  "object"?: (PayoutFailedEventObject) | null;
 };
 
 export type PayoutFailedEventObject = {
-  "payout"?: Payout;
+  "payout"?: (Payout) | null;
 };
 
 /** Represents a payout fee that can incur as part of a payout. */
 export type PayoutFee = {
-  "amount_money"?: Money;
-  "effective_at"?: string;
-  "type"?: PayoutFeeType;
+  "amount_money"?: (Money) | null;
+  "effective_at"?: (string) | null;
+  "type"?: (PayoutFeeType) | null;
 };
 
 /** Represents the type of payout fee that can incur as part of a payout. */
 export type PayoutFeeType = "TRANSFER_FEE" | "TAX_ON_TRANSFER_FEE";
 
-/** Published when a [Payout](entity:Payout) is complete. */
+/** Published when a {@link Payout} is complete. */
 export type PayoutPaidEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: PayoutPaidEventData;
+  "data"?: (PayoutPaidEventData) | null;
 };
 
 export type PayoutPaidEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: PayoutPaidEventObject;
+  "object"?: (PayoutPaidEventObject) | null;
 };
 
 export type PayoutPaidEventObject = {
-  "payout"?: Payout;
+  "payout"?: (Payout) | null;
 };
 
-/** Published when a [Payout](entity:Payout) is sent. */
+/** Published when a {@link Payout} is sent. */
 export type PayoutSentEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: PayoutSentEventData;
+  "data"?: (PayoutSentEventData) | null;
 };
 
 export type PayoutSentEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: PayoutSentEventObject;
+  "object"?: (PayoutSentEventObject) | null;
 };
 
 export type PayoutSentEventObject = {
-  "payout"?: Payout;
+  "payout"?: (Payout) | null;
 };
 
 /** Payout status types */
@@ -7916,32 +7916,32 @@ export type PayoutType = "BATCH" | "SIMPLE";
 
 /** Represents a phase, which can override subscription phases as defined by plan_id */
 export type Phase = {
-  "uid"?: string;
-  "ordinal"?: number;
-  "order_template_id"?: string;
-  "plan_phase_uid"?: string;
+  "uid"?: (string) | null;
+  "ordinal"?: (number) | null;
+  "order_template_id"?: (string) | null;
+  "plan_phase_uid"?: (string) | null;
 };
 
 /** Represents the arguments used to construct a new phase. */
 export type PhaseInput = {
   "ordinal": number;
-  "order_template_id"?: string;
+  "order_template_id"?: (string) | null;
 };
 
 /** Describes buyer data to prepopulate in the payment form.
 For more information,
 see [Optional Checkout Configurations](https://developer.squareup.com/docs/checkout-api/optional-checkout-configurations). */
 export type PrePopulatedData = {
-  "buyer_email"?: string;
-  "buyer_phone_number"?: string;
-  "buyer_address"?: Address;
+  "buyer_email"?: (string) | null;
+  "buyer_phone_number"?: (string) | null;
+  "buyer_address"?: (Address) | null;
 };
 
 /** Represents the Square processing fee. */
 export type ProcessingFee = {
-  "effective_at"?: string;
-  "type"?: string;
-  "amount_money"?: Money;
+  "effective_at"?: (string) | null;
+  "type"?: (string) | null;
+  "amount_money"?: (Money) | null;
 };
 
 /** Indicates the Square product used to generate a change. */
@@ -7952,7 +7952,7 @@ export type ProductType = "TERMINAL_API";
 /** Describes a `PublishInvoice` request. */
 export type PublishInvoiceRequest = {
   "version": number;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
 /** Describes a `PublishInvoice` response. */
@@ -7961,14 +7961,14 @@ export type PublishInvoiceResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [PublishScheduledShift](api-endpoint:Labor-PublishScheduledShift) request. */
+/** Represents a `PublishScheduledShift` request. */
 export type PublishScheduledShiftRequest = {
   "idempotency_key": string;
   "version"?: number;
-  "scheduled_shift_notification_audience"?: ScheduledShiftNotificationAudience;
+  "scheduled_shift_notification_audience"?: (ScheduledShiftNotificationAudience) | null;
 };
 
-/** Represents a [PublishScheduledShift](api-endpoint:Labor-PublishScheduledShift) response.
+/** Represents a `PublishScheduledShift` response.
 Either `scheduled_shift` or `errors` is present in the response. */
 export type PublishScheduledShiftResponse = {
   "scheduled_shift"?: ScheduledShift;
@@ -7993,15 +7993,15 @@ export type QuickPay = {
 
 /** The range of a number value between the specified lower and upper bounds. */
 export type Range = {
-  "min"?: string;
-  "max"?: string;
+  "min"?: (string) | null;
+  "max"?: (string) | null;
 };
 
 /** Describes receipt action fields. */
 export type ReceiptOptions = {
   "payment_id": string;
-  "print_only"?: boolean;
-  "is_duplicate"?: boolean;
+  "print_only"?: (boolean) | null;
+  "is_duplicate"?: (boolean) | null;
 };
 
 /** Request to record receipt of items for a transfer order */
@@ -8030,7 +8030,7 @@ export type RedeemLoyaltyRewardResponse = {
 };
 
 export type Reference = {
-  "type"?: ReferenceType;
+  "type"?: (ReferenceType) | null;
   "id"?: string;
 };
 
@@ -8041,55 +8041,55 @@ export type ReferenceType = "UNKNOWN_TYPE" | "LOCATION" | "FIRST_PARTY_INTEGRATI
 export type Refund = {
   "id": string;
   "location_id": string;
-  "transaction_id"?: string;
-  "tender_id"?: string;
+  "transaction_id"?: (string) | null;
+  "tender_id"?: (string) | null;
   "created_at"?: string;
   "reason": string;
   "amount_money": Money;
   "status": RefundStatus;
-  "processing_fee_money"?: Money;
-  "additional_recipients"?: Array<AdditionalRecipient>;
+  "processing_fee_money"?: (Money) | null;
+  "additional_recipients"?: (Array<AdditionalRecipient>) | null;
 };
 
-/** Published when a [Refund](entity:PaymentRefund) is created. */
+/** Published when a {@link PaymentRefund | Refund} is created. */
 export type RefundCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: RefundCreatedEventData;
+  "data"?: (RefundCreatedEventData) | null;
 };
 
 export type RefundCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: RefundCreatedEventObject;
+  "object"?: (RefundCreatedEventObject) | null;
 };
 
 export type RefundCreatedEventObject = {
-  "refund"?: PaymentRefund;
+  "refund"?: (PaymentRefund) | null;
 };
 
-/** Describes a request to refund a payment using [RefundPayment](api-endpoint:Refunds-RefundPayment). */
+/** Describes a request to refund a payment using `RefundPayment`. */
 export type RefundPaymentRequest = {
   "idempotency_key": string;
   "amount_money": Money;
-  "app_fee_money"?: Money;
-  "app_fee_allocations"?: Array<unknown> /* unresolved AppFeeAllocation */;
-  "payment_id"?: string;
-  "destination_id"?: string;
-  "unlinked"?: boolean;
-  "location_id"?: string;
-  "customer_id"?: string;
-  "reason"?: string;
-  "payment_version_token"?: string;
-  "team_member_id"?: string;
-  "cash_details"?: DestinationDetailsCashRefundDetails;
-  "external_details"?: DestinationDetailsExternalRefundDetails;
+  "app_fee_money"?: (Money) | null;
+  "app_fee_allocations"?: (Array<unknown /* unresolved AppFeeAllocation */>) | null;
+  "payment_id"?: (string) | null;
+  "destination_id"?: (string) | null;
+  "unlinked"?: (boolean) | null;
+  "location_id"?: (string) | null;
+  "customer_id"?: (string) | null;
+  "reason"?: (string) | null;
+  "payment_version_token"?: (string) | null;
+  "team_member_id"?: (string) | null;
+  "cash_details"?: (DestinationDetailsCashRefundDetails) | null;
+  "external_details"?: (DestinationDetailsExternalRefundDetails) | null;
 };
 
 /** Defines the response returned by
-[RefundPayment](api-endpoint:Refunds-RefundPayment).
+`RefundPayment`.
 
 If there are errors processing the request, the `refund` field might not be
 present, or it might be present with a status of `FAILED`. */
@@ -8101,34 +8101,34 @@ export type RefundPaymentResponse = {
 /** Indicates a refund's current status. */
 export type RefundStatus = "PENDING" | "APPROVED" | "REJECTED" | "FAILED";
 
-/** Published when a [Refund](entity:PaymentRefund) is updated.
+/** Published when a {@link PaymentRefund | Refund} is updated.
 Typically the `refund.status` changes when a refund is completed. */
 export type RefundUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: RefundUpdatedEventData;
+  "data"?: (RefundUpdatedEventData) | null;
 };
 
 export type RefundUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: RefundUpdatedEventObject;
+  "object"?: (RefundUpdatedEventObject) | null;
 };
 
 export type RefundUpdatedEventObject = {
-  "refund"?: PaymentRefund;
+  "refund"?: (PaymentRefund) | null;
 };
 
 /** Defines the parameters that can be included in the body of
-a request to the [RegisterDomain](api-endpoint:ApplePay-RegisterDomain) endpoint. */
+a request to the `RegisterDomain` endpoint. */
 export type RegisterDomainRequest = {
   "domain_name": string;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [RegisterDomain](api-endpoint:ApplePay-RegisterDomain) endpoint.
+a request to the `RegisterDomain` endpoint.
 
 Either `errors` or `status` are present in a given response (never both). */
 export type RegisterDomainResponse = {
@@ -8140,35 +8140,35 @@ export type RegisterDomainResponse = {
 export type RegisterDomainResponseStatus = "PENDING" | "VERIFIED";
 
 /** Defines the fields that are included in the response body of
-a request to the [RemoveGroupFromCustomer](api-endpoint:Customers-RemoveGroupFromCustomer)
+a request to the `RemoveGroupFromCustomer`
 endpoint. */
 export type RemoveGroupFromCustomerResponse = {
   "errors"?: Array<Error>;
 };
 
 /** Defines input parameters in a request to the
-[ResumeSubscription](api-endpoint:Subscriptions-ResumeSubscription) endpoint. */
+`ResumeSubscription` endpoint. */
 export type ResumeSubscriptionRequest = {
-  "resume_effective_date"?: string;
-  "resume_change_timing"?: ChangeTiming;
+  "resume_effective_date"?: (string) | null;
+  "resume_change_timing"?: (ChangeTiming) | null;
 };
 
-/** Defines output parameters in a response from the 
-[ResumeSubscription](api-endpoint:Subscriptions-ResumeSubscription) endpoint. */
+/** Defines output parameters in a response from the
+`ResumeSubscription` endpoint. */
 export type ResumeSubscriptionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
   "actions"?: Array<SubscriptionAction>;
 };
 
-/** Represents a [RetrieveBookingCustomAttributeDefinition](api-endpoint:BookingCustomAttributes-RetrieveBookingCustomAttributeDefinition) response.
+/** Represents a `RetrieveBookingCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveBookingCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [RetrieveBookingCustomAttribute](api-endpoint:BookingCustomAttributes-RetrieveBookingCustomAttribute) response.
+/** Represents a `RetrieveBookingCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveBookingCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
@@ -8186,7 +8186,7 @@ export type RetrieveBusinessBookingProfileResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [RetrieveCard](api-endpoint:Cards-RetrieveCard) endpoint.
+a request to the `RetrieveCard` endpoint.
 
 Note: if there are errors processing the request, the card field will not be
 present. */
@@ -8211,14 +8211,14 @@ export type RetrieveChannelResponse = {
   "channel"?: Channel;
 };
 
-/** Represents a [RetrieveCustomerCustomAttributeDefinition](api-endpoint:CustomerCustomAttributes-RetrieveCustomerCustomAttributeDefinition) response.
+/** Represents a `RetrieveCustomerCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveCustomerCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [RetrieveCustomerCustomAttribute](api-endpoint:CustomerCustomAttributes-RetrieveCustomerCustomAttribute) response.
+/** Represents a `RetrieveCustomerCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveCustomerCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
@@ -8226,7 +8226,7 @@ export type RetrieveCustomerCustomAttributeResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [RetrieveCustomerGroup](api-endpoint:CustomerGroups-RetrieveCustomerGroup) endpoint.
+a request to the `RetrieveCustomerGroup` endpoint.
 
 Either `errors` or `group` is present in a given response (never both). */
 export type RetrieveCustomerGroupResponse = {
@@ -8285,7 +8285,7 @@ export type RetrieveGiftCardFromNonceRequest = {
   "nonce": string;
 };
 
-/** A response that contains a `GiftCard` object. If the request resulted in errors, 
+/** A response that contains a `GiftCard` object. If the request resulted in errors,
 the response contains a set of `Error` objects. */
 export type RetrieveGiftCardFromNonceResponse = {
   "errors"?: Array<Error>;
@@ -8326,7 +8326,7 @@ export type RetrieveInventoryTransferResponse = {
   "transfer"?: InventoryTransfer;
 };
 
-/** Represents a [RetrieveJob](api-endpoint:Team-RetrieveJob) response. Either `job` or `errors`
+/** Represents a `RetrieveJob` response. Either `job` or `errors`
 is present in the response. */
 export type RetrieveJobResponse = {
   "job"?: Job;
@@ -8338,21 +8338,21 @@ export type RetrieveLocationBookingProfileResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a [RetrieveLocationCustomAttributeDefinition](api-endpoint:LocationCustomAttributes-RetrieveLocationCustomAttributeDefinition) response.
+/** Represents a `RetrieveLocationCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveLocationCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [RetrieveLocationCustomAttribute](api-endpoint:LocationCustomAttributes-RetrieveLocationCustomAttribute) response.
+/** Represents a `RetrieveLocationCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveLocationCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
   "errors"?: Array<Error>;
 };
 
-/** Defines the fields that the [RetrieveLocation](api-endpoint:Locations-RetrieveLocation)
+/** Defines the fields that the `RetrieveLocation`
 endpoint returns in a response. */
 export type RetrieveLocationResponse = {
   "errors"?: Array<Error>;
@@ -8376,7 +8376,7 @@ export type RetrieveLoyaltyProgramResponse = {
   "program"?: LoyaltyProgram;
 };
 
-/** Represents a [RetrieveLoyaltyPromotionPromotions](api-endpoint:Loyalty-RetrieveLoyaltyPromotion) response. */
+/** Represents a `RetrieveLoyaltyPromotion` response. */
 export type RetrieveLoyaltyPromotionResponse = {
   "errors"?: Array<Error>;
   "loyalty_promotion"?: LoyaltyPromotion;
@@ -8388,21 +8388,21 @@ export type RetrieveLoyaltyRewardResponse = {
   "reward"?: LoyaltyReward;
 };
 
-/** Represents a [RetrieveMerchantCustomAttributeDefinition](api-endpoint:MerchantCustomAttributes-RetrieveMerchantCustomAttributeDefinition) response.
+/** Represents a `RetrieveMerchantCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveMerchantCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
   "errors"?: Array<Error>;
 };
 
-/** Represents a [RetrieveMerchantCustomAttribute](api-endpoint:MerchantCustomAttributes-RetrieveMerchantCustomAttribute) response.
+/** Represents a `RetrieveMerchantCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type RetrieveMerchantCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
   "errors"?: Array<Error>;
 };
 
-/** The response object returned by the [RetrieveMerchant](api-endpoint:Merchants-RetrieveMerchant) endpoint. */
+/** The response object returned by the `RetrieveMerchant` endpoint. */
 export type RetrieveMerchantResponse = {
   "errors"?: Array<Error>;
   "merchant"?: Merchant;
@@ -8435,7 +8435,7 @@ export type RetrievePaymentLinkResponse = {
   "payment_link"?: PaymentLink;
 };
 
-/** Represents a [RetrieveScheduledShift](api-endpoint:Labor-RetrieveScheduledShift) response.
+/** Represents a `RetrieveScheduledShift` response.
 Either `scheduled_shift` or `errors` is present in the response. */
 export type RetrieveScheduledShiftResponse = {
   "scheduled_shift"?: ScheduledShift;
@@ -8449,7 +8449,7 @@ export type RetrieveSnippetResponse = {
 };
 
 /** Defines output parameters in a response from the
-[RetrieveSubscription](api-endpoint:Subscriptions-RetrieveSubscription) endpoint. */
+`RetrieveSubscription` endpoint. */
 export type RetrieveSubscriptionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
@@ -8485,7 +8485,7 @@ export type RetrieveTokenStatusResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [RetrieveTransaction](api-endpoint:Transactions-RetrieveTransaction) endpoint.
+a request to the `RetrieveTransaction` endpoint.
 
 One of `errors` or `transaction` is present in a given response (never both). */
 export type RetrieveTransactionResponse = {
@@ -8499,7 +8499,7 @@ export type RetrieveTransferOrderResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents an output from a call to [RetrieveVendor](api-endpoint:Vendors-RetrieveVendor). */
+/** Represents an output from a call to `RetrieveVendor`. */
 export type RetrieveVendorResponse = {
   "errors"?: Array<Error>;
   "vendor"?: Vendor;
@@ -8512,9 +8512,9 @@ export type RetrieveWageSettingResponse = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [RetrieveWebhookSubscription](api-endpoint:WebhookSubscriptions-RetrieveWebhookSubscription) endpoint.
+a request to the `RetrieveWebhookSubscription` endpoint.
 
-Note: if there are errors processing the request, the [Subscription](entity:WebhookSubscription) will not be
+Note: if there are errors processing the request, the {@link WebhookSubscription | Subscription} will not be
 present. */
 export type RetrieveWebhookSubscriptionResponse = {
   "errors"?: Array<Error>;
@@ -8522,10 +8522,10 @@ export type RetrieveWebhookSubscriptionResponse = {
 };
 
 export type RevokeTokenRequest = {
-  "client_id"?: string;
-  "access_token"?: string;
-  "merchant_id"?: string;
-  "revoke_only_access_token"?: boolean;
+  "client_id"?: (string) | null;
+  "access_token"?: (string) | null;
+  "merchant_id"?: (string) | null;
+  "revoke_only_access_token"?: (boolean) | null;
 };
 
 export type RevokeTokenResponse = {
@@ -8541,7 +8541,7 @@ can use this information to determine the course of action (for example,
 provide the goods/services or refund the payment). */
 export type RiskEvaluation = {
   "created_at"?: string;
-  "risk_level"?: RiskEvaluationRiskLevel;
+  "risk_level"?: (RiskEvaluationRiskLevel) | null;
 };
 
 export type RiskEvaluationRiskLevel = "PENDING" | "NORMAL" | "MODERATE" | "HIGH";
@@ -8550,7 +8550,7 @@ export type RiskEvaluationRiskLevel = "PENDING" | "NORMAL" | "MODERATE" | "HIGH"
 export type SaveCardOptions = {
   "customer_id": string;
   "card_id"?: string;
-  "reference_id"?: string;
+  "reference_id"?: (string) | null;
 };
 
 /** Represents a specific time slot in a work schedule. This object is used to manage the
@@ -8558,46 +8558,46 @@ lifecycle of a scheduled shift from the draft to published state. A scheduled sh
 the latest draft shift details and current published shift details. */
 export type ScheduledShift = {
   "id"?: string;
-  "draft_shift_details"?: ScheduledShiftDetails;
+  "draft_shift_details"?: (ScheduledShiftDetails) | null;
   "published_shift_details"?: ScheduledShiftDetails;
   "version"?: number;
   "created_at"?: string;
   "updated_at"?: string;
 };
 
-/** Represents shift details for draft and published versions of a [scheduled shift](entity:ScheduledShift),
+/** Represents shift details for draft and published versions of a {@link ScheduledShift | scheduled shift},
 such as job ID, team member assignment, and start and end times. */
 export type ScheduledShiftDetails = {
-  "team_member_id"?: string;
-  "location_id"?: string;
-  "job_id"?: string;
-  "start_at"?: string;
-  "end_at"?: string;
-  "notes"?: string;
-  "is_deleted"?: boolean;
+  "team_member_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "job_id"?: (string) | null;
+  "start_at"?: (string) | null;
+  "end_at"?: (string) | null;
+  "notes"?: (string) | null;
+  "is_deleted"?: (boolean) | null;
   "timezone"?: string;
 };
 
-/** Defines filter criteria for a [SearchScheduledShifts](api-endpoint:Labor-SearchScheduledShifts)
+/** Defines filter criteria for a `SearchScheduledShifts`
 request. Multiple filters in a query are combined as an `AND` operation. */
 export type ScheduledShiftFilter = {
-  "location_ids"?: Array<string>;
-  "start"?: TimeRange;
-  "end"?: TimeRange;
-  "workday"?: ScheduledShiftWorkday;
-  "team_member_ids"?: Array<string>;
-  "assignment_status"?: ScheduledShiftFilterAssignmentStatus;
-  "scheduled_shift_statuses"?: Array<ScheduledShiftFilterScheduledShiftStatus>;
+  "location_ids"?: (Array<string>) | null;
+  "start"?: (TimeRange) | null;
+  "end"?: (TimeRange) | null;
+  "workday"?: (ScheduledShiftWorkday) | null;
+  "team_member_ids"?: (Array<string>) | null;
+  "assignment_status"?: (ScheduledShiftFilterAssignmentStatus) | null;
+  "scheduled_shift_statuses"?: (Array<ScheduledShiftFilterScheduledShiftStatus>) | null;
 };
 
 /** Defines valid values for the `assignment_status` filter in a
-[SearchScheduledShifts](api-endpoint:Labor-SearchScheduledShifts) request.
+`SearchScheduledShifts` request.
 Assignment status is based on the `draft_shift_details.team_member_id` and
 `published_shift_details.team_member_id` fields of the scheduled shift. */
 export type ScheduledShiftFilterAssignmentStatus = "ASSIGNED" | "UNASSIGNED";
 
 /** Defines valid values for the `scheduled_shift_statuses` filter in a
-[SearchScheduledShifts](api-endpoint:Labor-SearchScheduledShifts) request. */
+`SearchScheduledShifts` request. */
 export type ScheduledShiftFilterScheduledShiftStatus = "DRAFT" | "PUBLISHED";
 
 /** Indicates whether Square sends an email notification to team members
@@ -8605,29 +8605,29 @@ when a scheduled shift is published and which team members receive the notificat
 export type ScheduledShiftNotificationAudience = "ALL" | "AFFECTED" | "NONE";
 
 /** Represents filter and sort criteria for the `query` field in a
-[SearchScheduledShifts](api-endpoint:Labor-SearchScheduledShifts) request. */
+`SearchScheduledShifts` request. */
 export type ScheduledShiftQuery = {
-  "filter"?: ScheduledShiftFilter;
-  "sort"?: ScheduledShiftSort;
+  "filter"?: (ScheduledShiftFilter) | null;
+  "sort"?: (ScheduledShiftSort) | null;
 };
 
-/** Defines sort criteria for a [SearchScheduledShifts](api-endpoint:Labor-SearchScheduledShifts)
+/** Defines sort criteria for a `SearchScheduledShifts`
 request. */
 export type ScheduledShiftSort = {
-  "field"?: ScheduledShiftSortField;
-  "order"?: SortOrder;
+  "field"?: (ScheduledShiftSortField) | null;
+  "order"?: (SortOrder) | null;
 };
 
 /** Defines valid values for the `field` sort setting in a
-[SearchScheduledShifts](api-endpoint:Labor-SearchScheduledShifts) request. */
+`SearchScheduledShifts` request. */
 export type ScheduledShiftSortField = "START_AT" | "END_AT" | "CREATED_AT" | "UPDATED_AT";
 
 /** A `ScheduledShift` search query filter parameter that sets a range of days that
 a `Shift` must start or end in before passing the filter condition. */
 export type ScheduledShiftWorkday = {
-  "date_range"?: DateRange;
-  "match_scheduled_shifts_by"?: ScheduledShiftWorkdayMatcher;
-  "default_timezone"?: string;
+  "date_range"?: (DateRange) | null;
+  "match_scheduled_shifts_by"?: (ScheduledShiftWorkdayMatcher) | null;
+  "default_timezone"?: (string) | null;
 };
 
 /** Defines the logic used to apply a workday filter. */
@@ -8636,9 +8636,9 @@ export type ScheduledShiftWorkdayMatcher = "START_AT" | "END_AT" | "INTERSECTION
 /** A query filter to search for buyer-accessible availabilities by. */
 export type SearchAvailabilityFilter = {
   "start_at_range": TimeRange;
-  "location_id"?: string;
-  "segment_filters"?: Array<SegmentFilter>;
-  "booking_id"?: string;
+  "location_id"?: (string) | null;
+  "segment_filters"?: (Array<SegmentFilter>) | null;
+  "booking_id"?: (string) | null;
 };
 
 /** The query used to search for buyer-accessible availabilities of bookings. */
@@ -8655,7 +8655,7 @@ export type SearchAvailabilityResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Defines the request body for the [SearchCatalogItems](api-endpoint:Catalog-SearchCatalogItems) endpoint. */
+/** Defines the request body for the `SearchCatalogItems` endpoint. */
 export type SearchCatalogItemsRequest = {
   "text_filter"?: string;
   "category_ids"?: Array<string>;
@@ -8672,7 +8672,7 @@ export type SearchCatalogItemsRequest = {
 /** Defines supported stock levels of the item inventory. */
 export type SearchCatalogItemsRequestStockLevel = "OUT" | "LOW";
 
-/** Defines the response body returned from the [SearchCatalogItems](api-endpoint:Catalog-SearchCatalogItems) endpoint. */
+/** Defines the response body returned from the `SearchCatalogItems` endpoint. */
 export type SearchCatalogItemsResponse = {
   "errors"?: Array<Error>;
   "items"?: Array<CatalogObject>;
@@ -8721,19 +8721,19 @@ export type SearchCustomersResponse = {
 
 /** Criteria to filter events by. */
 export type SearchEventsFilter = {
-  "event_types"?: Array<string>;
-  "merchant_ids"?: Array<string>;
-  "location_ids"?: Array<string>;
+  "event_types"?: (Array<string>) | null;
+  "merchant_ids"?: (Array<string>) | null;
+  "location_ids"?: (Array<string>) | null;
   "created_at"?: TimeRange;
 };
 
 /** Contains query criteria for the search. */
 export type SearchEventsQuery = {
-  "filter"?: SearchEventsFilter;
-  "sort"?: SearchEventsSort;
+  "filter"?: (SearchEventsFilter) | null;
+  "sort"?: (SearchEventsSort) | null;
 };
 
-/** Searches [Event](entity:Event)s for your application. */
+/** Searches {@link Event}s for your application. */
 export type SearchEventsRequest = {
   "cursor"?: string;
   "limit"?: number;
@@ -8741,7 +8741,7 @@ export type SearchEventsRequest = {
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [SearchEvents](api-endpoint:Events-SearchEvents) endpoint.
+a request to the `SearchEvents` endpoint.
 
 Note: if there are errors processing the request, the events field will not be
 present. */
@@ -8754,8 +8754,8 @@ export type SearchEventsResponse = {
 
 /** Criteria to sort events by. */
 export type SearchEventsSort = {
-  "field"?: SearchEventsSortField;
-  "order"?: SortOrder;
+  "field"?: (SearchEventsSortField) | null;
+  "order"?: (SortOrder) | null;
 };
 
 /** Specifies the sort key for events returned from a search. */
@@ -8784,8 +8784,8 @@ export type SearchLoyaltyAccountsRequest = {
 
 /** The search criteria for the loyalty accounts. */
 export type SearchLoyaltyAccountsRequestLoyaltyAccountQuery = {
-  "mappings"?: Array<LoyaltyAccountMapping>;
-  "customer_ids"?: Array<string>;
+  "mappings"?: (Array<LoyaltyAccountMapping>) | null;
+  "customer_ids"?: (Array<string>) | null;
 };
 
 /** A response that includes loyalty accounts that satisfy the search criteria. */
@@ -8802,7 +8802,7 @@ export type SearchLoyaltyEventsRequest = {
   "cursor"?: string;
 };
 
-/** A response that contains loyalty events that satisfy the search 
+/** A response that contains loyalty events that satisfy the search
 criteria, in order by the `created_at` date. */
 export type SearchLoyaltyEventsResponse = {
   "errors"?: Array<Error>;
@@ -8820,7 +8820,7 @@ export type SearchLoyaltyRewardsRequest = {
 /** The set of search requirements. */
 export type SearchLoyaltyRewardsRequestLoyaltyRewardQuery = {
   "loyalty_account_id": string;
-  "status"?: LoyaltyRewardStatus;
+  "status"?: (LoyaltyRewardStatus) | null;
 };
 
 /** A response that includes the loyalty rewards satisfying the search criteria. */
@@ -8832,9 +8832,9 @@ export type SearchLoyaltyRewardsResponse = {
 
 /** A filter based on the order `customer_id` and any tender `customer_id`
 associated with the order. It does not filter based on the
-[FulfillmentRecipient](entity:FulfillmentRecipient) `customer_id`. */
+{@link FulfillmentRecipient} `customer_id`. */
 export type SearchOrdersCustomerFilter = {
-  "customer_ids"?: Array<string>;
+  "customer_ids"?: (Array<string>) | null;
 };
 
 /** Filter for `Order` objects based on whether their `CREATED_AT`,
@@ -8846,7 +8846,7 @@ For each time range, the start time and end time are inclusive. If the end time
 is absent, it defaults to the time of the first request for the cursor.
 
 __Important:__ If you use the `DateTimeFilter` in a `SearchOrders` query,
-you must set the `sort_field` in [OrdersSort](entity:SearchOrdersSort)
+you must set the `sort_field` in {@link SearchOrdersSort | OrdersSort}
 to the same field you filter for. For example, if you set the `CLOSED_AT` field
 in `DateTimeFilter`, you must set the `sort_field` in `SearchOrdersSort` to
 `CLOSED_AT`. Otherwise, `SearchOrders` throws an error.
@@ -8854,29 +8854,29 @@ in `DateTimeFilter`, you must set the `sort_field` in `SearchOrdersSort` to
 export type SearchOrdersDateTimeFilter = {
   "created_at"?: TimeRange;
   "updated_at"?: TimeRange;
-  "closed_at"?: TimeRange;
+  "closed_at"?: (TimeRange) | null;
 };
 
 /** Filtering criteria to use for a `SearchOrders` request. Multiple filters
 are ANDed together. */
 export type SearchOrdersFilter = {
-  "state_filter"?: SearchOrdersStateFilter;
-  "date_time_filter"?: SearchOrdersDateTimeFilter;
-  "fulfillment_filter"?: SearchOrdersFulfillmentFilter;
-  "source_filter"?: SearchOrdersSourceFilter;
-  "customer_filter"?: SearchOrdersCustomerFilter;
+  "state_filter"?: (SearchOrdersStateFilter) | null;
+  "date_time_filter"?: (SearchOrdersDateTimeFilter) | null;
+  "fulfillment_filter"?: (SearchOrdersFulfillmentFilter) | null;
+  "source_filter"?: (SearchOrdersSourceFilter) | null;
+  "customer_filter"?: (SearchOrdersCustomerFilter) | null;
 };
 
-/** Filter based on [order fulfillment](entity:Fulfillment) information. */
+/** Filter based on {@link Fulfillment | order fulfillment} information. */
 export type SearchOrdersFulfillmentFilter = {
-  "fulfillment_types"?: Array<FulfillmentType>;
-  "fulfillment_states"?: Array<FulfillmentState>;
+  "fulfillment_types"?: (Array<FulfillmentType>) | null;
+  "fulfillment_states"?: (Array<FulfillmentState>) | null;
 };
 
 /** Contains query criteria for the search. */
 export type SearchOrdersQuery = {
-  "filter"?: SearchOrdersFilter;
-  "sort"?: SearchOrdersSort;
+  "filter"?: (SearchOrdersFilter) | null;
+  "sort"?: (SearchOrdersSort) | null;
 };
 
 export type SearchOrdersRequest = {
@@ -8888,7 +8888,7 @@ export type SearchOrdersRequest = {
 };
 
 /** Either the `order_entries` or `orders` field is set, depending on whether
-`return_entries` is set on the [SearchOrdersRequest](api-endpoint:Orders-SearchOrders). */
+`return_entries` is set on the `SearchOrders`. */
 export type SearchOrdersResponse = {
   "order_entries"?: Array<OrderEntry>;
   "orders"?: Array<Order>;
@@ -8900,7 +8900,7 @@ export type SearchOrdersResponse = {
 by a timestamp field. */
 export type SearchOrdersSort = {
   "sort_field": SearchOrdersSortField;
-  "sort_order"?: SortOrder;
+  "sort_order"?: (SortOrder) | null;
 };
 
 /** Specifies which timestamp to use to sort `SearchOrder` results. */
@@ -8908,7 +8908,7 @@ export type SearchOrdersSortField = "CREATED_AT" | "UPDATED_AT" | "CLOSED_AT";
 
 /** A filter based on order `source` information. */
 export type SearchOrdersSourceFilter = {
-  "source_names"?: Array<string>;
+  "source_names"?: (Array<string>) | null;
 };
 
 /** Filter by the current order `state`. */
@@ -8916,14 +8916,14 @@ export type SearchOrdersStateFilter = {
   "states": Array<OrderState>;
 };
 
-/** Represents a [SearchScheduledShift](api-endpoint:Labor-SearchScheduledShift) request. */
+/** Represents a `SearchScheduledShifts` request. */
 export type SearchScheduledShiftsRequest = {
   "query"?: ScheduledShiftQuery;
   "limit"?: number;
   "cursor"?: string;
 };
 
-/** Represents a [SearchScheduledShifts](api-endpoint:Labor-SearchScheduledShifts) response.
+/** Represents a `SearchScheduledShifts` response.
 Either `scheduled_shifts` or `errors` is present in the response. */
 export type SearchScheduledShiftsResponse = {
   "scheduled_shifts"?: Array<ScheduledShift>;
@@ -8947,21 +8947,21 @@ export type SearchShiftsResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents a set of query expressions (filters) to narrow the scope of targeted subscriptions returned by 
-the [SearchSubscriptions](api-endpoint:Subscriptions-SearchSubscriptions) endpoint. */
+/** Represents a set of query expressions (filters) to narrow the scope of targeted subscriptions returned by
+the `SearchSubscriptions` endpoint. */
 export type SearchSubscriptionsFilter = {
-  "customer_ids"?: Array<string>;
-  "location_ids"?: Array<string>;
-  "source_names"?: Array<string>;
+  "customer_ids"?: (Array<string>) | null;
+  "location_ids"?: (Array<string>) | null;
+  "source_names"?: (Array<string>) | null;
 };
 
 /** Represents a query, consisting of specified query expressions, used to search for subscriptions. */
 export type SearchSubscriptionsQuery = {
-  "filter"?: SearchSubscriptionsFilter;
+  "filter"?: (SearchSubscriptionsFilter) | null;
 };
 
-/** Defines input parameters in a request to the 
-[SearchSubscriptions](api-endpoint:Subscriptions-SearchSubscriptions) endpoint. */
+/** Defines input parameters in a request to the
+`SearchSubscriptions` endpoint. */
 export type SearchSubscriptionsRequest = {
   "cursor"?: string;
   "limit"?: number;
@@ -8970,7 +8970,7 @@ export type SearchSubscriptionsRequest = {
 };
 
 /** Defines output parameters in a response from the
-[SearchSubscriptions](api-endpoint:Subscriptions-SearchSubscriptions) endpoint. */
+`SearchSubscriptions` endpoint. */
 export type SearchSubscriptionsResponse = {
   "errors"?: Array<Error>;
   "subscriptions"?: Array<Subscription>;
@@ -8985,14 +8985,14 @@ filter = (locations_ids = ["A", "B"], status = ACTIVE)
 ```
 returns only active team members assigned to either location "A" or "B". */
 export type SearchTeamMembersFilter = {
-  "location_ids"?: Array<string>;
-  "status"?: TeamMemberStatus;
-  "is_owner"?: boolean;
+  "location_ids"?: (Array<string>) | null;
+  "status"?: (TeamMemberStatus) | null;
+  "is_owner"?: (boolean) | null;
 };
 
 /** Represents the parameters in a search for `TeamMember` objects. */
 export type SearchTeamMembersQuery = {
-  "filter"?: SearchTeamMembersFilter;
+  "filter"?: (SearchTeamMembersFilter) | null;
 };
 
 /** Represents a search request for a filtered list of `TeamMember` objects. */
@@ -9075,7 +9075,7 @@ export type SearchTransferOrdersResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents an input into a call to [SearchVendors](api-endpoint:Vendors-SearchVendors). */
+/** Represents an input into a call to `SearchVendors`. */
 export type SearchVendorsRequest = {
   "filter"?: SearchVendorsRequestFilter;
   "sort"?: SearchVendorsRequestSort;
@@ -9084,20 +9084,20 @@ export type SearchVendorsRequest = {
 
 /** Defines supported query expressions to search for vendors by. */
 export type SearchVendorsRequestFilter = {
-  "name"?: Array<string>;
-  "status"?: Array<VendorStatus>;
+  "name"?: (Array<string>) | null;
+  "status"?: (Array<VendorStatus>) | null;
 };
 
-/** Defines a sorter used to sort results from [SearchVendors](api-endpoint:Vendors-SearchVendors). */
+/** Defines a sorter used to sort results from `SearchVendors`. */
 export type SearchVendorsRequestSort = {
-  "field"?: SearchVendorsRequestSortField;
-  "order"?: SortOrder;
+  "field"?: (SearchVendorsRequestSortField) | null;
+  "order"?: (SortOrder) | null;
 };
 
-/** The field to sort the returned [Vendor](entity:Vendor) objects by. */
+/** The field to sort the returned {@link Vendor} objects by. */
 export type SearchVendorsRequestSortField = "NAME" | "CREATED_AT";
 
-/** Represents an output from a call to [SearchVendors](api-endpoint:Vendors-SearchVendors). */
+/** Represents an output from a call to `SearchVendors`. */
 export type SearchVendorsResponse = {
   "errors"?: Array<Error>;
   "vendors"?: Array<Vendor>;
@@ -9107,7 +9107,7 @@ export type SearchVendorsResponse = {
 /** A query filter to search for buyer-accessible appointment segments by. */
 export type SegmentFilter = {
   "service_variation_id": string;
-  "team_member_id_filter"?: FilterValue;
+  "team_member_id_filter"?: (FilterValue) | null;
 };
 
 export type SelectOption = {
@@ -9126,23 +9126,23 @@ export type SelectOptions = {
 for an employee. This might include a record of the start and end times for breaks
 taken during the shift.
 
-Deprecated at Square API version 2025-05-21. Replaced by [Timecard](entity:Timecard).
+Deprecated at Square API version 2025-05-21. Replaced by {@link Timecard}.
 See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type Shift = {
   "id"?: string;
-  "employee_id"?: string;
+  "employee_id"?: (string) | null;
   "location_id": string;
-  "timezone"?: string;
+  "timezone"?: (string) | null;
   "start_at": string;
-  "end_at"?: string;
-  "wage"?: ShiftWage;
-  "breaks"?: Array<Break>;
-  "status"?: ShiftStatus;
+  "end_at"?: (string) | null;
+  "wage"?: (ShiftWage) | null;
+  "breaks"?: (Array<Break>) | null;
+  "status"?: (ShiftStatus) | null;
   "version"?: number;
   "created_at"?: string;
   "updated_at"?: string;
-  "team_member_id"?: string;
-  "declared_cash_tip_money"?: Money;
+  "team_member_id"?: (string) | null;
+  "declared_cash_tip_money"?: (Money) | null;
 };
 
 /** Defines a filter used in a search for `Shift` records. `AND` logic is
@@ -9150,13 +9150,13 @@ used by Square's servers to apply each filter property specified.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftFilter = {
-  "location_ids"?: Array<string>;
-  "employee_ids"?: Array<string>;
-  "status"?: ShiftFilterStatus;
-  "start"?: TimeRange;
-  "end"?: TimeRange;
-  "workday"?: ShiftWorkday;
-  "team_member_ids"?: Array<string>;
+  "location_ids"?: (Array<string>) | null;
+  "employee_ids"?: (Array<string>) | null;
+  "status"?: (ShiftFilterStatus) | null;
+  "start"?: (TimeRange) | null;
+  "end"?: (TimeRange) | null;
+  "workday"?: (ShiftWorkday) | null;
+  "team_member_ids"?: (Array<string>) | null;
 };
 
 /** Specifies the `status` of `Shift` records to be returned.
@@ -9168,16 +9168,16 @@ export type ShiftFilterStatus = "OPEN" | "CLOSED";
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftQuery = {
-  "filter"?: ShiftFilter;
-  "sort"?: ShiftSort;
+  "filter"?: (ShiftFilter) | null;
+  "sort"?: (ShiftSort) | null;
 };
 
 /** Sets the sort order of search results.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftSort = {
-  "field"?: ShiftSortField;
-  "order"?: SortOrder;
+  "field"?: (ShiftSortField) | null;
+  "order"?: (SortOrder) | null;
 };
 
 /** Enumerates the `Shift` fields to sort on.
@@ -9194,10 +9194,10 @@ export type ShiftStatus = "OPEN" | "CLOSED";
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftWage = {
-  "title"?: string;
-  "hourly_rate"?: Money;
+  "title"?: (string) | null;
+  "hourly_rate"?: (Money) | null;
   "job_id"?: string;
-  "tip_eligible"?: boolean;
+  "tip_eligible"?: (boolean) | null;
 };
 
 /** A `Shift` search query filter parameter that sets a range of days that
@@ -9205,16 +9205,16 @@ a `Shift` must start or end in before passing the filter condition.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftWorkday = {
-  "date_range"?: DateRange;
-  "match_shifts_by"?: ShiftWorkdayMatcher;
-  "default_timezone"?: string;
+  "date_range"?: (DateRange) | null;
+  "match_shifts_by"?: (ShiftWorkdayMatcher) | null;
+  "default_timezone"?: (string) | null;
 };
 
 /** Defines the logic used to apply a workday filter. */
 export type ShiftWorkdayMatcher = "START_AT" | "END_AT" | "INTERSECTION";
 
 export type ShippingFee = {
-  "name"?: string;
+  "name"?: (string) | null;
   "charge": Money;
 };
 
@@ -9232,9 +9232,9 @@ export type SignatureOptions = {
 /** Represents a Square Online site, which is an online store for a Square seller. */
 export type Site = {
   "id"?: string;
-  "site_title"?: string;
-  "domain"?: string;
-  "is_published"?: boolean;
+  "site_title"?: (string) | null;
+  "domain"?: (string) | null;
+  "is_published"?: (boolean) | null;
   "created_at"?: string;
   "updated_at"?: string;
 };
@@ -9253,28 +9253,28 @@ export type SortOrder = "DESC" | "ASC";
 
 /** Represents information about the application used to generate a change. */
 export type SourceApplication = {
-  "product"?: Product;
-  "application_id"?: string;
-  "name"?: string;
+  "product"?: (Product) | null;
+  "application_id"?: (string) | null;
+  "name"?: (string) | null;
 };
 
 /** Additional details about Square Account payments. */
 export type SquareAccountDetails = {
-  "payment_source_token"?: string;
-  "errors"?: Array<Error>;
+  "payment_source_token"?: (string) | null;
+  "errors"?: (Array<Error>) | null;
 };
 
 /** Contains the name and abbreviation for standard measurement unit. */
 export type StandardUnitDescription = {
-  "unit"?: MeasurementUnit;
-  "name"?: string;
-  "abbreviation"?: string;
+  "unit"?: (MeasurementUnit) | null;
+  "name"?: (string) | null;
+  "abbreviation"?: (string) | null;
 };
 
 /** Group of standard measurement units. */
 export type StandardUnitDescriptionGroup = {
-  "standard_unit_descriptions"?: Array<StandardUnitDescription>;
-  "language_code"?: string;
+  "standard_unit_descriptions"?: (Array<StandardUnitDescription>) | null;
+  "language_code"?: (string) | null;
 };
 
 /** Request to start a transfer order, changing its status from DRAFT to STARTED. */
@@ -9305,56 +9305,56 @@ export type Subscription = {
   "plan_variation_id"?: string;
   "customer_id"?: string;
   "start_date"?: string;
-  "canceled_date"?: string;
+  "canceled_date"?: (string) | null;
   "charged_through_date"?: string;
   "status"?: SubscriptionStatus;
-  "tax_percentage"?: string;
+  "tax_percentage"?: (string) | null;
   "invoice_ids"?: Array<string>;
-  "price_override_money"?: Money;
+  "price_override_money"?: (Money) | null;
   "version"?: number;
   "created_at"?: string;
-  "card_id"?: string;
+  "card_id"?: (string) | null;
   "timezone"?: string;
-  "source"?: SubscriptionSource;
-  "actions"?: Array<SubscriptionAction>;
+  "source"?: (SubscriptionSource) | null;
+  "actions"?: (Array<SubscriptionAction>) | null;
   "monthly_billing_anchor_date"?: number;
   "phases"?: Array<Phase>;
-  "completed_date"?: string;
+  "completed_date"?: (string) | null;
 };
 
 /** Represents an action as a pending change to a subscription. */
 export type SubscriptionAction = {
   "id"?: string;
-  "type"?: SubscriptionActionType;
-  "effective_date"?: string;
-  "monthly_billing_anchor_date"?: number;
-  "phases"?: Array<Phase>;
-  "new_plan_variation_id"?: string;
+  "type"?: (SubscriptionActionType) | null;
+  "effective_date"?: (string) | null;
+  "monthly_billing_anchor_date"?: (number) | null;
+  "phases"?: (Array<Phase>) | null;
+  "new_plan_variation_id"?: (string) | null;
 };
 
 /** Supported types of an action as a pending change to a subscription. */
 export type SubscriptionActionType = "CANCEL" | "PAUSE" | "RESUME" | "SWAP_PLAN" | "CHANGE_BILLING_ANCHOR_DATE" | "COMPLETE";
 
-/** Determines the billing cadence of a [Subscription](entity:Subscription) */
+/** Determines the billing cadence of a {@link Subscription} */
 export type SubscriptionCadence = "DAILY" | "WEEKLY" | "EVERY_TWO_WEEKS" | "THIRTY_DAYS" | "SIXTY_DAYS" | "NINETY_DAYS" | "MONTHLY" | "EVERY_TWO_MONTHS" | "QUARTERLY" | "EVERY_FOUR_MONTHS" | "EVERY_SIX_MONTHS" | "ANNUAL" | "EVERY_TWO_YEARS";
 
-/** Published when a [Subscription](entity:Subscription) is created. */
+/** Published when a {@link Subscription} is created. */
 export type SubscriptionCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: SubscriptionCreatedEventData;
+  "data"?: (SubscriptionCreatedEventData) | null;
 };
 
 export type SubscriptionCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: SubscriptionCreatedEventObject;
+  "object"?: (SubscriptionCreatedEventObject) | null;
 };
 
 export type SubscriptionCreatedEventObject = {
-  "subscription"?: Subscription;
+  "subscription"?: (Subscription) | null;
 };
 
 /** Describes changes to a subscription and the subscription status. */
@@ -9363,15 +9363,15 @@ export type SubscriptionEvent = {
   "subscription_event_type": SubscriptionEventSubscriptionEventType;
   "effective_date": string;
   "monthly_billing_anchor_date"?: number;
-  "info"?: SubscriptionEventInfo;
-  "phases"?: Array<Phase>;
+  "info"?: (SubscriptionEventInfo) | null;
+  "phases"?: (Array<Phase>) | null;
   "plan_variation_id": string;
 };
 
 /** Provides information about the subscription event. */
 export type SubscriptionEventInfo = {
-  "detail"?: string;
-  "code"?: SubscriptionEventInfoCode;
+  "detail"?: (string) | null;
+  "code"?: (SubscriptionEventInfoCode) | null;
 };
 
 /** Supported info codes of a subscription event. */
@@ -9382,27 +9382,27 @@ export type SubscriptionEventSubscriptionEventType = "START_SUBSCRIPTION" | "PLA
 
 /** Describes a phase in a subscription plan variation. For more information, see [Subscription Plans and Variations](https://developer.squareup.com/docs/subscriptions-api/plans-and-variations). */
 export type SubscriptionPhase = {
-  "uid"?: string;
+  "uid"?: (string) | null;
   "cadence": SubscriptionCadence;
-  "periods"?: number;
-  "recurring_price_money"?: Money;
-  "ordinal"?: number;
-  "pricing"?: SubscriptionPricing;
+  "periods"?: (number) | null;
+  "recurring_price_money"?: (Money) | null;
+  "ordinal"?: (number) | null;
+  "pricing"?: (SubscriptionPricing) | null;
 };
 
 /** Describes the pricing for the subscription. */
 export type SubscriptionPricing = {
-  "type"?: SubscriptionPricingType;
-  "discount_ids"?: Array<string>;
-  "price_money"?: Money;
+  "type"?: (SubscriptionPricingType) | null;
+  "discount_ids"?: (Array<string>) | null;
+  "price_money"?: (Money) | null;
 };
 
-/** Determines the pricing of a [Subscription](entity:Subscription) */
+/** Determines the pricing of a {@link Subscription} */
 export type SubscriptionPricingType = "STATIC" | "RELATIVE";
 
 /** The origination details of the subscription. */
 export type SubscriptionSource = {
-  "name"?: string;
+  "name"?: (string) | null;
 };
 
 /** Supported subscription statuses. */
@@ -9412,42 +9412,42 @@ export type SubscriptionStatus = "PENDING" | "ACTIVE" | "CANCELED" | "DEACTIVATE
 event types, and signature key. */
 export type SubscriptionTestResult = {
   "id"?: string;
-  "status_code"?: number;
-  "payload"?: string;
+  "status_code"?: (number) | null;
+  "payload"?: (string) | null;
   "created_at"?: string;
   "updated_at"?: string;
 };
 
-/** Published when a [Subscription](entity:Subscription) is updated.
+/** Published when a {@link Subscription} is updated.
 Typically the `subscription.status` is updated as subscriptions become active
 or cancelled. */
 export type SubscriptionUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: SubscriptionUpdatedEventData;
+  "data"?: (SubscriptionUpdatedEventData) | null;
 };
 
 export type SubscriptionUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: SubscriptionUpdatedEventObject;
+  "object"?: (SubscriptionUpdatedEventObject) | null;
 };
 
 export type SubscriptionUpdatedEventObject = {
-  "subscription"?: Subscription;
+  "subscription"?: (Subscription) | null;
 };
 
 /** Defines input parameters in a call to the
-[SwapPlan](api-endpoint:Subscriptions-SwapPlan) endpoint. */
+`SwapPlan` endpoint. */
 export type SwapPlanRequest = {
-  "new_plan_variation_id"?: string;
-  "phases"?: Array<PhaseInput>;
+  "new_plan_variation_id"?: (string) | null;
+  "phases"?: (Array<PhaseInput>) | null;
 };
 
-/** Defines output parameters in a response of the 
-[SwapPlan](api-endpoint:Subscriptions-SwapPlan) endpoint. */
+/** Defines output parameters in a response of the
+`SwapPlan` endpoint. */
 export type SwapPlanResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
@@ -9472,23 +9472,23 @@ export type TaxInclusionType = "ADDITIVE" | "INCLUSIVE";
 /** A record representing an individual team member for a business. */
 export type TeamMember = {
   "id"?: string;
-  "reference_id"?: string;
+  "reference_id"?: (string) | null;
   "is_owner"?: boolean;
-  "status"?: TeamMemberStatus;
-  "given_name"?: string;
-  "family_name"?: string;
-  "email_address"?: string;
-  "phone_number"?: string;
+  "status"?: (TeamMemberStatus) | null;
+  "given_name"?: (string) | null;
+  "family_name"?: (string) | null;
+  "email_address"?: (string) | null;
+  "phone_number"?: (string) | null;
   "created_at"?: string;
   "updated_at"?: string;
-  "assigned_locations"?: TeamMemberAssignedLocations;
-  "wage_setting"?: WageSetting;
+  "assigned_locations"?: (TeamMemberAssignedLocations) | null;
+  "wage_setting"?: (WageSetting) | null;
 };
 
 /** An object that represents a team member's assignment to locations. */
 export type TeamMemberAssignedLocations = {
-  "assignment_type"?: TeamMemberAssignedLocationsAssignmentType;
-  "location_ids"?: Array<string>;
+  "assignment_type"?: (TeamMemberAssignedLocationsAssignmentType) | null;
+  "location_ids"?: (Array<string>) | null;
 };
 
 /** Enumerates the possible assignment types that the team member can have. */
@@ -9499,27 +9499,27 @@ export type TeamMemberBookingProfile = {
   "team_member_id"?: string;
   "description"?: string;
   "display_name"?: string;
-  "is_bookable"?: boolean;
+  "is_bookable"?: (boolean) | null;
   "profile_image_url"?: string;
 };
 
 /** Published when a Team Member is created. */
 export type TeamMemberCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TeamMemberCreatedEventData;
+  "data"?: (TeamMemberCreatedEventData) | null;
 };
 
 export type TeamMemberCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TeamMemberCreatedEventObject;
+  "object"?: (TeamMemberCreatedEventObject) | null;
 };
 
 export type TeamMemberCreatedEventObject = {
-  "team_member"?: TeamMember;
+  "team_member"?: (TeamMember) | null;
 };
 
 /** Enumerates the possible invitation statuses the team member can have within a business. */
@@ -9530,81 +9530,81 @@ export type TeamMemberStatus = "ACTIVE" | "INACTIVE";
 
 /** Published when a Team Member is updated. */
 export type TeamMemberUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TeamMemberUpdatedEventData;
+  "data"?: (TeamMemberUpdatedEventData) | null;
 };
 
 export type TeamMemberUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TeamMemberUpdatedEventObject;
+  "object"?: (TeamMemberUpdatedEventObject) | null;
 };
 
 export type TeamMemberUpdatedEventObject = {
-  "team_member"?: TeamMember;
+  "team_member"?: (TeamMember) | null;
 };
 
-/** Job and wage information for a [team member](entity:TeamMember).
+/** Job and wage information for a {@link TeamMember | team member}.
 This convenience object provides details needed to specify the `wage`
-field for a [timecard](entity:Timecard). */
+field for a {@link Timecard | timecard}. */
 export type TeamMemberWage = {
   "id"?: string;
-  "team_member_id"?: string;
-  "title"?: string;
-  "hourly_rate"?: Money;
-  "job_id"?: string;
-  "tip_eligible"?: boolean;
+  "team_member_id"?: (string) | null;
+  "title"?: (string) | null;
+  "hourly_rate"?: (Money) | null;
+  "job_id"?: (string) | null;
+  "tip_eligible"?: (boolean) | null;
 };
 
 /** Published when a Wage Setting is updated. */
 export type TeamMemberWageSettingUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TeamMemberWageSettingUpdatedEventData;
+  "data"?: (TeamMemberWageSettingUpdatedEventData) | null;
 };
 
 export type TeamMemberWageSettingUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TeamMemberWageSettingUpdatedEventObject;
+  "object"?: (TeamMemberWageSettingUpdatedEventObject) | null;
 };
 
 export type TeamMemberWageSettingUpdatedEventObject = {
-  "wage_setting"?: WageSetting;
+  "wage_setting"?: (WageSetting) | null;
 };
 
 /** Represents a tender (i.e., a method of payment) used in a Square transaction. */
 export type Tender = {
   "id"?: string;
-  "location_id"?: string;
-  "transaction_id"?: string;
+  "location_id"?: (string) | null;
+  "transaction_id"?: (string) | null;
   "created_at"?: string;
-  "note"?: string;
-  "amount_money"?: Money;
-  "tip_money"?: Money;
-  "processing_fee_money"?: Money;
-  "customer_id"?: string;
+  "note"?: (string) | null;
+  "amount_money"?: (Money) | null;
+  "tip_money"?: (Money) | null;
+  "processing_fee_money"?: (Money) | null;
+  "customer_id"?: (string) | null;
   "type": TenderType;
-  "card_details"?: TenderCardDetails;
-  "cash_details"?: TenderCashDetails;
-  "bank_account_details"?: TenderBankAccountDetails;
-  "buy_now_pay_later_details"?: TenderBuyNowPayLaterDetails;
-  "square_account_details"?: TenderSquareAccountDetails;
-  "additional_recipients"?: Array<AdditionalRecipient>;
-  "payment_id"?: string;
+  "card_details"?: (TenderCardDetails) | null;
+  "cash_details"?: (TenderCashDetails) | null;
+  "bank_account_details"?: (TenderBankAccountDetails) | null;
+  "buy_now_pay_later_details"?: (TenderBuyNowPayLaterDetails) | null;
+  "square_account_details"?: (TenderSquareAccountDetails) | null;
+  "additional_recipients"?: (Array<AdditionalRecipient>) | null;
+  "payment_id"?: (string) | null;
 };
 
 /** Represents the details of a tender with `type` `BANK_ACCOUNT`.
 
-See [BankAccountPaymentDetails](entity:BankAccountPaymentDetails)
+See {@link BankAccountPaymentDetails}
 for more exposed details of a bank account payment. */
 export type TenderBankAccountDetails = {
-  "status"?: TenderBankAccountDetailsStatus;
+  "status"?: (TenderBankAccountDetailsStatus) | null;
 };
 
 /** Indicates the bank account payment's current status. */
@@ -9613,7 +9613,7 @@ export type TenderBankAccountDetailsStatus = "PENDING" | "COMPLETED" | "FAILED";
 /** Represents the details of a tender with `type` `BUY_NOW_PAY_LATER`. */
 export type TenderBuyNowPayLaterDetails = {
   "buy_now_pay_later_brand"?: TenderBuyNowPayLaterDetailsBrand;
-  "status"?: TenderBuyNowPayLaterDetailsStatus;
+  "status"?: (TenderBuyNowPayLaterDetailsStatus) | null;
 };
 
 export type TenderBuyNowPayLaterDetailsBrand = "OTHER_BRAND" | "AFTERPAY";
@@ -9622,9 +9622,9 @@ export type TenderBuyNowPayLaterDetailsStatus = "AUTHORIZED" | "CAPTURED" | "VOI
 
 /** Represents additional details of a tender with `type` `CARD` or `SQUARE_GIFT_CARD` */
 export type TenderCardDetails = {
-  "status"?: TenderCardDetailsStatus;
-  "card"?: Card;
-  "entry_method"?: TenderCardDetailsEntryMethod;
+  "status"?: (TenderCardDetailsStatus) | null;
+  "card"?: (Card) | null;
+  "entry_method"?: (TenderCardDetailsEntryMethod) | null;
 };
 
 /** Indicates the method used to enter the card's details. */
@@ -9635,13 +9635,13 @@ export type TenderCardDetailsStatus = "AUTHORIZED" | "CAPTURED" | "VOIDED" | "FA
 
 /** Represents the details of a tender with `type` `CASH`. */
 export type TenderCashDetails = {
-  "buyer_tendered_money"?: Money;
-  "change_back_money"?: Money;
+  "buyer_tendered_money"?: (Money) | null;
+  "change_back_money"?: (Money) | null;
 };
 
 /** Represents the details of a tender with `type` `SQUARE_ACCOUNT`. */
 export type TenderSquareAccountDetails = {
-  "status"?: TenderSquareAccountDetailsStatus;
+  "status"?: (TenderSquareAccountDetailsStatus) | null;
 };
 
 export type TenderSquareAccountDetailsStatus = "AUTHORIZED" | "CAPTURED" | "VOIDED" | "FAILED";
@@ -9652,25 +9652,25 @@ export type TenderType = "CARD" | "CASH" | "THIRD_PARTY_CARD" | "SQUARE_GIFT_CAR
 /** Represents an action processed by the Square Terminal. */
 export type TerminalAction = {
   "id"?: string;
-  "device_id"?: string;
-  "deadline_duration"?: string;
+  "device_id"?: (string) | null;
+  "deadline_duration"?: (string) | null;
   "status"?: string;
   "cancel_reason"?: ActionCancelReason;
   "created_at"?: string;
   "updated_at"?: string;
   "app_id"?: string;
   "location_id"?: string;
-  "type"?: TerminalActionActionType;
-  "qr_code_options"?: QrCodeOptions;
-  "save_card_options"?: SaveCardOptions;
-  "signature_options"?: SignatureOptions;
-  "confirmation_options"?: ConfirmationOptions;
-  "receipt_options"?: ReceiptOptions;
-  "data_collection_options"?: DataCollectionOptions;
-  "select_options"?: SelectOptions;
+  "type"?: (TerminalActionActionType) | null;
+  "qr_code_options"?: (QrCodeOptions) | null;
+  "save_card_options"?: (SaveCardOptions) | null;
+  "signature_options"?: (SignatureOptions) | null;
+  "confirmation_options"?: (ConfirmationOptions) | null;
+  "receipt_options"?: (ReceiptOptions) | null;
+  "data_collection_options"?: (DataCollectionOptions) | null;
+  "select_options"?: (SelectOptions) | null;
   "device_metadata"?: DeviceMetadata;
-  "await_next_action"?: boolean;
-  "await_next_action_duration"?: string;
+  "await_next_action"?: (boolean) | null;
+  "await_next_action_duration"?: (string) | null;
 };
 
 /** Describes the type of this unit and indicates which field contains the unit information. This is an ‘open’ enum. */
@@ -9678,68 +9678,68 @@ export type TerminalActionActionType = "QR_CODE" | "PING" | "SAVE_CARD" | "SIGNA
 
 /** Published when a TerminalAction is created. */
 export type TerminalActionCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TerminalActionCreatedEventData;
+  "data"?: (TerminalActionCreatedEventData) | null;
 };
 
 export type TerminalActionCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TerminalActionCreatedEventObject;
+  "object"?: (TerminalActionCreatedEventObject) | null;
 };
 
 export type TerminalActionCreatedEventObject = {
-  "action"?: TerminalAction;
+  "action"?: (TerminalAction) | null;
 };
 
 export type TerminalActionQuery = {
-  "filter"?: TerminalActionQueryFilter;
-  "sort"?: TerminalActionQuerySort;
+  "filter"?: (TerminalActionQueryFilter) | null;
+  "sort"?: (TerminalActionQuerySort) | null;
 };
 
 export type TerminalActionQueryFilter = {
-  "device_id"?: string;
+  "device_id"?: (string) | null;
   "created_at"?: TimeRange;
-  "status"?: string;
-  "type"?: TerminalActionActionType;
+  "status"?: (string) | null;
+  "type"?: (TerminalActionActionType) | null;
 };
 
 export type TerminalActionQuerySort = {
-  "sort_order"?: SortOrder;
+  "sort_order"?: (SortOrder) | null;
 };
 
 /** Published when a TerminalAction is updated. */
 export type TerminalActionUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TerminalActionUpdatedEventData;
+  "data"?: (TerminalActionUpdatedEventData) | null;
 };
 
 export type TerminalActionUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TerminalActionUpdatedEventObject;
+  "object"?: (TerminalActionUpdatedEventObject) | null;
 };
 
 export type TerminalActionUpdatedEventObject = {
-  "action"?: TerminalAction;
+  "action"?: (TerminalAction) | null;
 };
 
 /** Represents a checkout processed by the Square Terminal. */
 export type TerminalCheckout = {
   "id"?: string;
   "amount_money": Money;
-  "reference_id"?: string;
-  "note"?: string;
-  "order_id"?: string;
-  "payment_options"?: PaymentOptions;
+  "reference_id"?: (string) | null;
+  "note"?: (string) | null;
+  "order_id"?: (string) | null;
+  "payment_options"?: (PaymentOptions) | null;
   "device_options": DeviceCheckoutOptions;
-  "deadline_duration"?: string;
+  "deadline_duration"?: (string) | null;
   "status"?: string;
   "cancel_reason"?: ActionCancelReason;
   "payment_ids"?: Array<string>;
@@ -9747,65 +9747,65 @@ export type TerminalCheckout = {
   "updated_at"?: string;
   "app_id"?: string;
   "location_id"?: string;
-  "payment_type"?: CheckoutOptionsPaymentType;
-  "team_member_id"?: string;
-  "customer_id"?: string;
-  "app_fee_money"?: Money;
-  "statement_description_identifier"?: string;
-  "tip_money"?: Money;
+  "payment_type"?: (CheckoutOptionsPaymentType) | null;
+  "team_member_id"?: (string) | null;
+  "customer_id"?: (string) | null;
+  "app_fee_money"?: (Money) | null;
+  "statement_description_identifier"?: (string) | null;
+  "tip_money"?: (Money) | null;
 };
 
-/** Published when a [TerminalCheckout](entity:TerminalCheckout) is created. */
+/** Published when a {@link TerminalCheckout} is created. */
 export type TerminalCheckoutCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TerminalCheckoutCreatedEventData;
+  "data"?: (TerminalCheckoutCreatedEventData) | null;
 };
 
 export type TerminalCheckoutCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TerminalCheckoutCreatedEventObject;
+  "object"?: (TerminalCheckoutCreatedEventObject) | null;
 };
 
 export type TerminalCheckoutCreatedEventObject = {
-  "checkout"?: TerminalCheckout;
+  "checkout"?: (TerminalCheckout) | null;
 };
 
 export type TerminalCheckoutQuery = {
-  "filter"?: TerminalCheckoutQueryFilter;
-  "sort"?: TerminalCheckoutQuerySort;
+  "filter"?: (TerminalCheckoutQueryFilter) | null;
+  "sort"?: (TerminalCheckoutQuerySort) | null;
 };
 
 export type TerminalCheckoutQueryFilter = {
-  "device_id"?: string;
+  "device_id"?: (string) | null;
   "created_at"?: TimeRange;
-  "status"?: string;
+  "status"?: (string) | null;
 };
 
 export type TerminalCheckoutQuerySort = {
-  "sort_order"?: SortOrder;
+  "sort_order"?: (SortOrder) | null;
 };
 
-/** Published when a [TerminalCheckout](entity:TerminalCheckout) is updated. */
+/** Published when a {@link TerminalCheckout} is updated. */
 export type TerminalCheckoutUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TerminalCheckoutUpdatedEventData;
+  "data"?: (TerminalCheckoutUpdatedEventData) | null;
 };
 
 export type TerminalCheckoutUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TerminalCheckoutUpdatedEventObject;
+  "object"?: (TerminalCheckoutUpdatedEventObject) | null;
 };
 
 export type TerminalCheckoutUpdatedEventObject = {
-  "checkout"?: TerminalCheckout;
+  "checkout"?: (TerminalCheckout) | null;
 };
 
 /** Represents a payment refund processed by the Square Terminal. Only supports Interac (Canadian debit network) payment refunds. */
@@ -9817,7 +9817,7 @@ export type TerminalRefund = {
   "amount_money": Money;
   "reason": string;
   "device_id": string;
-  "deadline_duration"?: string;
+  "deadline_duration"?: (string) | null;
   "status"?: string;
   "cancel_reason"?: ActionCancelReason;
   "created_at"?: string;
@@ -9828,66 +9828,66 @@ export type TerminalRefund = {
 
 /** Published when a Terminal API refund is created. */
 export type TerminalRefundCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TerminalRefundCreatedEventData;
+  "data"?: (TerminalRefundCreatedEventData) | null;
 };
 
 export type TerminalRefundCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TerminalRefundCreatedEventObject;
+  "object"?: (TerminalRefundCreatedEventObject) | null;
 };
 
 export type TerminalRefundCreatedEventObject = {
-  "refund"?: TerminalRefund;
+  "refund"?: (TerminalRefund) | null;
 };
 
 export type TerminalRefundQuery = {
-  "filter"?: TerminalRefundQueryFilter;
-  "sort"?: TerminalRefundQuerySort;
+  "filter"?: (TerminalRefundQueryFilter) | null;
+  "sort"?: (TerminalRefundQuerySort) | null;
 };
 
 export type TerminalRefundQueryFilter = {
-  "device_id"?: string;
+  "device_id"?: (string) | null;
   "created_at"?: TimeRange;
-  "status"?: string;
+  "status"?: (string) | null;
 };
 
 export type TerminalRefundQuerySort = {
-  "sort_order"?: string;
+  "sort_order"?: (string) | null;
 };
 
 /** Published when a Terminal API refund is updated. */
 export type TerminalRefundUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TerminalRefundUpdatedEventData;
+  "data"?: (TerminalRefundUpdatedEventData) | null;
 };
 
 export type TerminalRefundUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TerminalRefundUpdatedEventObject;
+  "object"?: (TerminalRefundUpdatedEventObject) | null;
 };
 
 export type TerminalRefundUpdatedEventObject = {
-  "refund"?: TerminalRefund;
+  "refund"?: (TerminalRefund) | null;
 };
 
-/** Tests a [Subscription](entity:WebhookSubscription) by sending a test event to its notification URL. */
+/** Tests a {@link WebhookSubscription | Subscription} by sending a test event to its notification URL. */
 export type TestWebhookSubscriptionRequest = {
-  "event_type"?: string;
+  "event_type"?: (string) | null;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [TestWebhookSubscription](api-endpoint:WebhookSubscriptions-TestWebhookSubscription) endpoint.
+a request to the `TestWebhookSubscription` endpoint.
 
-Note: If there are errors processing the request, the [SubscriptionTestResult](entity:SubscriptionTestResult) field is not
+Note: If there are errors processing the request, the {@link SubscriptionTestResult} field is not
 present. */
 export type TestWebhookSubscriptionResponse = {
   "errors"?: Array<Error>;
@@ -9900,8 +9900,8 @@ inclusive or exclusive based on the needs of a particular endpoint.
 Refer to the relevant endpoint-specific documentation to determine
 how time ranges are handled. */
 export type TimeRange = {
-  "start_at"?: string;
-  "end_at"?: string;
+  "start_at"?: (string) | null;
+  "end_at"?: (string) | null;
 };
 
 /** A record of the hourly rate, start time, and end time of a single timecard (shift)
@@ -9910,28 +9910,28 @@ taken during the shift. */
 export type Timecard = {
   "id"?: string;
   "location_id": string;
-  "timezone"?: string;
+  "timezone"?: (string) | null;
   "start_at": string;
-  "end_at"?: string;
-  "wage"?: TimecardWage;
-  "breaks"?: Array<Break>;
-  "status"?: TimecardStatus;
+  "end_at"?: (string) | null;
+  "wage"?: (TimecardWage) | null;
+  "breaks"?: (Array<Break>) | null;
+  "status"?: (TimecardStatus) | null;
   "version"?: number;
   "created_at"?: string;
   "updated_at"?: string;
   "team_member_id": string;
-  "declared_cash_tip_money"?: Money;
+  "declared_cash_tip_money"?: (Money) | null;
 };
 
 /** Defines a filter used in a search for `Timecard` records. `AND` logic is
 used by Square's servers to apply each filter property specified. */
 export type TimecardFilter = {
-  "location_ids"?: Array<string>;
-  "status"?: TimecardFilterStatus;
-  "start"?: TimeRange;
-  "end"?: TimeRange;
-  "workday"?: TimecardWorkday;
-  "team_member_ids"?: Array<string>;
+  "location_ids"?: (Array<string>) | null;
+  "status"?: (TimecardFilterStatus) | null;
+  "start"?: (TimeRange) | null;
+  "end"?: (TimeRange) | null;
+  "workday"?: (TimecardWorkday) | null;
+  "team_member_ids"?: (Array<string>) | null;
 };
 
 /** Specifies the `status` of `Timecard` records to be returned. */
@@ -9939,47 +9939,47 @@ export type TimecardFilterStatus = "OPEN" | "CLOSED";
 
 /** The parameters of a `Timecard` search query, which includes filter and sort options. */
 export type TimecardQuery = {
-  "filter"?: TimecardFilter;
-  "sort"?: TimecardSort;
+  "filter"?: (TimecardFilter) | null;
+  "sort"?: (TimecardSort) | null;
 };
 
 /** Sets the sort order of search results. */
 export type TimecardSort = {
-  "field"?: TimecardSortField;
-  "order"?: SortOrder;
+  "field"?: (TimecardSortField) | null;
+  "order"?: (SortOrder) | null;
 };
 
 /** Enumerates the `Timecard` fields to sort on. */
 export type TimecardSortField = "START_AT" | "END_AT" | "CREATED_AT" | "UPDATED_AT";
 
-/** **Read only** Enumerates the possible status of a [timecard](entity:Timecard). */
+/** **Read only** Enumerates the possible status of a {@link Timecard | timecard}. */
 export type TimecardStatus = "OPEN" | "CLOSED";
 
-/** The hourly wage rate used to compensate a team member for a [timecard](entity:Timecard). */
+/** The hourly wage rate used to compensate a team member for a {@link Timecard | timecard}. */
 export type TimecardWage = {
-  "title"?: string;
-  "hourly_rate"?: Money;
+  "title"?: (string) | null;
+  "hourly_rate"?: (Money) | null;
   "job_id"?: string;
-  "tip_eligible"?: boolean;
+  "tip_eligible"?: (boolean) | null;
 };
 
 /** A `Timecard` search query filter parameter that sets a range of days that
 a `Timecard` must start or end in before passing the filter condition. */
 export type TimecardWorkday = {
-  "date_range"?: DateRange;
-  "match_timecards_by"?: TimecardWorkdayMatcher;
-  "default_timezone"?: string;
+  "date_range"?: (DateRange) | null;
+  "match_timecards_by"?: (TimecardWorkdayMatcher) | null;
+  "default_timezone"?: (string) | null;
 };
 
 /** Defines the logic used to apply a workday filter. */
 export type TimecardWorkdayMatcher = "START_AT" | "END_AT" | "INTERSECTION";
 
 export type TipSettings = {
-  "allow_tipping"?: boolean;
-  "separate_tip_screen"?: boolean;
-  "custom_tip_field"?: boolean;
-  "tip_percentages"?: Array<number>;
-  "smart_tipping"?: boolean;
+  "allow_tipping"?: (boolean) | null;
+  "separate_tip_screen"?: (boolean) | null;
+  "custom_tip_field"?: (boolean) | null;
+  "tip_percentages"?: (Array<number>) | null;
+  "smart_tipping"?: (boolean) | null;
 };
 
 /** Represents a transaction processed with Square, either with the
@@ -9989,15 +9989,15 @@ The `tenders` field of this object lists all methods of payment used to pay in
 the transaction. */
 export type Transaction = {
   "id"?: string;
-  "location_id"?: string;
+  "location_id"?: (string) | null;
   "created_at"?: string;
-  "tenders"?: Array<Tender>;
-  "refunds"?: Array<Refund>;
-  "reference_id"?: string;
-  "product"?: TransactionProduct;
-  "client_id"?: string;
-  "shipping_address"?: Address;
-  "order_id"?: string;
+  "tenders"?: (Array<Tender>) | null;
+  "refunds"?: (Array<Refund>) | null;
+  "reference_id"?: (string) | null;
+  "product"?: (TransactionProduct) | null;
+  "client_id"?: (string) | null;
+  "shipping_address"?: (Address) | null;
+  "order_id"?: (string) | null;
 };
 
 /** Indicates the Square product used to process a transaction. */
@@ -10006,81 +10006,81 @@ export type TransactionProduct = "REGISTER" | "EXTERNAL_API" | "BILLING" | "APPO
 /** The transaction type used in the disputed payment. */
 export type TransactionType = "DEBIT" | "CREDIT";
 
-/** Represents a transfer order for moving [CatalogItemVariation](entity:CatalogItemVariation)s 
-between [Location](entity:Location)s. Transfer orders track the entire lifecycle of an inventory 
+/** Represents a transfer order for moving {@link CatalogItemVariation}s
+between {@link Location}s. Transfer orders track the entire lifecycle of an inventory
 transfer, including:
 - What items and quantities are being moved
 - Source and destination locations
-- Current [TransferOrderStatus](entity:TransferOrderStatus)
+- Current {@link TransferOrderStatus}
 - Shipping information and tracking
-- Which [TeamMember](entity:TeamMember) initiated the transfer
+- Which {@link TeamMember} initiated the transfer
 
 This object is commonly used to:
-- Track [CatalogItemVariation](entity:CatalogItemVariation) movements between [Location](entity:Location)s
+- Track {@link CatalogItemVariation} movements between {@link Location}s
 - Reconcile expected vs received quantities
 - Monitor transfer progress and shipping status
 - Audit inventory movement history */
 export type TransferOrder = {
   "id"?: string;
-  "source_location_id"?: string;
-  "destination_location_id"?: string;
+  "source_location_id"?: (string) | null;
+  "destination_location_id"?: (string) | null;
   "status"?: TransferOrderStatus;
   "created_at"?: string;
   "updated_at"?: string;
-  "expected_at"?: string;
+  "expected_at"?: (string) | null;
   "completed_at"?: string;
-  "notes"?: string;
-  "tracking_number"?: string;
+  "notes"?: (string) | null;
+  "tracking_number"?: (string) | null;
   "created_by_team_member_id"?: string;
-  "line_items"?: Array<TransferOrderLine>;
+  "line_items"?: (Array<TransferOrderLine>) | null;
   "version"?: number;
 };
 
 /** Published when a transfer_order is created. */
 export type TransferOrderCreatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TransferOrderCreatedEventData;
+  "data"?: (TransferOrderCreatedEventData) | null;
 };
 
 export type TransferOrderCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TransferOrderCreatedEventObject;
+  "object"?: (TransferOrderCreatedEventObject) | null;
 };
 
 export type TransferOrderCreatedEventObject = {
-  "transfer_order"?: TransferOrder;
+  "transfer_order"?: (TransferOrder) | null;
 };
 
 /** Published when a transfer_order is deleted. */
 export type TransferOrderDeletedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TransferOrderDeletedEventData;
+  "data"?: (TransferOrderDeletedEventData) | null;
 };
 
 export type TransferOrderDeletedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "deleted"?: boolean;
+  "deleted"?: (boolean) | null;
 };
 
 /** Filter criteria for searching transfer orders */
 export type TransferOrderFilter = {
-  "source_location_ids"?: Array<string>;
-  "destination_location_ids"?: Array<string>;
-  "statuses"?: Array<TransferOrderStatus>;
+  "source_location_ids"?: (Array<string>) | null;
+  "destination_location_ids"?: (Array<string>) | null;
+  "statuses"?: (Array<TransferOrderStatus>) | null;
 };
 
 /** The goods receipt details for a transfer order. This object represents a single receipt
 of goods against a transfer order, tracking:
 
-- Which [CatalogItemVariation](entity:CatalogItemVariation)s were received
+- Which {@link CatalogItemVariation}s were received
 - Quantities received in good condition
 - Quantities damaged during transit/handling
 - Quantities canceled during receipt
@@ -10094,21 +10094,21 @@ Multiple goods receipts can be created for a single transfer order to handle:
 Each receipt automatically:
 - Updates the transfer order status
 - Adjusts received quantities
-- Updates inventory levels at both source and destination [Location](entity:Location)s */
+- Updates inventory levels at both source and destination {@link Location}s */
 export type TransferOrderGoodsReceipt = {
-  "line_items"?: Array<TransferOrderGoodsReceiptLineItem>;
+  "line_items"?: (Array<TransferOrderGoodsReceiptLineItem>) | null;
 };
 
 /** A simplified line item for goods receipts in transfer orders */
 export type TransferOrderGoodsReceiptLineItem = {
   "transfer_order_line_uid": string;
-  "quantity_received"?: string;
-  "quantity_damaged"?: string;
-  "quantity_canceled"?: string;
+  "quantity_received"?: (string) | null;
+  "quantity_damaged"?: (string) | null;
+  "quantity_canceled"?: (string) | null;
 };
 
-/** Represents a line item in a transfer order. Each line item tracks a specific 
-[CatalogItemVariation](entity:CatalogItemVariation) being transferred, including ordered quantities
+/** Represents a line item in a transfer order. Each line item tracks a specific
+{@link CatalogItemVariation} being transferred, including ordered quantities
 and receipt status. */
 export type TransferOrderLine = {
   "uid"?: string;
@@ -10122,43 +10122,43 @@ export type TransferOrderLine = {
 
 /** Query parameters for searching transfer orders */
 export type TransferOrderQuery = {
-  "filter"?: TransferOrderFilter;
-  "sort"?: TransferOrderSort;
+  "filter"?: (TransferOrderFilter) | null;
+  "sort"?: (TransferOrderSort) | null;
 };
 
 /** Sort configuration for search results */
 export type TransferOrderSort = {
-  "field"?: TransferOrderSortField;
-  "order"?: SortOrder;
+  "field"?: (TransferOrderSortField) | null;
+  "order"?: (SortOrder) | null;
 };
 
-/** Fields that can be used for sorting [TransferOrder](entity:TransferOrder)s in search results.
-Used with [SearchTransferOrders](api-endpoint:TransferOrders-SearchTransferOrders) to control
+/** Fields that can be used for sorting {@link TransferOrder}s in search results.
+Used with `SearchTransferOrders` to control
 the order of returned results. */
 export type TransferOrderSortField = "CREATED_AT" | "UPDATED_AT";
 
-/** Status values for transfer orders. Represents the current state of a 
-[TransferOrder](entity:TransferOrder) in its lifecycle from creation to completion.
+/** Status values for transfer orders. Represents the current state of a
+{@link TransferOrder} in its lifecycle from creation to completion.
 Each status determines what actions are available and how inventory is affected. */
 export type TransferOrderStatus = "DRAFT" | "STARTED" | "PARTIALLY_RECEIVED" | "COMPLETED" | "CANCELED";
 
 /** Published when a transfer_order is updated. */
 export type TransferOrderUpdatedEvent = {
-  "merchant_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: TransferOrderUpdatedEventData;
+  "data"?: (TransferOrderUpdatedEventData) | null;
 };
 
 export type TransferOrderUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: TransferOrderUpdatedEventObject;
+  "object"?: (TransferOrderUpdatedEventObject) | null;
 };
 
 export type TransferOrderUpdatedEventObject = {
-  "transfer_order"?: TransferOrder;
+  "transfer_order"?: (TransferOrder) | null;
 };
 
 /** A request to unlink a customer from a gift card. */
@@ -10166,20 +10166,20 @@ export type UnlinkCustomerFromGiftCardRequest = {
   "customer_id": string;
 };
 
-/** A response that contains the unlinked `GiftCard` object. If the request resulted in errors, 
+/** A response that contains the unlinked `GiftCard` object. If the request resulted in errors,
 the response contains a set of `Error` objects. */
 export type UnlinkCustomerFromGiftCardResponse = {
   "errors"?: Array<Error>;
   "gift_card"?: GiftCard;
 };
 
-/** Represents an [UpdateBookingCustomAttributeDefinition](api-endpoint:BookingCustomAttributes-UpdateBookingCustomAttributeDefinition) request. */
+/** Represents an `UpdateBookingCustomAttributeDefinition` request. */
 export type UpdateBookingCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpdateBookingCustomAttributeDefinition](api-endpoint:BookingCustomAttributes-UpdateBookingCustomAttributeDefinition) response.
+/** Represents an `UpdateBookingCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpdateBookingCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
@@ -10187,7 +10187,7 @@ export type UpdateBookingCustomAttributeDefinitionResponse = {
 };
 
 export type UpdateBookingRequest = {
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
   "booking": Booking;
 };
 
@@ -10218,13 +10218,13 @@ export type UpdateCatalogImageResponse = {
   "image"?: CatalogObject;
 };
 
-/** Represents an [UpdateCustomerCustomAttributeDefinition](api-endpoint:CustomerCustomAttributes-UpdateCustomerCustomAttributeDefinition) request. */
+/** Represents an `UpdateCustomerCustomAttributeDefinition` request. */
 export type UpdateCustomerCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpdateCustomerCustomAttributeDefinition](api-endpoint:CustomerCustomAttributes-UpdateCustomerCustomAttributeDefinition) response.
+/** Represents an `UpdateCustomerCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpdateCustomerCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
@@ -10232,13 +10232,13 @@ export type UpdateCustomerCustomAttributeDefinitionResponse = {
 };
 
 /** Defines the body parameters that can be included in a request to the
-[UpdateCustomerGroup](api-endpoint:CustomerGroups-UpdateCustomerGroup) endpoint. */
+`UpdateCustomerGroup` endpoint. */
 export type UpdateCustomerGroupRequest = {
   "group": CustomerGroup;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [UpdateCustomerGroup](api-endpoint:CustomerGroups-UpdateCustomerGroup) endpoint.
+a request to the `UpdateCustomerGroup` endpoint.
 
 Either `errors` or `group` is present in a given response (never both). */
 export type UpdateCustomerGroupResponse = {
@@ -10249,23 +10249,23 @@ export type UpdateCustomerGroupResponse = {
 /** Defines the body parameters that can be included in a request to the
 `UpdateCustomer` endpoint. */
 export type UpdateCustomerRequest = {
-  "given_name"?: string;
-  "family_name"?: string;
-  "company_name"?: string;
-  "nickname"?: string;
-  "email_address"?: string;
-  "address"?: Address;
-  "phone_number"?: string;
-  "reference_id"?: string;
-  "note"?: string;
-  "birthday"?: string;
+  "given_name"?: (string) | null;
+  "family_name"?: (string) | null;
+  "company_name"?: (string) | null;
+  "nickname"?: (string) | null;
+  "email_address"?: (string) | null;
+  "address"?: (Address) | null;
+  "phone_number"?: (string) | null;
+  "reference_id"?: (string) | null;
+  "note"?: (string) | null;
+  "birthday"?: (string) | null;
   "version"?: number;
-  "tax_ids"?: CustomerTaxIds;
+  "tax_ids"?: (CustomerTaxIds) | null;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [UpdateCustomer](api-endpoint:Customers-UpdateCustomer) or
-[BulkUpdateCustomers](api-endpoint:Customers-BulkUpdateCustomers) endpoint.
+a request to the `UpdateCustomer` or
+`BulkUpdateCustomers` endpoint.
 
 Either `errors` or `customer` is present in a given response (never both). */
 export type UpdateCustomerResponse = {
@@ -10276,8 +10276,8 @@ export type UpdateCustomerResponse = {
 /** Describes a `UpdateInvoice` request. */
 export type UpdateInvoiceRequest = {
   "invoice": Invoice;
-  "idempotency_key"?: string;
-  "fields_to_clear"?: Array<string>;
+  "idempotency_key"?: (string) | null;
+  "fields_to_clear"?: (Array<string>) | null;
 };
 
 /** Describes a `UpdateInvoice` response. */
@@ -10288,8 +10288,8 @@ export type UpdateInvoiceResponse = {
 
 export type UpdateItemModifierListsRequest = {
   "item_ids": Array<string>;
-  "modifier_lists_to_enable"?: Array<string>;
-  "modifier_lists_to_disable"?: Array<string>;
+  "modifier_lists_to_enable"?: (Array<string>) | null;
+  "modifier_lists_to_disable"?: (Array<string>) | null;
 };
 
 export type UpdateItemModifierListsResponse = {
@@ -10299,8 +10299,8 @@ export type UpdateItemModifierListsResponse = {
 
 export type UpdateItemTaxesRequest = {
   "item_ids": Array<string>;
-  "taxes_to_enable"?: Array<string>;
-  "taxes_to_disable"?: Array<string>;
+  "taxes_to_enable"?: (Array<string>) | null;
+  "taxes_to_disable"?: (Array<string>) | null;
 };
 
 export type UpdateItemTaxesResponse = {
@@ -10308,37 +10308,37 @@ export type UpdateItemTaxesResponse = {
   "updated_at"?: string;
 };
 
-/** Represents an [UpdateJob](api-endpoint:Team-UpdateJob) request. */
+/** Represents an `UpdateJob` request. */
 export type UpdateJobRequest = {
   "job": Job;
 };
 
-/** Represents an [UpdateJob](api-endpoint:Team-UpdateJob) response. Either `job` or `errors`
+/** Represents an `UpdateJob` response. Either `job` or `errors`
 is present in the response. */
 export type UpdateJobResponse = {
   "job"?: Job;
   "errors"?: Array<Error>;
 };
 
-/** Represents an [UpdateLocationCustomAttributeDefinition](api-endpoint:LocationCustomAttributes-UpdateLocationCustomAttributeDefinition) request. */
+/** Represents an `UpdateLocationCustomAttributeDefinition` request. */
 export type UpdateLocationCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpdateLocationCustomAttributeDefinition](api-endpoint:LocationCustomAttributes-UpdateLocationCustomAttributeDefinition) response.
+/** Represents an `UpdateLocationCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpdateLocationCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
   "errors"?: Array<Error>;
 };
 
-/** The request object for the [UpdateLocation](api-endpoint:Locations-UpdateLocation) endpoint. */
+/** The request object for the `UpdateLocation` endpoint. */
 export type UpdateLocationRequest = {
-  "location"?: Location;
+  "location"?: (Location) | null;
 };
 
-/** The response object returned by the [UpdateLocation](api-endpoint:Locations-UpdateLocation) endpoint. */
+/** The response object returned by the `UpdateLocation` endpoint. */
 export type UpdateLocationResponse = {
   "errors"?: Array<Error>;
   "location"?: Location;
@@ -10353,13 +10353,13 @@ export type UpdateLocationSettingsResponse = {
   "location_settings"?: CheckoutLocationSettings;
 };
 
-/** Represents an [UpdateMerchantCustomAttributeDefinition](api-endpoint:MerchantCustomAttributes-UpdateMerchantCustomAttributeDefinition) request. */
+/** Represents an `UpdateMerchantCustomAttributeDefinition` request. */
 export type UpdateMerchantCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpdateMerchantCustomAttributeDefinition](api-endpoint:MerchantCustomAttributes-UpdateMerchantCustomAttributeDefinition) response.
+/** Represents an `UpdateMerchantCustomAttributeDefinition` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpdateMerchantCustomAttributeDefinitionResponse = {
   "custom_attribute_definition"?: CustomAttributeDefinition;
@@ -10378,7 +10378,7 @@ export type UpdateMerchantSettingsResponse = {
 /** Represents an update request for an order custom attribute definition. */
 export type UpdateOrderCustomAttributeDefinitionRequest = {
   "custom_attribute_definition": CustomAttributeDefinition;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
 /** Represents a response from updating an order custom attribute definition. */
@@ -10388,15 +10388,15 @@ export type UpdateOrderCustomAttributeDefinitionResponse = {
 };
 
 /** Defines the fields that are included in requests to the
-[UpdateOrder](api-endpoint:Orders-UpdateOrder) endpoint. */
+`UpdateOrder` endpoint. */
 export type UpdateOrderRequest = {
-  "order"?: Order;
-  "fields_to_clear"?: Array<string>;
-  "idempotency_key"?: string;
+  "order"?: (Order) | null;
+  "fields_to_clear"?: (Array<string>) | null;
+  "idempotency_key"?: (string) | null;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [UpdateOrder](api-endpoint:Orders-UpdateOrder) endpoint. */
+a request to the `UpdateOrder` endpoint. */
 export type UpdateOrderResponse = {
   "order"?: Order;
   "errors"?: Array<Error>;
@@ -10412,14 +10412,14 @@ export type UpdatePaymentLinkResponse = {
 };
 
 /** Describes a request to update a payment using
-[UpdatePayment](api-endpoint:Payments-UpdatePayment). */
+`UpdatePayment`. */
 export type UpdatePaymentRequest = {
-  "payment"?: Payment;
+  "payment"?: (Payment) | null;
   "idempotency_key": string;
 };
 
 /** Defines the response returned by
-[UpdatePayment](api-endpoint:Payments-UpdatePayment). */
+`UpdatePayment`. */
 export type UpdatePaymentResponse = {
   "errors"?: Array<Error>;
   "payment"?: Payment;
@@ -10429,7 +10429,7 @@ export type UpdateScheduledShiftRequest = {
   "scheduled_shift": ScheduledShift;
 };
 
-/** Represents an [UpdateScheduledShift](api-endpoint:Labor-UpdateScheduledShift) response.
+/** Represents an `UpdateScheduledShift` response.
 Either `scheduled_shift` or `errors` is present in the response. */
 export type UpdateScheduledShiftResponse = {
   "scheduled_shift"?: ScheduledShift;
@@ -10449,14 +10449,14 @@ export type UpdateShiftResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Defines input parameters in a request to the 
-[UpdateSubscription](api-endpoint:Subscriptions-UpdateSubscription) endpoint. */
+/** Defines input parameters in a request to the
+`UpdateSubscription` endpoint. */
 export type UpdateSubscriptionRequest = {
-  "subscription"?: Subscription;
+  "subscription"?: (Subscription) | null;
 };
 
 /** Defines output parameters in a response from the
-[UpdateSubscription](api-endpoint:Subscriptions-UpdateSubscription) endpoint. */
+`UpdateSubscription` endpoint. */
 export type UpdateSubscriptionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: Subscription;
@@ -10464,7 +10464,7 @@ export type UpdateSubscriptionResponse = {
 
 /** Represents an update request for a `TeamMember` object. */
 export type UpdateTeamMemberRequest = {
-  "team_member"?: TeamMember;
+  "team_member"?: (TeamMember) | null;
 };
 
 /** Represents a response from an update request containing the updated `TeamMember` object or error messages. */
@@ -10488,20 +10488,20 @@ export type UpdateTimecardResponse = {
 
 /** Data model for updating a transfer order. All fields are optional. */
 export type UpdateTransferOrderData = {
-  "source_location_id"?: string;
-  "destination_location_id"?: string;
-  "expected_at"?: string;
-  "notes"?: string;
-  "tracking_number"?: string;
-  "line_items"?: Array<UpdateTransferOrderLineData>;
+  "source_location_id"?: (string) | null;
+  "destination_location_id"?: (string) | null;
+  "expected_at"?: (string) | null;
+  "notes"?: (string) | null;
+  "tracking_number"?: (string) | null;
+  "line_items"?: (Array<UpdateTransferOrderLineData>) | null;
 };
 
 /** Represents a line item update in a transfer order */
 export type UpdateTransferOrderLineData = {
-  "uid"?: string;
-  "item_variation_id"?: string;
-  "quantity_ordered"?: string;
-  "remove"?: boolean;
+  "uid"?: (string) | null;
+  "item_variation_id"?: (string) | null;
+  "quantity_ordered"?: (string) | null;
+  "remove"?: (boolean) | null;
 };
 
 /** Request to update a transfer order */
@@ -10517,13 +10517,13 @@ export type UpdateTransferOrderResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents an input to a call to [UpdateVendor](api-endpoint:Vendors-UpdateVendor). */
+/** Represents an input to a call to `UpdateVendor`. */
 export type UpdateVendorRequest = {
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
   "vendor": Vendor;
 };
 
-/** Represents an output from a call to [UpdateVendor](api-endpoint:Vendors-UpdateVendor). */
+/** Represents an output from a call to `UpdateVendor`. */
 export type UpdateVendorResponse = {
   "errors"?: Array<Error>;
   "vendor"?: Vendor;
@@ -10541,30 +10541,30 @@ export type UpdateWageSettingResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Updates a [Subscription](entity:WebhookSubscription). */
+/** Updates a {@link WebhookSubscription | Subscription}. */
 export type UpdateWebhookSubscriptionRequest = {
-  "subscription"?: WebhookSubscription;
+  "subscription"?: (WebhookSubscription) | null;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [UpdateWebhookSubscription](api-endpoint:WebhookSubscriptions-UpdateWebhookSubscription) endpoint.
+a request to the `UpdateWebhookSubscription` endpoint.
 
-Note: If there are errors processing the request, the [Subscription](entity:WebhookSubscription) is not
+Note: If there are errors processing the request, the {@link WebhookSubscription | Subscription} is not
 present. */
 export type UpdateWebhookSubscriptionResponse = {
   "errors"?: Array<Error>;
   "subscription"?: WebhookSubscription;
 };
 
-/** Updates a [Subscription](entity:WebhookSubscription) by replacing the existing signature key with a new one. */
+/** Updates a {@link WebhookSubscription | Subscription} by replacing the existing signature key with a new one. */
 export type UpdateWebhookSubscriptionSignatureKeyRequest = {
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
 /** Defines the fields that are included in the response body of
-a request to the [UpdateWebhookSubscriptionSignatureKey](api-endpoint:WebhookSubscriptions-UpdateWebhookSubscriptionSignatureKey) endpoint.
+a request to the `UpdateWebhookSubscriptionSignatureKey` endpoint.
 
-Note: If there are errors processing the request, the [Subscription](entity:WebhookSubscription) is not
+Note: If there are errors processing the request, the {@link WebhookSubscription | Subscription} is not
 present. */
 export type UpdateWebhookSubscriptionSignatureKeyResponse = {
   "errors"?: Array<Error>;
@@ -10584,13 +10584,13 @@ export type UpdateWorkweekConfigResponse = {
   "errors"?: Array<Error>;
 };
 
-/** Represents an [UpsertBookingCustomAttribute](api-endpoint:BookingCustomAttributes-UpsertBookingCustomAttribute) request. */
+/** Represents an `UpsertBookingCustomAttribute` request. */
 export type UpsertBookingCustomAttributeRequest = {
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpsertBookingCustomAttribute](api-endpoint:BookingCustomAttributes-UpsertBookingCustomAttribute) response.
+/** Represents an `UpsertBookingCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpsertBookingCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
@@ -10608,39 +10608,39 @@ export type UpsertCatalogObjectResponse = {
   "id_mappings"?: Array<CatalogIdMapping>;
 };
 
-/** Represents an [UpsertCustomerCustomAttribute](api-endpoint:CustomerCustomAttributes-UpsertCustomerCustomAttribute) request. */
+/** Represents an `UpsertCustomerCustomAttribute` request. */
 export type UpsertCustomerCustomAttributeRequest = {
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpsertCustomerCustomAttribute](api-endpoint:CustomerCustomAttributes-UpsertCustomerCustomAttribute) response.
+/** Represents an `UpsertCustomerCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpsertCustomerCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
   "errors"?: Array<Error>;
 };
 
-/** Represents an [UpsertLocationCustomAttribute](api-endpoint:LocationCustomAttributes-UpsertLocationCustomAttribute) request. */
+/** Represents an `UpsertLocationCustomAttribute` request. */
 export type UpsertLocationCustomAttributeRequest = {
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpsertLocationCustomAttribute](api-endpoint:LocationCustomAttributes-UpsertLocationCustomAttribute) response.
+/** Represents an `UpsertLocationCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpsertLocationCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
   "errors"?: Array<Error>;
 };
 
-/** Represents an [UpsertMerchantCustomAttribute](api-endpoint:MerchantCustomAttributes-UpsertMerchantCustomAttribute) request. */
+/** Represents an `UpsertMerchantCustomAttribute` request. */
 export type UpsertMerchantCustomAttributeRequest = {
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
-/** Represents an [UpsertMerchantCustomAttribute](api-endpoint:MerchantCustomAttributes-UpsertMerchantCustomAttribute) response.
+/** Represents an `UpsertMerchantCustomAttribute` response.
 Either `custom_attribute_definition` or `errors` is present in the response. */
 export type UpsertMerchantCustomAttributeResponse = {
   "custom_attribute"?: CustomAttribute;
@@ -10650,7 +10650,7 @@ export type UpsertMerchantCustomAttributeResponse = {
 /** Represents an upsert request for an order custom attribute. */
 export type UpsertOrderCustomAttributeRequest = {
   "custom_attribute": CustomAttribute;
-  "idempotency_key"?: string;
+  "idempotency_key"?: (string) | null;
 };
 
 /** Represents a response from upserting order custom attribute definitions. */
@@ -10671,42 +10671,42 @@ export type UpsertSnippetResponse = {
 };
 
 export type V1Money = {
-  "amount"?: number;
-  "currency_code"?: Currency;
+  "amount"?: (number) | null;
+  "currency_code"?: (Currency) | null;
 };
 
 /** V1Order */
 export type V1Order = {
-  "errors"?: Array<Error>;
+  "errors"?: (Array<Error>) | null;
   "id"?: string;
-  "buyer_email"?: string;
-  "recipient_name"?: string;
-  "recipient_phone_number"?: string;
-  "state"?: V1OrderState;
-  "shipping_address"?: Address;
-  "subtotal_money"?: V1Money;
-  "total_shipping_money"?: V1Money;
-  "total_tax_money"?: V1Money;
-  "total_price_money"?: V1Money;
-  "total_discount_money"?: V1Money;
+  "buyer_email"?: (string) | null;
+  "recipient_name"?: (string) | null;
+  "recipient_phone_number"?: (string) | null;
+  "state"?: (V1OrderState) | null;
+  "shipping_address"?: (Address) | null;
+  "subtotal_money"?: (V1Money) | null;
+  "total_shipping_money"?: (V1Money) | null;
+  "total_tax_money"?: (V1Money) | null;
+  "total_price_money"?: (V1Money) | null;
+  "total_discount_money"?: (V1Money) | null;
   "created_at"?: string;
   "updated_at"?: string;
-  "expires_at"?: string;
-  "payment_id"?: string;
-  "buyer_note"?: string;
-  "completed_note"?: string;
-  "refunded_note"?: string;
-  "canceled_note"?: string;
-  "tender"?: V1Tender;
-  "order_history"?: Array<V1OrderHistoryEntry>;
-  "promo_code"?: string;
-  "btc_receive_address"?: string;
-  "btc_price_satoshi"?: number;
+  "expires_at"?: (string) | null;
+  "payment_id"?: (string) | null;
+  "buyer_note"?: (string) | null;
+  "completed_note"?: (string) | null;
+  "refunded_note"?: (string) | null;
+  "canceled_note"?: (string) | null;
+  "tender"?: (V1Tender) | null;
+  "order_history"?: (Array<V1OrderHistoryEntry>) | null;
+  "promo_code"?: (string) | null;
+  "btc_receive_address"?: (string) | null;
+  "btc_price_satoshi"?: (number) | null;
 };
 
 /** V1OrderHistoryEntry */
 export type V1OrderHistoryEntry = {
-  "action"?: V1OrderHistoryEntryAction;
+  "action"?: (V1OrderHistoryEntryAction) | null;
   "created_at"?: string;
 };
 
@@ -10738,21 +10738,21 @@ reduced and the merchant receives no funds. A `Tender` object with a type of
 associated payment. */
 export type V1Tender = {
   "id"?: string;
-  "type"?: V1TenderType;
-  "name"?: string;
-  "employee_id"?: string;
-  "receipt_url"?: string;
-  "card_brand"?: V1TenderCardBrand;
-  "pan_suffix"?: string;
-  "entry_method"?: V1TenderEntryMethod;
-  "payment_note"?: string;
-  "total_money"?: V1Money;
-  "tendered_money"?: V1Money;
-  "tendered_at"?: string;
-  "settled_at"?: string;
-  "change_back_money"?: V1Money;
-  "refunded_money"?: V1Money;
-  "is_exchange"?: boolean;
+  "type"?: (V1TenderType) | null;
+  "name"?: (string) | null;
+  "employee_id"?: (string) | null;
+  "receipt_url"?: (string) | null;
+  "card_brand"?: (V1TenderCardBrand) | null;
+  "pan_suffix"?: (string) | null;
+  "entry_method"?: (V1TenderEntryMethod) | null;
+  "payment_note"?: (string) | null;
+  "total_money"?: (V1Money) | null;
+  "tendered_money"?: (V1Money) | null;
+  "tendered_at"?: (string) | null;
+  "settled_at"?: (string) | null;
+  "change_back_money"?: (V1Money) | null;
+  "refunded_money"?: (V1Money) | null;
+  "is_exchange"?: (boolean) | null;
 };
 
 /** The brand of a credit card. */
@@ -10765,10 +10765,10 @@ export type V1TenderType = "CREDIT_CARD" | "CASH" | "THIRD_PARTY_CARD" | "NO_SAL
 /** V1UpdateOrderRequest */
 export type V1UpdateOrderRequest = {
   "action": V1UpdateOrderRequestAction;
-  "shipped_tracking_number"?: string;
-  "completed_note"?: string;
-  "refunded_note"?: string;
-  "canceled_note"?: string;
+  "shipped_tracking_number"?: (string) | null;
+  "completed_note"?: (string) | null;
+  "refunded_note"?: (string) | null;
+  "canceled_note"?: (string) | null;
 };
 
 export type V1UpdateOrderRequestAction = "COMPLETE" | "CANCEL" | "REFUND";
@@ -10778,74 +10778,74 @@ export type Vendor = {
   "id"?: string;
   "created_at"?: string;
   "updated_at"?: string;
-  "name"?: string;
-  "address"?: Address;
-  "contacts"?: Array<VendorContact>;
-  "account_number"?: string;
-  "note"?: string;
+  "name"?: (string) | null;
+  "address"?: (Address) | null;
+  "contacts"?: (Array<VendorContact>) | null;
+  "account_number"?: (string) | null;
+  "note"?: (string) | null;
   "version"?: number;
-  "status"?: VendorStatus;
+  "status"?: (VendorStatus) | null;
 };
 
-/** Represents a contact of a [Vendor](entity:Vendor). */
+/** Represents a contact of a {@link Vendor}. */
 export type VendorContact = {
   "id"?: string;
-  "name"?: string;
-  "email_address"?: string;
-  "phone_number"?: string;
-  "removed"?: boolean;
+  "name"?: (string) | null;
+  "email_address"?: (string) | null;
+  "phone_number"?: (string) | null;
+  "removed"?: (boolean) | null;
   "ordinal": number;
 };
 
-/** Published when a [Vendor](entity:Vendor) is created. */
+/** Published when a {@link Vendor} is created. */
 export type VendorCreatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: VendorCreatedEventData;
+  "data"?: (VendorCreatedEventData) | null;
 };
 
 /** Defines the `vendor.created` event data structure. */
 export type VendorCreatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: VendorCreatedEventObject;
+  "object"?: (VendorCreatedEventObject) | null;
 };
 
 export type VendorCreatedEventObject = {
-  "operation"?: VendorCreatedEventObjectOperation;
-  "vendor"?: Vendor;
+  "operation"?: (VendorCreatedEventObjectOperation) | null;
+  "vendor"?: (Vendor) | null;
 };
 
 /** The operation that can be performed against a vendor to cause the event to be published. */
 export type VendorCreatedEventObjectOperation = "CREATED";
 
-/** The status of the [Vendor](entity:Vendor),
-whether a [Vendor](entity:Vendor) is active or inactive. */
+/** The status of the {@link Vendor},
+whether a {@link Vendor} is active or inactive. */
 export type VendorStatus = "ACTIVE" | "INACTIVE";
 
-/** Published when a [Vendor](entity:Vendor) is updated. */
+/** Published when a {@link Vendor} is updated. */
 export type VendorUpdatedEvent = {
-  "merchant_id"?: string;
-  "location_id"?: string;
-  "type"?: string;
-  "event_id"?: string;
+  "merchant_id"?: (string) | null;
+  "location_id"?: (string) | null;
+  "type"?: (string) | null;
+  "event_id"?: (string) | null;
   "created_at"?: string;
-  "data"?: VendorUpdatedEventData;
+  "data"?: (VendorUpdatedEventData) | null;
 };
 
 /** Defines the `vendor.updated` event data structure. */
 export type VendorUpdatedEventData = {
-  "type"?: string;
+  "type"?: (string) | null;
   "id"?: string;
-  "object"?: VendorUpdatedEventObject;
+  "object"?: (VendorUpdatedEventObject) | null;
 };
 
 export type VendorUpdatedEventObject = {
-  "operation"?: VendorUpdatedEventObjectOperation;
-  "vendor"?: Vendor;
+  "operation"?: (VendorUpdatedEventObjectOperation) | null;
+  "vendor"?: (Vendor) | null;
 };
 
 /** The operation that can be performed against a vendor to cause the event to be published. */
@@ -10855,17 +10855,17 @@ export type VendorUpdatedEventObjectOperation = "UPDATED";
 export type VisibilityFilter = "ALL" | "READ" | "READ_WRITE";
 
 /** Defines the fields that are included in the response body of
-a request to the [VoidTransaction](api-endpoint:Transactions-VoidTransaction) endpoint. */
+a request to the `VoidTransaction` endpoint. */
 export type VoidTransactionResponse = {
   "errors"?: Array<Error>;
 };
 
 /** Represents information about the overtime exemption status, job assignments, and compensation
-for a [team member](entity:TeamMember). */
+for a {@link TeamMember | team member}. */
 export type WageSetting = {
-  "team_member_id"?: string;
-  "job_assignments"?: Array<JobAssignment>;
-  "is_overtime_exempt"?: boolean;
+  "team_member_id"?: (string) | null;
+  "job_assignments"?: (Array<JobAssignment>) | null;
+  "is_overtime_exempt"?: (boolean) | null;
   "version"?: number;
   "created_at"?: string;
   "updated_at"?: string;
@@ -10875,11 +10875,11 @@ export type WageSetting = {
 event types, and signature key. */
 export type WebhookSubscription = {
   "id"?: string;
-  "name"?: string;
-  "enabled"?: boolean;
-  "event_types"?: Array<string>;
-  "notification_url"?: string;
-  "api_version"?: string;
+  "name"?: (string) | null;
+  "enabled"?: (boolean) | null;
+  "event_types"?: (Array<string>) | null;
+  "notification_url"?: (string) | null;
+  "api_version"?: (string) | null;
   "signature_key"?: string;
   "created_at"?: string;
   "updated_at"?: string;
@@ -10947,12 +10947,12 @@ export type BatchUpsertCatalogObjectsBody = BatchUpsertCatalogObjectsRequest;
 
 export type CreateCatalogImageBody = {
   "request"?: CreateCatalogImageRequest;
-  "image_file"?: string;
+  "image_file"?: Blob;
 };
 
 export type UpdateCatalogImageBody = {
   "request"?: UpdateCatalogImageRequest;
-  "image_file"?: string;
+  "image_file"?: Blob;
 };
 
 export type UpsertCatalogObjectBody = UpsertCatalogObjectRequest;
@@ -10999,7 +10999,7 @@ export type CreateDeviceCodeBody = CreateDeviceCodeRequest;
 
 export type CreateDisputeEvidenceFileBody = {
   "request"?: CreateDisputeEvidenceFileRequest;
-  "image_file"?: string;
+  "image_file"?: Blob;
 };
 
 export type CreateDisputeEvidenceTextBody = CreateDisputeEvidenceTextRequest;
@@ -11048,7 +11048,7 @@ export type UpdateInvoiceBody = UpdateInvoiceRequest;
 
 export type CreateInvoiceAttachmentBody = {
   "request"?: CreateInvoiceAttachmentRequest;
-  "image_file"?: string;
+  "image_file"?: Blob;
 };
 
 export type CancelInvoiceBody = CancelInvoiceRequest;

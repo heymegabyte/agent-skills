@@ -318,7 +318,8 @@ Each service guide links to a searchable operation index. The index matches the 
 - To regenerate, run `node bin/forge-skill-from-openapi.mjs <openapi-3-file> <empty-directory> --name <service>`. Review differences before replacing existing files.
 - The common template lives in `forge-templates/client.ts.tpl`. Each client ships independently with its adjacent types. Supply an absolute base URL when the spec lacks one, including for PostHog.
 - The inventory in `fixtures/forge-client-inventory.json` records the method count, SHA-256 of ordered method names, verbs, path parameters and URL expressions, then the alias count and SHA-256 of ordered alias names. Review changes to these contracts against a versioned source.
-- The original vendor schemas are absent. Offline checks cover local declarations, serialization and decoding. Authentication, streaming, custom parameter styles and live service availability require separate verification.
+- Follow the [Square replay instructions](skills/square/SKILL.md#source) to verify both files against the pinned May 2026 specification.
+- Vendor schemas are external. Offline checks cover local declarations, serialization and decoding. Authentication, streaming, custom parameter styles and live service availability require separate verification.
 
 ## Plugin diagnostics
 

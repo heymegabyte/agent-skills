@@ -195,7 +195,8 @@ function schemaToTs(schema, names, depth = 0) {
   if (schema.nullable) return `(${child({ ...schema, nullable: false })}) | null`;
   if (schema.$ref) {
     const { $ref, ...siblings } = schema;
-    const symbol = names.get(refKey($ref, 'schemas')) ?? 'unknown';
+    const key = refKey($ref, 'schemas');
+    const symbol = names.get(key) ?? (key && /^\w+$/.test(key) ? 'unknown /* unresolved ' + key + ' */' : 'unknown');
     const constraint = child(siblings);
     return constraint === 'unknown' ? symbol : '(' + symbol + ') & (' + constraint + ')';
   }
@@ -443,7 +444,41 @@ function schemaToJsonExample(schema, allSchemas, depth = 0) {
 
 // ── generate TypeScript types ─────────────────────────────────────────────────
 
+// Square ships references in its own documentation syntax. Resolve against this
+// document, including the two obsolete names in the May 2026 release.
+function squareDescription(text, raw, names, operations) {
+  const corrected = raw === 'AdjustLoyaltyPointsResponse'
+    ? text.replace(/\) request\.$/, ') response.') : text;
+  return corrected.replace(/\[([^\]]+)\]\((entity|api-endpoint|webhook):([^)]+)\)/g,
+    (_, label, kind, target) => {
+      if (kind === 'entity') {
+        const key = target === 'OrderFulfillment' && !names.has(target) ? 'Fulfillment' : target;
+        const symbol = names.get(key);
+        if (!symbol) return label;
+        return '{@link ' + symbol + (label === target ? '' : ' | ' + label) + '}';
+      }
+      if (kind === 'webhook') return '`' + target + '`';
+      const id = target.slice(target.indexOf('-') + 1);
+      const key = id === 'SearchScheduledShift' && !operations.has(id) ? 'SearchScheduledShifts' : id;
+      return operations.has(key) ? '`' + key + '`' : label;
+    });
+}
+
+function versionHeader(spec) {
+  if (spec.info?.title !== 'Square') return '';
+  const header = spec['x-fern-global-headers']?.find(item => item.header === 'Square-Version');
+  if (!header) return '';
+  const date = /^literal<"(\d{4}-\d{2}-\d{2})">$/.exec(header.type)?.[1];
+  if (!date || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+    throw new Error('Invalid Square-Version declaration');
+  }
+  return '\n    headers.set(\'Square-Version\', "' + date + '");';
+}
+
 function buildTypesTs(spec, apiName) {
+  const square = spec.info?.title === 'Square';
+  const operations = new Set(Object.values(spec.paths ?? {}).flatMap(path =>
+    Object.values(path).map(op => op?.operationId).filter(Boolean)));
   const schemas = Object.entries(spec.components?.schemas ?? {});
   const allocateType = allocator();
   const names = new Map(schemas.map(([name]) => [name, allocateType(name)]));
@@ -454,7 +489,8 @@ function buildTypesTs(spec, apiName) {
     '// DO NOT EDIT — re-run forge to regenerate', '',
   ];
   for (const [raw, schema] of schemas) {
-    const desc = schema.description ? `/** ${schema.description.replaceAll('*/', '* /')} */\n` : '';
+    const text = square ? squareDescription(schema.description ?? '', raw, names, operations) : schema.description;
+    const desc = text ? `/** ${text.replace(/[ \t]+$/gm, '').replaceAll('*/', '* /')} */\n` : '';
     lines.push(`${desc}export type ${names.get(raw)} = ${schemaToTs(schema, names)};`, '');
   }
 
@@ -520,11 +556,12 @@ function renderMethod({ name, path, method, pathNames, query, required, body, bo
   ];
 }
 
-function buildClientTs(methods, apiName, baseUrl) {
+function buildClientTs(methods, apiName, baseUrl, spec) {
   const template = readFileSync(new URL('../forge-templates/client.ts.tpl', import.meta.url), 'utf8');
   return tpl(template, {
     api: slugify(apiName),
     className: identifier(titlify(apiName).replace(/\s+/g, '')) + 'Client',
+    versionHeader: versionHeader(spec),
     defaultBase: /^https?:\/\//i.test(baseUrl) ? ' = ' + JSON.stringify(baseUrl) : '',
     methods: methods.flatMap(renderMethod).join('\n'),
   });
@@ -1469,7 +1506,7 @@ async function main() {
   console.log(`   types.ts — ${Object.keys(allSchemas).length} schema types`);
 
   // Generate client.ts
-  const clientContent = buildClientTs(methods, apiName, baseUrl);
+  const clientContent = buildClientTs(methods, apiName, baseUrl, spec);
   await writeFile(join(absOutput, 'client.ts'), clientContent, 'utf8');
   console.log(`   client.ts — ${opCount} methods`);
 

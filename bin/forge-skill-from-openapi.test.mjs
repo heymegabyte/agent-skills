@@ -97,6 +97,7 @@ test('every published alias resolves and every client operation preserves its HT
     assert.equal(keys.length, count);
     const marker = source.indexOf('  async ');
     const prefix = template.split('{{methods}}')[0].replace('{{api}}', name).replace('{{className}}', Client.name)
+      .replace('{{versionHeader}}', name === 'square' ? '\n    headers.set(\'Square-Version\', "2026-05-20");' : '')
       .replace('{{defaultBase}}', source.match(/baseUrl: string(.*),/)[1]);
     assert.equal(source.slice(0, marker), prefix, name + ' template drift');
     const docs = readFileSync(join(skills, name, 'references/operations.md'), 'utf8');
@@ -126,6 +127,7 @@ test('every published alias resolves and every client operation preserves its HT
       const result = await client[key](...inputs);
       assert.equal(calls, before + 1, label);
       assert.equal(request.method, verb, label);
+      assert.equal(request.headers.get('Square-Version'), name === 'square' ? '2026-05-20' : null, label);
       assert.ok(request.url.startsWith(base), label);
       const url = new URL(request.url);
       for (let i = 0; i < params.length; i++) assert.ok(url.pathname.includes(encodeURIComponent(inputs[i])), label);
@@ -157,6 +159,18 @@ test('every published alias resolves and every client operation preserves its HT
     }
     t.diagnostic(name + ' ' + routes.length + ' routes and ' + aliases.length + ' aliases');
   }
+  checks.push(
+    "import type { SquareClient } from './square/client.js';",
+    'declare const client: SquareClient;',
+    'const bank: square.ACHDetails = { routing_number: null };',
+    "client.ListInvoices({ location_id: 'example' });",
+    '// @ts-expect-error An invoice query needs the location.',
+    'client.ListInvoices({});',
+    '// @ts-expect-error The request body is required.',
+    'client.CreatePayment();',
+    '// @ts-expect-error This endpoint does not accept a body.',
+    'client.DisableCard("card", {});',
+  );
   writeFileSync(join(out, 'consumer.ts'), checks.join('\n'));
   execFileSync('tsc', [...flags, '--noEmit', 'consumer.ts'], { cwd: out, stdio: 'inherit' });
 });
@@ -246,4 +260,33 @@ test('colliding slugs remain distinct and quoted metadata survives YAML parsing'
   assert.match(read('SKILL.md').description, /"quoted"/);
   const names = ['get-same-path', 'get-same-path-2', 'get-same-path-2-2', 'get-root'];
   Object.keys(paths).forEach((path, i) => assert.equal(read('commands/' + names[i] + '.md').description, description + path));
+});
+
+test('Square models retain nullable fields and portable documentation', () => {
+  const types = readFileSync(new URL('../skills/square/types.ts', import.meta.url), 'utf8');
+  assert.match(types, /"routing_number"\?: \(string\) \| null;/);
+  assert.doesNotMatch(types, /\]\((entity|api-endpoint|webhook):/);
+  assert.match(types, /Represents an `AdjustLoyaltyPoints` response\./);
+  assert.match(types, /Represents a `SearchScheduledShifts` request\./);
+  const aliases = new Set([...types.matchAll(/^export type (\w+) =/gm)].map(m => m[1]));
+  const references = [...types.matchAll(/\{@link (\w+)/g)];
+  assert.equal(references.length, 265);
+  for (const [, symbol] of references) assert.ok(aliases.has(symbol), symbol);
+  assert.equal([...types.matchAll(/\/\* unresolved (?:CurrencyExchange|AppFeeAllocation) \*\//g)].length, 5);
+});
+
+test('Square version headers require an actual calendar date', t => {
+  const root = mkdtempSync(join(tmpdir(), 'forge-square-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, 'spec.json');
+  const generate = date => {
+    writeFileSync(file, JSON.stringify({
+      openapi: '3.0.0', info: { title: 'Square', version: '2.0' }, paths: {},
+      'x-fern-global-headers': [{ header: 'Square-Version', type: 'literal<"' + date + '">' }],
+    }));
+    execFileSync(process.execPath, [forge, file, root], { stdio: 'pipe' });
+  };
+  assert.throws(() => generate('2026-02-29'), /Invalid Square-Version/);
+  generate('2024-02-29');
+  assert.match(readFileSync(join(root, 'client.ts'), 'utf8'), /Square-Version', "2024-02-29"/);
 });

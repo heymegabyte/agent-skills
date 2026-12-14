@@ -51,7 +51,7 @@ export class {{className}} {
   }
 
   private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
-    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });{{versionHeader}}
     let body: BodyInit | undefined;
     if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
       if (encoding === 'multipart') body = multipart(input);
