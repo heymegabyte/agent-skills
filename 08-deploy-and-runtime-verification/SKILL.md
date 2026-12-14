@@ -7,9 +7,7 @@ metadata:
   effort: "high"
   model: "sonnet"
 license: "Rutgers"
-compatibility:
-  claude-code: ">=2.0.0"
-  agentskills: ">=1.0.0"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 submodules:
   - backup-and-disaster-recovery.md
   - changelog-and-releases.md

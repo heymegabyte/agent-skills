@@ -141,3 +141,61 @@ test('catalog links every numbered skill through its portable slug', () => {
     assert.equal(realpathSync(join(root, 'skills', slug)), realpathSync(join(root, dir)));
   }
 });
+
+test('validate the public alias as well as its numbered source', (t) => {
+  const { root, put, run } = fixture(t);
+  symlinkSync('../01-seo', join(root, 'skills/other'));
+  put('01-seo/SKILL.md', '---\nname: seo\ndescription: SEO\n---\n');
+  assert.match(run().stderr, /skills\/other\/SKILL.md:.*name/);
+  put('01-seo/SKILL.md', '# No metadata');
+  assert.match(run().stderr, /01-seo\/SKILL.md: missing skill frontmatter/);
+});
+
+test('release archive checks source and generated headers without aliases', (t) => {
+  const { root, put } = fixture(t);
+  put('01-seo/SKILL.md', '---\nname: seo\ndescription: SEO\ncompatibility: {cli: v1}\n---');
+  put('.agents/skills/seo/SKILL.md', '---\nname: seo\ndescription: false\n---');
+  const result = spawnSync('bash', [validator, root, '--archive-content'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /01-seo\/SKILL.md:.*compatibility/);
+  assert.match(result.stderr, /\.agents\/skills\/seo\/SKILL.md:.*description/);
+});
+
+test('reject malformed YAML, duplicate fields and ambiguous shared types', (t) => {
+  const { put, run } = fixture(t);
+  const invalid = {
+    empty: 'description: "  "',
+    missing: 'license: MIT',
+    long: 'description: ' + '🦊'.repeat(1025),
+    repeated: 'description: A\ndescription: B',
+    nested: 'description: A\nmetadata: {a: b, a: c}',
+    broken: 'description: [bad',
+    typed: 'description: A\nmetadata: {internal: true}',
+    compat: 'description: A\ncompatibility: ' + 'x'.repeat(501),
+    license: 'description: A\nlicense: [MIT]',
+    'bad--slug': 'description: A',
+    ['a'.repeat(65)]: 'description: A',
+  };
+  for (const [slug, fields] of Object.entries(invalid)) {
+    put('skills/' + slug + '/SKILL.md', '---\nname: ' + slug + '\n' + fields + '\n---');
+  }
+  const result = run();
+  assert.equal(result.status, 1);
+  for (const slug of Object.keys(invalid)) {
+    assert.ok(result.stderr.includes('skills/' + slug + '/SKILL.md:'), slug);
+  }
+  assert.doesNotMatch(result.stderr, /Traceback/);
+});
+
+test('Unicode limits, multiline content and routing extensions survive', (t) => {
+  const { put, run } = fixture(t);
+  const slug = 'a'.repeat(64);
+  put('skills/' + slug + '/SKILL.md', [
+    '---', 'name: ' + slug, 'description: ' + '🦊'.repeat(1024),
+    'compatibility: ' + 'x'.repeat(500), 'metadata: {internal: "true"}',
+    'triggers: [site, page]', '---',
+  ].join('\r\n'));
+  put('skills/blog/SKILL.md', '---\nname: blog\ndescription: |-\n  Blog\n  ---\n  Guide\n---');
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+});

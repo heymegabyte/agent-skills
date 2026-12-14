@@ -7,9 +7,7 @@ metadata:
   effort: "high"
   model: "opus"
 license: "Rutgers"
-compatibility:
-  claude-code: ">=2.0.0"
-  agentskills: ">=1.0.0"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 submodules:
   - ai-technology-integration.md
   - api-design-and-documentation.md

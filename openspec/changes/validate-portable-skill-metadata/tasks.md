@@ -1,0 +1,3 @@
+- [x] Reproduce alias and archive omissions and field type drift.
+- [x] Correct source types and enforce metadata checks.
+- [x] Verify tests, generated catalogs and npm archive.

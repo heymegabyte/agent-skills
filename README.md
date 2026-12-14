@@ -292,8 +292,13 @@ Canonical stack table + version pins: [CONVENTIONS.md](CONVENTIONS.md) § Stack.
 | `bin/emdash-cost-check` | Quick Cloudflare cost estimate from wrangler.toml |
 | `scripts/discover-secrets.sh` | Inventory all available API keys across sources |
 | `scripts/gpt4o-vision-analyze.sh` | OpenAI multimodal screenshot analysis for visual QA (script filename predates the 2026-02 GPT-4o retirement; uses current GPT Image 2 vision per `platform.openai.com/docs/deprecations`) |
-| `scripts/validate-skills.sh` | Cross-reference validation for skill files |
+| `scripts/validate-skills.sh` | Check skill metadata, portable directory names and local references |
 | `scripts/visual-tdd-loop.sh` | Automated screenshot→fix→verify loop |
+
+Release checks use Python 3.9+ and [PyYAML](https://pyyaml.org/wiki/PyYAMLDocumentation).
+In a virtual environment, run `python3 -m pip install 'PyYAML>=6,<7'` before `bash scripts/validate-skills.sh`.
+Use a shared [skill header](https://agentskills.io/specification) with a name matching the portable directory, a description of up to 1,024 characters and optional compatibility text up to 500 characters.
+Quote metadata values such as dates and booleans to keep them strings. Routing extensions remain supported.
 
 ## Task Routing
 
