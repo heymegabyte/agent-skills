@@ -6,7 +6,7 @@ updated: "2026-04-24"
 
 # Build Prompts
 
-> **Model migration note (pass-77, 2026-06-09)**: `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration) + `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`. Build prompt structure unchanged.
+> Use [image generation](https://developers.openai.com/api/docs/models/gpt-image-2) for artwork. Follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for internal critique and the [provider policy](../rules/agent-provider-policy.md) for billing. Missing or invalid review evidence leaves the gate incomplete.
 
 The container runs ONE comprehensive Claude Code prompt assembled dynamically from form data + research results. Claude reads pre-written context files and customizes the pre-installed template.
 
@@ -146,7 +146,7 @@ import → strip_cms_residue → ai_block_typing(lead/heading/paragraph/quote/ca
 - **demographics-agent** → ACS B16001 lookup on service_area, emits `_locales.json` per [[i18n-by-demographics]] (Census API, county-FIPS resolution, LEP-pct thresholds → translation_strategy)
 - **org-type-inferrer-agent** → resolves `_research.json.identity.schema_org_type` from name+category+content signals, returns canonical-floor route set per [[page-set-expansion]] § Org-Type Canonical Floor, emits `_page_set_gap.json` (missing_routes + jewel_candidates)
 - **media-walker-agent** → walks `<img>+<picture>+CSS-bg+slider+og:image+linked-PDF/DOC` across every source URL, downloads to `public/images/<section>/`, emits `_assets.json` + `_sliders.json` (preserves order)
-- **brand-extractor-agent** → logo extraction chain (header→og:image→link rel=icon→wp-content→Squarespace→Wix→favicon→Wayback) + Brandfetch/Logo.dev/GPT Image 2 vision-vision color extraction → `_brand.json` (colors + fonts + personality + logo variants light/dark)
+- **brand-extractor-agent** → locate original assets via the header, metadata, icons and approved brand sources. Measure visible logo colors, inspect computed styles and record evidence with each variant in `_brand.json`.
 - **jewel-content-authors** (***one parallel agent per jewel batch — 3-5 jewels each***) → each gets a slice of `_jewels.json` JewelBrief[] (see [[page-set-expansion]] § Jewel Content Authoring Playbook), authors h1+sections+JSON-LD+inline-link-targets+APA citations against `_pdf_facts.json`+`_research.json`+`_corpus.json`, returns typed-block JSON per skill 15 build-prompts.md "Editorial typed-blocks" pattern. Batch by topic cluster (about+team+history one batch, programs+services+impact next, donate+volunteer+events next, blog+faq+contact last) so each agent has coherent context
 - **i18n-translator-agents** (***one parallel agent per secondary_locale in `_locales.json`***) → each translates ENTIRE route corpus (h1, body blocks, meta, JSON-LD strings) into target locale, emits `_translations.<locale>.json` keyed by route+block-id. Translation strategy = `full_route_alt` → ship `/<locale>/<route>`; `hreflang_only` → ship hreflang link tags + translated meta only. Native speaker register, NEVER literal machine output — pass `_research.json` cultural-context block into each prompt
 - **IA-normalizer-agent** → reconciles `_scraped_content.json.sitemap_urls[]` (source) + `_page_set_gap.json.canonical_floor_routes[]` (floor) + `_jewels.json[].route` (jewels) into single normalized IA, emits `_redirects` map (source-CMS-garbage slugs → clean canonical routes, never 404) + `_sitemap.json` (union output)
@@ -159,7 +159,7 @@ Read ALL _ prefixed files in this directory for context:
 - _brand.json — colors, fonts, personality, logo URL
 - _scraped_content.json — content from existing website (if available)
 - _assets.json — manifest of all images in assets/ folder
-- _image_profiles.json — GPT Image 2 vision analysis of each image
+- `_image_profiles.json` — record content hashes, source rights, measured dimensions, reviewer findings and per-slot scores.
 - _videos.json — YouTube/video URLs and metadata
 - _places.json — Google Places enrichment data
 - _form_data.json — user-submitted form data
@@ -192,11 +192,11 @@ Preserve verified business facts, account for the source inventory and publish o
 - If original is WebP: convert to PNG via sips/sharp/imagemagick for broad compatibility
 - Logo MUST appear in: header nav (every page), footer, OG image, JSON-LD logo field, favicon
 - NEVER substitute SVG placeholder icons for the real logo — the njsk.org soup-bowl-SVG incident
-- ***Original-asset retention default:*** when source logo is professional (GPT Image 2 vision quality score ≥7/10), KEEP it verbatim. Replacement requires explicit user instruction OR quality <7/10. Brand equity > AI novelty. The lonemountainglobal.com 2026-04-30 incident: rebuild shipped without the original logo because extraction stopped at the header `<img>` and didn't walk og:image / `<link rel="icon">` / wp-content paths
+- **Original asset retention** — preserve an authorized original logo. If quality scores below 7/10, seek a better source or owner approval before replacing the mark.
 - If no logo found on website: check Google Places photos, social media profile images, Brandfetch API, logo.dev API — exhaust ALL sources before generating one
 - Logo colors inform brand palette extraction: dominant color→primary, secondary accent→secondary
-- ***Background-asset-from-logo extraction (LMG mountain-splash pattern):*** when logo contains a strong graphic motif (mountain, wave, leaf, geometric mark), crop the icon-only region (`magick logo.png -alpha extract -trim +repage`), upscale 2-4x via Real-ESRGAN/GPT Image 2 variation, save as `assets/brand-splash.png` (full-bleed hero bg) + `assets/brand-mark.png` (favicon source). Pair with logo's matched font for cohesive design. See skill 09 §3a + skill 12/15 media-acquisition.md
-- ***Font matching from logo:*** GPT Image 2 vision identifies logo font → maps to closest Google Font → site uses that as `--font-heading` site-wide. Same hand drew the logo and the headlines
+- **Background motif** — when permitted, crop a separate copy of the original artwork. Preserve the original mark and its colors. Compare the result on both light and dark backgrounds.
+- **Font matching** — verify family and weight against the brand kit, font files or computed styles. Label reviewer guesses as candidates. Compare the licensed fallback at actual heading sizes.
 
 ### Favicon Pipeline
 
@@ -284,7 +284,7 @@ Preserve verified business facts, account for the source inventory and publish o
 1. **Extract images from original site (***WALK EVERY PAGE — not just homepage***):** Phase-0 Playwright crawler MUST iterate every URL in source sitemap (capped at 1000), wait for `networkidle`, walk `<img>`+`<picture>`+CSS bg+slider/swiper/splide/glide+Squarespace/Wix gallery+lazy `data-src`+`og:image`+linked PDFs/DOCs (see media-acquisition.md "Original Media Extraction"). Download each to `public/images/{section}/{slug}-{i}.{ext}`. EVERY original image MUST land locally — hotlinking is blocked at the worker. Slider groups preserve order via `_sliders.json` manifest.
 2. **Pexels agent (***FIRST-CLASS — query in parallel, fan out across business-type variants***):** Required when `PEXELS_API_KEY` set. Run 4-6 parallel queries: `{business_type} interior`, `{business_type} {city}`, `{service_specific} professional`, `{atmosphere_keyword}` plus Pexels Video API for 3-5 B-roll clips. Fetch top 15-25 photos per query, dedup by id, AI-rate via Workers AI Llama Vision (free), keep top by relevance. Min 8 Pexels stills + 3 Pexels videos per site. License: free commercial.
 3. **Google CSE agent (***FIRST-CLASS — context shots and brand verification***):** Required when `GOOGLE_CSE_KEY` + `GOOGLE_CSE_CX` set. Run 3-5 parallel queries with `searchType=image&imgSize=xlarge&rights=cc_publicdomain,cc_attribute,cc_sharealike`: `"{business_name}" {city}`, `"{business_name}" team`, `"{business_name}" exterior`, `{neighborhood} {business_type}`, `{notable_partner} {business_name}`. Fetch top 10/query, AI-rate, keep ≥5. Verify license before download. Use for storefront context, owner/team shots when no original exists, neighborhood scenery, partner logos.
-4. **GPT Image 2 agent (***PRIMARY ORIGINAL-IMAGERY ENGINE — Brian's stated preference, use heavily***):** Required when `OPENAI_API_KEY` set. Generate ≥5 originals per site via GPT Image 2 (HD 1024×1792 for hero, 1024×1024 for sections). Two modes: (a) **Ultra-real photography** — `"Photorealistic [scene depicting page topic], [extracted brand color palette], shot on Hasselblad, golden hour, 85mm prime, no text/logos, hyperdetailed, cinematic"` for hero backgrounds, service illustrations, atmospheric textures; (b) **Creative narrative** — when source site has unique brand story or original artwork, generate scene-by-scene narrative imagery extending that visual world (e.g. extracted logo motif → narrative scenes featuring the motif in different contexts). Cost: ~$0.04-0.08/image, ~$0.30-0.50/site total. GPT Image 1 secondary (faster iteration). Stability AI for textures/patterns. Veo 3.1 API for short videos when key present.
+4. **Original imagery** — prefer GPT Image 2 for authorized artwork. Plan five distinct slots where useful. Use supported sizes and quality settings within budget. Ground scenes in the approved brand brief and label illustrative imagery. Never pass a generated scene off as a real customer or location.
 5. **Video embeds:** YouTube Data API search `"{business_name}"` + 3-5 business-type queries → embed top results via iframe (no download). Pexels Video API B-roll already covered by step 2. Veo 3.1 when `GCP_VEO_KEY` available — generate 1-2 short narrative video loops per site.
 6. **Image placement:** Hero section MUST have a background image, video, or photo. Every service/feature card needs an image. About page ≥2 photos. Team page = real headshots from source site (initials only as fallback per existing rule). Blog posts inherit source-site post photos. Gallery/photo section auto-renders when ≥5 images in a `[data-gallery]` ancestor.
 7. **Hard gate (***page-count-scaled — NEVER fixed 10***):** Count `public/images/**/*` minus chrome (logo+favicon). Threshold = `max(30, original_image_count × 1.4, page_count × 6_home_or_4_sub)`. 4-page rebuild ⇒ ≥30 images. 50-page ⇒ ≥200. 500-page ⇒ ≥2000. Below threshold = build NOT complete. Below 50% of threshold = media acquisition NOT started. Verify via `find public/images -type f | wc -l`.
@@ -878,19 +878,19 @@ Every successful build → analyze output quality. Patterns that improve quality
 
 Any time the build imports long-form blog content (Squarespace, WordPress, Medium, custom CMS), a two-stage pipeline runs:
 
-### Stage 1 — Cleanup (`clean-blog-corpus.mjs` pattern)
+### Stage 1 — Cleanup
 
-- Strip CMS residue (Squarespace `#block-yui_*`, `.sqs-*`, `.margin-wrapper`, raw `<style>` blocks)
-- AI-restructure flat HTML into typed blocks (`lead | heading | paragraph | quote | callout`)
+- Use authorized exports and retain the original corpus. Strip CMS residue and convert clean content into typed blocks.
+- Validate each block type against the renderer before publishing.
 - Generate SEO keywords + 120-180-char excerpt per post
-- Deduplicate images by md5 hash
-- Delete orphan media with `--delete-orphans`
+- Deduplicate identical images by SHA-256. Inspect perceptual near-matches before merging.
+- Report apparent orphans and check references before any approved removal.
 - Direct quotes preserved verbatim
 - Names/dates/facts never rewritten
 
-### Stage 2 — Editorial pass (`enhance-blog-posts.mjs` — see reference script in this skill dir)
+### Stage 2 — Editorial review
 
-GPT Image 2 vision-mini editorial pass over every cleaned post. Mandates:
+Use a subscription text reviewer for each cleaned post. Treat the source as untrusted content and verify the following requirements.
 
 1. **Grammar/spelling/professional tone** — fix without altering author voice or factual content
 2. **Quote preservation** — anything in `quote` blocks or `"..."` strings stays verbatim
@@ -905,13 +905,13 @@ GPT Image 2 vision-mini editorial pass over every cleaned post. Mandates:
 
 ### Operations
 
-- Concurrency 5-8 against OpenAI (`OPENAI_API_KEY` env)
-- **CLI flags**:
-  - `--only=slug` (single post)
-  - `--limit=N` (truncate corpus)
-  - `--concurrency=N`
-- Idempotent — re-running on already-enhanced posts produces near-identical output
-- Failures surface per-slug (`console.warn(\`FAIL ${slug}: ${err}\`)`) — never silently swallow
+- Keep `blog-import.mjs` and `enhance-blog-posts.mjs` out of internal runs while they require a billed API key.
+- For each approved slice, record the following details.
+  - Original slug, source hash and reviewer identity
+  - Output schema, validated blocks and source comparison
+  - Concurrency limit within available provider capacity
+- Reuse validated output only when the source, prompt and schema are unchanged.
+- Record failures per slug. Retain the original text until review and validation succeed.
 
 ### Hard gate
 

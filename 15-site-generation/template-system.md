@@ -460,7 +460,7 @@ Renders `<BrandLogo variant="auto"|"dark"|"light" container="header"|"footer"|"h
 
 Reads `_brand.json.logo.{transparent_dark, transparent_light, original}`, emits `<picture>` with `<source media="(prefers-color-scheme: dark)">` swap.
 
-Build pipeline MUST emit BOTH variants — if source logo has solid `<rect>` background, run `sharp.removeAlphaBackground()` + GPT Image 2 vision-verify transparent corners.
+Prefer approved variants. For a removable SVG background, edit a copy and verify the mark survives rasterization. Inspect alpha values in expected transparent regions and compare both variants on light and dark surfaces. Preserve intentional backgrounds. Never strip the alpha channel to create transparency.
 
 `_brand.json.logo` schema:
 

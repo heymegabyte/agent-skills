@@ -28,6 +28,13 @@ jobs:
       - name: Evaluate deterministic skill routing
         run: python3 bin/eval-skill-router.py
 
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: "24"
+
+      - name: Install locked dependencies for offline package checks
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Verify npm package closure
         run: node bin/check-package-closure.mjs
 
@@ -184,6 +191,8 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
+      - name: Prepare the bundled visual validators
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Publish to npm
         run: npm publish --access public
         env:

@@ -6,13 +6,13 @@ updated: "2026-04-24"
 
 # Pre-Digested Build Architecture
 
-AI builders (Claude Code, Cursor, bolt.diy) are expensive ($5-15/run) and slow (20-40min). Every minute spent researching inside the builder is wasted. Pre-digest ALL context using cheap, fast workers before the builder starts.
+Collect evidence before implementation. Record retrieval dates and unresolved questions so the builder can recheck stale or incomplete inputs.
 
 ## Architecture: 4 Pre-Build Phases
 
 ### Phase 1: Research (~30s, parallel)
 
-- Profile the business via LLM (o3-mini, $0.01) + Google Places API ($0.003)
+- Extract claims from approved sources and compare them with current business listings
 - Returns structured JSON — type, services, hours, contact, reviews, geo
 - Run both in parallel — profile doesn't depend on Places
 
@@ -36,12 +36,11 @@ Each runs independently with profile as input.
 
 Store all media in object storage, return metadata only.
 
-### Phase 4: Profile Images (~90s)
+### Phase 4: Profile Images
 
-- Workers AI Llama Vision profiles all images (FREE) — description, quality score, relevance score, suggested placement, alt text, dominant colors
-- GPT Image 2 vision `detail:low` ONLY for top 5 hero candidates (~$0.02)
-- Pre-selects top picks for hero/about/services/gallery
-- See `image-profiling` skill for tiered architecture
+- Inventory approved assets, dimensions, usage rights and source URLs. Keep unreviewed images distinct from rejected ones.
+- Follow [image profiling](../12-media-orchestration/image-profiling.md) to rank relevance and quality. Check the top five eligible hero candidates against the rendered layout and crop.
+- Draft alternative text for each proposed placement. Revisit it after surrounding copy and link behavior are known.
 
 ## Context Files (what builder receives)
 
@@ -52,30 +51,18 @@ Store all media in object storage, return metadata only.
 - `_places.json` — Google Places hours, reviews, photos, rating (~20KB)
 - `_assets.json` — all object storage URLs for media assets (~10KB)
 
-**Total** — ~400KB. Builder reads structured data, never calls APIs.
+Validate each file against its contract and link records by stable identifiers. Preserve unavailable fields as unknown.
 
 ## Builder Prompt Philosophy
 
-- **Old** — "Research everything, find images, build the site" (builder wastes 15min on research)
-- **New** — "Everything is researched. Every image is profiled. Just build." (builder spends 100% on quality)
-
-Builder instructions:
-> "Read `_research.json` for ALL business data. Read `_image_profiles.json` — use EVERY top-pick in its suggested placement. All alt text is pre-written. ALL original content is in `_scraped_content.json` — use it ALL. Brand colors/fonts in `_research.json.brand`."
-
-## Quality Impact
-
-Pre-digested builds produce dramatically better first-time results because:
-
-1. Builder has 100% context from minute 1
-2. Image placement is data-driven not guessed
-3. Original website content is preserved completely
-4. Brand colors are extracted from real assets not hallucinated
+- Use verified claims and approved assets. Resolve contradictory facts before publication.
+- Inspect each proposed placement on mobile and desktop. Choose [alt text by function](https://www.w3.org/WAI/tutorials/images/decision-tree/) and use empty alt text for purely decorative images.
+- Compare brand colors and typography with the original assets and computed styles. Follow the [release inspection loop](../07-quality-and-verification/visual-inspection-loop.md).
 
 ## Cost Savings
 
-- Pre-container phases — ~$0.15-0.50 (LLM calls + API queries + Workers AI profiling + GPT Image 2 vision hero pick)
-- Container time saved — ~15min ($3-5 of compute)
-- **Net savings** — $3-5/build + dramatically higher quality
+- Compare equivalent builds using observed runtime, query volumes and actual billed usage. Record unresolved costs as unknown.
+- Check [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and account allocation before batch profiling. Keep internal subscription review separate from product inference.
 
 ## Logic Distribution
 

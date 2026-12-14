@@ -27,6 +27,15 @@ export function checkInstalledHydration(destination, archive) {
   const modules = join(consumer, 'node_modules');
   const cli = join(modules, '.bin', 'emdash-hydrate-prompt');
   const bin = join(modules, '@heymegabyte', 'agent-skills', 'bin');
+  const brand = join(bin, '..', '15-site-generation', 'validate-brand-colors.mjs');
+  writeFileSync(join(project, 'index.html'), '<head><meta name="theme-color" content="#123456"></head>');
+  writeFileSync(join(project, '_brand.json'), JSON.stringify({
+    primary: '#123456', secondary: '#ffffff', source_primary: '#123456', color_source: 'source_css',
+  }));
+  assert.match(execFileSync(process.execPath, [brand, project], opts), /primary=#123456/);
+  const missing = spawnSync(process.execPath, [join(bin, '..', '15-site-generation', 'validate-source-fidelity.mjs'), project], opts);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /_source_screenshot[.]png/);
   const prompt = 'Fix a typo in the README';
   const input = JSON.stringify({ prompt, cwd: project });
   const help = execFileSync(cli, ['--help'], opts);

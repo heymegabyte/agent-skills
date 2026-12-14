@@ -41,7 +41,7 @@ paths:
 
 Run the end-to-end AI website generation pipeline: research→media→Bolt artifact emission→R2 upload→D1 status for all business types.
 
-> **Model migration note (pass-78, 2026-06-09)**: `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration) + `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`. Generation pipeline unchanged.
+> Use [image generation](https://developers.openai.com/api/docs/models/gpt-image-2) for artwork. Follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for internal critique and the [provider policy](../rules/agent-provider-policy.md) for billing. Missing or invalid review evidence leaves the gate incomplete.
 
 ## Submodules
 
@@ -53,7 +53,7 @@ Run the end-to-end AI website generation pipeline: research→media→Bolt artif
 - **template-system** — Vite + React + Tailwind + @theme.tools/ui starter
 - **local-seo** — citation building, GBP sync, review generation, trust badges, local conversion tracking
 - **bolt-artifact-protocol** — `<boltArtifact>` XML envelope spec — ordered file/shell actions, PLAN.md-first, runtime parser + executor, ~$6/site at 80K output tokens
-- **blog-import.mjs** — RSS-first crawl + Squarespace JSON fallback → strip CMS residue → GPT Image 2 vision-mini typed-block restructure → pHash dedup → `src/data/blog-posts.ts`
+- **Blog import** — preserve source facts and quotes, validate typed blocks and deduplicate media. Use the [editorial workflow](build-prompts.md) until the bundled API scripts support subscription review.
 - **validate-assets.mjs** — post-build R2/dist gate — 13 mandatory files + every img/link/script/source ref resolves OR matches allowlist
 
 ## Dual-Template Architecture (TWO REPOS — NEVER CONFUSE)
@@ -97,7 +97,7 @@ Phase 1: Claude Opus 4.8 Bolt-Artifact Emission (Worker OR Container)
   → Clean URL slugs (never copy CMS garbage like -1 suffixes)
 
 Phase 2: Post-Build Verification (Worker)
-  → Screenshot via microlink.io → GPT Image 2 vision scoring
+  → Capture local Playwright screenshots and review all six sizes through the subscription CLI
   → D1 status update → email notification
 ```
 
@@ -110,7 +110,7 @@ CRITICAL — In manual/prompt-based builds (no container), Phase 0 runs INLINE a
 - `_citations.json` — APA 7th bibliography keyed by refId per `citations.md`
 - `_scraped_content.json` — all pages by URL
 - `_assets.json` — image manifest w/ metadata
-- `_image_profiles.json` — GPT Image 2 vision analysis per image: quality + placement + colors
+- `_image_profiles.json` — store image hashes, measured colors, reviewer evidence and page-specific placement scores.
 - `_videos.json` — YouTube/Pexels embed URLs + metadata
 - `_places.json` — Google Places enrichment: photos + reviews + rating
 - `_form_data.json` — user-submitted from `/create`
@@ -128,7 +128,7 @@ CRITICAL — In manual/prompt-based builds (no container), Phase 0 runs INLINE a
 - USE ALL images in `assets/`. Never external URLs (hotlinking blocked).
 - Hero: `assets/hero-*`. Gallery: full-width slider w/ ALL images. No image left unused.
 - Minimum count: `max(30, original_image_count × 1.4, page_count × 6_home_or_4_sub)` — 4-page rebuild ⇒ 30-50 images; 50-page ⇒ 200+; 500-page ⇒ 2000+
-- Per-page floor: home ≥6, every sub-page ≥4. Minimum 5 AI-generated GPT Image 2 originals per site.
+- Plan at least six images on the homepage and four per subpage. Target five originals when authorized and relevant. Record unmet requirements without exceeding approved spend.
 - All images through optimization pipeline (skill 12): WebP + AVIF at 320/640/1280/1920w, blur placeholders, dominant color extraction. Use `<ResponsiveImage>`, never raw `<img>` w/ PNG/JPG src.
 - Dedupe via 301 not deletion — md5-hashed twins keep canonical, emit `{deleted-url:canonical}` to Worker redirect map.
 

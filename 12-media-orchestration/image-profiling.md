@@ -39,7 +39,7 @@ You are an expert visual curator for professional websites. For each image:
 2. Rate quality 1-10 (composition, lighting, resolution, professionalism)
 3. Rate relevance 1-10 (how well it fits a {business_type} website)
 4. Suggest ONE placement: hero|about|services|gallery|team|testimonials|background
-5. Write descriptive alt text (SEO-friendly, includes business context)
+5. Suggest a concise alternative for the image’s actual purpose. Decorative placements use empty alt text.
 6. Attach measured palette values supplied with each candidate
 Return JSON array matching the profile schema.
 ```
@@ -48,14 +48,14 @@ Return JSON array matching the profile schema.
 
 1. Sort by `quality_score * 0.4 + relevance_score * 0.6` descending
 2. **Hero** — highest combined score, prefer wide/landscape, quality ≥ 7
-3. **Logo** — source=uploaded|discovered with "logo" in name/description, else generated
+3. **Logo** — verify against approved originals. Escalate a missing mark before creating any replacement.
 4. **About** — top 3 by relevance with "interior"|"team"|"story" keywords
 5. **Services** — top 3 matching service-related keywords
-6. **Gallery** — remaining images quality ≥ 6, deduplicated by dominant_colors similarity
+6. **Gallery** — deduplicate by asset hash, then review visual similarity. Apply [lightbox eligibility](lightbox-classifier.md) separately.
 
 ## Integration with Build Pipelines
 
-Pre-container: collect 50-100 candidate images from all APIs → batch profile → select top picks → write `_image_profiles.json`. Builder reads profiles, uses every top-pick in its suggested placement. Alt text pre-written; no vision needed in build step.
+Save verified profiles to `_image_profiles.json`. Bind each profile to the asset digest. Recheck relevance after cropping or changing placement. Keep generated descriptions separate from approved captions.
 
 ## Cost Management
 

@@ -37,7 +37,7 @@ paths:
 
 Extract real brand assets and apply the full copy system (anti-slop, SEO, trust surfaces, GEO) to every website build surface.
 
-> **Model migration note (pass-77, 2026-06-09)**: `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration) + `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`. Brand extraction protocol unchanged.
+> Use the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for critique. Measure colors and geometry directly. Use image generation only for authorized new artwork.
 
 ## Brian's Brand Voice
 
@@ -51,34 +51,21 @@ Extract real brand assets and apply the full copy system (anti-slop, SEO, trust 
 
 ## Brand Extraction (Rebuilds)
 
-1. Screenshot existing (Wayback if down); extract logo/colors/fonts/tone. Never discard equity.
+1. **Collect evidence.** Preserve the approved artwork, brand kit, source URL and dated Playwright captures. Record the route, viewport, theme and relevant CSS tokens. Label archived references with their dates.
 
-2. **Color extraction (NON-NEGOTIABLE)** — Screenshot with Playwright, GPT Image 2 vision extracts hex (logo priority), cross-ref logo, build palette, validate WCAG AA. NEVER invent, NEVER use Emdash defaults for clients, NEVER infer from category.
+2. **Measure the palette.** Prefer approved values, then verified CSS and original logo pixels. Convert to sRGB, ignore transparent padding and avoid antialiased edges. Preserve neutrals. Record each sample's source, coordinates and color space.
+   - Extract primary, secondary and accent candidates independently from the site and logo. Check disputed results against original artwork. Do not invent colors to complete a palette.
+   - With a logo URL or `logo_vision_extraction`, supply an sRGB `_source_logo.png`. Require CIEDE2000 ΔE ≤30 to a top-three alpha-weighted cluster and confidence ≥0.7 for logo extraction. With `source_primary`, also require ΔE ≤5 to it.
 
-3. **Second-pass verification (BUILD-BREAKING — pre-deploy)** — After GPT Image 2 vision returns `{primary, secondary, accent}`:
-   - Load logo PNG via sharp, sample dominant chroma via k-means k=5 ignoring transparent + near-white/near-black (top-3 cluster centroids in HSL)
-   - For EACH color, compute min HSL hue-distance to top-3 logo chromas — if `min_hue_distance > 30°` AND saturation>0.2, FAIL w/ diagnostic
-   - Re-run GPT Image 2 vision w/ corrective prompt naming top-3 logo chromas + demanding `primary` derived from one
-   - Validator: `validate-color-from-logo.mjs` in `build_validators.ts` between brand-research and template-pick
-   - NEVER ship primary color failing hue-distance check
+3. **Validate roles.** Compare like-for-like colors with the [brand fidelity checks](build-breaking-rules.md). Keep source colors separate from accessible UI variants. Record how the chosen foreground, background and accent work together.
 
-4. **Logo-luminance + source-theme drives theme (NON-NEGOTIABLE)** — Two-signal:
-   - Signal A: logo dominant-color luminance (WCAG formula)
-   - Signal B: source-site dominant background luminance (Playwright screenshot of `body` background)
-   - BOTH agree → match; disagree → source-site wins UNLESS source design score <7/10 (then logo wins)
-   - High-quality source (≥7/10 via GPT Image 2 vision `detail:low`) → match source theme verbatim
-   - Set theme BEFORE template selection. Reject palette where logo-on-bg contrast <4.5:1 (WCAG AA).
-   - "Dark-first" applies to accent-rich Emdash/SaaS brands, NOT to logo-driven non-profit/serif clients or high-quality light-themed source brands
+4. **Preserve theme intent.** Compare the active source theme and logo on each intended surface. Follow approved client preferences and check both color schemes where supported.
 
-5. **Logo-vs-container contrast (BUILD-BREAKING — every render)** — Every logo render (header, footer, hero, modal, splash, mobile menu, sidebar) MUST contrast container bg by ≥4.5:1 on logo's dominant chroma (not transparent pixels)
-   - Forbidden: white-text-logo on white/cream | dark-text-logo on dark/navy | low-saturation-logo on same-hue bg
-   - Resolution: header AND footer themes chosen AFTER logo luminance scan. Dual-theme site needing SAME logo → ship TWO files (`brand-mark-light.svg` for dark bg, `brand-mark-dark.svg` for light bg) + CSS `<picture><source media>` swaps
-   - Automate via skill 12 logo-variant-generator (Real-ESRGAN inversion or `magick -channel RGB -negate`; color logos w/ text → GPT Image 2 w/ "same logo on transparent bg w/ text inverted to <opposite-luminance>")
-   - Validator: `validate-logo-contrast.mjs` — Claude Sonnet 4.6 vision samples logo bbox + container computed bg at 6bp + pixel sampling, fails if <4.5:1
+5. **Check every logo instance.** Inspect the header, footer, splash, hero, menus and overlays at all six viewports. Require 4.5:1 for essential mark details under project policy. WCAG exempts logotype text from SC 1.4.3.
+   - Use approved light and dark assets or a contrasting backing plate. Select by the actual container theme. Never redraw a mark to fix contrast.
+   - Preserve accessible link names and check keyboard focus independently.
 
-6. **Brand-element extraction (logo is gold mine — extract DNA)** — GPT Image 2 vision returns `{font_family_guess, suggested_heading_font, suggested_body_font, font_weight, letterspacing, has_icon_mark, icon_mark_description, icon_mark_dominant_color, decorative_motif_description, motif_extractable (bool)}`
-   - Matched Google Font → `--font-heading` site-wide
-   - `motif_extractable=true` → crop icon-only region (`magick logo.png -alpha extract -trim +repage`), upscale 2-4× via Real-ESRGAN / GPT Image 2 variation, save as `assets/brand-splash.png` + `assets/brand-mark.png`
+6. **Verify typography and motifs.** Wait for fonts to load. Inspect computed family, size, weight and tracking, then verify rendered fonts and license. Keep visual guesses provisional. Use only approved icon assets or source crops that retain the original colors.
 
 7. **Logo singularity (BUILD-BREAKING — exactly ONE logo file per container)** — Every logo container renders EXACTLY ONE logo asset
    - Never composite two logo sources side-by-side; never stack icon-mark + wordmark as separate `<img>` tags; never render `apple-touch-icon.png` next to `logo.svg` in same container
@@ -91,12 +78,11 @@ Extract real brand assets and apply the full copy system (anti-slop, SEO, trust 
 
 ## Brand Extraction from Physical Assets (LOCAL BUSINESS — NO WEBSITE)
 
-- Street View Static API: `https://maps.googleapis.com/maps/api/streetview?size=1200x800&location={lat},{lng}&source=outdoor`
-- Places photos: filter `types: ["exterior", "storefront"]`
-- GPT Image 2 vision on storefront — prompt: `"Extract brand identity from this business storefront photo. Return JSON: {sign_text, sign_font_style, primary_color (hex), secondary_color (hex), accent_color (hex), logo_description, overall_aesthetic, confidence (0-1)}"`
-- Business cards: GPT Image 2 vision extracts logo (crop region), colors (exact hex), font, tagline, NAP for verification.
-- Color extraction priority: 1. Signage → 2. Logo → 3. Storefront awning/trim → 4. Interior decor → 5. Vehicle wrap → 6. Business card → 7. Category default (LAST RESORT). Each tagged with `color_source`.
-- Font matching from signage: Script → Dancing Script | Serif → Playfair Display | Modern sans → Inter | Hand-lettered → Caveat. Never use exact proprietary fonts.
+- Start with owner-provided vector files, business cards and authorized storefront photographs. Record the origin, usage permission and capture date.
+- If using Places or Street View, follow the service's terms for display, attribution, storage and permitted use. Prefer owner-supplied images for analysis.
+- Ask an authorized reviewer to transcribe visible sign text and describe the mark. Verify spelling, location and phone against business records. Redact private details before sharing.
+- Sample the sign and card independently. Tag each estimate with `color_source` and document glare, lighting, white balance and print uncertainty.
+- Confirm colors and fonts against an approved reference. If none exists, propose a labeled palette and licensed substitute for review.
 
 ## Brand Inference (New Products)
 

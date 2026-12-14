@@ -65,7 +65,7 @@ Run the 5-level verification pyramid (static→unit→E2E→AI visual→post-dep
 1. **Static** — Follow the [TypeScript engineering workflow](../07-quality-and-verification/typescript-engineering.md) for compiler checks, typed lint, and changes to shared contracts.
 2. **Unit** — Vitest 5 (browser mode default, static test discovery, Playwright-trace links)
 3. **Playwright E2E** — homepage-first, 6 viewports × 3 browsers, hermetic, parallel
-4. **AI visual** — vision rubric ≥9/10 per route in focused one- or two-viewport critique passes; use 4+ simultaneously only for a documented breakpoint risk
+4. **AI visual** — Review one or two captures per pass. Cover all six viewports per required route before release and require ≥9/10 per review.
 5. **Post-deploy** — `wrangler tail` clean + console-error-free + axe-clean + Lighthouse green
 
 ## 8-check quality gate (every PR)
@@ -106,15 +106,15 @@ Violating any = build fail.
 
 ## AI visual QA
 
-- Random snapshot sampling 30% per step (seeded hash, reproducible)
-- New-section AI vision: `e2e/__seen-routes__.json` gates first render of unknown routes
-- Rubric: layout sane / contrast WCAG AA / brand / no slop / ≥9/10 (Claude Sonnet 4.6 or GPT Image 2 vision)
+- Use seeded sampling for extra exploratory checks only. Always exercise required routes and states.
+- Recapture changed sections and verify the current release even for previously reviewed routes.
+- Follow the [visual inspection loop](visual-inspection-loop.md) for layout and brand assessment. Measure contrast in the browser and verify keyboard interaction.
 - Baselines in `e2e/__snapshots__/`; pixelmatch tolerance 0.1% / 0.5% area
 - Per `rules/e2e-testing.md`
 
 ## Visual regression
 
-- **Percy AI Visual Review** — 3× faster review, 40% OCR-based noise filter, full-page + flows
+- **Percy** — review visual changes on matched pages and states when configured.
 - **Chromatic** — component-level via Storybook
 - **pixelmatch** — local deterministic CI (three-tier: local → PR → deploy)
 
@@ -134,7 +134,7 @@ Each: 100–300 word brief, ≤200 word summary back. Per `rules/agent-selection
 
 - `PerformanceObserver` type `long-animation-frame` (LoAF, Chrome 123+)
 - For SPA per-route CWV: web-vitals v4+ with `softNavs:true`
-- Target ≤100ms cinematic; ≤200ms = fail per `_kernel/standards.md#cwv`
+- Target INP ≤100ms. The release limit is 200ms per `_kernel/standards.md#cwv`.
 
 ## Console-error gate
 
@@ -155,7 +155,7 @@ After every deploy: browser console must show 0 CSP violations, 0 JS errors, 0 f
 
 For compiler-assisted TypeScript refactors, load `07-quality-and-verification/contract-testing.md` and verify the saved rename preview before editing. Confirm that cross-project edits target authored sources.
 
-## See submodules: ai-vision-qa.md, multi-agent-testing.md, visual-regression.md.
+See [visual inspection](visual-inspection-loop.md) and [visual regression](visual-regression.md).
 
 ## Prompt Hydration verification handoff
 

@@ -47,7 +47,7 @@ Brian (2026-05-11): *"Come up with 100 ideas + recommendations + upgrades on how
 
 ## 4 · Media Pipeline (31-40)
 
-31. **Parallel image generation** — 1 GPT Image call per slot, full fanout (15-30 slots/site → 30s total vs 7min serial).
+31. **Parallel generation** — queue approved slots within provider quotas and budget. Measure elapsed time and retry costs.
 32. **Pre-warm OG image cache** — Worker cron daily refreshes OG cards; CDN serves from cache.
 33. **Logo→favicon pipeline** — Ideogram v3 for logo → `sharp` emits 16+ favicon variants (all sizes, maskable, monochrome, splash).
 34. **R2 image transforms** — `?w=800&fmt=webp&q=85` via Cloudflare Image Resizing; drops Cloudinary; cuts $/mo 90%.
@@ -55,8 +55,8 @@ Brian (2026-05-11): *"Come up with 100 ideas + recommendations + upgrades on how
 36. **Topic-matched Pexels** — per-page topic → Pexels search → top result; fallback when AI image fails relevance gate.
 37. **Veo 3.1 b-roll for hero-video-loop** — 12s loop from `videoBrief`; AV1 + H.264 dual encode.
 38. **NotebookLM podcast parallel** — per-site podcast runs alongside image gen, not after; cuts critical path 8min.
-39. **GPT Image 2 vision auto-alt-text** — every image gets vision-generated alt-text; a11y score jump 78 → 98.
-40. **Image-relevance gate ≥8/10** — GPT Image 2 vision judges section-topic match; below threshold auto-regenerates (max 3 rounds).
+39. **Contextual alternatives** — describe informative images in context, name the action of functional images and use `alt=""` for purely decorative images. Verify the rendered accessible name.
+40. **Image relevance** — require a documented subscription review score ≥8/10 for the intended slot. Retry up to three approved rounds. Missing evidence or a low final score leaves the gate open.
 
 ## 5 · SEO Automation (41-50)
 
@@ -118,7 +118,7 @@ Brian (2026-05-11): *"Come up with 100 ideas + recommendations + upgrades on how
 84. **Differential regeneration** — only rebuild changed pages on iteration N+1; track `_iteration_log.json` diffs.
 85. **Background research while user is on intro** — start research before user finishes brief; 30-90s saved.
 86. **Pre-warm common research in KV** — BLS volunteer data, USDA food insecurity, Charity Navigator EIN lookups cached 7d.
-87. **Cache GPT Image 2 vision per image URL** — same hero image gets vision called once across all sites sharing it.
+87. **Scope review caches** — key by tenant, image hash, page context, placement, reviewer, rubric and prompt version. Invalidate on changes and reassess alternative text per use.
 88. **Template token substitution before LLM** — replace `{{BRAND_HEX}}`, `{{NAP}}`, `{{EIN}}` server-side; cuts prompt 30-40%.
 89. **Multi-model routing** — Haiku for SEO copy + slugs, Sonnet for body copy + JSON-LD, Opus for architecture + research synthesis.
 90. **Cost-budget guard rails** — estimate before run, abort if >$X; default $2-5 per full 14-page emit.

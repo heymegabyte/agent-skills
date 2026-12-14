@@ -80,7 +80,7 @@ Generic "create a hero image for /about" prompts FAIL `validate-image-prompts.mj
 
 1. **Initial fill** via `source_chain` walk: original → Pexels Video → Coverr → GPT Image 2 → Flux → brand-gradient. First source returning a candidate gets vision-scored.
 2. **If `filled_score < relevance_floor`** (default 8/10) OR 0 candidates → regen with GPT Image 2: feed `(original_prompt, vision_critique, relevance_floor)` to Codex review, get tightened prompt with what to ADD + REMOVE. Increment `regen_attempts`.
-3. **Refined GPT Image 2 generation** (`gpt-image-2`, ~$0.04–0.08) → vision-score → if pass, commit; if fail and `regen_attempts < 5`, GOTO 2.
+3. **Generate and review** — within approved budget, request a refined image and score its relevance independently. Retain evidence and stop at the attempt limit.
 4. **After 5 attempts**: log to `_unfillable_slots.json`, fall back to brand-gradient. Build completes but post-build report flags slot for manual review.
 
 ### Hard gate
@@ -134,14 +134,14 @@ Walk the source site and extract EVERYTHING before any stock/AI sourcing — ori
 
 ### Multimedia Agent Integration (***FIRST-CLASS PARALLEL AGENTS — every build runs all 4 in parallel during Phase 0***)
 
-- Spawn Pexels, Google CSE, GPT Image 2, and Original-Site Crawler as first action of every build (before template clone)
+- Start authorized source discovery early. Confirm rights, provider availability and the approved budget before requesting paid generation.
 - Each writes to `_assets/{agent}/` with metadata; main thread merges + dedupes via md5 + AI-rates via the approved reviewer + curates final set
 
 **Agent table**:
 
 - **Pexels** — trigger: `PEXELS_API_KEY` | min output: 8 stills + 3 videos/site | 4–6 parallel queries (`{type} interior`, `{type} {city}`, `{service} professional`, `{atmosphere}`) | free commercial license
 - **Google CSE** — trigger: `GOOGLE_CSE_KEY`+`GOOGLE_CSE_CX` | min output: 5 context shots | 3–5 queries (`"{name}" {city}`, `"{name}" team`, `"{name}" exterior`, `{neighborhood} {type}`) | filter `rights=cc_publicdomain,cc_attribute,cc_sharealike`; verify license before download
-- **GPT Image 2** — trigger: `OPENAI_API_KEY` | min output: 5 originals/site | 5 parallel generations (1 hero HD 1024×1792 + 3 sections 1024×1024 + 1 OG 1024×1024) | PRIMARY for AI imagery — Brian's stated preference
+- **GPT Image 2** — target five approved originals when relevant. Select supported sizes and constrain concurrency by current quota and available spend.
 - **Original-Site Crawler** — trigger: source URL provided | min output: every page crawled | Playwright concurrency 6, 1000-page cap | walks img/picture/CSS bg/sliders/lazy/og:image/PDFs
 
 ### Two GPT Image 2 modes (***use heavily — both modes per site***)
@@ -150,7 +150,7 @@ Walk the source site and extract EVERYTHING before any stock/AI sourcing — ori
 
 **(2) Creative narrative mode** — when source has unique brand story or strong logo motif, generate scene-by-scene narrative imagery extending that visual world (e.g. mountain motif → dawn climb, summit view, valley basecamp). Pair narrative scenes with site copy beats.
 
-Cost: ~$0.04–0.08/image, total $0.30–0.50/site.
+Verify current generation rates, size and quality settings at execution. Record estimated and actual costs separately. Never infer spending authority from credential availability.
 
 ### Veo 3.1 video agent (***when GCP_VEO_KEY present***)
 
@@ -182,7 +182,7 @@ Cost: ~$0.04–0.08/image, total $0.30–0.50/site.
 | 12 | **Coverr + Mixkit** | always (no key) | Free stock video supplement — Coverr (MP4 direct), Mixkit (MP4 + music) | commercial OK | free | 2–3 supplemental videos/site |
 | 13 | **Internet Archive Wayback** | always (no key) | Source site dead/blocked — pull last good snapshot of every URL | PD/fair use | free | every dead-source rebuild |
 | 14 | **ElevenLabs (audio)** | `ELEVENLABS_API_KEY` | AI voice narration — about-us voiceover, podcast intro, accessibility audio | commercial OK | ~$0.02/1K chars | 1 narration/site (about page) |
-| 15 | **MusicGen / Suno / Udio** | `OPENAI_API_KEY` OR Replicate | AI background music for video heroes, brand sonic identity | commercial OK varies | ~$0.05–0.20/track or free | 1–2 brand-themed tracks/site |
+| 15 | **MusicGen / Suno / Udio** | Approved provider access | Brand music | Verify commercial rights | Check provider rates | 1–2 approved tracks |
 | 16 | **Veo 3.1 (video)** | `GCP_VEO_KEY` | AI video — short narrative loops extending logo motif | commercial OK | verify current | 1–2 narrative loops/site |
 | 17 | **Public-domain archives (situational)** | always (no key) | NASA Image API, Smithsonian Open Access, Met Museum, Rijksmuseum, NOAA, USGS, Library of Congress, NYPL Digital Collections, Europeana — match to site narrative when topical | PD | free | when topical match exists |
 
@@ -206,7 +206,7 @@ Cost: ~$0.04–0.08/image, total $0.30–0.50/site.
 
 - Generate 3–5 hero variants per major section
 - Prompt template: `"Photorealistic [scene], [brand color palette], [logo style adjective], shot on Hasselblad, golden hour, 85mm, no text, no logos, hyperdetailed, cinematic"`
-- Cost: ~$0.04–0.08/image (HD 1024×1792)
+- Check current image-generation pricing before reserving a batch.
 - Reserve Stability AI for textures/patterns; Veo 3.1 for short videos
 
 ## Document Preservation
@@ -334,7 +334,7 @@ Post-build, grep `dist/` for any URL matching `CDN_HOSTS` regex outside the excl
 1. **Source `featured_image`/`og:image`** if HEAD-200 + bytes >5KB + dimensions ≥800×600
 2. **First inline `<img>` from post body** if HEAD-200 + dimensions ≥800×600
 3. **Pexels search** by post title + tags + categories: top 3 scored by Codex review vs `(post_title, post_excerpt, brand_palette)`, pick highest ≥7/10
-4. **GPT Image 2 generation** with per-post prompt encoding all 6 mandatory fields; cost ~$0.04–0.08/post (~$2–4 per 50-post migration)
+4. **GPT Image 2 generation** with a per-post prompt encoding all six mandatory fields, subject to approved spend.
 5. **Brand-gradient SVG** as hard-floor fallback — only when GPT Image 2 spend ceiling tripped
 
 ### Per-post prompt template
@@ -369,13 +369,13 @@ Real photos of the actual entity always win when they exist (slots 1–3). Beyon
 | 1 | Google Places Photos | GOOGLE_PLACES_API_KEY | Actual business photos | 1000/day | 85–95 |
 | 2 | User uploads | (form) | Submitted via /create | — | 95 |
 | 3 | Website scrape | (fetch) | Images from existing site | — | 80–90 |
-| 4 | **GPT Image 2 (`gpt-image-2`)** | OPENAI_API_KEY | **PRIMARY slot-fill engine** | — | 85 |
+| 4 | **GPT Image 2 (`gpt-image-2`)** | Authorized generation | **PRIMARY slot-fill engine** | — | 85 |
 | 5 | Pexels | PEXELS_API_KEY | Stock photos + videos (speed-pass) | 200/hr | 60 |
 | 6 | Pexels Video | PEXELS_API_KEY | Hero video loops | 200/hr | 70 |
 | 7 | Google CSE | GOOGLE_CSE_KEY+CX | Web image search | 100/day | 40–70 |
 | 8 | Pixabay | PIXABAY_API_KEY | Illustrations, vectors | 100/hr | 45 |
 | 10 | Flux 1.1 Pro Ultra | FAL_API_KEY OR REPLICATE_API_TOKEN | Secondary AI (photoreal humans, complex scenes) | — | 85 |
-| 11 | GPT Image 2 | OPENAI_API_KEY | Stylized illustrations, sections, OG | — | 80 |
+| 11 | GPT Image 2 | Authorized generation | Stylized illustrations, sections, OG | — | 80 |
 | 12 | Ideogram 4.0 | IDEOGRAM_API_KEY | Logo + favicon set + text-heavy | — | 80 |
 | 13 | Recraft V3 | RECRAFT_API_KEY | Editable SVG icon sets | — | 75 |
 | 14 | Foursquare | FOURSQUARE_API_KEY | Venue-specific photos | — | 65–75 |
@@ -399,8 +399,8 @@ Real photos of the actual entity always win when they exist (slots 1–3). Beyon
 | Flickr CC | free | Niche/hyperlocal photography | CC-licensed-only |
 | Ideogram Turbo | $0.03 | OG cards w/ tagline + logo | commercial-OK |
 | Stability AI SD3 | $0.03 | Textures, patterns, abstract bg | commercial-OK |
-| GPT Image 2 | $0.034 | Stylized illustrations, section dividers | commercial-OK |
-| GPT Image 2 HD | $0.04–0.08 | Fallback for Flux when key absent | commercial-OK |
+| GPT Image 2 | Check rates | Stylized illustrations, section dividers | commercial-OK |
+| GPT Image 2 high quality | Check rates | Fallback for Flux when key absent | commercial-OK |
 | Flux 1.1 Pro Ultra | $0.06 | Photoreal hero (humans, complex scenes, 4MP+) | commercial-OK |
 | Recraft V3 | $0.08 | Editable SVG icon sets, brand-style adherence | commercial-OK |
 | Ideogram 4.0 | $0.03–0.10 (Turbo/Default/Quality) | Logo + favicon set + text-heavy graphics | commercial-OK |
@@ -561,20 +561,20 @@ Run `validate-favicon-set.mjs` and `validate-pwa-kit.mjs` against the built proj
 
 | Type | API | Use Case | Cost |
 |------|-----|----------|------|
-| Hero backgrounds | GPT Image 2 | Abstract brand-colored scenes, atmospheric gradients | ~$0.04 |
-| Service illustrations | GPT Image 2 | Custom per-service illustrations | ~$0.04 |
+| Hero backgrounds | GPT Image 2 | Abstract brand-colored scenes, atmospheric gradients | Check rates |
+| Service illustrations | GPT Image 2 | Custom per-service illustrations | Check rates |
 | Section dividers | Stability AI | Geometric patterns, brand-colored abstract art | ~$0.03 |
 | Texture overlays | Stability AI | Noise, grain, mesh gradients for glassmorphism | ~$0.03 |
-| Team/about imagery | GPT Image 2 | Workplace scenes matching business type (NOT fake headshots) | ~$0.04 |
+| Team/about imagery | GPT Image 2 | Workplace scenes matching business type (NOT fake headshots) | Check rates |
 | Logo + variants | Ideogram v3 | A=lockup, B=icon, C=wordmark | ~$0.05 |
-| OG preview image | GPT Image 2 | 1200×630 social share card with brand + name | ~$0.04 |
+| OG preview image | GPT Image 2 | 1200×630 social share card with brand + name | Check rates |
 | Icon set | Ideogram v3 | Custom service icons matching brand style | ~$0.05 |
 
 ### Generation strategy
 
 - Generate 3–5 hero candidates, 1 per service, 2–3 atmospheric textures, 1 OG image
 - Compare all candidates with the subscription reviewer and retain the evidence for the winner.
-- Total generation: ~$0.30–0.50; with logo A/B/C: ~$0.35–0.55
+- Record actual generation usage and pending charges against the approved ceiling.
 
 ### Prompt patterns for GPT Image 2
 
@@ -639,7 +639,7 @@ Store profiles as `_image_profiles.json`.
 - ≥1 logo file in `public/` (`logo.{png,svg,webp}` AND `logo-header.png`) else FAIL
 - Every original-site slider image group preserved with order + group manifest else FAIL
 - Every original-site PDF/DOC linked in body content downloaded to `public/docs/` and surfaced on equivalent new page else FAIL
-- ≥3 GPT Image 2-generated originals when OPENAI_API_KEY present else WARN (FAIL if 0 originals)
+- Check the approved original-image target and document shortfalls. Never initiate paid work solely because a credential exists.
 - ≥3 video assets (Pexels stock, YouTube embed, or original-site video) else WARN
 
 ## Performance Budget

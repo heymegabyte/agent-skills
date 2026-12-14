@@ -84,13 +84,13 @@ e. **Error state check** — block APIs; does UI handle gracefully or crash?
 
 f. Playwright a11y tree snapshot ALL pages → axe-core scan → fix a11y/functional issues
 
-g. Screenshot 2 key breakpoints (375 + 1280) → GPT Image 2 vision `detail:low` for aesthetic-only issues → rate 0-10
+g. Review 375px and 1280px captures during iteration. For release, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) at all six viewports.
 
-h. **Below 8/10 = NOT DONE.** Fix all findings. Max 3 rounds, $1 vision budget cap. Homepage/ATF gets vision priority.
+h. Require ≥9/10 from each required reviewer. Fix visible defects, exercise controls and verify keyboard behavior separately.
 
-i. Re-sweep. Loop until ALL pages ≥8/10 AND zero findings OR budget exhausted.
+i. Recapture affected states and recheck the final release. After three unsuccessful rounds, record remaining blockers. Missing evidence leaves the gate incomplete.
 
-j. Log sweep results to `~/.claude/audit/sweep-results.jsonl` (Stop hook checks this)
+j. Record release, route, state, viewport, screenshot hash, reviewer, score, findings and test results in the project evidence store.
 
 ### 5. ITERATE
 
@@ -138,9 +138,9 @@ Custom agents from `~/.agentskills/agents/`: deploy-verifier, security-reviewer,
 ## Completion Criteria
 
 - All features implemented (no stubs/TODOs) | deployed to production | E2E tests pass
-- Lighthouse ≥90 | responsive at 375px and 1280px | axe-core 0 violations | CLAUDE.md updated
+- Lighthouse performance ≥90 and accessibility, best practices and SEO ≥95 each. Verify all six viewports, zero axe violations and current project guidance.
 - `grep "Coming soon"` returns zero | every data array from real API endpoint
-- Every button has working handler | GPT Image 2 vision visual verification converged on ALL routes
+- Verify each button’s outcome and retain visual and browser evidence for all required routes.
 
 ## Self-Healing Decision Tree
 

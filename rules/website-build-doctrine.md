@@ -117,7 +117,7 @@ Replace wholesale when ANY: AI vision <8/10 · generic feel · competitor benchm
 
 ### Maps + spatial
 
-- Interactive map: GPT Image 2 vision POI stories per pin.
+- Interactive map — ground each pin description in verified place data and provide the same details in an accessible list.
 - WebXR AR preview — 360 photos → AR overlay.
 - Time-travel slider — Wayback + Google Street View before/after.
 
@@ -141,7 +141,7 @@ Replace wholesale when ANY: AI vision <8/10 · generic feel · competitor benchm
 
 ### Perf + UX
 
-- AI-narrated 404 — GPT Image 2 riffs → friendly redirect suggestions.
+- Return HTTP 404 for missing pages. Offer relevant links to known routes and a homepage link.
 - Smart redirects — Levenshtein + AI fuzzy-match for unknown URLs.
 - Predictive prefetch — tiny on-device model trained on session nav.
 
@@ -184,7 +184,7 @@ Each candidate through `extra-mile.md` § Self-critique.
 - Skill load order deterministic per `prompt-cache.md` — never reorder mid-session.
 - Subagent prompts 100-300 words MAX.
 - First-pass content → Workers AI Llama 4 Scout (`@cf/meta/llama-4-scout-17b-16e-instruct`, on free tier, multimodal, $0.27/$0.85 per MTok).
-- Opus 4.8 ONLY for: architecture, top-10 conversion-route polish, AI vision QA, completeness.
+- Follow `agent-provider-policy.md` for architecture, conversion-route polish, visual review and completeness checks.
 - Sonnet 4.6 for build; Haiku 4.5 for changelog/format/simple review per `model-routing.md`.
 - Build cost: ~$0.50-$2.00 per Claude Code prompt, ~$5-$15 per full build. No speculative builds.
 

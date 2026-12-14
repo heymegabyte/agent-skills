@@ -117,7 +117,7 @@ After every lint pass, when a recurring violation pattern surfaces:
 - **Two same-domain claims contradict** — web-verify which is current BEFORE flipping; don't assume longer-standing value is correct.
 - **One WebSearch result covers MULTIPLE stale facts** — after verifying one, immediately grep for related-class mentions and apply same-pass.
 - **`sed -i` outside Read-tracking layer; next `Edit` fails "file not read"** — always `Read` after any `sed -i`, `awk -i inplace`, or `perl -pi -e` before using `Edit`.
-- **Substring substitution creates stutter** (e.g., `s/GPT-4o/GPT Image 2 vision/g` on "GPT-4o Vision" → "GPT Image 2 vision Vision") — grep for `<replacement> <next-likely-suffix>` post-sub; pre/post-clean stutter.
+- **Check model capability before replacing names.** Test the intended input and output formats, review the surrounding instruction and check for repeated words after substitutions.
 - **Substring substitution collides with numeric-suffix idioms** (e.g., `s/DALL-E/GPT Image 1.5/g` on "DALL-E 2/3") — pre-clean numeric idioms BEFORE general sub; order longest-most-specific FIRST; grep `<new> [0-9]+` must be empty.
 - **Local pre-commit stays green while CI fails silently** — after every push, run `bash bin/check-ci-status.sh`; add gates to `lint-all` to mirror CI failures locally.
 - **Filter regex too broad accidentally matches innocent content** — anchor by backticks, section headers, or doc-specific markers; generic patterns over-match.

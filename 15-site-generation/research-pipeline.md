@@ -70,31 +70,31 @@ For each platform (Facebook, Instagram, Twitter/X, LinkedIn, YouTube, TikTok, Pi
 
 **Extract via**:
 
-1. **Brandfetch API** (`BRANDFETCH_API_KEY`) — returns full brand kit (colors, fonts, logos) at 90% confidence
-2. **Logo.dev API** (`LOGODEV_TOKEN`) — logo image → GPT Image 2 vision extracts dominant colors
-3. **GPT Image 2 vision** on screenshot of existing site
+1. **Brand kit** — compare the owner’s files and any authorized Brandfetch results. Record source, date and mismatches.
+2. **Logo asset** — verify identity before using a Logo.dev result. Decode the original, exclude transparent pixels and sample visible colors. Record measured clusters and compare with the brand kit.
+3. **Existing site** — inspect computed header and button colors and capture reference screenshots. Use subscription review to explain differences. Verify text contrast independently.
 4. **Color extraction** from downloaded images in `assets/` (look for signage, storefront, uniforms)
 
 ### Output to `_brand.json`
 
 ```json
 {
-  "colors": {
-    "primary": { "value": "#8B1A2B", "source": "extracted_from_logo", "confidence": 0.92 },
-    "secondary": { "value": "#1A1A2E", "source": "extracted_from_website", "confidence": 0.85 },
-    "accent": { "value": "#E8B931", "source": "extracted_from_website", "confidence": 0.80 },
-    "background": { "value": "#0D0D1A", "source": "derived_from_primary", "confidence": 0.88 },
-    "foreground": { "value": "#F5F5F5", "source": "contrast_calculated", "confidence": 0.95 }
-  },
+  "primary": "#8B1A2B",
+  "secondary": "#1A1A2E",
+  "accent": "#E8B931",
+  "color_source": "logo_vision_extraction",
+  "color_source_url": "https://example.org/logo.svg",
+  "confidence": 0.92,
+  "logo_dominant_pixels": ["#8B1A2B", "#1A1A2E", "#E8B931"],
   "fonts": { "heading": "Playfair Display", "body": "Inter", "source": "extracted_from_website" },
   "personality": "professional",
-  "logo_url": "assets/logo.svg"
+  "logo": { "original_url": "https://example.org/logo.svg" }
 }
 ```
 
 ### Color source tracking (***CRITICAL***)
 
-- Every color must have `color_source`: `extracted_from_logo|extracted_from_website|extracted_from_assets|derived_from_primary|contrast_calculated|generated`
+- Use the [brand validation contract](build-breaking-rules.md) for `color_source`. Record supporting evidence for each color. Save the original logo as an sRGB raster in `_source_logo.png` for pixel comparison.
 - NEVER guess colors from business category
 - The njsk.org burgundy incident: system guessed "warm soup kitchen colors" instead of extracting their actual burgundy brand
 - `background` is derived by darkening primary by 80-90% lightness in OKLCH

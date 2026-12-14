@@ -57,16 +57,16 @@ Migrated from `~/.claude/rules/always.md` 2026-05-03.
 
 ### Failure handling
 
-- Failure (Pexels empty, NSFW flag, broken scrape, vision below floor) → REFINED-prompt regen via GPT Image 2 (`(original_prompt, vision_critique, relevance_floor)`), max 5 attempts × $0.08/img = $0.40/slot worst case.
-- After exhaustion: log to `_unfillable_slots.json`, ship brand-gradient floor, mark `published_with_warnings`, surface slot for manual replacement.
-- NEVER silent skip. NEVER substitute brand-gradient unless 5 regen attempts exhausted.
+- Verify licensing, resolution and relevance first. Reject unsafe content. Reconsider the brief before trying another suitable candidate. Never retry to evade a moderation decision.
+- Allow up to five authorized attempts per slot, or fewer when a stricter limit applies. Confirm quota and reserve estimated costs before each attempt. Reconcile uncertain deliveries before issuing duplicates.
+- On exhaustion log the slot, reason and evidence in `_unfillable_slots.json`. Unresolved required slots block release. A decorative gradient requires an approved change to the slot brief.
 
 ### Validators
 
 - `validate-media-slot-manifest.mjs` — every route enumerated, every slot record complete
 - `validate-no-empty-slots.mjs` — no `_unfillable_slots.json` entries on clean build, no slot below relevance_floor, no fallback-gradient unless exhaustion logged
 - `validate-dalle-slot-fill.mjs` — every GPT Image 2 prompt has all 6 mandatory fields
-- Daily GPT Image 2 spend tracked in `_dalle_daily.json` against `OPENAI_DAILY_BUDGET` (default $50) — exhaustion triggers Flux fallback for remainder of day.
+- Track actual product generation costs in `_dalle_daily.json`. Enforce the configured `OPENAI_DAILY_BUDGET`. Missing rates, unknown budget or exhausted funds pause paid attempts.
 
 ## Every site (***NOTEBOOKLM ARTIFACTS — PODCAST + INFOGRAPHIC + EXPLAINER VIDEO — UNIVERSAL — BUILD-BREAKING — `notebooklm-orchestrator` agent runs Phase 0***)
 
@@ -82,12 +82,12 @@ Every site ships THREE auto-generated NotebookLM-style artifacts before deploy:
 
 - **Podcast** — VoiceKit Studio Create Podcast (`POST https://api.voicekit.ai/v1/studio/podcasts` with `mode: conversation` + two voice IDs `voicekit-sage` & `voicekit-river`, backed by $17,000 VoiceKit credits; replaces ElevenLabs) → MeloTTS on Workers AI → AutoContent API → `teng-lin/notebooklm-py` headless wrapper (only when client demands NotebookLM-format proof) → skip-with-warning
 - **Video** — HeyGen API (USD wallet since Feb-2026; Avatar IV ~$3/min Photo / ~$4/min Digital-Twin 1080p, Video Agent ~$2/min; 60-90s ≈ $3-6) → Synthesia → Tavus → Veo 3.1 Fast 8s hero loop → skip-with-warning
-- **Infographic** — Vega-Lite (free deterministic) + Recraft v3 ($0.04/SVG) + GPT Image 2 ($0.06/img); fallback to Napkin AI ($39/mo) when Recraft + GPT-Image saturated
+- **Infographic** — render source-backed charts deterministically. Price any authorized artwork against current rates and verify every rendered label.
 
 ### Budgets
 
 - Per-site cost ceiling — $3.50
-- Daily ceiling — `NOTEBOOKLM_DAILY_BUDGET` (default $300 = ~100 sites) — exhaustion degrades to cheapest providers, NEVER blocks deploy
+- Enforce the approved `NOTEBOOKLM_DAILY_BUDGET` across concurrent jobs. Stop before exceeding either limit.
 
 ### Acceptance
 
@@ -141,7 +141,7 @@ Pipeline spec: `~/.agentskills/12-media-orchestration/notebooklm-pipeline.md`. A
 7. GPT Image 2 generation with per-slot prompt naming: (a) post topic + 3 most-relevant nouns from title; (b) brand palette inline hex; (c) 16:9 aspect for hero / 1.91:1 for OG / 4:3 for listing thumbnail; (d) photographic specs (`"editorial photography, soft natural light, shallow DoF, documentary style"`); (e) negative prompt block (no text, no watermarks, no logos, no AI artifacts)
 
 - When source-post-image is broken (404 / 5xx / mixed-content / blocked CDN), SKIP that source and continue chain — never ship a broken `<img>`.
-- Vision-LLM scores final image ≥8/10 topic relevance before accepting; below 8 → regen with refined prompt up to 3 attempts.
+- Record topic relevance ≥8/10 after review against the post. Allow at most three authorized attempts, accounting for the remaining budget.
 - Validator (`validate-blog-featured-images.mjs`): every `_corpus.json.posts[]` entry MUST have `featured_image_url` set to a 200-OK file in build output; every `<article>` tile MUST have `<img>` ≥1024×768; OG card 1200×630 ≤100KB.
 
 ## Every migrated source-site asset (***R2 SELF-HOSTING — NEVER HOTLINK SQUARESPACE/WIX/WP CDNS — UNIVERSAL — BUILD-BREAKING***)
@@ -167,7 +167,7 @@ Every page receives at minimum:
 1. ALL original media from corresponding source URL (images, videos, PDFs preserved)
 2. 1-2 supplemental GPT Image 2 / GPT-Image purpose-crafted originals (per-slot prompts per skill 12)
 3. ≥1 Pexels Video API result for hero/module background (`<video autoplay muted loop playsinline poster>`)
-4. Google Image Search top-3 HIGHLY-relevant images filtered by topic match score (vision-LLM ≥8)
+4. Use image search for discovery only. Verify reuse rights and topic fit ≥8/10 before selection.
 
 - Hero background preference order: original-source-hero-image → Pexels-video-loop → Pexels-image → GPT Image 2-generated → solid-brand-gradient. Never ship a hero with no media.
 
@@ -199,10 +199,9 @@ Every page receives at minimum:
 - (a) Square aspect ratio (1:1), face centered, cropped at shoulder level — never portrait (4:5, 3:4) or landscape unless the full team page uses a SINGLE consistent non-square format.
 - (b) Consistent style across ALL team members (same background tone, crop framing, shadow/border treatment) — never a mix of office photos + LinkedIn headshots + casual outdoor shots in the same grid.
 - (c) Resolution ≥400×400px source, served at 200×200 minimum rendered size.
-- (d) When source site has real headshots: download, AI-crop to 1:1 (Sharp `gravity: 'face'` or `sharp().resize(600,600,{fit:'cover', position:'face'})`), upload to R2.
-- (e) When source has NO headshot: GPT Image 2 generates a professional headshot — prompt: `"Professional headshot of [gender]-presenting person in [industry-appropriate attire], neutral gray background, soft studio lighting, 1:1 square crop, photorealistic, Hasselblad quality, no text, no watermarks"` — NEVER ship a team card without a photo.
-- (f) Face detection required — if Sharp face-detect returns 0 faces, reject and regenerate.
-- Validator (`validate-team-headshots.mjs`): for every `[data-card-type=person]`, assert `<img>` natural aspect ratio between 0.9 and 1.1 AND rendered bounding-rect is square within 5%.
+- (d) With permission, crop the original around an approved focal point using Sharp `extract` before resizing. Review the result for clipping. Sharp's attention strategy does not establish identity.
+- (e) Without a verified photo, use a labeled initials monogram. Never invent a portrait for a named person.
+- (f) Check every photo card for the selected aspect ratio and confirm it against the supplied original. Check monograms for text contrast and ensure the person's name remains visible.
 
 ## Every listing-grid image (***CONSISTENT ASPECT RATIO WITHIN GRID — UNIVERSAL — BUILD-BREAKING***)
 
@@ -455,7 +454,7 @@ https://www.googleapis.com/customsearch/v1?key=<GOOGLE_CSE_KEY>&cx=<GOOGLE_CSE_C
 ```
 
 - Floor: ≥10 Google CSE Image queries per build; ≥3 candidates per query; ≥1 selected per page.
-- Pair with reverse-image lookup (Tineye-free / Google Lens via Vision API) to verify license claims before R2-self-hosting.
+- Reverse-image search can locate the original. Check the actual license and attribution terms before self-hosting.
 - Validator (`validate-google-image-corpus.mjs`): assert `_media_corpus.json` contains ≥10 entries with `source: "google_cse"` AND every entry passes license verification.
 - Required keys: `GOOGLE_CSE_KEY` (`https://console.cloud.google.com/apis/credentials`); `GOOGLE_CSE_CX` (`https://programmablesearchengine.google.com/controlpanel/all`).
 

@@ -42,7 +42,7 @@ Owner is NEVER asked:
 - **Email** — Resend by default
 - **Payments** — Stripe Standard, KYC only when owner activates booking/donation
 - **Logo** — Ideogram generates from name + business type; owner replaces later
-- **Colors** — extracted from primary photo via GPT Image 2 vision
+- **Colors** — sample the uploaded logo or owner-approved photo, exclude transparent pixels and ask the owner to confirm the proposed palette.
 - **Fonts** — Classic = Playfair Display + Source Sans 3 | Bold = Sora + Inter | Minimal = DM Serif Display + DM Sans
 - **Content** — from Google Places photos + reviews + competitor analysis; every claim cites per `rules/citations.md`
 - **SEO** — per-route metadata + JSON-LD baked in by validators
@@ -63,7 +63,7 @@ Owner clicks admin link → Clerk magic-link validates → `/admin` SPA. Four ca
 
 ### Card 2: Photos
 
-- Drag-drop uploader (Uppy) → R2; GPT Image 2 vision tags + scores relevance per skill 12 gate
+- Upload via Uppy to private R2 storage. For authorized product analysis, validate image tags and per-slot relevance before publication. Missing scores require review.
 - Rejected: "this looks more like a sunset than your restaurant — try another?"
 - Owner can star Google Places photos to feature
 
@@ -105,7 +105,7 @@ Owner clicks admin link → Clerk magic-link validates → `/admin` SPA. Four ca
 
 Owner never sees an API key. Platform-level keys for all owner sites:
 
-- `OPENAI_API_KEY` — image gen, vision, embeddings (billed to platform, included in plan)
+- Use server-side product credentials only for configured and authorized customer features. Verify entitlement and budget. Internal review uses the [subscription policy](../rules/agent-provider-policy.md).
 - `ANTHROPIC_API_KEY` — build pipeline
 - `GOOGLE_PLACES_API_KEY` + `GOOGLE_MAPS_API_KEY` — domain-restricted to `*.projectsites.dev` + verified custom domains
 - `RESEND_API_KEY` — `noreply@projectsites.dev`, reply-to set to owner email

@@ -565,9 +565,9 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Validator (`validate-brand-colors.mjs`)
 
-- When `_brand.json.logo.original_url` set, `color_source !== "industry_default"` (build fails).
-- Recompute pixel clusters at validation time. For this project, require CIEDE2000 ΔE ≤ 30 between the claimed primary and a dominant logo cluster.
-- `theme-color` meta tag in `dist/index.html` === `_brand.json.primary` exactly (case-insensitive).
+- If the original logo URL is set, reject `industry_default` as a color source.
+- Verify that `theme-color` in `dist/index.html` matches `_brand.json.primary` ignoring letter case.
+- Supply `_source_logo.png` in sRGB when the logo URL is set or the source is `logo_vision_extraction`. Require CIEDE2000 ΔE ≤ 30 to one of the top three alpha-weighted clusters. If `source_primary` is supplied, require ΔE ≤ 5 to that value.
 - `mask-icon color` meta tag === `_brand.json.primary` (single source of truth).
 - `_brand.json.confidence >= 0.7` when `color_source === "logo_vision_extraction"`.
 

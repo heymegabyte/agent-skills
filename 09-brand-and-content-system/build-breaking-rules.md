@@ -14,7 +14,7 @@ compatibility:
 
 # 09 — Build-Breaking Brand + Content Rules
 
-> **Model migration note (pass-79, 2026-06-09)**: `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration) + `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`.
+> Use the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for critique. Measure colors and geometry directly. Use image generation only for authorized new artwork.
 
 Migrated from `~/.claude/rules/always.md` 2026-05-03.
 
@@ -50,7 +50,7 @@ Encode as `social-brand-hex.json` shipped in template — never hardcode generic
 
 ## Every logo render (***LOGO-VS-CONTAINER CONTRAST — UNIVERSAL — BUILD-BREAKING***)
 
-- Every logo render (header, footer, hero, modal, splash, mobile menu, sidebar) MUST contrast its container background ≥4.5:1 measured on the logo's dominant chroma (NOT transparent pixels).
+- Require 4.5:1 for essential logo details against each actual background. This is a project target. Test controls, captions and focus indicators separately.
 
 ### Forbidden pairings
 
@@ -61,11 +61,11 @@ Encode as `social-brand-hex.json` shipped in template — never hardcode generic
 ### Resolution
 
 - Header AND footer themes chosen AFTER logo luminance scan (skill 09 `logo-luminance-drives-theme`).
-- Dual-theme site: ship TWO logo files (`brand-mark-light.svg` for dark bg, `brand-mark-dark.svg` for light bg) with CSS `<picture>/<source media>` swaps.
+- Select approved mark variants by container theme. Where neither works, change the backing surface.
 
 ### Validator (`validate-logo-contrast.mjs`)
 
-GPT Image 2 vision samples logo bbox + container computed bg at 6bp, fails if contrast <4.5:1.
+At each of six viewports capture the logo and its actual backdrop. Compare solid mark interiors with adjacent backdrop pixels. Include the lowest contrast on gradients. Record the ratio and failing screenshot. Treat missing samples as unresolved.
 
 **Reference incident**: lone-mountain-global-3 (2026-05-01) white-text-logo on white bg AND dark-text-logo on dark bg — both invisible.
 
@@ -185,7 +185,7 @@ Every testimonial MUST include:
 
 1. `<blockquote>` with `cite` attribute (source URL when available).
 2. `<cite>`: person first + last name (MANDATORY), job title/role (MANDATORY), company/org (MANDATORY when business context exists).
-3. **Avatar**: source photo ≥40×40px → GPT Image 2 headshot → initials monogram (bg=brand-accent, text=bg-primary).
+3. **Avatar** — use a verified, authorized photograph of the person or a labeled initials monogram. Never substitute a generated portrait.
 4. **Date** (year minimum: "2024") when derivable.
 5. **Star rating** (1-5) when source had one.
 
@@ -358,16 +358,11 @@ Grep dist `<link href="https://fonts.googleapis.com/css2?family=...">` against `
 
 ## Every site rebuild (***BRAND FIDELITY #3 — COLOR EXTRACTION — UNIVERSAL — BUILD-BREAKING***)
 
-Run TWO passes:
-
-1. GPT Image 2 vision on source homepage screenshot → `primary, secondary, accent, bg_dark, bg_light` hex array.
-2. `node-vibrant`/`Vibrant.js` on extracted logo PNG → palette.
-
-**Merge**: vision-pass wins for primary/accent; vibrant wins for backgrounds. Write to `_brand.json.colors.{primary,secondary,accent,bg,fg,muted}`.
-
-### Validator (`validate-brand-colors.mjs`)
-
-Assert `_brand.json.colors.primary` differs ≤ΔE 5 from source-site primary (CIE Lab) AND no color is hand-guessed.
+1. Collect approved colors and source CSS values. Sample decoded logo pixels independently under the same color profile.
+2. Write top-level `primary`, `secondary`, `accent`, `color_source`, `color_source_url` and `confidence` in `_brand.json`. Keep UI variants separate.
+3. When `logo.original_url` is present or `color_source` is `logo_vision_extraction`, supply an sRGB `_source_logo.png`. Never claim an industry default when a logo URL is present.
+4. Run [validate-brand-colors.mjs](../15-site-generation/validate-brand-colors.mjs) on the build directory. Require CIEDE2000 ΔE ≤30 from `primary` to one of the top three alpha-weighted logo clusters.
+5. Require `confidence` ≥0.7 for `logo_vision_extraction`. If `source_primary` is supplied, additionally require ΔE00 ≤5 to it. Resolve missing or conflicting evidence before accepting the palette.
 
 **Reference**: rec #19 (2026-05-10) — njsk.org burgundy incident (LLM guessed `#1e3a8a` blue, actual `#6b1d2e` burgundy).
 

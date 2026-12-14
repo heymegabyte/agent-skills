@@ -54,7 +54,7 @@
     "check:mcp-builds": "node bin/check-mcp-builds.mjs",
     "check:mcp-catalog": "node bin/check-mcp-builds.mjs --check-only && node bin/validate-mcp-tools.mjs --ci && node bin/gen-mcp-registry.mjs --check && node --test tests/mcp-builds.test.mjs tests/mcp-tool-surface.test.mjs tests/mcp-requests.test.mjs tests/paperclip-stdio.test.mjs tests/paperclip-roster.test.mjs",
     "test:forge": "node --test bin/forge-skill-from-openapi.test.mjs",
-    "check:catalog": "node bin/gen-codex-skills.mjs --check && node bin/gen-harness-manifests.mjs --check && node bin/check-package-closure.mjs && node --test tests/skill-catalog.test.mjs tests/pack-contract.test.mjs tests/plugin-doctor.test.mjs tests/editorial-readback.test.mjs tests/ceo-handoff.test.mjs tests/fleet-sync.test.mjs tests/hydration-evidence.test.ts tests/telemetry-delivery.test.ts tests/telemetry-contract.test.ts tests/telemetry-template.test.mjs tests/mcp-telemetry.test.mjs tests/rtk-telemetry-rotation.test.mjs tests/orchestration-snapshot.test.ts tests/run-recovery.test.ts tests/session-recap.test.mjs",
+    "check:catalog": "node bin/gen-codex-skills.mjs --check && node bin/gen-harness-manifests.mjs --check && node bin/check-package-closure.mjs && node --test tests/skill-catalog.test.mjs tests/pack-contract.test.mjs tests/plugin-doctor.test.mjs tests/editorial-readback.test.mjs tests/ceo-handoff.test.mjs tests/fleet-sync.test.mjs tests/hydration-evidence.test.ts tests/telemetry-delivery.test.ts tests/telemetry-contract.test.ts tests/telemetry-template.test.mjs tests/mcp-telemetry.test.mjs tests/rtk-telemetry-rotation.test.mjs tests/orchestration-snapshot.test.ts tests/run-recovery.test.ts tests/session-recap.test.mjs tests/visual-evidence.test.mjs",
     "check:doc-counts": "bash bin/check-doc-counts.sh",
     "check:doc-counts:json": "bash bin/check-doc-counts.sh --json",
     "health": "bash bin/lint-all.sh && bash bin/check-ci-status.sh",
@@ -214,6 +214,7 @@
     "replit.md",
     "README.md",
     "LICENSE",
+    "reference/e2e-visual-inspection.md",
     "reference/fleet-sync.md",
     "reference/hydration-evidence.md"
   ],
@@ -229,5 +230,13 @@
   "devDependencies": {
     "@babel/parser": "7.29.7",
     "zod": "3.25.76"
+  },
+  "bundleDependencies": [
+    "culori",
+    "pngjs"
+  ],
+  "dependencies": {
+    "culori": "4.0.2",
+    "pngjs": "7.0.0"
   }
 }

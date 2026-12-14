@@ -83,7 +83,7 @@ NEVER block deploy on podcast — it's enrichment, not infrastructure.
 
 ### Source brief construction (Phase 0 step 2a)
 
-gpt-4o-mini condenses `_research.json` + top-N pages of `_corpus.json` + `_pdf_facts.json` into 8-15K-char Markdown briefing. MUST include:
+Use the approved subscription CLI to condense verified material from `_research.json`, `_corpus.json` and `_pdf_facts.json` into an 8–15K-character Markdown brief. Include the following.
 
 - Brand mission
 - Top 3 services/products
@@ -127,7 +127,7 @@ const { project_id } = await r.json();
 - `transcript.json` — VoiceKit-provided word-timing JSON
 - `transcript.vtt` — derived for `<audio>` track
 - `cover-3000.jpg` — 3000×3000 JPEG (Apple-required), branded via Satori with brand palette + logo + episode title
-- `chapters.json` — auto-extracted from transcript via gpt-4o-mini topical-segmentation pass
+- `chapters.json` — derive chapter boundaries from transcript timestamps and verify against the recording.
 
 ### `/about` page embed (template ships `<PodcastPlayer>`)
 
@@ -250,7 +250,7 @@ Three-panel minimum mandatory; scale to 6-9 panels for content-heavy sites.
 
    Render via `npx vl2svg spec.json out.svg` then optimize via SVGO. Falls back to `vl2png` for raster sharing previews.
 2. **Process / flow panel** (recommended) — **Recraft v3 API** SVG generation — `POST https://external.api.recraft.ai/v1/images/generations` with `style:"vector_illustration"` + `model:"recraftv3"` + per-slot prompt naming brand palette + composition + topic. ~$0.04/SVG
-3. **Hero illustration panel** (recommended) — **GPT Image 2** (`gpt-image-2` via OpenAI Images API) — ~99% character-level text accuracy in 2026. Per-slot prompt with all 6 mandatory fields (skill 12 SKILL.md "Per-Slot Prompt Mandatory Fields"). ~$0.06/image at 1536×1024
+3. **Hero illustration panel** — use an approved image generator for artwork within budget. Apply the six prompt fields in skill 12. Set important text in HTML or SVG and verify the rendered spelling.
 4. **Napkin AI API** (`api.napkin.ai`) — when both Recraft + GPT-Image saturated; $39/mo unlimited; best for concept-explainer panels (org charts, comparison tables, timelines)
 
 ### Per-panel slot record

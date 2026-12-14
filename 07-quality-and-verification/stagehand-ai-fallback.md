@@ -1,46 +1,26 @@
 ---
 name: "Stagehand AI Fallback"
-description: "When Playwright CSS selectors fail on government forms, Stagehand SDK observes all form fields via AI, maps them to profile data, and fills them using act(). Lazy-loaded, LOCAL mode, OpenAI key only."
-updated: "2026-04-23"
+description: "Recover from an unavailable form locator without replaying a submission or exposing personal data. Use Stagehand v3 discovery only on approved synthetic pages."
+updated: "2026-12-14"
 ---
 
-# Stagehand AI Fallback Pattern
+# Form locator recovery
 
-## Integration
+## Establish what happened
 
-- `@browserbasehq/stagehand` v3+ with `env: "LOCAL"` (no Browserbase account needed)
-- Lazy-loaded on first CSS selector failure — never imported if selectors work
-- Requires only `OPENAI_API_KEY` (already available in form-automation-service)
+- When a locator fails, retain the original failure and inspect the current page, step, validation messages and saved state.
+- If a submission might have succeeded, verify the receipt or application status. Stop on uncertainty. Never submit again just because a timeout occurred.
+- Keep live personal records out of model inputs, traces and screenshots. Reproduce the failure using a synthetic fixture. Local browser mode still requires an approved inference path.
 
-## Observe-Cache-Act
+## Discover the intended field
 
-### Phase 1
+1. Prefer the original page's [label or role locator](https://playwright.dev/docs/locators). Check that exactly one visible, enabled field in the intended group matches.
+2. If the approved fixture already runs in Stagehand v3, use [observe](https://docs.stagehand.dev/v3/basics/observe) to identify candidates, for example `await stagehand.observe("Find the mailing address postal code field")`.
+3. Verify label, section, field type and current value before choosing a candidate. Reject ambiguous matches. Never infer eligibility, consent or personal attributes from wording.
+4. Repair the locator and rerun the test with a known synthetic value. Fill only the intended field and assert its exact value, field-level validation and unchanged neighboring fields.
 
-`sh.observe({ instruction: 'Find all form fields...' })` returns array of `{ description, selector, type }`.
+## Evidence and escalation
 
-### Phase 2
-
-Map descriptions to profile field values via keyword matching (first name → `firstName`, address → `street`, etc.).
-
-### Phase 3
-
-`sh.act({ action: 'Fill the "[description]" field with "[value]"' })` for each mapped field. Boolean flags (`homeless` | `disabled` | `blind` | `deaf` | `veteran` | `children`) handled as checkbox checks.
-
-## Error Recovery Chain
-
-Step fails → Stagehand observe + fill entire page → GPT Image 2 vision screenshot analysis → alternative selector retry → abort with evidence.
-
-**Three-tier fallback:** CSS selectors (fast) → Stagehand AI (smart) → GPT Image 2 vision (visual).
-
-## Evidence Integration
-
-Every Stagehand action logged to EvidenceCollector:
-
-- `stagehand_start`
-- `stagehand_observe`
-- `stagehand_fill`
-- `stagehand_check`
-- `stagehand_done`
-- `stagehand_error`
-
-Screenshot captured after AI fill for audit trail.
+- Record the test ID, step, expected field, number of candidates, outcome and reason for stopping. Avoid recording submitted values or raw page contents.
+- Use [visual inspection](visual-inspection-loop.md) for layout problems such as obscured controls. A screenshot cannot confirm server acceptance.
+- Keep [browser tests](stagehand-ai-testing.md) independent of optional discovery. An unavailable reviewer or uncertain field mapping leaves the corresponding check unresolved.

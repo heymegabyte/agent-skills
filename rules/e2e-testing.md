@@ -12,7 +12,7 @@ triggers:
   - "ai vision"
 paths:
   - "concern:e2e-testing"
-last_reviewed: 2026-09-26
+last_reviewed: 2026-12-14
 superseded_by: null
 ---
 
@@ -77,27 +77,23 @@ Every clickable element / form field / nav link / API endpoint / modal / keyboar
 
 ## Visual Inspection
 
-### Surface 1 — random snapshot sampling
+### Screenshot comparisons
 
-- Each step has a **30%** chance of `randomSnapshot(page, 'step')`, seeded by `${TEST_TITLE}:${STEP}:${SHARD_INDEX}` (reproducible). First run = baseline in `e2e/__snapshots__/…`. Then `pixelmatch` `threshold: 0.1` AND `maxDiffPixelRatio: 0.005` — exceed either → fail with diff artifact. Anti-alias/font masked via `page.evaluate` style injection (NOT `page.addStyleTag({content})` — throws under Trusted Types).
+- Check new and changed UI and all critical paths. Sample additional steps at 30% using a stable project, test and step key independent of shard count.
+- Compare in the same rendering environment. Use a pixel color threshold of 0.1 and allow at most 0.005 differing pixels as a fraction of the image. Review baseline changes explicitly.
+- See the [Playwright example](../reference/e2e-visual-inspection.md) for per-worker artifacts and accessibility checks.
 
-### Surface 2 — new-section AI vision
+### Independent visual review
 
-- `e2e/__seen-routes__.json` = durable inventory keyed `<route>:<viewport>`. Before a route's first interaction, `assertNewSection` checks it; unknown → mandatory full-viewport screenshot + AI-vision call. Rubric: **layout sane · contrast AA · brand (dark #060610 / cyan #00E5FF) · no AI-slop (no lorem/`[Name]`/broken images) · score ≥ 8/10**. Pass → added with hash+score; fail → spec fails with feedback. New components (no route) detected via first-seen `data-testid`. See `reference/e2e-visual-inspection.md` for helpers.
-- **Cost:** ~$0.005/image, fires only on never-seen routes (~5–20/suite, ≤$0.10/CI). Baselines + `__seen-routes__.json` committed; merge runner appends+dedups (shards write temp).
+- Capture the real state before interaction and after each important transition. Review approved captures through the subscription launcher. Require ≥9/10 and resolve all findings.
+- Record release, viewport, theme, route, state, screenshot hash and review evidence. Refresh stale results and collect per-worker files before merging. Treat missing evidence as incomplete.
 
-### Reliable axe-on-prod recipe (`scanAxeStable`)
+### Accessibility on the deployed release
 
-Battle-tested over a 26-round arc (~210 WCAG nodes fixed). Copy into every project gating a11y on prod:
-
-1. **Freeze animations** — inject CSS zeroing `animation/transition-duration` + `transform:none !important` via `page.evaluate` `style.textContent` (NEVER `addStyleTag({content})` on a Trusted-Types-hardened site — throws `requires a TrustedHTML value`; `textContent` is not TT-governed).
-2. **Force-settle scroll-reveals** — for `.reveal, [data-reveal], main section, .reveal-stagger > *, .hero-rise > *` add visible class + inline `opacity:1; transform:none; animation:none`. Only animation-marked elements; genuinely-hidden content stays hidden.
-3. **`iframes: false`** — third-party embeds (Square/Stripe/YouTube) load async → per-frame throws "context destroyed"; vendor's a11y responsibility.
-4. **Self-heal contrast flake** — on a `color-contrast` violation, re-settle (increasing hold) + re-scan up to 3× (static violation persists; mid-animation sample clears).
-5. **`scroll: false`** for scroll-spy pages (replaceState + smooth scrollIntoView races the scan and destroys context).
-6. **Neutralize floating chrome** — drop `position:fixed`/`sticky` to `static` after settle (phantom `target-size` hits at narrow widths).
-7. **`retries: 3` + `workers: 2`** in prod config; pair with a wait-prod-settle step (served bundle hash == just-built).
-8. **Plain-axe probe FIRST** when a route fights manipulation — trust `AxeBuilder().analyze()` as ground truth, gate with least-manipulation mode.
+1. Verify the deployed version, navigate normally and wait for the intended content. Exercise scrolling and reveal controls with real input.
+2. Run axe on the unchanged page and on interactive states. Retain incomplete checks, inaccessible frames and all violations for follow-up.
+3. Check focus order, contrast, target size, overlays, reduced motion and keyboard access independently. Keep sticky navigation in place during verification.
+4. Record intermittent failures. A retry helps diagnose timing but cannot close a defect without evidence of its cause and resolution.
 
 ### Recurring real-defect classes the gate catches
 
@@ -105,4 +101,5 @@ Battle-tested over a 26-round arc (~210 WCAG nodes fixed). Copy into every proje
 
 ### Anti-patterns
 
-- Snapshot the whole viewport when one component changed (scope via `locator.screenshot()`) · set `threshold: 1` to silence flake (fix the flake) · skip the new-section gate for "internal pages" · stub the AI-vision call in CI (costs are trivial; the gate is the value).
+- Raising pixel thresholds to suppress a real regression, masking failed content or substituting a fixture verdict for a release review.
+- Changing element positions, hiding overlays or disabling frame checks to make a scan pass.

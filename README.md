@@ -299,9 +299,11 @@ Canonical stack table + version pins: [CONVENTIONS.md](CONVENTIONS.md) § Stack.
 | `bin/emdash-secret-scan` | Pre-commit secret detection via `detect-secrets` |
 | `bin/emdash-cost-check` | Quick Cloudflare cost estimate from wrangler.toml |
 | `scripts/discover-secrets.sh` | Inventory all available API keys across sources |
-| `scripts/gpt4o-vision-analyze.sh` | OpenAI multimodal screenshot analysis for visual QA (script filename predates the 2026-02 GPT-4o retirement; uses current GPT Image 2 vision per `platform.openai.com/docs/deprecations`) |
+| `scripts/gpt4o-vision-analyze.sh` | Review a local screenshot with the Codex subscription CLI and return structured JSON |
 | `scripts/validate-skills.sh` | Check skill metadata, portable directory names and local references |
-| `scripts/visual-tdd-loop.sh` | Automated screenshot→fix→verify loop |
+| `scripts/visual-tdd-loop.sh` | Capture and review six viewport sizes. Fix and redeploy separately before retrying |
+
+Run `npm ci --ignore-scripts` before packaging or running the visual validators from source. The npm archive bundles its PNG and color libraries for offline installation. See the [visual inspection procedure](reference/e2e-visual-inspection.md) for Playwright and accessibility evidence.
 
 The local Python router, catalog generators and release checks use Python 3.9+ and [PyYAML](https://pyyaml.org/wiki/PyYAMLDocumentation).
 In a virtual environment, run `python3 -m pip install 'PyYAML>=6,<7'` before `bash scripts/validate-skills.sh`.

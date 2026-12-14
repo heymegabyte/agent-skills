@@ -1,7 +1,7 @@
 ---
 name: "source-fidelity-loop"
 description: "Source-vs-rebuild visual fidelity loop. Capture source homepage, capture rebuild homepage, Codex review scores logo+colors+typography+hero against source, fixer regenerates on fail. Prevents brand drift on rebuilds."
-updated: "2026-05-10"
+updated: "2026-12-14"
 ---
 
 # Source-Fidelity Loop
@@ -26,54 +26,47 @@ Before generation starts, Worker captures source-domain homepage. Three capture 
 - Measure palette values from pixels and check fonts against computed styles. Record evidence in `_brand.json`.
 - `_brand.json.fonts.heading` + `.fonts.body` + `.primary` + `.secondary` become the authority — generation prompts MUST receive them and build MUST honor them
 
-When `_source_screenshot.png` cannot be captured (no source exists, owner starting from scratch, source is private), validator no-ops with `[validate-source-fidelity] _source_screenshot.png not found — skipping (no source to compare)` exit-0. Greenfield builds skip the loop entirely; rebuilds fail-closed.
+For greenfield work, record that no source exists and omit comparison. For rebuilds, an unavailable reference is a blocking evidence gap. Obtain an authorized capture before comparing.
 
 ## Phase 2: Capture Rebuild Screenshot (`_rebuild_screenshot.png`)
 
-After staging deploy succeeds (Worker URL responds 200), capture rebuilt homepage under identical viewport (1280×800, `full-page=false`).
+Capture the candidate homepage at the identical viewport (1280×800, `fullPage: false`) after verifying the expected release and content.
 
 - Run AFTER all media generation completes — early capture catches placeholder gray boxes + produces false fidelity failures
-- Use `@cloudflare/puppeteer` against staging worker URL `https://{slug}-staging.{account}.workers.dev/` with REAL_UA
-- Wait for `networkidle` + `prefers-reduced-motion: reduce` to suppress entrance animations
+- Use the configured browser against the approved release URL and match the source capture settings.
+- Set reduced motion before navigation. Wait for fonts, media and expected content before capture.
 - Then `page.screenshot({ fullPage: false, type: 'png' })`
 
 **Output**:
 
 - `_rebuild_screenshot.png` saved alongside `_source_screenshot.png` in build dir
 - Re-capture on every rebuild iteration (do NOT cache — comparison must reflect latest deploy)
-- Cache key in `validate-source-fidelity.mjs` is `sha256(source_buf + rebuild_buf)`, so byte-identical rebuilds short-circuit; any visual change re-scores
+- Provide both local PNG files with equal pixel dimensions. Keep the release identifier and hashes with the evidence.
 
 ## Phase 3: Independent fidelity score (`validate-source-fidelity.mjs`)
 
-Compare the source and candidate through the subscription CLI. Supply their identities and measured brand values along with this rubric.
+Run `node 15-site-generation/validate-source-fidelity.mjs "$BUILD_DIR"` after installing dependencies with `npm ci` in the skills checkout. Use approved non-sensitive screenshots. The helper supplies both PNGs to the subscription CLI, source first. Each file must be at most 32 MiB and 16,777,216 pixels. Measure brand colors separately.
+
+A valid report includes all seven fields. For example:
 
 ```json
 {
-  "logo_match": <bool>,
-  "color_match": <0-10>,
-  "typography_match": <0-10>,
-  "hero_structure": <0-10>,
-  "overall_fidelity": <0-10>,
-  "missing_elements": ["..."],
-  "notes": "<≤200 chars>"
+  "logo_match": true,
+  "color_match": 9,
+  "typography_match": 8,
+  "hero_structure": 9,
+  "overall_fidelity": 9,
+  "missing_elements": [],
+  "notes": "Both headers use the same logo and dark wordmark. The candidate title wraps one line earlier."
 }
 ```
 
-**Pass threshold** — ALL of:
-
-- `logo_match === true`
-- `color_match ≥ 7`
-- `typography_match ≥ 7`
-- `hero_structure ≥ 7`
-- `overall_fidelity ≥ 8`
-
-Any failure = exit-1, build halts. `missing_elements[]` becomes warnings (don't fail build, but surfaced to fixer agent in Phase 4).
-
-Result cached in `.source-fidelity-cache.json` keyed by `sha256(source_buf+rebuild_buf)`. Re-runs on identical screenshots no-op.
+- Require a matching logo, no missing elements, three component scores ≥7 and an overall score ≥8 on a 0–10 scale. This comparison is separate from the ≥9/10 visual quality gate.
+- Save the report with the capture hashes. Missing inputs, failed CLI calls, invalid reports and unmet thresholds exit 1. Never accept a cached verdict.
 
 ## Phase 4: Fixer Loop (max 3 iterations)
 
-On fail, project agent `source-fidelity-fixer` (declared in `apps/project-sites/.claude/agents/source-fidelity-fixer.md` — task #35) reads `result.notes`, `result.missing_elements`, and per-axis scores, then issues TARGETED regenerations:
+Read the reported evidence and scores. If there is no valid report, restore the inputs or reviewer first. For missing elements, check the source and restore the omitted content. Review proposed changes and repeat with a fresh capture.
 
 ### `logo_match=false`
 
@@ -92,7 +85,7 @@ On fail, project agent `source-fidelity-fixer` (declared in `apps/project-sites/
 
 - Cross-check `_brand.json.fonts.heading`/`body` against fonts actually loaded in `_rebuild_screenshot.png` (Computed Style via puppeteer `getComputedStyle(document.querySelector('h1')).fontFamily`)
 - If fonts on disk match `_brand.json` but rebuild loading different stack, issue is missing `<link>` preload or Tailwind theme override — fix font preload + theme
-- If `_brand.json.fonts` themselves wrong, re-extract via skill 09 (vision sees actual letterforms — Poppins vs Inter is distinguishable)
+- If the font inventory is wrong, verify the loaded typefaces in browser developer tools. Screenshots alone cannot prove font identity.
 
 ### `hero_structure<7`
 
@@ -105,7 +98,7 @@ On fail, project agent `source-fidelity-fixer` (declared in `apps/project-sites/
 - Typically means cumulative drift (each axis "close enough" but gestalt is off)
 - Trigger one full hero re-render with `_source_screenshot.png` passed as few-shot reference image to GPT Image 2 (skill 12 image-generation supports image-conditioning)
 
-After each fix: redeploy staging, recapture `_rebuild_screenshot.png`, re-run `validate-source-fidelity.mjs`. Max 3 iterations. Iteration 4 = escalate to operator with side-by-side diff in `_source_fidelity_report.html`.
+After each fix, recapture the candidate and rerun `validate-source-fidelity.mjs`. After three unsuccessful iterations, escalate with a side-by-side comparison in `_source_fidelity_report.html`.
 
 ## Phase 5: Escalation (iteration 4)
 
@@ -134,7 +127,7 @@ Email to operator via Resend (skill 13 notifications) with subject `Source-fidel
 
 ## Operator Override
 
-`_source_fidelity_override.json` in build dir, written by operator (never AI), bypasses gate for a single build:
+Record intentional changes in the project’s decision log. Include the affected release and owner approval. Example decision metadata follows.
 
 ```json
 {
@@ -145,4 +138,4 @@ Email to operator via Resend (skill 13 notifications) with subject `Source-fidel
 }
 ```
 
-Validator reads override, logs `[validate-source-fidelity] override active for [...] — gate bypassed`, exits 0. Override is single-use (deleted after build) and audit-logged. AI never writes the override file.
+The validator still checks all axes. A file alone cannot waive a failed comparison. For an approved redesign, update the reference contract and rerun the checks against that reference.

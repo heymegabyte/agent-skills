@@ -103,7 +103,7 @@ export function inspectDocument(html) {
       const key = a[1].toLowerCase();
       if (!attrs.has(key)) attrs.set(key, decode(a[2] ?? a[3] ?? a[4] ?? ''));
     }
-    elements.push({ name, attrs, text });
+    elements.push({ name, attrs, text, inHead });
     if (
       name === 'script' &&
       attrs.get('type')?.trim().toLowerCase() === 'application/ld+json' &&

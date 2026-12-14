@@ -38,7 +38,7 @@ paths:
 
 Generate all site media section-by-section: images (GPT Image 2), logos (Ideogram v3), video (Veo 3.1), OG cards, and compression pipeline.
 
-> **Model migration note (pass-77, 2026-06-09)**: `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — API id unconfirmed, check current id at integration) + `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`.
+> Use the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for critique. Measure colors and geometry directly. Use image generation only for authorized new artwork.
 >
 > **Video rail (2026-10-04)**: Sora retired (app 2026-04-26, API 2026-09-24) — **Veo 3.1 is the video rail**. Fallbacks: Kling 3.0 / Runway Gen-4.5.
 
@@ -48,14 +48,14 @@ Generate all site media section-by-section: images (GPT Image 2), logos (Ideogra
 - **compression-pipeline** — Python code, format tables, CF Image Transforms, CLS, broken image detection
 - **og-image-generation** — Satori edge-rendered OG, KV / R2 cache, meta-tag helper
 - **image-optimization** — Sharp processing, responsive srcset, WebP/AVIF, blur placeholders, R2 pipeline
-- **image-profiling** — GPT Image 2 vision batch profiling
+- **image-profiling** — score authorized candidates and verify placement against the brief
 - **lightbox-classifier** — per-image eligibility: `kind!=logo` + ≥1024×768 + score≥7
 - **social-brand-hex** — canonical brand-color map per social platform
 - **notebooklm-pipeline** — per-site podcast via VoiceKit Studio ($17,000 Credits Tier, replacing ElevenLabs) + MeloTTS Workers AI fallback + infographic via Vega-Lite/Recraft/GPT-Image-2 + HeyGen video + CF Stream + RSS + JSON-LD + cost ceiling $3.50/site
 
 ## Strategy by Section
 
-Hero → GPT Image 2 / Veo 3.1 · Features → GPT Image 2 / SVG · How It Works → GPT Image 2 · Testimonials → stock · About → stock/real · Blog → GPT Image 2 · Social → Satori OG 1200×630 · Icons → Ideogram v3
+Hero and features can use authorized photography, illustration or video. Keep testimonials and staff tied to verified people. Use a monogram where a portrait is missing. Use Satori for social cards.
 
 Pre-gen: communication goal · brand style · dimensions · format · budget · stock vs. generated?
 
@@ -70,13 +70,13 @@ Read every image before deploy: blur · artifacts · watermarks · wrong colors 
 
 ## Image Generation
 
-- **GPT Image 2** (`gpt-image-2`) preferred (best quality); **GPT Image 1** for speed; **GPT Image 1-mini** for bulk/drafts
-- Fallback: `scripts/image_gen.py`; product screenshots: Playwright on live URL
+- Use an available, authorized generation model for new artwork. Check [model availability](https://developers.openai.com/api/docs/deprecations/) and [pricing](https://developers.openai.com/api/docs/pricing/) before each batch.
+- Capture real product screenshots with Playwright on the authorized release.
 - Be specific: include colors, specify avoidances
 
 ## GPT Image 2 First Slot-Fill (CANONICAL — UNIVERSAL)
 
-PRIMARY originator for every slot real-entity sources (Places / uploads / scrape) didn't fill. GPT Image 2 invoked BEFORE generic stock; stock APIs run parallel speed-pass fallback (instant return if GPT Image 2 hangs >15s). See skill 15 `media-acquisition` + Fail-CLOSED auto-regenerate (5 attempts, $0.40 worst-case ceiling per slot).
+Use approved originals first. For remaining creative slots prefer authorized generation, then licensed stock. Reconcile pending requests before retrying. Cap attempts at five or the remaining approved budget, whichever runs out first.
 
 ## Per-Slot Prompt Mandatory Fields (BUILD-BREAKING — `validate-image-prompts.mjs` + `validate-dalle-slot-fill.mjs`)
 
@@ -93,7 +93,7 @@ Generic prompts FAIL validator. Same template applies to FLUX, Recraft, Stabilit
 
 ## Fail-CLOSED Auto-Regenerate (BUILD-BREAKING — `validate-no-empty-slots.mjs`)
 
-Every slot MUST end build w/ `filled_url != null AND filled_score >= relevance_floor` (default 8/10 via GPT Image 2 vision). Failure modes (Pexels empty, NSFW-flagged, broken scrape, vision below floor) → immediate re-gen w/ REFINED prompt — NEVER silent skip, NEVER substitute brand-gradient unless 5 attempts exhausted. `media_pipeline_orchestrator` sub-agent owns this loop. See `media-acquisition.md` § Fail-CLOSED chain.
+Require a working asset and recorded topic relevance at or above the slot floor (default 8/10). Record the reviewer, source, rationale and candidate hash. Missing scores stay unresolved. Follow [retry and failure rules](build-breaking-rules.md).
 
 ## Logo / Icon / Video / OG
 
@@ -104,7 +104,7 @@ Every slot MUST end build w/ `filled_url != null AND filled_score >= relevance_f
 
 ## Stock Photography + Asset Compression + Performance
 
-**Stock**: Pexels first (free, API); Pixabay second. Never Unsplash (generic), iStock/Getty (paid). Critique-and-remix loop max 3 rounds; AI vision <7/10 = reject + regenerate.
+**Stock** — check Pexels then Pixabay for eligible slots. Verify the license, model permissions and attribution before publishing. Apply the same quality and relevance checks to every candidate.
 
 **Compression**: AVIF primary (94% browser support, 20-30% smaller than WebP); WebP fallback (Safari 14+); JPEG legacy. Sharp: 320/640/1280/1920w srcset; blur placeholder; dominant color → CSS bg fill. R2 upload per-extension content-type.
 
