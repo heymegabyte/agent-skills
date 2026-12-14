@@ -1,11 +1,12 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { classifyResearchNeed, formatHydratedBrief, formatHydrationExplanation, hydratePrompt } from '../bin/prompt-hydrator.ts';
+import { buildGreenfieldCascade, classifyResearchNeed, formatHydratedBrief, formatHydrationExplanation, hydratePrompt, writeOpenSpecFixture } from '../bin/prompt-hydrator.ts';
 
 function fixture(t: TestContext) {
   const checkout = mkdtempSync(join(tmpdir(), 'hydration-contract-'));
@@ -59,4 +60,115 @@ test('explicit exports fail without a ready cascade but hook previews stay usabl
   const preview = run('--cascade');
   assert.equal(preview.status, 0, preview.stderr);
   assert.equal(JSON.parse(preview.stdout).route, 'greenfield-saas');
+});
+
+test('shared ownership signals use complete words and agree with coverage', async t => {
+  const checkout = fixture(t);
+  for (const prompt of ['Fix presets', 'Repair the hooks', 'Design tokens', 'Reuse helpers', 'Update themes']) {
+    const result = await hydratePrompt({ prompt, checkout });
+    assert.equal(result.sharedOwnership.disposition, 'theme-tools-first', prompt);
+    assert.equal(result.coverageMatrix.find(row => row.dimension === 'shared-ownership')?.applicability, 'applicable', prompt);
+  }
+  for (const prompt of ['Repair themed ordering', 'Fix templated prose', 'Correct nonhelpers', 'Rename librarybook']) {
+    const result = await hydratePrompt({ prompt, checkout });
+    assert.equal(result.sharedOwnership.disposition, 'consumer-local', prompt);
+  }
+});
+
+test('a focused handoff carries research and keeps inferred decisions pending', async t => {
+  const checkout = fixture(t);
+  const research = await hydratePrompt({ checkout, prompt: 'Search the web then fix the label' });
+  assert.equal(research.handoff.pendingWorkIds[0], 'research-primary-sources');
+  const product = await hydratePrompt({ checkout, prompt: 'Clone Notion' });
+  assert.ok(product.inferredRequirements.length);
+  assert.deepEqual(product.handoff.acceptedDecisionIds, []);
+  assert.equal(product.coverageMatrix.find(row => row.dimension === 'screens-and-components')?.applicability, 'applicable');
+  const headless = await hydratePrompt({ checkout, prompt: 'Build an API-only SaaS with no UI' });
+  assert.equal(headless.coverageMatrix.find(row => row.dimension === 'screens-and-components')?.applicability, 'inapplicable');
+});
+
+test('dependency records honor optional overrides and keep production dependencies ahead of dev tools', async t => {
+  const checkout = fixture(t);
+  writeFileSync(join(checkout, 'package.json'), JSON.stringify({
+    dependencies: { same: '1', runtime: '2' }, optionalDependencies: { same: '3' }, devDependencies: { runtime: '4' },
+  }));
+  const result = await hydratePrompt({ checkout, prompt: 'Fix tests' });
+  assert.deepEqual(result.context.dependencies, { same: '3', runtime: '2' });
+});
+
+test('provider deadlines stay finite and a missing checkout cannot inherit parent instructions', async t => {
+  const checkout = fixture(t);
+  const prompt = 'Fix tests';
+  writeFileSync(join(checkout, 'AGENTS.md'), 'Synthetic fixture');
+  for (const timeoutMs of [NaN, Infinity, 111.5]) {
+    await assert.rejects(hydratePrompt({ checkout, prompt, timeoutMs }), /timeoutMs/);
+  }
+  await assert.rejects(hydratePrompt({ checkout: join(checkout, 'absent'), prompt }), /checkout/);
+});
+
+test('duplicate CLI options cannot replace the selected checkout or destination', t => {
+  const checkout = fixture(t);
+  const entry = fileURLToPath(new URL('../bin/prompt-hydrator.ts', import.meta.url));
+  const result = spawnSync(process.execPath, [entry, '--prompt', 'Fix tests', '--checkout', checkout, '--checkout', checkout], {
+    cwd: checkout, encoding: 'utf8', timeout: 12000, env: { HOME: checkout, PATH: dirname(process.execPath) },
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /Duplicate option: --checkout/);
+  assert.equal(result.stdout, '');
+});
+
+test('OpenSpec exports preserve edited output and replay unchanged files', async t => {
+  const checkout = fixture(t);
+  const prompt = 'You are the architect. Clone Notion';
+  const now = '2026-12-01T10:00:00Z';
+  const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+  writeFileSync(join(checkout, 'AGENTS.md'), 'Synthetic fixture');
+  const domains = ['openspec-and-architecture', 'implementation-and-tests', 'market-and-users',
+    'competitors-and-alternatives', 'shared-platform-ownership'] as const;
+  const researchReceipts = domains.map(domain => {
+    const path = domain + '.md';
+    writeFileSync(join(checkout, path), domain);
+    return {
+      kind: 'primary-source' as const, source: 'https://example.org/' + domain, sourceVersion: '1',
+      observedAt: now, summary: domain, decisionImpact: 'Scopes the fixture', relevantPaths: [path],
+      review: { domain, requestSha256: hash(prompt), files: [{ path, sha256: hash(domain) }] },
+    };
+  });
+  const hydrated = await hydratePrompt({ checkout, prompt, now, researchReceipts });
+  const cascade = buildGreenfieldCascade(hydrated, now);
+  for (const item of cascade.workflows) {
+    if (['Sign up', 'Sign in', 'Recover an account'].includes(item.name)) assert.match(item.actor, /signed-out/);
+    if (item.capabilityId === 'cap-billing') assert.match(item.actor, /billing administrator/);
+  }
+  const output = join(checkout, 'out');
+  const invalid = Object.assign({}, cascade, { architectureAuthorized: 'false' });
+  assert.throws(() => writeOpenSpecFixture(invalid, output), /verified architect/);
+  assert.ok(!existsSync(output));
+  mkdirSync(output);
+  const proposal = join(output, 'proposal.md');
+  writeFileSync(proposal, 'Reviewed');
+  assert.throws(() => writeOpenSpecFixture(cascade, output), /existing|overwrite/);
+  assert.deepEqual(readdirSync(output), ['proposal.md']);
+  assert.equal(readFileSync(proposal, 'utf8'), 'Reviewed');
+  rmSync(proposal);
+  const unrelated = join(checkout, 'unrelated');
+  mkdirSync(unrelated);
+  symlinkSync(unrelated, join(output, 'specs'), 'dir');
+  assert.throws(() => writeOpenSpecFixture(cascade, output), /directory/);
+  assert.deepEqual(readdirSync(unrelated), []);
+  rmSync(join(output, 'specs'));
+  writeOpenSpecFixture(cascade, output);
+  const contents = readFileSync(proposal, 'utf8');
+  writeOpenSpecFixture(cascade, output);
+  assert.equal(readFileSync(proposal, 'utf8'), contents);
+});
+
+test('ripgrep file inventory preserves embedded newlines', async t => {
+  if (spawnSync('rg', ['--version']).status !== 0) return t.skip('ripgrep unavailable');
+  const checkout = fixture(t);
+  mkdirSync(join(checkout, 'src'));
+  const file = 'src/example\nname.ts';
+  writeFileSync(join(checkout, file), 'export {}');
+  const result = await hydratePrompt({ checkout, prompt: 'Fix example' });
+  assert.deepEqual(result.context.relevantFiles, [file]);
 });

@@ -57,9 +57,14 @@ node --experimental-strip-types bin/openspec-delivery-trace.ts reconcile \
 
 ## Strict MCP inventory authoring
 
-Catalog scope first records `selection-pending`; it is not an MCP inventory. After selection, author exactly one strict record per `MCP:*` ID with metadata, current provenance, transport, installation, authentication, update behavior, listing/connection/execution status, shared and unique requirements, tasks, verification, and explicit unknown-resolution entries.
+- Keep selection-pending scope in the planning document. Select one record per `MCP:*` ID and preserve versioned metadata and provenance.
+- Declare transport, installation, authentication, updates and separate listing, connection and execution states. Explain each unresolved field and how to resolve it.
+- Separate shared and unique requirements. Link every requirement to a task. Keep task IDs and verification IDs unique within each record.
+- For `execution: verified`, require known transport, verified installation, authentication and connection, and a passing latest live observation.
+- Compare live timestamps by instant. A failure or unverified result tied for latest prevents verification. Controlled tests establish fixture behavior only.
+- The CLI requires an explicit `schemaVersion` of 1 and rejects extra fields. The programmatic compiler can supply the version on a draft. Validation checks the evidence supplied without contacting an MCP server.
 
-`execution: verified` requires verified transport/install/auth/connection prerequisites and a passing `live` receipt. A controlled fixture proves mechanics only. Validate the fixture with:
+Run the offline inventory example with the bundled schema.
 
 ```bash
 node --experimental-strip-types bin/openspec-delivery-trace.ts validate-mcp \

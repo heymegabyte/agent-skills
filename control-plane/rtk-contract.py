@@ -6,6 +6,7 @@ import itertools
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
+import math
 import os
 import re
 import runpy
@@ -21,6 +22,51 @@ from pathlib import Path
 from rtk_artifacts import (Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, MAX_RECOVERY_JOURNAL_BYTES,
                            RECOVERY_JOURNAL, create_run, prune_runs)
 from rtk_output import present
+
+
+def _report_value(payload):
+    """Return a parsed report, distinguishing malformed data from JSON null."""
+    def unique_fields(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate report field")
+        return result
+
+    def finite_number(token):
+        number = float(token)
+        if not math.isfinite(number):
+            raise ValueError("non-finite report number")
+        return number
+
+    try:
+        return json.loads(payload, object_pairs_hook=unique_fields,
+                          parse_float=finite_number, parse_constant=finite_number)
+    except (ValueError, RecursionError):
+        return _INVALID_REPORT
+
+
+_INVALID_REPORT = object()
+
+
+def _report_object(payload):
+    report = _report_value(payload)
+    return report if isinstance(report, dict) else {}
+
+
+def _matches_report(result, expected):
+    # Preserve type differences such as true, 1 and 1.0 in nested structures.
+    return result is not _INVALID_REPORT and json.dumps(result, sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
+def _git_fixture_env(root):
+    # Git hooks export GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE to children.
+    # Supplying only fixture settings keeps init, config and commits local.
+    return {
+        "HOME": str(root), "PATH": os.defpath, "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "RTK_DB_PATH": str(root / "tracking.db"),
+        "XDG_CONFIG_HOME": str(root / "config"), "XDG_DATA_HOME": str(root / "data"),
+    }
 
 
 def probe(binary, root, expected_version):
@@ -91,12 +137,14 @@ def probe(binary, root, expected_version):
             "tool_input": {"command": original},
         }).encode()
         result = run([binary, "hook", "codex"], payload=payload)
-        hook = json.loads(result.stdout).get("hookSpecificOutput", {}) if result.stdout else {}
+        response = _report_value(result.stdout) if result.stdout else {}
+        specific = response.get("hookSpecificOutput", {}) if isinstance(response, dict) else None
+        hook = specific if isinstance(specific, dict) else {}
         checks.append({
             "case": name,
             "exit": result.returncode,
             "decision": hook.get("permissionDecision"),
-            "passed": result.returncode == 0 and hook.get("updatedInput") == expected
+            "passed": result.returncode == 0 and isinstance(specific, dict) and hook.get("updatedInput") == expected
             and hook.get("permissionDecision") == ("allow" if expected else None),
         })
 
@@ -119,7 +167,7 @@ def probe(binary, root, expected_version):
             "tool_name": "run_shell_command", "tool_input": {"command": original},
         }).encode()
         result = run([binary, "hook", "gemini"], cwd=project if settings_text is not None else root, payload=payload)
-        hook = json.loads(result.stdout)
+        hook = _report_object(result.stdout)
         checks.append({
             "case": name,
             "exit": result.returncode,
@@ -182,8 +230,8 @@ def probe_accounting(binary, root):
             )
 
         invoke("git", "status")
-        gain = json.loads(invoke("gain", "--all", "--format", "json").stdout)
-        return database.is_file() and gain.get("summary", {}).get("total_commands") == 1
+        gain = _report_object(invoke("gain", "--all", "--format", "json").stdout)
+        return database.is_file() and _fixture_counts(gain.get("summary"), total_commands=1)
 
     with ThreadPoolExecutor(max_workers=8) as executor:
         verified = sum(executor.map(lane, range(30)))
@@ -380,18 +428,18 @@ def probe_recovery_cli(root):
     return {
         "case": "recovery-cli",
         "passed": absent.returncode == 1 and not absent.stdout and untouched
-        and unknown.returncode == 0 and json.loads(unknown.stdout) is None
+        and unknown.returncode == 0 and _report_value(unknown.stdout) is None
         and all(result.returncode == 0 and result.stdout == raw and not result.stderr
                 for result in (intact, repeated))
         and subset.returncode == 0 and subset.stdout == selected and not subset.stderr
         and empty.returncode == 0 and not empty.stdout and not empty.stderr
         and invalid.returncode == 2 and not invalid.stdout
-        and observed.returncode == 0 and json.loads(observed.stdout) == totals
-        and aggregate.returncode == 0 and json.loads(aggregate.stdout) == {
+        and observed.returncode == 0 and _matches_report(_report_value(observed.stdout), totals)
+        and aggregate.returncode == 0 and _matches_report(_report_value(aggregate.stdout), {
             "schema_version": 1, "source": "observed-adapter-recovery",
             "stores_observed": 1, "stores_unknown": 1,
             "retrieval_totals": totals,
-        }
+        })
         and duplicate.returncode == 1 and not duplicate.stdout
         and private_journal and public_stats.returncode == 1 and not public_stats.stdout
         and capped_recovery.returncode == 0 and capped_recovery.stdout == raw and capped_unchanged
@@ -488,9 +536,11 @@ def probe_claude_presentation(binary, root):
         [sys.executable, gateway, "--rtk", binary, "--store-root", root / "gateway-recovery"],
         input=payload, env=ownership, timeout=8,
     )
-    hook = json.loads(output).get("hookSpecificOutput", {}) if output else {}
-    updated = hook.get("updatedToolOutput", {})
-    shown = updated.get("stdout", "")
+    hook = _report_object(output).get("hookSpecificOutput")
+    updated = hook.get("updatedToolOutput") if isinstance(hook, dict) else None
+    shown = updated.get("stdout") if isinstance(updated, dict) else None
+    if not isinstance(shown, str):
+        return {"case": "claude-post-execution-presentation", "passed": False}
     reference = shown.split("Raw output artifact: ")[-1].strip()
     return {
         "case": "claude-post-execution-presentation",
@@ -499,7 +549,7 @@ def probe_claude_presentation(binary, root):
         and shown.startswith("PASS (100)")
         and f"Recovery store: {json.dumps(str(directory))}" in shown
         and Artifacts(directory).recover(reference) == raw
-        and updated == {**response, "stdout": shown}
+        and _matches_report(updated, {**response, "stdout": shown})
         and not invoke(command, dict(response, stderr="critical diagnostic"))
         and not invoke(command, dict(response, interrupted=True))
         and not invoke(command, response, event="PostToolUseFailure")
@@ -603,7 +653,8 @@ fi
 def probe_git_conflict(binary, root):
     workspace = root / "git-conflict"
     workspace.mkdir()
-    env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, LC_ALL="C")
+    env = _git_fixture_env(root)
+
     def git(*args, check=True):
         return subprocess.run(
             ["git", *args], cwd=workspace, env=env, capture_output=True, check=check, timeout=10,
@@ -752,10 +803,7 @@ def probe_typecheck(binary, root, tsc, pnpm=None):
 
 
 def _eslint_warning(payload, fixture):
-    try:
-        reports = json.loads(payload)
-    except (ValueError, RecursionError):
-        return False
+    reports = _report_value(payload)
     if not isinstance(reports, list) or len(reports) != 1:
         return False
     report = reports[0]
@@ -802,14 +850,6 @@ def probe_eslint(binary, root, eslint):
                         and presented == result.stdout and diagnostic})
     return {"case": "real-eslint", "runs": results,
             "passed": not retained and all(row["passed"] for row in results)}
-
-
-def _report_object(payload):
-    try:
-        result = json.loads(payload)
-    except ValueError:
-        return {}
-    return result if isinstance(result, dict) else {}
 
 
 def _fixture_counts(report, **counts):
@@ -1003,9 +1043,10 @@ def probe_native_recall(binary, root, expected_version):
         policy = metrics.parent.parent / "policies/operational-prompt-hydration.md"
         export_state = "helper-failed" if policy.is_file() else "policy-missing"
     else:
-        try:
-            accounting = json.loads(exported.stdout).get("native_recall_accounting", "missing")
-        except (ValueError, AttributeError):
+        report = _report_value(exported.stdout)
+        if isinstance(report, dict):
+            accounting = report.get("native_recall_accounting", "missing")
+        else:
             export_state = "invalid-json"
     expected_accounting = None
     if recalled is not None and tuple(map(int, expected_version.split("."))) >= (1, 3, 0):
@@ -1015,11 +1056,12 @@ def probe_native_recall(binary, root, expected_version):
             "retrieved_output_tokens": (len(recalled.stdout) + 3) // 4,
             "measurement_complete": False,
         }
+    verified = export_state == "ok" and _matches_report(accounting, expected_accounting)
     return {
         "case": "native-recall",
         "aggregate_export_state": export_state,
         "aggregate_export_exit": exported.returncode,
-        "aggregate_export_verified": export_state == "ok" and accounting == expected_accounting,
+        "aggregate_export_verified": verified,
         "presented_bytes": len(filtered.stdout),
         "recalled_bytes": len(recalled.stdout) if recalled else None,
         "passed": setup.returncode == baseline.returncode == filtered.returncode == 0
@@ -1028,7 +1070,7 @@ def probe_native_recall(binary, root, expected_version):
         and recalled.stdout == baseline.stdout
         and b"match fixture line 0249" not in filtered.stdout
         and missing.returncode != 0 and not missing.stdout
-        and export_state == "ok" and accounting == expected_accounting and not exported.stderr
+        and verified and not exported.stderr
         and b"match fixture line" not in exported.stdout
         and str(workspace).encode() not in exported.stdout
         and match[1] not in exported.stdout,
@@ -1048,7 +1090,7 @@ def probe_antigravity_init(binary, root):
         cwd=workspace, env=env, capture_output=True, timeout=10,
     )
     hooks_path = workspace / ".gemini/config/plugins/rtk/hooks.json"
-    hooks = json.loads(hooks_path.read_bytes()) if hooks_path.is_file() else {}
+    hooks = _report_object(hooks_path.read_bytes()) if hooks_path.is_file() else {}
     expected = {
         "rtk-rewrite": {
             "enabled": True,
@@ -1061,8 +1103,8 @@ def probe_antigravity_init(binary, root):
     return {
         "case": "antigravity-init",
         "installer_exit": result.returncode,
-        "pre_execution_rewrite_only": hooks == expected,
-        "passed": result.returncode == 0 and hooks == expected,
+        "pre_execution_rewrite_only": _matches_report(hooks, expected),
+        "passed": result.returncode == 0 and _matches_report(hooks, expected),
     }
 
 
@@ -1097,15 +1139,22 @@ def probe_codex_init(binary, root):
             [binary, "init", "--global", "--codex"], cwd=workspace, env=env,
             input=b"", capture_output=True, timeout=10, umask=0o022,
         )
-        registry = json.loads(hooks.read_bytes())["hooks"]
-        bash_hooks = [entry for entry in registry.get("PreToolUse", []) if entry.get("matcher") == "Bash"]
+        registry = _report_object(hooks.read_bytes()).get("hooks") if hooks.is_file() else None
+        registry = registry if isinstance(registry, dict) else {}
+        entries = registry.get("PreToolUse")
+        bash_hooks = [entry for entry in entries if isinstance(entry, dict) and entry.get("matcher") == "Bash"] \
+            if isinstance(entries, list) else []
+        commands = bash_hooks[0].get("hooks") if len(bash_hooks) == 1 else None
+        registered = (isinstance(commands, list) and len(commands) == 1
+                      and isinstance(commands[0], dict) and commands[0].get("type") == "command"
+                      and commands[0].get("command") == "rtk hook codex")
         attempts.append({
             "exit": result.returncode,
-            "private_modes_preserved": all(path.stat().st_mode & 0o7777 == 0o600 for path in fixtures),
-            "config_preserved": config.read_bytes() == config_bytes,
-            "instructions_preserved": instruction in instructions.read_text(),
+            "private_modes_preserved": all(path.is_file() and path.stat().st_mode & 0o7777 == 0o600 for path in fixtures),
+            "config_preserved": config.is_file() and config.read_bytes() == config_bytes,
+            "instructions_preserved": instructions.is_file() and instruction in instructions.read_text(),
             "unrelated_hook_preserved": registry.get("PostToolUse") == [unrelated_hook],
-            "bash_registration": len(bash_hooks) == 1 and "rtk" in json.dumps(bash_hooks),
+            "bash_registration": registered,
             "rtk_instructions_present": (profile / "RTK.md").is_file(),
         })
     return {
@@ -1271,6 +1320,7 @@ def probe_git_branch_inventory(binary, root, expected_version):
             and (b"remote-only" in raw.stdout) == raw_remote
             and (b"origin/HEAD" in raw.stdout) == raw_alias
             and (b"local-main" in raw.stdout) == (b"local-main" in filtered.stdout) == (flags != ["--remotes"])
+            and (b"local-side" in raw.stdout) == (b"local-side" in filtered.stdout) == (flags != ["--remotes"])
             and wrapped_remote == expected_wrapped_remote
             and wrapped_alias == expected_wrapped_alias,
         })
@@ -1281,15 +1331,13 @@ def probe_git_branch_inventory(binary, root, expected_version):
 def probe_git_status_clean_phrase(binary, root, expected_version):
     repository = root / "status-clean-phrase"
     repository.mkdir()
-    subprocess.run(["git", "init", "-qb", "fixture"], cwd=repository, check=True,
+    env = dict(_git_fixture_env(root), RTK_RECALL="0", RTK_TEE="0")
+    subprocess.run(["git", "init", "-qb", "fixture"], cwd=repository, env=env, check=True,
                    capture_output=True, timeout=10)
     (repository / "nothing to commit, working tree clean").touch()
     later = b"zz-after.txt"
     (repository / later.decode()).touch()
     args = ["git", "status", "--long"]
-    env = dict(os.environ, RTK_DB_PATH=str(root / "status-clean-phrase.db"),
-               RTK_RECALL="0", RTK_TEE="0", GIT_CONFIG_GLOBAL=os.devnull,
-               GIT_CONFIG_NOSYSTEM="1", LC_ALL="C")
     raw, wrapped = [
         subprocess.run(prefix + args, cwd=repository, env=env, capture_output=True, timeout=10)
         for prefix in ([], [binary])
@@ -1362,7 +1410,7 @@ def probe_pnpm_stdout_failure(binary, root, expected_version):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
     releases = parser.add_mutually_exclusive_group()
     releases.add_argument("--expected-version",
@@ -1377,6 +1425,11 @@ def main():
     parser.add_argument("--eslint", help="Optional ESLint executable for real warning and JSON checks")
     parser.add_argument("--rg", help="Optional ripgrep executable for real shell output fixtures")
     args = parser.parse_args()
+    for option, value in vars(args).items():
+        if isinstance(value, str) and not value.strip():
+            parser.error(f"--{option.replace('_', '-')} requires a nonempty value")
+    if args.expected_version and not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", args.expected_version):
+        parser.error("--expected-version requires a numeric major.minor.patch release")
     if args.pnpm and not args.tsc:
         parser.error("--pnpm requires --tsc")
     expected_version = args.expected_version

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { compileMcpInventory } from './mcp-inventory-compiler.ts';
+import { validateMcpInventory } from './mcp-inventory-compiler.ts';
 import { compileHydratedDeliveryScope, queryDeliveryTrace, reconcileDeliveryTrace, writeCompiledDeliveryBundle } from './openspec-delivery-compiler.ts';
 import { validateDeliveryTraceInstance } from './validate-delivery-trace.ts';
 
@@ -32,7 +32,10 @@ try {
   } else if (command === 'validate') {
     const errors = validateDeliveryTraceInstance(json(option('--schema')!), json(option('--ledger')!)); emit({ valid: errors.length === 0, errors }); if (errors.length) process.exitCode = 1;
   } else if (command === 'validate-mcp') {
-    const inventory = json(option('--inventory')!); compileMcpInventory(inventory, json(option('--schema')!)); emit({ valid: true, selectedMcpIds: inventory.selectedMcpIds, records: inventory.records.length });
+    const inventory = json(option('--inventory')!);
+    const errors = validateMcpInventory(json(option('--schema')!), inventory);
+    if (errors.length) throw new Error(`Invalid MCP inventory: ${errors.join('; ')}`);
+    emit({ valid: true, selectedMcpIds: inventory.selectedMcpIds, records: inventory.records.length });
   } else {
     throw new Error('Usage: openspec-delivery-trace.ts compile|query|reconcile|validate|validate-mcp [options]');
   }

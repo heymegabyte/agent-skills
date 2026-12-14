@@ -114,7 +114,7 @@
           "id": "TASK:beta-research",
           "title": "Resolve Beta MCP unknowns",
           "owner": "catalog researcher",
-          "requirementIds": ["REQ-BETA-source-review"],
+          "requirementIds": ["REQ-MCP-discovery", "REQ-BETA-source-review"],
           "acceptanceCriteria": [
             "Primary evidence resolves transport, installation, authentication, update, connection, and execution state"
           ]

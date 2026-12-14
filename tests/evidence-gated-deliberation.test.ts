@@ -1,16 +1,19 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  assignConferenceResponsibilities, convergeArchitecture, discoverProviderSlotCapabilities, evaluateSaturation, executeResearch, inventoryRepository,
+  assignConferenceResponsibilities, convergeArchitecture, discoverProviderSlotCapabilities, evaluateConferenceRiskGate, evaluateSaturation, executeResearch, inventoryRepository,
   invokeIndependentBriefs, invokeProviderCritiqueRound, planConferenceCapabilities, resolveCodexLedConference, selectConferenceRoster, type ModelFamily, type Specialist,
 } from '../bin/evidence-gated-deliberation.ts';
 import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 
+const tempRoot = mkdtempSync(join(tmpdir(), 'deliberation-'));
+after(() => rmSync(tempRoot, { recursive: true, force: true }));
+
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'estate-'));
+  const root = mkdtempSync(join(tempRoot, 'estate-'));
   mkdirSync(join(root, 'openspec'), { recursive: true });
   mkdirSync(join(root, 'src'), { recursive: true });
   mkdirSync(join(root, 'tests'), { recursive: true });
@@ -298,8 +301,7 @@ test('alternative research requires distinct evidence while permitting shared co
 
 test('native research retries an unobserved citation and accepts only the exact fresh observation', async () => {
   const { createLocalCodexResearch } = await import('../bin/local-codex-deliberation.ts');
-  const { rmSync } = await import('node:fs');
-  const root = mkdtempSync(join(tmpdir(), 'codex-native-research-'));
+  const root = mkdtempSync(join(tempRoot, 'codex-native-research-'));
   try {
     const executable = join(root, 'codex-fixture');
     writeFileSync(executable, `#!/usr/bin/env bun
@@ -325,4 +327,136 @@ for (const event of events) console.log(JSON.stringify(event));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('inventory binds exact content and escapes file URL delimiters', () => {
+  const root = fixture();
+  const path = join(root, 'src', 'input#1.bin');
+  const entry = (value: number) => {
+    writeFileSync(path, Buffer.from([value]));
+    return inventoryRepository(root).entries.find((item) => item.path.endsWith('.bin'))!;
+  };
+  const first = entry(0xff);
+  assert.notEqual(first.digest, entry(0xfe).digest);
+  assert.ok(first.provenance.endsWith('input%231.bin'));
+});
+
+test('research snapshots requests before dispatch and preserves the submitted budget', async () => {
+  const request = { domain: 'primary-sources' as const, query: 'source', budget: 1 };
+  const [receipt] = await executeResearch([request], async (input) => {
+    input.budget = 2;
+    return { rail: 'approved:browser', findings: ['a', 'b'].map((title) => ({
+      url: `https://example.test/${title}`, title, excerpt: title, sourceType: 'primary' as const, observedAt: new Date().toISOString(),
+    })) };
+  });
+  assert.equal(receipt.findings.length, 1);
+  assert.equal(request.budget, 1);
+  request.query = 'changed';
+  assert.equal(receipt.request.query, 'source');
+});
+
+test('saturation rejects blank waivers, changed receipts and empty conflict references', async () => {
+  const inventory = inventoryRepository(fixture());
+  assert.equal(evaluateSaturation(inventory, [], ['primary-sources'], {
+    'primary-sources': { status: 'irrelevant', reason: ' ' },
+  }).ready, false);
+  const research = await executeResearch([{ domain: 'primary-sources', query: 'official', budget: 1 }], async () => ({
+    rail: 'approved:browser', conflicts: ['inconsistent'], findings: [{
+      url: 'https://example.test/', title: 'Title', excerpt: 'Content', sourceType: 'primary', observedAt: new Date().toISOString(),
+    }],
+  }));
+  const resolution = { conflict: 'inconsistent', resolution: 'confirmed', evidence: [' '] };
+  assert.equal(evaluateSaturation(inventory, research, ['primary-sources'], {}, [resolution]).ready, false);
+  research[0].conflicts = [];
+  assert.equal(evaluateSaturation(inventory, research, ['primary-sources']).ready, false);
+});
+
+test('invalid research clock and freshness inputs stop before dispatch', async () => {
+  for (const [clock, freshness] of [[NaN, 1], [Date.now(), Infinity], [Date.now(), -1]]) {
+    await assert.rejects(executeResearch([], async () => ({ rail: 'approved:browser', findings: [] }), clock, freshness), /clock|freshness/);
+  }
+});
+
+test('provider briefs and critiques require typed fields and concrete launcher identities', async () => {
+  const saturation = evaluateSaturation(inventoryRepository(fixture()), [], ['repository-instructions']);
+  for (const launcher of ['approved:fake', 'approved:']) {
+    await assert.rejects(invokeIndependentBriefs(saturation, {}, async (family) => ({
+      launcher, output: JSON.stringify({ family, summary: 'brief', recommendations: [], risks: [], decisions:
+        launcher === 'approved:' ? [] : [{ topic: 'choice', position: 'keep', material: 'false' }] }),
+    })), /Invalid|Unapproved/);
+  }
+  for (const invalid of [{ materialDeltas: [false] }, { dissent: [{ topic: 'scope', position: 'check', evidence: [' '] }] },
+    { alternatives: [{ topic: 'scope', option: 'first', disposition: 'unknown', basis: 'source' }] }]) {
+    await assert.rejects(invokeProviderCritiqueRound(1, [], [], candidates.slice(0, 3), async (family) => ({
+      launcher: 'approved:fixture', output: JSON.stringify({ family, materialDeltas: [], dissent: [], ...invalid }),
+    })), /Invalid/);
+  }
+});
+
+test('provider slots honor zero and reject invalid or duplicate capacity claims', () => {
+  const [cap] = discoverProviderSlotCapabilities({ claude: { available: true } }, { claude: 0 });
+  assert.equal(cap.slots, 0);
+  assert.equal(cap.available, false);
+  assert.throws(() => discoverProviderSlotCapabilities({}, { codex: Infinity }), /slot/);
+  const capability = { family: 'codex' as const, available: true, slots: 1, evidence: 'fixture' };
+  assert.throws(() => planConferenceCapabilities([capability, capability], candidates), /capability/);
+  assert.throws(() => planConferenceCapabilities([{ ...capability, slots: 1.5 }], candidates), /capability/);
+});
+
+test('risk review requires literal approval, assigned families and meaningful evidence', () => {
+  const plan = planConferenceCapabilities(candidates.slice(0, 2).map(({ family }) => ({ family, available: true, slots: 1, evidence: family })), candidates);
+  const review = { authorized: true, passed: true, authorityEvidence: 'owner', grantedScopes: ['payments' as const],
+    reviewerFamilies: ['claude' as const, 'codex' as const], evidence: ['review'] };
+  for (const invalid of [{ authorized: 'false' }, { passed: 1 }, { reviewerFamilies: ['codex', 'gemini'] }, { evidence: [' '] }]) {
+    assert.equal(evaluateConferenceRiskGate('Review billing', { ...review, ...invalid } as typeof review, plan).decision, 'block');
+  }
+  assert.equal(evaluateConferenceRiskGate('Review payments', undefined, plan).decision, 'block');
+  const receipt = evaluateConferenceRiskGate('Review billing', review, plan);
+  assert.equal(receipt.decision, 'allow');
+  review.evidence.length = 0;
+  assert.deepEqual(receipt.evidence, ['review']);
+});
+
+test('conference resolution requires unmodified exchanges covering all assignments', async () => {
+  const participants = candidates.slice(0, 3);
+  const assignments = assignConferenceResponsibilities(participants);
+  const { exchanges } = await invokeProviderCritiqueRound(1, [], [], participants, async (family) => ({
+    launcher: 'approved:fake', output: JSON.stringify({ family, materialDeltas: [], dissent: [] }),
+  }));
+  assert.throws(() => resolveCodexLedConference(assignments, exchanges.slice(1), true), /exchange/i);
+  exchanges[0].revision = 'edited';
+  assert.throws(() => resolveCodexLedConference(assignments, exchanges, true), /exchange/i);
+});
+
+test('dissent survives key collisions and callback mutation across rounds', async () => {
+  const brief = { family: 'codex' as const, summary: 'review', decisions: [], risks: [], recommendations: [] };
+  const result = await convergeArchitecture([brief], async (round, _, prior, unresolved) => {
+    if (round === 2) {
+      prior[0].materialDeltas.length = 0;
+      for (const row of unresolved) Object.assign(row, { resolutionOwner: 'forged', providerReceipt: 'forged' });
+    }
+    return [{ family: 'codex', materialDeltas: round === 1 ? ['revise'] : [], dissent: round === 1 ? [
+      { topic: 'a:b', position: 'c', evidence: ['first'] },
+      { topic: 'a', position: 'b:c', evidence: ['second'], resolutionOwner: 'lead', providerReceipt: 'approved' },
+    ] : [] }];
+  }, 2);
+  assert.equal(result.converged, false);
+  assert.equal(result.dissent.length, 2);
+  assert.deepEqual(result.rounds[0].materialDeltas, ['revise']);
+  assert.deepEqual(result.rounds[0].critiques[0].materialDeltas, ['revise']);
+  await assert.rejects(convergeArchitecture([brief], async () => [], 0), /round/i);
+});
+
+test('conference exchanges retain only schema fields for decisions and alternatives', async () => {
+  const participants = candidates.slice(0, 3);
+  const { exchanges } = await invokeProviderCritiqueRound(1, [], [], participants, async (family) => ({
+    launcher: 'approved:fake', output: JSON.stringify({
+      family, materialDeltas: [], dissent: [],
+      decisions: [{ topic: 'scope', position: 'keep', material: true }],
+      alternatives: [{ topic: 'scope', option: 'change', basis: 'fixture', disposition: 'reject', extra: true }],
+    }),
+  }));
+  const resolution = resolveCodexLedConference(assignConferenceResponsibilities(participants), exchanges, true);
+  const schema = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'schemas', 'architecture-conference.schema.json'), 'utf8'));
+  assert.deepEqual(validateSchemaInstance(schema, resolution), []);
 });

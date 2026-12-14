@@ -531,6 +531,7 @@ function safeRead(path: string, maxBytes = 256_000): string {
 }
 
 function findCheckout(start: string): string {
+  if (!start.trim() || !directoryAvailable(start)) throw new Error('Expected an existing checkout directory');
   let current = resolve(start);
   while (dirname(current) !== current) {
     if (existsSync(join(current, '.git')) || existsSync(join(current, 'AGENTS.md'))) return current;
@@ -563,7 +564,7 @@ function readDependencies(root: string): Record<string, string> {
   const manifest: unknown = JSON.parse(safeRead(packagePath));
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error('Invalid package manifest');
   const entries = new Map<string, string>();
-  for (const field of ['peerDependencies','optionalDependencies','dependencies','devDependencies']) {
+  for (const field of ['peerDependencies', 'devDependencies', 'dependencies', 'optionalDependencies']) {
     if (!Object.hasOwn(manifest, field)) continue;
     const group: unknown = Reflect.get(manifest, field);
     if (!group || typeof group !== 'object' || Array.isArray(group)) throw new Error('Invalid dependency section');
@@ -602,12 +603,12 @@ function listRelevantFiles(root: string, prompt: string): string[] {
     .filter((term) => !['this', 'that', 'with', 'from', 'clone', 'build', 'create'].includes(term))
     .slice(0, 8);
   try {
-    const files = execFileSync('rg', ['--files', '-g', '!node_modules', '-g', '!.git'], {
+    const files = execFileSync('rg', ['--files', '--null', '-g', '!node_modules', '-g', '!.git'], {
       cwd: root,
       encoding: 'utf8',
       timeout: 2_000,
       maxBuffer: 2_000_000,
-    }).split('\n').filter(Boolean);
+    }).split('\0').filter(Boolean);
     const ranked = files.map((file) => ({
       file,
       score: terms.reduce((score, term) => score + (file.toLowerCase().includes(term) ? 2 : 0), 0)
@@ -991,12 +992,17 @@ export function auditProductGaps(checkout: string, prompt: string): ProductAudit
   };
 }
 
-function buildCoverageMatrix(prompt: string, isMaterial: boolean, evidenceIds: string[]): CoverageDecision[] {
-  const hasUiSurface = /\b(ui|screens?|pages?|components?|menus?|hover|forms?|modals?|dashboards?|catalogs?|search|filters?|settings|preferences|panels?)\b/i.test(prompt);
+const LOCAL_COMPOSITION = /\b(product-specific|business-specific|customer-specific|route binding|product copy|editorial content)\b/i;
+
+function buildCoverageMatrix(
+  prompt: string, isMaterial: boolean, evidenceIds: string[], ownership: SharedOwnershipDecision, route: HydrationRoute,
+): CoverageDecision[] {
+  const impliedUi = route === 'greenfield-saas' && !/\b(headless|api[- ]only|no ui)\b/i.test(prompt);
+  const hasUiSurface = impliedUi || /\b(ui|screens?|pages?|components?|menus?|hover|forms?|modals?|dashboards?|catalogs?|search|filters?|settings|preferences|panels?)\b/i.test(prompt.replace(/\bno ui\b/gi, ''));
   const hasDependencyChange = /\b(dependency|package|library|sdk|api|integration|provider|oauth|mcp)\b/i.test(prompt);
   const hasMigration = /\b(migrat(?:e|ion)|backfill|schema change|data conversion|breaking change)\b/i.test(prompt);
-  const explicitlyLocal = /\b(product-specific|business-specific|customer-specific|route binding|product copy|editorial content)\b/i.test(prompt);
-  const hasSharedCandidate = !explicitlyLocal && /\b(shared|reusable|theme\.tools|component|hook|utility|library|design system|catalog)\b/i.test(prompt);
+  const hasSharedCandidate = ownership.disposition === 'theme-tools-first'
+    || (!LOCAL_COMPOSITION.test(prompt) && /\b(shared|reusable|design system|catalog)\b/i.test(prompt));
 
   const row = (
     dimension: CoverageDimension,
@@ -1106,13 +1112,13 @@ function resolveSharedOwnership(prompt: string, hydrationId: string, evidenceIds
   const signals: Array<{ kind: SharedOwnershipDecision['capabilityKinds'][number]; pattern: RegExp; routes: string[] }> = [
     { kind: 'component', pattern: /\bcomponents?\b/i, routes: ['10-experience-and-design-system'] },
     { kind: 'token', pattern: /\b(?:design\s+)?tokens?\b/i, routes: ['10-experience-and-design-system'] },
-    { kind: 'theme', pattern: /\bthemes?|theming\b/i, routes: ['10-experience-and-design-system'] },
-    { kind: 'template', pattern: /\btemplates?|presets?\b/i, routes: ['15-site-generation'] },
+    { kind: 'theme', pattern: /\b(?:themes?|theming)\b/i, routes: ['10-experience-and-design-system'] },
+    { kind: 'template', pattern: /\b(?:templates?|presets?)\b/i, routes: ['15-site-generation'] },
     { kind: 'hook', pattern: /\bhooks?\b/i, routes: ['06-build-and-slice-loop'] },
-    { kind: 'utility', pattern: /\butilit(?:y|ies)|helpers?\b/i, routes: ['06-build-and-slice-loop'] },
-    { kind: 'library', pattern: /\blibrar(?:y|ies)|shared package|theme\.tools\b/i, routes: ['05-architecture-and-stack', '06-build-and-slice-loop'] },
+    { kind: 'utility', pattern: /\b(?:utilit(?:y|ies)|helpers?)\b/i, routes: ['06-build-and-slice-loop'] },
+    { kind: 'library', pattern: /\b(?:librar(?:y|ies)|shared packages?|theme\.tools)\b/i, routes: ['05-architecture-and-stack', '06-build-and-slice-loop'] },
   ];
-  const localOnly = /\b(product-specific|business-specific|customer-specific|route binding|product copy|editorial content)\b/i.test(prompt);
+  const localOnly = LOCAL_COMPOSITION.test(prompt);
   const matched = localOnly ? [] : signals.filter((signal) => signal.pattern.test(prompt));
   const capabilityKinds = [...new Set(matched.map((signal) => signal.kind))];
   const routeSkillIds = [...new Set(matched.flatMap((signal) => signal.routes))];
@@ -1156,6 +1162,7 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
   const route = classify(input.prompt, referenceProduct);
   const isMaterial = material(input.prompt, route);
   const executionMode: ExecutionMode = isMaterial ? 'hyper-saturated-swarm' : 'focused-swarm';
+  if (input.timeoutMs !== undefined && !Number.isSafeInteger(input.timeoutMs)) throw new Error('Expected integer timeoutMs');
   const timeoutMs = Math.min(Math.max(input.timeoutMs ?? 2_500, 100), 10_000);
   const instructionRecords = listInstructionFiles(checkout);
   const activeChanges = listActiveChanges(checkout);
@@ -1354,7 +1361,8 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
     ],
     evidenceProvenance: allEvidence.map(({ id, provenance, status }) => ({ evidenceId: id, provenance, status })),
   };
-  const coverageMatrix = buildCoverageMatrix(input.prompt, isMaterial, requestEvidenceIds);
+  const sharedOwnership = resolveSharedOwnership(input.prompt, hydrationId, requestEvidenceIds);
+  const coverageMatrix = buildCoverageMatrix(input.prompt, isMaterial, requestEvidenceIds, sharedOwnership, route);
   const assumptionLedger = buildAssumptionLedger(input.prompt, route, isMaterial, requestEvidenceIds);
   const correctionScope: 'request' | 'project' | 'global' = /\b(this project|project only|for this repo|repository only)\b/i.test(input.prompt)
     ? 'project' : /\b(global|all projects|every project)\b/i.test(input.prompt) ? 'global' : 'request';
@@ -1386,7 +1394,6 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
       evidenceIds: requestEvidenceIds,
     },
   } : null;
-  const sharedOwnership = resolveSharedOwnership(input.prompt, hydrationId, requestEvidenceIds);
   const omissions = providerRecords.filter((provider) => provider.availability === 'unavailable')
     .map((provider) => `${provider.name} unavailable; fallback: ${provider.fallback}`);
   return {
@@ -1493,12 +1500,15 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
       },
     },
     handoff: {
-      acceptedDecisionIds: inferredRequirements.map((item) => item.id),
-      pendingWorkIds: route === 'greenfield-saas'
-        ? ['research-primary-sources', 'verify-architect-assignment', 'close-decision-readiness', 'author-openspec-after-readiness', 'implement-and-browser-verify-within-authority', 'parallel-end-of-round-triad-meaning-extraction']
-        : isMaterial
-          ? ['verify-architect-assignment', 'close-decision-readiness', 'author-openspec-after-readiness', 'implement-material-change-within-authority', 'parallel-end-of-round-triad-meaning-extraction']
-          : ['implement-focused-change', 'run-focused-verification'],
+      acceptedDecisionIds: [],
+      pendingWorkIds: [
+        ...(researchDecision.mode === 'none' ? [] : ['research-primary-sources']),
+        ...(isMaterial ? [
+          'verify-architect-assignment', 'close-decision-readiness', 'author-openspec-after-readiness',
+          route === 'greenfield-saas' ? 'implement-and-browser-verify-within-authority' : 'implement-material-change-within-authority',
+          'parallel-end-of-round-triad-meaning-extraction',
+        ] : ['implement-focused-change', 'run-focused-verification']),
+      ],
       continuationToken: stableId('continue', hydrationId, input.now ?? 'stable'),
     },
   };
@@ -1642,7 +1652,11 @@ function workflow(capabilityId: string, name: string, evidenceIds: string[]): Wo
     id,
     capabilityId,
     name,
-    actor: /billing|plan|invoice|payment/i.test(name) ? 'workspace owner or billing administrator' : 'authenticated workspace member with the required role',
+    actor: capabilityId === 'cap-billing'
+      ? 'workspace owner or billing administrator'
+      : capabilityId === 'cap-identity-access' && ['Sign up', 'Sign in', 'Recover an account'].includes(name)
+        ? 'signed-out visitor'
+        : 'authenticated workspace member with the required role',
     permissions: `Server-side authorization for ${name.toLowerCase()}; least privilege and tenant isolation apply.`,
     entryPoint: `Discoverable ${name.toLowerCase()} entry point in the relevant product surface.`,
     actions: [`Start ${name.toLowerCase()}`, 'Validate inputs and current revision', 'Commit the authorized transition'],
@@ -1801,22 +1815,22 @@ function md(value: string): string {
 }
 
 export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory: string): void {
-  if (!cascade.architectureAuthorized) {
+  if (cascade.architectureAuthorized !== true) {
     throw new Error('OpenSpec output requires verified architect assignment and decision readiness');
   }
   const output = resolve(outputDirectory);
   const specDirectory = join(output, 'specs', `${cascade.productGoal.referenceProduct.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-clone`);
-  mkdirSync(specDirectory, { recursive: true });
-  writeFileSync(join(output, '.openspec.yaml'), 'schema: spec-driven\n', 'utf8');
-  writeFileSync(join(output, 'proposal.md'), `# Proposal: ${cascade.productGoal.referenceProduct}-class greenfield SaaS\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Why\n\nHydrate and deliver the verbatim request: ${md(cascade.productGoal.request)}\n\n## Scope\n\n${cascade.capabilities.map((item) => `- ${item.name}`).join('\n')}\n`, 'utf8');
-  writeFileSync(join(output, 'design.md'), `# Design: ${cascade.productGoal.referenceProduct}-class workflow architecture\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Context\n\nThe hydrated product workflows require repository-specific contracts and evidence-bound execution.\n\n## Goals / Non-Goals\n\nDeliver every traced workflow without treating inferred research or generated plans as execution proof.\n\n## Decisions\n\n### Requirement-to-test trace\n\nEvery workflow is linked through goal → capability → workflow → requirement → scenario → test → verification in \`traceability.json\`. Prerequisites in \`implementation-queue.json\` use implementation task IDs. Each trace points to a planned workflow check in \`verification-queue.json\`. Execution evidence must be collected separately.\n`, 'utf8');
+  const files = new Map<string, string>();
+  files.set(join(output, '.openspec.yaml'), 'schema: spec-driven\n');
+  files.set(join(output, 'proposal.md'), `# Proposal: ${cascade.productGoal.referenceProduct}-class greenfield SaaS\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Why\n\nHydrate and deliver the verbatim request: ${md(cascade.productGoal.request)}\n\n## Scope\n\n${cascade.capabilities.map((item) => `- ${item.name}`).join('\n')}\n`);
+  files.set(join(output, 'design.md'), `# Design: ${cascade.productGoal.referenceProduct}-class workflow architecture\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Context\n\nThe hydrated product workflows require repository-specific contracts and evidence-bound execution.\n\n## Goals / Non-Goals\n\nDeliver every traced workflow without treating inferred research or generated plans as execution proof.\n\n## Decisions\n\n### Requirement-to-test trace\n\nEvery workflow is linked through goal → capability → workflow → requirement → scenario → test → verification in \`traceability.json\`. Prerequisites in \`implementation-queue.json\` use implementation task IDs. Each trace points to a planned workflow check in \`verification-queue.json\`. Execution evidence must be collected separately.\n`);
   const taskLines = cascade.implementationQueue.map((task) => {
     const traces = cascade.traceability.filter((trace) => trace.workflowId === task.workflowId);
     const requirements = [...new Set(traces.map((trace) => trace.requirementId))];
     const scenarios = [...new Set(traces.map((trace) => trace.scenarioId))];
     return `- [ ] [${task.id}] Implement and verify the traced workflow slice through API and browser evidence. (requirements: ${requirements.join(', ')}; scenarios: ${scenarios.join(', ')})`;
   });
-  writeFileSync(join(output, 'tasks.md'), `# Tasks\n\n${taskLines.join('\n')}\n`, 'utf8');
+  files.set(join(output, 'tasks.md'), `# Tasks\n\n${taskLines.join('\n')}\n`);
   const spec = ['# Spec Delta', '', '## ADDED Requirements', ''];
   for (const requirement of cascade.requirements) {
     spec.push(`### Requirement: ${requirement.id}`, requirement.text, '');
@@ -1824,13 +1838,28 @@ export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory
       spec.push(`#### Scenario: ${scenario.id}`, `**${scenario.name}**`, `- **GIVEN** ${scenario.given}`, `- **WHEN** ${scenario.when}`, `- **THEN** ${scenario.then}`, '');
     }
   }
-  writeFileSync(join(specDirectory, 'spec.md'), `${spec.join('\n')}\n`, 'utf8');
-  writeFileSync(join(output, 'research-prompts.json'), `${JSON.stringify(cascade.researchPrompts, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'workflow-inventory.json'), `${JSON.stringify(cascade.workflows, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'implementation-queue.json'), `${JSON.stringify(cascade.implementationQueue, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'verification-queue.json'), `${JSON.stringify(cascade.verificationQueue, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'traceability.json'), `${JSON.stringify(cascade.traceability, null, 2)}\n`, 'utf8');
-  writeFileSync(join(output, 'gap-review.json'), `${JSON.stringify(cascade.gapReview, null, 2)}\n`, 'utf8');
+  files.set(join(specDirectory, 'spec.md'), `${spec.join('\n')}\n`);
+  files.set(join(output, 'research-prompts.json'), `${JSON.stringify(cascade.researchPrompts, null, 2)}\n`);
+  files.set(join(output, 'workflow-inventory.json'), `${JSON.stringify(cascade.workflows, null, 2)}\n`);
+  files.set(join(output, 'implementation-queue.json'), `${JSON.stringify(cascade.implementationQueue, null, 2)}\n`);
+  files.set(join(output, 'verification-queue.json'), `${JSON.stringify(cascade.verificationQueue, null, 2)}\n`);
+  files.set(join(output, 'traceability.json'), `${JSON.stringify(cascade.traceability, null, 2)}\n`);
+  files.set(join(output, 'gap-review.json'), `${JSON.stringify(cascade.gapReview, null, 2)}\n`);
+  // Generate all contents before creating a directory or replacing a reviewed file.
+  for (const directory of [output, dirname(specDirectory), specDirectory]) {
+    const prior = lstatSync(directory, { throwIfNoEntry: false });
+    if (prior && !prior.isDirectory()) throw new Error('Expected an OpenSpec directory: ' + directory);
+  }
+  for (const [file, content] of files) {
+    const prior = lstatSync(file, { throwIfNoEntry: false });
+    if (!prior) continue;
+    if (!prior.isFile() || prior.size !== Buffer.byteLength(content) || readFileSync(file, 'utf8') !== content) {
+      throw new Error('Refusing to overwrite existing OpenSpec output: ' + file);
+    }
+    files.delete(file);
+  }
+  mkdirSync(specDirectory, { recursive: true });
+  for (const [file, content] of files) writeFileSync(file, content, { flag: 'wx' });
 }
 
 function readBrokerResearchConfig(path: string) {
@@ -1880,8 +1909,13 @@ function parseCli(argv: string[]): CliOptions {
   let openspecOut: string | undefined;
   let brokerResearch: string | undefined;
   let decisionEvidence: string | undefined;
+  const seen = new Set<string>();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+    if (arg.startsWith('--') && arg !== '--prompt' && arg !== '--prompt-stdin') {
+      if (seen.has(arg)) throw new Error('Duplicate option: ' + arg);
+      seen.add(arg);
+    }
     const value = () => {
       const next = argv[++index];
       if (!next?.trim() || next.startsWith('--')) {

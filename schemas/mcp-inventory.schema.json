@@ -12,7 +12,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "$ref": "#/$defs/id" }
+      "items": { "$ref": "#/$defs/selectedId" }
     },
     "records": {
       "type": "array",
@@ -23,7 +23,8 @@
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._:-]{2,127}$" },
-    "text": { "type": "string", "minLength": 1 },
+    "selectedId": { "type": "string", "pattern": "^MCP:[A-Za-z0-9._:-]{1,124}$" },
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
     "metadata": {
       "type": "object",
@@ -180,7 +181,7 @@
         "unknowns"
       ],
       "properties": {
-        "mcpId": { "$ref": "#/$defs/id" },
+        "mcpId": { "$ref": "#/$defs/selectedId" },
         "selectionStatus": { "const": "selected" },
         "metadata": { "$ref": "#/$defs/metadata" },
         "provenance": { "$ref": "#/$defs/provenance" },

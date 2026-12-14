@@ -43,6 +43,50 @@
       "path": "records.0.selectionStatus",
       "operation": "replace",
       "value": "selection-pending"
+    },
+    { "id": "unsupported-version", "path": "schemaVersion", "operation": "replace", "value": 2 },
+    {
+      "id": "blank-name",
+      "path": "records.0.metadata.name",
+      "operation": "replace",
+      "value": "  "
+    },
+    { "id": "unsupported-field", "path": "records.0.extra", "operation": "replace", "value": true },
+    {
+      "id": "pending-scope",
+      "path": "catalogScopeId",
+      "operation": "replace",
+      "value": "MCP-SELECTION-staged"
+    },
+    {
+      "id": "unknown-auth",
+      "path": "records.0.authentication.kind",
+      "operation": "replace",
+      "value": "unknown"
+    },
+    {
+      "id": "overlapping-requirements",
+      "path": "records.0.uniqueRequirementIds",
+      "operation": "replace",
+      "value": ["REQ-MCP-discovery"]
+    },
+    {
+      "id": "no-coverage",
+      "path": "records.0.tasks.0.requirementIds",
+      "operation": "replace",
+      "value": ["REQ-MCP-discovery"]
+    },
+    {
+      "id": "stale-unknown",
+      "path": "records.0.unknowns",
+      "operation": "replace",
+      "value": [{ "field": "execution", "reason": "Uncertain", "resolution": "Verify again" }]
+    },
+    {
+      "id": "missing-auth-resolution",
+      "path": "records.1.unknowns.2.field",
+      "operation": "replace",
+      "value": "transport"
     }
   ]
 }
