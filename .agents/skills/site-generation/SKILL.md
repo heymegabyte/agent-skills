@@ -106,7 +106,7 @@ Render text immediately using a suitable fallback and `font-display: swap` or `o
 
 ### Hero Context Match
 
-Check each hero against the actual page topic, approved subject and responsive crops. Record visual evidence and replace scores below the local 8/10 target.
+Check each hero against the actual page topic, approved subject and responsive crops. Record visual evidence and replace unrelated imagery. Recheck the page against the 9/10 visual gate.
 
 ### Empty-Config Widgets
 
@@ -114,8 +114,8 @@ Use only public values in `VITE_*`. Omit unconfigured optional widgets. If requi
 
 ### Post-Deploy Parallel Scan (BOTH scripts required — deploy not verified without both)
 
-- Adapt `scan-assets.mjs` and `check-routes.sh` before use. Both contain example routes and a site-specific fallback. Supply the explicit origin and current route inventory.
-- Verify browser network errors and HTTP statuses independently. Compare visited URLs with all planned pages, blog posts and locale routes. Test redirected destinations and report any skipped paths.
+- From the trusted consuming project, supply an explicit origin and a JSON array of planned public paths to both `check-routes.sh` and `scan-assets.mjs`. Include all posts and translations.
+- Follow the [release checks](../../../15-site-generation/build-prompts.md#public-page-verification). Confirm the expected revision, redirects, page content and journeys independently.
 
 ### Design
 

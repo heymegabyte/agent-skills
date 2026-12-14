@@ -38,7 +38,7 @@ Every feature beyond a trivial one-file edit ships behind a flag. Default: `enab
 Three D1 tables:
 
 - **`feature_flags`** — `key`, `enabled` (0/1), `rollout_percent` (0-100), `stage`, `description` (full prose), `e2e_tests` (JSON paths), `smoke_steps` (markdown recipe), `owner_email`, `created_at`, `updated_at`.
-- **`feature_flag_overrides`** — pin per `user` / `email` / `role`. Always wins.
+- **`feature_flag_overrides`** — pin per `user` / `email` / `role`. An emergency stop takes precedence over all overrides.
 - **`feature_flag_audit`** — every mutation logged: who, what, before/after JSON, when.
 
 Worker module (`worker/feature-flags.ts`):
@@ -50,7 +50,7 @@ Worker module (`worker/feature-flags.ts`):
 - `handleAdminUpdateFlag(req, env, key)` — admin POST (toggle/rollout/stage)
 - `handleAdminAddOverride(req, env, key)` — admin POST (pin-on/pin-off scope)
 
-KV cache: 60s TTL on full flag state under `ff:state`. Admin mutations invalidate immediately. Public endpoint adds `cache-control: private, max-age=30`.
+KV can serve stale values after invalidation. Scope cached state by environment and tenant. Verify emergency stops against authoritative state and fail closed when unavailable. Use `Cache-Control: private, no-store` for personalized decisions.
 
 React hook (`src/lib/use-feature-flag.ts`):
 

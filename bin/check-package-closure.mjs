@@ -89,6 +89,10 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  'reference/feature-flags.md', 'rules/feature-flags.md',
+  '15-site-generation/_public-pages.mjs', '15-site-generation/check-routes.sh', '15-site-generation/scan-assets.mjs',
+  '15-site-generation/validate-page-count.mjs', '15-site-generation/validate-page-set-completeness.mjs',
+  '15-site-generation/_citation-document.mjs', '15-site-generation/validate-citations.mjs', '15-site-generation/validate-banned-slop.mjs',
   'bin/sync-llms.mjs', 'llms.txt', 'llms-full.txt', 'CONVENTIONS.md',
   'bin/audit-crosslinks.mjs', 'bin/audit-crosslink-graph.mjs', 'bin/lib/crosslinks.mjs',
   'bin/audit-rule-metadata.mjs', 'bin/audit-trigger-collisions.mjs', 'bin/audit-skill-discoverability.mjs',

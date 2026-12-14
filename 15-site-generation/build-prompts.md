@@ -360,14 +360,27 @@ Web fonts loading from Google Fonts/CDN cause a visible Flash Of Unstyled Text (
 - **Hard gate** — assess hero relevance from rendered screenshots. Replace unrelated imagery and recheck until visual QA reaches 9/10.
 - **The njsk.org Mass-schedule incident:** Hero used `/videos/volunteers-serving.mp4` because it was the only available video — semantically wrong (the page is about Sunday Catholic worship, not the kitchen). Fix: downloaded a stained-glass church interior from Pexels, applied ken-burns slow-zoom, dropped opacity to 40% with maroon gradient overlay. Now the hero matches what the page is actually about
 
-### Parallel Verification Scan (***POST-DEPLOY GATE — ZERO 404s + ZERO CONSOLE ERRORS***)
+### Public page verification
 
-- Manual click-through misses 80%+ of broken assets, console errors, and CSP violations. Every deploy MUST run a parallel headless scan across every route.
-- **Reference script:** `scripts/scan-assets.mjs` (Playwright + chromium, concurrency 6) — for each public route + sample of blog routes, opens a fresh context, attaches listeners for `console`, `pageerror`, `requestfailed`, and `response` (status >=400), navigates with `waitUntil:'networkidle'`, returns `{route, errors[], warnings[], failed[]}`. Sort + print per-route, end with summary, `process.exit(1)` if any errors or failures
-- **Route checks** — issue HTTPS requests with certificate verification enabled. Compare each status and destination with the migration inventory, including deliberate negative controls.
-- **Empty-config widgets (***NEVER SHIP WITH EMPTY data-sitekey OR PLACEHOLDER URLS***):** A `<div class="cf-turnstile" data-sitekey="">` produces a console error on every page render. Same for empty Stripe public keys, empty Resend tokens, empty PostHog snippets. Pattern: gate the widget render on the env var being set — `{import.meta.env.VITE_TURNSTILE_SITEKEY ? <div className="cf-turnstile" data-sitekey={...} /> : null}`. The script tag in `<head>` is fine to leave (loads silently); only the widget div with empty key produces the error
-- **Hard gate:** Both scripts run as the LAST step of every deploy verification. `scan-assets.mjs` exit code 0 + `check-routes.sh` reporting 0 non-200s = deploy verified. Never mark a deploy "done" without the green scan
-- **The njsk.org scan incident:** Initial deploy passed the bash route-sweep but Playwright scan revealed 72 console errors — broken `<img>` references to short-alias filenames, plus Turnstile empty-sitekey errors. **Both scans now run on every deploy.**
+Use the authorized release origin and the complete public page list from the project plan.
+Include canonical pages, every published post and each translation. Compare the plan with the generated inventory before testing.
+Keep intended redirects, protected pages and negative controls in separate journey tests.
+
+- Save a nonempty JSON array such as `["/", "/about", "/blog/first", "/es/contacto"]` in `planned-pages.json`.
+- Supply absolute paths without query strings or fragments. Encode spaces. Keep the canonical trailing slash.
+- From the trusted project root, use Node 24.2 or later and the project's Playwright installation with matching Chromium.
+- Set `SKILL_DIR` to this site-generation directory and `ORIGIN` to the approved site origin. Use HTTPS for live releases.
+
+```bash
+bash "$SKILL_DIR/check-routes.sh" "$ORIGIN" planned-pages.json
+node "$SKILL_DIR/scan-assets.mjs" "$ORIGIN" planned-pages.json 'main'
+```
+
+- Replace `main` with a unique visible readiness selector for the application. Omit it only if the load event is sufficient.
+- Both commands check up to six pages concurrently. Status checks require HTTP 200 without a redirect. Chromium uses a fresh context per page and reports failed requests, HTTP errors, uncaught exceptions and console messages.
+- Require both exits to be zero. Exit 1 means a page failed. Exit 2 means setup failed. Review warnings and compare checked counts with the distinct planned paths.
+- Omit unconfigured optional widgets. If required verification is unavailable, explain the problem and block dependent submission. Validate Turnstile server-side.
+- Verify the running revision and rendered content separately. Check late interactions, lazy media, intended redirects and application outcomes in browser journeys.
 
 ### Full Blog Archive Crawl (***MANDATORY — 100% COVERAGE OR BUILD FAILS***)
 

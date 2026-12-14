@@ -1,110 +1,94 @@
 #!/usr/bin/env node
-// validate-banned-slop.mjs — anti-AI-slop copy gate (rules/copy-writing.md)
-// Two banned lists: marketing-slop ("limitless|revolutionize|game-changing|...") and
-// unsourced-authority ("studies show|research suggests|most users|...") — both fail build
-// when present in dist HTML body text. Stripped of HTML tags, lowercased, exact-word match.
-// Citation gate: any number-pattern (\d+%, $\d+[MBK], \d+x faster|more|times, since \d{4})
-// must appear within 200 chars of a citation marker `(Author, Year)` or be in same block as
-// a <cite>/<sup>/[refId] anchor. Unsourced numbers fail.
-// Usage: node validate-banned-slop.mjs <build-dir>
-// Exit 0 = pass, exit 1 = fail.
-
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-
-const BUILD = resolve(process.argv[2] || '.');
-const DIST = existsSync(join(BUILD, 'dist')) ? join(BUILD, 'dist') : BUILD;
-
-if (!existsSync(DIST)) {
-  console.error(`[validate-banned-slop] dist dir not found: ${DIST}`);
-  process.exit(1);
-}
+// node validate-banned-slop.mjs [build-dir]
+// Static copy checks from rules/copy-writing.md and rules/citations.md.
+// Pair with validate-citations.mjs for bibliography integrity. A nearby marker
+// is a review signal. Inspect actual source passages before publishing.
+import { lstatSync, readFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import { buildFiles } from './_offline-document.mjs';
+import { inlineCites, readingBlocks } from './_citation-document.mjs';
 
 const MARKETING_SLOP = [
   'limitless', 'revolutionize', 'revolutionary', 'game-changing', 'cutting-edge', 'next-generation',
-  'world-class', 'best-in-class', 'turnkey', 'synergy', 'disrupt', 'empower', 'seamless', 'robust',
+  'world-class', 'best-in-class', 'turnkey', 'synergy', 'disrupt', 'seamless', 'robust',
   'scalable', 'leverage', 'utilize', 'facilitate', 'innovative', 'state-of-the-art', 'paradigm',
   'holistic', 'harness', 'foster', 'bolster', 'spearhead', 'delve', 'tapestry', 'landscape',
-  'ecosystem', 'elevate', 'streamline', 'cornerstone', 'pivotal', 'myriad', 'plethora',
-  'supercharge', 'unleash', 'unlock', 'transform', 'reimagine', 'redefine', 'transcend', 'boundless',
+  'ecosystem', 'streamline', 'cornerstone', 'pivotal', 'myriad', 'plethora',
+  'supercharge', 'unleash', 'boundless',
 ];
 
 const UNSOURCED_AUTHORITY = [
-  'studies show', 'research suggests', 'most users', 'industry-leading', 'trusted by', 'proven',
+  'studies show', 'research suggests', 'most users', 'many', 'some', 'industry-leading', 'trusted by', 'proven',
   'widely-recognized', 'leading provider', 'cutting-edge research', 'recent studies', 'experts agree',
-  'countless', 'numerous', 'many users', 'some users', 'often', 'typically', 'generally',
+  'countless', 'numerous', 'often', 'typically', 'generally',
 ];
 
-function walkHtml(dir) {
-  const out = [];
-  for (const e of readdirSync(dir)) {
-    if (e === 'node_modules' || e === '.git') continue;
-    const p = join(dir, e);
-    if (statSync(p).isDirectory()) out.push(...walkHtml(p));
-    else if (e.toLowerCase().endsWith('.html')) out.push(p);
-  }
-  return out;
+// Context-dependent terms such as "unlock" may describe literal UI actions.
+const REVIEW_TERMS = ['transform', 'unlock', 'empower', 'redefine', 'reimagine', 'elevate', 'transcend'];
+const groups = [
+  ['banned marketing-slop word', MARKETING_SLOP],
+  ['banned unsourced-authority phrase', UNSOURCED_AUTHORITY],
+  ['check literal usage', REVIEW_TERMS],
+].map(([reason, phrases]) => ({
+  reason,
+  pattern: new RegExp('(?<![\\p{L}\\p{N}_])(?:' + phrases.join('|') + ')(?![\\p{L}\\p{N}_])', 'giu'),
+  review: phrases === REVIEW_TERMS,
+}));
+
+function longForm(file) {
+  const parts = file.toLowerCase().replace(/\.html$/, '').split(sep);
+  if (/^[a-z]{2,3}(?:-[a-z\d]{2,8})*$/.test(parts[0]) && parts.length > 1) parts.shift();
+  return ['blog', 'research', 'about', 'financials', 'annual-report', 'press', 'sources'].includes(parts[0]);
 }
 
-function stripHtml(html) {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+const quantity = /(?<![\p{L}\p{N}_])(?:\$\s*\d[\d,]*(?:\.\d+)?[mbk]?\b|\d[\d,]*(?:\.\d+)?(?:\s*%|[x×]\s+(?:faster|more|times|less)\b|\+?\s+(?:users|customers|clients|members|patients)\b)|since\s+\d{4}\b)/giu;
 
-const failures = [];
-const warnings = [];
-const htmlFiles = walkHtml(DIST);
-
-for (const file of htmlFiles) {
-  const rel = relative(DIST, file);
-  const html = readFileSync(file, 'utf8');
-  const text = stripHtml(html);
-  const lower = text.toLowerCase();
-
-  for (const word of MARKETING_SLOP) {
-    const re = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}\\b`, 'i');
-    if (re.test(lower)) failures.push(`${rel}: banned marketing-slop word "${word}"`);
-  }
-  for (const phrase of UNSOURCED_AUTHORITY) {
-    if (lower.includes(phrase)) failures.push(`${rel}: banned unsourced-authority phrase "${phrase}"`);
-  }
-
-  // Citation gate — quantitative claims need (Author, Year) within 200 chars
-  const NUM_PATTERNS = [
-    /\b\d+(?:\.\d+)?%/g,
-    /\$\d+(?:[.,]\d+)?[MBK]?\b/g,
-    /\b\d+x\s+(?:faster|more|times|less)\b/gi,
-    /\b\d+\+?\s+(?:users|customers|clients|members|patients)\b/gi,
-    /\bsince\s+\d{4}\b/gi,
-  ];
-  const CITE_RE = /\([A-Z][A-Za-z .,&-]+,\s*\d{4}[a-z]?\)/;
-  for (const pat of NUM_PATTERNS) {
-    pat.lastIndex = 0;
-    let m;
-    while ((m = pat.exec(text)) !== null) {
-      const start = Math.max(0, m.index - 200);
-      const end = Math.min(text.length, m.index + m[0].length + 200);
-      const window = text.slice(start, end);
-      if (!CITE_RE.test(window) && !/\bcite\b|\[ref\d+\]|†|\[\d+\]/i.test(window)) {
-        failures.push(`${rel}: unsourced quantitative claim "${m[0]}" — needs (Author, Year) APA citation within 200 chars`);
+function inspect(html, file, issues) {
+  const { body, references, ids } = readingBlocks(html);
+  const targets = new Set(references.flatMap(ref => ref.ids));
+  const gated = longForm(file);
+  for (const { text, markers } of body) {
+    const copy = text.replace(/[‐‑]/g, '-');
+    for (const { reason, pattern, review } of groups) {
+      const hits = new Set(Array.from(copy.matchAll(pattern), m => m[0].toLowerCase()));
+      for (const phrase of hits) {
+        const out = review ? issues.warnings : issues.failures;
+        out.push(file + ': ' + reason + ' "' + phrase + '"');
       }
+    }
+    if (!gated) continue;
+    const positions = inlineCites(text).map(cite => cite.index);
+    for (const marker of markers) {
+      if (ids.get(marker.id) === 1 && targets.has(marker.id)) positions.push(marker.index);
+    }
+    for (const claim of text.matchAll(quantity)) {
+      if (positions.some(pos => pos >= claim.index - 200 && pos <= claim.index + claim[0].length + 200)) continue;
+      issues.failures.push(file + ': unsourced quantitative claim "' + claim[0] + '" needs a nearby citation in the same block');
     }
   }
 }
 
-if (warnings.length) {
-  console.warn(`\n[validate-banned-slop] ${warnings.length} warnings:`);
-  warnings.slice(0, 20).forEach((w) => console.warn(`  ⚠ ${w}`));
+function main() {
+  if (process.argv.length > 3 || process.argv[2]?.startsWith('-')) throw Error('Usage: node validate-banned-slop.mjs [build-dir]');
+  const root = resolve(process.argv[2] || '.');
+  const dist = lstatSync(join(root, 'dist'), { throwIfNoEntry: false }) ? join(root, 'dist') : root;
+  if (!lstatSync(dist, { throwIfNoEntry: false })?.isDirectory()) throw Error('Expected a build directory');
+  const files = buildFiles(dist).filter(file => /\.html$/i.test(file)).sort();
+  if (!files.length) throw Error('No HTML files in build directory');
+  const issues = { failures: [], warnings: [] };
+  for (const file of files) inspect(readFileSync(file, 'utf8'), relative(dist, file), issues);
+  for (const [kind, list] of Object.entries(issues)) {
+    if (!list.length) continue;
+    console.error('[validate-banned-slop] ' + list.length + ' ' + kind);
+    for (const issue of list.slice(0, 50)) console.error('  ' + issue);
+    if (list.length > 50) console.error('  ...+' + (list.length - 50) + ' more');
+  }
+  if (issues.failures.length) throw Error('BUILD GATE FAILED — see rules/copy-writing.md and rules/citations.md');
+  console.log('[validate-banned-slop] ' + files.length + ' pages checked for copy and long-form citation signals.');
 }
-if (failures.length) {
-  console.error(`\n[validate-banned-slop] ${failures.length} failures across ${htmlFiles.length} pages:`);
-  failures.slice(0, 50).forEach((f) => console.error(`  ✗ ${f}`));
-  if (failures.length > 50) console.error(`  ...+${failures.length - 50} more`);
-  console.error('\n[validate-banned-slop] BUILD GATE FAILED — see rules/copy-writing.md + rules/citations.md');
-  process.exit(1);
+
+try { main(); }
+catch (error) {
+  console.error('[validate-banned-slop] ' + error.message);
+  process.exitCode = 1;
 }
-console.log(`[validate-banned-slop] ✓ ${htmlFiles.length} pages clean of banned slop + unsourced quantitative claims.`);

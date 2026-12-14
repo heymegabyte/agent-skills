@@ -1,372 +1,149 @@
 ---
 name: "page-set-expansion"
-description: "Full standard page sets per org type — drives one-line-prompt completeness. Encodes the jewel pages (/parish-toolkit, /planned-giving, /financials, /annual-report, /transcript, /alumni, /press, /testimonials, /partners, /ways-to-give, /donate/refurbish) that every best-in-class instance of an org type ships but most sources omit. Source-site rebuilds = union(source, standard-set, jewels) per [[source-site-enhancement]]."
-updated: "2026-05-21"
+description: "Plan retained, standard, specialist and translated routes by organization. Check built HTML, inventory coverage, source authority and actual user journeys."
+updated: "2026-12-14"
 ---
 
-# Page-Set Expansion — One Prompt → Complete Site
+# Page-Set Expansion
 
-Every rebuild/optimization prompt ships the org-type-canonical page set MINIMUM, not the source-page-set floor.
+Preserve useful source routes and add the missing services a visitor needs.
+Define the required pages from evidence before counting them. A successful count alone cannot establish content quality.
 
-- Source omissions = build opportunities
-- "Optimized version of X" means X-plus-everything-X-should-have-had, never X-as-is
-- See [[source-site-enhancement]] for trigger conditions
+## Discovery Rule
 
-## Org-Type Standard Page Sets (***FLOOR — every rebuild SHIPS THESE***)
+- Resolve the organization with [Goal and Brief](../02-goal-and-brief/SKILL.md). Confirm actual services and record evidence IDs. A domain suffix alone cannot classify a business.
+- Write the confirmed code as `org_type` in `_org_type.json`. Keep unresolved classifications visible in the brief. Never select a larger category to disguise uncertainty.
+- Preserve the original URL list and classify each path in `_url_inventory.json` under [source-site enhancement](../rules/source-site-enhancement.md). Document every merge, redirect and removal.
+- Deduplicate aliases and map each retained source path to its actual destination. Check the full redirect chain and final content on the deployed site.
 
-### Nonprofit (501c3 / charity / NGO / mission-driven)
+## Org-Type Canonical Floor
 
-**Standard set (14 — every rebuild)**:
+These project minimums match [the inventory validator](validate-page-set-completeness.mjs). A jewel is a specialist page with an independently useful outcome.
 
-- `/` — mission hero + impact line + 3-CTA donate-volunteer-learn
-- `/about` — story + founding year + EIN + IRS determination letter PDF
-- `/team` — board + staff + advisory council with photos+bios+LinkedIn
-- `/services` (programs index) + `/services/{program-slug}` per program
-- `/blog` + `/blog/{slug}` — every imported post + new content
-- `/donate` — full DonationForm (see domain-features.md nonprofit row)
-- `/volunteer` — signup form + role descriptions + scheduling
-- `/we-need` — current in-kind needs list
-- `/contact` — NAP + map + form + hours
-- `/faq` — verified questions and complete answers, with matching FAQ markup when applicable
-- `/mass-schedule` (religious orgs only) OR `/events` (calendar)
-- `/privacy` — CCPA/GDPR + analytics disclosure
-- `/accessibility` — WCAG 2.2 AA statement + contact for issues
-- `/terms` — donation T&Cs + photo release
+| Code | Standard | Jewels | Added per language |
+| --- | ---: | ---: | ---: |
+| `nonprofit` | 14 | 10 | 24 |
+| `saas` | 10 | 8 | 18 |
+| `local` | 12 | 8 | 20 |
+| `portfolio` | 5 | 6 | 11 |
+| `church` | 10 | 6 | 16 |
+| `gov` | 12 | 5 | 17 |
+| `edu` | 12 | 6 | 18 |
+| `healthcare` | 12 | 6 | 18 |
+| `legal` | 10 | 6 | 16 |
 
-**Jewel set (10 — adds 'best-in-class' differentiation, AI-generated when source lacks)**:
+- Per language, require distinct retained paths plus the standard and jewel minimums. A retained path occupies one slot. If it already serves a standard need, plan another useful addition.
+- Store concrete required paths in `_page_set_gap.json.canonical_floor_routes` and specialist briefs in `_jewels.json` with a `route` per entry. Resolve every slug before verification.
+- Count the union of retained and planned paths. The higher of that count and the additive minimum sets the floor. Every named path remains required.
+- The validator fills unspecified slots numerically. Review page purpose and the standard versus jewel split separately. If evidence cannot support the floor, report the gap.
 
-- `/annual-report` — last-year-in-review + financial summary + photo essay + board-chair letter; pull from Form 990 + Candid + GuideStar
-- `/financials` — Form 990 PDF + Charity Navigator badge + GuideStar Platinum badge + program/admin/fundraising 4-bar breakdown with citations
-- `/planned-giving` — bequest language + IRA charitable rollover + DAF grant + stock transfer instructions + planned-giving officer contact
-- `/ways-to-give` — taxonomy: one-time | recurring | major-gift | planned | in-kind | stock | crypto | vehicle | employer-match | tribute (one card per path linking to dedicated flow)
-- `/donate/{campaign-slug}` — capital campaigns (`/donate/refurbish` consolidates scattered blog "convent repairs" / "clinic wall" / "stainless steel cabinets" into single fundraising target with thermometer + named gift opportunities)
-- `/partners` — corporate sponsors + church partners + grant funders + government contracts logos with grayscale→color hover
-- `/press` — news mentions + media kit + press contact + downloadable logos+headshots+brand guide
-- `/testimonials` — guest stories + volunteer stories + donor stories with consent + photos + first names only for guests
-- `/alumni` — past volunteers/employees/board members who still give back — community fabric proof
-- `/transcript` — audio sermon / video event transcripts for a11y + SEO + AI search — every audio/video asset has paired transcript page
-- `/parish-toolkit` — downloadable resources for partner churches/synagogues/community groups (bulletin inserts, donation drive guides, sermon outlines, social-share kits, fundraiser templates)
+## Org-Type Standard Page Sets
 
-**Nonprofit reference incident (***njsk.org 2026-05-21***)**:
+Use the examples below to select actual services. Replace irrelevant suggestions with evidenced alternatives and record the rationale. Avoid repetitive pages created solely for ranking.
 
-- Source ships 8 unique non-blog routes
-- `njsk-org.manhattan.workers.dev` ships 8 keep + 14 standard + 10 jewels + 2 locales (`/es/*` + `/pt/*` per [[i18n-by-demographics]]) + 129 normalized blog slugs = ~210 routes from a single prompt
-- One-line prompt floor for nonprofit = NEVER less than the 14+10 standard+jewels above, regardless of source size
+### Nonprofit
+
+- Standard candidates include `/`, `/about`, `/team`, `/services`, `/blog`, `/donate`, `/volunteer`, `/we-need`, `/contact`, `/faq`, `/events`, `/privacy`, `/accessibility` and `/terms`.
+- Add real program and post detail pages. Publish a service schedule only when applicable. Confirm registration and approved donation methods with the owner.
+- Choose at least ten distinct specialist routes from the nonprofit source map or supported alternatives.
 
 ### SaaS / API / Platform / Dev-Tool
 
-**Standard set (10)**:
+- Cover the homepage, pricing, features, integrations, docs, blog, organization, contact, privacy and terms. Add actual cookie disclosures and data processing terms where applicable.
+- Specialist candidates include `/changelog`, `/security`, `/status`, `/customers`, `/roadmap`, `/api`, `/sdk` and a factual comparison. Avoid invented plans, customers or certifications.
 
-- `/` — hero + product demo + social proof + pricing teaser
-- `/pricing` — 3-tier comparison + monthly/annual toggle + FAQ
-- `/features` — every capability with screenshot+30-word explanation
-- `/integrations` — logos grid + per-integration `/integrations/{slug}` deep page
-- `/docs` — API reference + quickstart + tutorials + SDK pages
-- `/blog` + `/blog/{slug}`
-- `/about` — team + funding + investors + thesis
-- `/contact` — sales + support + partnership routes
-- `/privacy` + `/terms` + `/dpa` (data processing addendum for B2B)
-- `/cookies` — per-jurisdiction consent disclosure
+### Local Business
 
-**Jewel set (8)**:
-
-- `/changelog` — versioned releases + RSS + per-release pages
-- `/security` — SOC2 / GDPR / HIPAA / pen-test summary + responsible-disclosure policy
-- `/status` — uptime + incidents (link external Statuspage / self-host Uptime Kuma)
-- `/customers` — approved case studies and licensed logos
-- `/roadmap` — public quarterly with vote/upvote
-- `/api` — OpenAPI explorer + interactive console
-- `/sdk` — per-language client lib pages (`/sdk/typescript|/sdk/python|/sdk/go|/sdk/ruby|/sdk/rust|/sdk/php|/sdk/java|/sdk/swift|/sdk/kotlin`)
-- `/compare/{competitor}` — pSEO competitive landing per [[15-site-generation/local-seo]] templates
-
-### Local Business (restaurant / salon / medical / legal / fitness / retail / contractor)
-
-**Standard set (12)**:
-
-- `/` — NAP-prominent hero + hours + 3-CTA call-book-directions
-- `/about` — story + owner bio + license number when regulated
-- `/services` index + `/services/{service-slug}` per offering
-- `/team` — staff bios + certifications + headshots
-- `/gallery` — real photos (never stock for trade-licensed business)
-- `/reviews` — Google embed + featured testimonials + Yelp link
-- `/contact` — NAP + map + form + hours + parking notes
-- `/faq` — 12+ Q&A
-- `/specials` — current promos + holiday hours + happy hour
-- `/locations` — multi-loc only (one page per location)
-- `/privacy` + `/accessibility`
-
-**Jewel set (8)**:
-
-- `/insurance` — accepted providers (medical/dental/optical/legal/auto)
-- `/financing` — payment plans / CareCredit / Affirm / Klarna
-- `/before-after` — visual proof (salon/dental/contractor/fitness)
-- `/blog` — local-SEO content, recipe blog for restaurants, education for medical/legal
-- `/menu` — restaurant; full menu with allergens
-- `/booking` — cal.diy / Cal.com / Calendly / OpenTable / Resy embed dedicated route
-- `/emergency` — after-hours contact for medical/dental/plumber/HVAC/legal
-- `/service-area` — pSEO city pages per neighborhood/town served
+- Cover identity, location, hours, team, services, detail pages, gallery, reviews, contact, real questions, accessibility and privacy. Add current specials and verified locations where useful.
+- Assess insurance, financing, before-and-after examples, articles, menu, booking, emergency contacts and service areas. Publish only offerings supported by owner records.
 
 ### Portfolio / Personal / Founder
 
-**Standard set (5)**:
-
-- `/` — name + role + 1-line bio + flagship project + CTA
-- `/about` — long bio + skills + timeline + contact
-- `/work` — project grid + per-project case study `/work/{slug}`
-- `/blog` — optional but recommended
-- `/contact` — form + email + social
-
-**Jewel set (6)**:
-
-- `/now` — Derek Sivers /now convention (current focus)
-- `/uses` — gear/stack/tools page
-- `/colophon` — site stack + design credits + build process
-- `/reading-list` — current/recent reading + RSS
-- `/talks` — speaking + slides + video embeds
-- `/press` — interviews + features + mentions
+- Cover the homepage, biography, work, a substantive case study and contact. Include a blog when it has published material.
+- Consider `/now`, `/uses`, `/colophon`, `/reading-list`, `/talks` and `/press`. Verify current roles, publication rights, dates and credits.
 
 ### Church / Religious Org
 
-**Standard set (10)**:
-
-- `/` + `/about` — theology + history
-- `/leadership` — pastor + staff + elders/deacons
-- `/services` — Mass/service times + livestream
-- `/sermons` — audio/video archive with transcripts
-- `/events` — calendar
-- `/groups` — small groups directory
-- `/give` — Stripe-first donations
-- `/visit` — newcomer welcome + parking + childcare + dress code
-- `/contact`
-
-**Jewel set (6)**:
-
-- `/baptism|/sacraments|/lifecycle-events` — per-tradition
-- `/prayer-requests` — form + privacy
-- `/missions` — outreach + global partnerships
-- `/transcript` — every sermon transcribed
-- `/library` — book recommendations + study guides
-- `/multilingual` — locale routes per [[i18n-by-demographics]] when congregation is mixed
+- Cover mission, history, leadership, service times, sermons, events, groups, giving, first visits and contact. Use the community's own terms.
+- Consider lifecycle events, private prayer requests, missions, transcripts, a library and multilingual resources. Obtain permission for recordings and minimize sensitive submissions.
 
 ### Government / Institutional / Civic
 
-**Standard set (12)**:
+- Cover service discovery, departments, leadership, meetings, agendas, documents, news, records requests, public contacts, transparency, privacy and accessibility.
+- Consider feedback, jobs, emergency information, language services and open data. Link official sources and date time-sensitive notices.
+- Check applicable [public entity requirements](https://www.ada.gov/resources/web-rule-first-steps/). Record tested coverage and known barriers. A language selector alone cannot establish conformance.
 
-- `/` + `/about` — mission + history + organizational structure
-- `/services` — service finder with search + filters
-- `/departments` — each with deep page
-- `/leadership` — org chart + bios
-- `/meetings` — calendar + agendas + minutes archive
-- `/documents` — organized library
-- `/news` + `/press`
-- `/contact` — per-department
-- `/accessibility` — WCAG 2.2 AA + ADA Title II compliance statement + accommodation request form
-- `/privacy` + `/foia` (records request) + `/transparency` (budget + audits + salaries)
+### Education
 
-**Jewel set (5)**:
+- Cover mission, institution, programs, faculty, admissions, calendar, news, student life, families or alumni, activities, giving and contact as relevant.
+- Consider tuition and aid, visits, library, handbook, governance and transcript requests. Route personal records through the institution's approved process.
 
-- `/feedback` — resident input form
-- `/jobs` — open positions
-- `/emergency` — preparedness + alerts signup
-- `/translate` — locale selector (WCAG 2.1 AA mandate per ADA Title II)
-- `/data` — open-data portal links
+### Healthcare
 
-### Education (K-12 / higher-ed / nonprofit-edu)
+- Cover identity, organization, providers, services, insurance, portal, appointments, locations, contact, privacy, accessibility and actual questions.
+- Consider billing, forms, conditions, telehealth, after-hours instructions and education. Verify insurer, privacy and estimate guidance with the practice before publication.
+- Separate appointment requests from confirmed bookings. Route sensitive information to the approved patient system.
 
-**Standard set (12)**:
+### Legal
 
-- `/` + `/about` — mission + accreditation badges
-- `/academics` — programs index + per-program pages
-- `/faculty`
-- `/admissions` — process timeline + apply CTA
-- `/calendar`
-- `/news`
-- `/athletics` (K-12+college)
-- `/student-life`
-- `/parents` (K-12) OR `/alumni` (college)
-- `/give`
-- `/contact`
+- Cover identity, firm history, attorneys, practice areas, results where permitted, contact, updates, questions, privacy and relevant disclaimers.
+- Consider fees, portal, community, press, languages and after-hours contact. Confirm jurisdiction, permissions and approved wording with the practice. Never imply guaranteed outcomes.
 
-**Jewel set (6)**:
+## Cross-Multiply with i18n
 
-- `/tuition` — fee schedule + financial aid + scholarships
-- `/visit` — campus tour + open house
-- `/library`
-- `/handbook` — student/parent handbook PDF + searchable
-- `/board` — trustees + meetings
-- `/transcript-request` — records
+- Follow [locale planning](../rules/i18n-by-demographics.md). Keep English unprefixed. Use `_locales.json` with `locales` or the research pipeline's `secondary_locales` entries.
+- For full translations include every English route, even routes above the floor. Provide `hreflang_pairs` for translated slugs, for example `[{"en":"/contact","es":"/es/contacto"}]`.
+- Eight retained pages plus 14 standard and ten specialist additions yield 32 routes. Three full languages require 96. If 129 other posts are translated too, the total is 483.
+- Check reciprocal [language annotations](https://developers.google.com/search/docs/specialty/international/localized-versions), visible translations and navigation. A large locale cannot fill another locale's gaps.
 
-### Healthcare (clinic / hospital / private practice)
+## Content Authority per Page
 
-**Standard set (12)**:
+- Verify facts, date ranges, denominators, primary sources and permissions. Preserve an evidence ID for each claim and an accessible path to the supporting source.
+- Match [structured data](https://developers.google.com/search/docs/appearance/structured-data/sd-policies) to visible content. Mark up a fundraising event only for a genuine event.
+- Use descriptive contact links and meaningful headings. Keep the source text and the scope of consent available for editorial review.
 
-- `/` + `/about`
-- `/providers` — each provider with credentials + bio + headshot
-- `/services` — treatments index + per-service deep pages
-- `/insurance` — accepted plans
-- `/patient-portal` — link to MyChart/Athena/etc.
-- `/appointments` — request form (NOT booking, requires human confirmation)
-- `/locations`
-- `/contact`
-- `/privacy` — HIPAA notice
-- `/accessibility` — HHS Section 504 compliance
-- `/faq`
+## Jewel Content Authoring Playbook
 
-**Jewel set (6)**:
-
-- `/billing` — financial assistance + payment plans + Good Faith Estimate per No Surprises Act
-- `/forms` — downloadable new-patient + consent + auth-to-disclose
-- `/conditions` — encyclopedia per condition treated (pSEO multiplier)
-- `/telehealth`
-- `/emergency` — after-hours instructions
-- `/blog` — patient education
-
-### Legal (law firm / solo practice)
-
-**Standard set (10)**:
-
-- `/` + `/about` — firm history
-- `/attorneys` — per-attorney pages with bar admissions + JD school + clerkships + practice areas
-- `/practice-areas` — index + per-area deep page
-- `/results` — verdicts + settlements, anonymized
-- `/contact` — free-consultation CTA + intake form
-- `/blog` — legal updates
-- `/faq`
-- `/privacy` + `/disclaimer` (no-attorney-client until engagement letter)
-
-**Jewel set (6)**:
-
-- `/fees` — transparent pricing/retainer structure when ethically permissible
-- `/client-portal` — MyCase/Clio link
-- `/community` — pro bono + bar association leadership
-- `/press` — media mentions
-- `/multilingual` — locale routes per service area demographics
-- `/emergency` — after-hours criminal defense / DUI / family violence
-
-## Discovery Rule (***org-type ambiguous? default UP, not down***)
-
-- Infer via skill 02 + `_research.json.category` + domain TLD heuristics (`.church|.org|.foundation`→nonprofit, `.app|.io|.dev`→saas, `.law`→legal, `.health`→healthcare)
-- When still ambiguous, default to the LARGER standard+jewel set rather than the smaller one
-- Over-shipping pages is cheap; under-shipping requires manual follow-up prompts
-
-## Cross-Multiply with i18n (***page-set × locales = total route count***)
-
-Every page in (standard ∪ jewels) ships per locale per [[i18n-by-demographics]].
-
-- Newark-NJ nonprofit shipping ES+PT: `(8_keep + 14_standard + 10_jewels) × 3_locales + 129_blog_posts × 3_locales = ~474 routes minimum`
-- **Hard gate**: deployed route count < expected = build fail with `_route_inventory_gap.json` diagnostic listing every missing route
-
-## Content Authority per Page (***never stub, never lorem***)
-
-- Every standard + jewel page ships REAL CONTENT generated from researched sources
-- Every quantitative claim cited per [[citations]] APA 7th ed inline + reference list
-- Every contact entity hyperlinked per [[always]] universal hyperlink mandate
-- AI-generated narrative runs through anti-slop grep per [[copy-writing]] banned word list before deploy
-
-## Jewel Content Authoring Playbook (***per-page data source → typed-block content***)
-
-Each jewel page gets a dedicated `Agent` spawn per `[[source-site-enhancement]]` § Parallel-agent playbook (Agent-F..K). Each agent receives:
-
-`{jewel_slug, org_type, _research.json, _brand.json, _scraped_content.json, target_word_count, citation_mandate}`
-
-And emits typed-block JSON:
-
-`{ blocks: [{type:"hero"|"lead"|"heading"|"paragraph"|"stat"|"quote"|"callout"|"faq"|"cta"|"table"|"timeline", ...}], jsonLd: [...], citations: [...] }`
+- Give each owned change the organization code, audience need, route, research, brand constraints and applicable [brief fields](research-pipeline.md). Record facts still awaiting confirmation.
+- Return typed content blocks, justified JSON-LD, citations and evidence of the primary action. Keep uploads, quotes and named people within the approved scope.
+- Verify the accessible rendered route and its next action. Resolve gaps with the owner before publication.
 
 ### Nonprofit Jewel → Source Map
 
-- **`/financials`**
-  - Sources: Candid API Form 990 (free tier: `/v3/api/organizations/{ein}`) + Charity Navigator API badge + GuideStar Platinum + state AG charity registration
-  - Content: Hero stat ("92% to programs"), 4-bar breakdown chart with `<CountUp>` animation, last-3-years revenue/expense table, Form 990 PDF download, accreditation badge row, donor protection statement
-  - JSON-LD: Organization+NGO+FinancialProduct
+- `/financials` — use approved statements and [public filings](https://www.irs.gov/charities-non-profits/tax-exempt-organization-search). Identify the reporting period and show calculations. Verify any badge rights.
+- `/annual-report` — reconcile outcomes with the approved report. Credit authors, link an accessible copy and omit private donor details.
+- `/planned-giving` — obtain current, jurisdiction-specific text from the organization and its advisers. Avoid hard-coded thresholds, sample bequests or improvised asset instructions.
+- `/ways-to-give` — link each supported gift method to its verified flow. State the recipient, recurrence and contact path.
+- `/donate/{campaign-slug}` — check the campaign, target, currency, amount raised, update date and match conditions. Use approved test data to verify checkout.
+- `/parish-toolkit` — publish current, authorized resources in accessible formats. Name an owner and revision date.
+- `/partners` — verify each relationship and permission to display the logo or name. A mention alone does not establish sponsorship.
+- `/press` — identify the outlet, headline, date and original article. Use licensed assets and avoid claiming the organization authored third-party coverage.
+- `/testimonials` — record consent, verify exact statements and disclose relevant relationships. Protect identities and avoid invented endorsements.
+- `/transcript` — review transcription against the source. Include speakers, relevant non-speech information and [captions](https://www.w3.org/WAI/media/av/captions/) for video.
+- `/alumni` — use approved biographies, dated roles and licensed portraits. Confirm permission for ongoing publication.
 
-- **`/annual-report`**
-  - Sources: Prior-year 990 + Wayback past-year blog scrape + impact metric aggregation across blog corpus + board-chair photo+letter
-  - Content: Cover image (hero), board-chair letter, 6-stat impact grid via `<CountUp>`, photo essay (4-8 images), donor honor roll, program highlights, financial summary card, downloadable PDF link
-  - JSON-LD: Organization+Report
+### SaaS Jewel → Source Map
 
-- **`/planned-giving`**
-  - Sources: CFR §1.170A-7 (bequest language) + IRA-QCD rules ($105K limit 2025) + DAF transfer instructions + stock-transfer DTC + life insurance + charitable gift annuity + charitable remainder trust
-  - Content: 5 jewel-card grid (one per giving vehicle) + sample bequest language code-block + tax-benefit table + planned-giving officer `<MailLink>`+`<TelLink>` + downloadable estate-planning brochure PDF
-  - JSON-LD: Organization+DonateAction
+- Link changelog entries to actual releases. Support status claims with incident records and define the reporting window.
+- Confirm assurance claims, named customers and roadmap commitments with the relevant owners. Date comparisons and link primary evidence.
+- Build API and SDK examples from the supported contract. Test examples against controlled fixtures and state version limits.
 
-- **`/ways-to-give`**
-  - Sources: Internal taxonomy of all giving paths
-  - Content: Card grid (one per path): one-time / monthly / major-gift / planned / in-kind / stock / crypto / vehicle / employer-match / tribute — each card has icon + 2-sentence description + CTA to dedicated route
-  - JSON-LD: Organization+DonateAction (one per path)
+### Local-Business Jewel → Source Map
 
-- **`/donate/{campaign-slug}`**
-  - Sources: Consolidate scattered blog campaign mentions (e.g. njsk.org "convent repairs" + "clinic wall" + "stainless steel cabinets" → `/donate/refurbish`)
-  - Content: Capital campaign hero with thermometer (raised/goal) + photo gallery + named gift opportunities table + match-grant callout + Stripe checkout embed + donor honor wall
-  - JSON-LD: Organization+DonateAction+FundraisingEvent
+- Confirm accepted coverage, financing terms, availability and opening hours from current owner records. Keep the booking state explicit.
+- Verify any before-and-after media rights and dates. Have the operator review menu text and allergen details. Preserve an accessible alternative to image menus.
+- Serve real locations with distinct evidence and directions. Avoid duplicated area pages and unverified emergency availability.
 
-- **`/parish-toolkit`** (religious-affiliated)
-  - Sources: Downloadable PDFs generated via Anthropic API + PDF-Kit
-  - Content: 4-section card grid (bulletin inserts | donation drive guides | sermon outlines | social-share kits | fundraiser templates) — each card lists 3-5 downloadable PDFs + preview thumbnail + last-updated date
-  - JSON-LD: Organization+CreativeWork (per PDF)
+## Verification
 
-- **`/partners`**
-  - Sources: Partner-org logo extraction via Clearbit Logo API + verified relationship descriptions from scraped blog mentions
-  - Content: Logo wall (grayscale → color on hover) grouped by partner-type (corporate sponsors | church partners | grant funders | govt contracts) + 1-sentence relationship description per logo
-  - JSON-LD: Organization+OrganizationRole
-
-- **`/press`**
-  - Sources: Newspapers.com scrape + Wayback news section + Google News API + press contact + downloadable media kit
-  - Content: Article list (outlet logo + headline + date + 40-word paraphrase + outbound link) + press-kit downloadables (logos in 4 formats + headshots + brand guide PDF + key facts one-pager) + press contact `<MailLink>`
-  - JSON-LD: NewsMediaOrganization+NewsArticle (per mention)
-
-- **`/testimonials`**
-  - Sources: Aggregate from blog corpus + donor letters + volunteer feedback
-  - Content: Carousel of 8-12 testimonials (guest stories with first name only + photo with consent + 80-120 word quote + role: "guest" / "volunteer" / "donor" / "partner") + consent statement footer
-  - JSON-LD: Organization+Review+Person
-
-- **`/transcript`**
-  - Sources: Whisper API on every audio/video asset extracted by Agent-D media-walker + structured chapter markers
-  - Content: Per-asset transcript page with original audio/video embed (with captions) + structured transcript blocks (timestamp + speaker + text) + auto-generated chapters + download VTT/SRT links
-  - JSON-LD: CreativeWork+AudioObject/VideoObject+Transcript
-
-- **`/alumni`**
-  - Sources: Past staff/board LinkedIn scrape (with consent gate) + named volunteer stories from blog corpus + community giving stories
-  - Content: 12-24 person grid (headshot + role-then + role-now + 60-word "still gives back via..." story) + community-fabric statement + alumni reunion CTA
-  - JSON-LD: Organization+Person (per alum)
-
-### SaaS Jewel → Source Map (abbreviated)
-
-- `/changelog` ← GitHub releases API + git tags + per-release pages
-- `/security` ← SOC2/ISO/HIPAA badges + pen-test summary + `security.txt` + responsible-disclosure
-- `/status` ← Statuspage.io API embed + 90-day uptime chart + incident archive
-- `/customers` ← approved case study writeups and licensed logos
-- `/roadmap` ← public Github Projects board + vote/upvote integration
-- `/api` ← OpenAPI schema → interactive Swagger/Scalar UI
-- `/sdk/{lang}` ← per-language quickstarts auto-generated from `openapi.yaml`
-
-### Local-Business Jewel → Source Map (abbreviated)
-
-- `/insurance` ← scraped accepted-provider list + state-DOI verification
-- `/financing` ← Affirm/Klarna/CareCredit/in-house plan terms
-- `/before-after` ← consent-tagged paired images via clip-path slider
-- `/menu` (restaurant) ← OCR scanned menu + allergen tags + dietary icons
-- `/booking` ← cal.diy/Cal.com/Calendly/OpenTable/Resy embed
-- `/emergency` ← 24/7 contact + service-area map
-
-### Citation + Anti-Slop Gate
-
-Every jewel agent's output runs through:
-
-1. **`validate-citations.mjs`** — every quantitative claim has APA inline cite + `_citations.json` ref entry
-2. **`validate-banned-slop.mjs`** — zero hits on banned-word list from `[[copy-writing]]`
-3. **`validate-hyperlinks.mjs`** — every email/phone/address/named-org is `<a>`-wrapped
-
-Failures bounce back to the spawning agent for regeneration (max 2 retries) before manual escalation.
+- For static HTML, run `node 15-site-generation/validate-page-count.mjs <build-dir>` from this catalog. Supply a project containing `dist/` or the `dist/` directory itself.
+- The offline counter checks actual HTML. When supplied, `dist/sitemap.xml` must be a single URL set covering only built paths. Supply [lastmod](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) only for verified significant changes.
+- A classified build needs `_url_inventory.json`. For a greenfield project use an empty array. The counter also runs the organization gate and that gate writes `_route_inventory_gap.json`.
+- Legacy static builds without a plan get a narrower home, about, offerings and contact check. Without classifications every documented source route must be present.
+- For SSR or mixed delivery use [the inventory CLI](validate-page-set-completeness.mjs) and [release checks](quality-gates.md). Verify responses and content independently of sitemap declarations.
+- Run `validate-citations.mjs`, `validate-banned-slop.mjs` and `validate-internal-links.mjs` on their documented inputs. Separately inspect named links, evidence and external destinations.
 
 ## See Also
 
-- [[source-site-enhancement]] — the trigger rule
-- [[i18n-by-demographics]] — locale multiplier
-- [[15-site-generation/SKILL]] §URL preservation
-- [[15-site-generation/source-fidelity-loop]] — visual brand match
-- [[15-site-generation/local-seo]] — pSEO templates for service-area × locale multiplication
-- [[09-brand-and-content-system/per-route-metadata]] — per-route unique title/desc/keyphrase
-- [[citations]] — every quantitative claim cited
-- [[copy-writing]] — anti-slop grep
-- [[always]] — hyperlink + JSON-LD + FAQ + WCAG mandates
+- [Source fidelity](source-fidelity-loop.md) and [domain features](domain-features.md)
+- [Local SEO](local-seo.md), [page metadata](../09-brand-and-content-system/per-route-metadata.md) and [citation policy](../rules/citations.md)
