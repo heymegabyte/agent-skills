@@ -7,6 +7,22 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+function requestFields(input: object, indexed = false): URLSearchParams {
+  const fields = new URLSearchParams();
+  function add(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      value.forEach((entry, i) => add(indexed ? key + '[' + i + ']' : key, entry));
+    } else if (value !== null && typeof value === 'object') {
+      if (indexed) {
+        for (const [child, entry] of Object.entries(value)) add(key + '[' + child + ']', entry);
+      } else fields.append(key, JSON.stringify(value));
+    } else fields.append(key, value === null ? '' : String(value));
+  }
+  for (const [key, value] of Object.entries(input)) add(key, value);
+  return fields;
+}
+
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
 export const ListAlphaSenderInputSchema = z.object({
@@ -2384,10 +2400,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -2608,10 +2624,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -2675,10 +2691,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -2776,10 +2792,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -2943,10 +2959,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3071,10 +3087,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3166,10 +3182,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3260,10 +3276,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3424,10 +3440,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3586,10 +3602,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3650,10 +3666,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3750,10 +3766,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3878,10 +3894,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -3981,10 +3997,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -4050,10 +4066,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -4116,10 +4132,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestFields(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();

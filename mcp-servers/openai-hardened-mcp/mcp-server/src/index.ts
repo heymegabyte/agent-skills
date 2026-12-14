@@ -7,6 +7,24 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+function requestParts(input: object): FormData {
+  const parts = new FormData();
+  function append(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      for (const item of value) append(key, item);
+    } else if (value && typeof value === 'object' && 'filename' in value && 'base64' in value &&
+        typeof value.filename === 'string' && typeof value.base64 === 'string') {
+      const bytes = Uint8Array.from(atob(value.base64), char => char.charCodeAt(0));
+      parts.append(key, new Blob([bytes]), value.filename);
+    } else if (value && typeof value === 'object') {
+      for (const [child, item] of Object.entries(value)) append(key + '[' + child + ']', item);
+    } else parts.append(key, String(value ?? ''));
+  }
+  for (const [key, value] of Object.entries(input)) append(key, value);
+  return parts;
+}
+
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
 export const ListAssistantsInputSchema = z.object({
@@ -279,7 +297,11 @@ export const ListFilesInputSchema = z.object({
 }).strict();
 
 export const CreateFileInputSchema = z.object({
-  body: z.record(z.unknown()).optional(),
+  body: z.object({
+    file: z.object({ filename: z.string().min(1), base64: z.string().base64() }).strict(),
+    purpose: z.enum(["assistants","batch","fine-tune","vision","user_data","evals"]),
+    expires_after: z.record(z.unknown()).optional(),
+  }).strict(),
 }).strict();
 
 export const RetrieveFileInputSchema = z.object({
@@ -1396,9 +1418,48 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       "properties": {
         "body": {
           "type": "object",
-          "description": "Request body fields."
+          "required": [
+            "file",
+            "purpose"
+          ],
+          "properties": {
+            "file": {
+              "type": "object",
+              "required": [
+                "filename",
+                "base64"
+              ],
+              "properties": {
+                "filename": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "base64": {
+                  "type": "string",
+                  "contentEncoding": "base64"
+                }
+              }
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "assistants",
+                "batch",
+                "fine-tune",
+                "vision",
+                "user_data",
+                "evals"
+              ]
+            },
+            "expires_after": {
+              "type": "object"
+            }
+          }
         }
-      }
+      },
+      "required": [
+        "body"
+      ]
     }
   },
   {
@@ -1513,8 +1574,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateChatCompletionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/chat/completions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1545,8 +1605,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateCompletionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/completions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1577,8 +1636,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateEmbeddingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/embeddings";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1645,8 +1703,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateFileInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/files";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1654,10 +1711,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           method: "POST",
           signal: controller.signal,
           headers: {
-            'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestParts(bodyPayload),
         });
         clearTimeout(timeoutId);
         const rawText = await res.text();
@@ -1711,7 +1767,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const qs = new URLSearchParams();
       if (input.after !== undefined) qs.set('after', String(input.after));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.metadata !== undefined) qs.set('metadata', String(input.metadata));
+      for (const [key, value] of Object.entries(input.metadata ?? {})) qs.set('metadata[' + key + ']', String(value));
       if (qs.toString()) url += '?' + qs.toString();
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -1743,8 +1799,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateFineTuningJobInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1775,8 +1830,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateImageInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/images/generations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1868,8 +1922,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateModerationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/moderations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();

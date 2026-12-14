@@ -36,13 +36,13 @@
 // ---------------------------------------------------------------------------
 
 /** A single MCP content block. */
-export interface McpContentBlock {
+export interface McpContentBlock extends Record<string, unknown> {
   type: "text";
   text: string;
 }
 
 /** A well-formed MCP tool result. */
-export interface McpToolResult {
+export interface McpToolResult extends Record<string, unknown> {
   isError: boolean;
   content: McpContentBlock[];
 }

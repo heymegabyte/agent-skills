@@ -128,7 +128,7 @@ export const GetOrgGroupMemberIdsInputSchema = z.object({
 
 export const UpdateOrgGroupMembersInputSchema = z.object({
   id: z.string().describe("The group's ID"),
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.string()),
 }).strict();
 
 export const GetOrgEventsInputSchema = z.object({
@@ -511,11 +511,16 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           "description": "The group's ID"
         },
         "body": {
-          "type": "object",
-          "description": "Request body fields."
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
-      "required": ["id"],
+      "required": [
+        "id",
+        "body"
+      ],
       "additionalProperties": false
     }
   },
@@ -640,8 +645,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = EditItemInputSchema.parse(args);
       let url = "https://api.bitwarden.com/public/ciphers/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "PUT",
@@ -686,8 +690,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       guardArgs(args);
       const input = CreateItemInputSchema.parse(args);
       const url = "https://api.bitwarden.com/public/ciphers/create";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "POST",
@@ -732,8 +735,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       guardArgs(args);
       const input = CreateOrgCollectionInputSchema.parse(args);
       const url = "https://api.bitwarden.com/public/collections";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "POST",
@@ -779,8 +781,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = EditOrgCollectionInputSchema.parse(args);
       let url = "https://api.bitwarden.com/public/collections/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "PUT",
@@ -847,8 +848,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       guardArgs(args);
       const input = InviteOrgMemberInputSchema.parse(args);
       const url = "https://api.bitwarden.com/public/members";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "POST",
@@ -894,8 +894,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgMemberInputSchema.parse(args);
       let url = "https://api.bitwarden.com/public/members/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "PUT",
@@ -1009,8 +1008,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       guardArgs(args);
       const input = CreateOrgGroupInputSchema.parse(args);
       const url = "https://api.bitwarden.com/public/groups";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "POST",
@@ -1056,8 +1054,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgGroupInputSchema.parse(args);
       let url = "https://api.bitwarden.com/public/groups/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "PUT",
@@ -1125,8 +1122,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgGroupMembersInputSchema.parse(args);
       let url = "https://api.bitwarden.com/public/groups/{id}/member-ids";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "PUT",
@@ -1220,8 +1216,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgPolicyInputSchema.parse(args);
       let url = "https://api.bitwarden.com/public/policies/{type}";
       url = url.replace('{type}', encodeURIComponent(String(input.type)));
-      const bodyKeys = new Set(["type"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetchWithTimeout(url, {
           method: "PUT",

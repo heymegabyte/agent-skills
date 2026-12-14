@@ -20,6 +20,7 @@ export const GetEmailsEmailIdInputSchema = z.object({
 }).strict();
 
 export const PatchEmailsEmailIdInputSchema = z.object({
+  scheduled_at: z.string().min(1),
   email_id: z.string().describe("The ID of the email."),
 }).strict();
 
@@ -28,7 +29,7 @@ export const PostEmailsEmailIdCancelInputSchema = z.object({
 }).strict();
 
 export const PostEmailsBatchInputSchema = z.object({
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.record(z.unknown())).min(1).max(100),
 }).strict();
 
 export const GetEmailsEmailIdAttachmentsInputSchema = z.object({
@@ -279,7 +280,7 @@ export const GetContactsContactIdTopicsInputSchema = z.object({
 
 export const PatchContactsContactIdTopicsInputSchema = z.object({
   contact_id: z.string().describe("The Contact ID or email address."),
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.record(z.unknown())),
 }).strict();
 
 export const GetLogsInputSchema = z.object({}).strict();
@@ -403,10 +404,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "email_id": {
           "type": "string",
           "description": "The ID of the email."
+        },
+        "scheduled_at": {
+          "type": "string",
+          "description": "scheduled at"
         }
       },
       "required": [
-        "email_id"
+        "email_id",
+        "scheduled_at"
       ]
     }
   },
@@ -433,10 +439,17 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       "type": "object",
       "properties": {
         "body": {
-          "type": "object",
-          "description": "Request body fields."
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1,
+          "maxItems": 100
         }
-      }
+      },
+      "required": [
+        "body"
+      ]
     }
   },
   {
@@ -1399,12 +1412,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           "description": "The Contact ID or email address."
         },
         "body": {
-          "type": "object",
-          "description": "Request body fields."
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
         }
       },
       "required": [
-        "contact_id"
+        "contact_id",
+        "body"
       ]
     }
   },
@@ -1696,8 +1712,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostEmailsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/emails";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1766,6 +1781,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
         const res = await fetch(url, {
+          body: JSON.stringify({ scheduled_at: input.scheduled_at }),
           method: "PATCH",
           signal: controller.signal,
           headers: {
@@ -1825,8 +1841,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostEmailsBatchInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/emails/batch";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2097,8 +2112,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostDomainsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/domains";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2163,8 +2177,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchDomainsDomainIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/domains/{domain_id}";
       url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
-      const bodyKeys = new Set<string>(["domain_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2291,8 +2304,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostApiKeysInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/api-keys";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2387,8 +2399,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostTemplatesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/templates";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2453,8 +2464,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchTemplatesIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/templates/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set<string>(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2613,8 +2623,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostAudiencesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/audiences";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2744,8 +2753,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostContactsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contacts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2810,8 +2818,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchContactsIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contacts/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set<string>(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2906,8 +2913,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostBroadcastsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/broadcasts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2972,8 +2978,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchBroadcastsIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/broadcasts/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set<string>(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3038,8 +3043,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PostBroadcastsIdSendInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/broadcasts/{id}/send";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set<string>(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3107,8 +3111,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostWebhooksInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/webhooks";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3173,8 +3176,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchWebhooksWebhookIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/webhooks/{webhook_id}";
       url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
-      const bodyKeys = new Set<string>(["webhook_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3269,8 +3271,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostSegmentsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/segments";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3397,8 +3398,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostTopicsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/topics";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3463,8 +3463,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchTopicsIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/topics/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set<string>(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3559,8 +3558,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostContactPropertiesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contact-properties";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3625,8 +3623,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchContactPropertiesIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contact-properties/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set<string>(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3821,8 +3818,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchContactsContactIdTopicsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contacts/{contact_id}/topics";
       url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
-      const bodyKeys = new Set<string>(["contact_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3951,8 +3947,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostAutomationsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/automations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -4017,8 +4012,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchAutomationsAutomationIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/automations/{automation_id}";
       url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
-      const bodyKeys = new Set<string>(["automation_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -4213,8 +4207,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostEventsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/events";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -4246,8 +4239,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PostEventsSendInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/events/send";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -4312,8 +4304,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchEventsIdentifierInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/events/{identifier}";
       url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
-      const bodyKeys = new Set<string>(["identifier"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();

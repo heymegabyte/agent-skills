@@ -1214,8 +1214,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateBookingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1246,8 +1245,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = SearchAvailabilityInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings/availability/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1324,8 +1322,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateBookingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings/{booking_id}";
       url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
-      const bodyKeys = new Set<string>(["booking_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1357,8 +1354,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = CancelBookingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings/{booking_id}/cancel";
       url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
-      const bodyKeys = new Set<string>(["booking_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1401,8 +1397,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = BatchRetrieveCatalogObjectsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/batch-retrieve";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1472,8 +1467,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = UpsertCatalogObjectInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/object";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1571,8 +1565,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = SearchCatalogObjectsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1603,8 +1596,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = SearchCatalogItemsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/search-catalog-items";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1677,8 +1669,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateCustomerInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1709,8 +1700,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = BulkCreateCustomersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/bulk-create";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1743,8 +1733,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = BulkUpdateCustomersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/bulk-update";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1786,8 +1775,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = SearchCustomersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1852,8 +1840,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateCustomerInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/{customer_id}";
       url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
-      const bodyKeys = new Set<string>(["customer_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1960,8 +1947,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = BatchChangeInventoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/inventory/changes/batch-create";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1993,8 +1979,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = BatchRetrieveInventoryCountsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/inventory/counts/batch-retrieve";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2180,8 +2165,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateLoyaltyAccountInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/accounts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2212,8 +2196,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = SearchLoyaltyAccountsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/accounts/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2276,8 +2259,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = AccumulateLoyaltyPointsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/accounts/{account_id}/accumulate";
       url = url.replace('{account_id}', encodeURIComponent(String(input.account_id)));
-      const bodyKeys = new Set<string>(["account_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2376,8 +2358,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateLoyaltyRewardInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/rewards";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2412,8 +2393,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = RedeemLoyaltyRewardInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/rewards/{reward_id}/redeem";
       url = url.replace('{reward_id}', encodeURIComponent(String(input.reward_id)));
-      const bodyKeys = new Set<string>(["reward_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2466,8 +2446,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateOrderInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2498,8 +2477,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = BatchRetrieveOrdersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/batch-retrieve";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2530,8 +2508,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CalculateOrderInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/calculate";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2570,8 +2547,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = SearchOrdersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2634,8 +2610,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrderInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/{order_id}";
       url = url.replace('{order_id}', encodeURIComponent(String(input.order_id)));
-      const bodyKeys = new Set<string>(["order_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2718,8 +2693,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreatePaymentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/payments";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2789,8 +2763,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = RefundPaymentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/refunds";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2917,8 +2890,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = CreateWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/webhooks/subscriptions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2981,8 +2953,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
       url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
-      const bodyKeys = new Set<string>(["subscription_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3046,8 +3017,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = TestWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}/test";
       url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
-      const bodyKeys = new Set<string>(["subscription_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();

@@ -11,6 +11,8 @@ In this directory run `npm install --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
+For `createFile`, pass `body.file.filename`, `body.file.base64` and `body.purpose`. The server builds the multipart upload in memory.
+
 ## Tools (12)
 
 - `createChatCompletion` — **Starting a new project?** We recommend trying Responses to take advantage of the latest OpenAI platform features. Compare Chat Completions with Responses. --- Creates a model response for the given chat conversation…

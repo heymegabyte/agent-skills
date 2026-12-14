@@ -2508,8 +2508,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateBooking") {
       const input = CreateBookingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2530,8 +2529,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "SearchAvailability") {
       const input = SearchAvailabilityInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings/availability/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2573,8 +2571,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateBookingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings/{booking_id}";
       url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
-      const bodyKeys = new Set(["booking_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -2596,8 +2593,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = CancelBookingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/bookings/{booking_id}/cancel";
       url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
-      const bodyKeys = new Set(["booking_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2617,8 +2613,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "BatchRetrieveCatalogObjects") {
       const input = BatchRetrieveCatalogObjectsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/batch-retrieve";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2663,8 +2658,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "UpsertCatalogObject") {
       const input = UpsertCatalogObjectInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/object";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2732,8 +2726,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "SearchCatalogObjects") {
       const input = SearchCatalogObjectsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2754,8 +2747,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "SearchCatalogItems") {
       const input = SearchCatalogItemsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/catalog/search-catalog-items";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2802,8 +2794,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateCustomer") {
       const input = CreateCustomerInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2824,8 +2815,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "BulkCreateCustomers") {
       const input = BulkCreateCustomersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/bulk-create";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2845,8 +2835,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "BulkUpdateCustomers") {
       const input = BulkUpdateCustomersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/bulk-update";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2866,8 +2855,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "SearchCustomers") {
       const input = SearchCustomersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2909,8 +2897,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateCustomerInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/customers/{customer_id}";
       url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
-      const bodyKeys = new Set(["customer_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -2954,8 +2941,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "BatchChangeInventory") {
       const input = BatchChangeInventoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/inventory/changes/batch-create";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2975,8 +2961,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "BatchRetrieveInventoryCounts") {
       const input = BatchRetrieveInventoryCountsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/inventory/counts/batch-retrieve";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3059,8 +3044,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateLoyaltyAccount") {
       const input = CreateLoyaltyAccountInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/accounts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3081,8 +3065,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "SearchLoyaltyAccounts") {
       const input = SearchLoyaltyAccountsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/accounts/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3125,8 +3108,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = AccumulateLoyaltyPointsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/accounts/{account_id}/accumulate";
       url = url.replace('{account_id}', encodeURIComponent(String(input.account_id)));
-      const bodyKeys = new Set(["account_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3186,8 +3168,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateLoyaltyReward") {
       const input = CreateLoyaltyRewardInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/rewards";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3208,8 +3189,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = RedeemLoyaltyRewardInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/loyalty/rewards/{reward_id}/redeem";
       url = url.replace('{reward_id}', encodeURIComponent(String(input.reward_id)));
-      const bodyKeys = new Set(["reward_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3229,8 +3209,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateOrder") {
       const input = CreateOrderInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3251,8 +3230,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "BatchRetrieveOrders") {
       const input = BatchRetrieveOrdersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/batch-retrieve";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3273,8 +3251,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CalculateOrder") {
       const input = CalculateOrderInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/calculate";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3294,8 +3271,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "SearchOrders") {
       const input = SearchOrdersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/search";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3338,8 +3314,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrderInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/orders/{order_id}";
       url = url.replace('{order_id}', encodeURIComponent(String(input.order_id)));
-      const bodyKeys = new Set(["order_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -3396,8 +3371,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreatePayment") {
       const input = CreatePaymentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/payments";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3437,8 +3411,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "RefundPayment") {
       const input = RefundPaymentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/refunds";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3484,8 +3457,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateWebhookSubscription") {
       const input = CreateWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/webhooks/subscriptions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3528,8 +3500,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}";
       url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
-      const bodyKeys = new Set(["subscription_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -3571,8 +3542,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = TestWebhookSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://connect.squareup.com/v2/webhooks/subscriptions/{subscription_id}/test";
       url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
-      const bodyKeys = new Set(["subscription_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",

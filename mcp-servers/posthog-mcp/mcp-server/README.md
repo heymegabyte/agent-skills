@@ -11,6 +11,9 @@ In this directory run `npm install --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
+Set `POSTHOG_HOST` to your [instance origin](https://posthog.com/docs/api). The default is `https://us.posthog.com`.
+Supply the project or environment ID requested by each tool.
+
 ## Tools (13)
 
 - `environments_dashboards_list` — GET /api/environments/{environment_id}/dashboards/

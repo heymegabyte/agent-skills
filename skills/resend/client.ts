@@ -101,7 +101,7 @@ export class ResendClient {
     return this.request('POST', this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/cancel", body, 'json');
   }
 
-  async postemailsBatch(body?: Record<string, unknown>): Promise<unknown> {
+  async postemailsBatch(body: T.SendEmailRequest[]): Promise<unknown> {
     return this.request('POST', this.baseUrl + "/emails/batch", body, 'json');
   }
 
@@ -345,7 +345,7 @@ export class ResendClient {
     return this.request('GET', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/topics");
   }
 
-  async patchcontactsContactIdTopics(contact_id: string, body?: Record<string, unknown>): Promise<unknown> {
+  async patchcontactsContactIdTopics(contact_id: string, body: Array<{ id: string; subscription: 'opt_in' | 'opt_out' }>): Promise<unknown> {
     return this.request('PATCH', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/topics", body, 'json');
   }
 

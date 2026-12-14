@@ -7,9 +7,12 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+const BASE_URL = (process.env['POSTHOG_HOST'] ?? 'https://us.posthog.com').replace(/\/$/, '');
+
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
 export const EnvironmentsDashboardsListInputSchema = z.object({
+  environment_id: z.string().min(1),
   format: z.string().optional(),
   limit: z.number().int().optional(),
   offset: z.number().int().optional(),
@@ -17,6 +20,7 @@ export const EnvironmentsDashboardsListInputSchema = z.object({
 }).strict();
 
 export const EnvironmentsEventsListInputSchema = z.object({
+  environment_id: z.string().min(1),
   after: z.string().optional(),
   before: z.string().optional(),
   distinct_id: z.number().int().optional(),
@@ -32,6 +36,7 @@ export const EnvironmentsEventsListInputSchema = z.object({
 }).strict();
 
 export const EnvironmentsInsightsListInputSchema = z.object({
+  environment_id: z.string().min(1),
   basic: z.boolean().optional(),
   created_by: z.string().optional(),
   created_date_from: z.string().optional(),
@@ -55,10 +60,12 @@ export const EnvironmentsInsightsListInputSchema = z.object({
 }).strict();
 
 export const EnvironmentsInsightsCreateInputSchema = z.object({
+  environment_id: z.string().min(1),
   format: z.string().optional(),
 }).strict();
 
 export const EnvironmentsPersonsListInputSchema = z.object({
+  environment_id: z.string().min(1),
   distinct_id: z.string().optional(),
   email: z.string().optional(),
   format: z.string().optional(),
@@ -68,11 +75,16 @@ export const EnvironmentsPersonsListInputSchema = z.object({
   search: z.string().optional(),
 }).strict();
 
-export const EnvironmentsQueryCreateInputSchema = z.object({}).strict();
+export const EnvironmentsQueryCreateInputSchema = z.object({
+  environment_id: z.string().min(1),
+}).strict();
 
-export const CohortsCreateInputSchema = z.object({}).strict();
+export const CohortsCreateInputSchema = z.object({
+  project_id: z.string().min(1),
+}).strict();
 
 export const ExperimentsListInputSchema = z.object({
+  project_id: z.string().min(1),
   archived: z.boolean().optional(),
   created_by_id: z.number().int().optional(),
   feature_flag_id: z.number().int().optional(),
@@ -84,9 +96,12 @@ export const ExperimentsListInputSchema = z.object({
   status: z.string().optional(),
 }).strict();
 
-export const ExperimentsCreateInputSchema = z.object({}).strict();
+export const ExperimentsCreateInputSchema = z.object({
+  project_id: z.string().min(1),
+}).strict();
 
 export const FeatureFlagsListInputSchema = z.object({
+  project_id: z.string().min(1),
   active: z.string().optional(),
   created_by_id: z.string().optional(),
   evaluation_runtime: z.string().optional(),
@@ -99,13 +114,17 @@ export const FeatureFlagsListInputSchema = z.object({
   type: z.string().optional(),
 }).strict();
 
-export const FeatureFlagsCreateInputSchema = z.object({}).strict();
+export const FeatureFlagsCreateInputSchema = z.object({
+  project_id: z.string().min(1),
+}).strict();
 
 export const FeatureFlagsRetrieveInputSchema = z.object({
+  project_id: z.string().min(1),
   id: z.number().int(),
 }).strict();
 
 export const FeatureFlagsUpdateInputSchema = z.object({
+  project_id: z.string().min(1),
   id: z.number().int(),
 }).strict();
 
@@ -1835,7 +1854,7 @@ const server = new Server(
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
-{
+  {
     "name": "environments_dashboards_list",
     "description": "GET /api/environments/{environment_id}/dashboards/",
     "inputSchema": {
@@ -1856,11 +1875,18 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "search": {
           "type": "string",
           "description": "Optional. Fuzzy match against dashboard `name` and `description` using Postgres trigram word similarity (handles typos, transpositions, and prefix-as-you-type). `name` matches rank above `description` matches. Results are ordered by relevance, then pinned status, then name. When omitted, dashboards are ordered by pinned status then alphabetical name. Capped at 200 characters; longer queries return a 400 error."
+        },
+        "environment_id": {
+          "type": "string",
+          "description": "environment id"
         }
-      }
+      },
+      "required": [
+        "environment_id"
+      ]
     }
   },
-{
+  {
     "name": "environments_events_list",
     "description": "\n        This endpoint allows you to list and filter events.\n        It is effectively deprecated and is kept only for backwards compatibility.\n        If you ever ask about it you will be advised to not use it...\n        If you want to ad-hoc list or aggregate events, use the Query endpoint instead.\n        If you want to export all events or many pages of events you should use our CDP/Batch Exports products instead.\n        ",
     "inputSchema": {
@@ -1913,11 +1939,18 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "where": {
           "type": "array",
           "description": "(Experimental) JSON-serialized array of HogQL expressions that must pass"
+        },
+        "environment_id": {
+          "type": "string",
+          "description": "environment id"
         }
-      }
+      },
+      "required": [
+        "environment_id"
+      ]
     }
   },
-{
+  {
     "name": "environments_insights_list",
     "description": "DRF ViewSet mixin that gates coalesced responses behind permission checks.\n\nThe QueryCoalescingMiddleware attaches cached response data to\nrequest.META[\"_coalesced_response\"] for followers. This mixin runs DRF's\ninitial() (auth + permissions + throttling) before returning the\ncached response, ensuring the request is authorized.",
     "inputSchema": {
@@ -2002,11 +2035,18 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "user": {
           "type": "boolean",
           "description": "Include this parameter (any value) to restrict results to insights created by the authenticated user."
+        },
+        "environment_id": {
+          "type": "string",
+          "description": "environment id"
         }
-      }
+      },
+      "required": [
+        "environment_id"
+      ]
     }
   },
-{
+  {
     "name": "environments_insights_create",
     "description": "DRF ViewSet mixin that gates coalesced responses behind permission checks.\n\nThe QueryCoalescingMiddleware attaches cached response data to\nrequest.META[\"_coalesced_response\"] for followers. This mixin runs DRF's\ninitial() (auth + permissions + throttling) before returning the\ncached response, ensuring the request is authorized.",
     "inputSchema": {
@@ -2015,11 +2055,18 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "format": {
           "type": "string",
           "description": "format"
+        },
+        "environment_id": {
+          "type": "string",
+          "description": "environment id"
         }
-      }
+      },
+      "required": [
+        "environment_id"
+      ]
     }
   },
-{
+  {
     "name": "environments_persons_list",
     "description": "This endpoint is meant for reading and deleting persons. To create or update persons, we recommend using the [capture API](https://posthog.com/docs/api/capture), the `$set` and `$unset` [properties](https://posthog.com/docs/product-analytics/user-properties), or one of our SDKs.",
     "inputSchema": {
@@ -2052,27 +2099,50 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "search": {
           "type": "string",
           "description": "Search persons, either by email (full text search) or distinct_id (exact match)."
+        },
+        "environment_id": {
+          "type": "string",
+          "description": "environment id"
         }
-      }
+      },
+      "required": [
+        "environment_id"
+      ]
     }
   },
-{
+  {
     "name": "environments_query_create",
     "description": "DRF ViewSet mixin that gates coalesced responses behind permission checks.\n\nThe QueryCoalescingMiddleware attaches cached response data to\nrequest.META[\"_coalesced_response\"] for followers. This mixin runs DRF's\ninitial() (auth + permissions + throttling) before returning the\ncached response, ensuring the request is authorized.",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "environment_id": {
+          "type": "string",
+          "description": "environment id"
+        }
+      },
+      "required": [
+        "environment_id"
+      ]
     }
   },
-{
+  {
     "name": "cohorts_create",
     "description": "POST /api/projects/{project_id}/cohorts/",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "description": "project id"
+        }
+      },
+      "required": [
+        "project_id"
+      ]
     }
   },
-{
+  {
     "name": "experiments_list",
     "description": "List experiments for the current project. Supports filtering by status and archival state.",
     "inputSchema": {
@@ -2113,19 +2183,34 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "status": {
           "type": "string",
           "description": "Filter by experiment status. \"running\" and \"paused\" are mutually exclusive: \"running\" returns launched experiments with an active feature flag, \"paused\" returns launched experiments whose feature flag is deactivated. \"complete\" is an alias for \"stopped\". \"all\" disables status filtering."
+        },
+        "project_id": {
+          "type": "string",
+          "description": "project id"
         }
-      }
+      },
+      "required": [
+        "project_id"
+      ]
     }
   },
-{
+  {
     "name": "experiments_create",
     "description": "Create a new experiment in draft status with optional metrics.",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "description": "project id"
+        }
+      },
+      "required": [
+        "project_id"
+      ]
     }
   },
-{
+  {
     "name": "feature_flags_list",
     "description": "Create, read, update and delete feature flags. [See docs](https://posthog.com/docs/feature-flags) for more information on feature flags.\n\nIf you're looking to use feature flags on your application, you can either use our JavaScript Library or our dedicated endpoint to check if feature flags are enabled for a given user.",
     "inputSchema": {
@@ -2170,19 +2255,34 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "type": {
           "type": "string",
           "description": "type"
+        },
+        "project_id": {
+          "type": "string",
+          "description": "project id"
         }
-      }
+      },
+      "required": [
+        "project_id"
+      ]
     }
   },
-{
+  {
     "name": "feature_flags_create",
     "description": "Create, read, update and delete feature flags. [See docs](https://posthog.com/docs/feature-flags) for more information on feature flags.\n\nIf you're looking to use feature flags on your application, you can either use our JavaScript Library or our dedicated endpoint to check if feature flags are enabled for a given user.",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "description": "project id"
+        }
+      },
+      "required": [
+        "project_id"
+      ]
     }
   },
-{
+  {
     "name": "feature_flags_retrieve",
     "description": "Create, read, update and delete feature flags. [See docs](https://posthog.com/docs/feature-flags) for more information on feature flags.\n\nIf you're looking to use feature flags on your application, you can either use our JavaScript Library or our dedicated endpoint to check if feature flags are enabled for a given user.",
     "inputSchema": {
@@ -2191,14 +2291,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "integer",
           "description": "A unique integer value identifying this feature flag."
+        },
+        "project_id": {
+          "type": "string",
+          "description": "project id"
         }
       },
       "required": [
-        "id"
+        "id",
+        "project_id"
       ]
     }
   },
-{
+  {
     "name": "feature_flags_update",
     "description": "Create, read, update and delete feature flags. [See docs](https://posthog.com/docs/feature-flags) for more information on feature flags.\n\nIf you're looking to use feature flags on your application, you can either use our JavaScript Library or our dedicated endpoint to check if feature flags are enabled for a given user.",
     "inputSchema": {
@@ -2207,10 +2312,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "integer",
           "description": "A unique integer value identifying this feature flag."
+        },
+        "project_id": {
+          "type": "string",
+          "description": "project id"
         }
       },
       "required": [
-        "id"
+        "id",
+        "project_id"
       ]
     }
   }
@@ -2252,7 +2362,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "environments_dashboards_list") {
       const input = EnvironmentsDashboardsListInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/environments/{environment_id}/dashboards/";
+      let url = BASE_URL + "/api/environments/{environment_id}/dashboards/";
+      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
       const qs = new URLSearchParams();
       if (input.format !== undefined) qs.set('format', String(input.format));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -2372,7 +2483,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "environments_events_list") {
       const input = EnvironmentsEventsListInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/environments/{environment_id}/events/";
+      let url = BASE_URL + "/api/environments/{environment_id}/events/";
+      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
       const qs = new URLSearchParams();
       if (input.after !== undefined) qs.set('after', String(input.after));
       if (input.before !== undefined) qs.set('before', String(input.before));
@@ -2520,7 +2632,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "environments_insights_list") {
       const input = EnvironmentsInsightsListInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/environments/{environment_id}/insights/";
+      let url = BASE_URL + "/api/environments/{environment_id}/insights/";
+      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
       const qs = new URLSearchParams();
       if (input.basic !== undefined) qs.set('basic', String(input.basic));
       if (input.created_by !== undefined) qs.set('created_by', String(input.created_by));
@@ -2562,11 +2675,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "environments_insights_create") {
       const input = EnvironmentsInsightsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/environments/{environment_id}/insights/";
+      let url = BASE_URL + "/api/environments/{environment_id}/insights/";
+      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
       const qs = new URLSearchParams();
       if (input.format !== undefined) qs.set('format', String(input.format));
       if (qs.toString()) url += '?' + qs.toString();
-      const bodyKeys = new Set(["format"]);
+      const bodyKeys = new Set<string>(["format", "environment_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -2674,7 +2788,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "environments_persons_list") {
       const input = EnvironmentsPersonsListInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/environments/{environment_id}/persons/";
+      let url = BASE_URL + "/api/environments/{environment_id}/persons/";
+      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
       const qs = new URLSearchParams();
       if (input.distinct_id !== undefined) qs.set('distinct_id', String(input.distinct_id));
       if (input.email !== undefined) qs.set('email', String(input.email));
@@ -2734,8 +2849,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "environments_query_create") {
       const input = EnvironmentsQueryCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/environments/{environment_id}/query/";
-      const bodyKeys = new Set<string>([]);
+      let url = BASE_URL + "/api/environments/{environment_id}/query/";
+      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
+      const bodyKeys = new Set<string>(["environment_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3282,8 +3398,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "cohorts_create") {
       const input = CohortsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/projects/{project_id}/cohorts/";
-      const bodyKeys = new Set<string>([]);
+      let url = BASE_URL + "/api/projects/{project_id}/cohorts/";
+      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+      const bodyKeys = new Set<string>(["project_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3518,7 +3635,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "experiments_list") {
       const input = ExperimentsListInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/projects/{project_id}/experiments/";
+      let url = BASE_URL + "/api/projects/{project_id}/experiments/";
+      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
       const qs = new URLSearchParams();
       if (input.archived !== undefined) qs.set('archived', String(input.archived));
       if (input.created_by_id !== undefined) qs.set('created_by_id', String(input.created_by_id));
@@ -3549,8 +3667,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "experiments_create") {
       const input = ExperimentsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/projects/{project_id}/experiments/";
-      const bodyKeys = new Set<string>([]);
+      let url = BASE_URL + "/api/projects/{project_id}/experiments/";
+      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+      const bodyKeys = new Set<string>(["project_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3628,7 +3747,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "feature_flags_list") {
       const input = FeatureFlagsListInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/projects/{project_id}/feature_flags/";
+      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
+      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.created_by_id !== undefined) qs.set('created_by_id', String(input.created_by_id));
@@ -3660,8 +3780,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "feature_flags_create") {
       const input = FeatureFlagsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/projects/{project_id}/feature_flags/";
-      const bodyKeys = new Set<string>([]);
+      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
+      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+      const bodyKeys = new Set<string>(["project_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3682,7 +3803,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "feature_flags_retrieve") {
       const input = FeatureFlagsRetrieveInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/projects/{project_id}/feature_flags/{id}/";
+      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
+      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       try {
         const res = await fetch(url, {
@@ -3703,9 +3825,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (request.params.name === "feature_flags_update") {
       const input = FeatureFlagsUpdateInputSchema.parse(request.params.arguments ?? {});
-      let url = "/api/projects/{project_id}/feature_flags/{id}/";
+      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
+      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
+      const bodyKeys = new Set<string>(["id", "project_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {

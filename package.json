@@ -50,7 +50,7 @@
     "check:ci:wait": "bash bin/check-ci-status.sh --wait",
     "check:ci:json": "bash bin/check-ci-status.sh --json",
     "generate:mcp-catalog": "node bin/gen-mcp-registry.mjs --guides",
-    "check:mcp-catalog": "node bin/validate-mcp-tools.mjs --ci && node bin/gen-mcp-registry.mjs --check && node --test tests/mcp-tool-surface.test.mjs",
+    "check:mcp-catalog": "node bin/validate-mcp-tools.mjs --ci && node bin/gen-mcp-registry.mjs --check && node --test tests/mcp-tool-surface.test.mjs tests/mcp-requests.test.mjs",
     "test:forge": "node --test bin/forge-skill-from-openapi.test.mjs",
     "check:catalog": "node bin/gen-codex-skills.mjs --check && node bin/gen-harness-manifests.mjs --check && node bin/check-package-closure.mjs && node --test tests/skill-catalog.test.mjs tests/pack-contract.test.mjs tests/plugin-doctor.test.mjs",
     "check:doc-counts": "bash bin/check-doc-counts.sh",
@@ -155,6 +155,7 @@
     "skills/tdd-and-verification/**",
     "output-styles/**",
     "templates/**",
+    "template/utils/mcp-error-response.ts",
     "fixtures/**",
     "schemas/**",
     "scripts/**",
@@ -219,6 +220,7 @@
     "voiceProvider": "voicekit-17k-grant"
   },
   "devDependencies": {
-    "@babel/parser": "7.29.7"
+    "@babel/parser": "7.29.7",
+    "zod": "3.25.76"
   }
 }

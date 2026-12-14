@@ -20,6 +20,7 @@ export const GetEmailsEmailIdInputSchema = z.object({
 }).strict();
 
 export const PatchEmailsEmailIdInputSchema = z.object({
+  scheduled_at: z.string().min(1),
   email_id: z.string().describe("The ID of the email."),
 }).strict();
 
@@ -28,7 +29,7 @@ export const PostEmailsEmailIdCancelInputSchema = z.object({
 }).strict();
 
 export const PostEmailsBatchInputSchema = z.object({
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.record(z.unknown())).min(1).max(100),
 }).strict();
 
 export const GetEmailsEmailIdAttachmentsInputSchema = z.object({
@@ -279,7 +280,7 @@ export const GetContactsContactIdTopicsInputSchema = z.object({
 
 export const PatchContactsContactIdTopicsInputSchema = z.object({
   contact_id: z.string().describe("The Contact ID or email address."),
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.record(z.unknown())),
 }).strict();
 
 export const GetLogsInputSchema = z.object({}).strict();
@@ -403,10 +404,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "email_id": {
           "type": "string",
           "description": "The ID of the email."
+        },
+        "scheduled_at": {
+          "type": "string",
+          "description": "scheduled at"
         }
       },
       "required": [
-        "email_id"
+        "email_id",
+        "scheduled_at"
       ]
     }
   },
@@ -433,10 +439,17 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       "type": "object",
       "properties": {
         "body": {
-          "type": "object",
-          "description": "Request body fields."
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1,
+          "maxItems": 100
         }
-      }
+      },
+      "required": [
+        "body"
+      ]
     }
   },
   {
@@ -1399,12 +1412,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           "description": "The Contact ID or email address."
         },
         "body": {
-          "type": "object",
-          "description": "Request body fields."
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
         }
       },
       "required": [
-        "contact_id"
+        "contact_id",
+        "body"
       ]
     }
   },
@@ -1682,8 +1698,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-emails") {
       const input = PostEmailsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/emails";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -1728,6 +1743,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
       try {
         const res = await fetch(url, {
+          body: JSON.stringify({ scheduled_at: input.scheduled_at }),
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -1767,8 +1783,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-emails-batch") {
       const input = PostEmailsBatchInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/emails/batch";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -1951,8 +1966,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-domains") {
       const input = PostDomainsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/domains";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -1995,8 +2009,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchDomainsDomainIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/domains/{domain_id}";
       url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
-      const bodyKeys = new Set(["domain_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -2079,8 +2092,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-api-keys") {
       const input = PostApiKeysInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/api-keys";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2142,8 +2154,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-templates") {
       const input = PostTemplatesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/templates";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2186,8 +2197,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchTemplatesIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/templates/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -2291,8 +2301,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-audiences") {
       const input = PostAudiencesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/audiences";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2378,8 +2387,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-contacts") {
       const input = PostContactsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contacts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2422,8 +2430,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchContactsIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contacts/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -2485,8 +2492,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-broadcasts") {
       const input = PostBroadcastsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/broadcasts";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2529,8 +2535,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchBroadcastsIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/broadcasts/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -2573,8 +2578,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PostBroadcastsIdSendInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/broadcasts/{id}/send";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2620,8 +2624,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-webhooks") {
       const input = PostWebhooksInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/webhooks";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2664,8 +2667,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchWebhooksWebhookIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/webhooks/{webhook_id}";
       url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
-      const bodyKeys = new Set(["webhook_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -2727,8 +2729,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-segments") {
       const input = PostSegmentsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/segments";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2811,8 +2812,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-topics") {
       const input = PostTopicsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/topics";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2855,8 +2855,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchTopicsIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/topics/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -2918,8 +2917,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-contact-properties") {
       const input = PostContactPropertiesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contact-properties";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -2962,8 +2960,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchContactPropertiesIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contact-properties/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -3092,8 +3089,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchContactsContactIdTopicsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/contacts/{contact_id}/topics";
       url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
-      const bodyKeys = new Set(["contact_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -3178,8 +3174,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-automations") {
       const input = PostAutomationsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/automations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3222,8 +3217,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchAutomationsAutomationIdInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/automations/{automation_id}";
       url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
-      const bodyKeys = new Set(["automation_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",
@@ -3352,8 +3346,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-events") {
       const input = PostEventsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/events";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3374,8 +3367,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "post-events-send") {
       const input = PostEventsSendInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/events/send";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -3418,8 +3410,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = PatchEventsIdentifierInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.resend.com/events/{identifier}";
       url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
-      const bodyKeys = new Set(["identifier"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PATCH",

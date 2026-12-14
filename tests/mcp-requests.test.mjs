@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { stripTypeScriptTypes } from 'node:module';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { z } from 'zod';
+import { inspectServer } from '../bin/lib/mcp-tool-surface.mjs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../mcp-servers/', import.meta.url));
+const read = path => readFileSync(path, 'utf8');
+
+// Only for reviewed repository fixtures. No module loader, SDK transport or network fetch.
+function recordingServer(source) {
+  const handlers = new Map();
+  const requests = [];
+  class Server {
+    setRequestHandler(kind, fn) { handlers.set(kind, fn); }
+  }
+  const code = source.split(/^async function main\(/m)[0].replace(/^import .*$/gm, '').replace(/^export const /gm, 'const ');
+  const schemas = [...source.matchAll(/^export const (\w+InputSchema) =/gm)].map(m => m[1]);
+  const parsers = runInNewContext(stripTypeScriptTypes(code) + '\n;({' + schemas.join(',') + '})', {
+    z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
+    URL, URLSearchParams, FormData, Blob, File, atob, Buffer, AbortController, TextEncoder, process: { env: { POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment' } },
+    setTimeout: () => 1, clearTimeout: () => {},
+    fetch: async (url, init) => {
+      requests.push(new Request(url, init));
+      return Response.json({ ok: true });
+    },
+  });
+  return { parsers, async send(name, args) {
+    requests.length = 0;
+    const result = await handlers.get('call')({ params: { name, arguments: args } });
+    assert.ok(!result.isError, name + ' ' + result.content[0].text);
+    assert.equal(requests.length, 1, name);
+    return requests[0];
+  } };
+}
+
+function sample(field) {
+  if (field instanceof z.ZodOptional || field instanceof z.ZodNullable) return sample(field.unwrap());
+  if (field instanceof z.ZodEnum) return field.options[0];
+  if (field instanceof z.ZodNumber) return field.safeParse(0).success ? 0 : (field.minValue ?? 0) + 1;
+  if (field instanceof z.ZodString && field.isEmail) return 'sample@example.invalid';
+  if (field instanceof z.ZodBoolean) return false;
+  if (field instanceof z.ZodArray) return [sample(field.element), sample(field.element)];
+  if (field instanceof z.ZodRecord) return { example: 'a+b & c', count: 0, active: false };
+  if (field instanceof z.ZodObject) return Object.fromEntries(Object.entries(field.shape).map(([k, v]) => [k, sample(v)]));
+  return 'a+b & c';
+}
+
+const arrays = new Set(['post-emails-batch', 'patch-contacts-contact-id-topics', 'update_org_group_members']);
+const registry = JSON.parse(read(root + '_registry.json'));
+for (const { name: server, toolCount } of registry.servers) {
+  const provider = server.replace(/(-hardened)?-mcp$/, '');
+  if (!['bitwarden', 'github', 'openai', 'posthog', 'resend', 'square', 'stripe', 'twilio'].includes(provider)) continue;
+  test(server + ' constructs ' + toolCount + ' offline requests', async t => {
+    const dir = root + server;
+    const report = inspectServer(dir);
+    assert.equal(report.tools.length, toolCount);
+    assert.ok(JSON.parse(read(dir + '/mcp-server/tsconfig.json')).compilerOptions.types.includes('node'));
+    const source = read(dir + '/mcp-server/src/index.ts');
+    const runtime = recordingServer(source);
+    const built = server === 'resend-mcp' ? recordingServer(read(dir + '/mcp-server/dist/index.js')) : null;
+    const docs = read(root + '../skills/' + provider + '/references/operations.md');
+    const routes = [...docs.matchAll(/^- `\w+` · `([A-Z]+) ([^`]+)`/gm)];
+    const client = read(root + '../skills/' + provider + '/client.ts');
+    const origin = provider === 'posthog' ? 'https://us.posthog.com' : client.match(/baseUrl: string = "([^"]+)"/)[1].replace(/\/$/, '');
+    for (const helper of ['fields', 'multipart']) {
+      const fn = helper === 'fields' ? 'requestFields' : 'requestParts';
+      if (source.includes('function ' + fn)) assert.ok(source.includes(read(root + '../forge-templates/mcp-' + helper + '.ts.tpl')));
+    }
+    const errors = [];
+    for (const { name, schema } of report.tools) {
+      try {
+        const args = sample(runtime.parsers[schema]);
+        if (provider === 'stripe' && 'metadata' in args) args.metadata = { active: false, note: 'a&b' };
+        if (arrays.has(name)) {
+          args.body = name === 'update_org_group_members' ? ['a', 'b'] : [{ id: 'a' }, { id: 'b' }];
+          await assert.rejects(runtime.send(name, { ...args, body: { wrong: true } }));
+        }
+        if (name === 'post-emails-batch') await assert.rejects(runtime.send(name, { body: Array(101).fill({}) }));
+        if (name === 'orgs/get') await assert.rejects(runtime.send(name, {}));
+        if (name === 'createFile') args.body = { file: { filename: 'a.jsonl', base64: 'e30K' }, purpose: 'batch' };
+        if (name === 'patch-emails-email-id') args.scheduled_at = '2030-01-01T00:00:00Z';
+        const req = await runtime.send(name, args);
+        const url = new URL(req.url);
+        const pathArgs = { project_id: 'project', environment_id: 'environment', ...args };
+        const route = routes.find(([, method, path]) => method === req.method &&
+          origin + path.replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(pathArgs[key])) === url.origin + url.pathname);
+        assert.ok(route, req.method + ' ' + url.origin + url.pathname + ' absent from local operations');
+        if (built) {
+          const compiled = await built.send(name, args);
+          assert.equal(compiled.method, req.method);
+          assert.equal(compiled.url, req.url);
+          assert.equal(await compiled.text(), await req.clone().text());
+        }
+        assert.doesNotMatch(url.pathname, /\/\/|%7B|%7D|undefined/i);
+        assert.doesNotMatch(url.searchParams.toString(), /%5Bobject\+Object%5D/);
+        if (name === 'listPaginatedFineTuningJobs') assert.equal(url.searchParams.get('metadata[example]'), 'a+b & c');
+        const media = req.headers.get('content-type') ?? '';
+        if (req.method === 'GET' || (provider === 'stripe' && req.method === 'DELETE')) {
+          assert.equal(req.body, null);
+          if (provider === 'stripe' && args.expand) assert.equal(url.searchParams.get('expand[1]'), args.expand[1]);
+        } else if (name === 'createFile') {
+          const form = await req.formData();
+          assert.equal(form.get('purpose'), 'batch');
+          assert.equal(form.get('file').name, 'a.jsonl');
+          assert.equal(await form.get('file').text(), '{}\n');
+        } else if (['twilio', 'stripe'].includes(provider) && req.body) {
+          assert.match(media, /^application\/x-www-form-urlencoded/);
+          const form = new URLSearchParams(await req.text());
+          if (provider === 'stripe' && args.metadata) assert.equal(form.get('metadata[active]'), 'false');
+          if (args.UseCaseCategories) assert.deepEqual(form.getAll('UseCaseCategories'), args.UseCaseCategories);
+        } else if (args.body && typeof args.body === 'object') {
+          assert.deepEqual(await req.json(), args.body);
+        } else if (name === 'patch-emails-email-id') {
+          assert.deepEqual(await req.json(), { scheduled_at: args.scheduled_at });
+        } else if (req.body) {
+          const body = await req.json();
+          if (args.body) assert.equal(body.body, args.body);
+          for (const [, key] of route[2].matchAll(/\{(\w+)\}/g)) assert.ok(!Object.hasOwn(body, key), key + ' leaked from path');
+
+        }
+      } catch (err) { errors.push(name + ' ' + err.message); }
+    }
+    if (errors.length) t.diagnostic(errors.length + ' failures. ' + errors.slice(0, 4).join('\n'));
+    assert.equal(errors.length, 0);
+  });
+}
+
+test('freshly forged handlers preserve root values, queries, forms and uploads', async t => {
+  const tmp = mkdtempSync(join(tmpdir(), 'mcp requests '));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const spec = join(tmp, 'spec.json');
+  const string = { type: 'string' };
+  const tags = { type: 'array', items: string };
+  const operation = (operationId, schema, media = 'application/json') => ({
+    operationId, parameters: [{ in: 'query', name: 'tag', schema: tags }],
+    requestBody: { required: true, content: { [media]: { schema } } }, responses: {},
+  });
+  writeFileSync(spec, JSON.stringify({
+    openapi: '3.1.0', info: { title: 'Local', version: '1' }, servers: [{ url: 'https://example.invalid/api/' }],
+    components: { schemas: { Labels: tags } },
+    paths: {
+      '/items/{item-id}': { post: operation('labels', { $ref: '#/components/schemas/Labels' }) },
+      '/inline': { post: operation('inline', { type: 'object', properties: { body: string } }) },
+      '/scalar': { post: operation('scalar', { type: 'boolean' }) },
+      '/form': { post: operation('form', { type: 'object', properties: { value: tags } }, 'application/x-www-form-urlencoded') },
+      '/upload': { post: operation('upload', { type: 'object', required: ['file'],
+        properties: { file: { type: 'string', format: 'binary' } } }, 'multipart/form-data') },
+      '/read': { get: operation('read', string) },
+    },
+  }));
+  function forge(...flags) {
+    execFileSync(process.execPath, [root + '../bin/forge-skill-from-openapi.mjs', spec, tmp, '--target', 'mcp-server', ...flags]);
+    return read(join(tmp, 'mcp-server/src/index.ts'));
+  }
+  const { send } = recordingServer(forge());
+  const req = await send('labels', { 'item-id': 'a/b', tag: ['one', 'two'], body: ['ok'] });
+  assert.equal(req.url, 'https://example.invalid/api/items/a%2Fb?tag=one&tag=two');
+  assert.deepEqual(await req.json(), ['ok']);
+  await assert.rejects(send('labels', { 'item-id': 'abc' }));
+  assert.deepEqual(await (await send('inline', { body: 'a' })).json(), { body: 'a' });
+  assert.equal(await (await send('scalar', { body: false })).json(), false);
+  assert.equal((await send('read', {})).body, null);
+  assert.equal(await (await send('form', { value: ['a+b', '&'] })).text(), 'value=a%2Bb&value=%26');
+  const upload = await send('upload', { file: { filename: 'demo.txt', base64: 'aGk=' } });
+  assert.equal(await (await upload.formData()).get('file').text(), 'hi');
+  const hardened = forge('--harden');
+  assert.deepEqual(JSON.parse(read(join(tmp, 'mcp-server/tsconfig.json'))).compilerOptions.types, ['node']);
+  assert.doesNotMatch(read(join(tmp, 'mcp-server/src/audit-log.ts')), /D1Database|\bany\b/);
+  assert.match(hardened, /requestParts\(bodyPayload/);
+  assert.match(read(join(tmp, 'mcp-server/src/mcp-error-response.ts')), /export function mcpOk/);
+});

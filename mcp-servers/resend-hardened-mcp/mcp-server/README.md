@@ -11,6 +11,9 @@ In this directory run `npm install --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
+Pass an array in `body` for `post-emails-batch` and `patch-contacts-contact-id-topics`.
+For `patch-emails-email-id`, supply `email_id` and `scheduled_at` as separate arguments.
+
 ## Tools (83)
 
 - `get-emails` — Retrieve a list of emails

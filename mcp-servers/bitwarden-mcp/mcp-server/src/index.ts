@@ -100,7 +100,7 @@ export const GetOrgGroupMemberIdsInputSchema = z.object({
 
 export const UpdateOrgGroupMembersInputSchema = z.object({
   id: z.string().describe("The group's ID"),
-  body: z.record(z.unknown()).optional(),
+  body: z.array(z.string()),
 }).strict();
 
 export const GetOrgEventsInputSchema = z.object({
@@ -491,12 +491,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           "description": "The group's ID"
         },
         "body": {
-          "type": "object",
-          "description": "Request body fields."
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
-        "id"
+        "id",
+        "body"
       ]
     }
   },
@@ -616,8 +619,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = EditItemInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/ciphers/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -659,8 +661,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "create_item") {
       const input = CreateItemInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/ciphers/create";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -701,8 +702,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "create_org_collection") {
       const input = CreateOrgCollectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/collections";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -745,8 +745,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = EditOrgCollectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/collections/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -808,8 +807,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "invite_org_member") {
       const input = InviteOrgMemberInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/members";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -852,8 +850,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgMemberInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/members/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -959,8 +956,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "create_org_group") {
       const input = CreateOrgGroupInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/groups";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -1003,8 +999,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgGroupInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/groups/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -1068,8 +1063,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgGroupMembersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/groups/{id}/member-ids";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set(["id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",
@@ -1157,8 +1151,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const input = UpdateOrgPolicyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/policies/{type}";
       url = url.replace('{type}', encodeURIComponent(String(input.type)));
-      const bodyKeys = new Set(["type"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "PUT",

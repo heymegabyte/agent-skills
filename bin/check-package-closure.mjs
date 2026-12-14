@@ -11,7 +11,7 @@ import { hydrationModules } from './lib/hydration-modules.mjs';
 import { discoverSkills } from './lib/skill-catalog.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
-for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs']) required.add(file);
+for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'forge-templates/mcp-fields.ts.tpl', 'forge-templates/mcp-multipart.ts.tpl', 'template/utils/mcp-error-response.ts', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs']) required.add(file);
 const manifestBins = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).bin;
 for (const file of Object.values(manifestBins)) required.add(file);
 for (const path of [...hydrationModules, 'lib/hydration-modules.mjs', 'lib/check-installed-hydration.mjs', 'prompt-hydration-entry.mjs', 'maintenance-recursion.mjs']) {

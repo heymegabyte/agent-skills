@@ -19,20 +19,25 @@ export const IssuesListInputSchema = z.object({
   pulls: z.boolean().optional(),
 }).strict();
 
-export const OrgsGetInputSchema = z.object({}).strict();
+export const OrgsGetInputSchema = z.object({
+  org: z.string().min(1),
+}).strict();
 
 export const OrgsListMembersInputSchema = z.object({
+  org: z.string().min(1),
   filter: z.enum(["2fa_disabled","2fa_insecure","all"]).describe("Filter members returned in the list. `2fa_disabled` means that only members without [two-factor authentication](https://github.com/blog/1614-two-factor-authentication) enabled will be returned. `2fa_insecure` means that only members with [insecure 2FA methods](https://docs.github.com/organizations/keeping-your-organization-secure/managing-two-factor-authentication-for-your-organization/requiring-two-factor-authentication-in-your-organization#requiring-secure-methods-of-two-factor-authentication-in-your-organization) will be returned. These options are only available for organization owners.").optional(),
   role: z.enum(["all","admin","member"]).describe("Filter members returned by their role.").optional(),
 }).strict();
 
 export const ReposListForOrgInputSchema = z.object({
+  org: z.string().min(1),
   type: z.enum(["all","public","private","forks","sources","member"]).describe("Specifies the types of repositories you want returned.").optional(),
   sort: z.enum(["created","updated","pushed","full_name"]).describe("The property to sort the results by.").optional(),
   direction: z.enum(["asc","desc"]).describe("The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`.").optional(),
 }).strict();
 
 export const ReposCreateInOrgInputSchema = z.object({
+  org: z.string().min(1),
   name: z.string().describe("The name of the repository."),
   description: z.string().describe("A short description of the repository.").optional(),
   homepage: z.string().describe("A URL with more information about the repository.").optional(),
@@ -60,9 +65,14 @@ export const ReposCreateInOrgInputSchema = z.object({
   custom_properties: z.record(z.unknown()).describe("The custom properties for the new repository. The keys are the custom property names, and the values are the corresponding custom property values.").optional(),
 }).strict();
 
-export const ReposGetInputSchema = z.object({}).strict();
+export const ReposGetInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ReposUpdateInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   name: z.string().describe("The name of the repository.").optional(),
   description: z.string().describe("A short description of the repository.").optional(),
   homepage: z.string().describe("A URL with more information about the repository.").optional(),
@@ -92,37 +102,78 @@ export const ReposUpdateInputSchema = z.object({
   web_commit_signoff_required: z.boolean().describe("Either `true` to require contributors to sign off on web-based commits, or `false` to not require contributors to sign off on web-based commits.").optional(),
 }).strict();
 
-export const ReposDeleteInputSchema = z.object({}).strict();
+export const ReposDeleteInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
-export const ActionsGetWorkflowRunInputSchema = z.object({}).strict();
+export const ActionsGetWorkflowRunInputSchema = z.object({
+  run_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
-export const ActionsCancelWorkflowRunInputSchema = z.object({}).strict();
+export const ActionsCancelWorkflowRunInputSchema = z.object({
+  run_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ActionsReRunWorkflowInputSchema = z.object({
+  run_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   enable_debug_logging: z.boolean().describe("Whether to enable debug logging for the re-run.").optional(),
 }).strict();
 
-export const ActionsListRepoWorkflowsInputSchema = z.object({}).strict();
+export const ActionsListRepoWorkflowsInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
-export const ActionsGetWorkflowInputSchema = z.object({}).strict();
+export const ActionsGetWorkflowInputSchema = z.object({
+  workflow_id: z.string().min(1),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ActionsCreateWorkflowDispatchInputSchema = z.object({
+  workflow_id: z.string().min(1),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   ref: z.string().describe("The git reference for the workflow. The reference can be a branch or tag name."),
   inputs: z.record(z.unknown()).describe("Input keys and values configured in the workflow file. The maximum number of properties is 25. Any default properties configured in the workflow file will be used when `inputs` are omitted.").optional(),
   return_run_details: z.boolean().describe("Whether the response should include the workflow run ID and URLs.").optional(),
 }).strict();
 
-export const ActionsListWorkflowRunsInputSchema = z.object({}).strict();
+export const ActionsListWorkflowRunsInputSchema = z.object({
+  workflow_id: z.string().min(1),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ReposListBranchesInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   protected: z.boolean().describe("Setting to `true` returns only branches protected by branch protections or rulesets. When set to `false`, only unprotected branches are returned. Omitting this parameter returns all branches.").optional(),
 }).strict();
 
-export const ReposGetBranchInputSchema = z.object({}).strict();
+export const ReposGetBranchInputSchema = z.object({
+  branch: z.string().min(1),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
-export const ReposGetBranchProtectionInputSchema = z.object({}).strict();
+export const ReposGetBranchProtectionInputSchema = z.object({
+  branch: z.string().min(1),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ReposUpdateBranchProtectionInputSchema = z.object({
+  branch: z.string().min(1),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   required_status_checks: z.record(z.unknown()).describe("Require status checks to pass before merging. Set to `null` to disable."),
   enforce_admins: z.boolean().describe("Enforce all configured restrictions for administrators. Set to `true` to enforce required status checks for repository administrators. Set to `null` to disable."),
   required_pull_request_reviews: z.record(z.unknown()).describe("Require at least one approving review on a pull request, before merging. Set to `null` to disable."),
@@ -137,6 +188,8 @@ export const ReposUpdateBranchProtectionInputSchema = z.object({
 }).strict();
 
 export const ReposListCommitsInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   sha: z.string().describe("SHA or branch to start listing commits from. Default: the repository’s default branch (usually `main`).").optional(),
   path: z.string().describe("Only commits containing this file path will be returned.").optional(),
   author: z.string().describe("GitHub username or email address to use to filter by commit author.").optional(),
@@ -145,18 +198,28 @@ export const ReposListCommitsInputSchema = z.object({
   until: z.string().describe("Only commits before this date will be returned. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. Due to limitations of Git, timestamps must be between 1970-01-01 and 2099-12-31 (inclusive) or unexpected results may be returned.").optional(),
 }).strict();
 
-export const ReposGetCommitInputSchema = z.object({}).strict();
+export const ReposGetCommitInputSchema = z.object({
+  ref: z.string().min(1),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ReposCompareCommitsInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   basehead: z.string().describe("The base branch and head branch to compare. This parameter expects the format `BASE...HEAD`. Both must be branch names in `repo`. To compare with a branch that exists in a different repository in the same network as `repo`, the `basehead` parameter expects the format `USERNAME:BASE...USERNAME:HEAD`."),
 }).strict();
 
 export const ReposGetContentInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   path: z.string().describe("path parameter"),
   ref: z.string().describe("The name of the commit/branch/tag. Default: the repository’s default branch.").optional(),
 }).strict();
 
 export const ReposCreateOrUpdateFileContentsInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   path: z.string().describe("path parameter"),
   message: z.string().describe("The commit message."),
   content: z.string().describe("The new file content, using Base64 encoding."),
@@ -167,6 +230,8 @@ export const ReposCreateOrUpdateFileContentsInputSchema = z.object({
 }).strict();
 
 export const IssuesListForRepoInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   milestone: z.string().describe("If an `integer` is passed, it should refer to a milestone by its `number` field. If the string `*` is passed, issues with any milestone are accepted. If the string `none` is passed, issues without milestones are returned.").optional(),
   state: z.enum(["open","closed","all"]).describe("Indicates the state of the issues to return.").optional(),
   assignee: z.string().describe("Can be the name of a user. Pass in `none` for issues with no assigned user, and `*` for issues assigned to any user.").optional(),
@@ -178,6 +243,8 @@ export const IssuesListForRepoInputSchema = z.object({
 }).strict();
 
 export const IssuesCreateInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   title: z.unknown().describe("The title of the issue."),
   body: z.string().describe("The contents of the issue.").optional(),
   assignee: z.string().describe("Login for the user that this issue should be assigned to. _NOTE: Only users with push access can set the assignee for new issues. The assignee is silently dropped otherwise. **This field is closing down.**_").optional(),
@@ -188,17 +255,35 @@ export const IssuesCreateInputSchema = z.object({
   type: z.string().describe("The name of the issue type to associate with this issue. _NOTE: Only users with push access can set the type for new issues. The type is silently dropped otherwise._").optional(),
 }).strict();
 
-export const IssuesGetCommentInputSchema = z.object({}).strict();
+export const IssuesGetCommentInputSchema = z.object({
+  comment_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const IssuesUpdateCommentInputSchema = z.object({
+  comment_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   body: z.string().describe("The contents of the comment."),
 }).strict();
 
-export const IssuesDeleteCommentInputSchema = z.object({}).strict();
+export const IssuesDeleteCommentInputSchema = z.object({
+  comment_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
-export const IssuesGetInputSchema = z.object({}).strict();
+export const IssuesGetInputSchema = z.object({
+  issue_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const IssuesUpdateInputSchema = z.object({
+  issue_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   title: z.unknown().describe("The title of the issue.").optional(),
   body: z.string().describe("The contents of the issue.").optional(),
   assignee: z.string().describe("Username to assign to this issue. **This field is closing down.**").optional(),
@@ -211,19 +296,35 @@ export const IssuesUpdateInputSchema = z.object({
   type: z.string().describe("The name of the issue type to associate with this issue or use `null` to remove the current issue type. Only users with push access can set the type for issues. Without push access to the repository, type changes are silently dropped.").optional(),
 }).strict();
 
-export const IssuesListCommentsInputSchema = z.object({}).strict();
+export const IssuesListCommentsInputSchema = z.object({
+  issue_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const IssuesCreateCommentInputSchema = z.object({
+  issue_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   body: z.string().describe("The contents of the comment."),
 }).strict();
 
 export const IssuesLockInputSchema = z.object({
+  issue_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   lock_reason: z.enum(["off-topic","too heated","resolved","spam"]).describe("The reason for locking the issue or pull request conversation. Lock will fail if you don't use one of these reasons:  \n * `off-topic`  \n * `too heated`  \n * `resolved`  \n * `spam`").optional(),
 }).strict();
 
-export const IssuesUnlockInputSchema = z.object({}).strict();
+export const IssuesUnlockInputSchema = z.object({
+  issue_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const PullsListInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   state: z.enum(["open","closed","all"]).describe("Either `open`, `closed`, or `all` to filter by state.").optional(),
   head: z.string().describe("Filter pulls by head user or head organization and branch name in the format of `user:ref-name` or `organization:ref-name`. For example: `github:new-script-format` or `octocat:test-branch`.").optional(),
   base: z.string().describe("Filter pulls by base branch name. Example: `gh-pages`.").optional(),
@@ -232,6 +333,8 @@ export const PullsListInputSchema = z.object({
 }).strict();
 
 export const PullsCreateInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   title: z.string().describe("The title of the new pull request. Required unless `issue` is specified.").optional(),
   head: z.string().describe("The name of the branch where your changes are implemented. For cross-repository pull requests in the same network, namespace `head` with a user like this: `username:branch`."),
   head_repo: z.string().describe("The name of the repository where the changes in the pull request were made. This field is required for cross-repository pull requests if both repositories are owned by the same organization.").optional(),
@@ -242,9 +345,16 @@ export const PullsCreateInputSchema = z.object({
   issue: z.number().int().describe("An issue in the repository to convert to a pull request. The issue title, body, and comments will become the title, body, and comments on the new pull request. Required unless `title` is specified.").optional(),
 }).strict();
 
-export const PullsGetInputSchema = z.object({}).strict();
+export const PullsGetInputSchema = z.object({
+  pull_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const PullsUpdateInputSchema = z.object({
+  pull_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   title: z.string().describe("The title of the pull request.").optional(),
   body: z.string().describe("The contents of the pull request.").optional(),
   state: z.enum(["open","closed"]).describe("State of this Pull Request. Either `open` or `closed`.").optional(),
@@ -253,6 +363,9 @@ export const PullsUpdateInputSchema = z.object({
 }).strict();
 
 export const PullsMergeInputSchema = z.object({
+  pull_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   commit_title: z.string().describe("Title for the automatic commit message.").optional(),
   commit_message: z.string().describe("Extra detail to append to automatic commit message.").optional(),
   sha: z.string().describe("SHA that pull request head must match to allow merge.").optional(),
@@ -260,13 +373,23 @@ export const PullsMergeInputSchema = z.object({
 }).strict();
 
 export const PullsRequestReviewersInputSchema = z.object({
+  pull_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   reviewers: z.array(z.string()).describe("An array of user `login`s that will be requested.").optional(),
   team_reviewers: z.array(z.string()).describe("An array of team `slug`s that will be requested.").optional(),
 }).strict();
 
-export const PullsListReviewsInputSchema = z.object({}).strict();
+export const PullsListReviewsInputSchema = z.object({
+  pull_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const PullsCreateReviewInputSchema = z.object({
+  pull_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   commit_id: z.string().describe("The SHA of the commit that needs a review. Not using the latest commit SHA may render your review comment outdated if a subsequent commit modifies the line you specify as the `position`. Defaults to the most recent commit in the pull request when you do not specify a value.").optional(),
   body: z.string().describe("**Required** when using `REQUEST_CHANGES` or `COMMENT` for the `event` parameter. The body text of the pull request review.").optional(),
   event: z.enum(["APPROVE","REQUEST_CHANGES","COMMENT"]).describe("The review action you want to perform. The review actions include: `APPROVE`, `REQUEST_CHANGES`, or `COMMENT`. By leaving this blank, you set the review action state to `PENDING`, which means you will need to [submit the pull request review](https://docs.github.com/rest/pulls/reviews#submit-a-review-for-a-pull-request) when you are ready.").optional(),
@@ -274,13 +397,22 @@ export const PullsCreateReviewInputSchema = z.object({
 }).strict();
 
 export const PullsSubmitReviewInputSchema = z.object({
+  review_id: z.number().int().positive(),
+  pull_number: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   body: z.string().describe("The body text of the pull request review").optional(),
   event: z.enum(["APPROVE","REQUEST_CHANGES","COMMENT"]).describe("The review action you want to perform. The review actions include: `APPROVE`, `REQUEST_CHANGES`, or `COMMENT`. When you leave this blank, the API returns _HTTP 422 (Unrecognizable entity)_ and sets the review action state to `PENDING`, which means you will need to re-submit the pull request review using a review action."),
 }).strict();
 
-export const ReposListReleasesInputSchema = z.object({}).strict();
+export const ReposListReleasesInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ReposCreateReleaseInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   tag_name: z.string().describe("The name of the tag."),
   target_commitish: z.string().describe("Specifies the commitish value that determines where the Git tag is created from. Can be any branch or commit SHA. Unused if the Git tag already exists. Default: the repository's default branch.").optional(),
   name: z.string().describe("The name of the release.").optional(),
@@ -292,11 +424,21 @@ export const ReposCreateReleaseInputSchema = z.object({
   make_latest: z.enum(["true","false","legacy"]).describe("Specifies whether this release should be set as the latest release for the repository. Drafts and prereleases cannot be set as latest. Defaults to `true` for newly published releases. `legacy` specifies that the latest release should be determined based on the release creation date and higher semantic version.").optional(),
 }).strict();
 
-export const ReposGetLatestReleaseInputSchema = z.object({}).strict();
+export const ReposGetLatestReleaseInputSchema = z.object({
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
-export const ReposGetReleaseInputSchema = z.object({}).strict();
+export const ReposGetReleaseInputSchema = z.object({
+  release_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
+}).strict();
 
 export const ReposUpdateReleaseInputSchema = z.object({
+  release_id: z.number().int().positive(),
+  repo: z.string().min(1),
+  owner: z.string().min(1),
   tag_name: z.string().describe("The name of the tag.").optional(),
   target_commitish: z.string().describe("Specifies the commitish value that determines where the Git tag is created from. Can be any branch or commit SHA. Unused if the Git tag already exists. Default: the repository's default branch.").optional(),
   name: z.string().describe("The name of the release.").optional(),
@@ -359,9 +501,12 @@ export const ReposCreateForAuthenticatedUserInputSchema = z.object({
   is_template: z.boolean().describe("Whether this repository acts as a template that can be used to generate new repositories.").optional(),
 }).strict();
 
-export const UsersGetByUsernameInputSchema = z.object({}).strict();
+export const UsersGetByUsernameInputSchema = z.object({
+  username: z.string().min(1),
+}).strict();
 
 export const ReposListForUserInputSchema = z.object({
+  username: z.string().min(1),
   type: z.enum(["all","owner","member"]).describe("Limit results to repositories of the specified type.").optional(),
   sort: z.enum(["created","updated","pushed","full_name"]).describe("The property to sort the results by.").optional(),
   direction: z.enum(["asc","desc"]).describe("The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`.").optional(),
@@ -420,7 +565,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get an organization",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "org": {
+          "type": "string",
+          "description": "org"
+        }
+      },
+      "required": [
+        "org"
+      ]
     }
   },
   {
@@ -436,8 +589,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "role": {
           "type": "string",
           "description": "Filter members returned by their role."
+        },
+        "org": {
+          "type": "string",
+          "description": "org"
         }
-      }
+      },
+      "required": [
+        "org"
+      ]
     }
   },
   {
@@ -457,8 +617,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "direction": {
           "type": "string",
           "description": "The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`."
+        },
+        "org": {
+          "type": "string",
+          "description": "org"
         }
-      }
+      },
+      "required": [
+        "org"
+      ]
     }
   },
   {
@@ -566,10 +733,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "custom_properties": {
           "type": "object",
           "description": "The custom properties for the new repository. The keys are the custom property names, and the values are the corresponding custom property values."
+        },
+        "org": {
+          "type": "string",
+          "description": "org"
         }
       },
       "required": [
-        "name"
+        "name",
+        "org"
       ]
     }
   },
@@ -578,7 +750,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a repository",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -694,8 +879,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "web_commit_signoff_required": {
           "type": "boolean",
           "description": "Either `true` to require contributors to sign off on web-based commits, or `false` to not require contributors to sign off on web-based commits."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -703,7 +900,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Delete a repository",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -711,7 +921,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a workflow run",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "run_id": {
+          "type": "integer",
+          "description": "run id"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "run_id"
+      ]
     }
   },
   {
@@ -719,7 +947,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Cancel a workflow run",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "run_id": {
+          "type": "integer",
+          "description": "run id"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "run_id"
+      ]
     }
   },
   {
@@ -731,8 +977,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "enable_debug_logging": {
           "type": "boolean",
           "description": "Whether to enable debug logging for the re-run."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "run_id": {
+          "type": "integer",
+          "description": "run id"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "run_id"
+      ]
     }
   },
   {
@@ -740,7 +1003,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "List repository workflows",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -748,7 +1024,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a workflow",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "workflow_id": {
+          "type": "string",
+          "description": "workflow id"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "workflow_id"
+      ]
     }
   },
   {
@@ -768,10 +1062,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "return_run_details": {
           "type": "boolean",
           "description": "Whether the response should include the workflow run ID and URLs."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "workflow_id": {
+          "type": "string",
+          "description": "workflow id"
         }
       },
       "required": [
-        "ref"
+        "ref",
+        "owner",
+        "repo",
+        "workflow_id"
       ]
     }
   },
@@ -780,7 +1089,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "List workflow runs for a workflow",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "workflow_id": {
+          "type": "string",
+          "description": "workflow id"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "workflow_id"
+      ]
     }
   },
   {
@@ -792,8 +1119,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "protected": {
           "type": "boolean",
           "description": "Setting to `true` returns only branches protected by branch protections or rulesets. When set to `false`, only unprotected branches are returned. Omitting this parameter returns all branches."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -801,7 +1140,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a branch",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "branch": {
+          "type": "string",
+          "description": "branch"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "branch"
+      ]
     }
   },
   {
@@ -809,7 +1166,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get branch protection",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "branch": {
+          "type": "string",
+          "description": "branch"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "branch"
+      ]
     }
   },
   {
@@ -861,13 +1236,28 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "allow_fork_syncing": {
           "type": "boolean",
           "description": "Whether users can pull changes from upstream when the branch is locked. Set to `true` to allow fork syncing. Set to `false` to prevent fork syncing. Default: `false`."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "branch": {
+          "type": "string",
+          "description": "branch"
         }
       },
       "required": [
         "required_status_checks",
         "enforce_admins",
         "required_pull_request_reviews",
-        "restrictions"
+        "restrictions",
+        "owner",
+        "repo",
+        "branch"
       ]
     }
   },
@@ -900,8 +1290,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "until": {
           "type": "string",
           "description": "Only commits before this date will be returned. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`. Due to limitations of Git, timestamps must be between 1970-01-01 and 2099-12-31 (inclusive) or unexpected results may be returned."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -909,7 +1311,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a commit",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "ref": {
+          "type": "string",
+          "description": "ref"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "ref"
+      ]
     }
   },
   {
@@ -921,10 +1341,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "basehead": {
           "type": "string",
           "description": "The base branch and head branch to compare. This parameter expects the format `BASE...HEAD`. Both must be branch names in `repo`. To compare with a branch that exists in a different repository in the same network as `repo`, the `basehead` parameter expects the format `USERNAME:BASE...USERNAME:HEAD`."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
       },
       "required": [
-        "basehead"
+        "basehead",
+        "owner",
+        "repo"
       ]
     }
   },
@@ -941,10 +1371,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "ref": {
           "type": "string",
           "description": "The name of the commit/branch/tag. Default: the repository’s default branch."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
       },
       "required": [
-        "path"
+        "path",
+        "owner",
+        "repo"
       ]
     }
   },
@@ -981,12 +1421,22 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "author": {
           "type": "object",
           "description": "The author of the file. Default: The `committer` or the authenticated user if you omit `committer`."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
       },
       "required": [
         "path",
         "message",
-        "content"
+        "content",
+        "owner",
+        "repo"
       ]
     }
   },
@@ -1027,8 +1477,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "sort": {
           "type": "string",
           "description": "What to sort results by."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -1068,10 +1530,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "type": {
           "type": "string",
           "description": "The name of the issue type to associate with this issue. _NOTE: Only users with push access can set the type for new issues. The type is silently dropped otherwise._"
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
       },
       "required": [
-        "title"
+        "title",
+        "owner",
+        "repo"
       ]
     }
   },
@@ -1080,7 +1552,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get an issue comment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "comment_id": {
+          "type": "integer",
+          "description": "comment id"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "comment_id"
+      ]
     }
   },
   {
@@ -1092,10 +1582,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "body": {
           "type": "string",
           "description": "The contents of the comment."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "comment_id": {
+          "type": "integer",
+          "description": "comment id"
         }
       },
       "required": [
-        "body"
+        "body",
+        "owner",
+        "repo",
+        "comment_id"
       ]
     }
   },
@@ -1104,7 +1609,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Delete an issue comment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "comment_id": {
+          "type": "integer",
+          "description": "comment id"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "comment_id"
+      ]
     }
   },
   {
@@ -1112,7 +1635,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get an issue",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "issue_number": {
+          "type": "integer",
+          "description": "issue number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number"
+      ]
     }
   },
   {
@@ -1160,8 +1701,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "type": {
           "type": "string",
           "description": "The name of the issue type to associate with this issue or use `null` to remove the current issue type. Only users with push access can set the type for issues. Without push access to the repository, type changes are silently dropped."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "issue_number": {
+          "type": "integer",
+          "description": "issue number"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number"
+      ]
     }
   },
   {
@@ -1169,7 +1727,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "List issue comments",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "issue_number": {
+          "type": "integer",
+          "description": "issue number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number"
+      ]
     }
   },
   {
@@ -1181,10 +1757,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "body": {
           "type": "string",
           "description": "The contents of the comment."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "issue_number": {
+          "type": "integer",
+          "description": "issue number"
         }
       },
       "required": [
-        "body"
+        "body",
+        "owner",
+        "repo",
+        "issue_number"
       ]
     }
   },
@@ -1197,8 +1788,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "lock_reason": {
           "type": "string",
           "description": "The reason for locking the issue or pull request conversation. Lock will fail if you don't use one of these reasons:  \n * `off-topic`  \n * `too heated`  \n * `resolved`  \n * `spam`"
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "issue_number": {
+          "type": "integer",
+          "description": "issue number"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number"
+      ]
     }
   },
   {
@@ -1206,7 +1814,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Unlock an issue",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "issue_number": {
+          "type": "integer",
+          "description": "issue number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number"
+      ]
     }
   },
   {
@@ -1234,8 +1860,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "direction": {
           "type": "string",
           "description": "The direction of the sort. Default: `desc` when sort is `created` or sort is not specified, otherwise `asc`."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -1275,11 +1913,21 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "issue": {
           "type": "integer",
           "description": "An issue in the repository to convert to a pull request. The issue title, body, and comments will become the title, body, and comments on the new pull request. Required unless `title` is specified."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
       },
       "required": [
         "head",
-        "base"
+        "base",
+        "owner",
+        "repo"
       ]
     }
   },
@@ -1288,7 +1936,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a pull request",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "pull_number": {
+          "type": "integer",
+          "description": "pull number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pull_number"
+      ]
     }
   },
   {
@@ -1316,8 +1982,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "maintainer_can_modify": {
           "type": "boolean",
           "description": "Indicates whether [maintainers can modify](https://docs.github.com/articles/allowing-changes-to-a-pull-request-branch-created-from-a-fork/) the pull request."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "pull_number": {
+          "type": "integer",
+          "description": "pull number"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pull_number"
+      ]
     }
   },
   {
@@ -1341,8 +2024,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "merge_method": {
           "type": "string",
           "description": "The merge method to use."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "pull_number": {
+          "type": "integer",
+          "description": "pull number"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pull_number"
+      ]
     }
   },
   {
@@ -1358,8 +2058,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "team_reviewers": {
           "type": "array",
           "description": "An array of team `slug`s that will be requested."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "pull_number": {
+          "type": "integer",
+          "description": "pull number"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pull_number"
+      ]
     }
   },
   {
@@ -1367,7 +2084,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "List reviews for a pull request",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "pull_number": {
+          "type": "integer",
+          "description": "pull number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pull_number"
+      ]
     }
   },
   {
@@ -1391,8 +2126,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "comments": {
           "type": "array",
           "description": "Use the following table to specify the location, destination, and contents of the draft review comment."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "pull_number": {
+          "type": "integer",
+          "description": "pull number"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pull_number"
+      ]
     }
   },
   {
@@ -1408,10 +2160,30 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "event": {
           "type": "string",
           "description": "The review action you want to perform. The review actions include: `APPROVE`, `REQUEST_CHANGES`, or `COMMENT`. When you leave this blank, the API returns _HTTP 422 (Unrecognizable entity)_ and sets the review action state to `PENDING`, which means you will need to re-submit the pull request review using a review action."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "pull_number": {
+          "type": "integer",
+          "description": "pull number"
+        },
+        "review_id": {
+          "type": "integer",
+          "description": "review id"
         }
       },
       "required": [
-        "event"
+        "event",
+        "owner",
+        "repo",
+        "pull_number",
+        "review_id"
       ]
     }
   },
@@ -1420,7 +2192,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "List releases",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -1464,10 +2249,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "make_latest": {
           "type": "string",
           "description": "Specifies whether this release should be set as the latest release for the repository. Drafts and prereleases cannot be set as latest. Defaults to `true` for newly published releases. `legacy` specifies that the latest release should be determined based on the release creation date and higher semantic version."
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
         }
       },
       "required": [
-        "tag_name"
+        "tag_name",
+        "owner",
+        "repo"
       ]
     }
   },
@@ -1476,7 +2271,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get the latest release",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
     }
   },
   {
@@ -1484,7 +2292,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a release",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "release_id": {
+          "type": "integer",
+          "description": "release id"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "release_id"
+      ]
     }
   },
   {
@@ -1524,8 +2350,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "discussion_category_name": {
           "type": "string",
           "description": "If specified, a discussion of the specified category is created and linked to the release. The value must be a category that already exists in the repository. If there is already a discussion linked to the release, this parameter is ignored. For more information, see \"[Managing categories for discussions in your repository](https://docs.github.com/discussions/managing-discussions-for-your-community/managing-categories-for-discussions-in-your-repository).\""
+        },
+        "owner": {
+          "type": "string",
+          "description": "owner"
+        },
+        "repo": {
+          "type": "string",
+          "description": "repo"
+        },
+        "release_id": {
+          "type": "integer",
+          "description": "release id"
         }
-      }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "release_id"
+      ]
     }
   },
   {
@@ -1738,7 +2581,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Get a user",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "username"
+        }
+      },
+      "required": [
+        "username"
+      ]
     }
   },
   {
@@ -1758,8 +2609,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "direction": {
           "type": "string",
           "description": "The order to sort by. Default: `asc` when using `full_name`, otherwise `desc`."
+        },
+        "username": {
+          "type": "string",
+          "description": "username"
         }
-      }
+      },
+      "required": [
+        "username"
+      ]
     }
   },
 ],
@@ -1813,6 +2671,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = OrgsGetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}";
+      url = url.replace('{org}', encodeURIComponent(String(input.org)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1843,6 +2702,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = OrgsListMembersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/members";
+      url = url.replace('{org}', encodeURIComponent(String(input.org)));
       const qs = new URLSearchParams();
       if (input.filter !== undefined) qs.set('filter', String(input.filter));
       if (input.role !== undefined) qs.set('role', String(input.role));
@@ -1877,6 +2737,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposListForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/repos";
+      url = url.replace('{org}', encodeURIComponent(String(input.org)));
       const qs = new URLSearchParams();
       if (input.type !== undefined) qs.set('type', String(input.type));
       if (input.sort !== undefined) qs.set('sort', String(input.sort));
@@ -1912,7 +2773,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposCreateInOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/repos";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{org}', encodeURIComponent(String(input.org)));
+      const bodyKeys = new Set<string>(["org"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -1944,6 +2806,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposGetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -1974,7 +2838,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const bodyKeys = new Set<string>(["owner", "repo"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2006,6 +2872,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposDeleteInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2036,6 +2904,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ActionsGetWorkflowRunInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2066,6 +2937,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ActionsCancelWorkflowRunInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/cancel";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2096,7 +2970,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ActionsReRunWorkflowInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/rerun";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+      const bodyKeys = new Set<string>(["owner", "repo", "run_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2128,6 +3005,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ActionsListRepoWorkflowsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2158,6 +3037,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ActionsGetWorkflowInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2188,7 +3070,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ActionsCreateWorkflowDispatchInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
+      const bodyKeys = new Set<string>(["owner", "repo", "workflow_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2220,6 +3105,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ActionsListWorkflowRunsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2250,6 +3138,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposListBranchesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       const qs = new URLSearchParams();
       if (input.protected !== undefined) qs.set('protected', String(input.protected));
       if (qs.toString()) url += '?' + qs.toString();
@@ -2283,6 +3173,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposGetBranchInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2313,6 +3206,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposGetBranchProtectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2343,7 +3239,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposUpdateBranchProtectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
+      const bodyKeys = new Set<string>(["owner", "repo", "branch"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2375,6 +3274,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposListCommitsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/commits";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       const qs = new URLSearchParams();
       if (input.sha !== undefined) qs.set('sha', String(input.sha));
       if (input.path !== undefined) qs.set('path', String(input.path));
@@ -2413,6 +3314,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposGetCommitInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/commits/{ref}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{ref}', encodeURIComponent(String(input.ref)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2443,6 +3347,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposCompareCommitsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/compare/{basehead}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       url = url.replace('{basehead}', encodeURIComponent(String(input.basehead)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2474,6 +3380,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposGetContentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/contents/{path}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       url = url.replace('{path}', encodeURIComponent(String(input.path)));
       const qs = new URLSearchParams();
       if (input.ref !== undefined) qs.set('ref', String(input.ref));
@@ -2508,8 +3416,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposCreateOrUpdateFileContentsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/contents/{path}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       url = url.replace('{path}', encodeURIComponent(String(input.path)));
-      const bodyKeys = new Set<string>(["path"]);
+      const bodyKeys = new Set<string>(["path", "owner", "repo"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2541,6 +3451,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesListForRepoInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       const qs = new URLSearchParams();
       if (input.milestone !== undefined) qs.set('milestone', String(input.milestone));
       if (input.state !== undefined) qs.set('state', String(input.state));
@@ -2581,7 +3493,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const bodyKeys = new Set<string>(["owner", "repo"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2613,6 +3527,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesGetCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2643,7 +3560,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesUpdateCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
+      const bodyKeys = new Set<string>(["owner", "repo", "comment_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2675,6 +3595,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesDeleteCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2705,6 +3628,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesGetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2735,7 +3661,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+      const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2767,6 +3696,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesListCommentsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/comments";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2797,7 +3729,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesCreateCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/comments";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+      const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2829,7 +3764,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesLockInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/lock";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+      const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2861,6 +3799,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = IssuesUnlockInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/lock";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2891,6 +3832,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsListInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       const qs = new URLSearchParams();
       if (input.state !== undefined) qs.set('state', String(input.state));
       if (input.head !== undefined) qs.set('head', String(input.head));
@@ -2928,7 +3871,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const bodyKeys = new Set<string>(["owner", "repo"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -2960,6 +3905,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsGetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -2990,7 +3938,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -3022,7 +3973,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsMergeInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/merge";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -3054,7 +4008,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsRequestReviewersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -3086,6 +4043,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsListReviewsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3116,7 +4076,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsCreateReviewInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -3148,7 +4111,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = PullsSubmitReviewInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+      url = url.replace('{review_id}', encodeURIComponent(String(input.review_id)));
+      const bodyKeys = new Set<string>(["owner", "repo", "pull_number", "review_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -3180,6 +4147,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposListReleasesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3210,7 +4179,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposCreateReleaseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const bodyKeys = new Set<string>(["owner", "repo"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -3242,6 +4213,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposGetLatestReleaseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases/latest";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3272,6 +4245,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposGetReleaseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{release_id}', encodeURIComponent(String(input.release_id)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3302,7 +4278,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposUpdateReleaseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
-      const bodyKeys = new Set<string>([]);
+      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      url = url.replace('{release_id}', encodeURIComponent(String(input.release_id)));
+      const bodyKeys = new Set<string>(["owner", "repo", "release_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
@@ -3536,6 +4515,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = UsersGetByUsernameInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}";
+      url = url.replace('{username}', encodeURIComponent(String(input.username)));
       try {
         const timeoutId = setTimeout(() => controller.abort(), 30_000);
         const controller = new AbortController();
@@ -3566,6 +4546,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const input = ReposListForUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}/repos";
+      url = url.replace('{username}', encodeURIComponent(String(input.username)));
       const qs = new URLSearchParams();
       if (input.type !== undefined) qs.set('type', String(input.type));
       if (input.sort !== undefined) qs.set('sort', String(input.sort));

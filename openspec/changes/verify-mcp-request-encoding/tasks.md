@@ -1,0 +1,3 @@
+- [x] Reproduce failures offline and compare the paired variants.
+- [x] Correct generation, checked-in handlers and stale runtime artifacts.
+- [x] Verify the fleet, package and regression cases.

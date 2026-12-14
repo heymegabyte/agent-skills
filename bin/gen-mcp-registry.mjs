@@ -20,6 +20,18 @@ function guide(report) {
     'In this directory run `npm install --ignore-scripts` and `npm run build`.',
     'Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.',
     'Review the provider configuration in [the entry point](src/index.ts) before connecting.', '');
+  if (server.startsWith('posthog-')) {
+    lines.push('Set `POSTHOG_HOST` to your [instance origin](https://posthog.com/docs/api). The default is `https://us.posthog.com`.',
+      server.includes('-hardened-') ? 'Configure `POSTHOG_PROJECT_ID` and `POSTHOG_ENVIRONMENT_ID` for your instance.' :
+        'Supply the project or environment ID requested by each tool.', '');
+  }
+  if (server.startsWith('openai-')) {
+    lines.push('For `createFile`, pass `body.file.filename`, `body.file.base64` and `body.purpose`. The server builds the multipart upload in memory.', '');
+  }
+  if (server.startsWith('resend-')) {
+    lines.push('Pass an array in `body` for `post-emails-batch` and `patch-contacts-contact-id-topics`.',
+      'For `patch-emails-email-id`, supply `email_id` and `scheduled_at` as separate arguments.', '');
+  }
   lines.push('## Tools (' + tools.length + ')', '');
   for (const { name, description } of tools) {
     const summary = description.replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')

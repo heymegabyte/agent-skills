@@ -611,79 +611,66 @@ function mcpField(raw, spec, depth = 0) {
   return { json: {}, zod: 'z.unknown()' };
 }
 
-/** Build the Zod schema source string for one operation's input */
-function buildZodSchemaStr(op) {
-  const { params, schemaName } = op;
-  const fields = [];
-
-  // Path + query params
+// Build both interfaces from one set of wire fields. A root value keeps its
+// envelope only in MCP. A genuine inline property named "body" stays inline.
+function mcpInput(spec, op, params, method, path, indexed) {
+  const request = method === 'get' ? null : component(spec, 'requestBodies', op.requestBody);
+  const { media, schema } = mediaEntry(request);
+  const fields = new Map();
+  function add(key, raw, required, description) {
+    if (fields.has(key)) throw new Error('Conflicting MCP parameter ' + key + ' in ' + path);
+    const resolved = component(spec, 'schemas', raw);
+    const binary = media === 'multipart/form-data' && resolved?.format === 'binary';
+    const { json, zod } = binary ? {
+      json: { type: 'object', properties: { filename: { type: 'string', minLength: 1 },
+        base64: { type: 'string', contentEncoding: 'base64' } }, required: ['filename', 'base64'] },
+      zod: 'z.object({ filename: z.string().min(1), base64: z.string().base64() }).strict()',
+    } : mcpField(raw, spec);
+    fields.set(key, { json: { ...json, description: description || key }, zod, required });
+  }
   for (const param of params) {
-    if (param.in !== 'path' && param.in !== 'query') continue;
-    const zodType = mcpField(param.schema, op.spec).zod;
-    const required = param.required ?? param.in === 'path';
-    const desc = param.description ? `.describe(${JSON.stringify(param.description)})` : '';
-    fields.push(`  ${JSON.stringify(param.name)}: ${zodType}${desc}${required ? '' : '.optional()'}`);
-  }
-
-  // Request body properties (application/json)
-  const bodySchema = extractBodySchema(op.op, op.spec);
-  if (bodySchema?.properties) {
-    const required = new Set(bodySchema.required ?? []);
-    for (const [key, sch] of Object.entries(bodySchema.properties)) {
-      const zodType = mcpField(sch, op.spec).zod;
-      const desc = sch.description ? `.describe(${JSON.stringify(sch.description)})` : '';
-      fields.push(`  ${JSON.stringify(key)}: ${zodType}${desc}${required.has(key) ? '' : '.optional()'}`);
+    if (param.in === 'path' || param.in === 'query') {
+      add(param.name, param.schema, param.in === 'path' || param.required, param.description);
     }
-  } else if (bodySchema) {
-    // Body is a top-level $ref or primitive — accept as generic record
-    fields.push(`  body: z.record(z.unknown()).optional()`);
   }
-
-  if (fields.length === 0) {
-    return `export const ${schemaName} = z.object({}).strict();`;
+  let envelope;
+  if (request) {
+    const entries = Object.entries(schema?.properties ?? {});
+    if (entries.length && entries.every(([key]) => !fields.has(key))) {
+      for (const [key, field] of entries) add(key, field, schema.required?.includes(key), field.description);
+    } else {
+      envelope = 'body';
+      while (fields.has(envelope)) envelope = '_' + envelope;
+      add(envelope, schema ?? { type: 'object' }, request.required, 'Request body');
+    }
   }
-  return `export const ${schemaName} = z.object({\n${fields.join(',\n')},\n}).strict();`;
+  return { fields, envelope, media, request, indexed };
 }
 
-/** Build MCP tool definition object literal for ListTools */
-function buildToolDef(op) {
-  const { params, method, path } = op;
-  const opId = op.op.operationId ?? `${method}-${slugify(path)}`;
-  const summary = op.op.summary ?? op.op.description ?? `${method.toUpperCase()} ${path}`;
+function buildZodSchemaStr({ schemaName, input }) {
+  const fields = Array.from(input.fields, ([key, field]) =>
+    `  ${JSON.stringify(key)}: ${field.zod}.describe(${JSON.stringify(field.json.description)})${field.required ? '' : '.optional()'}`);
+  const body = fields.length ? '\n' + fields.join(',\n') + ',\n' : '';
+  return `export const ${schemaName} = z.object({${body}}).strict();`;
+}
 
-  const properties = {};
-  const required = [];
-
-  for (const param of params) {
-    if (param.in !== 'path' && param.in !== 'query') continue;
-    const isRequired = param.required ?? param.in === 'path';
-    properties[param.name] = {
-      ...mcpField(param.schema, op.spec).json,
-      description: param.description ?? param.name,
-    };
-    if (isRequired) required.push(param.name);
-  }
-
-  const bodySchema = extractBodySchema(op.op, op.spec);
-  if (bodySchema?.properties) {
-    const reqSet = new Set(bodySchema.required ?? []);
-    for (const [key, sch] of Object.entries(bodySchema.properties)) {
-      properties[key] = { ...mcpField(sch, op.spec).json, description: sch.description ?? key };
-      if (reqSet.has(key)) required.push(key);
-    }
-  } else if (bodySchema) {
-    properties.body = { type: 'object', description: 'Request body fields.' };
-  }
-
+function buildToolDef({ input, method, path, op }) {
+  const properties = Object.fromEntries(Array.from(input.fields, ([key, field]) => [key, field.json]));
+  const required = [...input.fields].filter(([, field]) => field.required).map(([key]) => key);
   return {
-    name: opId,
-    description: summary,
-    inputSchema: {
-      type: 'object',
-      properties,
-      ...(required.length ? { required } : {}),
-    },
+    name: op.operationId ?? `${method}-${slugify(path)}`,
+    description: op.summary || op.description || `${method.toUpperCase()} ${path}`,
+    inputSchema: { type: 'object', properties, ...(required.length ? { required } : {}) },
   };
+}
+
+function mcpHelpers(ops) {
+  const helpers = [];
+  if (ops.some(o => o.params.some(p => p.in === 'query') || o.input.media === 'application/x-www-form-urlencoded' || o.input.indexed)) {
+    helpers.push('fields');
+  }
+  if (ops.some(o => o.input.media === 'multipart/form-data')) helpers.push('multipart');
+  return helpers.map(name => readFileSync(new URL('../forge-templates/mcp-' + name + '.ts.tpl', import.meta.url), 'utf8')).join('\n');
 }
 
 /** Build the CallTool handler branch string for one operation */
@@ -694,7 +681,15 @@ function buildHandlerStr(op, baseUrl, harden = false) {
 
   const pathParams = params.filter((p) => p.in === 'path').map((p) => p.name);
   const queryParams = params.filter((p) => p.in === 'query').map((p) => p.name);
-  const hasBody = !!extractBodySchema(op.op, op.spec);
+  const { envelope, media, request, indexed } = op.input;
+  const queryOnly = indexed && method === 'delete';
+  const hasBody = request && !queryOnly;
+  const multipart = media === 'multipart/form-data';
+  const form = media === 'application/x-www-form-urlencoded' || (indexed && !multipart);
+  const contentType = form ? 'application/x-www-form-urlencoded' : media || 'application/json';
+  const header = hasBody && !multipart ? "            'Content-Type': " + JSON.stringify(contentType) + ',\n' : '';
+  const serialize = multipart ? 'requestParts(bodyPayload ?? {})' : form
+    ? 'requestFields(bodyPayload ?? {}, ' + indexed + ')' : 'JSON.stringify(bodyPayload)';
 
   const isDestructive = harden && /^(delete_|cancel_|void_|refund_|destroy_|remove_|purge_)/.test(opId);
 
@@ -703,19 +698,17 @@ function buildHandlerStr(op, baseUrl, harden = false) {
     .map((p) => `      url = url.replace(${JSON.stringify('{' + p + '}')}, encodeURIComponent(String(input[${JSON.stringify(p)}])));`)
     .join('\n');
 
-  // Build query string
-  const qsLines = queryParams.length
-    ? `      const qs = new URLSearchParams();\n` +
-      queryParams
-        .map((p) => `      if (input[${JSON.stringify(p)}] !== undefined) qs.set(${JSON.stringify(p)}, String(input[${JSON.stringify(p)}]));`)
-        .join('\n') +
-      `\n      if (qs.toString()) url += '?' + qs.toString();`
+  const omit = queryOnly ? pathParams : [...pathParams, ...queryParams];
+  const flat = `      const bodyKeys = new Set<string>(${JSON.stringify(omit)});\n` +
+    '      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));';
+  const bodyPayload = hasBody || queryOnly
+    ? envelope ? `      const bodyPayload = input[${JSON.stringify(envelope)}];` : flat
     : '';
-
-  // Body — exclude path+query params from body payload; collect body-only keys
-  const bodyPayload = hasBody
-    ? `      const bodyKeys = new Set<string>(${JSON.stringify([...pathParams, ...queryParams])});\n` +
-      `      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));`
+  const query = queryOnly ? 'bodyPayload ?? {}' : '{ ' +
+    queryParams.map(key => JSON.stringify(key) + ': input[' + JSON.stringify(key) + ']').join(', ') + ' }';
+  const qsLines = queryOnly || queryParams.length
+    ? `      const qs = requestFields(${query}, ${indexed});\n` +
+      "      if (qs.size) url += '?' + qs.toString();"
     : '';
 
   // Destructive gate (harden only)
@@ -748,10 +741,10 @@ function buildHandlerStr(op, baseUrl, harden = false) {
       `          method: ${JSON.stringify(method.toUpperCase())},\n` +
       `          signal: controller.signal,\n` +
       `          headers: {\n` +
-      `            'Content-Type': 'application/json',\n` +
+      header +
       `            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),\n` +
       `          },\n` +
-      `          ${hasBody ? `body: JSON.stringify(bodyPayload),` : ''}\n` +
+      `          ${hasBody ? `body: ${serialize},` : ''}\n` +
       `        });\n` +
       `        clearTimeout(timeoutId);\n` +
       `        const rawText = await res.text();\n` +
@@ -762,10 +755,10 @@ function buildHandlerStr(op, baseUrl, harden = false) {
     : `        const res = await fetch(url, {\n` +
       `          method: ${JSON.stringify(method.toUpperCase())},\n` +
       `          headers: {\n` +
-      `            'Content-Type': 'application/json',\n` +
+      header +
       `            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),\n` +
       `          },\n` +
-      `          ${hasBody ? `body: JSON.stringify(bodyPayload),` : ''}\n` +
+      `          ${hasBody ? `body: ${serialize},` : ''}\n` +
       `        });\n` +
       `        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));\n` +
       `        if (!res.ok) return { isError: true as const, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };\n` +
@@ -781,7 +774,7 @@ function buildHandlerStr(op, baseUrl, harden = false) {
   return `${dangerousTag}    if (request.params.name === ${JSON.stringify(opId)}) {
 ${argsCheck}${zodParse}
       let url = ${JSON.stringify(baseUrl + path)};
-${pathReplaceLines ? pathReplaceLines + '\n' : ''}${qsLines ? qsLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${destructiveGate}      try {
+${pathReplaceLines ? pathReplaceLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${qsLines ? qsLines + '\n' : ''}${destructiveGate}      try {
 ${fetchCall}      } catch (err) {
         ${catchBlock}
       }
@@ -807,6 +800,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 ${hardenImport}
+${mcpHelpers(ops)}
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -870,6 +864,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 ${hardenImport}
+${mcpHelpers(ops)}
 
 // ── CF Worker env type ────────────────────────────────────────────────────────
 
@@ -971,7 +966,7 @@ function renderMcpPackageJson(name, transport) {
 function renderMcpTsconfig(transport) {
   const opts =
     transport === 'stdio'
-      ? { target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', outDir: 'dist', rootDir: 'src', strict: true, esModuleInterop: true, skipLibCheck: true }
+      ? { target: 'ES2022', types: ['node'], module: 'NodeNext', moduleResolution: 'NodeNext', outDir: 'dist', rootDir: 'src', strict: true, esModuleInterop: true, skipLibCheck: true }
       : { target: 'ES2022', module: 'ES2022', moduleResolution: 'bundler', outDir: 'dist', rootDir: 'src', strict: true, esModuleInterop: true, skipLibCheck: true };
   return JSON.stringify({ compilerOptions: opts }, null, 2);
 }
@@ -1140,7 +1135,9 @@ interface AuditEntry {
 }
 
 interface AuditEnv {
-  AUDIT_DB: D1Database;
+  AUDIT_DB: {
+    prepare(sql: string): { bind(...values: (string | number | null)[]): { run(): Promise<unknown> } };
+  };
 }
 
 export async function logToolCall(env: AuditEnv, entry: AuditEntry): Promise<void> {
@@ -1272,7 +1269,7 @@ async function generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transp
       await writeFile(join(srcDir, 'mcp-error-response.ts'), helperContent, 'utf8');
       console.log(`   mcp-server/src/mcp-error-response.ts — helper copied`);
     } else {
-      console.warn(`   WARN: mcp-error-response.ts not found at ${helperSrc} — helper not copied`);
+      throw new Error('Missing MCP helper ' + helperSrc);
     }
   }
 
@@ -1407,6 +1404,8 @@ async function main() {
 
   if (target === 'mcp-server') {
     console.log(`   target  : mcp-server (${transport} transport)`);
+    if (!/^https?:\/\//i.test(baseUrl)) throw new Error('MCP generation requires an absolute --base-url or OpenAPI server URL');
+    const indexed = new URL(baseUrl).hostname === 'api.stripe.com';
     const allOps = [];
     const allocateSchema = allocator();
     for (const [path, pathItem] of Object.entries(paths)) {
@@ -1416,10 +1415,16 @@ async function main() {
         const params = extractParams(op, pathItem, spec);
         const opId = op.operationId ?? `${method}-${slugify(path)}`;
         const schemaName = allocateSchema(titlify(opId).replace(/\s+/g, '')) + 'InputSchema';
-        allOps.push({ path, method, op, params, pathItem, spec, schemaName });
+        for (const [, name] of path.matchAll(/\{([^{}]+)\}/g)) {
+          if (!params.some(p => p.in === 'path' && p.name === name)) {
+            params.push({ name, in: 'path', required: true, schema: { type: 'string' } });
+          }
+        }
+        const input = mcpInput(spec, op, params, method, path, indexed);
+        allOps.push({ path, method, op, params, schemaName, input });
       }
     }
-    await generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transport, apiName);
+    await generateMcpServer(spec, flags, outputDir, allOps, baseUrl.replace(/\/+$/, ''), transport, apiName);
     return;
   }
 

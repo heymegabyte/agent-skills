@@ -7,6 +7,24 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+function requestParts(input: object): FormData {
+  const parts = new FormData();
+  function append(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      for (const item of value) append(key, item);
+    } else if (value && typeof value === 'object' && 'filename' in value && 'base64' in value &&
+        typeof value.filename === 'string' && typeof value.base64 === 'string') {
+      const bytes = Uint8Array.from(atob(value.base64), char => char.charCodeAt(0));
+      parts.append(key, new Blob([bytes]), value.filename);
+    } else if (value && typeof value === 'object') {
+      for (const [child, item] of Object.entries(value)) append(key + '[' + child + ']', item);
+    } else parts.append(key, String(value ?? ''));
+  }
+  for (const [key, value] of Object.entries(input)) append(key, value);
+  return parts;
+}
+
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
 
@@ -77,7 +95,11 @@ export const ListFilesInputSchema = z.object({
 }).strict();
 
 export const CreateFileInputSchema = z.object({
-  body: z.record(z.unknown()).optional(),
+  body: z.object({
+    file: z.object({ filename: z.string().min(1), base64: z.string().base64() }).strict(),
+    purpose: z.enum(["assistants","batch","fine-tune","vision","user_data","evals"]),
+    expires_after: z.record(z.unknown()).optional(),
+  }).strict(),
 }).strict();
 
 
@@ -365,7 +387,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       }
     }
   },
-{
+  {
     "name": "createFile",
     "description": "Upload a file that can be used across various endpoints. Individual files\ncan be up to 512 MB, and each project can store up to 2.5 TB of files in\ntotal. There is no organization-wide storage limit. Uploads to this\nendpoint are rate-limited to 1,000 requests per minute per authenticated\nuser.\n\n- The Assistants API supports files up to 2 million tokens and of specific\n  file types. See the [Assistants Tools guide](/docs/assistants/tools) for\n  details.\n- The Fine-tuning API only supports `.jsonl` files. The input also has\n  certain required formats for fine-tuning\n  [chat](/docs/api-reference/fine-tuning/chat-input) or\n  [completions](/docs/api-reference/fine-tuning/completions-input) models.\n- The Batch API only supports `.jsonl` files up to 200 MB in size. The input\n  also has a specific required\n  [format](/docs/api-reference/batch/request-input).\n- For Retrieval or `file_search` ingestion, upload files here first. If\n  you need to attach multiple uploaded files to the same vector store, use\n  [`/vector_stores/{vector_store_id}/file_batches`](/docs/api-reference/vector-stores-file-batches/createBatch)\n  instead of attaching them one by one. Vector store attachment has separate\n  limits from file upload, including 2,000 attached files per minute per\n  organization.\n\nPlease [contact us](https://help.openai.com/) if you need to increase these\nstorage limits.\n",
     "inputSchema": {
@@ -373,9 +395,48 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       "properties": {
         "body": {
           "type": "object",
-          "description": "Request body fields."
+          "required": [
+            "file",
+            "purpose"
+          ],
+          "properties": {
+            "file": {
+              "type": "object",
+              "required": [
+                "filename",
+                "base64"
+              ],
+              "properties": {
+                "filename": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "base64": {
+                  "type": "string",
+                  "contentEncoding": "base64"
+                }
+              }
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "assistants",
+                "batch",
+                "fine-tune",
+                "vision",
+                "user_data",
+                "evals"
+              ]
+            },
+            "expires_after": {
+              "type": "object"
+            }
+          }
         }
-      }
+      },
+      "required": [
+        "body"
+      ]
     }
   },
 {
@@ -506,8 +567,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createChatCompletion") {
       const input = CreateChatCompletionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/chat/completions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -532,8 +592,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createCompletion") {
       const input = CreateCompletionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/completions";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -567,8 +626,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createEmbedding") {
       const input = CreateEmbeddingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/embeddings";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -627,16 +685,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createFile") {
       const input = CreateFileInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/files";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
           headers: {
-            'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          body: JSON.stringify(bodyPayload),
+          body: requestParts(bodyPayload),
         });
         const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
         if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
@@ -680,7 +736,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const qs = new URLSearchParams();
       if (input.after !== undefined) qs.set('after', String(input.after));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.metadata !== undefined) qs.set('metadata', String(input.metadata));
+      for (const [key, value] of Object.entries(input.metadata ?? {})) qs.set('metadata[' + key + ']', String(value));
       if (qs.toString()) url += '?' + qs.toString();
       try {
         const res = await fetch(url, {
@@ -702,8 +758,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createFineTuningJob") {
       const input = CreateFineTuningJobInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -731,8 +786,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createImage") {
       const input = CreateImageInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/images/generations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -796,8 +850,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createModeration") {
       const input = CreateModerationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/moderations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const bodyPayload = input.body;
       try {
         const res = await fetch(url, {
           method: "POST",
