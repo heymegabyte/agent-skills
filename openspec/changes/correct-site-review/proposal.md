@@ -8,4 +8,4 @@ Use subscription review for internal judgments and local measurements for color 
 
 ## Follow-up for blog automation
 
-High priority. The bundled blog importer and enhancer still require direct API billing. Keep them out of internal automation until migrated. A separate runtime change should verify both entry points with simulated subscription responses, malformed outputs, timeouts, quote preservation and no writes after failure.
+The `migrate-blog-editing` change moves both blog entry points to the internal subscription launcher. See its tests for incomplete reviews, timeouts, quote changes and publication conflicts.

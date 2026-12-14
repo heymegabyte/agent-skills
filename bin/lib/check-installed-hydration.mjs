@@ -36,6 +36,11 @@ export function checkInstalledHydration(destination, archive) {
   const missing = spawnSync(process.execPath, [join(bin, '..', '15-site-generation', 'validate-source-fidelity.mjs'), project], opts);
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /_source_screenshot[.]png/);
+  for (const [entry, message] of [['blog-import', /Specify --source/], ['enhance-blog-posts', /Blog data file not found/]]) {
+    const result = spawnSync(process.execPath, [join(bin, '..', '15-site-generation', entry + '.mjs')], opts);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, message);
+  }
   const prompt = 'Fix a typo in the README';
   const input = JSON.stringify({ prompt, cwd: project });
   const help = execFileSync(cli, ['--help'], opts);

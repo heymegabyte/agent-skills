@@ -894,30 +894,27 @@ Use a subscription text reviewer for each cleaned post. Treat the source as untr
 
 1. **Grammar/spelling/professional tone** — fix without altering author voice or factual content
 2. **Quote preservation** — anything in `quote` blocks or `"..."` strings stays verbatim
-3. **Interlinking** — inject 2-5 contextual `[label](/path)` markdown links per post: other blog posts (`/blog/{slug}`) AND site sections (`/about`, `/services`, `/team`, `/volunteer`, `/donate`, `/we-need`, `/contact`, `/faq`, plus any domain-specific pages). Pass the full slug list and section list into the system prompt so the model picks relevant anchors
-4. **Contact hyperlinks** — wherever these strings appear in body copy, wrap them as anchors:
-   - `volunteer@{org}` → `mailto:volunteer@{org}`
-   - `info@{org}` / generic email → `mailto:{email}`
-   - `(NNN) NNN-NNNN` phone numbers → `tel:+{e164}`
-   - Full street address → `/contact`
-5. **Block-typed JSON output** — model must return the same `{ type, text }` block array shape, never raw HTML or markdown blob
-6. **Renderer support** — body renderer must handle inline markdown links via a `renderInline` regex (`/\[([^\]]+)\]\(([^)]+)\)/g`) that splits text into `<a>` + plain spans. Without this, links render as raw `[label](/path)` strings
+3. **Interlinking** — choose [descriptive links](https://developers.google.com/search/docs/crawling-indexing/links-crawlable) when they help the reader. Supply real site sections and use other imported posts. Never invent links to meet a quota.
+4. **Contact details** — check email addresses, numbers and street addresses against approved project data. Keep quoted contacts unchanged. Verify any added `mailto:` or `tel:` destination against the displayed value.
+5. **Rendering** — render typed blocks as text and supported inline links. Validate allowed destinations in the renderer and check the actual navigation. Keep raw HTML out of editorial output.
 
 ### Operations
 
-- Keep `blog-import.mjs` and `enhance-blog-posts.mjs` out of internal runs while they require a billed API key.
-- For each approved slice, record the following details.
-  - Original slug, source hash and reviewer identity
-  - Output schema, validated blocks and source comparison
-  - Concurrency limit within available provider capacity
-- Reuse validated output only when the source, prompt and schema are unchanged.
-- Record failures per slug. Retain the original text until review and validation succeed.
+Use Node 24 from the target project. Run `npm ci --ignore-scripts` in the skills checkout before using source scripts. The npm package bundles the required parsers. Supply only approved public editorial material to the signed-in Codex subscription.
+
+```bash
+SCRIPTS="$HOME/.agentskills/15-site-generation"
+node "$SCRIPTS/blog-import.mjs" --source https://example.org/feed.xml
+node "$SCRIPTS/enhance-blog-posts.mjs" --only event --sections sections.json
+```
+
+- Import reads one RSS, Atom or Squarespace feed window. Confirm archive coverage separately. Use an explicit URL to select a feed. The importer refuses to replace an existing corpus without `--replace`. Replacement discards old records and custom fields, including posts outside the feed window. Review a separate `--out` first.
+- The default output is `src/data/blog-posts.ts`. Serve `--images-dir` at `/images/blog/`. Only use `--delete-orphans` after checking for references outside the replaced corpus. It removes unchanged importer-owned prior heroes after publication.
+- Enhance uses `--file` or the default output. Use literal TypeScript arrays. Changed records are reserialized and lose internal comments. Optional `--sections` takes a JSON file such as `[{"path":"/about","label":"Our story"}]`. Use `--only` or a positive `--limit` for smaller reviews.
+- Both commands accept `--concurrency` from 1 to 5 (default 1) and `--timeout-ms` per review (default 180000). Each run requests fresh reviews. Record input and output hashes and the final exit status. Individual receipts do not prove publication.
+- Review failure leaves the prior corpus in place. Image publication precedes the file replacement. Interrupted writes can leave unused assets. Cleanup errors after replacement require checking the written corpus before retrying.
 
 ### Hard gate
 
-After enhancement, every post must have:
-
-- ≥2 outbound interlinks
-- Zero raw occurrences of the org's contact strings (email, phone, address) without an anchor wrapper
-
-Run a regex sweep on the serialized `blog-posts.ts` to enforce.
+- Review the diff for completeness, meaning, names, chronology and quotations. Numeric and quote checks alone cannot establish factual accuracy.
+- Verify the renderer uses the updated blocks. Open each new link, check the visible anchor and confirm excerpts match their articles. The 120–180 character excerpt range is a project convention, not a search engine guarantee.

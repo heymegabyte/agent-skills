@@ -94,6 +94,9 @@ for (const skill of ['skills/tdd-and-verification', 'skills/blog-publishing']) {
   }
 }
 
+for (const file of ['blog-import', 'enhance-blog-posts', '_blog-editor', '_blog-data', '_blog-feeds', '_blog-images', '_real-ua']) {
+  required.add('15-site-generation/' + file + '.mjs');
+}
 const missing = [...required].filter((path) => !existsSync(join(ROOT, path)));
 const destination = mkdtempSync(join(tmpdir(), 'skill-archive-'));
 try {

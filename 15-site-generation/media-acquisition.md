@@ -419,11 +419,11 @@ Real photos of the actual entity always win when they exist (slots 1–3). Beyon
 - **Video** → Pexels first, Veo 3.1 when premium
 - **Fallback** → GPT Image 2 HD when Flux key absent
 
-### pHash dedup (***replaces md5 — visually identical but byte-different images dedupe correctly***)
+### Blog hero deduplication
 
-- sharp 8×8 DCT → 64-bit hash → hamming distance ≤6 = duplicate
-- Implementation in `~/.agentskills/15-site-generation/blog-import.mjs::phash()`
-- md5 only as fallback when sharp unavailable
+- [Prepare images](./_blog-images.mjs) before writing posts. Allow 16 MiB per download and 128 MiB per import. Derive extensions from raster content.
+- Reuse identical SHA-256 bytes. Optional Sharp compares 63 low-frequency DCT bits and reports distances ≤6 in `nearMatches` for manual inspection. Keep both assets.
+- Publish images before replacing the post list. Only after success, explicit cleanup may remove unchanged, previously referenced `import-<sha256>` files absent from the new list.
 
 ## Google Street View
 

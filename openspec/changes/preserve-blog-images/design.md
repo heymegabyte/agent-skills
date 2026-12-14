@@ -1,0 +1,7 @@
+## Decisions
+
+- Use [timeouts](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static) and count [streamed bytes](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream) before retaining each chunk. Allow 16 MiB per file and 128 MiB per import.
+- Match [raster signatures](https://mimesniff.spec.whatwg.org/) and declared types. Decode PNG with [pngjs](https://github.com/pngjs/pngjs). Check container structure for [JPEG](https://www.w3.org/Graphics/JPEG/itu-t81.pdf), [WebP](https://developers.google.com/speed/webp/docs/riff_container), [GIF](https://www.w3.org/Graphics/GIF/spec-gif89a.txt) and [AVIF](https://aomediacodec.github.io/av1-avif/).
+- Name assets by [SHA-256](https://nodejs.org/docs/latest-v24.x/api/crypto.html). Optional [Sharp decoding](https://sharp.pixelplumbing.com/api-constructor/) and [resizing](https://sharp.pixelplumbing.com/api-resize/) produce grayscale samples for advisory comparisons. A low perceptual distance never proves identity.
+- Stage and [link complete files](https://nodejs.org/docs/latest-v24.x/api/fs.html) in the same directory without replacing existing files. Failure may leave complete, unreferenced assets. Never scan a directory for deletions.
+- Cleanup is explicit after post publication. Require a previous reference, a matching generated name, regular file, matching bytes and no current reference. Serialize publication and cleanup for each target directory.
