@@ -59,19 +59,10 @@ for (const {dir, name, path, referencePaths} of discoverSkills(ROOT)) {
 if (claudeSkillDirectories.size) {
   throw new Error(`Unknown Claude skill directories: ${[...claudeSkillDirectories].join(", ")}`);
 }
-for (const pack of readdirSync(join(ROOT, '_packs')).filter((name) => name.endsWith('.yml'))) {
-  const text = readFileSync(join(ROOT, '_packs', pack), 'utf8');
-  for (const match of text.matchAll(/^  - (.+)$/gm)) {
-    const member = match[1].trim();
-    if (/^rules\//.test(member)) required.add(`${member}.md`);
-    else if (/^\d\d-/.test(member)) required.add(`${member}/SKILL.md`);
-    else {
-      const candidates = [member, ...['.mjs', '.js', '.ts', '.py', '.sh'].map((extension) => `${member}${extension}`)];
-      const existing = candidates.find((candidate) => existsSync(join(ROOT, candidate)));
-      if (existing) required.add(existing);
-    }
-  }
-}
+const packCheck = 'scripts/validate-packs.mjs';
+for (const file of [packCheck, 'bin/lib/pack_contract.py', '.validate-packs-ignore']) required.add(file);
+const packFiles = JSON.parse(execFileSync(process.execPath, [join(ROOT, packCheck), '--files'], { encoding: 'utf8' }));
+for (const file of packFiles) required.add(file);
 
 const jsrManifest = JSON.parse(readFileSync(join(ROOT, 'jsr.json'), 'utf8'));
 for (const file of Object.values(jsrManifest.exports)) required.add(posix.normalize(file));
@@ -97,6 +88,7 @@ try {
   }
   execFileSync('tar', ['-xzf', join(destination, archive.filename), '-C', destination]);
   const unpacked = join(destination, 'package');
+  execFileSync(process.execPath, [join(unpacked, packCheck)], { stdio: 'inherit' });
   execFileSync('bash', [join(unpacked, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { stdio: 'inherit' });
   console.log(`✓ package closure: ${required.size} required files in the verified npm archive`);
 } finally {

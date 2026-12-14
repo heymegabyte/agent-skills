@@ -1,20 +1,9 @@
-# .validate-packs-ignore — silence multi-pack warnings for intentionally-broad rules.
-# One slug per line; # comments OK.
-# Per Brian's design, these rules legitimately span multiple concerns.
-
-# Payments span backend service + ecommerce surface + payments-specific
-payments-routing
-
-# Copy-writing applies to content authoring + frontend rendering + full website builds
-copy-writing
-
-# Historical media authenticity applies to content + media pipeline + website builds
-timeline-authenticity
-
-# Image-quality applies to content sourcing + media optimization + website builds
-image-quality
-# These two visual-quality rules legitimately live in 3 packs each
-# (design.yml, frontend.yml, website-build.yml) — cross-pack membership is
-# intentional; the router ranks them per prompt, so 3x listing is by design.
-text-contrast
-gorgeous-by-default
+# One rule slug followed by the exact reviewed pack names. Changes reopen review.
+# Payment processing spans service integration, storefronts and billing.
+payments backend ecommerce payments
+# Historical evidence applies to writing, asset selection and site generation.
+timeline-authenticity content media website-build
+# Visual requirements apply from design through implementation and site assembly.
+theme-tools-canonical-components design frontend website-build
+text-contrast design frontend website-build
+gorgeous-by-default design frontend website-build

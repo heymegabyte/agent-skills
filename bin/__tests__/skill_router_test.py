@@ -96,6 +96,31 @@ class SkillRouterTest(unittest.TestCase):
         self.assertEqual(routed.call_args.kwargs["expected_tenant"], "tenant:test")
         self.assertEqual(routed.call_args.kwargs["expected_environment"], "environment:test")
 
+    def test_pack_names_match_words_and_skip_command_helpers(self):
+        self.write_rule(name="guide", trigger="unused")
+        for pack in ("ai", "core", "website-build"):
+            (router.PACKS_DIR / f"{pack}.yml").write_text(
+                f"name: {pack}\ndescription: Sample\nmembers:\n  - rules/guide\n  - bin/check-skill-length\n"
+            )
+        for prompt in ("email maintenance", "scorecard", "availability", "website builder", "aide", "testing_ai"):
+            result = router.cmd_route(prompt, cwd=self.temp.name)
+            self.assertEqual([], result["selected"], prompt)
+        for prompt, pack in (("Use AI.", "ai"), ("core", "core"), ("website-build", "website-build"),
+                             ("Website   Build!", "website-build")):
+            result = router.cmd_route(prompt, cwd=self.temp.name)
+            self.assertEqual(result["selected"][0]["reason"], f"pack:{pack}")
+            self.assertNotIn("bin/check-skill-length", result["dropped_for_budget"])
+
+    def test_all_tool_routes_resolve_before_budgeting(self):
+        root = ROUTER_PATH.parents[1]
+        for pattern, targets in router.TOOL_TO_SKILLS.items():
+            for target in targets:
+                path = root / (target + ".md" if target.startswith("rules/") else target + "/SKILL.md")
+                self.assertTrue(path.is_file(), (pattern, target))
+        self.assertIn("rules/payments", router.tool_to_skills("mcp__stripe__list"))
+        for command in ("npm test", "npm run e2e"):
+            self.assertIn("rules/e2e-testing", router.tool_to_skills("Bash", command))
+
     def test_playwright_tool_routes_to_consolidated_e2e_contract(self):
         for tool_prefix in ("mcp__playwright__", "mcp__plugin_playwright_"):
             selected = router.TOOL_TO_SKILLS[tool_prefix]

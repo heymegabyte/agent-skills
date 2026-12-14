@@ -1,0 +1,148 @@
+"""Validate the portable pack format and resolve files without running helpers."""
+
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+from skill_metadata import SkillLoader, yaml
+
+
+def load(path, text):
+    try:
+        return yaml.load(text, Loader=SkillLoader)
+    except (yaml.YAMLError, ValueError, RecursionError, OverflowError) as exc:
+        raise ValueError(f"{path}: invalid YAML ({exc})") from exc
+
+
+def pack_members():
+    packs = {}
+    for path in sorted(Path("_packs").glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        data = load(path, text)
+        if not isinstance(data, dict) or set(data) != {"name", "description", "members"}:
+            raise ValueError(f"{path}: expected name, description and members")
+        if data["name"] != path.stem or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", path.stem):
+            raise ValueError(f"{path}: name must match the pack slug")
+        desc = data["description"]
+        if not isinstance(desc, str) or not desc.strip() or len(desc.splitlines()) != 1:
+            raise ValueError(f"{path}: expected a one-line description")
+        members = data["members"]
+        if not isinstance(members, list) or not members or not all(isinstance(m, str) for m in members):
+            raise ValueError(f"{path}: expected a nonempty list of members")
+        if len(set(members)) != len(members):
+            raise ValueError(f"{path}: duplicate member")
+        # The hook reads only canonical two-space lists without a YAML dependency.
+        if not text.rstrip("\n").endswith("\nmembers:\n" + "\n".join("  - " + m for m in members)):
+            raise ValueError(f"{path}: use a final members block with two-space plain list entries")
+        for member in members:
+            if not re.fullmatch(r"(?:rules/|bin/|[0-9]{2}-)[a-zA-Z0-9_-]+", member):
+                raise ValueError(f"{path}: invalid member {member!r}")
+        packs[path.stem] = set(members)
+    if not packs:
+        raise ValueError("No _packs/*.yml files found")
+    return packs
+
+
+def claims(packs, paths):
+    drift = []
+    count = 0
+    for path in paths:
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        if not lines or lines[0].rstrip() != "---":
+            continue
+        end = next((i for i, line in enumerate(lines[1:], 1) if line.rstrip() == "---"), None)
+        if end is None:
+            raise ValueError(f"{path}: unterminated metadata")
+        fields = load(path, "\n".join(lines[1:end]))
+        if not isinstance(fields, dict):
+            raise ValueError(f"{path}: expected metadata mapping")
+        if "pack" not in fields:
+            continue
+        count += 1
+        claim = fields["pack"]
+        if not isinstance(claim, str) or not claim.strip():
+            raise ValueError(f"{path}: expected a pack name")
+        key = "rule" if path.parent == Path("rules") else "skill"
+        name = path.stem if key == "rule" else path.parent.name
+        member = "rules/" + name if key == "rule" else name
+        actual = [p for p, members in packs.items() if member in members]
+        if claim not in actual:
+            kind = "pack_file_missing" if claim not in packs else f"{key}_not_in_claimed_pack"
+            drift.append({key: name, "claimed_pack": claim, "actual_packs": actual, "kind": kind})
+    return count, drift
+
+
+def check_overlaps(owners):
+    reviewed = {}
+    path = Path(".validate-packs-ignore")
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            words = line.partition("#")[0].split()
+            if not words:
+                continue
+            slug, *names = words
+            if slug in reviewed or len(set(names)) < 3 or len(names) != len(set(names)):
+                raise ValueError(f"{path}: invalid overlap review for {slug}")
+            reviewed[slug] = set(names)
+    warnings = []
+    for slug in sorted(set(owners) | set(reviewed)):
+        actual = owners.get(slug, set())
+        if slug in reviewed and actual != reviewed[slug]:
+            warnings.append(f"{slug}: review expired, current packs {sorted(actual)}")
+        elif len(actual) >= 3 and slug not in reviewed:
+            warnings.append(f"{slug}: review overlap across {sorted(actual)}")
+    return warnings
+
+
+def verify(packs):
+    files = set()
+    owners = defaultdict(set)
+    for name, members in packs.items():
+        files.add(f"_packs/{name}.yml")
+        for member in sorted(members):
+            if member.startswith("rules/"):
+                candidates = [member + ".md"]
+                owners[member[6:]].add(name)
+            elif member.startswith("bin/"):
+                candidates = [member + ext for ext in ("", ".mjs", ".js", ".ts", ".py", ".sh")]
+            else:
+                candidates = [member + "/SKILL.md"]
+            matches = [p for p in candidates if Path(p).is_file()]
+            if len(matches) != 1:
+                raise ValueError(f"{name}.yml: expected one file for {member}, found {matches}")
+            files.add(matches[0])
+    rules = sorted(Path("rules").glob("*.md"))
+    skills = sorted(p / "SKILL.md" for p in Path().glob("[0-9][0-9]-*") if p.is_dir())
+    missing = [str(p) for p in rules + skills if str(p) not in files]
+    if missing:
+        raise ValueError(f"Unreferenced rules or categories: {missing}")
+    _, drift = claims(packs, rules + skills)
+    if drift:
+        raise ValueError(f"Incorrect pack claims: {drift}")
+    warnings = check_overlaps(owners)
+    return {
+        "files": sorted(files),
+        "warnings": warnings,
+        "packs": len(packs),
+        "rules": len(rules),
+        "skills": len(skills),
+    }
+
+
+def main():
+    packs = pack_members()
+    if sys.argv[1] == "claims":
+        count, drift = claims(packs, sorted(Path("rules").glob("*.md")))
+        print(json.dumps({"drift": drift, "total_rules": count, "total_packs": len(packs)}))
+    else:
+        print(json.dumps(verify(packs)))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError) as error:
+        sys.exit(str(error))

@@ -4,21 +4,8 @@ import json
 import sys
 from pathlib import Path
 
-from skill_metadata import SkillLoader, parse_skill, yaml
-
-
-def pack_members():
-    packs = {}
-    for path in sorted(Path("_packs").glob("*.yml")):
-        try:
-            data = yaml.load(path.read_text(encoding="utf-8"), Loader=SkillLoader)
-        except (ValueError, yaml.YAMLError) as exc:
-            sys.exit(f"{path}: {exc}")
-        members = data.get("members") if isinstance(data, dict) else None
-        if not isinstance(members, list) or not all(isinstance(item, str) for item in members):
-            sys.exit(f"{path}: expected a list of members")
-        packs[path.stem] = set(members)
-    return packs
+from pack_contract import pack_members
+from skill_metadata import parse_skill
 
 
 def audit(mode, meta):
@@ -80,4 +67,7 @@ def audit(mode, meta):
 
 
 if __name__ == "__main__":
-    sys.exit(audit(sys.argv[1], sys.argv[2]))
+    try:
+        sys.exit(audit(sys.argv[1], sys.argv[2]))
+    except (OSError, ValueError) as exc:
+        sys.exit(str(exc))

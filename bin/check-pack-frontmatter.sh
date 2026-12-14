@@ -3,8 +3,7 @@
 # matches an actual `_packs/*.yml` membership. Catches the pass-66-class drift
 # where the rule claims pack X but pack X doesn't list it (or doesn't exist).
 #
-# Complements scripts/validate-packs.mjs (which enforces existence + ≥1-pack-
-# membership but NOT frontmatter-pack-claim consistency).
+# Shares the release parser with scripts/validate-packs.mjs.
 #
 # Usage:
 #   bash ~/.agentskills/bin/check-pack-frontmatter.sh [--json]
@@ -27,32 +26,7 @@ cd "$SKILLS_ROOT" || exit 1
 # shellcheck source=lib/emit-json.sh
 . "$SKILLS_ROOT/bin/lib/emit-json.sh"
 
-# Python does the heavy lifting — bash regex on YAML frontmatter is fragile.
-RESULT=$(
-  python3 <<'PY'
-import os, re, glob, json
-rules = {}
-for f in glob.glob('rules/*.md'):
-    name = os.path.basename(f).replace('.md','')
-    txt = open(f).read()
-    m = re.search(r'^pack:\s*"?([\w-]+)"?\s*$', txt, re.M)
-    if m:
-        rules[name] = m.group(1)
-packs = {}
-for f in glob.glob('_packs/*.yml'):
-    name = os.path.basename(f).replace('.yml','')
-    members = set(re.findall(r'^\s*-\s+rules/([\w-]+)', open(f).read(), re.M))
-    packs[name] = members
-drift = []
-for rule, claimed in sorted(rules.items()):
-    actual = sorted(p for p, ms in packs.items() if rule in ms)
-    if claimed not in packs:
-        drift.append({"rule": rule, "claimed_pack": claimed, "actual_packs": actual, "kind": "pack_file_missing"})
-    elif rule not in packs[claimed]:
-        drift.append({"rule": rule, "claimed_pack": claimed, "actual_packs": actual, "kind": "rule_not_in_claimed_pack"})
-print(json.dumps({"drift": drift, "total_rules": len(rules), "total_packs": len(packs)}))
-PY
-)
+RESULT=$(python3 -B bin/lib/pack_contract.py claims) || exit 1
 
 DRIFT_COUNT=$(printf '%s' "$RESULT" | python3 -c "import sys,json; print(len(json.load(sys.stdin)['drift']))")
 TOTAL_RULES=$(printf '%s' "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['total_rules'])")

@@ -1,5 +1,5 @@
 name: core
-description: Always-loaded essentials. Tier-1 priority. ~12k tokens.
+description: Common policies, foundational skills and release checks
 members:
   - 01-operating-system
   - 04-preference-and-memory

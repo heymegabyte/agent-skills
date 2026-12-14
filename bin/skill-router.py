@@ -551,7 +551,9 @@ def resolve_pack(pack_name: str) -> list[str]:
             continue
         if in_members:
             if line.startswith("  - "):
-                out.append(line[4:].strip())
+                member = line[4:].strip()
+                if not member.startswith("bin/"):
+                    out.append(member)
             elif line and not line.startswith(" "):
                 in_members = False
     return out
@@ -560,7 +562,7 @@ def resolve_pack(pack_name: str) -> list[str]:
 def all_packs() -> dict[str, list[str]]:
     if not PACKS_DIR.exists():
         return {}
-    return {p.stem: resolve_pack(p.stem) for p in PACKS_DIR.glob("*.yml")}
+    return {p.stem: resolve_pack(p.stem) for p in sorted(PACKS_DIR.glob("*.yml"))}
 
 
 # -----------------------------------------------------------------------------
@@ -575,14 +577,14 @@ TOOL_TO_SKILLS = {
     "mcp__plugin_cloudflare_": ["05-architecture-and-stack", "rules/cloudflare-lock-in-is-leverage",
                                  "rules/hono-api", "08-deploy-and-runtime-verification"],
     # Sentry → observability
-    "mcp__plugin_sentry_": ["13-observability-and-growth", "rules/auto-meta-work"],
+    "mcp__plugin_sentry_": ["13-observability-and-growth", "rules/error-recovery"],
     "mcp__sentry__": ["13-observability-and-growth", "rules/error-recovery"],
     # Stripe → payments
-    "mcp__stripe__": ["13-observability-and-growth", "rules/payments-routing"],
+    "mcp__stripe__": ["13-observability-and-growth", "rules/payments"],
     # PostHog → analytics
-    "mcp__posthog__": ["13-observability-and-growth", "rules/auto-meta-work"],
+    "mcp__posthog__": ["13-observability-and-growth"],
     # Resend → email
-    "mcp__plugin_resend_": ["13-observability-and-growth", "rules/auto-meta-work"],
+    "mcp__plugin_resend_": ["13-observability-and-growth"],
     "mcp__resend__": ["13-observability-and-growth"],
     # Computer use → safety
     "mcp__desktop-control__": ["rules/computer-use-safety", "rules/full-autonomy"],
@@ -596,8 +598,8 @@ TOOL_TO_SKILLS = {
     # Bash with specific commands
     "Bash:wrangler": ["05-architecture-and-stack", "08-deploy-and-runtime-verification",
                        "rules/cloudflare-lock-in-is-leverage"],
-    "Bash:npm test": ["07-quality-and-verification", "rules/e2e-tdd-organization"],
-    "Bash:npm run e2e": ["07-quality-and-verification", "rules/e2e-tdd-organization"],
+    "Bash:npm test": ["07-quality-and-verification", "rules/e2e-testing"],
+    "Bash:npm run e2e": ["07-quality-and-verification", "rules/e2e-testing"],
     "Bash:npm run deploy": ["08-deploy-and-runtime-verification", "rules/verification-loop"],
 }
 
@@ -1049,7 +1051,8 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
         prompt_lower = prompt.lower()
         packs = all_packs()
         for pack_name, members in packs.items():
-            if pack_name.replace("-", " ") in prompt_lower or pack_name in prompt_lower:
+            phrase = r"[-\s]+".join(re.escape(word) for word in pack_name.split("-"))
+            if re.search(rf"(?<!\w){phrase}(?!\w)", prompt_lower):
                 for m in members:
                     upgrade_reason(m, f"pack:{pack_name}")
 

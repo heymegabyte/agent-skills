@@ -1,41 +1,41 @@
-# Skill Packs
+# Skill packs
 
-Hierarchical groupings. When a prompt or fingerprint matches a pack name, the
-router loads all members deterministically.
+A pack groups skill, rule and helper files that ship together. Its name can also select skills and rules in the local router.
 
-## Convention
+## Editing a pack
 
-- One YAML per pack
-- `name` matches filename (sans `.yml`)
-- `description` one-liner
-- `members` list of skill IDs (`<skill-folder>` or `rules/<rule-name>`)
+- Use one `.yml` file per pack. The lowercase hyphenated `name` must equal its filename stem.
+- Supply a one-line `description` and finish with a nonempty `members` block. Write one plain ID per line with two spaces, a hyphen and one space.
+- Use a numbered category directory with a `SKILL.md`, a `rules/<slug>` Markdown file or an extensionless `bin/<command>` ID that resolves to one file.
+- Each member occurs once per pack. Every numbered category and rule must appear in at least one pack. A declared `pack` must include its owner.
+- Run `npm run validate:packs` and `npm run check:catalog` from the repository root. Release validation requires Python 3.9+ with PyYAML 6.
+- Review any rule used by three or more packs. Record intentional overlap in `.validate-packs-ignore` with the rule slug and exact pack names. Any membership change reopens review.
 
 ## Pack list
 
-- **core** — Tier-1 essentials, always loaded (~12k tokens)
-- **frontend** — React/Angular frontend
-- **angular** — Angular-specific (Nx, Spartan, RxJS)
-- **backend** — CF Workers + Hono + D1
-- **testing** — Playwright + Vitest + AI vision
-- **design** — Visual + motion + WCAG
-- **ai** — Contract-first AI + evals + agents
-- **content** — Copy + brand + citations
-- **media** — Image/video/audio gen
-- **research** — Web research + competitor scan
-- **payments** — Stripe + Square
-- **ecommerce** — Medusa.js
-- **compliance** — Data-subject rights + regulatory compliance (GDPR/CCPA)
-- **security** — Browser + app security hardening (CSP, Trusted Types, headers)
-- **polish** — 100-ideas audit + supreme polish
-- **infra** — Secrets + deploy
-- **website-build** — One-line site build doctrine
-- **reference** — Incident + finding archives; loaded on cross-reference, never always-on
+- **core** — common policies, foundational skills and release checks
+- **frontend** — React 19, Vite and shared theme.tools UI
+- **angular** — authorized maintenance of existing Angular applications
+- **backend** — Cloudflare Workers, Hono and D1
+- **testing** — Playwright, Vitest and visual checks
+- **design** — visual design, motion and accessibility
+- **ai** — agent contracts and evaluations
+- **content** — copy, brand and citations
+- **media** — image, video and audio production
+- **research** — web research and competitive analysis
+- **payments** — Stripe and explicitly requested Square integrations
+- **ecommerce** — Medusa.js storefronts
+- **compliance** — data subject rights and regulatory requirements
+- **security** — browser and application policy
+- **polish** — product and interface review
+- **infra** — infrastructure, authorization and deployment
+- **platform** — shared Cloudflare capabilities and cross-project contracts
+- **website-build** — site creation and rebuild workflows
+- **reference** — incident and finding archives
 
-## How packs are resolved
+## How the local router selects content
 
-`~/.claude/bin/skill-router.py` reads each YAML, expands `members` into the
-selected skill set when:
-
-1. Prompt mentions pack name (`"angular project"` → angular pack)
-2. Fingerprint signals it (`stack:angular-nx` → angular pack via skill `paths`)
-3. Trigger phrase matches a member (transitively pulls pack)
+- [The router](../bin/skill-router.py) selects priority-one entries individually. Project fingerprints select entries through path matches.
+- Named packs use whole words. Both `website-build` and `website build` select that pack. The word `email` does not select `ai`.
+- Triggered members can bring in siblings from website-build, angular, ecommerce, payments, ai, testing and media.
+- Command helpers ship in the package and stay outside the prompt. The router ranks candidates by reason and applies a token budget.
