@@ -10,19 +10,15 @@ user-invocable: true
 
 # /session-recap
 
-One-keystroke context restoration. When you open a fresh Claude Code session or hand off context to another agent, `/session-recap` returns the canonical CHANGELOG slice you need.
+Read recent entries from the current project's changelog. Requires Bash and Python 3.9 or newer.
 
 ## What it does
 
-1. Reads `CHANGELOG.md` from the current repo root (or `$CHANGELOG` env override).
-2. Parses entries delimited by `## YYYY-MM-DD — pass-N — summary` headings.
-3. Filters by:
-   - `<N>` — last N entries (default 10)
-   - `YYYY-MM` — all entries from a month (e.g. `2026-06`)
-   - `YYYY-MM-DD` — all entries from a specific date
-   - `today` — today's entries only (UTC)
-4. Returns heading + first 5 body lines per entry (human mode).
-5. `--json` mode: structured `{entries:[{date,pass_id,summary,body_preview}],total}` for machine consumption.
+- Reads `CHANGELOG.md` at the Git root or in the working directory outside Git. Set `CHANGELOG` to select another file relative to the working directory.
+- Matches dated level-two headings in document order, including `## [Unreleased] — YYYY-MM-DD — title`. Plain dated titles have an empty `pass_id`.
+- Ignores fenced examples. Shows up to five nonblank prose lines, skipping horizontal separators.
+- Accepts one filter. Use a count (default 10), `YYYY-MM`, `YYYY-MM-DD` or `today` in UTC. Invalid filters exit with status 2.
+- Use `--json` for source metadata, entries and the number returned. Errors go to stderr.
 
 ## Invocation
 
@@ -51,6 +47,7 @@ bash ~/.agentskills/bin/session-recap.sh today --json | jq
 
 ```json
 {
+  "meta": {"repo": "/project", "generated_at": "2026-06-09T12:00:00Z", "git_sha": "abc1234", "filter": "1"},
   "entries": [
     {
       "date": "2026-06-09",

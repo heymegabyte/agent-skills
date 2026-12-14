@@ -14,7 +14,7 @@ compatibility:
 
 # 12 — Build-Breaking Media + Orchestration Rules
 
-> **Model migration note (pass-75, 2026-06-09)**: References to `DALL-E 3` / `DALL-E` migrated to **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration); `GPT-4o` vision migrated to **GPT Image 2 vision** (current OpenAI multimodal flagship). Per `platform.openai.com/docs/deprecations`: DALL-E 2/3 removed from API 2026-05-12; GPT-4o retired 2026-02-13. 14-Ideogram leverage slot manifest, 16-source parallel multimedia fan-out, and topic-relevance ≥8/10 gates all unchanged — only API endpoint names updated. Cost ranges in this doc were computed against legacy DALL-E + GPT-4o pricing; re-verify against current GPT Image 2 rates.
+> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
 Migrated from `~/.claude/rules/always.md` 2026-05-03.
 
@@ -32,7 +32,7 @@ Migrated from `~/.claude/rules/always.md` 2026-05-03.
 
 ### Per-slot GPT Image 2 prompt — 6 mandatory fields
 
-- Drafted in a single batched GPT Image 2 vision call (~$0.05/site). MUST encode:
+- Draft the batch with the approved text reviewer. Include the following fields.
   1. Page topic + intent verbatim
   2. Brand palette tokens inline hex
   3. Composition + aspect ratio
@@ -53,7 +53,7 @@ Migrated from `~/.claude/rules/always.md` 2026-05-03.
 
 ### Acceptance
 
-- Every slot MUST end with `filled_url != null AND filled_score >= relevance_floor` (default 8/10 GPT Image 2 vision).
+- Every slot MUST end with `filled_url != null AND filled_score >= relevance_floor` (default 8/10 Codex review).
 
 ### Failure handling
 
@@ -91,11 +91,11 @@ Every site ships THREE auto-generated NotebookLM-style artifacts before deploy:
 
 ### Acceptance
 
-- Every artifact MUST end with `filled_url != null AND filled_score >= 8/10` (GPT Image 2 vision for cover art, gpt-4o-mini topical-relevance for transcript) OR exhausted-with-warning state — max 3 attempts per artifact.
+- Require `filled_url != null AND filled_score >= 8/10`. Review cover art visually and compare transcripts to the source brief. Record unresolved artifacts after three attempts.
 
 ### Source brief construction
 
-- gpt-4o-mini condenses `_research.json` + top-N `_corpus.json` + `_pdf_facts.json` into 8-15K-char `_podcast_source.md`; same brief feeds 75-second `_video_script.md` synthesis (gpt-4o, structured Hook 10s → Problem 15s → Solution 30s → Proof 10s → CTA 10s).
+- Condense `_research.json`, selected corpus passages and verified PDF facts into `_podcast_source.md`. Use the same evidence for the 75-second script.
 
 ### Submission automation (post-deploy)
 
@@ -173,10 +173,10 @@ Every page receives at minimum:
 
 ## Every image (***BUSINESS-TYPE SEMANTIC MISMATCH — FAIL CLOSED — extends topic-relevance gate — BUILD-BREAKING***)
 
-- GPT Image 2 vision topic-relevance ≥8/10 is necessary but NOT sufficient. A second binary check MUST run: "Is this image physically compatible with what a `<business_type>` business would show?"
+- A topic relevance score of at least 8/10 is necessary but NOT sufficient. A second binary check MUST run: "Is this image physically compatible with what a `<business_type>` business would show?"
 - E.g. clothing/shirts on a box factory = fail; ambulance on a bakery = fail; tropical beach on an accounting firm = fail.
 - Prompt: (a) business category from `_research.json.category`; (b) business type description from `_research.json.business_type_description`; (c) vision description of image. Answer YES/NO — any NO → regen with prompt refinement.
-- Build gate (`validate-business-type-image-match.mjs`): every `[data-slot]` image runs a GPT Image 2 vision-mini YES/NO category-fit call — any NO = fail with slot ID, image URL, and rejection reason.
+- Build gate (`validate-business-type-image-match.mjs`): every `[data-slot]` image runs a category-fit check by the subscription reviewer — any NO = fail with slot ID, image URL, and rejection reason.
 
 ## Every site rebuild with known source domain (***PRIMARY DOMAIN MEDIA EXTRACTION MANDATORY — BEFORE ANY AI GENERATION***)
 
@@ -188,7 +188,7 @@ Every page receives at minimum:
 2. Extract every `<img src>`, `<picture>`, `<video poster>`, `<source src>`, CSS `background-image` URL, `og:image`, JSON `image` fields
 3. Filter: keep ≥200×200px, ≥10KB, non-icon/sprite/tracking-pixel
 4. Download + R2 self-host (never hotlink)
-5. Run every extracted image through GPT Image 2 vision topic-relevance + business-type-match gate
+5. Run every extracted image through Codex review for topic relevance and business fit
 6. Target: `source_image_count × 1.5` minimum total images in build
 
 - NEVER start AI image generation until step 5 exhausted. `_media_slots.json` MUST show `filled_by: "source_extract"` for every slot filled by real extraction before `filled_by: "dalle"` or `filled_by: "pexels"` slots.
@@ -337,7 +337,7 @@ https://www.google.com/maps/embed/v1/place?key=<MAPS_EMBED_KEY>&q=<urlencoded-ad
 
 - Every build MUST generate ≥4 Ideogram v3 assets at slice 0; every progressive rebuild (iteration ≥2) MUST add ≥2 NEW Ideogram assets OR remix existing ones.
 - Cadence: iteration 1 — 4-6 foundation assets; iteration 2+ — 2-3 incremental adds.
-- Pipeline: brand extraction → `_brand.json` → Ideogram prompt template `(brand_name, palette, font_family, asset_role, dimensions, style="vector|editorial|stamp|poster")` → `ideogram.generate({ model: "v3-balanced", style_type, magic_prompt_option: "AUTO", rendering_speed: "QUALITY", color_palette, num_images: 4 })` → critique pass (GPT Image 2 vision ≥8/10) → R2 upload → log to `_ideogram_assets.json`.
+- Pipeline: brand extraction → `_brand.json` → Ideogram prompt template `(brand_name, palette, font_family, asset_role, dimensions, style="vector|editorial|stamp|poster")` → `ideogram.generate({ model: "v3-balanced", style_type, magic_prompt_option: "AUTO", rendering_speed: "QUALITY", color_palette, num_images: 4 })` → critique pass (Codex review ≥8/10) → R2 upload → log to `_ideogram_assets.json`.
 - If Ideogram API quota exhausted, scan source-site Wayback/live for existing branded type/posters/banners — preserve + upscale before generating.
 - Validator (`validate-ideogram-cadence.mjs`): assert `_ideogram_assets.json[iteration].length >= floor_for_iteration` AND every entry has `{role, prompt, r2_url, dimensions, critique_score, source: "ideogram_v3" | "source_site_preserved"}`.
 
@@ -437,7 +437,7 @@ media_orchestrator.fanOut(topic, palette, license=CC-BY-or-permissive)
   → Promise.all([pexels, pixabay, googleCSE, wikimedia, archiveOrg, loc, nasa, smithsonian, met, europeana, flickrCommons, youtube, vimeo, coverr, mixkit, pexelsVideo])
   → dedupe by pHash
   → license-filter (CC-BY+/CC0/public-domain only)
-  → relevance score via GPT Image 2 vision (≥7/10)
+  → relevance score via Codex review (≥7/10)
   → R2 self-host
   → emit `_media_corpus.json[{source, license, attribution, r2_url, relevance_score, license_url}]`
 ```

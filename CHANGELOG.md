@@ -1,11 +1,21 @@
 # Skills System Changelog
 
-## [Unreleased] — 2026-06-18 — Integration arc: skills 17–19, 20+ commands, 15 doctrines, eval harness, MCP forge
+This file records selected project changes. Dates and version labels in early entries are historical, including the April skill label v8.0.0. They do not establish package publication. Check `package.json` for the checkout version.
 
-### What this unlocks for you
+## [Unreleased] — 2026-12-14 — Routing, run recovery and review tools
 
-Every capability below is live in `~/.claude/plugins/heymegabyte-claude-skills` and
-active in every Claude Code session. Nothing to configure.
+- Routing now preserves required skills within budget and carries research citations through qualified rule tags. Session history starts fresh on upgrade and expires after 24 idle hours (`28a23475`).
+- Run checkpoints now validate against the schema. Stop old writers before switching to the adjacent SQLite writer reservation (`f532912b`, `ab727452`).
+- Telemetry maintenance now coordinates with writers. Stop legacy writers before rotation. Trace receipts distinguish observed usage from estimates (`90c5a0c5`, `7a35e2ae`).
+- Session recaps now include dated unreleased entries and read the project root from subdirectories. See the corrections below for the June inventory and screenshot review.
+
+---
+
+## 2026-06-18 — Integration report — Proposed skill categories, commands and hooks
+
+### What the repository contained
+
+The June report described a local setup. Snapshot `1a105465` contains 16 numbered skill entry points, 15 command files and no `hooks/hooks.json`. Only `dashboard-cockpit` and `drift-check` of the ten commands listed below appear in its command directory. Treat the following inventory as historical proposals or local observations. Check current installation and activation separately.
 
 ---
 
@@ -271,34 +281,17 @@ gh run list --limit 1 -q '.[0].conclusion'             # green
 
 ---
 
-## 2026-06-10 — pass-99 — Real bug found: script called retired `gpt-4o` API endpoint
+## 2026-06-10 — pass-99 — Screenshot analysis and model audit scope
 
-### Audit scope: `scripts/` directory (gate #10 doesn't scan it)
+### Correction recorded 2026-12-14
 
-Pass-71→81's deprecated-models arc focused on `rules/*.md` + `[0-9][0-9]-*/**/*.md` + `agents/*.md` + top-level `*.md`. Gate #10 (`bin/check-deprecated-models.sh`) inherited the same scope. **`scripts/` was never in the path list.**
+The February 13 retirement applied to [ChatGPT](https://openai.com/index/retiring-gpt-4o-and-older-models/). The [API schedule](https://developers.openai.com/api/docs/deprecations/) lists October 14, 2026 for deprecation of `gpt-4o` and January 14, 2027 for shutdown. The original report did not establish four months of API failures.
 
-Pass-99 audit found `scripts/gpt4o-vision-analyze.sh` would FAIL at runtime: its API call hits `https://api.openai.com/v1/chat/completions` with `"model": "gpt-4o"`. GPT-4o was retired **2026-02-13** per `platform.openai.com/docs/deprecations`. The script has been silently broken for 4 months.
+### Change and verification limits
 
-### Two surgical fixes
+Commit `46bbbaad` changed the model in `scripts/gpt4o-vision-analyze.sh` to `gpt-image-2`. That [image generation model](https://developers.openai.com/api/docs/models/gpt-image-2) was unsuitable for the requested text report. The shell checks below established no successful provider response.
 
-1. **API model identifier** (line 65): `"gpt-4o"` → `"gpt-image-2"` (current OpenAI vision-capable flagship per the pass-71 doctrine)
-2. **Header comments** (lines 1-5): rewrote to explain the legacy filename + canonical replacement + cross-link to `rules/e2e-visual-inspection.md`
-
-```diff
--# Analyze a screenshot with GPT-4o Vision — deterministic structured output
-+# Analyze a screenshot with OpenAI multimodal vision — deterministic structured output.
-+# Filename predates the 2026-02-13 GPT-4o retirement (see platform.openai.com/docs/deprecations).
-+# Now uses gpt-image-2 per the current vision-capable OpenAI flagship; if a newer multimodal
-+# model ships, update the "model" field below (no other changes needed).
-+# Per rules/e2e-visual-inspection.md the project default is Claude Sonnet 4.6; this script is
-+# the OpenAI fallback path. Keeping the legacy filename to avoid breaking inbound references.
-```
-
-Filename `scripts/gpt4o-vision-analyze.sh` retained (renaming would break inbound references in templates + README references).
-
-### Why this matters
-
-A runtime-failing script that pretends to work is worse than a clearly-missing one. Visual TDD loops + `validate-logo-contrast.mjs` references this script per `09-brand-and-content-system/SKILL.md`. Any call would have hit OpenAI's deprecation error response since 2026-02-13.
+The audit found that gate 10 omitted `scripts/*.sh`. Pass 100 expanded its scope.
 
 ### Gate #10 widening — deferred to pass-100
 
@@ -319,7 +312,7 @@ Pass-99 makes the **third class of detector miss** found in this arc:
 
 1. **Pass-89**: CI gates not mirrored locally → 23 passes of silent CI failure
 2. **Pass-96**: Over-broad filter regex → false-negatives in gate output
-3. **Pass-99**: Scope path-list incomplete → runtime-failing script
+3. **Pass-99**: Scope path-list incomplete → unchecked screenshot script
 
 Each was a different failure mode. The closure-loop discipline + periodic sweeps surface them progressively.
 
@@ -843,6 +836,12 @@ gh run list --limit 1 -q '.[0].conclusion'             # success
 - Brief audit of cron workflows for completeness
 - Session-recap SessionStart hook (still gated)
 - Python `emit-json` parity (still gated)
+
+---
+
+## 2026-06-10 — pass-91 — Mirror the documentation count check locally
+
+Recovered from commit `630412bd` on 2026-12-14. This change introduced `bin/check-doc-counts.sh`, registered gate 14 in `bin/lint-all.sh` and added the `check:doc-counts` and `check:doc-counts:json` package scripts. Pass 92 continued the local checks.
 
 ---
 

@@ -2,54 +2,31 @@
 name: "Completeness Verification"
 version: "2.0.0"
 updated: "2026-04-23"
-description: "AI-powered visual inspection loop across every page/breakpoint/state until GPT Image 2 vision finds zero issues. Done detector that prevents premature completion. 5-pass protocol."
+description: "AI-powered visual inspection loop across every page/breakpoint/state until all required reviewers have verified the fixes. Done detector that prevents premature completion. 5-pass protocol."
 related: visual-inspection-loop.md (3-round per-page), ui-completeness-sweep.md (pre-done placeholder detection)
 ---
 
 # Completeness Verification Loop
 
-> **Model migration note (pass-77, 2026-06-09)**: `GPT-4o` → **GPT Image 2 vision** (current OpenAI multimodal flagship). Per `platform.openai.com/docs/deprecations`. Loop protocol unchanged.
+> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
-**A project is NOT complete until vision AI examines every page and finds nothing to improve.**
+## Review loop
 
-## The Loop (max 3 iterations, ***$1 HARD CAP***)
-
-```
-REPEAT {
-  1. Enumerate all routes
-  2. For each route:
-     a. Playwright MCP a11y tree snapshot (FREE — preferred for functional/a11y)
-     b. axe-core scan (FREE — catches 57% of WCAG issues)
-     c. Screenshot at 2 key breakpoints (375, 1280) — detail:low (85 tokens)
-     d. GPT Image 2 vision ONLY for aesthetic issues a11y tree can't catch
-     e. Parse recommendations -> actionable items
-  3. Implement ALL recommendations
-  4. Re-check changed pages (a11y tree first, vision only if aesthetic)
-  5. New issues -> CONTINUE. Zero issues -> mark VERIFIED.
-} UNTIL all routes VERIFIED OR 3 iterations complete OR $1 spent
-```
-
-### Cost discipline
-
-- a11y tree is FREE and catches layout/functional/a11y issues
-- GPT Image 2 vision ONLY for color harmony, visual hierarchy, brand consistency, "does it look good?" — things pixels reveal that DOM can't
-- Never send 6 breakpoints to GPT Image 2 vision when 2 (mobile + desktop) suffice for aesthetic checks
+1. Enumerate required routes and states. Exercise user journeys, inspect the accessibility tree and run axe.
+2. Capture all six breakpoints. Follow the [visual inspection loop](visual-inspection-loop.md) for primary and independent reviews.
+3. Resolve findings, then repeat checks on the affected routes. Verify the final build in full.
+4. After three unsuccessful rounds, record unresolved findings and leave the gate incomplete.
 
 ## Vision Analysis Prompt
 
 - **Categories:** LAYOUT, TYPOGRAPHY, COLOR, CONTENT, INTERACTION, ACCESSIBILITY, POLISH, COMPLETENESS
 - **Per issue:** Category, Severity (critical / major / minor / cosmetic), Location, Fix (specific CSS/HTML)
 - **Production ready:** `{"status": "verified", "issues": []}`
-- **Needs work:** `{"status": "needs_fixes", "issues": [...]}`
+- **Needs work:** `{"status": "needs_fixes", "issues": ["Describe the defect"]}`
 
-## Provider Priority
+## Provider priority
 
-1. Playwright MCP a11y tree (FREE — functional, a11y, layout structure)
-2. axe-core via Playwright (FREE — WCAG violations)
-3. OpenAI GPT Image 2 vision `detail:low` (aesthetic-only, $0.01/shot — 2 breakpoints max)
-4. Anthropic Claude vision (fallback when GPT Image 2 vision fails / rate-limited)
-
-Vision is the LAST resort, not the first. A11y tree catches 80% of issues at zero cost.
+Use Claude Code for routine review and Codex for independent checks through the subscription wrapper. Preserve missing reviews as pending.
 
 ## Breakpoints
 
@@ -67,7 +44,7 @@ const BREAKPOINTS = [
 ## Convergence Criteria
 
 1. Every route screenshotted at all 6 breakpoints
-2. GPT Image 2 vision returns `"verified"` for EVERY screenshot
+2. All required screenshot reviews meet the 9/10 release floor
 3. All E2E tests pass
 4. No new issues in last complete iteration
 5. Human reviewer hasn't flagged additional issues
@@ -81,7 +58,7 @@ Every route 200, forms submit correctly, interactive elements respond, API retur
 
 ### Pass 2: Visual
 
-AI screenshot critique at 1280 + 375px finds zero layout issues, no overflow/overlap, typography hierarchy clear, brand consistent. Passes "agency test."
+AI screenshot critique at all six viewport sizes finds zero layout issues, no overflow/overlap, typography hierarchy clear, brand consistent. Passes "agency test."
 
 ### Pass 3: Content
 
@@ -101,13 +78,9 @@ Serves actual user need, clear conversion path (CTA visible, value above fold), 
 
 **Failure protocol:** Fix → re-deploy → re-run failed pass + all subsequent passes. Never skip.
 
-## Cost (***HARD CAP $1***)
+## Review budget
 
-- A11y tree + axe-core: FREE — use for ALL functional / a11y / layout checks
-- GPT Image 2 vision (2bp × `detail:low`): ~$0.02/page
-- **Homepage/ATF priority:** spend vision budget on homepage above-the-fold FIRST. Only vision-check other pages if homepage passes AND budget remains
-- **Budget math:** homepage 2bp × 3 rounds = ~$0.06. Remaining ~$0.94 for other critical pages. Most sites: 4-6 pages × 2bp × 1 round = ~$0.12 total
-- Previous uncapped approach ($24/run) burned $100 in 9 hours — NEVER again
+Check quota before starting. Keep generation costs separate from internal review. Quota exhaustion leaves unfinished checks pending.
 
 ## Trigger Conditions
 
@@ -118,7 +91,7 @@ Serves actual user need, clear conversion path (CTA visible, value above fold), 
 ## Anti-Patterns
 
 - DO NOT skip breakpoints
-- DO NOT mark verified without GPT Image 2 vision analysis
+- DO NOT mark verified without independent visual review
 - DO NOT implement fixes without re-verifying
-- DO NOT use GPT Image 2 vision for code generation (Claude for that)
+- Keep review and implementation independent
 - DO NOT stop because "it's probably fine"

@@ -293,7 +293,7 @@ Lightbox grouping inherits `data-gallery="infographic"` per always.md "Every mul
 
 ### Script generation (Phase 0 step 2c)
 
-gpt-4o synthesizes 75-second script from `_podcast_source.md`:
+Use the approved subscription CLI to draft a 75-second script from `_podcast_source.md`. Verify claims against the cited sources before recording.
 
 - Hook (10s), Problem (15s), Solution (30s), Proof (10s), CTA (10s)
 
@@ -426,7 +426,7 @@ NEVER block site deploy on NotebookLM artifacts.
 - `SYNTHESIA_API_KEY` (fallback) — `https://app.synthesia.io/account/integrations`
 - `TAVUS_API_KEY` (premium) — `https://platform.tavus.io/api-keys`
 - `RECRAFT_API_KEY` — `https://www.recraft.ai/profile/api`
-- `OPENAI_API_KEY` — already present; gpt-image-2 + gpt-4o for scripts
+- Use the [provider policy](../rules/agent-provider-policy.md) for internal drafts. Keep product image generation billing separate.
 - `CF_STREAM_TOKEN` + `CF_ACCOUNT_ID` — already present in build pipeline
 - `APPLE_PODCAST_KEY_ID` + `APPLE_PODCAST_PRIVATE_KEY` — Apple Podcasts Connect; generate at `https://podcastsconnect.apple.com/access`
 - `AUTOCONTENT_API_KEY` (fallback) — `https://autocontentapi.com/account`

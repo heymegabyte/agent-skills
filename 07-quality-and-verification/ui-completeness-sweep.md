@@ -1,19 +1,19 @@
 ---
 name: "UI Completeness Sweep"
-description: "Playwright + GPT Image 2 vision sweep that finds incomplete UI: disabled buttons, empty states, Coming soon, placeholder images, broken links, unfinished forms, missing error states. Runs BEFORE declaring done. Blocks completion until zero findings."
+description: "Playwright + Codex review sweep that finds incomplete UI: disabled buttons, empty states, Coming soon, placeholder images, broken links, unfinished forms, missing error states. Runs BEFORE declaring done. Blocks completion until zero findings."
 updated: "2026-04-23"
 related: visual-inspection-loop.md (3-round per-page vision), completeness-verification.md (5-pass full-project)
 ---
 
 # UI Completeness Sweep (***MANDATORY BEFORE DONE***)
 
-> **Model migration note (pass-78, 2026-06-09)**: `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`. Sweep protocol unchanged.
+> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
 ## Why This Exists
 
 AI builds 90% of a feature then declares done; the skipped last 10% (empty states, error handling, skeletons, disabled buttons, placeholder text) is what users actually see. This sweep catches it.
 
-## The Sweep (Playwright + GPT Image 2 vision)
+## The Sweep (Playwright + Codex review)
 
 ### Phase 1: Static Code Scan (fast, catches obvious)
 
@@ -86,9 +86,9 @@ for (const img of await page.locator('img').all()) {
 // Does the UI handle it gracefully or crash?
 ```
 
-### Phase 3: GPT Image 2 vision Analysis
+### Phase 3: Independent screenshot review
 
-For each screenshot, ask GPT Image 2 vision:
+For each screenshot, ask Codex for visible evidence.
 > "You are a QA engineer reviewing a deployed SaaS product. Look at this screenshot and identify:
 >
 > 1. Any UI element that looks unfinished, placeholder, or broken
@@ -100,19 +100,19 @@ For each screenshot, ask GPT Image 2 vision:
 > 7. Any layout that breaks at this viewport width
 > 8. Any element that a user would perceive as unfinished
 >
-> Rate completeness 0-10. List every finding with exact location. 10 = ship it. Below 8 = not done."
+> Rate completeness 0-10. List every finding with exact location. Release requires at least 9/10 and passing browser checks."
 
 ### Phase 4: Fix Loop
 
 ```
-findings = sweep()  // a11y tree + axe-core first (FREE), GPT Image 2 vision detail:low 2bp only for aesthetics
+findings = sweep()  // exercise controls, run axe, review all required screenshots
 while findings.length > 0 AND round < 3:
   for finding in findings:
     implement_fix(finding)
   deploy()
   findings = sweep()  // re-sweep: a11y tree first, vision only if aesthetic issues remain
   round++
-// $1 vision budget cap. Homepage/ATF gets vision priority. a11y tree catches 80% at zero cost.
+// Unresolved findings or missing required reviews block completion.
 ```
 
 ## What Specifically to Catch
@@ -134,7 +134,7 @@ while findings.length > 0 AND round < 3:
 ## Integration Points
 
 - `completeness-checker` agent runs this sweep
-- `visual-qa` agent runs the GPT Image 2 vision analysis
+- `visual-qa` agent runs the independent visual review
 - `deploy-verifier` agent runs post-deploy checks
 - The orchestrator MUST run this before declaring any build task complete
 - The Stop hook SHOULD verify this ran (check for sweep results in audit log)

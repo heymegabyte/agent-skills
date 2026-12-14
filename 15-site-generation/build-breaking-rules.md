@@ -14,7 +14,7 @@ compatibility:
 
 # 15 — Build-Breaking Site Generation + Rebuild Rules
 
-> **Model migration note (pass-76, 2026-06-09)**: `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration) + `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`. Pipeline gates unchanged.
+> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
 Migrated from `~/.claude/rules/always.md` 2026-05-03.
 
@@ -59,7 +59,7 @@ Walk EVERY page for ALL:
 
 ### Post-build vision pass
 
-- GPT Image 2 vision scan vs source → classify gaps as `local-skill | universal-skill | template | one-off` → auto-edit appropriate file with dated incident citation → push template repo same prompt.
+- Compare the rendered page with its source in Codex → classify gaps as `local-skill | universal-skill | template | one-off` → auto-edit appropriate file with dated incident citation → push template repo same prompt.
 
 ## Every site rebuild (full-corpus mandate)
 
@@ -132,54 +132,15 @@ Walker MUST capture:
 
 ## Every site (dual-vision checkpoints)
 
-***PER-SECTION + PER-ROUTE + FINAL PRE-PUBLISH — UNIVERSAL — BUILD-BREAKING — see ~/.claude/rules/visual-inspection.md***
+Follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use subscription clients through the approved wrapper. Keep generation charges separate.
 
-Site generation MUST fire dual-vision at 4 checkpoints:
+1. **Section** — inspect the rendered layout at 1280px. Verify wrapping, overlap and media loading.
+2. **Route** — exercise controls, inspect accessibility and review all six viewport sizes.
+3. **Iteration** — compare matched screenshots from consecutive builds. Investigate changes to layout, typography and brand.
+4. **Release** — review every route at all six sizes. Have Codex independently assess the homepage, hero and brand fidelity against approved references.
 
-1. **Per-section** — Claude Vision (FREE, Sonnet 4.6 via Max 20x OAuth) after each section renders at 1bp (1280). Catches white-on-white, overflow, missing-image, broken grid before next section builds atop.
-2. **Per-route** — Claude Vision at all 6 breakpoints (375/390/768/1024/1280/1920) after route assembles + mission-doctrine grade (cinematic_floor + latest_tech_flex).
-3. **Per-iteration** — Claude Vision diffs current build vs previous build screenshots. Catches "earlier build was better" regression class.
-4. **Final pre-publish** — GPT Image 2 vision on homepage 6bp + Claude Vision on every route 6bp. Both must hit ≥8/10 across cinematic_floor + latest_tech_flex + brand_fidelity + accessibility + hero_impact.
-
-### GPT Image 2 vision veto
-
-- Homepage only. Brand-fidelity GPT Image 2 vision judge compares rendered ATF vs source-site screenshot.
-
-### Cost cap
-
-**$0.50 GPT Image 2 vision per build** allocation:
-
-- ~$0.10 hero/ATF
-- ~$0.15 brand-fidelity vs source
-- ~$0.10 final 6bp homepage
-- ~$0.15 reserve arbitration
-
-- Claude Vision marginal cost ZERO on Max 20x — use uncapped.
-
-### Auth
-
-- **Claude Vision** — via `~/.claude/.credentials.json.claudeAiOauth` OAuth bearer (NEVER API key on macOS spawn — burns metered credits on flat-rate plan, see ~/.claude/rules/auth-spawned-claude.md).
-- **GPT Image 2 vision** — via `OPENAI_API_KEY`.
-
-### Consensus
-
-- Both ≥8 → ship.
-- One <8 → remediate (3-round cap, then log `_iteration_log.json.visual_carryover[]` + fix-forward).
-- Persistent disagreement → Computer-Use third pass.
-
-### Tier 1 (FREE) gate
-
-- Playwright a11y tree + axe-core + DOM-walker contrast runs FIRST every checkpoint. Catches ~80% with zero token spend.
-
-### Logging
-
-- Every vision call logs `vision_provider`, `auth_mode`, `cost_cents` to D1 `audit_logs`.
-
-### Validator (`validate-site-dual-vision.mjs`)
-
-- Assert `_iteration_log.json.vision_checkpoints[]` contains per-section + per-route + final entries with `claude_vision_score`+`gpt4o_score`(when fired)+`evidence[]` populated.
-- Assert `audit_logs` shows `auth_mode='max-oauth'` for every Claude Vision call (API-key fallback = warning).
-- Assert build-cap `SUM(cost_cents) WHERE vision_provider='gpt-4o' AND build_id=<id> <= 50`.
+Record release, route, viewport, state, screenshot digest, reviewer, findings and score in `_iteration_log.json.vision_checkpoints[]`.
+Require at least 9/10 from each required reviewer. Recheck fixes. Missing reviews and unresolved defects still block release after three rounds.
 
 ## Every site (gorgeous loop pre-deploy)
 
@@ -578,7 +539,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Requirements
 
-- Site's primary+secondary brand colors MUST be extracted from the logo via GPT Image 2 vision — NEVER guessed from category/business-type/industry default.
+- Measure the logo palette from the source artwork. Verify the chosen colors against the rendered brand assets.
 
 ### Required `_brand.json` shape
 
@@ -596,16 +557,16 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Extraction priority chain (FIRST match wins, walk each before falling through)
 
-1. **GPT Image 2 vision** on logo PNG/SVG with prompt "extract the dominant brand colors as 6-digit hex, no descriptions, return JSON {primary,secondary,accent,reasoning}" using `imageDetail: "high"`
+1. **Logo analysis** — render SVG or decode PNG, exclude transparent pixels, cluster visible colors and verify the primary and secondary choices with the brand guide.
 2. **DOM scrape** of source `header`/`nav` `background-color` + `<button class*="cta"|"btn-primary">` `background-color` via Playwright `getComputedStyle`
 3. **`wp-content/themes/*/theme.json` palette field** for WordPress sites
-4. **`og:image` dominant-color extraction** via vision (last resort before fallback)
+4. **Social card** — measure dominant colors from the actual image when no stronger source is available.
 5. **Industry default** ABSOLUTE LAST RESORT — MUST log warning + flag `color_source: "industry_default"`
 
 ### Validator (`validate-brand-colors.mjs`)
 
 - When `_brand.json.logo.original_url` set, `color_source !== "industry_default"` (build fails).
-- GPT Image 2 vision RE-RUN at validate-time: claimed primary hex returns ΔE ≤ 30 against logo's dominant pixel cluster (CIE 2000).
+- Recompute pixel clusters at validation time. For this project, require CIEDE2000 ΔE ≤ 30 between the claimed primary and a dominant logo cluster.
 - `theme-color` meta tag in `dist/index.html` === `_brand.json.primary` exactly (case-insensitive).
 - `mask-icon color` meta tag === `_brand.json.primary` (single source of truth).
 - `_brand.json.confidence >= 0.7` when `color_source === "logo_vision_extraction"`.
@@ -661,10 +622,10 @@ Left rail (25% width) alongside main content (75%).
 
 - Navbar/header background polarity MUST be driven by the logo's text-pixel luminance — NOT by site-theme aesthetic preference.
 
-### GPT Image 2 vision pass on the logo MUST extract separately
+### Measure the wordmark separately
 
 - `_brand.json.logo.text_pixel_color = "#hex"`, `_brand.json.logo.text_luminance = 0-1`.
-- Prompt: `"Identify the TEXT/wordmark pixels in this logo (ignore background, ignore decorative marks). Return JSON {text_hex, text_luminance, bg_hex, bg_luminance, reasoning}"`.
+- Isolate the wordmark using source layers or a verified mask. Measure relative luminance from rendered sRGB pixels after compositing.
 
 ### Navbar rule
 
@@ -674,15 +635,15 @@ Left rail (25% width) alongside main content (75%).
 
 ### Contrast gate
 
-- Header background-luminance vs logo text-luminance MUST satisfy `|Δluminance| ≥ 4.5:1` per WCAG.
+- Apply a project floor of 4.5:1 to the wordmark. Compute (lighter luminance + 0.05) / (darker luminance + 0.05). [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) exempts logotypes.
 
 ### Logo variants
 
-- Header MUST swap a separate logo variant when global theme polarity conflicts. Template ships `logo-light.png` for dark backgrounds + `logo-dark.png` for light backgrounds — `<picture>` swaps based on container `--bg-luminance` custom prop.
+- Select a verified light or dark variant using the active theme. Recheck contrast when the theme or header state changes.
 
 ### Validator (`validate-navbar-polarity.mjs`)
 
-- Compute header `background-color` via Playwright `getComputedStyle`, fetch logo from header, run GPT Image 2 vision `text_luminance` check against header bg — fail when contrast <4.5:1.
+- Measure the rendered wordmark against its local background at every viewport, including sticky and overlay states. Fail below the project floor.
 
 ## Every site rebuild (progressive iteration enhancement + dual-source scrape)
 

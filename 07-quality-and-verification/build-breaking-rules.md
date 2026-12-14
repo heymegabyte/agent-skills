@@ -14,7 +14,7 @@ compatibility:
 
 # 07 — Build-Breaking Verification Rules
 
-> **Model migration note (pass-79, 2026-06-09)**: `DALL-E` → GPT Image 2 → **GPT Image 2** (current, Apr-2026) + `GPT-4o` → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`.
+> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
 Every rule is a HARD build-gate. Failure blocks deploy.
 
@@ -276,32 +276,10 @@ For iteration ≥2, assert `sites.build_quality_score[current] > sites.build_qua
 
 Every UI surface (slice / section / route / iteration) MUST produce a visual receipt and pass dual-vision before "done".
 
-### Tier 1 (FREE)
-
-Playwright a11y tree 6bp + axe-core scan + DOM-walker contrast.
-
-### Tier 2 (FREE on Max 20x)
-
-Claude Vision (Sonnet 4.6 via OAuth) scores 0-10 with mandatory evidence field per claim.
-
-### Tier 3 (METERED, $0.50/build cap)
-
-GPT Image 2 vision fires on: hero/ATF + brand-fidelity vs source; final pre-publish 6bp homepage; arbitration when Claude <8 OR Claude+a11y disagree.
-
-### Consensus
-
-- Both ≥8/10 → ship; one <8 → remediate via fix-then-rescore loop max 3 rounds
-- Code-only review with no visual receipt = build FAIL
-
-### Logging
-
-- GPT Image 2 spend logged to `_iteration_log.json[current].vision_spend_cents`
-- D1 `audit_logs(vision_provider, auth_mode, cost_cents, route, breakpoint)`
-- Claude Vision `auth_mode` MUST equal `max-oauth` (NEVER `api-key` on macOS dev — see `~/.claude/rules/auth-spawned-claude.md`); api-key fallback alerts
-
-### Validator (`validate-dual-vision.mjs`)
-
-Assert `_iteration_log.json[current].dual_vision_scores[]` has entries for every public route at 6bp with `claude_vision.score >= 8`; homepage entry has `gpt4o.score >= 8`; `vision_spend_cents <= 50`.
+- Follow the [visual inspection loop](visual-inspection-loop.md). Check all six viewports and run browser interaction and accessibility checks first.
+- Use the approved subscription clients. Require independent review for the homepage, hero and brand comparison.
+- Record release, route, viewport, state, screenshot digest, reviewer, findings and score. Keep unavailable cost data unknown.
+- Require 9/10 or the stricter project threshold from each required reviewer. A failed measurement or missing review blocks completion.
 
 ## Every form (***UNIVERSAL — HEAVY/PERFECT VALIDATORS — BUILD-BREAKING***)
 

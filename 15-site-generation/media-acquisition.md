@@ -8,7 +8,7 @@ updated: "2026-04-24"
 
 Collect 10x more assets than needed, curate down via AI visual inspection.
 
-> **Model migration note (pass-73, 2026-06-09)**: `DALL-E 3` / `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration); `GPT-4o` vision → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`: DALL-E 2/3 removed 2026-05-12; GPT-4o retired 2026-02-13. Pipeline structure unchanged. Cost ranges were computed against legacy DALL-E pricing — re-verify against current GPT Image 2 rates.
+> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
 ### Asset count scales with page count
 
@@ -53,7 +53,7 @@ Collect 10x more assets than needed, curate down via AI visual inspection.
 
 1. Parse sitemap → classify each route's section archetype (hero/services/team/blog-card/gallery/cta/about/testimonial/footer)
 2. Instantiate slot records from `_slot_templates.json`
-3. Populate `topic_keywords` + `topic_intent` + `dalle_prompt` via single batched LLM call across all slots (`gpt-4o` ~$0.05/site)
+3. Populate `topic_keywords`, `topic_intent` and `dalle_prompt` in a batch using the approved text reviewer.
 
 Manifest is the SINGLE source of truth — every downstream agent reads `_media_slots.json` and writes back `filled_url` + `filled_score`.
 
@@ -73,13 +73,13 @@ Generic "create a hero image for /about" prompts FAIL `validate-image-prompts.mj
 ***ZERO MISSING IMAGES — NEVER SHIP BLANK SLOTS — UNIVERSAL — BUILD-BREAKING***
 
 - Every slot MUST end the build with `filled_url != null AND filled_score >= relevance_floor`
-- Auto-regenerate via GPT Image 2 with refined prompt when: Pexels returns nothing, NSFW-flagged result, broken scraped image, or GPT Image 2 vision relevance score ≤6/10
+- Auto-regenerate via GPT Image 2 with refined prompt when: Pexels returns nothing, NSFW-flagged result, broken scraped image, or Codex review relevance score ≤6/10
 - NEVER silent skip; NEVER substitute brand-gradient unless 5 regen attempts exhausted
 
 ### Regen loop (per slot, max 5 attempts)
 
 1. **Initial fill** via `source_chain` walk: original → Pexels Video → Coverr → GPT Image 2 → Flux → brand-gradient. First source returning a candidate gets vision-scored.
-2. **If `filled_score < relevance_floor`** (default 8/10) OR 0 candidates → regen with GPT Image 2: feed `(original_prompt, vision_critique, relevance_floor)` to GPT Image 2 vision, get tightened prompt with what to ADD + REMOVE. Increment `regen_attempts`.
+2. **If `filled_score < relevance_floor`** (default 8/10) OR 0 candidates → regen with GPT Image 2: feed `(original_prompt, vision_critique, relevance_floor)` to Codex review, get tightened prompt with what to ADD + REMOVE. Increment `regen_attempts`.
 3. **Refined GPT Image 2 generation** (`gpt-image-2`, ~$0.04–0.08) → vision-score → if pass, commit; if fail and `regen_attempts < 5`, GOTO 2.
 4. **After 5 attempts**: log to `_unfillable_slots.json`, fall back to brand-gradient. Build completes but post-build report flags slot for manual review.
 
@@ -90,10 +90,8 @@ Generic "create a hero image for /about" prompts FAIL `validate-image-prompts.mj
 
 ### Cost ceiling
 
-- 5 attempts × $0.08/img = $0.40 worst case per slot
-- ~30 slots/site at 0.3 regen rate average → worst-case GPT Image 2 spend ~$3.60/site (typical $0.50–1.50)
-- Tracked per-build in `_dalle_spend.json`; daily rollup in `_dalle_daily.json` against `OPENAI_DAILY_BUDGET` env (default $50)
-- Budget exhaustion triggers fallback to Flux for remainder of day
+- Before generation, estimate the maximum cost across slots, initial renders and retries using current prices for the chosen settings.
+- Compare observed and pending spend with the authorized limit. Stop at exhaustion. A different provider needs its own approval.
 
 ## Original Media Extraction
 
@@ -137,7 +135,7 @@ Walk the source site and extract EVERYTHING before any stock/AI sourcing — ori
 ### Multimedia Agent Integration (***FIRST-CLASS PARALLEL AGENTS — every build runs all 4 in parallel during Phase 0***)
 
 - Spawn Pexels, Google CSE, GPT Image 2, and Original-Site Crawler as first action of every build (before template clone)
-- Each writes to `_assets/{agent}/` with metadata; main thread merges + dedupes via md5 + AI-rates via Workers AI Llama Vision (free) + curates final set
+- Each writes to `_assets/{agent}/` with metadata; main thread merges + dedupes via md5 + AI-rates via the approved reviewer + curates final set
 
 **Agent table**:
 
@@ -200,7 +198,7 @@ Cost: ~$0.04–0.08/image, total $0.30–0.50/site.
 
 - Fork 17 agent processes via `Promise.all([...])` (or `xargs -P 17`)
 - Each reads `_research.json` + `_form_data.json`, writes to `_assets/{agent}/`, exits
-- Main thread merges into `_assets.json` + `_image_profiles.json`, runs Cloudinary transform pipeline, AI-rates via Workers AI Llama Vision, curates via score threshold
+- Main thread merges into `_assets.json` + `_image_profiles.json`, runs Cloudinary transform pipeline, AI-rates via the approved reviewer, curates via score threshold
 - Total wall-clock: ~30–60s (network-bound); cost: $0.50–2.00/site
 - 4-agent baseline (Pexels/CSE/GPT Image 2/Crawler) is the floor; 17-agent stack is the ceiling
 
@@ -240,10 +238,8 @@ When `_pdf_facts.json` contains a CV with ≥3 timeline-eligible entries (positi
 
 ### Budget split
 
-- GPT Image 2 vision QA capped at $1 (see completeness-verification)
-- Media generation/acquisition is a SEPARATE budget
-- Ideogram (~$0.05/logo), GPT Image 2 (~$0.04/image), Stability (~$0.03/image), stock APIs (free tiers)
-- Typical media budget: $0.50–2.00/site
+- Internal visual QA uses the subscription wrapper. Track generation and acquisition separately.
+- Treat all price examples as planning estimates. Verify provider pricing before authorizing spend.
 
 ## R2 Self-Hosting Pipeline
 
@@ -337,7 +333,7 @@ Post-build, grep `dist/` for any URL matching `CDN_HOSTS` regex outside the excl
 
 1. **Source `featured_image`/`og:image`** if HEAD-200 + bytes >5KB + dimensions ≥800×600
 2. **First inline `<img>` from post body** if HEAD-200 + dimensions ≥800×600
-3. **Pexels search** by post title + tags + categories: top 3 scored by GPT Image 2 vision vs `(post_title, post_excerpt, brand_palette)`, pick highest ≥7/10
+3. **Pexels search** by post title + tags + categories: top 3 scored by Codex review vs `(post_title, post_excerpt, brand_palette)`, pick highest ≥7/10
 4. **GPT Image 2 generation** with per-post prompt encoding all 6 mandatory fields; cost ~$0.04–0.08/post (~$2–4 per 50-post migration)
 5. **Brand-gradient SVG** as hard-floor fallback — only when GPT Image 2 spend ceiling tripped
 
@@ -501,12 +497,12 @@ Per business: 3–5 queries combining business type + city, business name + stor
 
 ### Original-asset retention (***DEFAULT BEHAVIOR — never replace a quality logo***)
 
-- When source has a professional logo+favicon (quality score ≥7/10 via GPT Image 2 vision detail:low OR known good-design brand), KEEP both verbatim
+- When source has a professional logo+favicon (quality score ≥7/10 via Codex review OR known good-design brand), KEEP both verbatim
 - Replacement requires explicit user instruction OR quality score <7/10
 
 ### Logo font + visual element extraction (***GOLD MINE — drives ENTIRE site design***)
 
-Single GPT Image 2 vision call extracts:
+Ask the reviewer for the following estimates. Verify font and color values against the source assets.
 
 ```ts
 {
@@ -533,7 +529,7 @@ When logo contains a strong graphic element (mountain, wave, leaf, geometric mar
 
 **Process**:
 
-1. GPT Image 2 vision identifies bounding box of icon-only region
+1. Select the icon region from source artwork and verify the crop coordinates against the actual pixels.
 2. ImageMagick crops + alpha-trims (`magick logo.png -alpha extract -trim +repage`)
 3. Upscale 2–4x via Real-ESRGAN or GPT Image 2 variation
 4. Save `assets/brand-splash.png` (full-bleed hero bg) + `assets/brand-mark.png` (favicon-sized)
@@ -542,7 +538,7 @@ When logo contains a strong graphic element (mountain, wave, leaf, geometric mar
 
 - Ideogram v3 preferred for text-heavy logos
 - Generate exactly 3 variants: A=lockup, B=icon, C=wordmark
-- Single GPT Image 2 vision detail:low call rates all 3 (1–10), picks winner
+- Compare all three candidates using the subscription reviewer. Record the scores and selection rationale.
 - Winner <7: regenerate losing slot only (max 2 rounds); cost: ~$0.05 total
 - Style: clean, modern, text-based with geometric accent, brand colors + bold display font
 
@@ -577,7 +573,7 @@ Run `validate-favicon-set.mjs` and `validate-pwa-kit.mjs` against the built proj
 ### Generation strategy
 
 - Generate 3–5 hero candidates, 1 per service, 2–3 atmospheric textures, 1 OG image
-- Pick best via GPT Image 2 vision detail:low (single batch call, all candidates in one request)
+- Compare all candidates with the subscription reviewer and retain the evidence for the winner.
 - Total generation: ~$0.30–0.50; with logo A/B/C: ~$0.35–0.55
 
 ### Prompt patterns for GPT Image 2
@@ -603,17 +599,7 @@ Run `validate-favicon-set.mjs` and `validate-pwa-kit.mjs` against the built proj
 
 ## Image Profiling
 
-***COST-TIERED***
-
-### Tier 1 — Workers AI Llama Vision (FREE)
-
-- Profile ALL images: description, keywords (3–5), quality_score (1–10), relevance_score (1–10), suggested_placement, alt_text, dominant_colors (3–5 hex)
-- Batch 5 images/call, 3 batches parallel; sufficient for 90% of placement decisions
-
-### Tier 2 — GPT Image 2 vision detail:low (~$0.02)
-
-- Top 5 hero candidates only (sorted by Tier 1 combined score); single batch call
-- Picks final hero, validates brand color extraction, confirms quality for above-the-fold placement
+Follow [image profiling](../12-media-orchestration/image-profiling.md). Record quality, relevance, proposed placement, alt text and measured colors. Compare the top five hero candidates independently and check the selected crop in context.
 
 ### Reject
 

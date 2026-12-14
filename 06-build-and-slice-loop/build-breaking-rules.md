@@ -81,38 +81,10 @@ Every slice MUST ship zero placeholders:
 
 ## Every slice (***TEMPLATE LEVERAGE #4 — INCREMENTAL DUAL-VISION CHECKPOINT — UNIVERSAL — BUILD-BREAKING — see ~/.claude/rules/visual-inspection.md***)
 
-- End every slice with Playwright screenshots at 2bp (375 + 1280) + Claude Vision (Sonnet 4.6, FREE on Max 20x OAuth) scoring 0-10 before next slice fires.
-- Below 8/10 → apply critique + regenerate (max 2 attempts) → if still <8/10 log to `_visual_failures.json` and continue.
-
-### Tier order
-
-- **T1 (FREE)** — Playwright a11y tree + axe-core + DOM-walker contrast first. Catches ~80% with zero token spend.
-- **T2 (FREE on Max 20x)** — Claude Vision Sonnet 4.6 on every slice every breakpoint
-- **T3 (METERED, $0.50 build cap)** — GPT Image 2 vision JUDGE reserved for hero/ATF slice + brand-fidelity slice vs source-site screenshot + arbitration when Claude Vision <8 OR Claude+a11y-tree disagree
-
-### Consensus
-
-- Both ≥8 → slice ships
-- One <8 → remediate (3-round cap)
-
-### Auth context
-
-- Container context = Max 20x OAuth = Claude Vision FREE uncapped
-- Worker context = API key = metered both ways → cost-balance there
-
-### Pipeline
-
-1. Slice complete → deploy to staging URL
-2. Playwright 2bp screenshots
-3. Tier 1 axe-core (FREE)
-4. Tier 2 Claude Vision (FREE) with prompt template `(slice_role, brand_palette, target_aesthetic, source_screenshot?) → score 0-10 + evidence per claim`
-5. If hero/ATF or brand-fidelity slice, also fire Tier 3 GPT Image 2 vision judge (consumes budget)
-6. If Claude<8 or providers disagree, fire Tier 3 arbitration
-7. Every vision call logs `{slice_id, vision_provider, auth_mode ("max-oauth"|"api-key"), score, cost_usd}` to `_iteration_log.json.vision_calls[]` + D1 `audit_logs`
-
-### Validator
-
-- `validate-slice-dual-vision.mjs` — assert every slice in `_slice_log.json` has `claude_vision_score >= 8` OR documented `visual_failures` entry AND every hero/ATF + brand-fidelity slice also has `gpt4o_judge_score`
+- Capture the slice at 375px and 1280px after its key content renders. Exercise controls and run axe before visual review.
+- Follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for subscription review, independent hero and brand checks, and evidence.
+- Record the slice, viewport, screenshot digest, reviewer, findings and score. Verify fixes with a fresh capture.
+- Require at least 9/10 for release. After three rounds, unresolved defects or missing required reviews still block release.
 
 ## Every slice (***TEMPLATE LEVERAGE #5 — SLICE TIME BUDGET (10min HOMEPAGE / 5min ROUTE) — UNIVERSAL — BUILD-BREAKING***)
 
