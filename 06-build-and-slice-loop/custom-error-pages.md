@@ -1,160 +1,101 @@
 ---
 name: "Custom Error Pages"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Beautiful branded error pages for every HTTP status: 404 (not found), 500 (server error), 503 (maintenance), and offline (PWA). Dark theme, brand colors, helpful navigation, Easter egg energy. Never show browser defaults. Auto-generated from site brand on every project."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Return branded 404, 500 and 503 documents, preserve API error contracts and distinguish offline navigation from HTTP failures."
 ---
 
-# Custom Error Pages
+# Custom error pages
 
-## Required Error Pages (EVERY site)
+## Own the original response
 
-### 404 — Not Found
+Resolve missing routes in the Worker before streaming HTML. Check [Cloudflare asset routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) so a catch-all SPA document cannot mask the status. Test the original path on a cold direct request.
 
-The most common error. Must be helpful, not dead-end.
+- **404**. Use “Page not found” and a working “Go home” link. Include navigation, verified popular destinations and [search](site-search.md) when available. Keep the original URL.
+- **500**. Explain that the service encountered a problem. Offer contact and a safe return path. For a failed write, help the user check its outcome before retrying. Avoid claims about notification delivery.
+- **503**. Explain the temporary interruption. Show a recovery estimate only when confirmed. Link to independent status information if available. Use an integer Retry-After delay in seconds when known.
 
-```typescript
-app.notFound((c) => {
-  return c.html(render404(c.req.path), 404);
-});
-```
+## Prepare independent brand documents
 
-**Design requirements:**
+Build complete localized documents from the application’s React layout and `@theme.tools/ui` with [renderToStaticMarkup](https://react.dev/reference/react-dom/server/renderToStaticMarkup). Bundle the results with the Worker so error delivery needs no database, client JavaScript or remote service.
 
-- Brand colors, logo, and typography
-- Animated element (floating orbs, particle effect — reuse from domain provisioning)
-- "This page doesn't exist" headline (friendly, not technical)
-- Search box if site has search (`06/site-search`)
-- 3-4 links to popular pages
-- "Go home" CTA button
-- Easter egg opportunity (`06/easter-eggs`)
+Supply language, viewport, brand typography and colors, a descriptive title, one main heading and visible keyboard focus. Keep recovery links usable with styles disabled. For this example the English title is “Page not found — Atlas”.
 
-### 500 — Server Error
+A client error boundary can restore usable navigation after a rendering failure. It cannot change an HTTP status already sent. Handle server failures before committing the response.
 
-```typescript
-app.onError((err, c) => {
-  console.error(`[${c.req.method}] ${c.req.path}:`, err);
-  c.env.SENTRY?.captureException(err);
-  return c.html(render500(), 500);
-});
-```
+## Register the Hono handlers
 
-**Design requirements:**
+Call `install` on the top-level app before ordinary routes. Pass pre-rendered HTML strings keyed by status. The example reserves `/api` for problem JSON. Extend the classifier for other machine routes and keep asset misses out of document routing.
 
-- "Something broke on our end" (never blame the user)
-- "We've been notified" (because Sentry captures it)
-- Contact email link
-- "Try again" button + "Go home" link
-- No technical details exposed to user
+```js
+export function install(app, { pages, maintenance, report }) {
+  const titles = { 404: 'Not Found', 500: 'Internal Server Error', 503: 'Service Unavailable' };
+  for (const code of Object.keys(titles)) {
+    if (typeof pages[code] !== 'string' || !pages[code].trim()) throw Error('Missing page ' + code);
+  }
 
-### 503 — Maintenance
-
-```typescript
-// Optional: manual maintenance mode via KV flag
-app.use('*', async (c, next) => {
-  const maintenance = await c.env.KV.get('maintenance');
-  if (maintenance === 'true') return c.html(render503(), 503);
-  await next();
-});
-```
-
-**Design requirements:**
-
-- "We're upgrading" (not "site is down")
-- Estimated return time if known
-- Newsletter signup to get notified
-- Social links
-
-### Offline — PWA Fallback
-
-```html
-<!-- /offline.html — cached by service worker -->
-<html>
-<head><title>Offline — Brand</title></head>
-<body>
-  <h1>You're offline</h1>
-  <p>Check your connection and try again.</p>
-  <button onclick="location.reload()">Retry</button>
-</body>
-</html>
-```
-
-## HTML Template (404 Example)
-
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page Not Found — Brand</title>
-  <meta name="robots" content="noindex">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Sora', -apple-system, sans-serif;
-      background: #060610;
-      color: #f0f0f5;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 2rem;
+  function respond(c, status, seconds) {
+    const { path, method } = c.req;
+    const api = path === '/api' || path.startsWith('/api/');
+    const headers = new Headers({
+      'Content-Type': api ? 'application/problem+json' : 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    if (status === 503 && Number.isSafeInteger(seconds) && seconds >= 0) {
+      headers.set('Retry-After', String(seconds));
     }
-    .container { max-width: 560px; }
-    h1 {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(2rem, 5vw, 3.5rem);
-      margin-bottom: 1rem;
-      background: linear-gradient(135deg, #00E5FF, #50AAE3);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    const body = api
+      ? JSON.stringify({ type: 'about:blank', title: titles[status], status })
+      : pages[status];
+    return new Response(method === 'HEAD' ? null : body, { status, headers });
+  }
+
+  app.notFound(c => respond(c, 404));
+  app.onError(async (error, c) => {
+    if (typeof error.getResponse === 'function') return error.getResponse();
+    try {
+      await report(error);
+    } catch {
+      // Monitoring failures must leave the recovery response available.
     }
-    p { color: #a0a0b5; font-size: 1.125rem; line-height: 1.6; margin-bottom: 2rem; }
-    .btn {
-      display: inline-block;
-      background: linear-gradient(135deg, #00E5FF, #50AAE3);
-      color: #060610;
-      font-weight: 600;
-      padding: 0.875rem 2rem;
-      border-radius: 8px;
-      text-decoration: none;
-      transition: opacity 0.2s;
-    }
-    .btn:hover { opacity: 0.9; }
-    .links { margin-top: 2rem; display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; }
-    .links a { color: #50AAE3; text-decoration: none; }
-    .links a:hover { text-decoration: underline; }
-    .code { font-size: 8rem; font-weight: 700; opacity: 0.05; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
-  </style>
-</head>
-<body>
-  <div class="code">404</div>
-  <div class="container">
-    <h1>Page not found</h1>
-    <p>The page you're looking for doesn't exist or has been moved.</p>
-    <a href="/" class="btn">Go Home</a>
-    <div class="links">
-      <a href="/about">About</a>
-      <a href="/pricing">Pricing</a>
-      <a href="/contact">Contact</a>
-    </div>
-  </div>
-</body>
-</html>
+    return respond(c, 500);
+  });
+  app.use('*', async (c, next) => {
+    if (c.req.path === '/api/health') return next();
+    const window = await maintenance(c);
+    if (window === null) return next();
+    return respond(c, 503, window.seconds);
+  });
+}
 ```
 
-## Playwright Test
+- Return `null` for normal operation or a validated maintenance object with optional `seconds`. If using KV, plan for propagation delay and test a failed lookup. Keep readiness truthful during maintenance.
+- Supply a bounded, scrubbed server-side reporting adapter. Avoid duplicate capture when an integration already records handled failures. Only delegate `getResponse()` to trusted framework exceptions with approved public responses.
+- Routes that return explicit error responses bypass these handlers. Reuse the same documented API shape in route-level failures. Match HTTP status and problem status. Verify HEAD headers without requiring a body.
 
-```typescript
-test('404 page is branded', async ({ page }) => {
-  const res = await page.goto('/this-page-does-not-exist-abc123');
-  expect(res?.status()).toBe(404);
-  await expect(page.locator('h1')).toBeVisible();
-  await expect(page.locator('a[href="/"]')).toBeVisible();
-  // Not browser default
-  const body = await page.locator('body').getAttribute('style');
-  expect(await page.title()).not.toContain('Not Found');
-});
+## Keep offline navigation separate
+
+Use the [service worker guide](../08-deploy-and-runtime-verification/service-worker.md) to precache a self-contained public offline document. Offer connection advice and a safe home link. Show it for eligible public navigation when fetching fails and no matching public document is available.
+
+Preserve received 404, 500 and 503 responses. A resolved HTTP failure is distinct from network rejection. Exclude API calls, assets and form writes from the document fallback. Never claim a submission succeeded offline.
+
+## Verify status and recovery
+
+Call this Playwright helper with an unused route and the expected brand. Run it before service-worker installation and under an active worker. Test with JavaScript disabled as well.
+
+```js
+export async function checkMissing(page, path, brand) {
+  const response = await page.goto(path);
+  if (response?.status() !== 404 || response.request().redirectedFrom()) {
+    throw Error('Expected direct 404');
+  }
+  if (await page.title() !== 'Page not found — ' + brand) throw Error('Unexpected title');
+  await page.getByRole('heading', { level: 1, name: 'Page not found', exact: true })
+    .waitFor({ state: 'visible', timeout: 5000 });
+  const home = page.getByRole('link', { name: 'Go home', exact: true });
+  await home.waitFor({ state: 'visible', timeout: 5000 });
+  if (await home.getAttribute('href') !== '/') throw Error('Unexpected destination');
+}
 ```
+
+Follow the home link and verify the destination. In isolated fixtures force a handler exception and a maintenance window. Check the wire status, rendered recovery text, API content type and retry hint. Disable the network separately and verify offline recovery on reconnection.

@@ -1,139 +1,83 @@
 ---
 name: "pwa-kit"
-description: "Full PWA shipped on every site. Manifest with screenshots[] + icons[] + categories. Workbox service worker (precache + runtime cache + offline fallback). Branded offline.html. Update-flow toast (no white-screen reload). Real-not-stock manifest screenshots via Playwright."
-updated: "2026-05-01"
+description: "Ship a validated install manifest, three real screenshots and a public offline fallback with deliberate updates."
+updated: "2026-12-14"
 ---
 
-# PWA Full Kit (***MANDATORY — EVERY SITE***)
+# PWA release kit
 
-Every projectsites.dev build ships a full PWA. Local business customers need contact info offline. SaaS visitors install to their dock. Lighthouse PWA score 100 is the floor.
+## Establish the installation profile
 
-## site.webmanifest (Required Fields)
+Use the [web manifest guide](web-manifest-system.md) for the complete example. The project profile uses a stable root identity, root scope and a public launch route. Keep campaign parameters out of the identity. Match the worker’s public route policy to the launch URL.
 
-```json
-{
-  "name": "{BusinessName}",
-  "short_name": "{ShortName ≤12ch}",
-  "description": "{120-156ch}",
-  "start_url": "/?utm_source=pwa",
-  "id": "/",
-  "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui", "browser"],
-  "background_color": "{--bg-primary}",
-  "theme_color": "{--brand-primary}",
-  "orientation": "portrait",
-  "lang": "en-US",
-  "dir": "ltr",
-  "scope": "/",
-  "categories": ["business", "{primary-category}", "{secondary-category}"],
-  "prefer_related_applications": false,
-  "icons": [
-    { "src": "/favicon-16x16.png", "sizes": "16x16", "type": "image/png" },
-    { "src": "/favicon-32x32.png", "sizes": "32x32", "type": "image/png" },
-    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/android-chrome-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "screenshots": [
-    { "src": "/screenshots/desktop-1920x1080.jpg", "sizes": "1920x1080", "type": "image/jpeg", "form_factor": "wide", "label": "Homepage on desktop" },
-    { "src": "/screenshots/mobile-390x844.jpg", "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "Homepage on mobile" },
-    { "src": "/screenshots/cover-1280x720.jpg", "sizes": "1280x720", "type": "image/jpeg", "label": "Brand cover" }
-  ],
-  "shortcuts": [
-    { "name": "Contact", "url": "/contact", "icons": [{ "src": "/icons/contact-96.png", "sizes": "96x96" }] },
-    { "name": "{Domain-specific}", "url": "/{path}", "icons": [{ "src": "/icons/x-96.png", "sizes": "96x96" }] }
-  ]
+- Link `/site.webmanifest` exactly once in each public head. Serve the actual manifest as JSON. Keep the document language, writing direction and installed names consistent.
+- Use actual theme and background colors. Include the two mobile capability tags, theme color and 180 × 180 Apple touch icon required by the project validators.
+- Supply real 192 × 192 and 512 × 512 app icons and a separately reviewed maskable design. Test cropping on supported platforms. Include only shortcuts and categories the application supports.
+
+## Capture real previews
+
+The local validator requires three distinct screenshot paths including both wide and narrow entries. Capture the approved public production build on a local preview server. Run this Node helper with a Playwright browser and a readiness callback that receives the page and path, verifies route-specific content and waits for visible media.
+
+```js
+export async function capture(browser, origin, ready) {
+  const previews = [];
+  for (const [width, height, form, label, path, file] of [
+    [1280, 720, 'wide', 'Catalog on desktop', '/catalog', 'catalog-wide'],
+    [390, 844, 'narrow', 'Catalog on mobile', '/catalog', 'catalog'],
+    [390, 844, 'narrow', 'Branch hours on mobile', '/hours', 'hours'],
+  ]) {
+    const url = new URL(path, origin).href;
+    const context = await browser.newContext({
+      viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: 'block',
+    });
+    try {
+      const page = await context.newPage();
+      const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      if (response?.status() !== 200 || response.request().redirectedFrom() ||
+          page.url() !== new URL(url).href) throw Error('Unexpected preview document');
+      await ready(page, path);
+      await page.evaluate(async () => { await document.fonts.ready; });
+      if (page.url() !== new URL(url).href) throw Error('Preview route changed');
+      const bytes = await page.screenshot({ type: 'png', fullPage: false, animations: 'disabled' });
+      if (bytes.length < 24 || bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+          bytes.toString('ascii', 12, 16) !== 'IHDR' ||
+          bytes.readUInt32BE(16) !== width || bytes.readUInt32BE(20) !== height) {
+        throw Error('Unexpected preview dimensions');
+      }
+      const sizes = width + 'x' + height;
+      previews.push({ bytes, entry: {
+        src: '/screenshots/' + file + '.png', sizes, type: 'image/png',
+        form_factor: form, label,
+      } });
+    } finally {
+      await context.close();
+    }
+  }
+  return previews;
 }
 ```
 
-## Real Manifest Screenshots (***PLAYWRIGHT — NEVER STOCK MOCKUPS***)
+Write each buffer at its declared path inside the staged public output. Set the manifest’s screenshots to the returned entries and localize labels. Decode and inspect every final file. These are viewport captures. Verify real device presentation separately. Exclude personal data, test banners and unfinished states.
 
-After build, before R2 upload, run `node scripts/generate-pwa-screenshots.mjs http://localhost:4173`:
+## Build the offline route
 
-- **Desktop wide 1920×1080** → `/screenshots/desktop-1920x1080.jpg` (Playwright Chromium, viewport 1920×1080, full-page=false, JPEG q=85)
-- **Mobile narrow 390×844** → `/screenshots/mobile-390x844.jpg` (Playwright iPhone 14 Pro emulation)
-- **Cover 1280×720** → optional `gpt-image-2` illustrative cover (brand colors + business name + tagline + abstract motif) for stores that prefer artistic covers
+Follow the [service worker build](../08-deploy-and-runtime-verification/service-worker.md) for the single registration and precache entry. Generate the self-contained public fallback with the shared React layout. Include connection guidance and a normal link to `/`. Keep the file within 30 KiB. Add verified public contact details where useful.
 
-Each ≤200KB JPEG. **Gate** — `ls dist/screenshots/*.jpg` returns ≥2 files OR build fails.
+Serve `/sw.js` as revalidating JavaScript. Keep API traffic and personalized responses out of the public cache. Present an offline explanation only on an approved navigation after network failure. Preserve the original server response on HTTP errors.
 
-## Service Worker via Workbox (`sw.js` generated at build)
+## Coordinate updates
 
-```js
-// vite.config.ts → vite-plugin-pwa with workbox preset
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
-import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { CacheFirst, StaleWhileRevalidate, NetworkFirst } from 'workbox-strategies';
-import { ExpirationPlugin } from 'workbox-expiration';
-cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST);  // HTML/CSS/JS at install
-registerRoute(({ request }) => request.destination === 'image',
-  new CacheFirst({ cacheName: 'images', plugins: [new ExpirationPlugin({ maxAgeSeconds: 60 * 60 * 24 * 30, maxEntries: 200 })] }));
-registerRoute(({ url, request }) => request.method === 'GET' && url.origin === self.location.origin && url.pathname.startsWith('/api/'),
-  new StaleWhileRevalidate({ cacheName: 'api' }));
-registerRoute(new NavigationRoute(new NetworkFirst({ cacheName: 'pages', networkTimeoutSeconds: 3 }), { allowlist: [/^\/(?!api|admin)/] }));
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
+Allow a new worker to wait while existing tabs finish work. Preserve unsaved drafts and previous assets. If adding an update prompt, include an explicit defer action, coordinate all clients and reload at most once after agreement and a controller change.
+
+## Release checks
+
+Run the packaged checks from the repository root with the project directory containing `dist/`.
+
+```bash
+node 15-site-generation/validate-pwa-kit.mjs "$PROJECT_DIR"
+node 15-site-generation/validate-favicon-set.mjs "$PROJECT_DIR"
 ```
 
-Navigation fallback to `/offline.html` when network fails AND cache empty.
-
-## Static Head Tags (every page)
-
-```html
-<link rel="manifest" href="/site.webmanifest" />
-<meta name="theme-color" content="{--brand-primary}" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-title" content="{ShortName}" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="mobile-web-app-capable" content="yes" />
-<meta name="application-name" content="{BusinessName}" />
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-<link rel="mask-icon" href="/safari-pinned-tab.svg" color="{--brand-primary}" />
-```
-
-## Branded offline.html (***NEVER GENERIC***)
-
-- Layout — site logo + headline "You're offline" + body "Last loaded at {HH:MM}. Check your connection and refresh." + retry button
-- Brand colors, brand fonts, dark or light per `_brand.json.theme`
-- NAP block (name + address + phone) embedded statically — phone is `tel:` link so user can call from offline state
-- Clickable address opens device's offline maps
-- ≤30KB HTML, all assets inlined or cached
-
-## Update Flow (***NO WHITE-SCREEN RELOAD, NO INFINITE LOOP***)
-
-SW registration script sends a discreet toast when a new version is ready, never auto-reloads:
-
-```ts
-import { registerSW } from 'virtual:pwa-register';
-const updateSW = registerSW({
-  onNeedRefresh() { showToast('New version available', { action: { label: 'Refresh', onClick: () => updateSW(true) } }); },
-  onOfflineReady() { showToast('Ready to work offline'); },
-});
-```
-
-- Toast uses skill 11 motion (slideInUp, 200ms)
-- Click "Refresh" → calls `updateSW(true)` (skipWaiting + clients.claim + reload)
-- NO automatic reload — user controls timing
-- NO infinite loop guard needed because toast only shows once per `onNeedRefresh`
-
-## Build Gates (***SKILL 07 `quality-gates.md` PWA VALIDATION***)
-
-- `site.webmanifest` valid JSON, all required fields present
-- ≥6 icon entries (16/32/180/192/512/maskable-512)
-- ≥2 screenshots (wide + narrow), real not mocked, dimensions match declared
-- `sw.js` registered in production HTML
-- `offline.html` ≤30KB and contains business NAP
-- Lighthouse PWA category score 100
-- Update-flow toast component present in `src/`
-
-## Lighthouse PWA Floor
-
-- PWA score ≥0.95 (effectively 100)
-- Installable
-- Manifest valid
-- SW registered + controls page
-- `theme-color` matches manifest
-- Apple touch icon ≥180×180
-- Maskable icon present (≥192×192 with `purpose=maskable`)
+- Confirm the installed identity, launch URL, icon crop and preview labels on supported devices. Record browser and OS versions. The [Lighthouse PWA category was removed](https://github.com/GoogleChrome/lighthouse/releases/tag/v12.0.0).
+- Use a fresh browser context to test initial online navigation, control on reload, offline fallback and recovery. Verify the application remains usable when registration is unavailable.
+- Rehearse an update with two open tabs and a pending draft. Test cache eviction, server errors, unknown routes and the release rollback path. Record the serving version and observed outcomes.

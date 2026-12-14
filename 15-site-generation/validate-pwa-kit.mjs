@@ -77,16 +77,25 @@ if (offline) {
   if (offline.length > 30 * 1024) fail('Offline page exceeds 30 KiB');
   if (!isOfflineFallback(dist, files.get('/offline.html')))
     fail('Offline page needs robots noindex');
-  const { head, elements, textNodes, links } = inspectDocument(offline.toString('utf8'));
+  const { head, elements, textNodes } = inspectDocument(offline.toString('utf8'));
   if (
     !head.get('title') ||
     !head.get('meta:viewport') ||
     !elements.some((e) => e.name === 'html' && nonblank(e.attrs.get('lang')))
   )
     fail('Offline page needs title, viewport and document language');
-  if (!textNodes.length || !links.some((link) => pathFor(link.href) === '/'))
-    fail('Offline page needs content and a home link');
+  // A fallback keeps the requested URL. Relative paths can strand nested routes.
+  const home = elements.some(
+    ({ name, attrs }) =>
+      name === 'a' &&
+      attrs.get('href')?.trim() === '/' &&
+      !attrs.has('download') &&
+      !attrs.has('hidden'),
+  );
+  if (!textNodes.length || !home) fail('Offline page needs content and a home link to /');
   for (const { name, attrs, text } of elements) {
+    if (name === 'meta' && attrs.get('http-equiv')?.trim().toLowerCase() === 'refresh')
+      fail('Offline fallback must not refresh automatically');
     if (name === 'style') checkCSS(text);
     if (attrs.has('style')) checkCSS(attrs.get('style'));
     if (

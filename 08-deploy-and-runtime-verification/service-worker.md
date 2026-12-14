@@ -1,7 +1,7 @@
 ---
 name: "Service Worker and Offline"
 version: "2.0.0"
-updated: "2026-12-12"
+updated: "2026-12-14"
 description: "React and Vite PWA release checks with a Workbox public fallback, deliberate updates, optional push and Cloudflare coordination."
 ---
 
@@ -11,7 +11,7 @@ Use a single [Vite PWA injectManifest build](https://vite-pwa-org.netlify.app/gu
 
 ## Public offline document
 
-- Generate a self-contained `offline.html` from the shared React layout at build time. Render a short heading, connection advice, verified public contact details where relevant and an ordinary link home. Never report an unconfirmed submission as successful.
+- Generate a self-contained `offline.html` from the shared React layout at build time. Render a short heading, connection advice, verified public contact details where relevant and an ordinary root-relative link to `/`. Never report an unconfirmed submission as successful.
 - Use [renderToStaticMarkup](https://react.dev/reference/react-dom/server/renderToStaticMarkup) for a noninteractive fallback. Include language, viewport, title and noindex. The page must work without hydration, remote fonts, images or event handlers. Respect the deployed style policy.
 - Place the result in the Vite public directory before building. Verify the final document in `dist/` is ≤30 KiB. Reject a missing fallback or a response that silently returns the SPA instead.
 - Supply the real `site.webmanifest` and icons through the same public directory. Include the manifest link in every route head. The example assumes the site runs at the origin root.
@@ -49,11 +49,13 @@ Compile this entry separately with TypeScript's WebWorker library. The single in
 import { cleanupOutdatedCaches, matchPrecache, precache } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
 
-declare const self: ServiceWorkerGlobalScope;
+declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<string | { url: string; revision?: string | null }> };
 
 const files = self.__WB_MANIFEST;
-if (!files.some((entry) => (typeof entry === 'string' ? entry : entry.url) === 'offline.html')) {
-  throw new Error('Missing public offline document');
+const entry = files[0];
+if (files.length !== 1 || !entry || typeof entry === 'string' ||
+    entry.url !== 'offline.html' || typeof entry.revision !== 'string' || !entry.revision.trim()) {
+  throw new Error('Expected only the revisioned offline document');
 }
 precache(files);
 cleanupOutdatedCaches();
@@ -75,7 +77,7 @@ registerRoute(
 ```
 
 - Replace the example paths with the approved public route inventory. Require a public, invariant fallback with no cookies, user data or per-request content. Ensure static routing serves that exact document before any SPA catch-all.
-- A network failure can use the fallback. Preserve server responses including 401, 404 and 500. Leave API calls, private pages, mutations and unknown destinations to the network. Avoid a second fetch listener calling `respondWith`.
+- Exclude redirects and header-only routing differences at the origin. A network failure can use the fallback. Preserve server responses including 401, 404 and 500. Leave API calls, private pages, mutations and unknown destinations to the network. Avoid a second fetch listener calling `respondWith`.
 - For additional offline functionality, allowlist public immutable assets and test storage limits, invalidation and eviction. Test the plain-text fallback after eviction. A first visit without connectivity cannot install the worker.
 
 ## Registration and updates
@@ -107,6 +109,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 - Serve `/sw.js` as JavaScript with revalidation and a stable URL. Check the manifest, offline HTML and scope on the live host. [Cloudflare static headers](https://developers.cloudflare.com/workers/static-assets/headers/) and Worker-generated response headers have separate owners.
 - [Cache Storage ignores HTTP cache directives](https://developer.mozilla.org/en-US/docs/Web/API/Cache). Edge cache rules, CDN purges and browser HTTP cache expiry do not clear service worker storage. Inspect keys and response bodies across a release and a rollback.
-- In a fresh [Chromium test](https://playwright.dev/docs/service-workers), visit online, await `navigator.serviceWorker.ready`, reload and assert controller presence. Inspect the precache for only the approved fallback. Check HTTP errors online before toggling connectivity.
+- In a fresh [Chromium test](https://playwright.dev/docs/service-workers), visit online, wait with a deadline for the registration’s active worker to reach `activated`, await `navigator.serviceWorker.ready`, reload and assert controller presence. Inspect the precache for only the approved fallback. Check HTTP errors online before toggling connectivity.
 - Go offline in the same browser context. Verify an approved navigation shows the fallback. A private API request must fail without a cached response. Restore connectivity, follow the retry link and verify real content.
 - Repeat with a second tab, an updated build and an old tab containing an unsaved draft. Test actual supported devices separately. Verify connected journeys also work with service workers unavailable.

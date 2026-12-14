@@ -293,3 +293,16 @@ test('malformed lists and wrong file types are reported without exceptions', (t)
   put('sw.js', '// not a service worker');
   pwa(1);
 });
+
+test('offline recovery must navigate home without a forced refresh', (t) => {
+  const { put, pwa } = fixture(t);
+  for (const html of [
+    fallback.replace('href="/"', 'href="#"'),
+    fallback.replace('href="/"', 'href="./"'),
+    fallback.replace('href="/"', 'download href="/"'),
+    fallback.replace('</head>', '<meta http-equiv="Refresh" content="0"></head>'),
+  ]) {
+    put('offline.html', html);
+    pwa(1);
+  }
+});

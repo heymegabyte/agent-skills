@@ -89,6 +89,14 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  '06-build-and-slice-loop/pwa-kit.md',
+  '08-deploy-and-runtime-verification/service-worker.md',
+  '06-build-and-slice-loop/web-manifest-system.md',
+  '06-build-and-slice-loop/custom-error-pages.md',
+  '06-build-and-slice-loop/notification-center.md',
+  '15-site-generation/validate-pwa-kit.mjs',
+  '15-site-generation/_pwa-resources.mjs',
+  '15-site-generation/validate-favicon-set.mjs',
   '08-deploy-and-runtime-verification/backup-and-disaster-recovery.md',
   '08-deploy-and-runtime-verification/r2-lifecycle.md',
   '08-deploy-and-runtime-verification/changelog-and-releases.md',
