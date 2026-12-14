@@ -59,7 +59,7 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 
 ## Per-site required assets (see `[[website-page-and-site-gates]]` § Every site)
 
-- `site.webmanifest` (screenshots/shortcuts/share_target) · split-by-purpose `robots.txt` · `humans.txt` · `sitemap.xml` with content-true `<lastmod>` · `security.txt` · favicon set · apple-touch-icon · kill-switch SW.
+- `site.webmanifest` (screenshots, shortcuts and supported share targets) · split-by-purpose `robots.txt` · `humans.txt` · `sitemap.xml` with content-true `<lastmod>` · `security.txt` · favicon set · apple-touch-icon · active offline worker with an emergency rollback path.
 - AVIF-primary images >200KB · JS chunks ≤250KB gz.
 - Contact/HQ page with address → MANDATORY branded Google Map pointed at the exact address.
 - **Legal + error surfaces (`[[legal-and-error-surfaces]]`)**: branded server-status 404 + 500 · `/privacy` (mandatory once analytics/forms/cookies exist — they do) · consent gate for analytics (PostHog/GA fire only post opt-in) · `/accessibility` statement (ADA/EAA) · `/terms` when accounts/payments/UGC · footer links Privacy + Accessibility on every page. Build-fail: analytics with no consent gate, or PII form with no `/privacy`.
@@ -94,7 +94,7 @@ The harness config is the source of truth for site-build defaults; read these, d
 
 - `EMDASH_FRONTEND_DEFAULT` (react-19-vite) / `EMDASH_FRONTEND_FALLBACK` (react-19-vite) — stack choice per `[[frontend-stack]]`.
 - `EMDASH_SITE_MODE` (cinematic-pwa-spa) — the build profile (cinematic + PWA + SPA).
-- `EMDASH_PWA_REQUIRED` (true) — `[[web-manifest-system]]` PWA assets + kill-switch SW are mandatory.
+- `EMDASH_PWA_REQUIRED` (true) — `[[web-manifest-system]]` PWA assets + active offline worker with an emergency rollback path are mandatory.
 - `EMDASH_JSONLD_REQUIRED` (true) — JSON-LD per page (accurate types only).
 - `EMDASH_LIGHTHOUSE_MIN_PERF` (90) `_MIN_A11Y` (95) `_MIN_SEO` (95) `_MIN_BP` (95) · `EMDASH_AI_VISION_MIN` (9) · `EMDASH_AXE_MAX_VIOLATIONS` (0) — the quality bar above.
 

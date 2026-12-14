@@ -198,13 +198,12 @@ Preserve verified business facts, account for the source inventory and publish o
 - ***Background-asset-from-logo extraction (LMG mountain-splash pattern):*** when logo contains a strong graphic motif (mountain, wave, leaf, geometric mark), crop the icon-only region (`magick logo.png -alpha extract -trim +repage`), upscale 2-4x via Real-ESRGAN/GPT Image 2 variation, save as `assets/brand-splash.png` (full-bleed hero bg) + `assets/brand-mark.png` (favicon source). Pair with logo's matched font for cohesive design. See skill 09 §3a + skill 12/15 media-acquisition.md
 - ***Font matching from logo:*** GPT Image 2 vision identifies logo font → maps to closest Google Font → site uses that as `--font-heading` site-wide. Same hand drew the logo and the headlines
 
-### Favicon Pipeline (***real-favicongenerator MANDATORY — every site, every build***)
-- Run real-favicongenerator (API preferred when `REAL_FAVICON_GENERATOR_API_KEY` set, ImageMagick fallback otherwise) on the icon-only logo region (extract icon from lockup if needed)
-- MUST produce: favicon.ico, favicon-16x16.png, favicon-32x32.png, apple-touch-icon.png (180×180), android-chrome-192x192.png, android-chrome-512x512.png, mstile-*.png set, safari-pinned-tab.svg, site.webmanifest, browserconfig.xml — 9 files minimum in `public/`
-- Inject the generated `<head>` snippet into `index.html` verbatim
-- Hard gate: `ls public/ | grep -E '(favicon|apple-touch|android-chrome|safari-pinned|site\.webmanifest|browserconfig)' | wc -l` must be ≥9; missing = build incomplete
-- See skill 12/15 media-acquisition.md "Favicon Set" for full pipeline
-- The lonemountainglobal.com 2026-04-30 incident: rebuild shipped without favicons because real-favicongenerator was never invoked — now it is a hard gate
+### Favicon Pipeline
+
+- Generate the local icon kit from the approved monogram. Use the installed site-generation media-acquisition guide for the exact filenames and dimensions.
+- Include favicon.ico (16, 32 and 48px frames), favicon-16x16.png, favicon-32x32.png, apple-touch-icon.png (180px), android-chrome-192x192.png and android-chrome-512x512.png.
+- Supply a square maskable-icon.png (512px), safari-pinned-tab.svg, mstile-150x150.png and browserconfig.xml referencing the tile. Inspect the actual mark at tab size.
+- Run validate-favicon-set.mjs and validate-pwa-kit.mjs on the completed build. Check the deployed responses and launcher previews separately.
 
 ### Pages (***match original site structure — NEVER reduce page count***)
 - Homepage: hero with brand image + gradient overlay, selling points grid, about preview, testimonials, FAQ, CTA
@@ -664,24 +663,39 @@ Add to index.css:
 
 ### PWA Manifest
 
-Generate `public/site.webmanifest`:
+Generate `public/site.webmanifest`. Replace template fields with verified values and JSON-escape user content. Capture the actual screenshots and select real routes for shortcuts.
 
 ```json
 {
   "name": "{{businessName}}",
   "short_name": "{{shortName}}",
+  "description": "{{description}}",
+  "lang": "{{lang}}",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "theme_color": "{{brand_primary}}",
   "background_color": "{{brand_background}}",
+  "prefer_related_applications": false,
   "icons": [
     {"src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png"}
+    {"src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/maskable-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "/screen0.png", "form_factor": "narrow", "type": "image/png"},
+    {"src": "/screen1.png", "form_factor": "wide", "type": "image/png"},
+    {"src": "/screen2.png", "form_factor": "narrow", "type": "image/png"}
+  ],
+  "shortcuts": [
+    {"name": "Services", "url": "/services"},
+    {"name": "Contact", "url": "/contact"}
   ]
 }
 ```
 
-Add `<link rel="manifest" href="/site.webmanifest">` to index.html.
+Link /site.webmanifest and /apple-touch-icon.png in each public head. Set theme-color and both apple-mobile-web-app-capable and mobile-web-app-capable to the intended values (yes for both capability tags).
+Generate the self-contained, explicitly unindexed root offline.html before the service worker build. Include a language, viewport, title, heading, reconnection advice and home link.
 
 ### SMS Deep Links
 

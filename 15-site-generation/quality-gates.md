@@ -209,6 +209,7 @@ node "$checks/validate-internal-links.mjs" dist
 node "$checks/validate-route-metadata.mjs" dist
 node "$checks/validate-jsonld-schema.mjs" dist
 node "$checks/validate-citations.mjs" .
+node "$checks/validate-favicon-set.mjs" .
 node "$checks/validate-pwa-kit.mjs" .
 ```
 
@@ -345,3 +346,11 @@ Use the approved visual reviewer on the current build. These local commands vali
 - The photo check uses the business name in private `_research.json` and covers non-SVG image candidates on team, about, gallery, staff, leadership, people, portfolio and projects routes. Its summary is `_photo_authenticity_report.json`.
 - Check creator and rights information against the original asset register. [IPTC metadata](https://www.iptc.org/std/photometadata/specification/IPTC-PhotoMetadata) can support that review. A score or inventory id alone proves neither ownership nor identity.
 - The static check requires locally verifiable asset bytes. External and embedded candidates remain incomplete. Use approved local copies where permitted. A signed URL alone cannot establish identical bytes.
+
+## Install and offline resources
+
+- Use the built project directory with Node 24. Keep the companion modules alongside the commands. Prefer site.webmanifest for the full pipeline. The two PWA checks also accept manifest.webmanifest when the primary file is absent.
+- Require 192px and 512px ordinary PNG icons, a square maskable PNG, active head links and three distinct screenshots spanning narrow and wide views. These are local build requirements. Verify useful shortcut targets in a browser.
+- The commands inspect PNG data up to 16 megapixels and 64 MiB of scanlines, ICO directory entries and the tile reference. Other screenshot formats receive signature checks only. Verify actual image decoding and artwork separately.
+- Require a self-contained, unindexed offline.html of at most 30 KiB. Inspect every public route, including nested offline paths. Validate syntax without executing generated worker code.
+- Test first install, launch, offline reload, reconnection and upgrade from an older release. Check private-data isolation and exercise the emergency rollback separately. See [service worker lifecycle](https://web.dev/articles/service-worker-lifecycle).

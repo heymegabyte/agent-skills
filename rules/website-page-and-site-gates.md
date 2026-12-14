@@ -45,7 +45,7 @@ paths:
 
 ## Every site (REQUIRED)
 
-- `site.webmanifest` w/ `screenshots[]` 3+ form_factor:"wide"|"narrow", `shortcuts[]`, `share_target`, `file_handlers`, `protocol_handlers`
+- `site.webmanifest` w/ `screenshots[]` 3+ form_factor:"wide"|"narrow", working `shortcuts[]`. Include `share_target`, `file_handlers` and `protocol_handlers` only with implemented and tested handlers.
 - `robots.txt` — split AI crawlers by purpose, never blanket-block:
   - **Allow (search/retrieval)**: `OAI-SearchBot`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`
   - **Disallow (training-only)**: `GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `Bytespider`
@@ -62,7 +62,7 @@ paths:
 - `favicon.ico` + `favicon-16x16.png` + `favicon-32x32.png`
 - `apple-touch-icon.png` (180×180)
 - OG image
-- Kill-switch service worker (unregisters + clears caches)
+- Active offline worker with an emergency rollback path. Unregister only the affected worker and delete only caches owned by this application during rollback.
 
 ### Optional
 

@@ -548,34 +548,16 @@ When logo contains a strong graphic element (mountain, wave, leaf, geometric mar
 
 ## Favicon Set
 
-***real-favicongenerator MANDATORY — every site, every build***
+### Generation
 
-Use the icon-only logo region (no text wordmark — extract via GPT Image 2 vision bounding box) as input.
-
-### Two execution paths
-
-**(1) realfavicongenerator.net API (preferred — 30+ asset variants)**
-
-- POST to `https://realfavicongenerator.net/api/favicon` with `api_key` (`REAL_FAVICON_GENERATOR_API_KEY`), base64-encoded master image (≥260×260 PNG transparent), and `favicon_design` config (iOS/Android/Windows/Safari colors from `_brand.json.colors`)
-- Response includes ZIP → extract to `public/`; generates `favicon.ico` (16+24+32+48+64), `favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon.png` (180×180), `android-chrome-192x192.png`, `android-chrome-512x512.png`, `mstile-144x144.png`, `mstile-150x150.png`, `mstile-310x150.png`, `mstile-310x310.png`, `safari-pinned-tab.svg`, `site.webmanifest`, `browserconfig.xml`, `manifest.json`, plus head HTML snippet
-- Inject snippet into `index.html` `<head>` verbatim
-
-**(2) Local fallback (no API key OR offline)**
-
-- ImageMagick: `magick icon-master.png -fuzz 15% -trim +repage -resize 512x512 -background none -gravity center -extent 512x512 favicon-512.png` then derive each size
-- Build `.ico` via `magick favicon-16.png favicon-32.png favicon-48.png favicon.ico`
-- Hand-craft `site.webmanifest` (192+512 refs, theme_color, background_color), `browserconfig.xml`, `safari-pinned-tab.svg` (via `magick ... -threshold 50% -colorspace gray svg:`)
-- 14 total files minimum
-
-**In-container alt (no ImageMagick)**:
-
-- `buildPngIco()` — manual ICO: 6-byte header + 16-byte directory entry + raw PNG bytes; width/height 0 (=256+), 32-bit, offset 22
+- Start from the approved icon or monogram. Use the authorized generator or local ImageMagick workflow. Review artwork at 16px before exporting.
+- Build `favicon.ico` with 16, 32 and 48px frames. Export `favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon.png` (180px), `android-chrome-192x192.png` and `android-chrome-512x512.png`.
+- Create a separate opaque square `maskable-icon.png` with essential detail inside the [maskable safe zone](https://web.dev/articles/maskable-icon). Declare its size and purpose in the manifest.
+- Include `safari-pinned-tab.svg`, `mstile-150x150.png` and a `browserconfig.xml` square150x150logo entry pointing at the tile. Review the generated head links against actual paths.
 
 ### Hard gate
 
-`public/` MUST contain ALL of: `favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon.png`, `android-chrome-192x192.png`, `android-chrome-512x512.png`, `safari-pinned-tab.svg`, `site.webmanifest`, `browserconfig.xml`
-
-Verify: `ls public/ | grep -E '(favicon|apple-touch|android-chrome|safari-pinned|site\.webmanifest|browserconfig)'` — count must be ≥9.
+Run `validate-favicon-set.mjs` and `validate-pwa-kit.mjs` against the built project. See [quality gates](quality-gates.md) for coverage. Check the deployed icon responses, launcher crops, pinned-tab silhouette and actual browser installation separately.
 
 ## AI-Generated Original Content
 

@@ -24,10 +24,8 @@ Two layers: universal (every site) + category-specific (loaded by business type)
 
 ### PWA & Installability
 
-- **Web App Manifest** — `site.webmanifest` with name, icons (192+512), `theme_color`, `display: standalone`
-- **Favicon complete set** — favicon.ico (16+32+48), favicon-16x16.png, favicon-32x32.png, apple-touch-icon.png (180), android-chrome-192x192.png, android-chrome-512x512.png
-- **Meta theme-color** — matches brand primary
-- **Apple mobile web app capable** — fullscreen on iOS
+- Use the local [build prompt](build-prompts.md) and [media inventory](media-acquisition.md) for the manifest, icon set and offline fallback.
+- Exercise install, launch, offline reload, reconnection and updates on supported browsers. Check both narrow and wide layouts and keep useful routes accessible without installation.
 
 ### Trust & Social Proof
 

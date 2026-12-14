@@ -728,10 +728,9 @@ Update tailwind safelist + index exports + `validate-route-metadata.mjs` registr
 
 ### PWA manifest
 
-- `public/site.webmanifest` with business name, brand colors, icons (192+512).
-- `<link rel="manifest">` in `index.html`.
-- Favicon set: ico (16+32+48), apple-touch-icon (180), android-chrome (192+512).
-- Meta `theme-color` matches brand primary.
+- Populate the [manifest example](build-prompts.md) with the real launch route, scope, brand metadata, icons, three distinct screenshots and working shortcuts.
+- Include manifest, favicon and 180px Apple touch icon links on every public page. Apply theme and app-capability metadata during server rendering.
+- Build a self-contained noindex offline page before [service worker precaching](https://vite-pwa-org.netlify.app/guide/inject-manifest). Check update and recovery behavior with a previously installed client.
 
 ### Print stylesheet
 

@@ -28,6 +28,7 @@ export function inspectDocument(html) {
   const links = [];
   const textNodes = [];
   const frames = [];
+  const elements = [];
   const images = [];
   let picture;
   let previous = 0;
@@ -102,6 +103,7 @@ export function inspectDocument(html) {
       const key = a[1].toLowerCase();
       if (!attrs.has(key)) attrs.set(key, decode(a[2] ?? a[3] ?? a[4] ?? ''));
     }
+    elements.push({ name, attrs, text });
     if (
       name === 'script' &&
       attrs.get('type')?.trim().toLowerCase() === 'application/ld+json' &&
@@ -142,7 +144,7 @@ export function inspectDocument(html) {
     }
   }
   collect(html.length);
-  return { head, duplicates, blocks, links, base, textNodes, frames, images };
+  return { head, duplicates, blocks, links, base, textNodes, frames, images, elements };
 }
 
 // The only exempt document is the explicitly unindexed root fallback.

@@ -347,11 +347,11 @@ https://www.google.com/maps/embed/v1/place?key=<MAPS_EMBED_KEY>&q=<urlencoded-ad
 - Prompt template: `"<brand_name> logo design, <style_directive_from_brand_research>, <palette> color palette, vector style, transparent background, professional"`.
 - Validator (`validate-logo-triad.mjs`): assert `_brand.json.logo.{full,wordmark,monogram}` all resolve 200 AND match brand palette ΔE≤5.
 
-## Every build (***IDEOGRAM SLOT #2 — FAVICON-SET GENERATOR FROM MONOGRAM — UNIVERSAL — BUILD-BREAKING***)
+## Every build — favicon generation from the approved monogram
 
-- Every site MUST derive the 9-asset favicon set (`favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon-180x180.png`, `android-chrome-192x192.png`, `android-chrome-512x512.png`, `mstile-150x150.png`, `safari-pinned-tab.svg`, `maskable-icon-1024x1024.png`) from Ideogram-rendered monogram — NEVER from automated resize of full logo (loses fidelity at 16x16).
-- Pipeline: Ideogram monogram @ 1024×1024 → ImageMagick downscale + sharp recompress → realfavicon API verification.
-- Validator (`validate-favicon-set.mjs`): assert all 9 files exist in `dist/` AND `favicon-16x16.png` retains recognizable mark (pHash distance ≤12 from 1024×1024 source).
+- Generate `favicon.ico` (16/32/48px frames), matching 16px and 32px PNGs, `apple-touch-icon.png` (180px), 192px and 512px Android icons, and a separate maskable icon.
+- Include the pinned-tab SVG, tile PNG and browser configuration from the installed site-generation media guide.
+- Run `validate-favicon-set.mjs` against the built files. Review small-size recognizability and launcher crops visually. File integrity alone cannot establish brand fidelity.
 
 ## Every build (***IDEOGRAM SLOT #3 — OG/TWITTER CARD PER ROUTE — UNIVERSAL — BUILD-BREAKING***)
 
