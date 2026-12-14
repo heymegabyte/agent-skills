@@ -1,86 +1,32 @@
-# MCP Error Semantics — implementation reference
+# JSON tool outcomes
 
-Sourced on demand by rules/mcp-error-semantics.md.
+Use the [MCP tool error contract](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
+Return `isError: true` for tool execution errors. Let the SDK handle protocol errors such as an unknown method.
 
-## Reference incident root-cause code (2026-06-18)
+## HTTP boundary
 
-The bug was a missing `res.ok` gate before the success return path.
+- Check the HTTP status before decoding. Preserve the status for non-2xx responses, including an HTML error page.
+- For JSON endpoints, return an empty object for 204 and 205. Keep valid JSON scalars such as false, zero and null.
+- Treat empty 200 responses, malformed JSON and invalid UTF-8 as errors. Use a dedicated handler for binary, text or streaming operations.
+- Apply the timeout through the response read. The default JSON payload limit is 1,048,576 bytes before parsing.
+- Do not forward raw exceptions or upstream diagnostics. Keep caller-provided validation messages and error codes free of private data.
 
-```typescript
-// WRONG — isError omitted, 4xx body silently treated as success
-const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
-```
+## Use the shipped helper
 
-```typescript
-// CORRECT — res.ok gate before success return
-const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-if (!res.ok) return { isError: true, content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
-return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
-```
+The [template helper](../template/utils/mcp-error-response.ts) ships beside generated handlers. Both transports share it.
 
-## Canonical handler pattern (full)
+```ts
+import { mcpFetch } from './mcp-error-response.js';
 
-Every tool handler MUST follow this six-step shape. No exceptions.
-
-```typescript
-if (request.params.name === "my-tool") {
-  // 1. Validate inputs — set isError: true on failure, never throw
-  const parsed = MyInputSchema.safeParse(request.params.arguments ?? {});
-  if (!parsed.success) {
-    return { isError: true, content: [{ type: 'text', text: JSON.stringify({
-      code: 'VALIDATION_ERROR', message: parsed.error.message
-    }) }] };
-  }
-  const input = parsed.data;
-
-  // 2. Guard on input size (hardened servers)
-  if (JSON.stringify(input).length > 65_536) {
-    return { isError: true, content: [{ type: 'text', text: JSON.stringify({
-      code: 'SIZE_LIMIT_EXCEEDED', message: 'Input exceeds 64KB limit.'
-    }) }] };
-  }
-
-  // 3. Execute — wrap fetch in try/catch
-  try {
-    const res = await fetch(url, { method, headers, body });
-    const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-
-    // 4. Gate on HTTP status — isError: true for any non-2xx
-    if (!res.ok) {
-      return { isError: true, content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
-    }
-
-    // 5. Success — omit isError (defaults false) or set explicitly
-    return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
-
-  } catch (err) {
-    // 6. Network / parse errors
-    return { isError: true, content: [{ type: 'text', text: JSON.stringify({
-      code: 'FETCH_ERROR', message: String(err)
-    }) }] };
-  }
+export function readSummary(url: URL) {
+  return mcpFetch(() => fetch(url, { signal: AbortSignal.timeout(30_000) }));
 }
 ```
 
-## Worker-side helper usage
+Validate the decoded shape separately for application use. The byte limit covers the upstream JSON, excluding later serialization.
+An accepted HTTP response alone cannot prove completion of a background job.
 
-`template/utils/mcp-error-response.ts` exports typed helpers. Prefer these over inline
-literals to keep error shapes consistent across all handlers.
+## Verification
 
-```typescript
-import { mcpOk, mcpHttpError, mcpCaughtError, mcpFetch } from '@/utils';
-
-// Idiomatic one-liner using mcpFetch
-return mcpFetch(() => fetch(url, { method: 'GET', headers }));
-
-// Or step-by-step for custom logic
-const res = await fetch(url, opts);
-const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-if (!res.ok) return mcpHttpError(res.status, data);
-return mcpOk(data);
-```
-
-Exports: `mcpOk` · `mcpHttpError` · `mcpCaughtError` · `mcpValidationError` ·
-`mcpSizeLimitError` · `mcpFetch` + types `McpToolResult` · `McpContentBlock` ·
-`McpErrorPayload`.
+Exercise valid and invalid bodies, split multibyte characters, oversized responses and failed requests using local fixtures.
+The 2026-06-18 incident exposed handlers that treated upstream failures as success. Check the result flag and error category in addition to content.

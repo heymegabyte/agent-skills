@@ -8,13 +8,13 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { z } from 'zod';
 import { inspectServer } from '../bin/lib/mcp-tool-surface.mjs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../mcp-servers/', import.meta.url));
 const read = path => readFileSync(path, 'utf8');
 
 // Only for reviewed repository fixtures. No module loader, SDK transport or network fetch.
-function recordingServer(source) {
+function recordingServer(source, helpers = {}, reply = () => Response.json({ ok: true })) {
   const handlers = new Map();
   const requests = [];
   class Server {
@@ -23,15 +23,15 @@ function recordingServer(source) {
   const code = source.split(/^async function main\(/m)[0].replace(/^import .*$/gm, '').replace(/^export const /gm, 'const ');
   const schemas = [...source.matchAll(/^export const (\w+InputSchema) =/gm)].map(m => m[1]);
   const parsers = runInNewContext(stripTypeScriptTypes(code) + '\n;({' + schemas.join(',') + '})', {
-    z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
+    ...helpers, AbortSignal, z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
     URL, URLSearchParams, FormData, Blob, File, atob, Buffer, AbortController, TextEncoder, process: { env: { POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment' } },
     setTimeout: () => 1, clearTimeout: () => {},
     fetch: async (url, init) => {
       requests.push(new Request(url, init));
-      return Response.json({ ok: true });
+      return reply();
     },
   });
-  return { parsers, async send(name, args) {
+  return { parsers, call: handlers.get('call'), async send(name, args) {
     requests.length = 0;
     const result = await handlers.get('call')({ params: { name, arguments: args } });
     assert.ok(!result.isError, name + ' ' + result.content[0].text);
@@ -159,7 +159,10 @@ test('freshly forged handlers preserve root values, queries, forms and uploads',
     execFileSync(process.execPath, [root + '../bin/forge-skill-from-openapi.mjs', spec, tmp, '--target', 'mcp-server', ...flags]);
     return read(join(tmp, 'mcp-server/src/index.ts'));
   }
-  const { send } = recordingServer(forge());
+  const source = forge();
+  const helperFile = join(tmp, 'mcp-server/src/mcp-error-response.ts');
+  const helpers = await import(pathToFileURL(helperFile).href);
+  const { send } = recordingServer(source, helpers);
   const req = await send('labels', { 'item-id': 'a/b', tag: ['one', 'two'], body: ['ok'] });
   assert.equal(req.url, 'https://example.invalid/api/items/a%2Fb?tag=one&tag=two');
   assert.deepEqual(await req.json(), ['ok']);
@@ -173,6 +176,16 @@ test('freshly forged handlers preserve root values, queries, forms and uploads',
   const hardened = forge('--harden');
   assert.deepEqual(JSON.parse(read(join(tmp, 'mcp-server/tsconfig.json'))).compilerOptions.types, ['node']);
   assert.doesNotMatch(read(join(tmp, 'mcp-server/src/audit-log.ts')), /D1Database|\bany\b/);
+  for (const candidate of [source, hardened]) {
+    assert.match(candidate, /import .*mcpFetch.* from '.\/mcp-error-response.js'/);
+    for (const [status, code] of [[200, 'INVALID_JSON'], [503, 'HTTP_ERROR']]) {
+      const { call } = recordingServer(candidate, helpers, () => new Response('private detail', { status }));
+      const result = await call({ params: { name: 'read', arguments: {} } });
+      assert.equal(result.isError, true);
+      assert.equal(JSON.parse(result.content[0].text).code, code);
+      assert.doesNotMatch(result.content[0].text, /private detail/);
+    }
+  }
   assert.match(hardened, /requestParts\(bodyPayload/);
   assert.match(read(join(tmp, 'mcp-server/src/mcp-error-response.ts')), /export function mcpOk/);
 });

@@ -96,7 +96,7 @@ After fixes, re-run the audit. Zero HIGH drift items required.
 
 - `architecture-drift-audit`
 - `drift-check`
-- `audit-doctrine`
+- Run `python3 bin/audit-doctrine.py --gate` in the agent-skills checkout for document drift.
 - `final-review`
 
 ## Last updated

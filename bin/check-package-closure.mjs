@@ -25,6 +25,14 @@ required.add('fixtures/prompt-hydration/notion-primary-evidence.json');
 for (const file of ['bin/lib/plugin-typescript.mjs', 'bin/change-ownership.ts', 'bin/change-ownership.mjs',
   'bin/doctor.mjs', 'bin/audit-crosslinks.mjs', 'hooks/hooks.json', 'hooks/openspec-ownership-session-start.sh',
   'hooks/openspec-ownership-precompact.sh']) required.add(file);
+const loopManifest = 'run-the-loop/manifest.json';
+const loop = JSON.parse(readFileSync(join(ROOT, loopManifest), 'utf8'));
+required.add(loopManifest);
+required.add('bin/sync-run-the-loop.mjs');
+required.add('bin/audit-doctrine.py');
+for (const kind of ['shared', 'templates']) {
+  for (const name of loop[kind]) required.add(posix.join('run-the-loop', loop[kind + 'Dir'], name));
+}
 const routeHealth = 'bin/check-route-health.mjs';
 for (const file of [routeHealth, 'bin/skill-router.py', 'bin/prompt-hydration-hook.mjs']) required.add(file);
 const codexManifestPath = '.codex-plugin/plugin.json';
@@ -117,6 +125,18 @@ try {
   checkInstalledHydration(destination, join(destination, archive.filename));
   execFileSync('tar', ['-xzf', join(destination, archive.filename), '-C', destination]);
   const unpacked = join(destination, 'package');
+  const project = join(destination, 'fresh-project');
+  execFileSync(process.execPath, [join(unpacked, 'bin/sync-run-the-loop.mjs'), '--init', project, '--apply'],
+    { cwd: destination, stdio: 'pipe' });
+  for (const kind of ['shared', 'templates']) {
+    for (const name of loop[kind]) {
+      const installed = readFileSync(join(project, loop.targetDir, name));
+      if (!installed.equals(readFileSync(join(ROOT, 'run-the-loop', loop[kind + 'Dir'], name)))) {
+        throw new Error('Installed loop document mismatch: ' + name);
+      }
+    }
+  }
+  execFileSync('python3', [join(unpacked, 'bin/audit-doctrine.py'), '--gate'], { cwd: destination });
   execFileSync(process.execPath, [join(unpacked, routeHealth), '--ci'], { stdio: 'inherit' });
   execFileSync(process.execPath, [join(unpacked, packCheck)], { stdio: 'inherit' });
   execFileSync(process.execPath, ['--test', join(unpacked, 'bin/forge-skill-from-openapi.test.mjs')], { cwd: unpacked, stdio: 'inherit' });

@@ -2,7 +2,7 @@
 name: "15 build-breaking site-rebuild rules"
 description: "Site rebuild acceptance checks for content preservation, migrations, design, media, interactive features and typed generation."
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   updated: "2026-12-14"
   effort: "high"
   context: "fork"
@@ -16,7 +16,7 @@ compatibility:
 
 > For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
 
-Adapted from the May 2026 rebuild rules. Apply each check to its stated trigger and the approved project scope.
+Adapted from the May 2026 rebuild rules. Apply each check to its trigger and approved scope. Treat design thresholds as project targets. Existing authorization, truthful content and accessible alternatives take precedence over numeric targets.
 
 - Acceptance checks describe outcomes. Verify the consuming project implements any example paths, routes and components before using them.
 - Record the tested revision, route, expected result, observation and evidence. Mark unavailable checks unverified and document exclusions.
@@ -37,7 +37,7 @@ Walk ALL logo sources in order:
 6. `favicon.ico`
 7. Wayback
 
-- Use original logo+favicon whenever any path above resolves. Brand equity > AI novelty — NEVER replace real logos with AI-generated ones; generation is LAST RESORT.
+- Verify visually that each candidate belongs to the organization. Preserve the approved logo and favicon. A generic icon or social card alone cannot establish identity.
 
 ### Theme + brand-splash extraction
 
@@ -58,13 +58,13 @@ Walk EVERY page for ALL:
 
 ### Augmentation
 
-- Ship `original_image_count × 1.4` minimum (`× 2.0` typical).
+- Inventory source images by stable identifier. Add authorized images where they improve the page and meet its performance budget.
 - Augment via GPT Image 2 (primary), Pexels, Pixabay, Google CSE.
 - Feature linked PDFs prominently (e.g. team CVs on `/about`).
 
 ### Post-build vision pass
 
-- Compare the rendered page with its source in Codex → classify gaps as `local-skill | universal-skill | template | one-off` → auto-edit appropriate file with dated incident citation → push template repo same prompt.
+- Compare matched screenshots with the approved source. Record each gap and its owner. Verify the fix on the same viewport before proposing reusable changes upstream.
 
 ## Every site rebuild (full-corpus mandate)
 
@@ -74,12 +74,12 @@ Walk EVERY page for ALL:
 
 Crawler MUST enumerate the source's complete URL set:
 
-- `sitemap.xml` → `robots.txt` → HTML link graph BFS
+- Fetch `robots.txt` first, follow permitted sitemap indexes and walk authorized HTML links breadth first.
 - CMS-specific index pages: `/blog`, `/news`, `/press`, `/portfolio`, `/projects`, `/team`, `/services`, `/case-studies`, `/publications`, `/events`, `/awards`, `/recipes`, `/locations`, `/products`
-- Squarespace `/config/pages`, WP `wp-sitemap-posts-*.xml`, Wix `_api/v1/sitemap.xml`
+- Discover public feeds, pagination and CMS sitemaps. Use private CMS exports only when explicitly authorized.
 - Wayback fallback
 
-- Account for every authorized URL, including pages beyond top-level navigation.
+- Account for every authorized URL, including pages beyond top-level navigation. Record exclusions, inaccessible sources and unresolved URLs separately.
 
 ### Default policy
 
@@ -113,7 +113,7 @@ Walker MUST capture:
 
 ### `_videos.json` output
 
-- Schema: `(src/poster/duration/dims/transcript-if-available)`. Consumed by template's `<VideoEmbed>` component (lazy-load, poster-first, captions if VTT exists). Hero videos preserve their slot when source uses one.
+- Record source, poster, duration, dimensions, captions, transcript, usage rights and placement. Keep accessible alternatives available if embedding or playback fails.
 
 ### Augmentation
 
@@ -161,17 +161,17 @@ Require at least 9/10 from each required reviewer. Recheck fixes. Missing review
 
 When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual report):
 
-1. `pdftotext` → structured-fact extraction (LLM with strict JSON schema)
-2. `_pdf_facts.json` keyed by URL BEFORE Phase 1 build
+1. Extract text locally. For scanned pages apply [OCR](https://www.w3.org/WAI/WCAG22/Techniques/pdf/PDF7) and compare names, dates and numbers with the rendered document.
+2. Store approved facts by URL, page and revision in `_pdf_facts.json`. Keep unverified or private fields out of generation inputs.
 
 ### CV as picture-of-the-soul
 
-- Every position, education, publication, grant, award, project becomes a structured fact available to all generation prompts.
+- Verify publication consent for each CV entry and cite its source page. Preserve omissions requested by the subject.
 - CVs render as interactive Timeline component on `/about` (or new `/cv` route): vertical chronology, year markers, expandable role/event cards with concise summary + hyperlinks, in-viewport fadeIn, supplementary metadata with ≥7:1 contrast.
 
 ### Web-research enrichment per timeline node
 
-- Via Exa/Tavily/Perplexity — find related papers, institution pages, news mentions — include all as outbound links.
+- Match related papers, institution pages and news mentions against the person, role and date. Cite confirmed matches only.
 
 ## Every site (impact/stat rollup section mandatory)
 
@@ -188,13 +188,13 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 - 3-4 column responsive grid (1col@375 | 2col@768 | 4col@1280).
 - Each stat = oversized animated counter (`clamp(2.5rem,8vw,5rem)`) + label below + optional icon above.
 - Counter rolls in via IntersectionObserver+rAF per "Every stat block" rule.
-- Section uses brand-accent-tinted bg with subtle gradient OR solid bg-secondary band — visually distinct from neighboring sections.
+- Render the verified value, units, reporting period and source before enhancement. Animate only a decorative copy with motion enabled.
 
 - NEVER ship a non-profit/SaaS/service site without stat-rollup when stats exist.
 
 ### Acceptance check for stat counter section
 
-- For sites with `_research.json.stats[].length >= 3`, assert `dist/index.html` contains `<section data-section="stats">` with ≥3 `[data-stat-counter]` children AND each counter has `data-stat-end` numeric attribute.
+- For three or more verified statistics, compare each rendered counter and accessible name with the source. Test with scripts disabled, reduced motion and the final animation frame.
 
 ## Every site rebuild (cross-site _redirects + canonical chain)
 
@@ -226,15 +226,15 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Requirements
 
-- Import EVERY post (no "import top 10 latest" — import all 120+, all 500+, all 2000+).
-- Pagination 12-24 per page, total count visible, infinite-scroll OR numbered pages with prev/next/first/last.
-- Each post: full metadata + BlogPosting JSON-LD, author byline + publish date + tags + categories + reading time, ≥3 related-posts + share buttons + comment thread (when source had it).
+- Reconcile all original post IDs with approved imports, redirects and removals. Preserve dates, authorship, citations and media rights.
+- Provide [crawlable pagination](https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading) using real page URLs and links even when adding infinite scroll. Test the final partial page.
+- Show verified post metadata and corresponding BlogPosting markup. Preserve approved comment threads. Offer related posts where relevant.
 - Categories+tags become FUNCTIONAL filter chips that actually filter the listing — not styled stubs.
 - Per-post images extracted from source + augmented per "Every page (media density)" rule.
 
 ### Acceptance check for blog corpus complete
 
-- When source detected as blog (`/blog|/news|/articles|/journal|/posts|/press|/updates|/insights|/stories`): assert `_corpus.json.posts.length >= source_blog_post_count * 1.0`, blog index renders ALL posts via pagination, ≥2 functional filter taxonomies (category + tag minimum).
+- Compare exact post IDs across all rendered pages with the expected set. Reject duplicates and missing posts even when counts match. Test every available filter and the clear action.
 
 ## Every donation/give CTA (Stripe-first GiveDirectly UX)
 
@@ -256,7 +256,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 ### Stripe setup
 
 - Verify `POST /api/donate/checkout` or its documented compatibility route. Validate merchant and campaign ownership. Use `payment` for one-time gifts and `subscription` with a monthly line item for recurring gifts.
-- Reconcile verified paid events into one ledger entry and one Amazon SES acknowledgement per paid Session or subscription invoice. Confirm delayed, failed, refunded and duplicate events do not inflate totals.
+- Reconcile verified paid events once per payment. Use the paid Session for one-time gifts and the paid invoice for subscriptions, including the first invoice. Deduplicate ledger entries and Amazon SES acknowledgements across concurrent deliveries and retries. Record refunds separately.
 
 ### Acceptance check for donation stripe first
 
@@ -275,7 +275,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 ### Fields to verify per card
 
 1. **Abstract/summary** — 2-4 sentence paraphrase (NOT copy-paste of quoted abstract — duplicate content risk) derived from Crossref/Semantic Scholar/PubMed
-2. **Authors** — full author list as `Lastname, F., Lastname, F., et al.` hyperlinked to ORCID or institution profile when resolvable
+2. **Authors** — preserve credited names and order. Link only confirmed identity matches. If the card truncates the list, make the full attribution available.
 3. **Journal/venue name** — styled badge, hyperlinked to journal homepage
 4. **Year** — displayed prominently, used for chronological grouping
 5. **DOI or direct URL** — primary CTA button "View Article →" (`target=_blank, rel=noopener`)
@@ -321,25 +321,25 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 - Check each card against its verified external work, enriched detail page or existing index anchor. Open the target and confirm the work and authors match.
 - Check every former detail URL against the original inventory, including the rendered fragment target in a browser.
 
-## Every site with blog source corpus (rebuild as blog)
+## Every site with blog source corpus (preserve publication routes)
 
-***SITE_TYPE OVERRIDE — UNIVERSAL — BUILD-BREAKING***
+***Preserve the corpus and approved site type.***
 
 ### Trigger
 
-- When source site crawler detects `>5 blog/news/article posts` (path matches `/blog|/news|/articles|/journal|/posts|/press|/updates|/insights|/stories` AND ≥5 detail pages with `published_date` metadata), `site_type` MUST be overridden to `blog` regardless of prompt's implied type.
+- Five or more distinct dated posts trigger a blog review. Confirm whether the publication is the main product or one section of a wider site.
 
 ### Requirements
 
 1. Import ALL posts (per "Complete Blog/Content Corpus" rule)
 2. Preserve the original and attribution. Review edits separately and publish only authorized changes. Compare facts, dates, quotes, links and media with the original.
-3. Re-extract ALL media from each source post + supplement with GPT Image 2 per-slot prompts + Pexels Video for hero sections
-4. Homepage becomes magazine-style blog index (featured post hero, category filter row, 3-column grid, pagination, sidebar with top tags + search)
-5. Every newly authored or generated blog post MUST satisfy `skills/blog-publishing/SKILL.md` (`@theme-tools/blog`): unique title/meta/H1, **2,000–3,000+ substantive editorial words** (`computeSubstantiveWordCount >= 2000` — never settle for 600–900 word thin posts; historical imported source posts preserve or expand original length per `H28`), ~12 substantive visual placements (`E01–E30`, featured image + diagrams/charts/tables, R2-hosted), live DataForSEO v3 brief (`B01–B30`), inline `CitationNode` (`[n]`) + `BibliographyWidget` (`C01–C30`), `BlogPosting` + `FAQPage` JSON-LD, author byline, publish date, reading time, ≥3 related-posts links, share buttons, category+tag chips, and pass all 12 checks in `runQualityAndReleaseGate`
+3. Preserve authorized source media and attribution. Check replacements against the editorial brief.
+4. For blog-first sites, place the index on the homepage. Otherwise retain the main journey and link the dedicated archive.
+5. Apply [editorial policy](../skills/blog-publishing/SKILL.md) to new writing. Preserve authorized originals. Add FAQPage only for genuine visible questions and answers.
 
 ### Acceptance check for blog site type
 
-- When `_research.json.source_blog_post_count >= 5`: assert `_build_config.json.site_type === "blog"`, homepage renders `[data-section="blog-index"]`, `_corpus.json.posts.length >= source_blog_post_count`.
+- Verify the configured site type matches approval. Test the index and pagination directly and through navigation. Five posts on a service site must preserve its service homepage.
 
 ## Every site rebuild (source-site contact info preservation)
 
@@ -352,7 +352,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 ### Requirements
 
 - Preserve every approved current public contact and department. Reconcile archived, personal or removed details with the owner before publication.
-- Scrape `/contact`, `/staff`, `/team`, `/about`, `/leadership`, `/board`, `/clergy`, `/faculty`, footer + body mailto: links. Extract every `mailto:`, `tel:`, named-person card into `_contacts.json[]` keyed by name.
+- Index approved fields in `_contacts.json` using stable person and department IDs. Keep same-name records distinct and preserve shared channels.
 
 ### Render
 
@@ -362,7 +362,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Acceptance check for contact preservation
 
-- When source has `>3 mailto:` links OR named-person contact pages: assert `_contacts.json[].length >= source_contact_count * 0.95`, assert `dist/contact.html` renders ≥`source_contact_count * 0.95` distinct mailto: hyperlinks.
+- Compare every approved contact ID and channel against the rendered directory. Test each mail and telephone link. Flag missing contacts and any unintended personal data.
 
 ## Every site with ≥2 team members in research (team page mandatory)
 
@@ -395,7 +395,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Acceptance check for team page
 
-- When `_research.json.team.length >= 2`, assert `/team` route exists (200 OK) OR `/about#team` has `[data-section="team"]` with ≥2 `[data-card-type="person"]` children.
+- Verify every approved member is present on the team route or linked about section. Confirm labels, links, roles and the absence of unapproved contact data.
 
 ## Every site (branded 404 + 500 error pages)
 
@@ -406,7 +406,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 - On-brand design with logo at top.
 - `<h1>Page not found</h1>` (or equivalent in site's voice).
 - Brief empathetic message ≤2 sentences.
-- Search input (`<form action="/blog"><input type="search" placeholder="Search…"></form>`).
+- Where real search exists, use a labelled, named query field and a working search action. Otherwise offer links to available destinations.
 - Top 5 most important site links as cards/chips.
 - Primary CTA back to homepage.
 - Full branding (nav, footer, theme, fonts) — NOT a plain white page.
@@ -417,13 +417,13 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Worker integration (`src/index.ts` site-serving)
 
-- Intercept 404 from R2 `object.status === 404` → serve `sites/<slug>/404.html` with 404 status code.
-- Intercept uncaught errors → serve `sites/<slug>/500.html` with 503.
+- A missing [R2 object](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) returns `null` from `bucket.get(key)`. Serve the branded missing-page body with status 404.
+- Unexpected failures return 500. Reserve 503 for temporary unavailability. If the fallback object is missing or unreadable, return minimal accessible text with the same status without another storage lookup.
 
 ### Acceptance check for error pages
 
-- Assert `sites/<slug>/404.html` exists in R2 AND contains `<h1>` + logo `<img>` + homepage `<a href="/">` + search `<input>`.
-- Assert `curl <site-url>/nonexistent-path-xyz` returns HTTP 404 (not 200 with empty body or CF default).
+- Request a nonexistent path and verify the 404 response, heading, homepage link and any search interaction.
+- In an isolated fixture simulate an exception, temporary outage and absent fallback object. Check status and recovery links or plain text. Exclude private diagnostics.
 
 ## Every professional-services or consulting site (process / how-it-works section)
 
@@ -437,7 +437,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 - Homepage MUST contain a "How It Works" or "Our Process" section with 3-5 numbered steps.
 - Each step: step number as large accent numeral or icon, step title (4-8 words), step description (20-40 words), optional icon illustration.
-- Horizontal steps at ≥768px; vertical timeline at mobile.
+- Only include steps that the service actually performs. Keep the ordered sequence stable at mobile and desktop widths.
 - Every step title linked to deeper service detail page when one exists.
 - Section title variants: "Our Process" | "How We Work" | "Your Journey" | "The Path Forward" | "What to Expect".
 - Placement: between hero and testimonials/social proof.
@@ -452,18 +452,18 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Trigger
 
-- When `(current_year - _research.json.founded_year) >= 20` OR source contains "Since YYYY", "Established YYYY", "Founded in YYYY", OR any About page references decades of history.
+- Use a verified founding date and completed anniversaries. When only the year is known, show “Since YYYY” and avoid a precise anniversary until supported.
 
 ### Requirements
 
 1. **"Since YYYY" badge** on hero section styled with subtle aged/gold/serif treatment
-2. **Company milestones timeline section** on `/about`: vertical at mobile, alternating left-right at desktop; each node = year (oversized accent numeral), event title (5-10 words), 1-2 sentence description, optional image thumbnail; minimum 5 milestone entries (founding, expansions, product launches, name changes, ownership transitions, facility moves, award years)
-3. **Heritage stat counters** in homepage stats section: "X Years in Business" counter using calculated years, rolls in via IntersectionObserver
+2. Show documented milestones in chronological order on `/about`. Include dates, supporting links and approved imagery where available. Never invent events to reach a fixed count.
+3. Show completed years only when the date supports a precise age.
 4. **"Family-owned since YYYY"** or **"3rd generation"** notes in hero subheadline when applicable
 
 ### Acceptance check for heritage timeline
 
-- When `_research.json.founded_year` set and age ≥20: assert `/about` has `[data-section="timeline"]` with ≥5 `[data-milestone]` children, assert homepage hero contains `[data-badge="heritage"]`.
+- Verify the founding claim, age calculation before and after the anniversary, and every rendered milestone against its source.
 
 ## Every site with ≥2 testimonials in research
 
@@ -540,7 +540,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ### Trigger
 
-- When `_brand.json.logo.original_url` HEAD-200s OR `_brand.json.logo.original_icon_url` HEAD-200s OR Logo.dev/Brandfetch returned non-empty.
+- Verify that a candidate image decodes, matches the organization and is approved. A successful HEAD request alone cannot establish brand identity.
 
 ### Requirements
 
@@ -550,13 +550,12 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 ```json
 {
-  "primary": "#hex",
-  "secondary": "#hex",
-  "accent": "#hex",
-  "color_source": "logo_vision_extraction" | "header_dom_scrape" | "cta_dom_scrape" | "wordpress_theme_json" | "industry_default",
-  "color_source_url": "<extraction-source-url>",
-  "logo_dominant_pixels": ["#hex","#hex","#hex"],
-  "confidence": 0-1
+  "primary": "#060610",
+  "secondary": "#00E5FF",
+  "accent": "#7C3AED",
+  "color_source": "header_dom_scrape",
+  "color_source_url": "https://example.org/",
+  "confidence": 0.9
 }
 ```
 
@@ -573,7 +572,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 - If the original logo URL is set, reject `industry_default` as a color source.
 - Verify that `theme-color` in `dist/index.html` matches `_brand.json.primary` ignoring letter case.
 - Supply `_source_logo.png` in sRGB when the logo URL is set or the source is `logo_vision_extraction`. Require CIEDE2000 ΔE ≤ 30 to one of the top three alpha-weighted clusters. If `source_primary` is supplied, require ΔE ≤ 5 to that value.
-- `mask-icon color` meta tag === `_brand.json.primary` (single source of truth).
+- For each `<link rel="mask-icon">` present, verify its `color` against the primary token. Exercise `validate-brand-colors.mjs` on the rendered build.
 - `_brand.json.confidence >= 0.7` when `color_source === "logo_vision_extraction"`.
 
 **Reference incidents**:
@@ -605,11 +604,11 @@ Left rail (25% width) alongside main content (75%).
 <details class="toc-mobile"><summary>On this page</summary><ol>…</ol></details>
 ```
 
-**(c) TOC entries** — `<ol>` with one `<li><a href="#section-slug">Section Title</a></li>` per H2. Auto-generated from `querySelectorAll('h2[id]')` on DOMContentLoaded. H3 entries optional as indented children.
+**(c) TOC entries** — Render one real fragment link per heading during the build. Preserve existing IDs and generate unique stable IDs even for repeated titles.
 
-**(d) Active state** — IntersectionObserver highlights currently-in-view H2's TOC entry with accent color.
+**(d) Active state** — Indicate the current location with `aria-current="location"` and a visible cue beyond color.
 
-**(e)** All H2 elements MUST have `id` attributes (kebab-cased from text — auto-applied by build step).
+**(e)** Verify each fragment resolves exactly once and stays visible below the sticky header on keyboard navigation.
 
 ### Acceptance check for toc
 
@@ -691,16 +690,16 @@ Left rail (25% width) alongside main content (75%).
 
 ### Container behavior
 
-- Reads `sites.iteration_count` at boot, applies goodies `[0..N]` from the queue, marks `_iteration_log.json[N].applied_goodies[]`.
+- Select the next eligible unused entry from the queue and record its ID, cost and outcome. A retry uses the same build ID. Persist successful applications once.
 
 ### Acceptance check for progressive iteration
 
-- Assert `sites.iteration_count` incremented.
-- Assert `_iteration_log.json[current_iteration].applied_goodies.length >= current_iteration`.
+- Increment the iteration count once per completed release. Verify skips, retries and exhausted queues separately.
+- Compare newly applied IDs with their approved evidence. Preserve prior features unless explicitly retired.
 
 ### Premium tier acceleration
 
-- Paid `/create` upgrade flag (`builds.opt_in_premium_multimedia = true`) accelerates the queue 3× per iteration (~$15 per build for 3 simultaneous goodies).
+- Where the premium option is authorized, consider up to three eligible improvements. Confirm current cost and available budget first.
 
 ## Every publication sub-page (enrich 300-500w supporting parent kw OR 301)
 
@@ -742,21 +741,21 @@ Required content for enriched sub-page:
 
 ### Requirements
 
-**(a)** Feature ≥3 most-recent works in a hero-adjacent "Recent Work" or "Latest Research" section above-fold-or-second-screen on `/about` (or `/cv` route) — NOT buried at the bottom.
+**(a)** Show up to three verified recent works near the top of the profile in reverse chronological order.
 
-**(b)** For each recent-work entry: YouTube Data API search (`q="<title>" OR q="<author lastname> <topic keyword>"`, `videoEmbeddable=true`, `maxResults=3`) + Exa/Tavily search for conference talks, podcast appearances, news clips. Render top match as `<iframe>` inside work card OR "Watch the talk" CTA (>0.7 cosine title+keywords match).
+**(b)** Search [YouTube](https://developers.google.com/youtube/v3/docs/search/list) with encoded title and author, `type=video`, `videoEmbeddable=true` and `maxResults=3`. Confirm identity, permissions, captions and playback before embedding. A similarity score alone is insufficient.
 
 **(c)** Vimeo Data API as secondary video source when YouTube returns no embeddable match.
 
-**(d)** When zero video matches exist: AI-generate 30-60s explainer via HeyGen (gated to `iteration_count >= 3`).
+**(d)** When no approved video exists, retain a text summary and citation. Label any separately approved explainer as illustrative.
 
-**(e)** Render each work-card as multimedia bundle: title + year badge + journal/venue + 2-sentence plain-language summary + DOI/canonical CTA + video embed OR audio snippet OR infographic.
+**(e)** Include the title, year, venue where known, summary and verified destination. Explain any additional media in accessible text.
 
 **(f)** Show up to three recent works with accessible previous and next controls. Use the paused carousel pattern above.
 
 ### Acceptance check for recent works expansion
 
-- When `_pdf_facts.json.publications[].some(p => p.year >= currentYear - 5)`: assert `/about` or `/cv` renders `[data-section="recent-works"]` with ≥3 `[data-card-type="recent-work"]` children AND ≥1 child contains YouTube `<iframe>` OR `[data-video-embed]` OR `[data-audio-snippet]` OR `[data-infographic]`.
+- Verify the exact set of up to three newest approved works. Test the single-item case without carousel controls, missing media and unavailable embeds.
 
 ## Every site (digital immersive interactive experiences)
 
@@ -764,7 +763,7 @@ Required content for enriched sub-page:
 
 ### Trigger
 
-- Every site whose `_brand.json.tier >= 2` (paid tier OR `iteration_count >= 4`).
+- Check tier-two sites with approved interactive features. Confirm the budget, audience, rollout and enabled controls before activating paid capabilities.
 
 ### Requirements
 
@@ -772,8 +771,8 @@ Required content for enriched sub-page:
 
 ### Available experiences
 
-1. **"Ask the Founder" chat widget** — RAG over `_pdf_facts.json` + `_publications.json` + `_research.json`, Claude Haiku 4.5, rate-limited via KV (5 queries/IP/hour), persistent thread in localStorage, gorgeous chat UI with avatar+typing indicator, cites source page/publication for every response
-2. **"Generate Your Own Infographic"** — visitor enters topic, GPT-Image-2 generates custom infographic with site brand colors, downloadable PNG, R2-cached by `sha256(topic+brand)`, rate-limited 3/IP/day
+1. **Ask the Founder** — answer from approved public material with links to the cited sources. Keep conversations ephemeral unless retention is authorized.
+2. **Custom infographic** — validate the topic, reserve the approved cost and scope cached results to the authorized site, request, model and brand revision.
 3. **"AI Reading Companion"** — sidebar on long-form pages; visitor highlights paragraph, AI offers plain-English summary, follow-up question prompts, related publications
 4. **Voice Your Question** — Offer a text input and explicit microphone start and stop controls. Return a cited text answer with optional labelled VoiceKit narration.
 5. **"Interactive Citation Graph"** — D3 force-directed graph of publication co-citation network, click node to see connections, zoom/pan/filter by year or topic, links open external DOI
@@ -785,11 +784,11 @@ Required content for enriched sub-page:
 
 - Each experience is a `<section data-experience="<name>">` component.
 - Gates on `iteration_count` thresholds (simpler ones unlock at 2, expensive ones at 5+).
-- Every API call goes through worker proxy (`/api/experience/<name>`) with auth-via-Turnstile + rate-limit-via-KV + budget-cap-per-site (`builds.budget_remaining_cents` decrements).
+- Verify user permissions separately from [Turnstile Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/). Reserve spend atomically before dispatch and reconcile once. [KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) is eventually consistent and unsuitable for a strict balance.
 
 ### Acceptance check for interactive experiences
 
-- When `iteration_count >= 4`: assert ≥2 `[data-experience]` sections, each has working `/api/experience/<name>` endpoint, each has Turnstile widget, each has rate-limit copy block.
+- For approved tier-two experiences, exercise the real interactions. Test denied access, exhausted budgets and simultaneous retries. Verify local interactions still work without any model request.
 
 ## Every build (creativity + love + stars doctrine)
 
@@ -805,7 +804,7 @@ Required content for enriched sub-page:
 "You are building a website for someone real. Bring creativity, care, and craft. Surprise them with delightful touches. Choose the more beautiful option when in doubt. The owner should see this site and feel awe — not corporate compliance. Add at least one unexpected delight per page (a clever microcopy moment, a meaningful animation, a thoughtful empty state, an interactive Easter egg, a hover-reveal, a parallax narrative beat) without sacrificing performance or accessibility. Aim for: impressive, inspirational, joyful, good-good-good. Reject anything that smells like template filler."
 ```
 
-- System prompt injected via `prompts/_creativity_preamble.txt` loaded by every `.prompt.md` through `loadPromptWithPreamble()` in the prompt registry.
+- Apply this preamble only through the approved user-controlled prompt registry. Verify the rendered prompt and preserve provider policy.
 
 ### Delight moments tracking
 
@@ -823,40 +822,42 @@ Required content for enriched sub-page:
 
 ### Concept
 
-- Every published `*.projectsites.dev` MUST ship a Clerk-gated owner-only meta-layer (`<aside data-owner-only data-gamification-bar>`). Public visitors see ZERO gamification chrome.
+- For participating sites, render the owner panel only after the server confirms site ownership. Keep owner state out of public responses and shared caches.
 
 ### Twelve mechanics (all D1-tracked)
 
 1. **XP** follows iteration count at levels 1 Seed, 3 Sprout, 5 Bloom, 10 Apex and 20 Legend. Show an optional celebration with reduced-motion support.
 2. **Owner top-bar** — fixed-bottom-right pill showing `LVL N · Next: <goody>` + "Rebuild" CTA + "Showcase rank #N"; respects `prefers-reduced-motion` + Esc-dismissable per session.
 3. **Achievement registry** — `D1.achievements (id, site_id, slug, earned_at)` with seed badges: `first_build` (iter 1), `founder_mode` (iter 3 + multimedia shipped), `polished` (Lighthouse a11y+perf ≥95), `cited` (every claim APA-sourced), `federated` (ActivityPub live), `viral` (embeddable widget on 3rd-party site via referer log), `beloved` (≥100 hearts), `streaker` (4 consecutive weekly rebuilds), `patron` (premium `/create` opt-in).
-4. **Streak counter** — `sites.weekly_streak_count` increments when `last_rebuild_at - prev_rebuild_at <= 8 days`; resets to 0 on gap; 4-week streak → `builds.budget_remaining_cents += 2000`.
-5. **Public showcase leaderboard** — `projectsites.dev/showcase` ranks all sites by `(iteration_count × 10) + (achievements.length × 5) + lighthouse_avg + engagement_signals_normalized`; 24/page, filter by category; top 10 weekly = "Site of the Week" badge; cron `0 9 * * 1` recomputes + emails winners.
-6. **Goody queue as unlock tree** — owners spend "build credits" (1 per achievement, 3 per level-up) to skip ahead or cherry-pick; `sites.build_credits` integer column; premium `/create` = direct credit purchase ($5 = 5 credits).
-7. **Referral loop** — every site emits signed `?ref=<slug>` in shared URLs; new owner signing up with ref token gives BOTH sites `+1 build_credit + budget_remaining_cents=500`; `D1.referrals (referrer_slug, referee_slug, created_at)`.
-8. **Visitor heart button** — bottom-right of every published site, Turnstile-protected + KV rate-limited (1 heart/IP/24h); increments `sites.heart_count`; ≥100 hearts mints `beloved`.
-9. **Delight-moment voting** — each `delight_moments[]` entry renders thumbs-up button at component level (owner-toggle in dashboard); top-voted moments (>10 votes) auto-promoted to skill 15 reusable templates registry.
+4. **Streak counter** — count distinct consecutive calendar weeks in the configured time zone. Apply an approved reward once per qualifying milestone, including across retries.
+5. **Showcase leaderboard** — rank only opted-in sites. Exclude private metrics and remove listings after consent withdrawal.
+6. **Build credits** — validate the approved award schedule. Use a durable ledger with one entry per event and reconcile purchases only after confirmed payment.
+7. **Referral loop** — resolve an opted-in referral to stable site IDs. Reject self-referrals and repeated attribution. Credit both parties once in the same transaction.
+8. **Visitor hearts** — require consent for persistent identifiers, validate the vote server-side and count unique accepted votes atomically.
+9. **Delight voting** — enable only with owner approval. Treat well-supported proposals as candidates for review before template adoption.
 10. **Weekly streak digest** through Listmonk for subscribers with an unsubscribe link and the correct dashboard destination.
-11. **Build-quality score** — composite `(contrast_pass_pct × 25) + (a11y_score × 25) + (perf_score × 25) + (content_depth_score × 15) + (delight_moments_count × 10)`; 0-100 gauge + drives leaderboard rank.
+11. **Build-quality score** — normalize each measurement to [0, 1] and weight contrast, accessibility, performance, depth and craft by 25, 25, 25, 15 and 10. Leave incomplete scores unranked.
 12. **Patron badge** with explicit owner opt-in. Keep tier information private by default.
 
 ### D1 schema
 
+Apply this one-time migration only to a matching schema with `sites.id` as a text primary key. The reward ledger and eligibility checks are separate prerequisites.
+
 ```sql
-ALTER TABLE sites ADD COLUMN heart_count INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE sites ADD COLUMN weekly_streak_count INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE sites ADD COLUMN build_credits INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sites ADD COLUMN heart_count INTEGER NOT NULL DEFAULT 0 CHECK (heart_count >= 0);
+ALTER TABLE sites ADD COLUMN weekly_streak_count INTEGER NOT NULL DEFAULT 0 CHECK (weekly_streak_count >= 0);
+ALTER TABLE sites ADD COLUMN build_credits INTEGER NOT NULL DEFAULT 0 CHECK (typeof(build_credits) = 'integer' AND build_credits >= 0);
 ALTER TABLE sites ADD COLUMN owner_user_id TEXT;
 ALTER TABLE sites ADD COLUMN last_rebuild_at TEXT;
-ALTER TABLE builds ADD COLUMN budget_remaining_cents INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE builds ADD COLUMN budget_remaining_cents INTEGER NOT NULL DEFAULT 0 CHECK (typeof(budget_remaining_cents) = 'integer' AND budget_remaining_cents >= 0);
 CREATE TABLE achievements (id INTEGER PRIMARY KEY AUTOINCREMENT, site_id TEXT NOT NULL, slug TEXT NOT NULL, earned_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY (site_id) REFERENCES sites(id), UNIQUE(site_id, slug));
-CREATE TABLE referrals (id INTEGER PRIMARY KEY AUTOINCREMENT, referrer_slug TEXT NOT NULL, referee_slug TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(referrer_slug, referee_slug));
+CREATE TABLE referrals (referrer_id TEXT NOT NULL REFERENCES sites(id), referee_id TEXT PRIMARY KEY NOT NULL REFERENCES sites(id), created_at TEXT NOT NULL DEFAULT (datetime('now')), CHECK (referrer_id <> referee_id));
 ```
 
 ### Acceptance check for gamification layer
 
-- Assert every published site has `<aside data-gamification-bar data-owner-only hidden>` in static HTML.
-- Assert showcase route at `https://projectsites.dev/showcase` returns 200 + lists current site when `iteration_count ≥ 1`.
+- Compare owner, unrelated account and signed-out responses. Check that only the owner sees the panel, including after a shared-cache request.
+- Confirm a listing appears only after opt-in and disappears after withdrawal.
 - Assert achievements query for current site returns ≥1 row (`first_build` at minimum).
 
 **Reference**: Brian directive (2026-05-10) "Tell us how we can gamify projectsites.dev."
@@ -910,6 +911,7 @@ font-family: 'JetBrains Mono';
 ```
 event: build_progress
 data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
+
 ```
 
 ### Worker route (`apps/project-sites/src/routes/live_stream.ts`) MUST
@@ -918,7 +920,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 - Serve UTF-8 `text/event-stream` with `Cache-Control: no-cache`. End each event with a blank line. See [SSE framing and lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
 - Allow one poll at a time. Cancel pending work and release timers on disconnect, completion, failure or timeout.
 - Close on terminal status or a ten-minute cap. On reconnect, replay a safe terminal state or resume by event ID without duplicating progress.
-- Emit `event: build_complete\ndata: {"url": "https://<slug>.projectsites.dev", "iteration": N, "duration_ms": N, "achievements_minted": [...]}` on success.
+- Emit `build_complete` with the public destination and elapsed time. Keep award and account details private.
 - Emit a public failure category on failure. Keep private diagnostics in the owner dashboard.
 
 ### Client integration
@@ -944,11 +946,11 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 - MUST ship `/showcase/:slug/replay` route rendering a horizontal scrubber timeline replaying visual evolution across every iteration.
 - R2 stores `sites/<slug>/iter-<N>/screenshot-1280.jpg` (1280×720 JPEG ≤180KB) per build via Playwright pre-deploy snapshot.
 - D1 `iteration_snapshots (id, site_id, iteration, screenshot_r2_key, taken_at, lighthouse_perf, lighthouse_a11y, delight_count, applied_goodies_json)`.
-- UI: full-width `<input type="range" min="1" max="<iteration_count>" step="1">` styled with brand accent + tick marks; scrubbing updates `<img src>` instantly (preload all snapshots); side panel shows metadata (date, applied goodies, Lighthouse delta, delight moments); Lighthouse sparkline (Chart.js or vanilla SVG ≤2KB inline); auto-play button (▶) cycles at 1.2s/frame.
+- Label the range control and expose the selected date and iteration. Load the current and adjacent frames on demand. Provide keyboard controls, text summaries and a pause button. Start paused.
 
 ### Acceptance check for build replay
 
-- When `iteration_count >= 2`: assert R2 contains `iter-<N>/screenshot-1280.jpg` for every N in `[1..iteration_count]`, `/showcase/<slug>/replay` returns 200 + contains `<input type="range" data-replay-scrubber>` + ≥`iteration_count` `<img data-replay-frame>` preloaded.
+- For each approved iteration, test the snapshot, scrubber and missing-frame fallback. Confirm private screenshots never enter the public replay.
 
 **Reference**: Brian 1337 brainstorm rec #11.
 
@@ -1004,7 +1006,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 **(c)** Output saved at `sites/<slug>/iter-<N>/art-{phone,desktop,og}.png` in R2.
 
-**(d)** `/showcase/:slug` renders diff-art as dominant visual — downloadable + shareable via Web Share API.
+**(d)** Offer download and share actions. Test `navigator.canShare` for the files, call `navigator.share` on a user gesture and preserve the download fallback when sharing is unavailable or cancelled.
 
 **(e)** PWA `share_target` accepts incoming images so visitors can fork derivative pieces.
 
@@ -1012,39 +1014,31 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Acceptance check for diff art
 
-- When `iteration_count >= 2`: assert R2 contains all three art dimensions per iteration, `/showcase/<slug>` has `<img data-diff-art="phone|desktop|og">` AND `<button data-share-art>` invokes `navigator.share()`.
+- Verify dimensions for all three outputs. Exercise supported sharing, cancellation and download without Web Share.
 
 **Reference**: Brian 1337 brainstorm rec #15.
 
 ## Every site (1337 LAYER #6 — hidden owner /_terminal)
 
-***UNIVERSAL — BUILD-BREAKING — Clerk-gated WebContainer shell***
+***Owner-only diagnostics for approved sites.***
 
 ### Concept
 
-- Every site MUST expose hidden, Clerk-gated `/_terminal` route booting a WebContainer in-browser instance with site's source tree mounted read-only.
-- Unauthenticated → 404 (NEVER 403 — leaks existence). Owner (Clerk session matches `sites.owner_user_id`) → 200.
+- When an approved owner inspector exists, expose only the minimum sanitized read-only build snapshot. Verify account and site ownership server-side for every operation.
+- Return a generic denial to unrelated or signed-out visitors. Keep owner responses private and uncached.
 
 ### UI
 
-- Full-viewport dark xterm.js terminal; sidebar file tree (CodeMirror read-only); bottom command palette (Cmd+K).
+- Offer an accessible read-only report with a labelled file list, keyboard navigation and a close action.
 
-### Allowed in-shell commands (whitelist enforced server-side in `apps/project-sites/src/routes/terminal.ts`)
+### Read-only operations
 
-- `ls`, `cat`, `grep`, `wc`, `find`, `tree`
-- `git log`, `git diff <iter-N>..<iter-M>`
-- `npm run lighthouse <route>` (returns cached report from R2)
-- `validate-route <path>` (runs validator subset)
-- `rebuild --goody <N>` (queues partial rebuild, decrements `build_credits`)
-- `tail audit-log` (last 50 audit_log rows)
-
-- Forbidden: any `rm`/`mv`/`write`/`curl --data`/`fetch POST`/network egress beyond R2-read + D1-read.
-- WebContainer API mounts snapshot from R2 (`sites/<slug>/iter-<N>/source-tree.tar`); owner edits volatile only.
-- Every command audited to `audit_logs (site_id, action='terminal:<cmd>', actor='owner', meta_json)`.
+- Use a fixed list of structured views for approved file excerpts, release differences, cached quality reports and sanitized owner events.
+- Keep rebuilds and spending in a separate confirmed dashboard workflow. Record the acting owner, site and operation without raw command text.
 
 ### Acceptance check for owner terminal
 
-- Assert `/_terminal` returns 404 when unauthenticated; returns 200 with `<div id="xterm-container">` when Clerk session matches `owner_user_id`.
+- Check owner and unrelated-account fixtures. Confirm the inspector contains no environment files, raw logs, secrets or write controls.
 
 **Reference**: Brian 1337 brainstorm rec #37.
 
@@ -1116,9 +1110,9 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 - Rebuild MUST upgrade `/about` from generic org page into full multimedia personal-brand profile.
 
-### Required sections (in order)
+### Approved sections in display order
 
-**(a) Hero band** — founder portrait (square 1:1, AI-upscaled to ≥1024×1024 if needed) + name + credentials row + 1-sentence positioning statement
+**(a) Hero band** — approved portrait or text alternative, name, verified credentials and a short introduction.
 
 **(b) CV timeline** — interactive vertical chronology from `_pdf_facts.json` OR scraped from source `/about`/`/cv`/LinkedIn
 
@@ -1132,11 +1126,11 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 **(g) Multimedia** from iteration three may include a labelled VoiceKit biography with transcript, captioned video and a sourced career infographic.
 
-**(h) Contact + social** — direct email + ORCID + Google Scholar + LinkedIn + ResearchGate + Mastodon as icon row with brand-hex hover
+**(h) Contact and social** — link only public channels approved by the subject. Provide meaningful labels.
 
 ### Acceptance check for founder multimedia profile
 
-- When `_research.json.dominant_founder` resolved (single-founder ratio >0.5): assert `/about` renders `[data-section="founder-hero"]` + `[data-section="founder-timeline"]` + `[data-section="founder-publications"]`; when `iteration_count >= 3`, assert `[data-multimedia="audio"]` + `[data-multimedia="video"]` OR `[data-multimedia="podcast"]` present.
+- Verify the subject’s approval and compare each visible claim with its source. Omit unsupported sections and preserve a usable profile without multimedia.
 
 ## Every site rebuild (TEMPLATE LEVERAGE #1 — mandatory clone-first)
 
@@ -1144,7 +1138,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Requirements
 
-- Every new build MUST `git clone`-equivalent fetch the latest `template.projectsites.dev` build artifact bundle from R2 (`templates/projectsites/latest/`) BEFORE any AI generation step.
+- Resolve an approved release of `template.projectsites.dev` once. Fetch the immutable version manifest and verify `template_digest` against the trusted release record before generation. Reuse the recorded version for subsequent builds unless an upgrade is approved.
 
 ### Template ships full production-ready shell with
 
@@ -1167,7 +1161,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Acceptance check for template leverage
 
-- Assert `_build_metadata.json.template_version` matches R2 manifest at `templates/projectsites/latest/manifest.json`.
+- Compare the version, commit and digest with the selected release manifest. Reject mixed versions or modified assets even when the version string matches.
 - Assert build duration ≤ 15min (10min target, 15min hard cap including 1 retry).
 
 **Reference**: Brian directive (2026-05-10) "leverage template.projectsites.dev to really be done in about 10 minutes".
@@ -1199,11 +1193,11 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Requirements
 
-- Content generation prompts MUST emit a single `_content_slots.json` matching template's slot manifest at `templates/projectsites/latest/_slot_schema.json` — never freeform HTML.
+- Validate `_content_slots.json` against the selected release’s `_slot_schema.json` before rendering. Never fetch an unpinned schema.
 
 ### Slot schema is a Zod-validated map
 
-```ts
+```text
 {
   "hero.headline": "string ≤80chars",
   "hero.subhead": "string ≤160chars",
@@ -1237,12 +1231,11 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
   1. Load `_content_slots.json` + `_brand_tokens.css` from previous iteration
   2. Identify slots whose source data CHANGED or which a goody mutates
   3. Regenerate ONLY those slots; leave everything else identical
-- Iteration ≥2 = ~3-5min (vs 10min cold).
-- Diff computed by sha256-ing each slot's source-data lineage; unchanged hash = skip.
+- Hash canonical slot inputs including source revision, referenced media, locale, prompt, model, schema and template digest. Invalidate dependent slots after changes or removals.
 
 ### Acceptance check for diff patch iteration
 
-- When `iteration_count >= 2`: assert `_iteration_log.json[current].slots_regenerated[]` < 50% of total slot count AND `slots_skipped_hash_match[]` is populated.
+- Compare regenerated and skipped IDs with the exact changed dependency set. Test zero changes, a single edit, deletion and a template change affecting every slot.
 
 **Reference**: prompt-improvements brainstorm rec #4 (2026-05-10).
 
@@ -1254,7 +1247,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 - Every build's `_build_metadata.json` MUST include: `template_version: "<semver>"`, `template_commit_sha: "<git>"`, `template_changelog_since_last_build: [...]` (when iteration ≥ 2).
 - Downstream sites do NOT auto-upgrade when `template.projectsites.dev` master advances — owner must explicitly opt-in via dashboard "Upgrade to template v<X>" CTA (with diff preview).
-- Cron `0 12 * * 1` (Mondays noon UTC) emails owners digest of new template features + one-click upgrade link.
+- Notify subscribed owners of available upgrades. Require an explicit confirmed choice after the diff preview before changing a pin.
 
 ### Acceptance check for template version pinning
 
@@ -1294,7 +1287,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 { slug, source_site, description, generalization_pattern, suggested_template_file, snippet, evidence_screenshot_r2_key }
 ```
 
-- Cron `0 0 * * 1` (Mondays midnight UTC) aggregates proposals, ranks by repeated occurrence (≥3 sites surfacing same pattern), opens GitHub Issue against `heymegabyte/template-projectsites`.
+- Aggregate repeated proposals for internal review. Share sanitized evidence externally only when explicitly authorized.
 
 ### Acceptance check for template improvement pipeline
 
@@ -1308,9 +1301,8 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Requirements
 
-- Container boot MUST pre-warm template assets (HTML shells, component partials, font files, image stubs, validator binaries) into in-memory cache DURING the `research` phase (CPU is idle then).
-- `template_prewarm.ts` background worker streams `templates/projectsites/latest/**` from R2 into `Map<string, Buffer>` during first 60s of research.
-- Saves ~45s on cold-start template fetch.
+- Preload only the approved version during research. Bound cache bytes and concurrency. Verify each asset digest before use and isolate entries by release.
+- Compare cold and warm timings on matching inputs. On a miss, load the verified asset directly.
 
 ### Acceptance check for template prewarm
 
@@ -1319,13 +1311,13 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 **Reference**: prompt-improvements brainstorm rec #8 (2026-05-10).
 
-## Every site rebuild (CINEMATIC FLOOR #1 — hero must be full-screen video or particle field)
+## Every site rebuild (CINEMATIC FLOOR #1 — immersive hero with accessible fallbacks)
 
 ***UNIVERSAL — BUILD-BREAKING — every site, no exceptions***
 
 ### Requirements
 
-- Every site hero MUST be one of three cinematic treatments — flat-image heroes are BUILD FAIL.
+- Choose an approved treatment with a static fallback. Preserve text and actions when motion is reduced, playback is blocked or data is constrained.
 
 ### Allowed treatments
 
@@ -1373,7 +1365,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 ### Requirements
 
 - **H1 font-size**: `clamp(2.5rem, 6vw + 1rem, 7rem)`
-- **H1 line-height**: ≤1.05
+- **H1 line height** should fit the typeface, wrap without collisions and tolerate text spacing overrides.
 - **Body line-length**: ≤75ch via container queries
 - **Body line-height**: 1.6-1.75
 - **Vertical rhythm**: `:where(h1+*, h2+*, h3+*)` adjacent-sibling spacing
@@ -1383,7 +1375,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 ### Acceptance check for cinematic typography
 
 - Assert H1 computed font-size at 1920px ≥ 64px.
-- Assert body computed line-height ∈ [1.5, 1.85].
+- Compare computed body line height in pixels divided by computed font size in pixels with the allowed ratio. Verify increased text spacing and zoom without clipping.
 - Assert `text-wrap` rule present in CSS for `h1, h2, h3` OR `p`.
 
 **Reference**: prompt-improvements brainstorm rec #31 (2026-05-10).
@@ -1429,7 +1421,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 - Every site MUST ship optional sound design — UI clicks, hover chimes, success tones, scroll whooshes — gated behind a single header/footer 🔊 toggle defaulting OFF (autoplay forbidden).
 - Web Audio API plays per-event samples sourced from royalty-free libraries bundled in R2 at `templates/projectsites/sound-kit/v1/{click,hover,success,scroll,reveal}.mp3` (each ≤8KB, MP3 32kbps mono).
-- User preference persists in `localStorage`; `prefers-reduced-motion` forces OFF.
+- Store the sound preference only when permitted. Keep the toggle functional if storage fails and honor reduced motion by keeping effects off.
 
 ### Acceptance check for sound design
 
@@ -1444,13 +1436,12 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Requirements
 
-- `_iteration_log.json[current].delight_moments[]` MUST contain ≥`min(iteration_count + 1, 6)` moments AND ≥1 drawn from the next-up entry in the 20-entry goody queue at `~/.claude/projects/-Users-apple-emdash-projects-projectsites-dev/memory/project_progressive_rebuild.md`.
-- Iteration N MUST consume goody index `N % 20` and register delight evidence.
-- If goody is structurally infeasible for the build's site type, skip + log reason in `_iteration_log.json[current].goody_skipped_reasons[]` + advance to next index.
+- Use the 20-entry queue above. Record applied entries and reasons for skips. The count of decorative touches is advisory.
+- Stop after one pass through the queue when all remaining entries are ineligible. Never spend on a skipped entry.
 
 ### Acceptance check for goody queue consumption
 
-- Assert `delight_moments[]` length ≥ floor AND at least one moment's `source` === `"goody_queue:<index>"`.
+- Check each applied improvement against its source ID, or verify documented ineligibility and queue exhaustion.
 
 **Reference**: prompt-improvements brainstorm rec #41 (2026-05-10).
 
@@ -1460,15 +1451,15 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Requirements
 
-- Every site MUST ship 404 AND 500 pages as cinematic mini-experiences — animated brand mascot OR custom illustration OR SVG illustration OR mini-game (Snake, Pong, brand-colored Tetris) — never the framework default.
+- Give both error states a branded illustration or original interactive treatment. Preserve clear recovery actions without scripts or media.
 
 ### 404 MUST include
 
-- Large headline, brand-styled illustration/animation, "Back to home" CTA, search box (`/?q=<term>`), suggested-pages list (3 random from sitemap).
+- Show a clear heading, illustration, homepage action and useful links. Offer search only when the destination handles the query.
 
 ### 500 MUST include
 
-- Empathetic copy ("Something broke — we've been notified"), correlation ID display, status page link, retry CTA.
+- Give a truthful message, a safe reference code and recovery steps. Claim notification only after verified delivery.
 
 ### Acceptance check for error experience
 
@@ -1482,13 +1473,13 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ### Requirements
 
-- Every site at `iteration_count >= 5` MUST extend the Konami dev console with ≥1 site-specific Easter egg unlocked by additional gesture (e.g. `Shift+?` opens command palette, double-tap brand logo cycles hidden theme, scrolling down 10× then up triggers confetti).
+- From iteration five, offer an approved extra interaction with a labelled control. Limit character shortcuts to focused components or provide a way to disable or remap them.
 - Easter eggs themed to site domain: medical/non-profit = gentle whimsy; portfolio = dev-flex shortcuts; local business = brand mascot.
 - Each egg registers as a `delight_moments[]` entry.
 
 ### Acceptance check for easter egg escalation
 
-- When `iteration_count >= 5`: assert ≥1 additional event listener beyond Konami code AND `delight_moments[]` contains entry with `source === "easter_egg_escalation"`.
+- Exercise the extra interaction and its keyboard alternative. Verify typing in inputs does not activate it and disabled shortcuts remain inactive.
 
 **Reference**: prompt-improvements brainstorm rec #43 (2026-05-10).
 
@@ -1499,7 +1490,7 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 ### Requirements
 
 - Every successful build MUST generate a 1080×1920 (9:16 portrait) MP4 + GIF screen-recording: homepage hero → scroll → CTA → footer at 1.5× speed.
-- Captured by Playwright `page.video()` with `viewport: { width: 1080, height: 1920 }` post-deploy.
+- Configure [Playwright recording](https://playwright.dev/docs/videos) with both `viewport` and `recordVideo.size` set to the target size. Retain the video handle, await context closure, then transcode the saved recording. Verify both output formats and dimensions.
 - Saved to `sites/<slug>/iter-<N>/deploy-walkthrough.{mp4,gif}` in R2 (≤2MB each).
 - Offer playback on request, a static preview and a text summary. Check the recording for private content before sharing it with any audience.
 
@@ -1511,13 +1502,13 @@ data: {"phase":"research","step":"index","elapsed_ms":120,"percent":5}
 
 ## Every site (MISSION DOCTRINE — DELIGHT #5 — personalized owner greeting)
 
-***UNIVERSAL — BUILD-BREAKING — Clerk session-aware welcome***
+***Owner-only welcome when personalization is enabled.***
 
 ### Requirements
 
-- Every site MUST detect owner (Clerk session matches `sites.owner_user_id`) and surface non-intrusive top-bar OR toast: "Welcome back, `<first_name>`. Site is on iteration `<N>`. `<X>` visitors since your last login. `<Y>` new hearts."
+- For a verified returning owner, show a concise greeting with approved iteration and visitor metrics. Omit unavailable values.
 - Owner-only — public visitors never see it.
-- Server-side render decision in worker route based on Clerk session lookup (never client-only injection — avoids CLS + ensures indexers see clean public HTML).
+- Verify ownership on the server. Send personalized responses with `Cache-Control: private, no-store` and exclude them from shared caches.
 
 ### Acceptance check for owner greeting
 

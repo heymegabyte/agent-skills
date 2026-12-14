@@ -1,115 +1,155 @@
 #!/usr/bin/env node
-// ─────────────────────────────────────────────────────────────────────────────
-// sync-run-the-loop.mjs — propagate the SHARED run-the-loop machinery from the
-// master (claude-skills plugin: run-the-loop/_shared) into each project's
-// .claude/run-the-loop/. Project files (BACKLOG, LEDGER, DISCOVERIES, PROFILE,
-// state, logs, leases) are NEVER touched. Dry-run by default.
-//
-//   node scripts/sync-run-the-loop.mjs                        # dry-run, ALL repos under root
-//   node scripts/sync-run-the-loop.mjs --apply                # apply to all repos
-//   node scripts/sync-run-the-loop.mjs --repo <path>          # one repo (dry-run)
-//   node scripts/sync-run-the-loop.mjs --repo <path> --apply
-//   node scripts/sync-run-the-loop.mjs --init <path> --apply  # create+seed a NEW repo's loop
-//   --root <dir>   repo root to scan for the all-repos sweep (default ~/emdash/repositories)
-//
-// Global update workflow: edit a file in run-the-loop/_shared/ → commit → run this
-// (dry-run to review the diff, then --apply). Human report → stderr; JSON → stdout.
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync, copyFileSync } from 'node:fs';
+/** Preview or apply shared loop guidance. Project seeds are copied once.
+ * node bin/sync-run-the-loop.mjs --init <project> [--apply]
+ * node bin/sync-run-the-loop.mjs --repo <project> [--apply]
+ * node bin/sync-run-the-loop.mjs --all [--root <directory>] [--apply]
+ * With no selector, scan existing projects under ~/emdash/repositories.
+ */
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { execSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
 
-const HERE = dirname(fileURLToPath(import.meta.url)); // claude-bootstrap/scripts
-const ROOT = join(HERE, '..');                        // claude-bootstrap
-const RTL = join(ROOT, 'run-the-loop');
-const manifest = JSON.parse(readFileSync(join(RTL, 'manifest.json'), 'utf8'));
-const expandHome = (p) => (p && p.startsWith('~') ? join(homedir(), p.slice(1)) : p);
-const hash = (p) => (existsSync(p) ? createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 12) : null);
-const log = (...a) => console.error(...a);
-const masterSha = () => { try { return execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(); } catch { return 'unknown'; } };
+const root = fileURLToPath(new URL('../', import.meta.url));
+const source = join(root, 'run-the-loop');
+const stat = path => lstatSync(path, { throwIfNoEntry: false });
 
-function parseArgs() {
-  const a = process.argv.slice(2);
-  const o = { apply: false, all: false };
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] === '--apply') o.apply = true;
-    else if (a[i] === '--all') o.all = true;
-    else if (a[i] === '--repo') o.repo = expandHome(a[++i]);
-    else if (a[i] === '--init') o.init = expandHome(a[++i]);
-    else if (a[i] === '--root') o.root = expandHome(a[++i]);
+function options() {
+  const { values, tokens } = parseArgs({
+    options: {
+      repo: { type: 'string' }, init: { type: 'string' }, root: { type: 'string' },
+      apply: { type: 'boolean' }, all: { type: 'boolean' },
+    },
+    tokens: true,
+  });
+  const names = tokens.filter(token => token.kind === 'option').map(token => token.name);
+  if (new Set(names).size !== names.length ||
+      names.filter(name => ['all', 'repo', 'init'].includes(name)).length > 1 ||
+      ('root' in values && ('init' in values || 'repo' in values))) {
+    throw new Error('Choose exactly one scope. Only fleet scans accept --root.');
   }
-  return o;
+  for (const key of ['repo', 'init', 'root']) {
+    const value = values[key];
+    if (value === undefined) continue;
+    if (!value.trim()) throw new Error('Empty --' + key);
+    if (value === '~' || value.startsWith('~/')) values[key] = join(homedir(), value.slice(1));
+  }
+  return values;
 }
 
-function discoverRepos(root) {
-  const out = [];
-  let entries = [];
-  try { entries = readdirSync(root); } catch { return out; }
-  for (const n of entries) {
-    const p = join(root, n);
-    try { if (!statSync(p).isDirectory()) continue; } catch { continue; }
-    if (existsSync(join(p, '.claude', 'run-the-loop'))) out.push(p);
+function revision() {
+  if (!stat(join(root, '.git'))) return 'unknown';
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+      cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return 'unknown';
   }
-  return out;
 }
 
-function syncRepo(repo, { apply, init }) {
-  const tgt = join(repo, manifest.targetDir);
-  const res = { repo, created: false, shared: [], templates: [], project: [] };
-  if (!existsSync(tgt)) {
-    if (!init) { res.skipped = 'no .claude/run-the-loop/ (use --init to create)'; return res; }
-    if (apply) mkdirSync(tgt, { recursive: true });
-    res.created = true;
+function readPackage() {
+  const raw = readFileSync(join(source, 'manifest.json'));
+  const manifest = JSON.parse(raw);
+  if (manifest.version !== 1 || manifest.targetDir !== '.claude/run-the-loop' ||
+      manifest.sharedDir !== '_shared' || manifest.templatesDir !== '_templates') {
+    throw new Error('Unexpected loop manifest layout');
   }
-  // SHARED — force master → repo (ADD new, UPDATE drifted, SAME = already current)
-  for (const f of manifest.shared) {
-    const m = join(RTL, manifest.sharedDir, f), t = join(tgt, f);
-    const mh = hash(m); if (!mh) continue;
-    const th = hash(t);
-    const state = th === null ? 'ADD' : mh === th ? 'SAME' : 'UPDATE';
-    if (state !== 'SAME' && apply) copyFileSync(m, t);
-    res.shared.push({ f, state });
+  const digest = createHash('sha256').update(raw);
+  const seen = new Set();
+  const assets = new Map();
+  for (const kind of ['shared', 'templates', 'projectOwned']) {
+    if (!Array.isArray(manifest[kind]) || !manifest[kind].length) throw new Error('Missing ' + kind);
+    for (const name of manifest[kind]) {
+      if (typeof name !== 'string' || !/^[\w.-]+\.md$/.test(name) || seen.has(name.toLowerCase())) {
+        throw new Error('Invalid or duplicate manifest name: ' + name);
+      }
+      seen.add(name.toLowerCase());
+      if (kind === 'projectOwned') continue;
+      const path = join(source, manifest[kind + 'Dir'], name);
+      if (!stat(path)?.isFile()) throw new Error('Missing regular source: ' + path);
+      const data = readFileSync(path);
+      if (!data.toString().trim()) throw new Error('Empty source: ' + path);
+      assets.set(name, data);
+      digest.update(createHash('sha256').update(data).digest());
+    }
   }
-  // TEMPLATES — seed ONLY if absent (then project-owned)
-  for (const f of manifest.templates) {
-    const m = join(RTL, manifest.templatesDir, f), t = join(tgt, f);
-    if (!existsSync(m)) continue;
-    if (existsSync(t)) { res.templates.push({ f, state: 'KEEP' }); continue; }
-    if (apply) copyFileSync(m, t);
-    res.templates.push({ f, state: 'SEED' });
-  }
-  // PROJECT — never touched; just report which are present/missing
-  for (const f of manifest.projectOwned) res.project.push({ f, present: existsSync(join(tgt, f)) });
+  return { manifest, assets, sourceDigest: digest.digest('hex'), masterSha: revision() };
+}
 
-  if (apply) {
-    writeFileSync(join(tgt, '_SYNCED.json'), JSON.stringify({
-      syncedFrom: 'claude-skills/run-the-loop/_shared',
-      masterSha: masterSha(),
-      shared: manifest.shared,
-      note: 'Do NOT hand-edit the shared files in this repo — edit the master in the claude-skills plugin (~/.claude/plugins/heymegabyte-agent-skills/run-the-loop/_shared) + re-run bin/sync-run-the-loop.mjs.',
-    }, null, 2) + '\n');
+function destinations(args, manifest) {
+  if (args.init || args.repo) return [args.init || args.repo];
+  const base = args.root || join(homedir(), 'emdash', 'repositories');
+  return readdirSync(base, { withFileTypes: true }).filter(entry => entry.isDirectory())
+    .map(entry => join(base, entry.name)).filter(repo => stat(join(repo, manifest.targetDir))).sort();
+}
+
+function plan(repo, init, { manifest, assets }) {
+  const target = join(repo, manifest.targetDir);
+  for (const dir of [repo, join(repo, '.claude'), target]) {
+    const info = stat(dir);
+    if (info && !info.isDirectory()) throw new Error('Expected a regular directory: ' + dir);
   }
-  return res;
+  const result = { repo, created: false, shared: [], templates: [], project: [] };
+  if (!stat(target)) {
+    if (!init) return { ...result, skipped: 'No loop directory. Use --init to create it.' };
+    result.created = true;
+  }
+  for (const name of [...assets.keys(), '_SYNCED.json']) {
+    const path = join(target, name);
+    const info = stat(path);
+    if (info && (!info.isFile() || info.nlink !== 1)) throw new Error('Conflicting destination: ' + path);
+    if (name === '_SYNCED.json') continue;
+    if (manifest.shared.includes(name)) {
+      const state = !info ? 'ADD' : assets.get(name).equals(readFileSync(path)) ? 'SAME' : 'UPDATE';
+      result.shared.push({ f: name, state });
+    } else {
+      result.templates.push({ f: name, state: info ? 'KEEP' : 'SEED' });
+    }
+  }
+  result.project = manifest.projectOwned.map(f => ({ f, present: Boolean(stat(join(target, f))) }));
+  return result;
+}
+
+function apply(result, { manifest, assets, masterSha, sourceDigest }) {
+  if (result.skipped) return;
+  const target = join(result.repo, manifest.targetDir);
+  if (result.created) mkdirSync(target, { recursive: true });
+  for (const { f, state } of [...result.shared, ...result.templates]) {
+    if (state === 'SAME' || state === 'KEEP') continue;
+    writeFileSync(join(target, f), assets.get(f), { flag: state === 'UPDATE' ? 'w' : 'wx' });
+  }
+  const receipt = {
+    syncedFrom: 'agent-skills/run-the-loop/_shared', masterSha, sourceDigest, shared: manifest.shared,
+    note: 'Edit the shared source in agent-skills and rerun bin/sync-run-the-loop.mjs.',
+  };
+  writeFileSync(join(target, '_SYNCED.json'), JSON.stringify(receipt, null, 2) + '\n');
 }
 
 function main() {
-  const o = parseArgs();
-  const root = o.root || join(homedir(), 'emdash', 'repositories');
-  const repos = o.init ? [o.init] : o.repo ? [o.repo] : discoverRepos(root);
-  if (!repos.length) { log('No target repos found. Use --repo <path> or --init <path>.'); process.exit(1); }
-  const results = repos.map((r) => syncRepo(r, o));
-  for (const r of results) {
-    if (r.skipped) { log(`• ${r.repo} — skipped (${r.skipped})`); continue; }
-    const upd = r.shared.filter((s) => s.state !== 'SAME').length;
-    log(`• ${r.repo}${r.created ? ' (created)' : ''}`);
-    log(`   shared: ${r.shared.map((s) => s.state[0] + ':' + s.f).join('  ') || 'none'}  ${upd ? `(${upd} ${o.apply ? 'synced' : 'to sync'})` : '(all current)'}`);
-    if (r.templates.length) log(`   templates: ${r.templates.map((s) => s.state[0] + ':' + s.f).join('  ')}`);
-    const miss = r.project.filter((p) => !p.present).map((p) => p.f);
-    if (miss.length) log(`   project files MISSING (create per-repo): ${miss.join(', ')}`);
+  const args = options();
+  const bundle = readPackage();
+  const repos = destinations(args, bundle.manifest);
+  if (!repos.length) throw new Error('No targets found. Use --repo or --init with a project path.');
+  const results = repos.map(repo => plan(repo, Boolean(args.init), bundle));
+  for (const result of results) {
+    if (args.apply) apply(result, bundle);
+    const updates = [...result.shared, ...result.templates].filter(row => !['KEEP', 'SAME'].includes(row.state));
+    console.error(result.repo, result.skipped || updates.map(row => row.state + ' ' + row.f).join(', ') || 'current');
+    const missing = result.project.filter(row => !row.present).map(row => row.f);
+    if (missing.length) console.error('Missing project files:', missing.join(', '));
   }
-  log(o.apply ? '\n✓ applied — shared machinery synced; project files untouched.' : '\n(dry-run — re-run with --apply to write)');
-  process.stdout.write(JSON.stringify({ mode: o.apply ? 'apply' : 'dry-run', masterSha: masterSha(), results }, null, 2) + '\n');
+  console.error(args.apply ? 'Applied shared updates and missing seeds.' : 'Dry run. Use --apply to write.');
+  console.log(JSON.stringify({ mode: args.apply ? 'apply' : 'dry-run', masterSha: bundle.masterSha,
+    sourceDigest: bundle.sourceDigest, results }, null, 2));
 }
-main();
+
+try {
+  main();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

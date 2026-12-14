@@ -1,14 +1,12 @@
-# Cloudflare Release Scout — state + decisions
+# Cloudflare release review
 
-Owned by role 14 (Technology Scout), ~every 4 fires. Feeds: developers.cloudflare.com
-available-RSS-feeds set (developer platform + product feeds + deprecations). Protocol:
-dedupe by GUID → record source + publication date → inspect current docs → evaluate
-fit/maturity/limits/cost/migration/security/measurable benefit → DECISION (pilot |
-backlog | watch | reject-with-reason). Urgent deprecations jump the cadence. Feed outage
-never blocks core verification. Browser API/platform changes also feed role 18's
-capability registry.
+Check the [Cloudflare changelog](https://developers.cloudflare.com/changelog/) and the affected product’s current documentation.
+Verify applicability against the deployed version, configuration and entitlement. Record the source, publication date, impact, migration, cost and decision in project-owned notes.
+Deduplicate by source identifier. A feed outage leaves freshness unverified. Never infer current support from a prior sweep.
 
-Feed URLs (verified 2026-09-29): `changelog/rss/{index,developer-platform,workers,workers-for-platforms,d1,r2,kv,durable-objects,queues,workflows,ai-gateway,workers-ai,pages}.xml` + `fundamentals/api/reference/deprecations/index.xml`. No browser-rendering feed (404) — Browser Run items ride the aggregate.
+## Historical ProjectSites example
+
+The 2026-09-29 observations below are a dated record. Other projects need their own checks and decisions.
 
 ## Seen GUIDs
 

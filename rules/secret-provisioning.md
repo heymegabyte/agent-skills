@@ -40,6 +40,8 @@ Preferred Worker config uses Secrets Store bindings. Read the binding only at po
 
 Reference: https://developers.cloudflare.com/secrets-store/integrations/workers/
 
+Record a rotation owner and review date for each managed credential. Follow issuer policy, verify replacement access before retirement and require the applicable authorization for changes. Keep values out of the register.
+
 ## Core mandate
 
 - Every deploy that depends on a secret MUST auto-fetch from `/Users/Apple/.local/bin/get-secret` and push to the destination BEFORE running the deploy command

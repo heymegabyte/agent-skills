@@ -15,6 +15,8 @@ A one-person-plus-AI shop operates by different physics than a team shop. Corpor
 
 The clusters below name the heresies and link to the per-cluster rules. Each cluster is grounded in: faster wall-time + lower coordination tax + AI-native sovereignty over the platform.
 
+Keep each change small enough that one owner can build, verify and maintain it. Split independent outcomes before adding agents.
+
 ## The seven clusters
 
 1. **`no-staging-doctrine`** — Prod is the only real environment. Instant-rollback muscle (CF wrangler rollback + D1 Time Travel + R2 versioning) replaces staging theatre. No code freezes. No QA team.

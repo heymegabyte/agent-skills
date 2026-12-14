@@ -58,6 +58,8 @@ that was correct, layering noise, dead code, or regressions on top of a non-prob
 
 ---
 
+For reachability checks, index definitions first, then filter live callers. Separate fixtures and unreachable branches from runtime use. Report unresolved dynamic references separately and test both a real caller and a lookalike.
+
 ## Anti-Patterns
 
 - **Appease-the-tool refactors** — adding guards, stubs, or no-op branches to source code

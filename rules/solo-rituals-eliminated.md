@@ -11,6 +11,8 @@ triggers: []
 
 Team-coordination overhead that exists for scaling decisions across humans. Solo + AI doesn't need it. The genuine safety gates (`autonomous-engineering` approval-required tier, `verification-loop` deploy + prod-E2E, `drift-detection`, `feature-flags` dark-launch defaults) survive untouched. The rituals below don't.
 
+Track repetitive manual work by time and frequency. Automate the highest recurring cost first and check that intervention time falls without losing verification.
+
 ## Killed
 
 ### Backlog grooming + sprint planning

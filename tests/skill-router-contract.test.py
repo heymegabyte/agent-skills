@@ -30,6 +30,21 @@ class RouteTest(unittest.TestCase):
         self.rules.joinpath("local.md").write_text("---\ndescription: strawberry\ndependsOn: [rules/base]\n---\nLocal\n")
         self.rules.joinpath("base.md").write_text("Base\n")
 
+    def test_patterns_reused_without_stale_trigger_results(self):
+        with closing(router.sqlite3.connect(":memory:")) as db:
+            db.execute("CREATE TABLE skills (id TEXT, triggers TEXT)")
+            db.execute("""INSERT INTO skills VALUES ('one', '["open {name}.pdf"]')""")
+            router.trigger_pattern.cache_clear()
+            self.assertEqual(router.match_triggers("Open report.pdf", db), ["one"])
+            self.assertEqual(router.match_triggers("OPEN other.pdf", db), ["one"])
+            self.assertEqual(router.trigger_pattern.cache_info().hits, 1)
+            for prompt in ("reopen report.pdf", "open x y.pdf", "open xapdf", "open file.pdfx"):
+                self.assertEqual(router.match_triggers(prompt, db), [])
+            db.execute("""UPDATE skills SET triggers = '["close file"]'""")
+            self.assertEqual(router.match_triggers("Open report.pdf", db), [])
+            self.assertEqual(router.match_triggers("close file", db), ["one"])
+            self.assertEqual(router.trigger_pattern.cache_info().maxsize, 2048)
+
     def test_requested_group_precedes_pack_fill_after_reservations(self):
         with closing(router.sqlite3.connect(":memory:")) as conn:
             conn.executescript(router.SCHEMA)

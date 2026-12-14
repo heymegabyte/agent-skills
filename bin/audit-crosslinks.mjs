@@ -251,7 +251,7 @@ function normaliseSlug(raw) {
  * @returns {boolean} True if the slug resolves.
  * @example
  * resolveSlug('drift-detection', topLevelDirs, skillsDirs, numberedDirMdStems)   // → true
- * resolveSlug('audit-doctrine', topLevelDirs, skillsDirs, numberedDirMdStems)    // → true (commands/)
+ * resolveSlug('working-backwards', topLevelDirs, skillsDirs, numberedDirMdStems) // → true (rules/)
  * resolveSlug('nonexistent', topLevelDirs, skillsDirs, numberedDirMdStems)       // → false
  */
 function resolveSlug(slug, topLevelDirs, skillsDirs, numberedDirMdStems) {

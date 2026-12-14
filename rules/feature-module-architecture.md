@@ -21,10 +21,12 @@ libs/features/<slug>/
 ├── service.ts           # business logic
 ├── handlers.ts          # Hono route handlers (mount via app.route())
 ├── README.md            # what it does, flag key, rollout defaults, safe disabled behavior
-└── __tests__/           # Jest unit tests
+└── __tests__/           # Vitest unit tests
 ```
 
 E2E specs live separately at `e2e/<slug>/` (or `apps/<app>/e2e/<slug>/` in monorepos).
+
+Keep shared middleware thin. Put capability-specific decisions in the feature service and test them independently of the HTTP adapter.
 
 ## 7 required manifest fields
 

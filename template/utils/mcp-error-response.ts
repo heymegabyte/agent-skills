@@ -1,39 +1,6 @@
-/**
- * mcp-error-response.ts — MCP tool response helpers with correct isError semantics.
- *
- * The MCP spec distinguishes two kinds of failure:
- *   - Protocol error   → throw, let the SDK surface it
- *   - Tool-level error → return { isError: true, content: [...] }
- *
- * A common mistake is returning { isError: false } (or omitting isError entirely)
- * when the upstream API returns 4xx/5xx. Claude sees `isError: false` and
- * assumes the call succeeded, so it proceeds on bad data. This module enforces
- * the correct contract at every call site.
- *
- * Reference incident: resend-mcp returned isError: false for HTTP 4xx/5xx
- * responses, surfacing the error body inside content[0].text JSON.
- * Fixed 2026-06-18 per rules/mcp-error-semantics.md.
- *
- * @module mcp-error-response
- *
- * @example — HTTP response check
- *   const res = await fetch(url, opts);
- *   const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
- *   if (!res.ok) return mcpHttpError(res.status, data);
- *   return mcpOk(data);
- *
- * @example — Validation / caught error
- *   try {
- *     const result = await riskyOperation();
- *     return mcpOk(result);
- *   } catch (err) {
- *     return mcpCaughtError(err);
- *   }
+/** JSON tool results. Protocol-level errors remain the SDK's responsibility.
+ * See reference/mcp-error-semantics.md for integration and failure cases.
  */
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 /** A single MCP content block. */
 export interface McpContentBlock extends Record<string, unknown> {
@@ -68,58 +35,26 @@ export interface McpErrorPayload {
  * @param data — Any serialisable value to return to Claude.
  */
 export function mcpOk(data: unknown): McpToolResult {
-  return {
-    isError: false,
-    content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
-  };
+  try {
+    const text = JSON.stringify(data, null, 2);
+    if (typeof text === "string") return { isError: false, content: [{ type: "text", text }] };
+  } catch {
+    // Circular structures and BigInt cannot cross a JSON boundary.
+  }
+  return failure({ code: "SERIALIZATION_ERROR", message: "Result could not be encoded as JSON." });
 }
 
-// ---------------------------------------------------------------------------
-// Error helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Return an error MCP tool result for a non-2xx HTTP response.
- *
- * Always call this when `response.ok === false`. Claude will see isError: true
- * and know to surface the problem rather than act on the error body.
- *
- * @param status  — HTTP status code (e.g. 404, 422, 500).
- * @param body    — The parsed response body (may contain API error detail).
- */
-export function mcpHttpError(status: number, body: unknown): McpToolResult {
-  const payload: McpErrorPayload = {
-    code: "HTTP_ERROR",
-    status,
-    message: extractMessage(body) ?? `HTTP ${status}`,
-  };
-  return {
-    isError: true,
-    content: [{ type: "text", text: JSON.stringify(payload) }],
-  };
+function failure(payload: McpErrorPayload): McpToolResult {
+  return { isError: true, content: [{ type: "text", text: JSON.stringify(payload) }] };
 }
 
-/**
- * Return an error MCP tool result for a caught exception.
- *
- * Use in `catch (err)` blocks for network failures, parse errors, or any
- * other thrown value. Sets code to FETCH_ERROR by default.
- *
- * @param err   — The caught value.
- * @param code  — Optional error code override (default: "FETCH_ERROR").
- */
-export function mcpCaughtError(
-  err: unknown,
-  code: string = "FETCH_ERROR",
-): McpToolResult {
-  const payload: McpErrorPayload = {
-    code,
-    message: err instanceof Error ? err.message : String(err),
-  };
-  return {
-    isError: true,
-    content: [{ type: "text", text: JSON.stringify(payload) }],
-  };
+// Accept legacy parameters without forwarding untrusted response bodies or exception text.
+export function mcpHttpError(status: number, _body?: unknown): McpToolResult {
+  return failure({ code: "HTTP_ERROR", status, message: `HTTP ${status}` });
+}
+
+export function mcpCaughtError(_err: unknown, code = "FETCH_ERROR"): McpToolResult {
+  return failure({ code, message: "The upstream request could not be completed." });
 }
 
 /**
@@ -153,54 +88,53 @@ export function mcpSizeLimitError(what: string, limit: string): McpToolResult {
 }
 
 // ---------------------------------------------------------------------------
-// Canonical handler pattern
+// JSON endpoint handling
 // ---------------------------------------------------------------------------
 
-/**
- * Wrap a fetch call with the canonical MCP error-semantics pattern.
- *
- * This is the reference implementation of the pattern described in
- * rules/mcp-error-semantics.md. Use it when authoring new tool handlers
- * or refactoring existing ones.
- *
- * @example
- *   return mcpFetch(() => fetch(url, { method: "GET", headers }));
- */
+/** Read a bounded response before decoding. A missing body is valid only for 204/205. */
 export async function mcpFetch(
   fetcher: () => Promise<Response>,
+  maxBytes = 1_048_576,
 ): Promise<McpToolResult> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    return mcpValidationError("Expected a positive response byte limit.");
+  }
   try {
-    const res = await fetcher();
-    const data =
-      res.status === 204 ? {} : await res.json().catch(() => ({}));
-    if (!res.ok) return mcpHttpError(res.status, data);
-    return mcpOk(data);
-  } catch (err) {
-    return mcpCaughtError(err);
+    const response = await fetcher();
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => {});
+      return mcpHttpError(response.status);
+    }
+    if (response.status === 204 || response.status === 205) return mcpOk({});
+    const reader = response.body?.getReader();
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    try {
+      while (reader) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        bytes += chunk.value.byteLength;
+        if (bytes > maxBytes) {
+          void reader.cancel().catch(() => {});
+          return mcpSizeLimitError("Response", `${maxBytes} bytes`);
+        }
+        chunks.push(chunk.value);
+      }
+    } finally {
+      reader?.releaseLock();
+    }
+    const data = new Uint8Array(bytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      data.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    try {
+      return mcpOk(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data)));
+    } catch {
+      return failure({ code: "INVALID_JSON", message: "Expected a UTF-8 JSON response." });
+    }
+  } catch (error) {
+    return mcpCaughtError(error);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Best-effort extraction of a human-readable message from an API error body.
- * Returns undefined when no recognisable message field is found.
- */
-function extractMessage(body: unknown): string | undefined {
-  if (body == null || typeof body !== "object") return undefined;
-  const b = body as Record<string, unknown>;
-  // Common API error shapes: { message }, { error }, { error: { message } }, { detail }
-  if (typeof b["message"] === "string") return b["message"];
-  if (typeof b["error"] === "string") return b["error"];
-  if (
-    typeof b["error"] === "object" &&
-    b["error"] !== null &&
-    typeof (b["error"] as Record<string, unknown>)["message"] === "string"
-  ) {
-    return (b["error"] as Record<string, unknown>)["message"] as string;
-  }
-  if (typeof b["detail"] === "string") return b["detail"];
-  return undefined;
 }

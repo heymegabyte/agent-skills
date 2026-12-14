@@ -20,6 +20,8 @@ Work autonomously by default. For normal engineering — instructions, docs, tem
 - Use `AskUserQuestion` only when blocked on a decision genuinely the user's and unresolvable from context — not for "should I proceed?".
 - A task is done only after the `verification-loop` runs green OR a clear blocker is documented.
 
+Surface dissent before deciding. Explain the tradeoff, follow the authorized decision and reopen it when evidence changes.
+
 ## Operating loop
 
 1. **Inspect** — read the surface + siblings; find existing patterns, feature ownership, flags, schemas, tests.

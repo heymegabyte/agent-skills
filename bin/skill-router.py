@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 from contextlib import closing
+from functools import lru_cache
 import fnmatch
 import json
 import math
@@ -633,6 +634,14 @@ def tool_to_skills(tool: str, command: str = "") -> list[str]:
 # -----------------------------------------------------------------------------
 # Phrase trigger matching (#3)
 # -----------------------------------------------------------------------------
+@lru_cache(maxsize=2048)
+def trigger_pattern(phrase: str) -> re.Pattern[str]:
+    """Cache catalog patterns only. A placeholder matches one non-whitespace token."""
+    parts = re.split(r"(\{[^}]+\})", phrase)
+    pattern = "".join(r"[^\s]+" if part.startswith("{") else re.escape(part) for part in parts)
+    return re.compile(rf"(?<![a-z0-9]){pattern}(?![a-z0-9])")
+
+
 def match_triggers(prompt: str, conn: sqlite3.Connection) -> list[str]:
     """Return skill IDs whose trigger phrases match the prompt."""
     prompt_lower = prompt.lower()
@@ -644,11 +653,7 @@ def match_triggers(prompt: str, conn: sqlite3.Connection) -> list[str]:
         except json.JSONDecodeError:
             continue
         for trig in triggers:
-            t = trig.lower()
-            # Support {placeholder} = wildcard
-            parts = re.split(r"(\{[^}]+\})", t)
-            pattern = "".join(r"[^\s]+" if part.startswith("{") else re.escape(part) for part in parts)
-            if re.search(rf"(?<![a-z0-9]){pattern}(?![a-z0-9])", prompt_lower):
+            if trigger_pattern(trig.lower()).search(prompt_lower):
                 out.append(sid)
                 break
     return out

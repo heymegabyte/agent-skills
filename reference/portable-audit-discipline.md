@@ -1,91 +1,20 @@
-# Portable Audit Discipline — implementation reference
+# Portable audit discipline
 
-Sourced on demand by rules/portable-audit-discipline.md.
+Resolve inputs from the requested project or the installed module. Avoid absolute machine paths.
+Provide deterministic machine-readable output and a read-only default.
 
----
+## Inputs and dependencies
 
-## Concrete pattern — inline fallback (TypeScript)
+- Identify whether the input is a project under review or a file bundled with the tool.
+- Derive bundled paths from the installed script. Use the selected project root for its own configuration.
+- Require essential inputs. Report missing or malformed evidence as an input error even if no findings were emitted.
+- Keep optional repair helpers separate from detection. Only suggest an import after confirming its export and actual path.
 
-`audit-mcp-error-semantics` checks that handlers return MCP-compliant error shapes.
-`mcpHttpError` is the canonical helper in `template/utils/mcp-error-response.ts`.
-If that file doesn't exist in the target project, the audit emits the inline guard instead.
+## Results
 
-```ts
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+- Report a stable item ID, source path, observed state and comparison target. Keep timestamps outside the deterministic payload.
+- Document exit statuses. Preserve the process exit code when capturing stdout. Put actionable diagnostics on stderr.
+- Leave the checkout unchanged by default. Require explicit authorization and an apply mode for writes.
+- Include synthetic cases for missing input, invalid input, genuine failure and a valid control. Run from an unrelated directory too.
 
-const HELPER_PATH = join(projectRoot, 'src/utils/mcp-error-response.ts');
-const hasHelper = existsSync(HELPER_PATH);
-
-if (hasHelper) {
-  // Point to the existing helper — no new code needed.
-  finding.fix = `import { mcpHttpError } from '../../utils/mcp-error-response.js';`;
-} else {
-  // Emit a self-contained inline guard the developer can paste immediately.
-  finding.fix = `
-function mcpHttpError(status: number, message: string) {
-  return { content: [{ type: 'text', text: \`Error \${status}: \${message}\` }], isError: true };
-}`;
-}
-```
-
-This pattern applies to any audit command that references a shared utility:
-
-- `/audit-mcp-error-semantics` → `mcpHttpError`
-- `/audit-mcp-mock-drift` → `MockRegistry` / `createMockHandler`
-- `/audit-hook-wiring` → `HookDescriptor` type
-- `/audit-prune-completeness` → `PruneManifest` schema
-
----
-
-## Anti-pattern — erroring on missing dependency
-
-Both forms below are wrong and MUST NOT appear in audit commands.
-
-```ts
-// BAD: audit silently fails if the helper file doesn't exist
-import { mcpHttpError } from '../../utils/mcp-error-response.js'; // ReferenceError at runtime
-
-// WORSE: audit throws a hard error and aborts the run
-if (!existsSync(HELPER_PATH)) {
-  throw new Error('audit-mcp-error-semantics requires template/utils/mcp-error-response.ts');
-}
-```
-
-The first crashes mid-run. The second blocks audit entirely and gives the developer
-no actionable output — it tells them to adopt a helper instead of showing them where
-their error semantics are broken.
-
----
-
-## Detection idiom — canonical shape
-
-Use this exact shape in every audit command.
-
-```ts
-function resolveHelper(projectRoot: string, relativePath: string): 'present' | 'absent' {
-  return existsSync(join(projectRoot, relativePath)) ? 'present' : 'absent';
-}
-
-// Usage in a finding emitter:
-const helperState = resolveHelper(root, 'src/utils/mcp-error-response.ts');
-const fix = helperState === 'present'
-  ? `Use mcpHttpError() from 'utils/mcp-error-response'`
-  : INLINE_FALLBACK_SNIPPET;
-```
-
-Centralising the detection keeps each audit command's logic focused on finding
-violations, not on filesystem probing.
-
----
-
-## Adoption gradient (three states)
-
-```
-State 0: No template utils      → audit runs, emits inline-fallback fixes
-State 1: Partial template utils → audit runs, uses present helpers, emits inline for absent ones
-State 2: Full template utils    → audit runs, points to helpers for all findings
-```
-
-The audit command must work identically in all three states: same issues found, same
-findings emitted; only the suggested-fix wording differs.
+See [the offline doctrine audit](../bin/audit-doctrine.py) for a concrete implementation.

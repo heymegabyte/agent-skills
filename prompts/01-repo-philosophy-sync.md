@@ -69,7 +69,7 @@ You are performing a repo philosophy sync. Your job is to bring this repository 
 ## Related skills
 
 - `repo-philosophy-sync`
-- `audit-doctrine`
+- Run `python3 bin/audit-doctrine.py --gate` in the agent-skills checkout for document drift.
 - `drift-check`
 
 ## Last updated
