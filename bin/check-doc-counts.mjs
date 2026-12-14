@@ -2,7 +2,7 @@
 // Gate 14 checks worktree claims against the Git index, so untracked notes
 // cannot alter release totals. Stage new catalog files before running this gate.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,7 +36,7 @@ function claims(file, text, pattern, label, total, required = false) {
   return matches.length ? Number(matches[0][1]) : 0;
 }
 
-function platforms() {
+function platforms(files) {
   let variants;
   try {
     variants = JSON.parse(read('platforms.json'))?.variants;
@@ -51,23 +51,35 @@ function platforms() {
   const paths = new Set();
   const ids = new Set();
   for (const [index, variant] of variants.entries()) {
-    const { id, path } = variant ?? {};
+    const { id, path, tool } = variant ?? {};
     const location = 'platforms.json variants[' + index + ']';
-    if (typeof id !== 'string' || !id.trim() || ids.has(id))
-      fail(location + ' missing or duplicate id');
+    if (typeof tool !== 'string' || !tool.trim()) fail(location + ' missing tool label');
+    if (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || ids.has(id))
+      fail(location + ' invalid or duplicate id');
     ids.add(id);
-    if (
-      typeof path !== 'string' ||
-      !path.trim() ||
-      path.startsWith('/') ||
-      path.split('/').includes('..')
-    ) {
+    if (typeof path !== 'string' || !path.trim() || /[\\:\0]/.test(path)) {
       fail(location + ' invalid repository path');
       continue;
     }
-    const target = resolve(root, path);
-    if (target === root || paths.has(target)) fail(location + ' invalid or duplicate path ' + path);
-    if (!existsSync(target)) fail(location + ' missing path ' + path);
+    const directory = path.endsWith('/');
+    const name = directory ? path.slice(0, -1) : path;
+    const target = resolve(root, name);
+    if (paths.has(target)) fail(location + ' duplicate path ' + path);
+    if (
+      name
+        .split('/')
+        .some((part) => !part.trim() || part !== part.trim() || part === '.' || part === '..')
+    ) {
+      fail(location + ' invalid repository path ' + path);
+      continue;
+    }
+    const present = (file) => lstatSync(resolve(root, file), { throwIfNoEntry: false })?.isFile();
+    const tracked = directory
+      ? lstatSync(target, { throwIfNoEntry: false })?.isDirectory() &&
+        files.some((file) => file.startsWith(path) && present(file))
+      : files.includes(path) && present(path);
+    if (!tracked)
+      fail(location + ' missing tracked ' + (directory ? 'directory ' : 'file ') + path);
     paths.add(target);
   }
   return variants.length;
@@ -135,7 +147,7 @@ function checkCounts() {
   counts.rules = count(/^rules\/[^/]+\.md$/);
   counts.commands = count(/^commands\/[^/]+\.md$/);
   counts.templates = count(/^templates\//);
-  counts.platforms = platforms();
+  counts.platforms = platforms(files);
 
   const readme = read('README.md');
   counts.expected = claims(
@@ -154,6 +166,13 @@ function checkCounts() {
     'platforms',
     counts.platforms,
     true,
+  );
+  claims(
+    'README.md',
+    readme,
+    /^## Cross-Platform Support \((\d+) variants\)/gim,
+    'platforms',
+    counts.platforms,
   );
   checkCategoryTable(readme, categories);
 

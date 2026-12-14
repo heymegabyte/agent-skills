@@ -56,8 +56,8 @@ function fixture(t) {
     'platforms.json',
     JSON.stringify({
       variants: [
-        { id: 'a', path: 'AGENTS.md' },
-        { id: 'b', path: '01-one/' },
+        { id: 'a', tool: 'Agent', path: 'AGENTS.md' },
+        { id: 'b', tool: 'Skill', path: '01-one/' },
       ],
     }),
   );
@@ -166,8 +166,8 @@ test('duplicate manifest entries and absent Git metadata cannot pass', (t) => {
     'platforms.json',
     JSON.stringify({
       variants: [
-        { id: 'a', path: 'AGENTS.md' },
-        { id: 'a', path: './AGENTS.md' },
+        { id: 'a', tool: 'Agent', path: 'AGENTS.md' },
+        { id: 'a', tool: 'Agent', path: './AGENTS.md' },
       ],
     }),
   );
@@ -179,4 +179,72 @@ test('duplicate manifest entries and absent Git metadata cannot pass', (t) => {
   const missing = run('--json');
   assert.equal(missing.status, 1);
   assert.equal(JSON.parse(missing.stdout).counts.match, false);
+});
+
+test('reject untracked, empty and incorrectly typed platform paths', (t) => {
+  const { root, put, run } = fixture(t);
+  put('local.md');
+  put('local/notes.md');
+  mkdirSync(join(root, 'empty'));
+  for (const path of [
+    'local.md',
+    'local/',
+    'empty/',
+    '01-one',
+    'AGENTS.md/',
+    './AGENTS.md',
+    '01-one//',
+  ]) {
+    put(
+      'platforms.json',
+      JSON.stringify({
+        variants: [
+          { id: 'one', tool: 'One', path },
+          { id: 'two', tool: 'Two', path: 'CODEX.md' },
+        ],
+      }),
+    );
+    const result = run('--json');
+    assert.equal(result.status, 1, path);
+    assert.match(JSON.parse(result.stdout).errors[0].message, /platforms.json variants\[0\]/);
+  }
+});
+
+test('a deleted tracked directory member cannot be replaced with an untracked note', (t) => {
+  const { root, put, run } = fixture(t);
+  rmSync(join(root, '01-one'), { recursive: true });
+  put('01-one/untracked.md');
+  const result = run('--json');
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /01-one\//);
+});
+
+test('require tool labels and stable platform identifiers', (t) => {
+  const { put, run } = fixture(t);
+  for (const fields of [
+    { tool: '' },
+    { tool: 123 },
+    { tool: '   ' },
+    { id: ' uppercase' },
+    { id: 'a b' },
+  ]) {
+    put(
+      'platforms.json',
+      JSON.stringify({
+        variants: [
+          { id: 'one', tool: 'One', path: 'AGENTS.md', ...fields },
+          { id: 'two', tool: 'Two', path: 'CODEX.md' },
+        ],
+      }),
+    );
+    assert.equal(run('--json').status, 1, JSON.stringify(fields));
+  }
+});
+
+test('support heading must agree even when the main badge is correct', (t) => {
+  const { put, run, readme } = fixture(t);
+  put('README.md', readme + '\n## Cross-Platform Support (99 variants)');
+  const result = run('--json');
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /99 variants/);
 });

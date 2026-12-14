@@ -29,7 +29,7 @@ function fixture(t) {
   }
   const rules = JSON.parse(readFileSync(join(source, outputs[1]), 'utf8')).instructions;
   for (const rule of rules) write(rule, '# Rule\n');
-  for (const dir of dirs) write(dir + '/SKILL.md', '---\nname: ' + dir + '\ndescription: Sample skill\n---\n');
+  for (const dir of dirs) write(dir + '/SKILL.md', '---\nname: ' + dir + '\ndescription: Sample skill\n---\nUse the sample.\n');
   write(plugin, JSON.stringify({ version: '1.2.3', skills: dirs.map(dir => './' + dir) }));
   write(policy, canonical);
   const env = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
@@ -157,4 +157,40 @@ test('verified Git root produces complete repeatable JSON receipts', t => {
   const nested = f.run('--publish-instructions', '--source-root', f.path('bin'), ...args.slice(2));
   assert.equal(nested.status, 1);
   assert.match(nested.stderr, /checkout root/);
+});
+
+for (const [kind, asset] of [
+  ['skill', dirs[0] + '/SKILL.md'],
+  ['reference', dirs[0] + '/sample.md'],
+  ['rule', 'rules/always.md'],
+]) test('reject unusable ' + kind + ' content before replacing manifests', t => {
+  const f = fixture(t);
+  if (kind === 'reference') {
+    const skill = dirs[0] + '/SKILL.md';
+    f.write(skill, f.read(skill).replace('description:', 'submodules: [sample.md]\ndescription:'));
+    f.write(asset, 'Reference text.\n');
+  }
+  f.ok(f.run());
+  const before = outputs.map(f.read);
+  const content = f.read(asset);
+  function reject() {
+    const checked = f.run('--check');
+    assert.equal(checked.status, 1);
+    assert.ok(checked.stderr.includes(asset), checked.stderr);
+    assert.deepEqual(outputs.map(f.read), before);
+    f.write(outputs[0], 'pending');
+    assert.equal(f.run().status, 1);
+    assert.deepEqual(outputs.map(f.read), ['pending', ...before.slice(1)]);
+    f.write(outputs[0], before[0]);
+  }
+  f.write(asset, kind === 'skill' ? content.replace('Use the sample.', '   ') : ' \t\n');
+  reject();
+  if (kind !== 'skill') {
+    f.write(asset, Buffer.from([0xff]));
+    reject();
+  }
+  f.write('other.md', content);
+  rmSync(f.path(asset));
+  symlinkSync(f.path('other.md'), f.path(asset));
+  reject();
 });

@@ -17,7 +17,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -68,7 +68,7 @@ function options() {
   return values;
 }
 
-// Inspect each component before reading it. All paths here are generator constants.
+// Inspect each component before reading it. Paths come from generator constants or the validated catalog.
 function inspect(root, relative, required = true) {
   const components = relative.split('/');
   let path = root;
@@ -193,20 +193,16 @@ function readPolicy(root) {
   return { content, metadata: { id, version, source: POLICY, source_digest } };
 }
 
-/**
- * Discover all .md files in rules/ (excluding subdirectories).
- *
- * @param {string} root - Repo root path.
- * @returns {string[]} Relative paths like "rules/always.md"
- */
-function discoverRules(root) {
-  const rulesDir = join(root, 'rules');
-  if (!lstatSync(rulesDir).isDirectory()) throw new Error('Expected a rules directory');
-  const entries = readdirSync(rulesDir, { withFileTypes: true });
-  return entries
-    .filter((e) => e.isFile() && e.name.endsWith('.md'))
-    .map((e) => `rules/${e.name}`)
-    .sort();
+function requireMarkdown(root, relative, body) {
+  inspect(root, relative);
+  if (body === undefined) {
+    try {
+      body = readText(join(root, relative));
+    } catch (cause) {
+      throw new Error('Cannot read UTF-8 Markdown at ' + relative, { cause });
+    }
+  }
+  if (!body.trim()) throw new Error('Empty Markdown body at ' + relative);
 }
 
 // ─── always-load rules (harness-neutral subset) ─────────────────────────────
@@ -244,14 +240,15 @@ async function main() {
   if (args['publish-instructions'] || args['check-publish-instructions']) return projectPublishInstructions(args);
   const skills = discoverSkills(ROOT);
   const version = readVersion(ROOT, skills);
+  for (const skill of skills) {
+    requireMarkdown(ROOT, skill.path, skill.body);
+    for (const ref of skill.referencePaths) requireMarkdown(ROOT, ref);
+  }
   const skillPaths = skills.map(skill => skill.path);
   if (args['list-skill-paths']) return console.log(skillPaths.join('\n'));
-  const allRules = discoverRules(ROOT);
   const { metadata: canonicalPolicyMetadata } = readPolicy(ROOT);
   const alwaysLoadRules = ALWAYS_LOAD_RULES;
-  for (const rule of alwaysLoadRules) {
-    if (!allRules.includes(rule)) throw new Error('Missing required rule ' + rule);
-  }
+  for (const rule of alwaysLoadRules) requireMarkdown(ROOT, rule);
 
   // ── 1. .codex-plugin/plugin.json ─────────────────────────────────────────────
   /**

@@ -128,26 +128,26 @@ See the [portability reference](reference/multi-harness-portability.md) for nati
 
 ## Cross-Platform Support (37 variants)
 
-The [platform manifest](platforms.json) lists every adapter. Common entry points are shown below.
+The [platform manifest](platforms.json) counts tracked files and directories, including compatibility formats. A client can have several entries. Check the client’s discovery rules and the contents of your installation before relying on a file.
 
 | Format | Path | Notes |
 |--------|------|-------|
 | **Cursor** (modern) | `.cursor/rules/emdash-skills.mdc` | MDC frontmatter: `alwaysApply: true` |
 | **Windsurf** (modern) | `.windsurf/rules/emdash-skills.md` | `trigger: always_on` |
 | **Augment** (modern) | `.augment/rules/emdash-skills.md` | `type: always_apply` |
-| **Copilot** (modern) | `.github/instructions/emdash-skills.instructions.md` | `applyTo: "**"` |
+| **Copilot** (path-specific) | `.github/instructions/emdash-skills.instructions.md` | `applyTo: "**"` |
 | **OpenHands** | `.openhands/microagents/repo.md` | Plain markdown |
 | **Cursor** (legacy) | `.cursorrules` | Single-file format |
 | **Windsurf** (legacy) | `.windsurfrules` | Single-file format |
 | **Cline** | `.clinerules` | Single-file format |
-| **Copilot** (legacy) | `.github/copilot-instructions.md` | Plain markdown |
+| **Copilot** (repository-wide) | `.github/copilot-instructions.md` | [Repository instructions](https://docs.github.com/en/copilot/concepts/prompting/response-customization) |
 | **Augment** (legacy) | `.augment-guidelines` | Single-file format |
-| **Aider** | `.aider-conventions.md` | Plain markdown |
+| **Aider** | `.aider-conventions.md` | [Load with](https://aider.chat/docs/usage/conventions.html) `--read .aider-conventions.md` |
 | **Zed** | `.rules` | Plain markdown |
 | **OpenCode** | `AGENTS.md` + `.agents/skills/` | Workspace instructions and skills |
-| **Codex** | `AGENTS.md` + `.agents/skills/` | SKILL.md per category |
+| **Codex** | `AGENTS.md` + `.agents/skills/` | `CODEX.md` needs [fallback configuration](https://developers.openai.com/codex/guides/agents-md/) and is skipped when `AGENTS.md` applies in the same directory |
 | **Gemini CLI** | `GEMINI.md` + `.agents/skills/` | Workspace instructions and discoverable skills |
-| **Amp** | `AMP.md` | Plain markdown |
+| **Amp** | `AGENTS.md` | [Project instructions](https://ampcode.com/docs/customize/agents-md). `AMP.md` is a compatibility copy |
 | **Replit** | `replit.md` | Plain markdown |
 | **Devin** | `.devin/skills/emdash/SKILL.md` | SKILL.md with frontmatter |
 | **Goose** | `.goose/recipes/emdash-skills.yaml` | YAML recipe format |
@@ -156,13 +156,13 @@ The [platform manifest](platforms.json) lists every adapter. Common entry points
 | **JetBrains Junie** | `.junie/guidelines.md` | Plain markdown |
 | **Trae** | `.trae/rules/project_rules.md` | ByteDance IDE |
 | **Tabnine** | `.tabnine/guidelines/guidelines.md` | Directory format |
-| **Kilo Code** | `.kilo/rules/` | Roo Code successor |
-| **Roo Code** | `.roo/rules/` | Active until May 2026 |
+| **Kilo Code** | `.kilo/rules/` | Project rules |
+| **Roo Code** | `.roo/rules/` | [Archived May 2026](https://github.com/RooCodeInc/Roo-Code) |
 | **Continue.dev** | `.continue/rules/` | Directory format |
 | **JetBrains AI** | `.aiassistant/rules/emdash-skills.md` | Separate from Junie |
 | **Kiro** (AWS) | `.kiro/steering/emdash-skills.md` | Workspace steering |
 | **Void** | `.void/rules/emdash-skills.md` | Open-source VS Code fork |
-| **Qodo** | `QODO.MD` | PR-Agent auto-detects |
+| **Qodo** | `QODO.MD` | Compatibility file |
 | **Bolt.new** | `.bolt/promptfile` | Plain text instructions |
 | **Cursor BugBot** | `.cursor/BUGBOT.md` | Per-directory code review |
 

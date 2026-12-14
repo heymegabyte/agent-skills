@@ -1,14 +1,16 @@
 """Regression tests for policy wiring checks, not application integration tests."""
+
 from __future__ import annotations
+
 import importlib.util
 import json
-from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('platform_policy', ROOT / 'scripts/check-platform-policy.py')
+SPEC = importlib.util.spec_from_file_location("platform_policy", ROOT / "scripts/check-platform-policy.py")
 assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
@@ -19,10 +21,14 @@ class PolicyTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        manifest = json.loads((ROOT / 'reference/platform-stack.json').read_text())
+        manifest = json.loads((ROOT / "reference/platform-stack.json").read_text())
         paths = [
-            *MODULE.RULES, *MODULE.PACKS.values(), *manifest['distributionFiles'],
-            *MODULE.ENTRYPOINTS, 'package.json', 'scripts/check-platform-policy.py',
+            *MODULE.RULES,
+            *MODULE.PACKS.values(),
+            *manifest["distributionFiles"],
+            *MODULE.ENTRYPOINTS,
+            "package.json",
+            "scripts/check-platform-policy.py",
         ]
         for path in paths:
             target = self.root / path
@@ -41,93 +47,147 @@ class PolicyTests(unittest.TestCase):
     def test_all_mandatory_choices_reject_drift(self):
         for key in MODULE.EXPECTED:
             with self.subTest(choice=key):
-                path = self.root / 'reference/platform-stack.json'
+                path = self.root / "reference/platform-stack.json"
                 original = path.read_text()
-                self.patch_json('reference/platform-stack.json', lambda d: d['choices'].update({key: 'wrong'}))
-                self.assertIn(f'Mandatory choice drift: {key}', MODULE.validate(self.root))
+                self.patch_json("reference/platform-stack.json", lambda d, key=key: d["choices"].update({key: "wrong"}))
+                self.assertIn(f"Mandatory choice drift: {key}", MODULE.validate(self.root))
                 path.write_text(original)
 
+    def test_invalid_policy_fields(self):
+        name = "reference/platform-stack.json"
+        path = self.root / name
+        original = path.read_text()
+        for label, mutate in [
+            ("missing tier", lambda d: d["defaultThemeToolsLibraries"].pop("coreWorkspace")),
+            ("swapped tiers", lambda d: self.swap_tiers(d["defaultThemeToolsLibraries"])),
+            ("repeated package", lambda d: d["defaultThemeToolsLibraries"]["coreWorkspace"].append("@theme.tools/ui")),
+            ("malformed package", lambda d: d["defaultThemeToolsLibraries"]["coreWorkspace"].append({})),
+            ("host assumption", lambda d: d["sync"].update(assumesHostUpdated=True)),
+            ("numeric boolean", lambda d: d["sync"].update(createsSchedule=0)),
+            ("consumer fork", lambda d: d["catalog"].update(consumerForks=True)),
+            ("missing gate", lambda d: d["requiredGates"].remove("rollback")),
+            ("repeated status", lambda d: d["statuses"].append("verified")),
+            ("missing telemetry", lambda d: d["observability"].remove("Sentry")),
+            ("wrong choices type", lambda d: d.update(choices=None)),
+            ("upstream substitution", lambda d: d.update(upstream=d["research"])),
+            ("duplicate distribution", lambda d: d["distributionFiles"].append(d["prompt"])),
+            ("review date", lambda d: d.update(reviewedAt="2026-02-30")),
+        ]:
+            with self.subTest(label=label):
+                path.write_text(original)
+                self.patch_json(name, mutate)
+                self.assertTrue(MODULE.validate(self.root), label)
+
+    @staticmethod
+    def swap_tiers(tiers):
+        core, utilities = tiers["coreWorkspace"], tiers["foundationalUtilities"]
+        core[0], utilities[0] = utilities[0], core[0]
+
+    def test_reordered_libraries(self):
+        self.patch_json(
+            "reference/platform-stack.json", lambda d: d["defaultThemeToolsLibraries"]["coreWorkspace"].reverse()
+        )
+        self.assertEqual(MODULE.validate(self.root), [])
+
+    def test_duplicate_json_keys(self):
+        path = self.root / "reference/platform-stack.json"
+        path.write_text('{"schemaVersion": 1,' + path.read_text()[1:])
+        self.assertTrue(any("duplicate" in e for e in MODULE.validate(self.root)))
+
+    def test_package_check_must_run(self):
+        self.patch_json("package.json", lambda d: d["scripts"].update({"check:platform-policy": "true"}))
+        self.assertTrue(MODULE.validate(self.root))
+
+    def test_invalid_package_files(self):
+        self.patch_json("package.json", lambda d: d.update(files=None))
+        self.assertTrue(MODULE.validate(self.root))
+
     def test_missing_scope(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d['scope'].remove('pdf.kitchen'))
-        self.assertIn('Product scope drift', MODULE.validate(self.root))
+        self.patch_json("reference/platform-stack.json", lambda d: d["scope"].remove("pdf.kitchen"))
+        self.assertIn("Product scope drift", MODULE.validate(self.root))
 
     def test_unsupported_schema(self):
-        for unsupported in [1, 3, 2.0, '2']:
+        for unsupported in [1, 3, 2.0, "2"]:
             with self.subTest(schema=unsupported):
-                self.patch_json('reference/platform-stack.json', lambda d: d.update(schemaVersion=unsupported))
-                self.assertIn('Unsupported policy schemaVersion', MODULE.validate(self.root))
+                self.patch_json(
+                    "reference/platform-stack.json", lambda d, value=unsupported: d.update(schemaVersion=value)
+                )
+                self.assertIn("Unsupported policy schemaVersion", MODULE.validate(self.root))
 
     def test_retired_scope_cannot_return(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d['scope'].append('linkbl.ink'))
-        self.assertIn('Product scope drift', MODULE.validate(self.root))
+        self.patch_json("reference/platform-stack.json", lambda d: d["scope"].append("linkbl.ink"))
+        self.assertIn("Product scope drift", MODULE.validate(self.root))
 
     def test_duplicate_scope_is_invalid(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d['scope'].append('status.charity'))
-        self.assertIn('Product scope drift', MODULE.validate(self.root))
+        self.patch_json("reference/platform-stack.json", lambda d: d["scope"].append("status.charity"))
+        self.assertIn("Product scope drift", MODULE.validate(self.root))
 
     def test_missing_migration_source(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d.update(migrationSources=[]))
-        self.assertIn('Migration source drift', MODULE.validate(self.root))
+        self.patch_json("reference/platform-stack.json", lambda d: d.update(migrationSources=[]))
+        self.assertIn("Migration source drift", MODULE.validate(self.root))
 
     def test_wrong_module_order(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d['rules'].reverse())
-        self.assertIn('Required policy modules drift', MODULE.validate(self.root))
+        self.patch_json("reference/platform-stack.json", lambda d: d["rules"].reverse())
+        self.assertIn("Required policy modules drift", MODULE.validate(self.root))
 
     def test_wrong_platform_pack_path(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d.update(pack='_packs/core.yml'))
-        self.assertIn('Platform pack path drift', MODULE.validate(self.root))
+        self.patch_json("reference/platform-stack.json", lambda d: d.update(pack="_packs/core.yml"))
+        self.assertIn("Platform pack path drift", MODULE.validate(self.root))
 
     def test_missing_cross_pack_members(self):
-        for rule, pack in [('theme-tools-canonical-components', 'design'), ('total-convergence-and-openspec-handoff', 'core')]:
+        for rule, pack in [
+            ("theme-tools-canonical-components", "design"),
+            ("total-convergence-and-openspec-handoff", "core"),
+        ]:
             with self.subTest(pack=pack):
-                path = self.root / f'_packs/{pack}.yml'
-                path.write_text(path.read_text().replace(f'  - rules/{rule}\n', ''))
-                self.assertIn(f'rules/{rule}.md: absent from {pack} pack', MODULE.validate(self.root))
+                path = self.root / f"_packs/{pack}.yml"
+                path.write_text(path.read_text().replace(f"  - rules/{rule}\n", ""))
+                self.assertIn(f"rules/{rule}.md: absent from {pack} pack", MODULE.validate(self.root))
 
     def test_manifest_distribution_omission(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d['distributionFiles'].remove(d['prompt']))
-        self.assertIn('Policy distributionFiles omits prompts/platform-convergence.md', MODULE.validate(self.root))
+        self.patch_json("reference/platform-stack.json", lambda d: d["distributionFiles"].remove(d["prompt"]))
+        self.assertIn("Policy distributionFiles omits prompts/platform-convergence.md", MODULE.validate(self.root))
 
     def test_missing_pack_member(self):
-        path = self.root / '_packs/platform.yml'
-        path.write_text(path.read_text().replace('  - rules/platform-agent-ui\n', ''))
-        self.assertTrue(any('absent from platform pack' in e for e in MODULE.validate(self.root)))
+        path = self.root / "_packs/platform.yml"
+        path.write_text(path.read_text().replace("  - rules/platform-agent-ui\n", ""))
+        self.assertTrue(any("absent from platform pack" in e for e in MODULE.validate(self.root)))
 
     def test_wrong_frontmatter_pack(self):
         path = self.root / MODULE.RULES[0]
         path.write_text(path.read_text().replace('pack: "platform"', 'pack: "wrong"'))
-        self.assertTrue(any('wrong or missing pack' in e for e in MODULE.validate(self.root)))
+        self.assertTrue(any("wrong or missing pack" in e for e in MODULE.validate(self.root)))
 
     def test_distribution_omission(self):
-        self.patch_json('package.json', lambda d: d['files'].remove('prompts/platform-convergence.md'))
-        self.assertIn('Distribution excludes prompts/platform-convergence.md', MODULE.validate(self.root))
+        self.patch_json("package.json", lambda d: d["files"].remove("prompts/platform-convergence.md"))
+        self.assertIn("Distribution excludes prompts/platform-convergence.md", MODULE.validate(self.root))
 
     def test_missing_entrypoint(self):
         for entrypoint in MODULE.ENTRYPOINTS:
             with self.subTest(entrypoint=entrypoint):
-                (self.root / entrypoint).write_text('No policy route here.\n')
-                self.assertIn(f'{entrypoint}: missing scoped policy entrypoint', MODULE.validate(self.root))
+                (self.root / entrypoint).write_text("No policy route here.\n")
+                self.assertIn(f"{entrypoint}: missing scoped policy entrypoint", MODULE.validate(self.root))
 
     def test_missing_source(self):
-        (self.root / 'reference/platform-research-2026-10-31.md').unlink()
+        (self.root / "reference/platform-research-2026-10-31.md").unlink()
         self.assertTrue(MODULE.validate(self.root))
 
     def test_invalid_json(self):
-        (self.root / 'reference/remotion-upstream.json').write_text('{broken')
-        self.assertTrue(any('invalid JSON object' in e for e in MODULE.validate(self.root)))
+        (self.root / "reference/remotion-upstream.json").write_text("{broken")
+        self.assertTrue(any("invalid JSON object" in e for e in MODULE.validate(self.root)))
 
     def test_mutable_upstream_pin(self):
-        self.patch_json('reference/remotion-upstream.json', lambda d: d.update(commit='main'))
-        self.assertTrue(any('full immutable SHA' in e for e in MODULE.validate(self.root)))
+        self.patch_json("reference/remotion-upstream.json", lambda d: d.update(commit="main"))
+        self.assertTrue(any("full immutable SHA" in e for e in MODULE.validate(self.root)))
 
     def test_unreviewed_vendoring(self):
-        self.patch_json('reference/remotion-upstream.json', lambda d: d.update(vendored=True))
-        self.assertIn('Upstream reuse mode requires explicit review', MODULE.validate(self.root))
+        self.patch_json("reference/remotion-upstream.json", lambda d: d.update(vendored=True))
+        self.assertIn("Upstream reuse mode requires explicit review", MODULE.validate(self.root))
 
     def test_escaping_reference(self):
-        self.patch_json('reference/platform-stack.json', lambda d: d.update(research='../../outside.md'))
-        self.assertTrue(any('Path escapes repository' in e for e in MODULE.validate(self.root)))
+        self.patch_json("reference/platform-stack.json", lambda d: d.update(research="../../outside.md"))
+        self.assertTrue(any("Path escapes repository" in e for e in MODULE.validate(self.root)))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
