@@ -86,6 +86,14 @@ In Paperclip (`https://swarml.ink/MEG/decisions`), **Decisions** are used **excl
 2. Pull latest `origin/main`, implement and test all OpenSpec tasks, open a GitHub PR targeting `main` (`gh pr create --base main`), and **immediately merge the PR into `main`** (`gh pr merge --merge --delete-branch`).
 3. Deploy merged `main` changes to production (`wrangler deploy` + CDN cache purge, `npm publish` to `registry.megabyte.space`, Coolify deployment, or systemd reload on `ubuntu.megabyte.space`), verify live health, and post the merged PR URL, `main` commit SHA, and production proof on the Paperclip issue before marking `done`.
 
+## 6. Verify GitHub issue sync
+
+1. Start read-only. Confirm the intended direction and company. Match the repository path and immutable GitHub ID to one active project, its primary workspace and the enabled mapping. Check archived duplicates, issue links and project grants separately. Hold conflicting cross-project or cross-company links for review. Never infer write authority from a mapping.
+2. Record the effective scheduler cadence, next run, plugin version and company interval. Compare the stored schedule with the installed manifest after any authorized reload. A reload may restore manifest defaults. Recheck the next actual start before reporting the cadence.
+3. Check job history, worker activity and the company's checkpoint together. If a worker is busy or its scope is unclear, wait and reconcile before retrying. A timeout can leave work running. Never overlap syncs, reset a checkpoint or clear a shared cancellation flag to unblock a probe. Cancel only an explicitly authorized, identified run with verified scope and confirm it stopped.
+4. Compare the same company's checkpoint before and after a natural run. Record timestamps, progress, skips and errors. Scheduler success alone proves only job completion. Global or copied progress cannot establish company delivery.
+5. Trace an eligible source change through its stable link to the intended destination and verify the expected revision appears exactly once. Check replay for duplicates and verify each requested direction independently. Without a qualifying change, report delivery unverified. Use a separately authorized fixture only within its approved scope. Keep evidence to redacted metadata.
+
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
 - **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
