@@ -2,7 +2,7 @@
 priority: 3
 pack: "infra"
 triggers: ["fleet secret handling", "fleet-secret-handling", "persistent agent host secrets"]
-# Routing metadata only. Separate persistent host operations from product provisioning. <!-- grow-ok -->
+# Routing metadata only. Separate persistent host operations from product provisioning.
 ---
 # Secrets on persistent agent hosts
 

@@ -2,7 +2,7 @@
 priority: 3
 pack: "design"
 triggers: ["cinematic HUD", "full-screen HUD", "immersive dashboard"]
-# Routing metadata only. Distinguish immersive dashboard requests from ordinary UI work. <!-- grow-ok -->
+# Routing metadata only. Distinguish immersive dashboard requests from ordinary UI work.
 ---
 # Cinematic HUD Standard — the "it factor" floor for every app
 

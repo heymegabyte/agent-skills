@@ -2,7 +2,7 @@
 priority: 3
 pack: "infra"
 triggers: ["Paperclip and OpenClaw integration", "OpenClaw to Paperclip handoff", "paperclip-openclaw-agentskills-synergy"]
-# Routing metadata only. Match cross-system handoffs without matching either tool alone. <!-- grow-ok -->
+# Routing metadata only. Match cross-system handoffs without matching either tool alone.
 ---
 # Rule: Paperclip (`swarml.ink`) + OpenClaw (`openclaw.swarml.ink`) + `agent-skills` Top 15 Tri-System Synergy Architecture
 

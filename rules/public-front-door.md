@@ -2,7 +2,7 @@
 priority: 3
 pack: "frontend"
 triggers: ["public homepage", "auth wall", "public front door", "apex login"]
-# Routing metadata only. Route public homepage and apex login decisions independently of auth setup. <!-- grow-ok -->
+# Routing metadata only. Route public homepage and apex login decisions independently of auth setup.
 ---
 # Public Front Door — Auth Walls Never Sit on `/`
 
