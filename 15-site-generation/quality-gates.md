@@ -46,73 +46,68 @@ Score each applicable dimension from 0 to 1 with linked evidence. Keep the house
 
 ## Universal build validators
 
-The following registry maps historical validator names to example failure codes. Verify actual output against each consumer before automating triage. Some are proposed or downstream checks. The executable subset is listed under Automated build gates. Map each applicable requirement to an actual test or manual reproduction. Confirm reports contain real checks and fail a known-bad fixture before promoting a reporting rule to a release gate.
+Use [automated build gates](#automated-build-gates) for the baseline. Run the additional scripts below with Node from the consuming project using the installed site-generation directory. Record the command, scope, exit status and findings. Verify each tool against a failing fixture. Missing evidence blocks the applicable gate.
 
-| Validator | Source rule | Failure code |
-|-----------|-------------|--------------|
-| `validate-color-from-logo.mjs` | skill 09 color-extraction-second-pass | `color.hue_distance_from_logo` |
-| `validate-logo-singularity.mjs` | skill 09 logo-singularity | `logo.multiple_in_container` |
-| `validate-legal-page-consistency.mjs` | skill 09 LegalLayout-consistency | `legal.layout_inconsistent` |
-| `validate-image-prompts.mjs` | skill 12 per-slot-prompts | `image.prompt_generic` |
-| `validate-hero-media.mjs` | skill 12 hero-media-preference-order | `hero.no_media` |
-| `validate-publication-imagery.mjs` | skill 12 publication-imagery | `publication.image_irrelevant` |
-| `validate-lightbox-grouping.mjs` | skill 12 + always.md lightbox-grouping | `lightbox.group_split` / `lightbox.caption_missing` |
-| `validate-social-brand-hex.mjs` | skill 12 social-brand-hex-map | `social.hover_color_wrong` |
-| `validate-cursor.mjs` | always.md click-ripple-only (ring forbidden) | `cursor.ring_present` / `cursor.native_hidden` / `cursor.ripple_missing` |
-| `validate-image-hover.mjs` | always.md image-hover-no-layout-shift | `image.hover_layout_shift` |
-| `validate-google-maps-widget.mjs` | always.md google-maps-widget | `map.embed_missing` / `map.geo_mismatch` |
-| `validate-links.mjs` | always.md zero-broken-links + zero-broken-images | `link.dead_blog_slug` / `link.unknown_route` / `asset.missing` |
-| `validate-blog-filters.mjs` | always.md blog-listing-functional-filters (nyfoldingbox 2026-05-02) | `blog.filter_inert` / `blog.url_no_sync` / `blog.search_inert` / `blog.deep_link_ignored` / `blog.empty_state_missing` |
-| `validate-html-entities.mjs` | always.md no-html-entities-in-jsx (njsk.org 2026-05-02) | `entity.literal_in_jsx` / `entity.double_encoded_output` |
-| `validate-underline-hover.mjs` | always.md universal-underline-hover (njsk.org 2026-05-02) | `underline.double_render` / `underline.layer_components` / `underline.color_overrides_parent` |
-| `validate-no-empty-slots.mjs` | skill 15 media-acquisition Media-Slot-Manifest + Fail-CLOSED auto-regenerate | `slot.unfilled` / `slot.below_relevance_floor` / `slot.fallback_gradient_used` |
-| `validate-dalle-slot-fill.mjs` | skill 15 media-acquisition approved slot-fill + per-slot prompt mandatory fields | `dalle.prompt_generic` / `dalle.missing_negative_prompt` / `dalle.missing_palette_token` / `dalle.missing_subject_specificity` |
-| `validate-media-slot-manifest.mjs` | skill 15 media-acquisition Media-Slot-Manifest | `manifest.missing` / `manifest.route_uncovered` / `manifest.slot_record_incomplete` |
-| `validate-podcast-on-about.mjs` | skill 12 notebooklm-pipeline + always.md "Every site (NotebookLM artifacts)" | `podcast.missing` / `podcast.no_jsonld` / `podcast.no_transcript` / `podcast.audio_404` |
-| `validate-infographic-on-about.mjs` | skill 12 notebooklm-pipeline | `infographic.missing` / `infographic.fewer_than_three` / `infographic.caption_missing` |
-| `validate-explainer-video-btf.mjs` | skill 12 notebooklm-pipeline + always.md "Every site (NotebookLM artifacts)" | `video.missing` / `video.not_btf` / `video.no_jsonld` / `video.no_chapters` / `video.stream_uid_invalid` |
-| `validate-podcast-rss.mjs` | skill 12 notebooklm-pipeline | `rss.missing` / `rss.invalid_xml` / `rss.no_episodes` / `rss.missing_itunes_ns` / `rss.enclosure_404` |
-| `validate-logo-transparent-variant.mjs` | always.md "Every nav/header/footer logo render" | `logo.solid_bg_on_white_nav` / `logo.transparent_variant_missing` |
-| `validate-donation-stripe-first.mjs` | always.md "Every donation/give CTA" | `donate.no_stripe` / `donate.frequency_unclear` / `donate.preset_amounts_missing` / `donate.uses_paypal_primary` |
-| `validate-no-cdn-hotlinks.mjs` | always.md "Every migrated source-site asset" | `asset.cdn_hotlink` / `asset.source_cdn_referenced` |
-| `validate-pointer-cursor-honesty.mjs` | always.md "Every clickable element" | `cursor.pointer_on_non_clickable` / `cursor.missing_on_clickable` |
-| `validate-modal-scroll-preservation.mjs` | always.md "Every lightbox close" — `body { position: fixed; top: -<scrollY>px }` | `modal.scroll_lost_on_close` / `modal.scroll_lost_on_open` |
-| `validate-card-hover-no-flicker.mjs` | always.md "Every card hover" | `card.white_flash_on_hover` / `card.background_transition_misuse` |
-| `validate-expandable-card-no-crop.mjs` | always.md "Every expandable card" — grow to fit content, never `overflow: hidden` clipping | `card.content_cropped` / `card.overflow_hidden_post_expand` |
-| `validate-search-input-width.mjs` | always.md "Every search input" — aim for 50ch where space permits on desktop, `width: 100%` mobile | `search.input_too_narrow` / `search.placeholder_truncated` |
-| `validate-full-bleed-sections.mjs` | always.md "Every full-width visual section" — full-width grid with no page overflow | `section.constrained_when_full_bleed_intended` / `section.no_breakout_pattern` |
-| `validate-x-not-twitter.mjs` | always.md "Every X reference" — MUST be "X" (NEVER "Twitter") AND latest official X icon | `social.twitter_label` / `social.twitter_bird_icon` |
-| `validate-blog-featured-images.mjs` | always.md "Every blog/article post" — every post MUST have a featured image | `blog.featured_image_missing` / `blog.placeholder_used` |
-| `validate-comparison-table-fullbleed.mjs` | always.md "Every comparison table / data grid" — full-bleed with sticky first column on mobile | `table.constrained_layout` / `table.no_sticky_first_column_mobile` |
-| `validate-contact-preservation.mjs` | always.md "Every site rebuild SOURCE-SITE CONTACT INFO PRESERVATION" | `contact.email_missing` / `contact.phone_missing` / `contact.address_missing` / `contact.social_handle_missing` / `contact.hours_missing` / `contact.dept_contact_missing` |
-| `validate-page-set-completeness.mjs` (***strict, post-deploy***) | rules/source-site-enhancement.md HARD_GATE_PAGE_COUNT + 15/page-set-expansion.md per-org-type floor | `routes.missing_standard` / `routes.missing_jewel` / `routes.missing_locale_mirror` / `routes.below_floor_for_org_type` |
-| `validate-locale-mirror.mjs` (***strict, post-deploy***) | rules/i18n-by-demographics.md `/{locale}/*` mandate + hreflang_audit phase 6 | `locale.partial_mirror` / `locale.hreflang_missing` / `locale.x_default_missing` / `locale.html_lang_wrong` / `locale.rtl_dir_missing` |
-| `validate-jewel-content-authority.mjs` (***strict, post-deploy***) | 15/page-set-expansion.md "Content Authority per Page" + Jewel Content Authoring Playbook + rules/citations.md APA-mandate | `jewel.word_count_below_300` / `jewel.no_citation` / `jewel.no_outbound_source` / `jewel.schema_mismatch` / `jewel.placeholder_content` |
-| `validate-cruft-301.mjs` (***strict, post-deploy***) | rules/source-site-enhancement.md CRUFT_PATTERNS + SQUARESPACE_DEDUPE + IA-normalizer 301-emit mandate | `cruft.url_serving_200` / `cruft.redirect_missing` / `cruft.redirect_target_404` / `cruft.squarespace_dupe_kept` |
+### Local checks and their limits
+
+| Script and input | What to verify separately |
+| --- | --- |
+| `validate-brand-colors.mjs .` compares `_brand.json` with head colors and applicable `_source_logo.png` clusters | Check the actual palette, logo origin, approved variants and rendered contrast. |
+| `validate-nap-consistency.mjs .` compares public contact details with `_research.json` | Confirm approved name, phone, address or service area, hours, email, social and department contacts against source records. |
+| `validate-assets.mjs dist` and `validate-internal-links.mjs dist` check local resources and destinations | Follow every rendered link and blog slug. Verify redirects, fragments, external media and actual page content. |
+| `validate-html-entities.mjs .` checks parsed HTML after one decode and authored strings under `src/` | Inspect hydrated text, labels and translations. Preserve valid HTML character references. Exit 1 also covers source parse failures and empty inventories. |
+| `validate-image-relevance.mjs .` and `validate-photo-authenticity.mjs .` check local review records | Follow [image review evidence](#image-review-evidence). Confirm rights, actual crops, alternatives and visual subject on every route. |
+| `validate-citations.mjs .` checks static citation evidence | Read the supporting passage, confirm its authority and match claims to visible content. |
+
+### Browser and editorial review
+
+Capture the route, viewport, state, release and result for every applicable check below. Use project tests or a documented manual reproduction.
+
+- **Brand and navigation** — Use one approved mark per container. Verify transparent variants on their intended backgrounds. Compare shared legal page layouts, navigation and links.
+- **Social profiles** — Use approved artwork and public destinations. Identify X with the current mark or text fallback. Preserve official colors and verify readable hover and focus states.
+- **Maps** — Check the approved embed, location, directions and consent behavior against the verified address. Retain readable details when maps fail.
+- **Donations** — Test Stripe in a sandbox. Verify presets, custom amounts where offered, currency, frequency, confirmation, cancellation and duplicate prevention. Keep recurring terms explicit.
+- **Pointer and links** — Keep the native cursor. Verify interactive targets, keyboard activation, visible focus and a single underline for inline links. Avoid decorative cursor rings. Respect reduced motion for optional ripples.
+- **Hover and expansion** — Check images and cards for layout shifts, flashes and clipped content. Exercise long expanded content with keyboard, touch and zoom.
+- **Listings** — Test search, categories and tags together, clear controls, empty results, direct URLs, reload, Back and Forward. Aim for 50ch search width when space permits and full width on small screens.
+- **Wide sections** — Verify full-bleed sections reach their intended edges without page overflow. Give comparison tables room, preserve headers and check mobile sticky columns where used. Keep all cells reachable by keyboard.
+- **Lightboxes** — Check lightbox grouping, captions, next and previous navigation, dismissal, focus return and scroll position after close.
+
+### Media and publication review
+
+- Compare `_media_slots.json` with every planned placement. Verify approved originals first, then authorized generation or licensed stock. For generated assets check topic, palette, composition, subject, technical requirements and exclusions.
+- Check the hero, each publication and every featured image for relevance and usable delivery. Apply the 8/10 floor or stricter requirement. A decorative gradient cannot fill a required substantive slot.
+- Reconcile migrated files with authorized originals and deployed bytes. Remove unintended legacy CDN references, including CSS and responsive candidates.
+- For planned audio on `/about`, test playback, speaker transcript and matching PodcastSeries and PodcastEpisode data. For syndication parse the RSS feed and verify published items, namespaces, GUIDs and enclosure URLs, MIME types, bytes and range support.
+- For a planned three-panel gallery on `/about`, verify the chart, process and illustration, captions, source values and equivalent text or table.
+- For an explainer after the homepage hero, test the actual player, processing status, captions, transcript, visible metadata, VideoObject and every published chapter link. A hero loop cannot replace the explainer.
 
 ### Detailed validator notes
 
 #### Route inventory
 
-- `validate-page-set-completeness.mjs` reads `_url_inventory.json`, `_research.json`, `_locales.json` and `_org_type.json`. Confirm inputs are complete before using the result. Check `_route_inventory_gap.json` and the process exit code.
-- Its numeric floor is (retained count + standard floor + additional floor) × locale count, including English. Standard and additional floors are nonprofit 14+10, SaaS 10+8, local 12+8, portfolio 5+6, church 10+6, government 12+5, education 12+6, healthcare 12+6 and legal 10+6.
-- Placeholder counts cannot verify specific pages. Also compare a deduplicated set of concrete expected paths against the sitemap, actual HTTP status, canonical and visible content for every locale. Report overlaps or incorrect classifications. Never manufacture pages to satisfy a count.
+- Run `validate-page-count.mjs .` for local coverage. For classified rebuilds run `validate-page-set-completeness.mjs --dir .` with a verified `_url_inventory.json` array of URL and classification records.
+- Review `keep`, `301`, `merge` and `drop` decisions. Check organization and language inputs in `_org_type.json`, `_research.json` and `_locales.json`. Supply concrete `canonical_floor_routes` in `_page_set_gap.json` and `route` values in `_jewels.json` when applicable.
+- The page-set minimum per language is distinct retained paths plus standard and additional floors. Require every named path even above the minimum. House floors are nonprofit 14+10, SaaS 10+8, local 12+8, portfolio 5+6, church 10+6, government 12+5, education 12+6, healthcare 12+6 and legal 10+6.
+- The local page-set check combines built HTML paths and any `dist/sitemap.xml` URL set. Repeat with `--deployed-url` and the verified origin for the live sitemap and retirement checks. Archive each `_route_inventory_gap.json` before the next run.
+- Exit 0 means the inventory passed, 1 means gaps or discovery failures and 2 means setup or input failure. Confirm fresh output. Independently check every planned URL, HTTP status, canonical and visible content. Counts and sitemap declarations cannot establish availability.
 
 #### Locale mirrors
 
-- Maintain complete translations for the required locale set. Compare equivalent pages, language codes, text direction, switcher destinations and canonical URLs.
-- Check reciprocal, absolute [hreflang references](https://developers.google.com/search/docs/specialty/international/localized-versions), including the page itself. Point the house `x-default` fallback at the corresponding default page or language selector.
+- The page-set command expects unprefixed English. Verify full translations for planned locales, including translated slugs mapped by `hreflang_pairs`. Check language codes, direction, switcher destinations and canonicals in the browser.
+- Check reciprocal, absolute [hreflang references](https://developers.google.com/search/docs/specialty/international/localized-versions), including each page itself. Point the house `x-default` fallback to the corresponding default page or language selector.
 
 #### Content authority
 
-- Check the required organization-specific pages from `page-set-expansion.md`. For substantive editorial pages apply the house 300-word floor, verified citations, primary sources, authorship and a real user outcome.
-- For forms, status views and utility routes verify completion and accuracy directly. Remove placeholders. Use only accurate structured data matching visible information. Do not pad text or schema to imply authority.
+- Check the required organization-specific pages from `page-set-expansion.md`. Apply the house 300-word floor to substantive editorial pages. Verify citations, primary sources, authorship and a real user outcome.
+- For forms, status and utility routes verify completion and accuracy directly. Remove placeholders. Use only accurate structured data matching visible information. Avoid padding text or schema.
 
 #### Redirects and retirement
 
-- Review duplicates, legacy hostnames, generated IDs and draft-like paths manually against the source inventory. A filename pattern alone cannot establish that a page should disappear.
-- Map each permanent move to the closest equivalent live page with [301 or 308](https://developers.google.com/search/docs/crawling-indexing/301-redirects). Reserve temporary statuses for temporary moves. Record approved removals and verify a genuine 404 or 410 when there is no replacement.
-- Cloudflare [static redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) use source, destination, status in that order. Implement Worker-handled redirects in the router. Check the old host as well as the new host.
+- Review duplicates, legacy hosts, generated IDs and draft-like paths against the source inventory. The deployed page-set command expects a 301 with `Location` for `301` entries and paths matching its retirement pattern. Investigate conflicts with legitimate routes or approved removal plans.
+- Test each original URL and final destination independently, including merges and removals. Verify [permanent moves](https://developers.google.com/search/docs/crawling-indexing/301-redirects) to the closest equivalent page. A valid 308 still conflicts with that command’s strict 301 check. Verify a genuine 404 or 410 for approved removals without replacements.
+- For duplicate blog images, `build-image-redirects.mjs .` writes local maps from repository history and retained files. Review generated changes, unresolved images and actual routing before publication.
+- Cloudflare [static redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) use source, destination and status in that order. Implement Worker-handled redirects in the router. Check old and new hosts.
 
 ## Final visual review
 

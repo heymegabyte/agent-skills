@@ -1,264 +1,114 @@
 ---
 name: "OG Image Generation"
-description: "Satori (@vercel/og) for edge-rendered OG images from HTML/JSX templates. CF Worker route /api/og?title=X&desc=Y → Satori renders HTML to SVG → resvg converts to PNG → cache in KV/R2. Dark brand template (1200x630), dynamic per-route generation, social platform sizes, meta-tag helper integration."
-updated: "2026-04-23"
+description: "Render a reviewed social preview per public route and expose matching Open Graph and X metadata in the initial HTML."
+updated: "2026-12-14"
 ---
 
-# OG Image Generation
+# Generate social preview images
 
-## Worker Route (Hono)
+Use the approved ProjectSites.dev workflow and shared @theme.tools media renderer. Build one designed preview per public route. For delivery, see the [card pipeline](og-card-pipeline.md).
 
-```typescript
-// src/routes/og.ts
-import { Hono } from 'hono';
-import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
-import satori from 'satori';
-import { Resvg } from '@resvg/resvg-wasm';
+## Plan the composition
 
-const og = new Hono<{ Bindings: Env }>();
+- Record the route, locale, public title, short description, artwork, rights, logo, font files, color tokens and cost approval in the [media brief](SKILL.md).
+- Start with approved originals. Compose the title and brand mark into the design. Keep a hero photo and its social card distinct.
+- Use 1200×630 and ≤100KB for the final card. This project uses 100,000 bytes as the limit. Keep the subject, mark and text inside a tested central crop.
+- Check [Meta recommendations](https://developers.facebook.com/docs/sharing/webmasters/images/) and [LinkedIn guidance](https://www.linkedin.com/help/linkedin/answer/a521928). Check the actual crop on each required surface, including X. Platforms may change previews or omit images.
 
-const ogSchema = z.object({
-  title: z.string().min(1).max(120),
-  desc: z.string().max(200).optional(),
-  size: z.enum(['og', 'twitter', 'linkedin']).default('og'),
-});
+## Render and encode
 
-const SIZES: Record<string, { width: number; height: number }> = {
-  og: { width: 1200, height: 630 },
-  twitter: { width: 1200, height: 600 },
-  linkedin: { width: 1200, height: 627 },
-};
+1. Use versioned, licensed assets. Load the exact files for each weight and script. Keep logo proportions, set image dimensions and embed the approved image bytes for reproducible builds.
+2. Compose a static flex layout in [Satori](https://github.com/vercel/satori). Test the pinned version with the longest title, narrow crop, missing glyphs, mixed scripts and right-to-left content. Shorten approved copy editorially if necessary.
+3. Rasterize the SVG at 1200×630 with [resvg](https://github.com/thx/resvg-js) in the build process. Flatten transparency onto the approved background. Encode JPEG with [Sharp](https://sharp.pixelplumbing.com/api-output/#jpeg) starting at quality 85 and inspect edges, gradients and text.
+4. Decode the final JPEG. Check dimensions, MIME type, byte count, readability and rights. Recompose if compression damages the design. Retain the reviewed bytes, reviewer, source hashes and render settings.
+5. Generate the object key with the pipeline's `cardKey` after encoding. Publish and verify that object before updating the page.
 
-og.get('/og', zValidator('query', ogSchema), async (c) => {
-  const { title, desc, size } = c.req.valid('query');
-  const cacheKey = `og:${size}:${encodeURIComponent(title)}:${encodeURIComponent(desc || '')}`;
+## Render and describe a route card
 
-  // Check KV cache first
-  const cached = await c.env.KV.get(cacheKey, 'arrayBuffer');
-  if (cached) {
-    return new Response(cached, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' } });
-  }
+Adapt the [route record](../09-brand-and-content-system/per-route-metadata.md) to the social fields below. Supply `alt` from the approved image description. Validate the public canonical URL, route ownership, locale and object type against the project schema first.
 
-  try {
-    const dimensions = SIZES[size];
-    const soraFont = await c.env.R2.get('fonts/Sora-Bold.ttf');
-    const spaceFont = await c.env.R2.get('fonts/SpaceGrotesk-Regular.ttf');
-    if (!soraFont || !spaceFont) throw new Error('Font files missing from R2');
-
-    const svg = await satori(
-      {
-        type: 'div',
-        props: {
-          style: {
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            padding: '60px 80px',
-            background: '#060610',
-            fontFamily: 'Space Grotesk',
-          },
-          children: [
-            {
-              type: 'div',
-              props: {
-                style: { width: 64, height: 4, background: '#00E5FF', marginBottom: 24 },
-              },
-            },
-            {
-              type: 'div',
-              props: {
-                style: { fontSize: 56, fontWeight: 700, color: '#FFFFFF', fontFamily: 'Sora', lineHeight: 1.2, marginBottom: 16 },
-                children: title,
-              },
-            },
-            desc
-              ? {
-                  type: 'div',
-                  props: {
-                    style: { fontSize: 24, color: '#A0A0B8', lineHeight: 1.5 },
-                    children: desc,
-                  },
-                }
-              : null,
-            {
-              type: 'div',
-              props: {
-                style: { position: 'absolute', bottom: 40, right: 80, fontSize: 20, color: '#00E5FF' },
-                children: 'megabyte.space',
-              },
-            },
-          ].filter(Boolean),
-        },
+```js
+// Supply the pinned Satori function, a prepared PNG logo data URL and a licensed bold font.
+export async function cardSvg(satori, { title, logo, font }) {
+  if (typeof title !== 'string' || !title.trim() || !logo || !font?.byteLength)
+    throw new Error('Missing card input');
+  return satori({
+    type: 'div',
+    props: {
+      style: {
+        display: 'flex', flexDirection: 'column', justifyContent: 'center',
+        width: 1200, height: 630, padding: 80, backgroundColor: '#060610',
       },
-      {
-        ...dimensions,
-        fonts: [
-          { name: 'Sora', data: await soraFont.arrayBuffer(), weight: 700, style: 'normal' },
-          { name: 'Space Grotesk', data: await spaceFont.arrayBuffer(), weight: 400, style: 'normal' },
-        ],
-      }
-    );
+      children: [
+        { type: 'img', props: { src: logo, width: 180, height: 60, style: { objectFit: 'contain' } } },
+        { type: 'div', props: {
+          style: { marginTop: 32, fontFamily: 'Sora', fontWeight: 700, fontSize: 56, color: '#00E5FF' },
+          children: title,
+        } },
+      ],
+    },
+  }, {
+    width: 1200, height: 630,
+    fonts: [{ name: 'Sora', data: font, weight: 700, style: 'normal' }],
+  });
+}
 
-    const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: dimensions.width } });
-    const png = resvg.render().asPng();
-
-    // Cache in KV (7-day TTL)
-    await c.env.KV.put(cacheKey, png, { expirationTtl: 604800 });
-
-    // Store in R2 for long-term backup
-    const r2Key = `og/${cacheKey.replace(/:/g, '/')}.png`;
-    await c.env.R2.put(r2Key, png, { httpMetadata: { contentType: 'image/png' } });
-
-    return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' } });
-  } catch (error) {
-    // Fallback: serve pre-generated default from R2
-    const fallback = await c.env.R2.get('og/default.png');
-    if (fallback) {
-      return new Response(await fallback.arrayBuffer(), {
-        headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' },
-      });
-    }
-    return c.json({ error: 'OG generation failed', code: 'OG_RENDER_ERROR' }, 500);
+export function socialMeta(record, key) {
+  const { canonicalUrl, title, description, type, siteName, locale, alt } = record;
+  for (const value of [canonicalUrl, title, description, type, siteName, locale, alt]) {
+    if (typeof value !== 'string' || !value.trim()) throw new Error('Missing social field');
   }
-});
-
-export { og };
-```
-
-## Meta-Tag Helper
-
-```typescript
-// src/lib/og-meta.ts
-interface OgMetaOptions {
-  title: string;
-  description: string;
-  path: string;
-  size?: 'og' | 'twitter' | 'linkedin';
-}
-
-function ogImageUrl(baseUrl: string, opts: OgMetaOptions): string {
-  const params = new URLSearchParams({ title: opts.title, desc: opts.description });
-  if (opts.size) params.set('size', opts.size);
-  return `${baseUrl}/api/og?${params}`;
-}
-
-function generateOgMeta(baseUrl: string, opts: OgMetaOptions): string {
-  const ogUrl = ogImageUrl(baseUrl, opts);
-  const twitterUrl = ogImageUrl(baseUrl, { ...opts, size: 'twitter' });
-  const canonical = `${baseUrl}${opts.path}`;
-
-  return `
-    <meta property="og:title" content="${opts.title}" />
-    <meta property="og:description" content="${opts.description}" />
-    <meta property="og:image" content="${ogUrl}" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:url" content="${canonical}" />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${opts.title}" />
-    <meta name="twitter:description" content="${opts.description}" />
-    <meta name="twitter:image" content="${twitterUrl}" />
-  `.trim();
-}
-
-export { generateOgMeta, ogImageUrl };
-```
-
-## Angular SSR Integration
-
-```typescript
-// og-meta.service.ts
-import { Injectable, inject } from '@angular/core';
-import { Meta } from '@angular/platform-browser';
-
-@Injectable({ providedIn: 'root' })
-export class OgMetaService {
-  private readonly meta = inject(Meta);
-
-  setOgTags(title: string, description: string, path: string): void {
-    const baseUrl = 'https://megabyte.space';
-    const ogUrl = `${baseUrl}/api/og?title=${encodeURIComponent(title)}&desc=${encodeURIComponent(description)}`;
-    const twitterUrl = `${baseUrl}/api/og?title=${encodeURIComponent(title)}&desc=${encodeURIComponent(description)}&size=twitter`;
-
-    this.meta.updateTag({ property: 'og:title', content: title });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({ property: 'og:image', content: ogUrl });
-    this.meta.updateTag({ property: 'og:image:width', content: '1200' });
-    this.meta.updateTag({ property: 'og:image:height', content: '630' });
-    this.meta.updateTag({ property: 'og:url', content: `${baseUrl}${path}` });
-    this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
-    this.meta.updateTag({ name: 'twitter:image', content: twitterUrl });
-  }
+  const page = new URL(canonicalUrl);
+  if (page.protocol !== 'https:' || page.username || page.password || page.hash)
+    throw new Error('Expected a public HTTPS canonical URL');
+  if (typeof key !== 'string' || !/^cards\/[a-f0-9]{64}\.jpg$/.test(key))
+    throw new Error('Expected a versioned card key');
+  const image = new URL('/' + key, page).href;
+  const properties = {
+    'og:type': type,
+    'og:url': page.href,
+    'og:title': title,
+    'og:description': description,
+    'og:site_name': siteName,
+    'og:locale': locale,
+    'og:image': image,
+    'og:image:secure_url': image,
+    'og:image:width': '1200',
+    'og:image:height': '630',
+    'og:image:type': 'image/jpeg',
+    'og:image:alt': alt,
+  };
+  const names = {
+    'twitter:card': 'summary_large_image',
+    'twitter:title': title,
+    'twitter:description': description,
+    'twitter:image': image,
+    'twitter:image:alt': alt,
+  };
+  return [
+    ...Object.entries(properties).map(([property, content]) => ({ property, content })),
+    ...Object.entries(names).map(([name, content]) => ({ name, content })),
+  ];
 }
 ```
 
-## Cache Purge on Content Change
+## React integration
 
-```typescript
-// Inngest function to purge OG cache when content updates
-import { inngest } from './client';
+- Generate the fields in the React 19 SSR or SSG route. Pass the returned values to the shared head renderer as props. For example, inside JSX use the following expression.
+- Use one metadata owner per route. Replace any default social tags so the first image and all its [structured properties](https://ogp.me/) refer to the same JPEG.
 
-export const purgeOgCache = inngest.createFunction(
-  { id: 'purge-og-cache', name: 'Purge OG Image Cache' },
-  { event: 'content/updated' },
-  async ({ event, step }) => {
-    const { path, title } = event.data;
-    const cacheKey = `og:og:${encodeURIComponent(title)}:*`;
-
-    await step.run('purge-kv', async () => {
-      const keys = await KV.list({ prefix: `og:og:${encodeURIComponent(title)}` });
-      await Promise.all(keys.keys.map((k) => KV.delete(k.name)));
-    });
-
-    await step.run('purge-r2', async () => {
-      const r2Key = `og/og/${encodeURIComponent(title)}`;
-      await R2.delete(r2Key);
-    });
-  }
-);
+```jsx
+{socialMeta(record, key).map(tag => (
+  <meta key={tag.property ?? tag.name} {...tag} />
+))}
 ```
 
-## R2 Font Setup
+- Keep the title, description, canonical link, app metadata, icons and accurate structured data in the existing route head. Verify unique titles and descriptions in the initial HTML before hydration.
+- Use plain text for fields containing quotation marks and ampersands. Let React serialize them. Describe the image meaningfully in both image alt fields.
+- Run `node 15-site-generation/validate-route-metadata.mjs <dist-dir>` from the catalog root. Compare the parsed head with the release record. The static check cannot prove the image is available.
 
-```bash
-# Upload brand fonts to R2 for Satori rendering
-wrangler r2 object put uploads/fonts/Sora-Bold.ttf --file=./assets/fonts/Sora-Bold.ttf
-wrangler r2 object put uploads/fonts/SpaceGrotesk-Regular.ttf --file=./assets/fonts/SpaceGrotesk-Regular.ttf
-```
+## Failure handling
 
-## wrangler.toml Bindings
-
-```toml
-[[kv_namespaces]]
-binding = "KV"
-id = "your-kv-namespace-id"
-
-[[r2_buckets]]
-binding = "R2"
-bucket_name = "uploads"
-```
-
-## Social Platform Sizes
-
-- **OG (Facebook/general)** — 1200x630
-- **Twitter** — 1200x600
-- **LinkedIn** — 1200x627
-
-All use same template, different crop. `size` param on `/api/og` controls which dimensions Satori renders.
-
-## Fallback Chain
-
-1. KV cache hit → serve immediately
-2. Satori render → cache in KV + R2 → serve
-3. Satori fails → serve R2 `default.png`
-4. R2 default missing → 500 with error envelope
-
-Pre-generate `default.png` at deploy time:
-
-```bash
-curl /api/og?title=Megabyte+Labs&desc=Ship+faster
-```
+- If fonts, artwork or rendering fail, preserve the last verified release and diagnose the failed slot. For unsupported layouts follow the [browser alternative](og-card-pipeline.md#browser-alternative).
+- Apply the [media release rules](build-breaking-rules.md) to generation, retries and cost. Reconcile pending jobs before retrying. Record unresolved slots and block publication of affected required cards.
+- Verify the site's separate `/og.png` asset if required. A generic default cannot satisfy a route-specific preview. Repeat the checks after changes to copy, assets, fonts or rendering dependencies.

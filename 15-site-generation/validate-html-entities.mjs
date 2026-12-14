@@ -1,79 +1,100 @@
 #!/usr/bin/env node
-// validate-html-entities.mjs — banned HTML entity gate (rules/copy-writing.md typography rule)
-// JSX entity decoding only fires for JSX text children, NOT for JS string literals piped
-// through {variable} or stored in data arrays — those render the literal `&apos;` to the user.
-// This validator greps both source (.tsx/.jsx/.ts) AND build output (.html) and fails on any
-// match. Use raw Unicode: ' " " … – — · (U+00A0) instead.
-// Usage: node validate-html-entities.mjs <build-dir>
-//   build-dir: project root (scans src/ + dist/) or dist (scans dist only)
-// Exit 0 = pass, exit 1 = fail.
+// node validate-html-entities.mjs <project-root-or-export>
+// Check HTML after one decode and authored string values before rendering.
+// Hydrated text, translations and intentional examples still need browser review.
+import { readFileSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
+import { parse } from '@babel/parser';
+import { parse as parseHtml, parseFragment } from 'parse5';
+import { buildFiles } from './_offline-document.mjs';
 
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+const root = resolve(process.argv[2] || '.');
+const labels = new Set(['alt', 'title', 'aria-label', 'aria-description', 'placeholder', 'value']);
+const examples = new Set(['code', 'pre', 'script', 'style', 'template']);
+const failures = new Set();
 
-const ROOT = resolve(process.argv[2] || '.');
-if (!existsSync(ROOT)) {
-  console.error(`[validate-html-entities] dir not found: ${ROOT}`);
-  process.exit(1);
-}
-
-const SCAN_DIRS = ['src', 'dist', 'public'].filter((d) => existsSync(join(ROOT, d)));
-const SOURCE_EXTS = ['.tsx', '.jsx', '.ts', '.js', '.mjs'];
-const HTML_EXTS = ['.html'];
-const SKIP_DIRS = new Set(['node_modules', '.git', '.cache', '.vite', '.turbo']);
-
-const BANNED_ENTITIES = [
-  '&apos;', '&middot;', '&amp;', '&ldquo;', '&rdquo;', '&hellip;',
-  '&ndash;', '&mdash;', '&nbsp;', '&quot;', '&lsquo;', '&rsquo;',
-  '&#39;', '&#34;', '&#160;', '&#8217;', '&#8220;', '&#8221;', '&#8230;',
-];
-
-function walk(dir, exts) {
-  const out = [];
-  for (const entry of readdirSync(dir)) {
-    if (SKIP_DIRS.has(entry)) continue;
-    const p = join(dir, entry);
-    const st = statSync(p);
-    if (st.isDirectory()) out.push(...walk(p, exts));
-    else if (exts.some((e) => entry.toLowerCase().endsWith(e))) out.push(p);
+function inspect(file, value, line) {
+  if (typeof value !== 'string') return;
+  const candidates = /&(?:#[0-9]+|#[xX][\da-fA-F]+|[A-Za-z][a-zA-Z0-9]*);/g;
+  for (const match of value.matchAll(candidates)) {
+    const reference = match[0];
+    // A legacy prefix alone (e.g. &not in &notable;) is not a named reference.
+    const decoded = parseFragment('<i title="' + reference + '"></i>').childNodes[0].attrs[0].value;
+    if (decoded === reference) continue;
+    const number = line + value.slice(0, match.index).split('\n').length - 1;
+    failures.add(relative(root, file) + ':' + number + ' literal ' + reference);
   }
-  return out;
 }
 
-const failures = [];
-let scanned = 0;
+function html(file, text) {
+  const stack = [parseHtml(text, { sourceCodeLocationInfo: true })];
+  while (stack.length) {
+    const node = stack.pop();
+    if (examples.has(node.tagName)) continue;
+    const loc = node.sourceCodeLocation;
+    if (node.nodeName === '#text') inspect(file, node.value, loc?.startLine ?? 1);
+    for (const attr of node.attrs ?? []) {
+      if (labels.has(attr.name)) inspect(file, attr.value, loc?.attrs?.[attr.name]?.startLine ?? 1);
+    }
+    for (const child of node.childNodes ?? []) stack.push(child);
+  }
+}
 
-for (const sub of SCAN_DIRS) {
-  const dir = join(ROOT, sub);
-  const exts = sub === 'src' ? SOURCE_EXTS : sub === 'public' ? HTML_EXTS : [...HTML_EXTS, ...SOURCE_EXTS];
-  const files = walk(dir, exts);
-  for (const file of files) {
-    scanned++;
-    const content = readFileSync(file, 'utf8');
-    const lines = content.split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      // Skip CSS @import statements (rare false positives) and JSDoc comments
-      if (line.trim().startsWith('//') || line.trim().startsWith('*')) continue;
-      for (const ent of BANNED_ENTITIES) {
-        const idx = line.indexOf(ent);
-        if (idx === -1) continue;
-        // For .tsx/.jsx files, allow entities ONLY in JSX text content.
-        // Heuristic: if entity appears inside a JS string literal (quotes or backticks)
-        // or inside a {} expression interpolation, that's the bug we want to flag.
-        // For .html files, all entities are flagged.
-        failures.push(`${relative(ROOT, file)}:${i + 1}: banned entity "${ent}" — use raw Unicode`);
-        break; // one report per line
-      }
+function source(file, text) {
+  const plugins = [];
+  if (/\.[cm]?tsx?$/i.test(file)) plugins.push('typescript');
+  if (!/\.[cm]?ts$/i.test(file)) plugins.push('jsx');
+  const tree = parse(text, { sourceType: 'unambiguous', plugins, attachComment: false });
+  function visit(node, parent) {
+    if (!node?.type) return;
+    if (node.type === 'JSXElement' && examples.has(node.openingElement.name.name)) return;
+    if (node.type === 'JSXAttribute' && !labels.has(node.name.name)) return;
+    if (node.type === 'TaggedTemplateExpression' || node.type === 'TSLiteralType') return;
+    if (node.type === 'StringLiteral' || node.type === 'JSXText') {
+      if (parent?.source !== node && parent?.key !== node)
+        inspect(file, node.value, node.loc.start.line);
+      return;
+    }
+    if (node.type === 'TemplateElement') inspect(file, node.value.cooked, node.loc.start.line);
+    for (const field of Object.values(node)) {
+      if (Array.isArray(field)) {
+        for (const child of field) visit(child, node);
+      } else if (field?.type) visit(field, node);
     }
   }
+  visit(tree.program);
 }
 
-if (failures.length) {
-  console.error(`\n[validate-html-entities] ${failures.length} occurrences across ${scanned} files:`);
-  failures.slice(0, 50).forEach((f) => console.error(`  ✗ ${f}`));
-  if (failures.length > 50) console.error(`  ... +${failures.length - 50} more`);
-  console.error('\n[validate-html-entities] BUILD GATE FAILED — replace with raw Unicode (U+2019 ‘ U+201C " U+2026 …)');
-  process.exit(1);
+function scan() {
+  const files = buildFiles(root).filter((path) => {
+    const parts = relative(root, path).split(sep);
+    if (parts.some((part) => ['.cache', '.vite', '.turbo'].includes(part))) return false;
+    if (/\.html?$/i.test(path)) return true;
+    return parts[0] === 'src' && /\.[cm]?[jt]sx?$/i.test(path) && !/\.d\.[cm]?ts$/i.test(path);
+  });
+  if (!files.length) throw new Error('No HTML or authored source files found');
+  for (const file of files) {
+    try {
+      const text = readFileSync(file, 'utf8');
+      if (/\.html?$/i.test(file)) html(file, text);
+      else source(file, text);
+    } catch (error) {
+      throw new Error(relative(root, file) + ': ' + error.message);
+    }
+  }
+  console.log(files.length, 'files checked');
+  if (failures.size) {
+    for (const item of [...failures].sort().slice(0, 50)) console.error(item);
+    throw new Error(
+      failures.size +
+        ' literal character references. Check rendered text and use intended characters.',
+    );
+  }
 }
-console.log(`[validate-html-entities] ✓ ${scanned} files scanned, no banned entities found.`);
+
+try {
+  scan();
+} catch (error) {
+  console.error('[validate-html-entities]', error.message);
+  process.exitCode = 1;
+}

@@ -306,14 +306,15 @@ For non-profit/church sites: extract volunteer group photos from blog posts (emo
 
 **The njsk.org blog image incident:** Blog posts were migrated as text-only even though every post on njsk.org had 1-19 associated photos. Without them, posts are meaningless stubs.
 
-### Image Dedupe via 301 (***NEVER DELETE WITHOUT REDIRECTING — UPDATE EVERY REFERENCE***)
+### Preserve blog image URLs after deduplication
 
-- Same CMS asset appears under multiple filenames. Naive dedupe by md5 + delete breaks all references. Always 301 the deleted twin to the kept canonical.
-- **Workflow:** (1) hash every image in `public/images/{section}/` by md5 (2) for each duplicate, pick the canonical (shorter/more-descriptive filename, or `*-1.jpg` over `*-body-N.jpg`) (3) delete the twin file (4) emit `{deleted-url: canonical-url}` to a redirect map compiled into the worker (5) the worker `Response.redirect(target, 301)` on every request matching a deleted path
-- **Reference script (proven on njsk.org):** `~/.agentskills/15-site-generation/build-image-redirects.mjs` — walks `git log --reverse --name-status` to find every image deletion on the branch, recovers each blob via `git show {commit}~1:{path}`, hashes against current files, emits `src/data/image-redirects.ts` (Worker bundle) + `public/_image-redirects.json` (debug). Output: 478/502 mapped on njsk.org rebuild
-- **Worker integration:** Top of `fetch()` handler — `const target = imageRedirects[url.pathname]; if (target) return Response.redirect(new URL(target, url).toString(), 301);` BEFORE `env.ASSETS.fetch()`. Add a 404 short-circuit for `/images/{section}/*` so unmapped misses don't waterfall into SPA fallback
-- **Source-code reference hygiene (***UPDATE EVERY REFERENCE — NEVER LEAVE ALIASES***):** When images are renamed/deleted, grep every `.tsx/.ts/.html/.md` for the old filename and update to the canonical. Hard gate: `node scripts/scan-assets.mjs` on production must report ZERO 404s on `/images/*` requests. Any 404 = build incomplete
-- **The njsk.org dedupe incident:** First dedupe pass deleted 502 duplicate images by md5 hash but left 9 pages referencing deleted short-alias filenames. Fix required: building the 301 redirect map post-hoc from git history + rewriting every page-source `.tsx` to use canonical filenames. **The rule: dedupe + redirect + reference-update happen in one atomic commit, never separately.**
+- Choose a verified canonical copy. Update every source reference and remove duplicate files only within the approved change. Retain the previous revision for comparison.
+- Before committing, run `node 15-site-generation/build-image-redirects.mjs <site-repository-root>` from the catalog. Use a full checkout with the original files under `public/images/blog/`.
+- The tool checks pending removals and first-parent history. It selects the first matching path in sorted order using unfiltered Git blob IDs. Keep only the intended canonical twin. Transcoded or filtered bytes require separate review.
+- Review every unmapped path. Supply an approved replacement for any required legacy image without a twin. Keep deliberate retirements documented. Check the generated public list for publication approval.
+- Commit the source changes, `src/data/image-redirects.ts` and `public/_image-redirects.json` together. Run again on the committed tree and compare both outputs.
+- In the Worker, look up the encoded pathname before asset fallback. Normalize each path segment with `encodeURIComponent(decodeURIComponent(segment))` and handle malformed URLs. For a mapped GET or HEAD, return `Response.redirect(new URL(target, request.url), 301)`.
+- Verify one hop to the expected image bytes. Return an actual 404 for missing images. Run `node 15-site-generation/scan-assets.mjs <origin> <planned-pages.json>` and inspect the full release for stale references.
 
 ### Per-Route SEO Meta (***EVERY ROUTE GETS UNIQUE TITLE / DESC / KEYPHRASE / CANONICAL / JSON-LD***)
 SPAs default to one shared `<title>` and `<meta>` set across every route — Yoast/Lighthouse/Search Console all flag this as duplicate-content. Every public route MUST have unique meta keyed off the pathname, with a researched keyphrase that the page genuinely deserves to rank for.

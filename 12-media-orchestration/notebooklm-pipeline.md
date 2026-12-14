@@ -1,444 +1,153 @@
 ---
 name: "notebooklm-pipeline"
-description: "Per-site podcast (two-host audio overview) + infographic gallery + explainer video — built from research corpus, embedded on /about (podcast+infographic) + / homepage BTF (video). RSS feed + Apple Podcasts/Spotify submission + JSON-LD."
-updated: "2026-05-02"
+description: "Plan approved two-host audio, infographic panels and explainer video from cited research. Check costs, accessibility, delivery and syndication."
+updated: "2026-12-14"
 ---
 
-# NotebookLM Pipeline
+# NotebookLM-style media pipeline
 
-Every site ships 3 NotebookLM-style artifacts generated from `_research.json` + `_pdf_facts.json` + `_corpus.json`:
+Use this workflow when the brief calls for a podcast, infographic gallery or explainer. Record which tools actually created the work. Claim NotebookLM provenance only with evidence.
 
-1. **Two-host audio podcast** — rendered on `/about` + listed at `/podcast.xml` RSS
-2. **Infographic gallery** (≥3 panels: data chart + branded panel + hero illustration) — rendered on `/about`
-3. **Explainer video** (60-90s talking-head OR 8s hero loop) — rendered BTF (second screen) on `/` homepage
+## Plan before page assembly
 
-Pipeline runs in Phase 0 alongside Media Slot Manifest enumeration so artifacts exist BEFORE Phase 1 page builds reference them. Total cost ceiling ~$3/site (podcast $0.40 + infographic $0.60 + video $1.50 + hosting + TTS overhead $0.50). Daily spend tracked in `_notebooklm_daily.json` against `NOTEBOOKLM_DAILY_BUDGET` (default $300/day = ~100 sites).
-
-## Artifact Manifest (`_notebooklm.json` — Phase 0 step 2)
-
-Mirrors `_media_slots.json` shape so the same fail-CLOSED auto-regenerate pattern applies.
-
-### Schema
+- Reconcile approved originals and reuse rights first. Verify publication rights, source attribution, consent, planned placement and audience for every derivative.
+- Join `_notebooklm.json` to `_media_slots.json` by slot ID. Preserve the route, topic, dimensions, aspect, required status, cost limit, review floor and distinct panel IDs.
+- Keep source material, internal decisions, charges and job identifiers private. Publish only approved files and metadata.
+- Use this synthetic planning example. Confirm required items against the project brief. Empty outputs remain unresolved.
 
 ```json
 {
   "podcast": {
-    "title": "<Brand>: <One-Sentence Pitch>",
-    "subtitle": "Two-host audio overview generated from research corpus",
-    "duration_target_sec": 1800,
-    "duration_actual_sec": null,
-    "host_a": { "name": "Sage", "voice_id": "voicekit-sage", "persona": "skeptical journalist" },
-    "host_b": { "name": "River", "voice_id": "voicekit-river", "persona": "curious enthusiast" },
-    "transcript_url": "<R2>/podcast/transcript.json",
-    "audio_url": "<R2>/podcast/episode-01.mp3",
-    "cover_url": "<R2>/podcast/cover-3000.jpg",
-    "rss_guid": null,
-    "filled_by": null,
-    "filled_score": null,
-    "regen_attempts": 0,
-    "provider_chain": ["voicekit-studio", "melotts-workers-ai", "autocontent-api", "notebooklm-py-headless", "fallback-skip-with-warning"]
+    "slot_id": "about-audio", "route": "/about", "required": true,
+    "host_a": { "voice_id": "voicekit-sage" },
+    "host_b": { "voice_id": "voicekit-river" },
+    "status": "planned", "attempts": 0, "filled_score": null,
+    "audio_url": null, "transcript_url": null, "rss_guid": null
   },
   "infographic": {
+    "slot_id": "about-gallery", "route": "/about", "required": true,
+    "status": "planned", "attempts": 0, "filled_score": null,
     "panels": [
-      { "panel_id": "data-chart", "type": "vega-lite", "topic_intent": "...", "data_source": "_research.json.stats", "svg_url": null, "filled_score": null },
-      { "panel_id": "process-flow", "type": "recraft-svg", "topic_intent": "...", "prompt": "...", "svg_url": null, "filled_score": null },
-      { "panel_id": "hero-illustration", "type": "gpt-image-2", "topic_intent": "...", "prompt": "...", "png_url": null, "filled_score": null }
-    ],
-    "filled_panels": 0,
-    "regen_attempts": 0
+      { "panel_id": "chart", "source": "approved-data" },
+      { "panel_id": "process", "source": "verified-steps" },
+      { "panel_id": "illustration", "source": "licensed-artwork" }
+    ]
   },
   "explainer_video": {
-    "duration_sec": 75,
-    "format": "talking-head",
-    "script": "...",
-    "captions_vtt_url": null,
-    "video_url": null,
-    "cf_stream_uid": null,
-    "poster_url": null,
-    "filled_score": null,
-    "regen_attempts": 0,
-    "provider_chain": ["heygen-avatar-iv", "synthesia", "tavus", "veo-3.1-fast-fallback-loop", "skip-with-warning"]
-  },
-  "video_description": {
-    "title": "<60 chars>",
-    "description": "<400-2000 chars, paragraph 1 = quotable 40-60 word answer block>",
-    "chapters": [{ "label": "Intro", "start_sec": 0 }, { "label": "Problem", "start_sec": 12 }, ...],
-    "tags": ["..."],
-    "transcript_url": "<R2>/video/transcript.vtt"
+    "slot_id": "home-explainer", "route": "/", "required": false,
+    "status": "planned", "attempts": 0, "filled_score": null,
+    "cf_stream_uid": null, "poster_url": null, "captions_vtt_url": null
   }
 }
 ```
 
-## Audio Podcast — Two-Host Overview (***PRIMARY: VoiceKit Studio — $17,000 Credits Tier***)
+## Authorize each attempt
 
-### Provider order
+- Check the deployed adapter, account entitlement, available voices, supported formats and current rate card. Keep service credentials in the server environment. Verify each integration separately.
+- Charge generation, retries, hosting, delivery and derivatives to the agreed budget. Check `NOTEBOOKLM_DAILY_BUDGET` and applicable image limits. Missing rates or authorization stop paid work.
+- Use integer units fine enough for the billing currency. Round worst-case quotes up. Credits and quotas need separate verification. A daily `_notebooklm_daily.json` export is a report.
+- Inside one ledger transaction, read authoritative balances, evaluate the decision and atomically reserve against both limits. Persist the operation ID and increment attempts before dispatch. Prevent concurrent reuse of the same attempt.
 
-1. **VoiceKit Studio Create Podcast** (`POST https://api.voicekit.ai/v1/studio/podcasts` with `mode:"conversation"`, two voice IDs `voicekit-sage` & `voicekit-river`, source text = condensed research brief 8-15K chars) — deterministic REST API backed by our **$17,000 VoiceKit startup credits grant** (replaces ElevenLabs Studio), ships finished MP3 + transcript JSON.
-2. **MeloTTS on Cloudflare Workers AI** (`@cf/myshell-ai/melotts`) — zero-cost edge OSS synthesis fallback cached in R2.
-3. **AutoContent API** ($39/mo unlimited, NotebookLM-format mimicry) — secondary fallback
-4. **`teng-lin/notebooklm-py`** wrapper — ONLY in CF Container with feature flag `NOTEBOOKLM_BROWSER=1`; use when client demands "made in NotebookLM" as marketing claim
-5. **Skip-with-warning** — surface in dashboard for manual upload
-
-NEVER block deploy on podcast — it's enrichment, not infrastructure.
-
-### Source brief construction (Phase 0 step 2a)
-
-Use the approved subscription CLI to condense verified material from `_research.json`, `_corpus.json` and `_pdf_facts.json` into an 8–15K-character Markdown brief. Include the following.
-
-- Brand mission
-- Top 3 services/products
-- Key stats (with citations per `rules/citations.md`)
-- Founder quote when available
-- 3-5 customer pain points
-- Competitive differentiator
-
-Saved to `_podcast_source.md` for human review + future re-runs.
-
-### Voice selection
-
-Default voice IDs from Infisical / `get-secret`:
-
-- `VOICEKIT_VOICE_HOST_A=voicekit-sage` (Sage)
-- `VOICEKIT_VOICE_HOST_B=voicekit-river` (River)
-
-Override per-site via `_brand.json.podcast.voices[]` when client supplies brand voices. NEVER use the same voice for both hosts.
-
-### VoiceKit API call
-
-```ts
-const r = await fetch("https://api.voicekit.ai/v1/studio/podcasts", {
-  method: "POST",
-  headers: { "Authorization": `Bearer ${env.VOICEKIT_API_KEY}`, "Content-Type": "application/json" },
-  body: JSON.stringify({
-    model_id: "voicekit_studio_v2",
-    mode: { type: "conversation", conversation: { host_voice_id: voiceA, guest_voice_id: voiceB } },
-    source: { type: "text", text: briefMd },
-    duration_scale: "default",  // ~25-35 min from 10K-char source
-    callback_url: `${env.PUBLIC_URL}/api/podcast-webhook`
-  })
-});
-const { project_id } = await r.json();
-// Poll GET /v1/studio/projects/{project_id} until status=converted, then download audio_url
-```
-
-### Output assets per episode
-
-- `episode-NN.mp3` — 96kbps stereo VBR, ≤1MB/min
-- `transcript.json` — VoiceKit-provided word-timing JSON
-- `transcript.vtt` — derived for `<audio>` track
-- `cover-3000.jpg` — 3000×3000 JPEG (Apple-required), branded via Satori with brand palette + logo + episode title
-- `chapters.json` — derive chapter boundaries from transcript timestamps and verify against the recording.
-
-### `/about` page embed (template ships `<PodcastPlayer>`)
-
-```tsx
-import Plyr from 'plyr';
-import 'plyr/dist/plyr.css';
-export function PodcastPlayer({ src, transcriptUrl, captionsVtt }: Props) {
-  const ref = useRef<HTMLAudioElement>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    const p = new Plyr(ref.current, {
-      controls: ['play','progress','current-time','duration','mute','volume','settings','captions','download'],
-      settings: ['speed','captions'],
-      speed: { selected: 1, options: [0.75, 1, 1.25, 1.5, 2] }
-    });
-    return () => p.destroy();
-  }, []);
-  return (
-    <figure data-podcast>
-      <audio ref={ref} controls preload="metadata" crossOrigin="anonymous">
-        <source src={src} type="audio/mpeg" />
-        <track kind="captions" src={captionsVtt} srcLang="en" label="English" default />
-      </audio>
-      <figcaption>Listen to the {brand.name} audio overview · <a href={transcriptUrl}>Read transcript</a></figcaption>
-    </figure>
+```js
+export function canReserve({ authorized, status, attempts, quote, site, daily }) {
+  const amount = value => Number.isSafeInteger(value) && value >= 0;
+  if (authorized !== true || !amount(quote) || quote === 0) return false;
+  if (!amount(attempts) || attempts >= 3) return false;
+  if (status !== (attempts === 0 ? 'planned' : 'retryable')) return false;
+  return [site, daily].every(balance =>
+    balance && [balance.limit, balance.charged, balance.pending].every(amount)
+      && balance.charged <= balance.limit
+      && quote <= balance.limit - balance.charged - balance.pending
   );
 }
 ```
 
-### Transcript on-page (mandatory — SEO + accessibility)
+- The example is a pure precondition. Enforce any stricter project limits before use. Apply the [media release rules](build-breaking-rules.md) ceiling of three attempts per artifact across all providers, including the initial request.
+- Check both HTTP and provider results. Persist job IDs. Deduplicate callbacks and settle each reservation once against actual charges. Keep timed-out requests pending until reconciled.
+- Only confirmed transient failures may become `retryable`. Bound waiting and backoff. Stop on policy rejection, missing rights or exhausted limits. Record any paid partial output.
 
-Render full transcript below the player as `<details><summary>Full transcript</summary>...</details>`. Open via JS on desktop ≥1280px.
+## Produce a two-host episode
 
-### RSS feed `/podcast.xml` (Hono route)
+- Prepare `_podcast_source.md` from approved `_research.json`, `_corpus.json` and verified `_pdf_facts.json`. Map each number and quotation to its source. Keep unsupported claims out of the script.
+- Script distinct questions and answers. Verify brand names, pronunciations, dates, products and claims. Use the [provider policy](../rules/agent-provider-policy.md) for drafting. Only send approved source excerpts.
+- Use VoiceKit through the project's verified `@theme.tools/media-video` adapter. Check `buildVoiceKitPodcastStudioRequest` against the installed version and actual account before invoking it.
+- Confirm two distinct, licensed voices. Treat Sage and River as proposed identifiers. If unsupported, record the gap. Obtain approval before changing supplier or voices.
+- Disclose synthetic hosts and generated content clearly in the recording, player and show and episode metadata. Follow [Apple’s content rules](https://podcasters.apple.com/support/891-content-and-subscription-guidelines) for Apple distribution.
+- Export an approved MP3 or AAC with measured duration, bytes and MIME type. Listen through the complete mix for abrupt cuts, distorted speech and speaker errors. Verify chapter offsets against the final recording.
+- On `/about` provide user-initiated playback, native controls and a complete adjacent transcript with speakers and meaningful sounds. Test pause, seek, volume and reading access with scripting disabled.
 
-```ts
-app.get('/podcast.xml', async (c) => {
-  const episodes = await c.env.D1.prepare("SELECT * FROM podcast_episodes WHERE published=1 ORDER BY published_at DESC").all();
-  const xml = renderRss({
-    title: brand.name + " Podcast",
-    link: brand.url,
-    description: brand.tagline,
-    image: `${brand.url}/podcast/cover-3000.jpg`,
-    author: brand.founder || brand.name,
-    email: brand.contact_email,
-    category: brand.podcast_category || "Technology",
-    episodes: episodes.results
-  });
-  c.header('Content-Type', 'application/rss+xml; charset=utf-8');
-  c.header('Cache-Control', 'public, max-age=3600');
-  return c.body(xml);
-});
-```
+## Publish a feed when approved
 
-### RSS template (iTunes + podcast namespace 1.0)
+- Serve one canonical `/podcast.xml` as UTF-8 RSS 2.0. With Hono and D1, select published episodes only, newest first with a stable tie-breaker. Fail on query errors and preserve the previous valid feed.
+- Use an XML serializer for text and attributes. Verify the parsed feed, language, current category, explicit flags, show artwork, publisher and dates against the actual content.
+- Assign immutable episode GUIDs and unique enclosure URLs. Check the final byte length against the enclosure and MIME type. Verify HEAD and ranged GET playback. Avoid expiring links.
+- For Apple RSS show artwork, use an opaque square JPEG or PNG from 1400 to 3000 pixels per side, preferably 3000. Verify delivery from the public host.
+- When supplied, associate `podcast:transcript` and `podcast:chapters` with the actual delivered formats. Verify WebVTT cue timing, chapter order, language and links.
+- This abbreviated item illustrates correspondence with the page. Declare the `itunes` and `podcast` namespaces on the feed root when integrating it.
 
 ```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
-  <channel>
-    <title>{{title}}</title><link>{{link}}</link><description>{{description}}</description>
-    <language>en-us</language><copyright>© {{year}} {{author}}</copyright>
-    <itunes:author>{{author}}</itunes:author>
-    <itunes:owner><itunes:name>{{author}}</itunes:name><itunes:email>{{email}}</itunes:email></itunes:owner>
-    <itunes:image href="{{image}}"/>
-    <itunes:category text="{{category}}"/>
-    <itunes:explicit>false</itunes:explicit><itunes:type>episodic</itunes:type>
-    <podcast:guid>{{channelGuid}}</podcast:guid>
-    {{#each episodes}}
-    <item>
-      <title>{{title}}</title>
-      <guid isPermaLink="false">{{rss_guid}}</guid>
-      <pubDate>{{rfc822 published_at}}</pubDate>
-      <enclosure url="{{audio_url}}" length="{{audio_bytes}}" type="audio/mpeg"/>
-      <itunes:duration>{{duration_sec}}</itunes:duration>
-      <itunes:episode>{{episode_number}}</itunes:episode>
-      <itunes:image href="{{cover_url}}"/>
-      <description><![CDATA[{{description_html}}]]></description>
-      <content:encoded><![CDATA[{{transcript_html}}]]></content:encoded>
-      <podcast:transcript url="{{transcript_url}}" type="application/json"/>
-      <podcast:chapters url="{{chapters_url}}" type="application/json+chapters"/>
-    </item>
-    {{/each}}
-  </channel>
-</rss>
+<item xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <title>Reading a trail map</title>
+  <description>Two synthetic hosts explain the map legend.</description>
+  <guid isPermaLink="false">urn:uuid:e5285c45-8c7d-4221-9842-bc8f50be79ca</guid>
+  <pubDate>Mon, 05 Jan 2026 12:00:00 GMT</pubDate>
+  <enclosure url="https://example.org/map.mp3" length="1200000" type="audio/mpeg"/>
+  <itunes:duration>75</itunes:duration>
+  <podcast:transcript url="https://example.org/map.vtt" type="text/vtt" language="en"/>
+  <podcast:chapters url="https://example.org/map.json" type="application/json+chapters"/>
+</item>
 ```
 
-### Dual JSON-LD on `/about` (mandatory)
+### Page metadata
+
+Use real canonical URLs, dates, duration and transcript text. This shortened example links the episode to its series. Replace the excerpt with the full verified transcript.
 
 ```json
 [
-  {"@context":"https://schema.org","@type":"PodcastSeries","name":"<Brand> Podcast","url":"<URL>/about","webFeed":"<URL>/podcast.xml","image":"<URL>/podcast/cover-3000.jpg","author":{"@type":"Person","name":"<Founder>"}},
-  {"@context":"https://schema.org","@type":"PodcastEpisode","name":"<Episode Title>","url":"<URL>/podcast/episode-01","datePublished":"<ISO>","duration":"PT47M23S","description":"<150-200 char>","associatedMedia":{"@type":"MediaObject","contentUrl":"<URL>/podcast/episode-01.mp3","encodingFormat":"audio/mpeg"},"partOfSeries":{"@type":"PodcastSeries","name":"<Brand> Podcast","url":"<URL>/about","webFeed":"<URL>/podcast.xml"},"transcript":{"@type":"CreativeWork","text":"<full transcript>","url":"<URL>/podcast/episode-01/transcript"}}
+  {
+    "@context": "https://schema.org", "@type": "PodcastSeries",
+    "@id": "https://example.org/about#show", "name": "Trail lessons",
+    "description": "Two synthetic hosts teach map reading.",
+    "webFeed": "https://example.org/podcast.xml"
+  },
+  {
+    "@context": "https://schema.org", "@type": "PodcastEpisode",
+    "name": "Reading a trail map", "datePublished": "2026-01-05T12:00:00Z",
+    "description": "Two synthetic hosts explain the map legend.",
+    "duration": "PT1M15S", "partOfSeries": { "@id": "https://example.org/about#show" },
+    "associatedMedia": {
+      "@type": "AudioObject", "contentUrl": "https://example.org/map.mp3",
+      "encodingFormat": "audio/mpeg", "transcript": "Sage and River are synthetic hosts."
+    }
+  }
 ]
 ```
 
-### Submission automation (post-deploy)
+### Directory submission
 
-First-episode auto-submit to:
+- Check ownership, public contact details, artwork and feed validation with the publisher. Obtain explicit authorization for each directory and any cross-posting.
+- Use the current publisher workflow for Apple Podcasts Connect, Spotify for Creators, YouTube Studio or another approved directory. Confirm region and format eligibility first.
+- Record directory, timestamp, URL and status in `_podcast_directories.json`. Distinguish submitted, accepted and publicly playable. Verify updates before notifying the owner through an authorized channel.
 
-- (a) **Apple Podcasts Connect** via `https://podcastsconnect.apple.com/api/v1/podcasts` (`APPLE_PODCAST_KEY_ID` + `APPLE_PODCAST_PRIVATE_KEY` JWT auth — manage at `https://podcastsconnect.apple.com/access`)
-- (b) **Spotify for Podcasters** — no API, manual
-- (c) **YouTube Music** podcast directory (Google Podcasts deprecated 2024)
-- (d) **Podcast Index** `https://podcastindex.org/add` (free, instant)
-- (e) **Amazon Music Podcasters** `https://podcasters.amazon.com`
+## Render the infographic gallery
 
-Document each submission in `_podcast_directories.json` with timestamp + directory URL + status. Brian receives Resend email summary after first episode goes live.
+- For a planned three-panel gallery, use a comparable data series, a verified process and approved artwork. Map each panel to its source, rights, description and final bytes.
+- Keep values, dates, denominators and units together. For a bar chart, use a zero baseline, readable scales and comparable units. Render a versioned Vega-Lite specification with the installed compiler and compare output to the data.
+- Follow the [media brief](SKILL.md) for artwork gaps. Verify labels after export and keep essential text readable in HTML. Check that diagrams reflect the actual order and branching.
+- Provide captions, meaningful alternatives and a data table or equivalent explanation. Test zoom, keyboard navigation, dialog dismissal and focus return. Ensure color is never the only cue.
 
-## Infographic Gallery (≥3 Panels — `/about` Below Podcast)
+## Deliver the explainer
 
-Three-panel minimum mandatory; scale to 6-9 panels for content-heavy sites.
+- Verify `_video_script.md` against cited claims. Match narration and visuals to the approved intent, audience and duration. Check narrator consent and license before production.
+- Prefer approved original footage. Confirm the chosen renderer accepts the current format, duration and audio track. A decorative hero loop cannot satisfy an explainer requirement.
+- For Cloudflare Stream, upload approved bytes or supply a permitted source URL. Store the returned UID separately from the customer code. Check for conversion errors and wait for `readyToStream` true, state `ready` and 100% completion.
+- Use the [supported player](https://developers.cloudflare.com/stream/viewing-videos/using-the-stream-player/) after the hero when planned. Verify a descriptive player title, poster, controls, reviewed WebVTT captions, transcript and description of essential visuals.
+- Compare `_videos.json`, visible descriptions and `VideoObject` with measured duration, thumbnail, publication date and working embed URL. Include `contentUrl` only for an actual available media resource.
+- Check each `Clip` start and end against the recording. Test direct chapter links through the actual player. Verify captions and chapters after any edits.
 
-### Panel sources (priority order per panel type)
+## Release evidence
 
-1. **Data chart panel** (mandatory — 1 of 3 minimum) — **Vega-Lite + Puppeteer** SVG render — free, deterministic, version-controlled. Source data from `_research.json.stats[]` + cited per `rules/citations.md`. Vega-Lite spec template:
-
-   ```json
-   {"$schema":"https://vega.github.io/schema/vega-lite/v5.json","width":1200,"height":675,"background":"#060610","title":{"text":"Impact in Numbers","color":"#FFF","fontSize":42},"data":{"values":[{"category":"Volunteers","value":847},{"category":"Meals Served","value":52000}]},"mark":{"type":"bar","color":"#00E5FF"},"encoding":{"x":{"field":"category","type":"nominal","axis":{"labelColor":"#FFF","titleColor":"#FFF"}},"y":{"field":"value","type":"quantitative","axis":{"labelColor":"#FFF","titleColor":"#FFF"}}}}
-   ```
-
-   Render via `npx vl2svg spec.json out.svg` then optimize via SVGO. Falls back to `vl2png` for raster sharing previews.
-2. **Process / flow panel** (recommended) — **Recraft v3 API** SVG generation — `POST https://external.api.recraft.ai/v1/images/generations` with `style:"vector_illustration"` + `model:"recraftv3"` + per-slot prompt naming brand palette + composition + topic. ~$0.04/SVG
-3. **Hero illustration panel** — use an approved image generator for artwork within budget. Apply the six prompt fields in skill 12. Set important text in HTML or SVG and verify the rendered spelling.
-4. **Napkin AI API** (`api.napkin.ai`) — when both Recraft + GPT-Image saturated; $39/mo unlimited; best for concept-explainer panels (org charts, comparison tables, timelines)
-
-### Per-panel slot record
-
-Slots into `_notebooklm.json.infographic.panels[]`. Uses identical 6-field prompt structure as GPT Image 2 slot manifest (page topic + brand palette + composition + subject specificity + technical specs + negative prompt).
-
-Validator `validate-infographic-on-about.mjs` greps for ≥3 `<svg>` OR `<img>` inside `[data-infographic-gallery]` on `/about`.
-
-### Render on `/about` (template ships `<InfographicGallery>`)
-
-```tsx
-export function InfographicGallery({ panels }: Props) {
-  return (
-    <section data-infographic-gallery aria-label="Visual highlights">
-      <h2>By the Numbers</h2>
-      <div className="infographic-grid">
-        {panels.map((p, i) => (
-          <figure key={p.panel_id} data-zoomable data-gallery="infographic" data-caption-title={p.title} data-caption-description={p.description}>
-            {p.svg_url ? <object type="image/svg+xml" data={p.svg_url} aria-label={p.title} /> : <img src={p.png_url} alt={p.title} loading={i===0 ? "eager" : "lazy"} />}
-            <figcaption>{p.caption}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </section>
-  );
-}
-```
-
-Lightbox grouping inherits `data-gallery="infographic"` per always.md "Every multi-image section" rule. Captions mandatory.
-
-## Explainer Video — Homepage BTF (Second Screen)
-
-### Provider order
-
-1. **HeyGen API** (`https://api.heygen.com/v2/video/generate`) — production winner for talking-head. USD prepaid wallet since Feb-2026 ($5 min deposit, NO free API credits): Avatar IV ~$3/min Photo / ~$4/min Digital-Twin 1080p (~$0.05/sec), Video Agent ~$2/min. 60-90s ≈ $3-6/site. (verified 2026-10-05) Docs: `https://docs.heygen.com`
-2. **Synthesia API** (`https://api.synthesia.io/v2/videos`) — fallback, ~$0.80-1.20/min; 140+ avatars + 120+ languages
-3. **Tavus API** ($59/mo + per-min credits) — when client has founder photo + voice samples for personalized digital twin; best for high-touch B2B SaaS
-4. **Veo 3.1 Fast** ($0.15/sec, 8 sec/clip) — fallback to CINEMATIC HERO LOOP when talking-head budget exceeded
-5. **Kling 3.0 / Runway Gen-4.5** — alternate cinematic-loop fallbacks when Veo quota exhausted (Sora retired — API sunset 2026-09-24)
-
-### Script generation (Phase 0 step 2c)
-
-Use the approved subscription CLI to draft a 75-second script from `_podcast_source.md`. Verify claims against the cited sources before recording.
-
-- Hook (10s), Problem (15s), Solution (30s), Proof (10s), CTA (10s)
-
-Saved to `_video_script.md`. Script feeds HeyGen `script` field directly.
-
-### HeyGen API call
-
-```ts
-const r = await fetch("https://api.heygen.com/v2/video/generate", {
-  method: "POST",
-  headers: { "X-Api-Key": env.HEYGEN_API_KEY, "Content-Type": "application/json" },
-  body: JSON.stringify({
-    video_inputs: [{
-      character: { type: "avatar", avatar_id: env.HEYGEN_AVATAR_ID || "Daisy-inskirt-20220818", scale: 1.0, avatar_style: "normal" },
-      voice: { type: "text", input_text: scriptMd, voice_id: env.HEYGEN_VOICE_ID || "1bd001e7e50f421d891986aad5158bc8" },
-      background: { type: "color", value: brand.colors.primary }
-    }],
-    dimension: { width: 1920, height: 1080 },
-    aspect_ratio: "16:9",
-    callback_id: siteId
-  })
-});
-const { video_id } = await r.json();
-// Poll GET /v1/video_status.get?video_id={video_id} until status=completed
-// Download video_url + caption_url
-```
-
-### Cloudflare Stream upload + embed
-
-```ts
-// Server-side upload
-const upload = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/stream/copy`, {
-  method: "POST",
-  headers: { Authorization: `Bearer ${env.CF_STREAM_TOKEN}`, "Content-Type": "application/json" },
-  body: JSON.stringify({ url: heygenVideoUrl, meta: { name: `${brand.name} Explainer` }, requireSignedURLs: false, allowedOrigins: [brand.host] })
-});
-const { result: { uid } } = await upload.json();
-// Save uid to _notebooklm.json.explainer_video.cf_stream_uid
-```
-
-```tsx
-// Homepage BTF (template ships <ExplainerVideo>)
-export function ExplainerVideo({ uid, posterUrl, captionsVtt }: Props) {
-  return (
-    <section data-section="explainer-btf" aria-label="Product explainer video">
-      <h2>See it in 75 seconds</h2>
-      <figure data-video-explainer>
-        <stream
-          src={uid}
-          controls
-          preload="metadata"
-          poster={posterUrl}
-          primary-color="#00E5FF"
-          defaultTextTrack="en"
-        ></stream>
-        <figcaption>{video.title} · <a href={`/video/${uid}/transcript`}>Read transcript</a></figcaption>
-      </figure>
-    </section>
-  );
-}
-// In root index.html: <script src="https://embed.cloudflarestream.com/embed/sdk.latest.js"></script>
-```
-
-**BTF placement = second screen** (immediately after hero, BEFORE features/services). Validator `validate-explainer-video-btf.mjs` asserts `[data-section="explainer-btf"]` is the 2nd `<section>` in `<main>` on `/`. Hero loop video does NOT count — it's hero, not BTF.
-
-### JSON-LD `VideoObject` (mandatory on `/`)
-
-```json
-{
-  "@context":"https://schema.org",
-  "@type":"VideoObject",
-  "name":"<Brand> Explainer",
-  "description":"<150-200 char quotable answer block>",
-  "thumbnailUrl":"<R2>/video/poster.jpg",
-  "contentUrl":"https://customer-<UID>.cloudflarestream.com/<UID>/downloads/default.mp4",
-  "embedUrl":"https://iframe.videodelivery.net/<UID>",
-  "uploadDate":"<ISO>",
-  "duration":"PT1M15S",
-  "transcript":"<full transcript text>",
-  "hasPart": [
-    {"@type":"Clip","name":"Hook","startOffset":0,"endOffset":10,"url":"...#t=0"},
-    {"@type":"Clip","name":"Problem","startOffset":10,"endOffset":25,"url":"...#t=10"},
-    {"@type":"Clip","name":"Solution","startOffset":25,"endOffset":55,"url":"...#t=25"},
-    {"@type":"Clip","name":"Proof","startOffset":55,"endOffset":65,"url":"...#t=55"},
-    {"@type":"Clip","name":"CTA","startOffset":65,"endOffset":75,"url":"...#t=65"}
-  ]
-}
-```
-
-### Video description (the third NotebookLM artifact)
-
-`_notebooklm.json.video_description` block becomes:
-
-- (a) Cloudflare Stream `meta.name` + `meta.description`
-- (b) YouTube/Vimeo upload metadata when cross-posted
-- (c) `description` + `transcript` fields in `VideoObject` JSON-LD
-- (d) `<figcaption>` + collapsed `<details>` transcript on `/` page
-
-Description paragraph 1 MUST be a 40-60 word quotable answer block per `rules/copy-writing.md` "GEO/AI search".
-
-## Phase 0 Integration (Where the Pipeline Hooks In)
-
-1. **Step 1** — enumerate Media Slot Manifest (`_media_slots.json`) per skill 15 media-acquisition
-2. **Step 2** — enumerate NotebookLM Manifest (`_notebooklm.json`) in parallel — same Phase 0 pre-build batch
-3. **Step 3** (parallel batch) — kick off VoiceKit Studio podcast ($17,000 credits tier, ~2 min wait), HeyGen video (~5 min wait), Vega-Lite/Recraft/GPT-Image-2 infographic panels (~30 sec each); webhooks update `_notebooklm.json` filled fields when artifacts complete
-4. **Step 4** — while artifacts cook, Phase 1 page builders proceed — `/about` + `/` reference `_notebooklm.json` URLs (placeholder loaders if not yet filled, swapped in at deploy time)
-5. **Step 5** — pre-deploy gate waits for ALL `_notebooklm.json` artifacts OR exhausted-with-warning state; never block infinitely
-
-## Cost Tracking + Budget Ceiling
-
-`_notebooklm_daily.json` schema:
-
-```json
-{"date":"2026-05-02","spend_usd":47.20,"sites":{"site-id-1":{"podcast":0.00,"infographic":0.18,"video":1.50,"hosting":0.05}}}
-```
-
-Daily ceiling `NOTEBOOKLM_DAILY_BUDGET` (default $300 = ~100 sites). Exhaustion fallbacks:
-
-- **Video** → Veo 3.1 Fast 8s loop ($1.20 → $0.80)
-- **Infographic** → Vega-Lite only (free)
-- **Podcast** → VoiceKit Studio ($17,000 startup credits grant) → MeloTTS on Cloudflare Workers AI (`@cf/myshell-ai/melotts`, $0) → defer to next day
-
-NEVER block site deploy on NotebookLM artifacts.
-
-## API Keys Required
-
-- `VOICEKIT_API_KEY` — VoiceKit ($17,000 startup credits grant, replacing legacy `ELEVENLABS_API_KEY`)
-- `HEYGEN_API_KEY` — `https://app.heygen.com/settings/api`
-- `HEYGEN_AVATAR_ID`, `HEYGEN_VOICE_ID` — `https://app.heygen.com/avatars` + `https://app.heygen.com/voices`
-- `SYNTHESIA_API_KEY` (fallback) — `https://app.synthesia.io/account/integrations`
-- `TAVUS_API_KEY` (premium) — `https://platform.tavus.io/api-keys`
-- `RECRAFT_API_KEY` — `https://www.recraft.ai/profile/api`
-- Use the [provider policy](../rules/agent-provider-policy.md) for internal drafts. Keep product image generation billing separate.
-- `CF_STREAM_TOKEN` + `CF_ACCOUNT_ID` — already present in build pipeline
-- `APPLE_PODCAST_KEY_ID` + `APPLE_PODCAST_PRIVATE_KEY` — Apple Podcasts Connect; generate at `https://podcastsconnect.apple.com/access`
-- `AUTOCONTENT_API_KEY` (fallback) — `https://autocontentapi.com/account`
-- `NAPKIN_API_KEY` (panel fallback) — `https://www.napkin.ai/account/api`
-
-All loaded via `get-secret KEY` or `${CLAUDE_ENV_FILE}`.
-
-## Quality Gates (cross-ref skill 15 quality-gates.md)
-
-- `validate-podcast-on-about.mjs` — asserts `/about` HTML contains `<audio>` with `[src*=".mp3"]` AND PodcastSeries + PodcastEpisode JSON-LD AND inline transcript text ≥500 chars. Failures: `podcast.missing` | `podcast.no_jsonld` | `podcast.no_transcript`
-- `validate-infographic-on-about.mjs` — asserts `[data-infographic-gallery]` on `/about` contains ≥3 `<svg>|<object[type="image/svg+xml"]>|<img>` children, each with caption attrs. Failures: `infographic.missing` | `infographic.fewer_than_three` | `infographic.caption_missing`
-- `validate-explainer-video-btf.mjs` — asserts `[data-section="explainer-btf"]` is 2nd `<section>` of `<main>` on `/` AND contains `<stream>` element with valid CF Stream UID AND VideoObject JSON-LD with `hasPart` chapters array. Failures: `video.missing` | `video.not_btf` | `video.no_jsonld` | `video.no_chapters`
-- `validate-podcast-rss.mjs` — asserts `/podcast.xml` returns 200 with valid RSS 2.0 + iTunes namespace + ≥1 `<item>` with `<enclosure type="audio/mpeg">`. Failures: `rss.missing` | `rss.invalid` | `rss.no_episodes`
-
-All four wired into `build_validators.ts` between R2 upload and `published` status. Initial deploy in `report` mode, flip to `strict` once template ships clean.
+- Check each approved route from the homepage at all six viewports. Test keyboard operation, slow media, refused consent, unavailable providers, reduced motion and no-script alternatives.
+- Require at least 8/10 relevance, positive subject match and any stricter floor. Preserve reviewer, placement, source, digest, cost and evidence. Recheck after content or asset changes.
+- Unresolved required slots block release. Record causes, attempts and evidence in `_unfillable_slots.json`. Remove omitted optional players, links and metadata together.
+- Verify the actual tools shipped in the project. Record browser traces, playback observations, feed parsing and metadata checks separately. A successful job ID alone cannot establish delivery.
