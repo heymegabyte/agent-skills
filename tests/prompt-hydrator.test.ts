@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { planMultiSwarmExecution } from '../bin/multi-swarm-orchestrator.ts';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -60,23 +61,28 @@ test('hydrates live context before execution and preserves evidence safely', asy
 });
 
 test('clone Notion recursively expands into traceable research and OpenSpec', async () => {
-  const hydrated = await hydratePrompt({
-    prompt: 'You are explicitly assigned the architect. Clone Notion',
-    checkout: fixtureCheckout(),
-    now: '2026-11-15T00:00:00.000Z',
-    architectAssignmentEvidence: 'Explicit assignment in the test request.',
-    verifiedDecisionDomains: [
-      'instructions-and-authority',
-      'openspec-and-architecture',
-      'implementation-and-tests',
-      'dependency-documentation',
-      'market-and-users',
-      'competitors-and-alternatives',
-      'operations-and-cloudflare',
-      'shared-platform-ownership',
-    ],
+  const checkout = fixtureCheckout();
+  const prompt = 'You are explicitly assigned the architect. Clone Notion';
+  const now = '2026-11-15T00:00:00.000Z';
+  const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+  const domains = ['openspec-and-architecture', 'implementation-and-tests', 'dependency-documentation',
+    'market-and-users', 'competitors-and-alternatives', 'operations-and-cloudflare', 'shared-platform-ownership'] as const;
+  const researchReceipts = domains.map((domain,index) => {
+    const path = ['openspec/changes/active-change/proposal.md', 'src/app.ts'][index] ?? domain + '.md';
+    if (index > 1) writeFileSync(join(checkout,path), 'Fixture review for ' + domain);
+    return {
+      kind: 'primary-source' as const, source: 'https://example.org/' + domain, sourceVersion: 'fixture-1',
+      observedAt: now, summary: 'Fixture finding about ' + domain, decisionImpact: 'Defines test requirements for ' + domain,
+      relevantPaths: [path], review: { domain, requestSha256: hash(prompt), files: [{ path, sha256: hash(readFileSync(join(checkout,path),'utf8')) }] },
+    };
   });
-  const cascade = buildGreenfieldCascade(hydrated);
+  const hydrated = await hydratePrompt({prompt, checkout, now, researchReceipts});
+  const cascade = buildGreenfieldCascade(hydrated,now);
+  assert.ok(hydrated.decisionReadiness.requirements.every(r => !r.required ||
+    (r.evidenceIds.length > 0 && r.evidenceIds.every(id => hydrated.evidence.some(e=>e.id === id && e.status==='verified')))));
+  assert.throws(() => buildGreenfieldCascade(hydrated,'2027-01-01T00:00:00Z'),/Stale/);
+  writeFileSync(join(checkout,'src/app.ts'),'changed');
+  assert.throws(() => buildGreenfieldCascade(hydrated,now),/artifact/);
   const labels = cascade.workflows.map((workflow) => workflow.name.toLowerCase());
 
   for (const expected of [

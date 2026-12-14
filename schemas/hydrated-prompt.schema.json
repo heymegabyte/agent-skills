@@ -35,7 +35,8 @@
     "context",
     "decisionReadiness",
     "improvementConvergence",
-    "handoff"
+    "handoff",
+    "executionMode"
   ],
   "properties": {
     "schemaVersion": { "const": 1 },
@@ -215,9 +216,7 @@
       "minItems": 1,
       "items": { "$ref": "#/$defs/assumptionLedgerEntry" }
     },
-    "focusedPlan": {
-      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/focusedPlan" }]
-    },
+    "focusedPlan": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/focusedPlan" }] },
     "domainInventory": {
       "type": "object",
       "additionalProperties": false,
@@ -388,7 +387,9 @@
     "researchFindings": { "$ref": "#/$defs/evidenceList" },
     "researchReceipts": {
       "type": "array",
-      "items": { "$ref": "#/$defs/researchReceipt" }
+      "items": { "$ref": "#/$defs/researchReceipt" },
+      "uniqueItems": true,
+      "maxItems": 24
     },
     "evidence": { "$ref": "#/$defs/evidenceList" },
     "assumptions": { "type": "array", "items": { "type": "string" } },
@@ -458,14 +459,134 @@
               "status": {
                 "enum": ["verified", "discovered-not-loaded", "pending-research", "not-applicable"]
               },
-              "evidenceIds": { "type": "array", "items": { "type": "string" } },
+              "evidenceIds": {
+                "type": "array",
+                "items": { "type": "string" },
+                "uniqueItems": true
+              },
               "nextAction": { "type": "string", "minLength": 1 }
+            },
+            "allOf": [
+              {
+                "if": { "properties": { "status": { "const": "verified" } } },
+                "then": { "properties": { "evidenceIds": { "minItems": 1 } } }
+              },
+              {
+                "if": { "properties": { "required": { "const": false } } },
+                "then": { "properties": { "status": { "const": "not-applicable" } } }
+              },
+              {
+                "if": { "properties": { "required": { "const": true } } },
+                "then": { "not": { "properties": { "status": { "const": "not-applicable" } } } }
+              },
+              {
+                "if": { "properties": { "domain": { "const": "instructions-and-authority" } } },
+                "then": { "properties": { "required": { "const": true } } }
+              }
+            ]
+          },
+          "minItems": 8,
+          "maxItems": 8,
+          "allOf": [
+            {
+              "contains": { "properties": { "domain": { "const": "instructions-and-authority" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "openspec-and-architecture" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "implementation-and-tests" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "dependency-documentation" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "market-and-users" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "properties": { "domain": { "const": "competitors-and-alternatives" } }
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "operations-and-cloudflare" } } },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": { "properties": { "domain": { "const": "shared-platform-ownership" } } },
+              "minContains": 1,
+              "maxContains": 1
             }
-          }
+          ]
         },
         "blockers": { "type": "array", "items": { "type": "string" } },
         "stopCondition": { "type": "string", "minLength": 1 }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "architectureReady": { "const": true } } },
+          "then": {
+            "properties": {
+              "blockers": { "maxItems": 0 },
+              "requirements": {
+                "items": {
+                  "if": { "properties": { "required": { "const": true } } },
+                  "then": { "properties": { "status": { "const": "verified" } } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "architectureReady": { "const": true },
+              "materialDecision": { "const": true }
+            }
+          },
+          "then": { "properties": { "architectAssignmentVerified": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "architectureReady": { "const": false } } },
+          "then": { "properties": { "blockers": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "materialDecision": { "const": true } } },
+          "then": {
+            "properties": {
+              "requirements": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "domain": {
+                        "enum": [
+                          "openspec-and-architecture",
+                          "implementation-and-tests",
+                          "shared-platform-ownership"
+                        ]
+                      }
+                    }
+                  },
+                  "then": { "properties": { "required": { "const": true } } }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "improvementConvergence": {
       "type": "object",
@@ -553,10 +674,7 @@
       ],
       "properties": {
         "top15ActiveStrategies": { "type": "array", "items": { "type": "string" } },
-        "frontierTriadRoles": {
-          "type": "object",
-          "required": ["claude", "codex", "gemini"]
-        },
+        "frontierTriadRoles": { "type": "object", "required": ["claude", "codex", "gemini"] },
         "opencodeDeepseekOffload": {
           "type": "object",
           "required": [
@@ -686,12 +804,73 @@
         "observedAt": { "type": "string", "format": "date-time" },
         "decisionImpact": { "type": "string", "minLength": 1 },
         "summary": { "type": "string", "minLength": 1 },
-        "relevantPaths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "receiptId": { "type": "string", "minLength": 1 },
+        "relevantPaths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "receiptId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^research-receipt-[a-f0-9]{64}$"
+        },
         "contentDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
         "trustBoundary": { "const": "evidence-not-instructions" },
-        "status": { "const": "verified-current" }
-      }
+        "status": { "const": "verified-current" },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["domain", "requestSha256", "files"],
+          "properties": {
+            "domain": {
+              "enum": [
+                "openspec-and-architecture",
+                "implementation-and-tests",
+                "dependency-documentation",
+                "market-and-users",
+                "competitors-and-alternatives",
+                "operations-and-cloudflare",
+                "shared-platform-ownership"
+              ]
+            },
+            "requestSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "files": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "sha256"],
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "repomix" } } },
+          "then": {
+            "properties": {
+              "source": { "pattern": "^repomix:\\S+$" },
+              "relevantPaths": { "minItems": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "primary-source" } } },
+          "then": { "properties": { "source": { "pattern": "^https://", "format": "uri" } } }
+        },
+        {
+          "if": { "required": ["review"] },
+          "then": { "properties": { "relevantPaths": { "minItems": 1 } } }
+        }
+      ]
     },
     "assumptionLedgerEntry": {
       "type": "object",
