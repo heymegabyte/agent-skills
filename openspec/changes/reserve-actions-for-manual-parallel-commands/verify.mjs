@@ -17,7 +17,10 @@ assert.equal(pilot.match(/^\| `F12\.\d{2}`/gm)?.length, 30);
 const examples = {
   "08-deploy-and-runtime-verification/ci-cd-pipeline.md": ["vitest run --coverage", "playwright test", "Lighthouse", "purge", "health", "rollback"],
   "07-quality-and-verification/visual-regression.md": ["approved independent runner", "playwright test --config playwright.visual.config.mjs --update-snapshots=none", "expected, actual and diff images"],
-  "07-quality-and-verification/llm-evals.md": ["pnpm evals:ci", "0.5"],
+  "07-quality-and-verification/llm-evals.md": [
+    "python3 bin/eval-skill-router.py", "score drop greater than 0.5",
+    "score.parse(current) < score.parse(baseline) - 0.5;",
+  ],
   "reference/supply-chain-integrity.md": ["git verify-commit", "npm audit --audit-level=moderate", "sbom.json", "Socket"],
   "reference/conditional-ci-gates.md": ["validate-manifests", "validate-email-auth", "0.85", "Playwright"],
   "rules/conditional-ci-gates.md": ["BLOCKED", "SKIP"],

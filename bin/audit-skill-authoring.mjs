@@ -64,7 +64,9 @@ function audit(root) {
   const graph = new Map();
   const owners = new Map();
   let skillDirs = 0;
-  for (const { file, invalid, description, dependencies = [] } of entries) {
+  let ruleHeadingFallbacks = 0;
+  let sharedRoutingSkills = 0;
+  for (const { file, invalid, description, heading, sharedRouting, dependencies = [] } of entries) {
     const skill = file.endsWith('/SKILL.md') && !file.startsWith('rules/');
     const id = skill ? dirname(file) : file.slice(0, -3);
     if (owners.has(id)) throw new Error(`Duplicate catalog identifier: ${id}`);
@@ -73,15 +75,19 @@ function audit(root) {
     if (invalid) {
       items.push({ file, check: 'invalid-frontmatter', severity: 'HIGH',
         message: 'Check YAML delimiters, unique keys and dependency lists.' });
+    } else if (!skill && !description && heading) {
+      // discover_skills uses the first H1 as its rule summary.
+      ruleHeadingFallbacks++;
     } else {
       const message = descriptionIssue(description);
       if (message) items.push({ file, check: 'description-template', severity: 'MEDIUM', message });
     }
     if (skill) {
       skillDirs++;
-      if (!hasEvalPath(join(root, id))) {
+      if (sharedRouting && !invalid) sharedRoutingSkills++;
+      else if (!hasEvalPath(join(root, id))) {
         items.push({ file, check: 'eval-presence', severity: 'MEDIUM',
-          message: 'Expected an evals/ directory or __eval__.json file.' });
+          message: 'Expected a positive routing case, an evals/ directory or an __eval__.json file.' });
       }
     }
   }
@@ -104,6 +110,7 @@ function audit(root) {
   }
   const high = items.filter(item => item.severity === 'HIGH').length;
   return {
+    sharedRoutingSkills, ruleHeadingFallbacks,
     totalFiles: entries.length, skillDirs, ruleFiles: entries.length - skillDirs,
     dagStatus: cycles.length ? 'CYCLE_DETECTED' : incomplete ? 'INCOMPLETE' : hasDeps ? 'acyclic' : EMPTY,
     findings: { HIGH: high, MEDIUM: items.length - high, total: items.length },
@@ -111,14 +118,16 @@ function audit(root) {
   };
 }
 
-function printReport({ totalFiles, skillDirs, ruleFiles, dagStatus, findings, items }) {
+function printReport({ sharedRoutingSkills, ruleHeadingFallbacks, totalFiles, skillDirs, ruleFiles, dagStatus, findings, items }) {
   const count = check => items.filter(item => item.check === check).length;
   const status = dagStatus === 'CYCLE_DETECTED' ? `${count('dependency-DAG')} CYCLE(S) detected`
     : dagStatus === 'acyclic' ? 'Acyclic — no cycles detected' : dagStatus;
   console.log(`audit-skill-authoring — ${totalFiles} files (${skillDirs} skills + ${ruleFiles} rules)`);
   console.log(`\n[DAG] ${status}`);
   console.log(`\n[description-template] ${count('description-template')} file(s) flagged (MEDIUM)`);
-  console.log(`[eval-presence] ${count('eval-presence')}/${skillDirs} skill dir(s) missing evals (MEDIUM)`);
+  console.log(`[rule-heading] ${ruleHeadingFallbacks} rule(s) use a heading fallback`);
+  console.log(`[routing] ${sharedRoutingSkills} skill(s) have positive shared routing cases (presence only)`);
+  console.log(`[eval-presence] ${count('eval-presence')}/${skillDirs} skill dir(s) without recognized evaluation paths or positive routing cases (MEDIUM)`);
   console.log(`\nSummary: HIGH=${findings.HIGH} MEDIUM=${findings.MEDIUM} TOTAL=${findings.total}`);
   if (items.length) console.log('\n--- Findings ---');
   for (const item of items) console.log(`[${item.severity}] ${item.check} | ${item.file}\n  ${item.message}`);

@@ -1,6 +1,6 @@
 ---
 name: eval-mock-mode-discipline
-description: Eval Mock-Mode Discipline
+description: Use when adding MCP golden tests or checking what a mock provider response can prove.
 pack: "ai"
 priority: 2
 triggers:
@@ -10,7 +10,7 @@ triggers:
   - "mcp eval"
 paths:
   - "rules/eval-mock-mode-discipline.md"
-last_reviewed: 2026-06-28
+last_reviewed: 2026-12-14
 superseded_by: null
 ---
 
@@ -24,6 +24,11 @@ superseded_by: null
 - For the local gateway, run `npm ci --ignore-scripts --prefix mcp-servers/skills-gateway-mcp/mcp-server` once.
 - Run `npm run test:gateway-golden` to build the gateway and exercise its real stdio transport.
 - Verify live provider behavior separately with explicit authorization and isolated test data. Never replay these fixtures against provider endpoints.
+
+## Check routing separately
+
+- Use `python3 bin/eval-skill-router.py` with PyYAML installed to verify prompt selection. The mock evaluation case should trigger this rule.
+- The router does not execute the provider handler. Run the matching golden suite before claiming request or response coverage.
 
 ## Adding a case
 

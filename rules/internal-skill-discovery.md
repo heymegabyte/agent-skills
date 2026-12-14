@@ -1,6 +1,6 @@
 ---
 name: internal-skill-discovery
-description: Internal Skill Discovery
+description: Use when a skill listing omits an internal skill or a client handles metadata.internal differently.
 pack: "core"
 priority: 3
 triggers:
@@ -9,7 +9,7 @@ triggers:
   - "metadata.internal"
 paths:
   - "rules/internal-skill-discovery.md"
-last_reviewed: 2026-06-28
+last_reviewed: 2026-12-14
 superseded_by: null
 ---
 
@@ -35,6 +35,11 @@ metadata:
 Use the marker for infrastructure that would confuse users as a standalone workflow.
 The source `01-operating-system/SKILL.md` marks its coordination guidance internal. The generated Codex catalog uses its own metadata subset.
 Verify each client separately. In Claude Code, check [skill invocation controls](https://code.claude.com/docs/en/skills) for menu visibility.
+
+## Verify local routing
+
+- Run `python3 bin/eval-skill-router.py` with PyYAML installed. Check the internal discovery case and the required operating system skill.
+- The local router selects that skill by priority. A passing route says nothing about a provider menu or downstream execution.
 
 ## Source
 

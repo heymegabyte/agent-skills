@@ -39,7 +39,7 @@
       "id": "payments",
       "prompt": "configure stripe checkout and webhook billing",
       "required": ["rules/payments"],
-      "forbidden_trigger_matches": ["rules/content-linking"]
+      "forbidden_trigger_matches": ["23-content-seo"]
     },
     {
       "id": "trigger-boundary",
@@ -122,6 +122,176 @@
       "id": "general-cache-explanation",
       "prompt": "Explain how an npm cache stores bytes",
       "forbidden_trigger_matches": ["08-deploy-and-runtime-verification"]
+    },
+    {
+      "id": "catalog-brief",
+      "prompt": "Turn stakeholder notes into a project brief with measurable goals.",
+      "required_trigger_matches": ["02-goal-and-brief"],
+      "forbidden_trigger_matches": ["06-build-and-slice-loop"]
+    },
+    {
+      "id": "catalog-preferences",
+      "prompt": "Remember my preference for concise release notes.",
+      "required_trigger_matches": ["04-preference-and-memory"],
+      "forbidden_trigger_matches": ["08-deploy-and-runtime-verification"]
+    },
+    {
+      "id": "catalog-architecture",
+      "prompt": "Compare database architecture choices for a read-heavy catalog.",
+      "required_trigger_matches": ["05-architecture-and-stack"],
+      "forbidden_trigger_matches": ["06-build-and-slice-loop"]
+    },
+    {
+      "id": "catalog-slice",
+      "prompt": "Implement the smallest vertical slice for saving a draft.",
+      "required_trigger_matches": ["06-build-and-slice-loop"],
+      "forbidden_trigger_matches": ["02-goal-and-brief"]
+    },
+    {
+      "id": "catalog-voice",
+      "prompt": "Rewrite our brand voice guide for customer welcome emails.",
+      "required_trigger_matches": ["09-brand-and-content-system"],
+      "forbidden_trigger_matches": ["11-motion-and-interaction-system"]
+    },
+    {
+      "id": "catalog-components",
+      "prompt": "Review components for consistent spacing and typography.",
+      "required_trigger_matches": ["10-experience-and-design-system"],
+      "forbidden_trigger_matches": ["12-media-orchestration"]
+    },
+    {
+      "id": "catalog-motion",
+      "prompt": "Respect reduced motion in the carousel transition.",
+      "required_trigger_matches": ["11-motion-and-interaction-system"],
+      "forbidden_trigger_matches": ["14-independent-idea-engine"]
+    },
+    {
+      "id": "catalog-preview",
+      "prompt": "Choose an OG image crop for the article preview.",
+      "required_trigger_matches": ["12-media-orchestration"],
+      "forbidden_trigger_matches": ["11-motion-and-interaction-system"]
+    },
+    {
+      "id": "catalog-measurement",
+      "prompt": "Plan PostHog analytics for trial activation.",
+      "required_trigger_matches": ["13-observability-and-growth"],
+      "forbidden_trigger_matches": ["09-brand-and-content-system"]
+    },
+    {
+      "id": "catalog-ideas",
+      "prompt": "Suggest product ideas for independent booksellers.",
+      "required_trigger_matches": ["14-independent-idea-engine"],
+      "forbidden_trigger_matches": ["04-preference-and-memory"]
+    },
+    {
+      "id": "catalog-artifact",
+      "prompt": "Inspect this bolt artifact before importing it.",
+      "required_trigger_matches": ["15-site-generation"],
+      "forbidden_trigger_matches": ["16-cinematic-website-prime-directive"]
+    },
+    {
+      "id": "catalog-website",
+      "prompt": "Make a website for a neighborhood bakery.",
+      "required_trigger_matches": ["16-cinematic-website-prime-directive"]
+    },
+    {
+      "id": "catalog-foundation",
+      "prompt": "Outline the first-run experience for our SaaS app.",
+      "required_trigger_matches": ["21-app-foundation"],
+      "forbidden_trigger_matches": ["15-site-generation"]
+    },
+    {
+      "id": "catalog-visual",
+      "prompt": "Review the visual hierarchy of the pricing cards.",
+      "required_trigger_matches": ["22-visual-experience"],
+      "forbidden_trigger_matches": ["11-motion-and-interaction-system"]
+    },
+    {
+      "id": "catalog-editorial",
+      "prompt": "Plan an SEO roadmap for our blog.",
+      "required_trigger_matches": ["23-content-seo"],
+      "forbidden_trigger_matches": ["12-media-orchestration"]
+    },
+    {
+      "id": "catalog-form",
+      "prompt": "Define validation states for the contact form.",
+      "required_trigger_matches": ["24-functional"],
+      "forbidden_trigger_matches": ["08-deploy-and-runtime-verification"]
+    },
+    {
+      "id": "catalog-accessibility",
+      "prompt": "Check keyboard accessibility of the dialog.",
+      "required_trigger_matches": ["25-quality-performance"],
+      "forbidden_trigger_matches": ["04-preference-and-memory"]
+    },
+    {
+      "id": "catalog-hosting",
+      "prompt": "Choose hosting for a static documentation portal.",
+      "required_trigger_matches": ["26-platform-delivery"],
+      "forbidden_trigger_matches": ["12-media-orchestration"]
+    },
+    {
+      "id": "catalog-privacy",
+      "prompt": "Review the privacy notice for the feedback survey.",
+      "required_trigger_matches": ["27-trust-compliance"],
+      "forbidden_trigger_matches": ["15-site-generation"]
+    },
+    {
+      "id": "catalog-storage",
+      "prompt": "Compare a durable object with a queue for coordinating jobs.",
+      "required_trigger_matches": ["28-cf-integrations-reference"],
+      "forbidden_trigger_matches": ["23-content-seo"]
+    },
+    {
+      "id": "catalog-mcp",
+      "prompt": "Reconcile the MCP inventory with the existing access profiles.",
+      "required_trigger_matches": ["mcp-estate-control-plane"],
+      "forbidden_trigger_matches": ["openclaw-integration"]
+    },
+    {
+      "id": "catalog-openclaw",
+      "prompt": "Explain how OpenClaw skill loading works.",
+      "required_trigger_matches": ["openclaw-integration"],
+      "forbidden_trigger_matches": ["mcp-estate-control-plane"]
+    },
+    {
+      "id": "catalog-campaign",
+      "prompt": "Review the existing Paperclip campaign without changing assignments.",
+      "required_trigger_matches": ["paperclip-operations"],
+      "forbidden_trigger_matches": ["paperclip-stage-verdict"]
+    },
+    {
+      "id": "catalog-verdict",
+      "prompt": "Explain this Paperclip review decision without changing its status.",
+      "required_trigger_matches": ["paperclip-stage-verdict"],
+      "forbidden_trigger_matches": ["paperclip-operations"]
+    },
+    {
+      "id": "catalog-boundaries",
+      "prompt": "Proofread this paragraph about reforming a visualizer for apple growers.",
+      "forbidden_trigger_matches": ["21-app-foundation", "22-visual-experience", "24-functional"]
+    },
+    {
+      "id": "catalog-plural",
+      "prompt": "Summarize the exhibition of architectural drawings.",
+      "forbidden_trigger_matches": ["05-architecture-and-stack", "10-experience-and-design-system"]
+    },
+    {
+      "id": "catalog-compound",
+      "prompt": "List the implements used in a pottery workshop.",
+      "forbidden_trigger_matches": ["06-build-and-slice-loop"]
+    },
+    {
+      "id": "internal-discovery",
+      "prompt": "Explain why an internal skill is missing from the skill listing.",
+      "required_trigger_matches": ["rules/internal-skill-discovery"],
+      "forbidden_trigger_matches": ["rules/eval-mock-mode-discipline"]
+    },
+    {
+      "id": "mock-evaluation",
+      "prompt": "Run the mock MCP eval for the new provider fixture.",
+      "required_trigger_matches": ["rules/eval-mock-mode-discipline"],
+      "forbidden_trigger_matches": ["rules/internal-skill-discovery"]
     }
   ]
 }

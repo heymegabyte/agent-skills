@@ -104,3 +104,47 @@ test('large CI reports flush fully and shared dependencies stay acyclic', t => {
   assert.equal(report.items.length, missing.length);
   assert.match(report.items.at(-1).message, /missing-1199/);
 });
+
+test('count positive shared cases once per skill and preserve negative-only advisories', t => {
+  const run = catalog(t, {
+    '01-one/SKILL.md': `---\n${description}\n---`,
+    '02-two/SKILL.md': `---\n${description}\n---`,
+    'evals/router-routing-cases.json': JSON.stringify({ version: 1, cases: [
+      { id: 'a', prompt: 'Choose one', required: ['01-one'], forbidden_trigger_matches: ['02-two'] },
+      { id: 'b', prompt: 'Choose one again', required_trigger_matches: ['01-one'] },
+    ] }),
+  });
+  const result = run('--ci', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.sharedRoutingSkills, 1);
+  assert.deepEqual(report.items.map(item => item.file), ['02-two/SKILL.md']);
+  assert.match(run().stdout, /1 skill.*positive shared routing/i);
+});
+
+test('reject malformed shared cases without running code from the audited project', t => {
+  const run = catalog(t, {
+    'alpha/SKILL.md': `---\n${description}\n---`,
+    'bin/eval-skill-router.py': 'raise RuntimeError("Wrong evaluator")',
+    'evals/router-routing-cases.json': '{"version":1,"cases":[]}',
+  });
+  const result = run('--json');
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, '');
+  assert.doesNotMatch(result.stderr, /Wrong evaluator/);
+});
+
+test('a router heading is a rule fallback only, even without YAML', t => {
+  const run = catalog(t, {
+    'alpha/SKILL.md': '# Title',
+    'rules/one.md': '# A useful heading',
+    'rules/two.md': '---\npriority: 3\n---\n# Another rule',
+    'rules/three.md': '## No level one title',
+  });
+  const result = run('--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.ruleHeadingFallbacks, 2);
+  assert.deepEqual(report.items.filter(row => row.check === 'description-template').map(row => row.file),
+    ['alpha/SKILL.md', 'rules/three.md']);
+});

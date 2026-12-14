@@ -89,6 +89,15 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  'evals/router-routing-cases.json',
+  'rules/internal-skill-discovery.md',
+  'rules/eval-mock-mode-discipline.md',
+  'bin/eval-skill-router.py',
+  'bin/__tests__/skill_router_test.py',
+  '07-quality-and-verification/llm-evals.md',
+  'rules/evals.md',
+  'commands/run-evals.md',
+  'template/evals/golden-test.json',
   'bin/check-compression-regression.mjs',
   'bin/skill-health-report.mjs',
   'bin/audit-skill-authoring.mjs',

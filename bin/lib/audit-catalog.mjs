@@ -28,7 +28,7 @@ for path in files:
     except ValueError:
         entries.append(dict(file=file, invalid=True))
         continue
-    if body == text:
+    if body == text and sys.argv[3] != "authoring":
         entries.append(dict(file=file, skipped=True))
         continue
     if sys.argv[3] == "authoring":
@@ -36,13 +36,31 @@ for path in files:
         if not isinstance(legacy, list) or not all(isinstance(v, str) and v.strip() for v in legacy):
             entries.append(dict(file=file, invalid=True))
         else:
-            entries.append(dict(file=file, description=fields.get("description"),
+            heading = next((line[2:].strip() for line in body.splitlines() if line.startswith("# ")), "")
+            entries.append(dict(file=file, description=fields.get("description"), heading=heading,
                                 dependencies=fields.get("dependsOn", legacy)))
         continue
     always = router["_parse_priority"](fields.get("priority", 3)) == 1 or "*" in fields.get("paths", [])
     tagged = bool(re.search(r"\[(?:MUST|SHOULD|COULD)\]", text, re.IGNORECASE))
     entries.append(dict(file=file, body=body, triggers=fields.get("triggers"), always=always,
                         name=fields.get("name"), hasMoscowTag=tagged))
+if sys.argv[3] == "authoring":
+    matrix = root / "evals" / "router-routing-cases.json"
+    if matrix.is_symlink() or matrix.parent.is_symlink():
+        raise ValueError("Expected a local routing fixture")
+    if matrix.exists():
+        if not matrix.is_file():
+            raise ValueError("Expected a routing fixture file")
+        # Only run the installed validator. The selected catalog contributes data.
+        validate = runpy.run_path(str(Path(sys.argv[1]).with_name("eval-skill-router.py")))["load_cases"]
+        def identifier(entry):
+            path = Path(entry["file"])
+            return path.with_suffix("").as_posix() if path.parent.name == "rules" else path.parent.name
+        cases = validate(matrix, {identifier(entry) for entry in entries})
+        targets = {key for case in cases for field in ("required", "required_trigger_matches")
+                   for key in case.get(field, [])}
+        for entry in entries:
+            entry["sharedRouting"] = identifier(entry) in targets
 json.dump(entries, sys.stdout)
 `;
 

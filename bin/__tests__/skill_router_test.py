@@ -1,47 +1,74 @@
-import importlib.util
 import hashlib
+import importlib.util
 import json
+import os
+import site
 import sqlite3
+import sys
 import tempfile
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
-
 
 ROUTER_PATH = Path(__file__).resolve().parents[1] / "skill-router.py"
 SPEC = importlib.util.spec_from_file_location("skill_router", ROUTER_PATH)
 router = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(router)
+# Router defaults depend on the environment at import time.
+TEST_ENV = {
+    "PATH": os.environ.get("PATH", ""),
+    "PYTHONUSERBASE": site.getuserbase(),
+    "AGENT_SKILLS_DISABLE_EMBEDDINGS": "1",
+}
+with patch.dict(os.environ, TEST_ENV, clear=True), patch.object(sys, "path", sys.path.copy()):
+    SPEC.loader.exec_module(router)
+
+
+def stop_worker(worker):
+    if worker.poll() is None:
+        worker.kill()
+    worker.wait()
 
 
 class SkillRouterTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        stack = ExitStack()
+        self.addCleanup(stack.close)
         root = Path(self.temp.name)
+        stack.enter_context(patch.dict(os.environ, {**TEST_ENV, "HOME": str(root)}, clear=True))
         self.skills = root / "skills"
         self.data = root / "data"
         self.projects = root / "projects"
         (self.skills / "rules").mkdir(parents=True)
         (self.skills / "_packs").mkdir()
-        router.PLUGIN_DIR = self.skills
-        router.PACKS_DIR = self.skills / "_packs"
-        router.DATA_DIR = self.data
-        router.PROJECTS_DIR = self.projects
-        router.DB_PATH = self.data / "skills.db"
-        self.original_disable_embeddings = router.os.environ.get("AGENT_SKILLS_DISABLE_EMBEDDINGS")
-        router.os.environ["AGENT_SKILLS_DISABLE_EMBEDDINGS"] = "1"
+        stack.enter_context(
+            patch.multiple(
+                router,
+                PLUGIN_DIR=self.skills,
+                PACKS_DIR=self.skills / "_packs",
+                DATA_DIR=self.data,
+                PROJECTS_DIR=self.projects,
+                DB_PATH=self.data / "skills.db",
+            )
+        )
+        # Keep even accidental provider calls offline. Individual tests supply explicit fakes.
+        for name in ("get_secret", "urlopen"):
+            guard = stack.enter_context(patch.object(router, name, side_effect=AssertionError(name)))
+            self.addCleanup(guard.assert_not_called)
+        clock = stack.enter_context(patch.object(router, "time", wraps=router.time))
+        clock.time.return_value = 1797206400  # 2026-12-14 UTC, inside the fixture validity period.
 
-    def tearDown(self):
-        if self.original_disable_embeddings is None:
-            router.os.environ.pop("AGENT_SKILLS_DISABLE_EMBEDDINGS", None)
-        else:
-            router.os.environ["AGENT_SKILLS_DISABLE_EMBEDDINGS"] = self.original_disable_embeddings
-        self.temp.cleanup()
+    def open_db(self):
+        connection = router.db_open()
+        self.addCleanup(connection.close)
+        return connection
 
     def write_rule(self, name="sample", trigger="optimize {domain}", depends_on=None):
         dependencies = ""
         if depends_on:
-            dependencies = "dependsOn:\n" + "".join(f"  - \"{item}\"\n" for item in depends_on)
+            dependencies = "dependsOn:\n" + "".join(f'  - "{item}"\n' for item in depends_on)
         (self.skills / "rules" / f"{name}.md").write_text(
             f'---\nname: "{name}"\npriority: 2\npack: "core"\ntriggers:\n  - "{trigger}"\npaths:\n  - "*.example"\n{dependencies}---\n\n# {name}\n'
         )
@@ -55,16 +82,18 @@ class SkillRouterTest(unittest.TestCase):
             "generatedAt": "2026-11-22T00:00:00Z",
             "expiresAt": "2099-01-01T00:00:00Z",
             "readiness": "locally_tested",
-            "evidence": [{
-                "id": "evidence:billing",
-                "skillIds": ["rules/billing-guide"],
-                "routingTags": ["billing-guide"],
-                "sourceVersion": "docs@abc123",
-                "researchDate": "2026-11-22",
-                "citationIds": ["citation:one"],
-                "confidence": 0.9,
-                "contradictionIds": [],
-            }],
+            "evidence": [
+                {
+                    "id": "evidence:billing",
+                    "skillIds": ["rules/billing-guide"],
+                    "routingTags": ["billing-guide"],
+                    "sourceVersion": "docs@abc123",
+                    "researchDate": "2026-11-22",
+                    "citationIds": ["citation:one"],
+                    "confidence": 0.9,
+                    "contradictionIds": [],
+                }
+            ],
             "contradictions": [],
             "unresolvedQuestions": [],
             "budgetStatus": "within_budget",
@@ -78,6 +107,7 @@ class SkillRouterTest(unittest.TestCase):
 
     def test_source_root_defaults_to_router_checkout(self):
         self.assertEqual(router.SOURCE_ROOT, ROUTER_PATH.parents[1])
+        self.assertEqual(router.DEFAULT_BUDGET_TOKENS, 200_000)
 
     def test_routable_evidence_schema_requires_environment_and_nested_citations(self):
         schema_path = ROUTER_PATH.parents[1] / "schemas" / "routable-research-evidence.schema.json"
@@ -88,13 +118,46 @@ class SkillRouterTest(unittest.TestCase):
 
     def test_route_cli_passes_tenant_and_environment_scope(self):
         with patch.object(router, "cmd_route", return_value={"selected": []}) as routed:
-            self.assertEqual(router.main([
-                "skill-router.py", "route", "investigate", "--evidence", "/tmp/evidence.json",
-                "--pass", "post-research", "--tenant", "tenant:test",
-                "--environment", "environment:test", "--offline",
-            ]), 0)
-        self.assertEqual(routed.call_args.kwargs["expected_tenant"], "tenant:test")
-        self.assertEqual(routed.call_args.kwargs["expected_environment"], "environment:test")
+            self.assertEqual(
+                router.main(
+                    [
+                        "skill-router.py",
+                        "route",
+                        "investigate",
+                        "--evidence",
+                        "/tmp/evidence.json",
+                        "--pass",
+                        "post-research",
+                        "--tenant",
+                        "tenant:test",
+                        "--environment",
+                        "environment:test",
+                        "--offline",
+                    ]
+                ),
+                0,
+            )
+        routed.assert_called_once_with(
+            "investigate",
+            evidence_path="/tmp/evidence.json",
+            route_pass="post-research",
+            expected_tenant="tenant:test",
+            expected_environment="environment:test",
+            offline=True,
+        )
+
+    def test_cli_rejects_invalid_options_before_routing(self):
+        with patch.object(router, "cmd_route") as routed:
+            for args in (
+                ["--offline"],
+                ["ok", "--pass"],
+                ["ok", "--tool", "a", "--tool", "b"],
+                ["ok", "--unknown"],
+                ["x" * 65537],
+            ):
+                with self.subTest(option=args[-1][:20]), self.assertRaises(ValueError):
+                    router.main(["skill-router.py", "route", *args])
+            routed.assert_not_called()
 
     def test_pack_names_match_words_and_skip_command_helpers(self):
         self.write_rule(name="guide", trigger="unused")
@@ -105,8 +168,12 @@ class SkillRouterTest(unittest.TestCase):
         for prompt in ("email maintenance", "scorecard", "availability", "website builder", "aide", "testing_ai"):
             result = router.cmd_route(prompt, cwd=self.temp.name)
             self.assertEqual([], result["selected"], prompt)
-        for prompt, pack in (("Use AI.", "ai"), ("core", "core"), ("website-build", "website-build"),
-                             ("Website   Build!", "website-build")):
+        for prompt, pack in (
+            ("Use AI.", "ai"),
+            ("core", "core"),
+            ("website-build", "website-build"),
+            ("Website   Build!", "website-build"),
+        ):
             result = router.cmd_route(prompt, cwd=self.temp.name)
             self.assertEqual(result["selected"][0]["reason"], f"pack:{pack}")
             self.assertNotIn("bin/check-skill-length", result["dropped_for_budget"])
@@ -131,21 +198,23 @@ class SkillRouterTest(unittest.TestCase):
     def test_wildcard_trigger_matches_one_token_and_respects_boundaries(self):
         self.write_rule()
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         self.assertEqual(router.match_triggers("optimize acme.dev", conn), ["rules/sample"])
         self.assertEqual(router.match_triggers("reoptimize acme.dev", conn), [])
         conn.close()
 
     def test_inline_frontmatter_lists_participate_in_routing(self):
         path = self.skills / "rules" / "inline.md"
-        path.write_text('---\nname: "inline"\npriority: 3\npack: "core"\ntriggers: ["exact phrase", "second"]\npaths: ["concern:inline"]\ndependsOn: ["rules/base"]\n---\n# Inline\n')
+        path.write_text(
+            '---\nname: "inline"\npriority: 3\npack: "core"\ntriggers: ["exact phrase", "second"]\npaths: ["concern:inline"]\ndependsOn: ["rules/base"]\n---\n# Inline\n'
+        )
         self.write_rule(name="base", trigger="base")
         discovered = {item["id"]: item for item in router.discover_skills()}
         self.assertEqual(discovered["rules/inline"]["triggers"], ["exact phrase", "second"])
         self.assertEqual(discovered["rules/inline"]["paths"], ["concern:inline"])
         self.assertEqual(discovered["rules/inline"]["depends_on"], ["rules/base"])
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         self.assertIn("rules/inline", router.match_triggers("use exact phrase now", conn))
         conn.close()
 
@@ -158,19 +227,19 @@ class SkillRouterTest(unittest.TestCase):
         router.cmd_sync_metadata(quiet=True)
         (self.skills / "rules" / "sample.md").unlink()
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM skills").fetchone()[0], 0)
         conn.close()
 
     def test_frontmatter_change_updates_source_digest(self):
         self.write_rule(trigger="first phrase")
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         before = conn.execute("SELECT value FROM meta WHERE key='source_digest'").fetchone()[0]
         conn.close()
         self.write_rule(trigger="second phrase")
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         after = conn.execute("SELECT value FROM meta WHERE key='source_digest'").fetchone()[0]
         conn.close()
         self.assertNotEqual(before, after)
@@ -204,9 +273,16 @@ class SkillRouterTest(unittest.TestCase):
         path = router.session_cache_path(cwd)
         path.parent.mkdir(parents=True)
         now = int(router.time.time())
-        for bad in (b"\xff", b"{", b"null", b"[]", b"{}", b'{"active": 1}',
-                    json.dumps({"active": [[]], "updated_at": now}).encode(),
-                    json.dumps({"active": ["rules/sample"], "updated_at": now + 500}).encode()):
+        for bad in (
+            b"\xff",
+            b"{",
+            b"null",
+            b"[]",
+            b"{}",
+            b'{"active": 1}',
+            json.dumps({"active": [[]], "updated_at": now}).encode(),
+            json.dumps({"active": ["rules/sample"], "updated_at": now + 500}).encode(),
+        ):
             with self.subTest(bad=bad):
                 path.write_bytes(bad)
                 self.assertFalse(router.cmd_route("", cwd, cache_only=True)["selected"])
@@ -241,46 +317,39 @@ class SkillRouterTest(unittest.TestCase):
     def test_parallel_track_merges_real_processes(self):
         env = dict(router.os.environ, AGENT_SKILLS_STATE_ROOT=str(self.projects.parent))
         ids = [f"rule-{index}" for index in range(12)]
-        workers = [router.subprocess.Popen(
-            [router.sys.executable, str(ROUTER_PATH), "track", sid, "--cwd", str(self.skills)], env=env,
-        ) for sid in ids]
+        workers = []
+        for sid in ids:
+            worker = router.subprocess.Popen(
+                [sys.executable, "-B", str(ROUTER_PATH), "track", sid, "--cwd", str(self.skills)],
+                env=env,
+            )
+            self.addCleanup(stop_worker, worker)
+            workers.append(worker)
         self.assertEqual([worker.wait(timeout=20) for worker in workers], [0] * len(ids))
         data = json.loads(router.session_cache_path(str(self.skills)).read_text())
         self.assertCountEqual(data["active"], ids)
 
     def test_session_cache_uses_session_identity_and_ttl_metadata(self):
-        original = router.os.environ.get("AGENT_SKILLS_SESSION_ID")
-        router.os.environ["AGENT_SKILLS_SESSION_ID"] = "test-session"
-        try:
+        with patch.dict(os.environ, AGENT_SKILLS_SESSION_ID="test-session"):
+            router.cmd_track("rules/sample", "/tmp/project")
             router.cmd_track("rules/sample", "/tmp/project")
             path = router.session_cache_path("/tmp/project")
             self.assertIn("test-session", path.name)
             data = json.loads(path.read_text())
-            self.assertIn("updated_at", data)
-        finally:
-            if original is None:
-                router.os.environ.pop("AGENT_SKILLS_SESSION_ID", None)
-            else:
-                router.os.environ["AGENT_SKILLS_SESSION_ID"] = original
+            self.assertEqual(data, {"active": ["rules/sample"], "updated_at": 1797206400})
+        self.assertFalse(router.session_cache_path("/tmp/project").exists())
 
     def test_cache_identity_cannot_escape_projects_directory(self):
-        original = router.os.environ.get("AGENT_SKILLS_SESSION_ID")
-        router.os.environ["AGENT_SKILLS_SESSION_ID"] = "../../outside"
-        try:
+        with patch.dict(os.environ, AGENT_SKILLS_SESSION_ID="../../outside"):
             path = router.session_cache_path("../../project")
             path.resolve().relative_to(router.PROJECTS_DIR.resolve())
             self.assertNotIn("..", path.name)
-        finally:
-            if original is None:
-                router.os.environ.pop("AGENT_SKILLS_SESSION_ID", None)
-            else:
-                router.os.environ["AGENT_SKILLS_SESSION_ID"] = original
 
     def test_keyless_lexical_fallback_finds_relevant_rule(self):
         self.write_rule(name="billing-guide", trigger="subscription invoice")
         self.write_rule(name="generic-guide", trigger="fix account")
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         results = router.lexical_topk("fix subscription invoice", conn)
         conn.close()
         self.assertEqual(results[0][0], "rules/billing-guide")
@@ -290,7 +359,7 @@ class SkillRouterTest(unittest.TestCase):
         self.write_rule(name="alpha", trigger="shared ambiguous phrase")
         self.write_rule(name="beta", trigger="shared ambiguous phrase")
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         first = router.lexical_topk("shared ambiguous phrase", conn)
         second = router.lexical_topk("shared ambiguous phrase", conn)
         conn.close()
@@ -302,9 +371,14 @@ class SkillRouterTest(unittest.TestCase):
         router.get_secret = lambda key: {"CLOUDFLARE_ACCOUNT_ID": "account-id"}.get(key)
 
         class Response:
-            def __enter__(self): return self
-            def __exit__(self, *_args): return False
-            def read(self): return b'{"result":{"data":[[0.1,0.2]]}}'
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return b'{"result":{"data":[[0.1,0.2]]}}'
 
         try:
             with patch.object(router, "urlopen", return_value=Response()) as opened:
@@ -319,12 +393,16 @@ class SkillRouterTest(unittest.TestCase):
     def test_fingerprint_detects_better_auth_nx_bun_and_monorepo(self):
         project = Path(self.temp.name) / "project"
         project.mkdir()
-        (project / "package.json").write_text(json.dumps({"workspaces": ["apps/*"], "dependencies": {"better-auth": "1", "nx": "1"}}))
+        (project / "package.json").write_text(
+            json.dumps({"workspaces": ["apps/*"], "dependencies": {"better-auth": "1", "nx": "1"}})
+        )
         (project / "tsconfig.json").write_text("{}")
         (project / "bun.lock").write_text("")
         result = router.cmd_fingerprint(str(project))
         self.assertTrue(result["has_auth"])
-        self.assertTrue({"nx-workspace", "monorepo", "bun", "software-project", "typescript"}.issubset(result["concerns"]))
+        self.assertTrue(
+            {"nx-workspace", "monorepo", "bun", "software-project", "typescript"}.issubset(result["concerns"])
+        )
 
     def test_project_signals_match_whole_paths_and_json_config(self):
         self.assertFalse(router.path_match(["shop.example"], {"cwd": "/tmp/shop.example.backup"}))
@@ -338,28 +416,46 @@ class SkillRouterTest(unittest.TestCase):
         self.write_rule(name="other", depends_on=["rules/base"])
         self.write_rule(name="base")
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
-        self.addCleanup(conn.close)
+        conn = self.open_db()
         conn.execute("UPDATE skills SET tokens = CASE id WHEN 'rules/root' THEN 1 ELSE 2 END")
-        choices = [("rules/root", "trigger-match"), ("rules/middle", "dependency:rules/root"),
-                   ("rules/base", "dependency:rules/middle"), ("rules/other", "trigger-match")]
+        choices = [
+            ("rules/root", "trigger-match"),
+            ("rules/middle", "dependency:rules/root"),
+            ("rules/base", "dependency:rules/middle"),
+            ("rules/other", "trigger-match"),
+        ]
         self.assertEqual(router.apply_budget(choices, conn, 1), [])
         self.assertCountEqual(router.apply_budget(choices, conn, 4), ["rules/other", "rules/base"])
         self.assertCountEqual(router.apply_budget(choices, conn, 7), dict(choices))
 
+    def test_evidence_clock_skew_and_expiry_boundaries(self):
+        path = self.write_evidence(generatedAt="2026-12-14T00:05:00Z", expiresAt="2026-12-14T01:00:00Z")
+        now = router.time.time()
+        with self.assertRaisesRegex(ValueError, "in the future"):
+            router.load_routable_evidence(str(path), now=now - 1)
+        for instant in (now, now + 3599):
+            with self.subTest(instant=instant):
+                self.assertEqual(router.load_routable_evidence(str(path), now=instant)["artifactId"], "artifact:test")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            router.load_routable_evidence(str(path), now=now + 3600)
+
     def test_correct_digest_does_not_override_schema(self):
         base = json.loads(self.write_evidence().read_text())["evidence"][0]
         many = [f"item{i}" for i in range(129)]
-        for override in ({"unknown": True}, {"generatedAt": "2026-01-01X00:00:00Z"},
-                         {"generatedAt": "2026-01-01T00:00:00+00:60"},
-                         {"unresolvedQuestions": ["x"] * 1001}, {"unresolvedQuestions": ["x" * 2001]},
-                         {"contradictions": [{"id": "x", "summary": "x" * 4001}]},
-                         {"contradictions": [{"id": "x", "summary": "x", "extra": True}]},
-                         {"contradictions": [{"id": f"c{i}", "summary": "x"} for i in range(1001)]},
-                         {"evidence": [dict(base, id=f"e{i}") for i in range(1001)]},
-                         {"evidence": [dict(base, extra=True)]},
-                         {"evidence": [dict(base, sourceVersion="v" * 257)]},
-                         {"evidence": [dict(base, routingTags=many)]}):
+        for override in (
+            {"unknown": True},
+            {"generatedAt": "2026-01-01X00:00:00Z"},
+            {"generatedAt": "2026-01-01T00:00:00+00:60"},
+            {"unresolvedQuestions": ["x"] * 1001},
+            {"unresolvedQuestions": ["x" * 2001]},
+            {"contradictions": [{"id": "x", "summary": "x" * 4001}]},
+            {"contradictions": [{"id": "x", "summary": "x", "extra": True}]},
+            {"contradictions": [{"id": f"c{i}", "summary": "x"} for i in range(1001)]},
+            {"evidence": [dict(base, id=f"e{i}") for i in range(1001)]},
+            {"evidence": [dict(base, extra=True)]},
+            {"evidence": [dict(base, sourceVersion="v" * 257)]},
+            {"evidence": [dict(base, routingTags=many)]},
+        ):
             with self.subTest(key=next(iter(override))), self.assertRaises(ValueError):
                 router.load_routable_evidence(str(self.write_evidence(**override)))
 
@@ -410,24 +506,64 @@ class SkillRouterTest(unittest.TestCase):
         artifact["evidence"][0]["confidence"] = 0.1
         path.write_text(json.dumps(artifact))
         with self.assertRaisesRegex(ValueError, "integrity mismatch"):
-            router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(path), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:test", offline=True)
+            router.cmd_route(
+                "investigate",
+                cwd=self.temp.name,
+                evidence_path=str(path),
+                route_pass="post-research",
+                expected_tenant="tenant:test",
+                expected_environment="environment:test",
+                offline=True,
+            )
 
         scoped = self.write_evidence()
         with self.assertRaisesRegex(ValueError, "tenant scope mismatch"):
-            router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(scoped), route_pass="post-research", expected_tenant="tenant:other", expected_environment="environment:test", offline=True)
+            router.cmd_route(
+                "investigate",
+                cwd=self.temp.name,
+                evidence_path=str(scoped),
+                route_pass="post-research",
+                expected_tenant="tenant:other",
+                expected_environment="environment:test",
+                offline=True,
+            )
 
         stale = self.write_evidence(expiresAt="2020-01-01T00:00:00Z")
         with self.assertRaisesRegex(ValueError, "stale"):
-            router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(stale), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:test", offline=True)
+            router.cmd_route(
+                "investigate",
+                cwd=self.temp.name,
+                evidence_path=str(stale),
+                route_pass="post-research",
+                expected_tenant="tenant:test",
+                expected_environment="environment:test",
+                offline=True,
+            )
 
     def test_post_research_route_rejects_cross_environment_and_future_artifacts(self):
         self.write_rule(name="billing-guide", trigger="unrelated trigger")
         scoped = self.write_evidence()
         with self.assertRaisesRegex(ValueError, "environment scope mismatch"):
-            router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(scoped), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:prod", offline=True)
+            router.cmd_route(
+                "investigate",
+                cwd=self.temp.name,
+                evidence_path=str(scoped),
+                route_pass="post-research",
+                expected_tenant="tenant:test",
+                expected_environment="environment:prod",
+                offline=True,
+            )
         future = self.write_evidence(generatedAt="2098-01-01T00:00:00Z")
         with self.assertRaisesRegex(ValueError, "generatedAt is in the future"):
-            router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(future), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:test", offline=True)
+            router.cmd_route(
+                "investigate",
+                cwd=self.temp.name,
+                evidence_path=str(future),
+                route_pass="post-research",
+                expected_tenant="tenant:test",
+                expected_environment="environment:test",
+                offline=True,
+            )
 
     def test_post_research_route_rejects_invalid_nested_evidence(self):
         self.write_rule(name="billing-guide", trigger="unrelated trigger")
@@ -443,10 +579,20 @@ class SkillRouterTest(unittest.TestCase):
             artifact = json.loads(artifact_path.read_text())
             artifact["evidence"][0].update(item_override)
             canonical = {key: value for key, value in artifact.items() if key != "integrityDigest"}
-            artifact["integrityDigest"] = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            artifact["integrityDigest"] = hashlib.sha256(
+                json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
             artifact_path.write_text(json.dumps(artifact))
             with self.assertRaisesRegex(ValueError, expected_error):
-                router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(artifact_path), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:test", offline=True)
+                router.cmd_route(
+                    "investigate",
+                    cwd=self.temp.name,
+                    evidence_path=str(artifact_path),
+                    route_pass="post-research",
+                    expected_tenant="tenant:test",
+                    expected_environment="environment:test",
+                    offline=True,
+                )
 
     def test_post_research_route_rejects_duplicate_ids_and_invalid_budget_state(self):
         self.write_rule(name="billing-guide", trigger="unrelated trigger")
@@ -454,13 +600,31 @@ class SkillRouterTest(unittest.TestCase):
         artifact = json.loads(duplicate.read_text())
         artifact["evidence"].append(dict(artifact["evidence"][0]))
         canonical = {key: value for key, value in artifact.items() if key != "integrityDigest"}
-        artifact["integrityDigest"] = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        artifact["integrityDigest"] = hashlib.sha256(
+            json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
         duplicate.write_text(json.dumps(artifact))
         with self.assertRaisesRegex(ValueError, "ids contain duplicates"):
-            router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(duplicate), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:test", offline=True)
+            router.cmd_route(
+                "investigate",
+                cwd=self.temp.name,
+                evidence_path=str(duplicate),
+                route_pass="post-research",
+                expected_tenant="tenant:test",
+                expected_environment="environment:test",
+                offline=True,
+            )
         invalid_budget = self.write_evidence(budgetStatus="unbounded")
         with self.assertRaisesRegex(ValueError, "budgetStatus is invalid"):
-            router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(invalid_budget), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:test", offline=True)
+            router.cmd_route(
+                "investigate",
+                cwd=self.temp.name,
+                evidence_path=str(invalid_budget),
+                route_pass="post-research",
+                expected_tenant="tenant:test",
+                expected_environment="environment:test",
+                offline=True,
+            )
 
     def test_post_research_route_selects_by_routing_tag_without_explicit_skill_id(self):
         self.write_rule(name="billing-guide", trigger="unrelated trigger")
@@ -469,9 +633,19 @@ class SkillRouterTest(unittest.TestCase):
         artifact["evidence"][0]["skillIds"] = []
         artifact["evidence"][0]["routingTags"] = ["billing-guide"]
         canonical = {key: value for key, value in artifact.items() if key != "integrityDigest"}
-        artifact["integrityDigest"] = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        artifact["integrityDigest"] = hashlib.sha256(
+            json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
         path.write_text(json.dumps(artifact))
-        result = router.cmd_route("investigate", cwd=self.temp.name, evidence_path=str(path), route_pass="post-research", expected_tenant="tenant:test", expected_environment="environment:test", offline=True)
+        result = router.cmd_route(
+            "investigate",
+            cwd=self.temp.name,
+            evidence_path=str(path),
+            route_pass="post-research",
+            expected_tenant="tenant:test",
+            expected_environment="environment:test",
+            offline=True,
+        )
         selected = {item["id"]: item for item in result["selected"]}
         self.assertEqual(selected["rules/billing-guide"]["evidence_ids"], ["evidence:billing"])
 
@@ -530,21 +704,23 @@ class SkillRouterTest(unittest.TestCase):
     def test_telemetry_is_prompt_redacted(self):
         self.write_rule(name="feature", trigger="secret prompt")
         telemetry = Path(self.temp.name) / "telemetry.jsonl"
-        original = router.os.environ.get("AGENT_SKILLS_TELEMETRY_PATH")
-        router.os.environ["AGENT_SKILLS_TELEMETRY_PATH"] = str(telemetry)
-        try:
-            router.cmd_route("secret prompt", cwd=self.temp.name)
-            payload = telemetry.read_text()
-            self.assertNotIn("secret prompt", payload)
-            self.assertIn("prompt_hash", payload)
-        finally:
-            if original is None:
-                router.os.environ.pop("AGENT_SKILLS_TELEMETRY_PATH", None)
-            else:
-                router.os.environ["AGENT_SKILLS_TELEMETRY_PATH"] = original
+        with patch.dict(os.environ, AGENT_SKILLS_TELEMETRY_PATH=str(telemetry)):
+            result = router.cmd_route("secret prompt", cwd=self.temp.name)
+        payload = telemetry.read_text()
+        self.assertNotIn("secret prompt", payload)
+        self.assertEqual(
+            json.loads(payload),
+            {
+                "at": 1797206400,
+                "prompt_hash": hashlib.sha256(b"secret prompt").hexdigest(),
+                "selected": ["rules/feature"],
+                "dropped": result["dropped_for_budget"],
+            },
+        )
 
     def test_all_indexed_routing_fields_match_yaml(self):
         import yaml
+
         root = ROUTER_PATH.parents[1]
         with patch.object(router, "PLUGIN_DIR", root):
             discovered = router.discover_skills()
@@ -558,13 +734,16 @@ class SkillRouterTest(unittest.TestCase):
             fields = yaml.safe_load(text.split("\n---\n", 1)[0])
             for field in ("triggers", "paths", "dependsOn", "pack", "description", "priority"):
                 if field in fields:
-                    self.assertEqual(entry["depends_on" if field == "dependsOn" else field],
-                                     fields[field], (entry["id"], field))
+                    self.assertEqual(
+                        entry["depends_on" if field == "dependsOn" else field], fields[field], (entry["id"], field)
+                    )
 
     def test_nested_keys_cannot_select_a_rule_and_flow_lists_route(self):
         path = self.skills / "rules/flow.md"
-        path.write_text("---\npriority: 3\nmetadata:\n  priority: 1\n  paths: ['*']\n"
-                        "description: >-\n  Use a\n  guide\ntriggers: [refresh button, 'ask, now'] # note\n---\n# Guide")
+        path.write_text(
+            "---\npriority: 3\nmetadata:\n  priority: 1\n  paths: ['*']\n"
+            "description: >-\n  Use a\n  guide\ntriggers: [refresh button, 'ask, now'] # note\n---\n# Guide"
+        )
         entry = router.discover_skills()[0]
         self.assertEqual((entry["priority"], entry["paths"], entry["description"]), (3, [], "Use a guide"))
         result = router.cmd_route("refresh button", cwd=self.temp.name, offline=True)
@@ -575,7 +754,7 @@ class SkillRouterTest(unittest.TestCase):
         router.cmd_sync_metadata(quiet=True)
         with patch.object(router, "PLUGIN_DIR", self.skills / "absent"), self.assertRaises(OSError):
             router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         self.assertEqual(conn.execute("SELECT id FROM skills").fetchall(), [("rules/sample",)])
         conn.close()
 
@@ -583,31 +762,41 @@ class SkillRouterTest(unittest.TestCase):
         self.write_rule()
         router.cmd_sync_metadata(quiet=True)
         path = self.skills / "rules/sample.md"
-        for header in ("triggers: [false]", "paths: null", "pack: [bad]", "description: []",
-                       "triggers: ['']", "dependsOn: foo", "priority: 1\npriority: 2"):
+        for header in (
+            "triggers: [false]",
+            "paths: null",
+            "pack: [bad]",
+            "description: []",
+            "triggers: ['']",
+            "dependsOn: foo",
+            "priority: 1\npriority: 2",
+        ):
             path.write_text("---\n" + header + "\n---\n# Corrupt")
             with self.assertRaisesRegex(ValueError, "sample.md"):
                 router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
+        conn = self.open_db()
         self.assertEqual(conn.execute("SELECT description FROM skills").fetchone(), ("sample",))
         conn.close()
 
     def test_index_tracks_actual_vector_inputs_and_prunes_even_on_cache_hits(self):
         self.write_rule(name="second")
         path = self.skills / "rules/first.md"
+
         def write(description, trigger, suffix):
             path.write_text(f"---\ndescription: {description}\ntriggers: ['{trigger}']\n---\n" + "a" * 4100 + suffix)
+
         write("One", "old", "x")
-        with patch.object(router, "get_secret", return_value="fake"), patch.object(
-            router, "embed_text", return_value=[0.1] * router.EMBED_DIM
-        ) as embed:
+        with (
+            patch.object(router, "get_secret", return_value="fake"),
+            patch.object(router, "embed_text", return_value=[0.1] * router.EMBED_DIM) as embed,
+        ):
             router.cmd_rebuild_index()
             self.assertEqual(embed.call_count, 2)
             (self.skills / "rules/second.md").unlink()
             write("One", "new", "y")
             router.cmd_rebuild_index()
             self.assertEqual(embed.call_count, 2)
-            conn = router.db_open()
+            conn = self.open_db()
             self.assertEqual(conn.execute("SELECT id FROM skills").fetchall(), [("rules/first",)])
             self.assertEqual(router.match_triggers("new", conn), ["rules/first"])
             write("Two", "new", "y")
@@ -629,11 +818,13 @@ class SkillRouterTest(unittest.TestCase):
             self.write_rule(trigger="changed in flight")
             return [0.1] * router.EMBED_DIM
 
-        with patch.object(router, "get_secret", return_value="fake"), patch.object(
-            router, "embed_text", side_effect=change_source
-        ), self.assertRaisesRegex(RuntimeError, "Source changed"):
+        with (
+            patch.object(router, "get_secret", return_value="fake"),
+            patch.object(router, "embed_text", side_effect=change_source),
+            self.assertRaisesRegex(RuntimeError, "Source changed"),
+        ):
             router.cmd_rebuild_index()
-        conn = router.db_open()
+        conn = self.open_db()
         self.assertEqual(conn.execute("SELECT body_hash,embedding FROM skills").fetchone(), ("", None))
         self.assertIsNone(conn.execute("SELECT value FROM meta WHERE key='last_rebuild'").fetchone())
         conn.close()
@@ -642,15 +833,19 @@ class SkillRouterTest(unittest.TestCase):
         self.write_rule("a")
         self.write_rule("b")
         router.cmd_sync_metadata(quiet=True)
-        conn = router.db_open()
-        conn.execute("CREATE TRIGGER reject_b BEFORE UPDATE ON skills WHEN OLD.id='rules/b' "
-                     "BEGIN SELECT RAISE(ABORT, 'fixture failure'); END")
+        conn = self.open_db()
+        conn.execute(
+            "CREATE TRIGGER reject_b BEFORE UPDATE ON skills WHEN OLD.id='rules/b' "
+            "BEGIN SELECT RAISE(ABORT, 'fixture failure'); END"
+        )
         conn.close()
-        with patch.object(router, "get_secret", return_value="fake"), patch.object(
-            router, "embed_text", return_value=[0.1] * router.EMBED_DIM
-        ), self.assertRaises(sqlite3.IntegrityError):
+        with (
+            patch.object(router, "get_secret", return_value="fake"),
+            patch.object(router, "embed_text", return_value=[0.1] * router.EMBED_DIM),
+            self.assertRaises(sqlite3.IntegrityError),
+        ):
             router.cmd_rebuild_index()
-        conn = router.db_open()
+        conn = self.open_db()
         self.assertEqual(conn.execute("SELECT COUNT(embedding) FROM skills").fetchone(), (0,))
         conn.close()
 
@@ -667,14 +862,21 @@ class SkillRouterTest(unittest.TestCase):
             for vector in ([1], [True, 1], [float("nan"), 2], [0, 0], None):
                 with patch.object(router, "embed_text", return_value=vector), self.assertRaises(SystemExit):
                     router.cmd_rebuild_index()
-            conn = router.db_open()
+            conn = self.open_db()
             self.assertIsNone(conn.execute("SELECT embedding FROM skills").fetchone()[0])
             conn.execute("UPDATE skills SET embedding='[1]'")
             conn.commit()
-            with patch.dict(router.os.environ, AGENT_SKILLS_DISABLE_EMBEDDINGS="0"), patch.object(
-                router, "embed_text", return_value=[1, 1]
+            with (
+                patch.dict(os.environ, AGENT_SKILLS_DISABLE_EMBEDDINGS="0"),
+                patch.object(router, "embed_text", return_value=[1, 1]) as embed,
             ):
                 self.assertEqual(router.embedding_topk("sample", conn), [])
+                embed.assert_called_once_with("sample", "fake")
+                self.assertEqual(router.lexical_topk("sample", conn)[0][0], "rules/sample")
+                conn.execute("UPDATE skills SET embedding='[1,1]'")
+                ranked = router.embedding_topk("sample", conn)
+                self.assertEqual([item[0] for item in ranked], ["rules/sample"])
+                self.assertAlmostEqual(ranked[0][1], 1.0)
             conn.close()
 
     @patch.object(router, "EMBED_DIM", 2)
@@ -694,7 +896,7 @@ class SkillRouterTest(unittest.TestCase):
         try:
             with self.assertRaises(SystemExit):
                 router.cmd_rebuild_index()
-            conn = router.db_open()
+            conn = self.open_db()
             rows = conn.execute("SELECT body_hash, embedding FROM skills ORDER BY id").fetchall()
             last_rebuild = conn.execute("SELECT value FROM meta WHERE key='last_rebuild'").fetchone()
             conn.close()
@@ -712,7 +914,7 @@ class SkillRouterTest(unittest.TestCase):
         router.embed_text = lambda _text, _api_key=None: [0.1, 0.2]
         try:
             router.cmd_rebuild_index()
-            conn = router.db_open()
+            conn = self.open_db()
             row = conn.execute("SELECT body_hash, embedding FROM skills WHERE id='rules/first'").fetchone()
             last_rebuild = conn.execute("SELECT value FROM meta WHERE key='last_rebuild'").fetchone()
             conn.close()
