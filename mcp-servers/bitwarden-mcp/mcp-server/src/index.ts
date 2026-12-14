@@ -164,6 +164,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The item's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -193,7 +197,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new vault item in an existing collection",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -209,7 +218,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new collection",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -237,6 +251,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The collection's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -274,7 +292,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Invite a new member to the organization",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -302,6 +325,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The member's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -376,7 +403,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new group",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -404,6 +436,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The group's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -453,6 +489,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The group's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -514,6 +554,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "type": {
           "type": "integer",
           "description": "Policy type"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -615,7 +659,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "create_item") {
       const input = CreateItemInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/ciphers/create";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -657,7 +701,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "create_org_collection") {
       const input = CreateOrgCollectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/collections";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -764,7 +808,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "invite_org_member") {
       const input = InviteOrgMemberInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/members";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -915,7 +959,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "create_org_group") {
       const input = CreateOrgGroupInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.bitwarden.com/public/groups";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {

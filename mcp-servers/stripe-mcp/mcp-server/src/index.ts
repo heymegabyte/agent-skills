@@ -7376,7 +7376,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountLinks") {
     const input = PostAccountLinksInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/account_links";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -7399,7 +7399,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountSessions") {
     const input = PostAccountSessionsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/account_sessions";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -7452,7 +7452,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostAccounts") {
       const input = PostAccountsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/accounts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8206,7 +8206,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostApplePayDomains") {
     const input = PostApplePayDomainsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/apple_pay/domains";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -8499,7 +8499,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAppsSecrets") {
     const input = PostAppsSecretsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/apps/secrets";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -8522,7 +8522,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAppsSecretsDelete") {
     const input = PostAppsSecretsDeleteInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/apps/secrets/delete";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -8685,7 +8685,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBalanceSettings") {
     const input = PostBalanceSettingsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/balance_settings";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -8800,7 +8800,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingAlerts") {
     const input = PostBillingAlertsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/billing/alerts";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9041,7 +9041,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingCreditGrants") {
     const input = PostBillingCreditGrantsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/billing/credit_grants";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9163,7 +9163,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMeterEventAdjustments") {
     const input = PostBillingMeterEventAdjustmentsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/billing/meter_event_adjustments";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9186,7 +9186,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMeterEvents") {
     const input = PostBillingMeterEventsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/billing/meter_events";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9239,7 +9239,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMeters") {
     const input = PostBillingMetersInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/billing/meters";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9426,7 +9426,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingPortalConfigurations") {
     const input = PostBillingPortalConfigurationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/billing_portal/configurations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9500,7 +9500,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingPortalSessions") {
     const input = PostBillingPortalSessionsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/billing_portal/sessions";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9555,7 +9555,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCharges") {
     const input = PostChargesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/charges";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -9924,7 +9924,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCheckoutSessions") {
     const input = PostCheckoutSessionsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/checkout/sessions";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -10081,7 +10081,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostClimateOrders") {
     const input = PostClimateOrdersInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/climate/orders";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -10404,7 +10404,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCoupons") {
     const input = PostCouponsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/coupons";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -10535,7 +10535,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCreditNotes") {
     const input = PostCreditNotesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/credit_notes";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -10744,7 +10744,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomerSessions") {
     const input = PostCustomerSessionsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/customer_sessions";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -10798,7 +10798,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostCustomers") {
       const input = PostCustomersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/customers";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12205,7 +12205,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostEntitlementsFeatures") {
     const input = PostEntitlementsFeaturesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/entitlements/features";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -12279,7 +12279,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostEphemeralKeys") {
     const input = PostEphemeralKeysInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/ephemeral_keys";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -12498,7 +12498,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFileLinks") {
     const input = PostFileLinksInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/file_links";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -12603,7 +12603,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFiles") {
     const input = PostFilesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/files";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -12838,7 +12838,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFinancialConnectionsSessions") {
     const input = PostFinancialConnectionsSessionsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/financial_connections/sessions";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -12977,7 +12977,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostForwardingRequests") {
     const input = PostForwardingRequestsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/forwarding/requests";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -13121,7 +13121,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIdentityVerificationSessions") {
     const input = PostIdentityVerificationSessionsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/identity/verification_sessions";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -13443,7 +13443,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoiceitems") {
     const input = PostInvoiceitemsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/invoiceitems";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -13576,7 +13576,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostInvoices") {
       const input = PostInvoicesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/invoices";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13598,7 +13598,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesCreatePreview") {
     const input = PostInvoicesCreatePreviewInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/invoices/create_preview";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -14158,7 +14158,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingCardholders") {
     const input = PostIssuingCardholdersInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/issuing/cardholders";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -14269,7 +14269,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingCards") {
     const input = PostIssuingCardsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/issuing/cards";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -14375,7 +14375,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingDisputes") {
     const input = PostIssuingDisputesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/issuing/disputes";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -14505,7 +14505,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingPersonalizationDesigns") {
     const input = PostIssuingPersonalizationDesignsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/issuing/personalization_designs";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -14855,7 +14855,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostLinkAccountSessions") {
     const input = PostLinkAccountSessionsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/link_account_sessions";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -15156,7 +15156,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostPaymentIntents") {
       const input = PostPaymentIntentsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/payment_intents";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15460,7 +15460,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentLinks") {
     const input = PostPaymentLinksInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/payment_links";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -15595,7 +15595,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodConfigurations") {
     const input = PostPaymentMethodConfigurationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/payment_method_configurations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -15700,7 +15700,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodDomains") {
     const input = PostPaymentMethodDomainsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/payment_method_domains";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -15831,7 +15831,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethods") {
     const input = PostPaymentMethodsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/payment_methods";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -15953,7 +15953,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsReportPayment") {
     const input = PostPaymentRecordsReportPaymentInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/payment_records/report_payment";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -16179,7 +16179,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostPayouts") {
       const input = PostPayoutsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/payouts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16332,7 +16332,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPlans") {
     const input = PostPlansInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/plans";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -16466,7 +16466,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPrices") {
     const input = PostPricesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/prices";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -16603,7 +16603,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostProducts") {
     const input = PostProductsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/products";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -16872,7 +16872,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPromotionCodes") {
     const input = PostPromotionCodesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/promotion_codes";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -16979,7 +16979,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostQuotes") {
     const input = PostQuotesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/quotes";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -17271,7 +17271,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRadarPaymentEvaluations") {
     const input = PostRadarPaymentEvaluationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/radar/payment_evaluations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -17326,7 +17326,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRadarValueListItems") {
     const input = PostRadarValueListItemsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/radar/value_list_items";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -17432,7 +17432,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRadarValueLists") {
     const input = PostRadarValueListsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/radar/value_lists";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -17561,7 +17561,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostRefunds") {
       const input = PostRefundsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/refunds";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17687,7 +17687,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostReportingReportRuns") {
     const input = PostReportingReportRunsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/reporting/report_runs";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -17936,7 +17936,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSetupIntents") {
     const input = PostSetupIntentsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/setup_intents";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -18115,7 +18115,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostShippingRates") {
     const input = PostShippingRatesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/shipping_rates";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -18269,7 +18269,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSources") {
     const input = PostSourcesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/sources";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -18484,7 +18484,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionItems") {
     const input = PostSubscriptionItemsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/subscription_items";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -18618,7 +18618,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionSchedules") {
     const input = PostSubscriptionSchedulesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/subscription_schedules";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -18778,7 +18778,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostSubscriptions") {
       const input = PostSubscriptionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/subscriptions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19001,7 +19001,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxCalculations") {
     const input = PostTaxCalculationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tax/calculations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19111,7 +19111,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxRegistrations") {
     const input = PostTaxRegistrationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tax/registrations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19211,7 +19211,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxSettings") {
     const input = PostTaxSettingsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tax/settings";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19234,7 +19234,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxTransactionsCreateFromCalculation") {
     const input = PostTaxTransactionsCreateFromCalculationInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tax/transactions/create_from_calculation";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19257,7 +19257,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxTransactionsCreateReversal") {
     const input = PostTaxTransactionsCreateReversalInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tax/transactions/create_reversal";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19423,7 +19423,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxIds") {
     const input = PostTaxIdsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tax_ids";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19529,7 +19529,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxRates") {
     const input = PostTaxRatesInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tax_rates";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19633,7 +19633,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalConfigurations") {
     const input = PostTerminalConfigurationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/terminal/configurations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19731,7 +19731,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalConnectionTokens") {
     const input = PostTerminalConnectionTokensInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/terminal/connection_tokens";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19783,7 +19783,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalLocations") {
     const input = PostTerminalLocationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/terminal/locations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19881,7 +19881,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalOnboardingLinks") {
     const input = PostTerminalOnboardingLinksInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/terminal/onboarding_links";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -19937,7 +19937,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReaders") {
     const input = PostTerminalReadersInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/terminal/readers";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -20227,7 +20227,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalRefunds") {
     const input = PostTerminalRefundsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/terminal/refunds";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -20250,7 +20250,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersConfirmationTokens") {
     const input = PostTestHelpersConfirmationTokensInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/confirmation_tokens";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -20297,7 +20297,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizations") {
     const input = PostTestHelpersIssuingAuthorizationsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -20656,7 +20656,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingSettlements") {
     const input = PostTestHelpersIssuingSettlementsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/issuing/settlements";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -20703,7 +20703,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingTransactionsCreateForceCapture") {
     const input = PostTestHelpersIssuingTransactionsCreateForceCaptureInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/issuing/transactions/create_force_capture";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -20726,7 +20726,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingTransactionsCreateUnlinkedRefund") {
     const input = PostTestHelpersIssuingTransactionsCreateUnlinkedRefundInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/issuing/transactions/create_unlinked_refund";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -20898,7 +20898,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTestClocks") {
     const input = PostTestHelpersTestClocksInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/test_clocks";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21260,7 +21260,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryReceivedCredits") {
     const input = PostTestHelpersTreasuryReceivedCreditsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/treasury/received_credits";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21283,7 +21283,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryReceivedDebits") {
     const input = PostTestHelpersTreasuryReceivedDebitsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/test_helpers/treasury/received_debits";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21306,7 +21306,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTokens") {
     const input = PostTokensInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/tokens";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21388,7 +21388,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTopups") {
     const input = PostTopupsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/topups";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21518,7 +21518,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTransfers") {
     const input = PostTransfersInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/transfers";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21731,7 +21731,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryCreditReversals") {
     const input = PostTreasuryCreditReversalsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/treasury/credit_reversals";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21814,7 +21814,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryDebitReversals") {
     const input = PostTreasuryDebitReversalsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/treasury/debit_reversals";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -21895,7 +21895,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryFinancialAccounts") {
     const input = PostTreasuryFinancialAccountsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/treasury/financial_accounts";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -22075,7 +22075,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryInboundTransfers") {
     const input = PostTreasuryInboundTransfersInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/treasury/inbound_transfers";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -22182,7 +22182,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryOutboundPayments") {
     const input = PostTreasuryOutboundPaymentsInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/treasury/outbound_payments";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -22287,7 +22287,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryOutboundTransfers") {
     const input = PostTreasuryOutboundTransfersInputSchema.parse(request.params.arguments ?? {});
     let url = "https://api.stripe.com//v1/treasury/outbound_transfers";
-    const bodyKeys = new Set([]);
+    const bodyKeys = new Set<string>([]);
     const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
     try {
       const res = await fetch(url, {
@@ -22628,7 +22628,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "PostWebhookEndpoints") {
       const input = PostWebhookEndpointsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.stripe.com//v1/webhook_endpoints";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {

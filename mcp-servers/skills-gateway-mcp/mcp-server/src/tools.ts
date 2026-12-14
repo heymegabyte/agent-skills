@@ -74,7 +74,7 @@ export const TOOL_DEFINITIONS = [
       properties: {
         query: { type: 'string', description: 'What capability you need, in words.' },
         kind: { type: 'string', enum: ['skill', 'rule', 'agent', 'command'], description: 'Restrict to one entry kind.' },
-        max_results: { type: 'number', description: 'Maximum results (1-25, default 8).' },
+        max_results: { type: 'integer', minimum: 1, maximum: 25, description: 'Maximum results (1-25, default 8).' },
       },
       required: ['query'],
       additionalProperties: false,
@@ -103,7 +103,7 @@ export const TOOL_DEFINITIONS = [
       type: 'object',
       properties: {
         topic: { type: 'string', description: 'Topic or scenario that needs a rule.' },
-        max_results: { type: 'number', description: 'Maximum rules (1-10, default 3).' },
+        max_results: { type: 'integer', minimum: 1, maximum: 10, description: 'Maximum rules (1-10, default 3).' },
       },
       required: ['topic'],
       additionalProperties: false,

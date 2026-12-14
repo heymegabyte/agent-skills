@@ -331,6 +331,14 @@ JSON takes precedence when both flags are present. Exit codes are 0 for success,
 - Disk totals count regular file bytes and exclude symlinks. Packaged installs skip Git status. Skips appear separately from passes in JSON.
 - The doctor leaves the installation untouched. Run `npm run check:catalog` in the source checkout to test the shipped commands in a temporary npm consumer.
 
+## MCP inventory checks
+
+From a source checkout, run `npm ci --ignore-scripts` and `npm run check:mcp-catalog`.
+The check parses TypeScript without starting servers. It compares advertised inputs with local handlers, checks pruning policies and verifies the registry at `mcp-servers/_registry.json`.
+
+After an intentional change, run `npm run generate:mcp-catalog` and inspect the registry and paired server guides.
+The npm distribution omits the server sources. A passing inventory check does not verify provider availability or account access.
+
 ## Task Routing
 
 - Install PyYAML in the Python environment used by the hook. Run `node bin/check-route-health.mjs --ci` to exercise the checkout offline with temporary state.

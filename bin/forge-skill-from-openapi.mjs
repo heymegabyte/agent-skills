@@ -592,55 +592,47 @@ Spec: ${spec.info?.['x-spec-url'] ?? spec.servers?.[0]?.url ?? 'unknown'}
 // ── MCP server generation helpers ────────────────────────────────────────────
 
 /** OAS schema → Zod expression string */
-function oasTypeToZod(schema) {
-  if (!schema) return 'z.unknown()';
-  if (schema.$ref) return 'z.record(z.unknown())'; // refs → opaque record
-  switch (schema.type) {
-    case 'string':
-      if (schema.enum) return `z.enum(${JSON.stringify(schema.enum)})`;
-      return 'z.string()';
-    case 'integer':
-      return 'z.number().int()';
-    case 'number':
-      return 'z.number()';
-    case 'boolean':
-      return 'z.boolean()';
-    case 'array':
-      return `z.array(${oasTypeToZod(schema.items)})`;
-    case 'object':
-      return 'z.record(z.unknown())';
-    default:
-      if (schema.anyOf || schema.oneOf) return 'z.unknown()';
-      if (schema.allOf) return 'z.record(z.unknown())';
-      return 'z.unknown()';
+function mcpField(raw, spec, depth = 0) {
+  const schema = component(spec, 'schemas', raw);
+  if (!schema || depth > 16) return { json: {}, zod: 'z.unknown()' };
+  const { type } = schema;
+  if (type === 'array') {
+    const item = mcpField(schema.items, spec, depth + 1);
+    return { json: { type, items: item.json }, zod: `z.array(${item.zod})` };
   }
+  if (type === 'string' && schema.enum?.length && schema.enum.every(v => typeof v === 'string')) {
+    return { json: { type, enum: schema.enum }, zod: `z.enum(${JSON.stringify(schema.enum)})` };
+  }
+  const primitives = new Map([
+    ['integer', 'z.number().int()'], ['number', 'z.number()'], ['string', 'z.string()'],
+    ['boolean', 'z.boolean()'], ['object', 'z.record(z.unknown())'],
+  ]);
+  if (primitives.has(type)) return { json: { type }, zod: primitives.get(type) };
+  return { json: {}, zod: 'z.unknown()' };
 }
 
 /** Build the Zod schema source string for one operation's input */
 function buildZodSchemaStr(op) {
-  const { params, method, path } = op;
-  const opId = op.op.operationId ?? `${method}-${slugify(path)}`;
-  const schemaName = `${titlify(opId).replace(/\s+/g, '')}InputSchema`;
-
+  const { params, schemaName } = op;
   const fields = [];
 
   // Path + query params
   for (const param of params) {
     if (param.in !== 'path' && param.in !== 'query') continue;
-    const zodType = oasTypeToZod(param.schema ?? {});
+    const zodType = mcpField(param.schema, op.spec).zod;
     const required = param.required ?? param.in === 'path';
     const desc = param.description ? `.describe(${JSON.stringify(param.description)})` : '';
-    fields.push(`  ${param.name}: ${zodType}${desc}${required ? '' : '.optional()'}`);
+    fields.push(`  ${JSON.stringify(param.name)}: ${zodType}${desc}${required ? '' : '.optional()'}`);
   }
 
   // Request body properties (application/json)
-  const bodySchema = extractBodySchema(op.op);
+  const bodySchema = extractBodySchema(op.op, op.spec);
   if (bodySchema?.properties) {
     const required = new Set(bodySchema.required ?? []);
     for (const [key, sch] of Object.entries(bodySchema.properties)) {
-      const zodType = oasTypeToZod(sch);
+      const zodType = mcpField(sch, op.spec).zod;
       const desc = sch.description ? `.describe(${JSON.stringify(sch.description)})` : '';
-      fields.push(`  ${key}: ${zodType}${desc}${required.has(key) ? '' : '.optional()'}`);
+      fields.push(`  ${JSON.stringify(key)}: ${zodType}${desc}${required.has(key) ? '' : '.optional()'}`);
     }
   } else if (bodySchema) {
     // Body is a top-level $ref or primitive — accept as generic record
@@ -666,19 +658,21 @@ function buildToolDef(op) {
     if (param.in !== 'path' && param.in !== 'query') continue;
     const isRequired = param.required ?? param.in === 'path';
     properties[param.name] = {
-      type: param.schema?.type ?? 'string',
+      ...mcpField(param.schema, op.spec).json,
       description: param.description ?? param.name,
     };
     if (isRequired) required.push(param.name);
   }
 
-  const bodySchema = extractBodySchema(op.op);
+  const bodySchema = extractBodySchema(op.op, op.spec);
   if (bodySchema?.properties) {
     const reqSet = new Set(bodySchema.required ?? []);
     for (const [key, sch] of Object.entries(bodySchema.properties)) {
-      properties[key] = { type: sch.type ?? 'string', description: sch.description ?? key };
+      properties[key] = { ...mcpField(sch, op.spec).json, description: sch.description ?? key };
       if (reqSet.has(key)) required.push(key);
     }
+  } else if (bodySchema) {
+    properties.body = { type: 'object', description: 'Request body fields.' };
   }
 
   return {
@@ -696,24 +690,24 @@ function buildToolDef(op) {
 function buildHandlerStr(op, baseUrl, harden = false) {
   const { params, method, path } = op;
   const opId = op.op.operationId ?? `${method}-${slugify(path)}`;
-  const schemaName = `${titlify(opId).replace(/\s+/g, '')}InputSchema`;
+  const { schemaName } = op;
 
   const pathParams = params.filter((p) => p.in === 'path').map((p) => p.name);
   const queryParams = params.filter((p) => p.in === 'query').map((p) => p.name);
-  const hasBody = !!extractBodySchema(op.op);
+  const hasBody = !!extractBodySchema(op.op, op.spec);
 
   const isDestructive = harden && /^(delete_|cancel_|void_|refund_|destroy_|remove_|purge_)/.test(opId);
 
   // Build path interpolation lines
   const pathReplaceLines = pathParams
-    .map((p) => `      url = url.replace('{${p}}', encodeURIComponent(String(input.${p})));`)
+    .map((p) => `      url = url.replace(${JSON.stringify('{' + p + '}')}, encodeURIComponent(String(input[${JSON.stringify(p)}])));`)
     .join('\n');
 
   // Build query string
   const qsLines = queryParams.length
     ? `      const qs = new URLSearchParams();\n` +
       queryParams
-        .map((p) => `      if (input.${p} !== undefined) qs.set('${p}', String(input.${p}));`)
+        .map((p) => `      if (input[${JSON.stringify(p)}] !== undefined) qs.set(${JSON.stringify(p)}, String(input[${JSON.stringify(p)}]));`)
         .join('\n') +
       `\n      if (qs.toString()) url += '?' + qs.toString();`
     : '';
@@ -1414,12 +1408,15 @@ async function main() {
   if (target === 'mcp-server') {
     console.log(`   target  : mcp-server (${transport} transport)`);
     const allOps = [];
+    const allocateSchema = allocator();
     for (const [path, pathItem] of Object.entries(paths)) {
       for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
         const op = pathItem[method];
         if (!op) continue;
         const params = extractParams(op, pathItem, spec);
-        allOps.push({ path, method, op, params, pathItem });
+        const opId = op.operationId ?? `${method}-${slugify(path)}`;
+        const schemaName = allocateSchema(titlify(opId).replace(/\s+/g, '')) + 'InputSchema';
+        allOps.push({ path, method, op, params, pathItem, spec, schemaName });
       }
     }
     await generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transport, apiName);

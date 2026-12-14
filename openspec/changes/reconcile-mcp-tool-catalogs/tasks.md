@@ -1,0 +1,4 @@
+- [x] Reproduce false findings and missing checks.
+- [x] Validate advertised names, input contracts, active dispatch and pruning.
+- [x] Reconcile guides and registry with the checked-in definitions.
+- [x] Prove stability and failures with offline tests.

@@ -192,6 +192,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The item's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -219,7 +223,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new vault item in an existing collection",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -237,7 +246,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new collection",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -265,6 +279,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The collection's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -301,7 +319,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Invite a new member to the organization",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -329,6 +352,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The member's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -399,7 +426,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new group",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -427,6 +459,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The group's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -473,6 +509,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The group's ID"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["id"],
@@ -534,6 +574,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "type": {
           "type": "integer",
           "description": "Policy type"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": ["type"],

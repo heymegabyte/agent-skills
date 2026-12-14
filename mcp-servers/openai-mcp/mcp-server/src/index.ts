@@ -306,7 +306,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "**Starting a new project?** We recommend trying [Responses](/docs/api-reference/responses)\nto take advantage of the latest OpenAI platform features. Compare\n[Chat Completions with Responses](/docs/guides/responses-vs-chat-completions?api-mode=responses).\n\n---\n\nCreates a model response for the given chat conversation. Learn more in the\n[text generation](/docs/guides/text-generation), [vision](/docs/guides/vision),\nand [audio](/docs/guides/audio) guides.\n\nParameter support can differ depending on the model used to generate the\nresponse, particularly for newer reasoning models. Parameters that are only\nsupported for reasoning models are noted below. For the current state of\nunsupported parameters in reasoning models,\n[refer to the reasoning guide](/docs/guides/reasoning).\n\nReturns a chat completion object, or a streamed sequence of chat completion\nchunk objects if the request is streamed.\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
 {
@@ -314,7 +319,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates a completion for the provided prompt and parameters.\n\nReturns a completion object, or a sequence of completion objects if the request is streamed.\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
 {
@@ -322,7 +332,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates an embedding vector representing the input text.",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
 {
@@ -355,7 +370,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Upload a file that can be used across various endpoints. Individual files\ncan be up to 512 MB, and each project can store up to 2.5 TB of files in\ntotal. There is no organization-wide storage limit. Uploads to this\nendpoint are rate-limited to 1,000 requests per minute per authenticated\nuser.\n\n- The Assistants API supports files up to 2 million tokens and of specific\n  file types. See the [Assistants Tools guide](/docs/assistants/tools) for\n  details.\n- The Fine-tuning API only supports `.jsonl` files. The input also has\n  certain required formats for fine-tuning\n  [chat](/docs/api-reference/fine-tuning/chat-input) or\n  [completions](/docs/api-reference/fine-tuning/completions-input) models.\n- The Batch API only supports `.jsonl` files up to 200 MB in size. The input\n  also has a specific required\n  [format](/docs/api-reference/batch/request-input).\n- For Retrieval or `file_search` ingestion, upload files here first. If\n  you need to attach multiple uploaded files to the same vector store, use\n  [`/vector_stores/{vector_store_id}/file_batches`](/docs/api-reference/vector-stores-file-batches/createBatch)\n  instead of attaching them one by one. Vector store attachment has separate\n  limits from file upload, including 2,000 attached files per minute per\n  organization.\n\nPlease [contact us](https://help.openai.com/) if you need to increase these\nstorage limits.\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
 {
@@ -400,7 +420,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates a fine-tuning job which begins the process of creating a new model from a given dataset.\n\nResponse includes details of the enqueued job including job status and the name of the fine-tuned models once complete.\n\n[Learn more about fine-tuning](/docs/guides/model-optimization)\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
 {
@@ -408,7 +433,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Creates an image given a prompt. [Learn more](/docs/guides/images).\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
 {
@@ -440,7 +470,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Classifies if text and/or image inputs are potentially harmful. Learn\nmore in the [moderation guide](/docs/guides/moderation).\n",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   }
   ],
@@ -471,7 +506,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createChatCompletion") {
       const input = CreateChatCompletionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/chat/completions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -497,7 +532,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createCompletion") {
       const input = CreateCompletionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/completions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -532,7 +567,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createEmbedding") {
       const input = CreateEmbeddingInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/embeddings";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -592,7 +627,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createFile") {
       const input = CreateFileInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/files";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -667,7 +702,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createFineTuningJob") {
       const input = CreateFineTuningJobInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -696,7 +731,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createImage") {
       const input = CreateImageInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/images/generations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -761,7 +796,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createModeration") {
       const input = CreateModerationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.openai.com/v1/moderations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {

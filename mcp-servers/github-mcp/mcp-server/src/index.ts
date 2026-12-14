@@ -6054,7 +6054,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "apps/update-webhook-config-for-app") {
       const input = AppsUpdateWebhookConfigForAppInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/app/hook/config";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6219,7 +6219,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "apps/create-installation-access-token") {
       const input = AppsCreateInstallationAccessTokenInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/app/installations/{installation_id}/access_tokens";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6281,7 +6281,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "apps/delete-authorization") {
       const input = AppsDeleteAuthorizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/applications/{client_id}/grant";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6303,7 +6303,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "apps/check-token") {
       const input = AppsCheckTokenInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/applications/{client_id}/token";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6325,7 +6325,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "apps/reset-token") {
       const input = AppsResetTokenInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/applications/{client_id}/token";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6347,7 +6347,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "apps/delete-token") {
       const input = AppsDeleteTokenInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/applications/{client_id}/token";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6369,7 +6369,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "apps/scope-token") {
       const input = AppsScopeTokenInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/applications/{client_id}/token/scoped";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6572,7 +6572,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "credentials/revoke") {
       const input = CredentialsRevokeInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/credentials/revoke";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6634,7 +6634,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-actions-cache-retention-limit-for-enterprise") {
       const input = ActionsSetActionsCacheRetentionLimitForEnterpriseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/actions/cache/retention-limit";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6676,7 +6676,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-actions-cache-storage-limit-for-enterprise") {
       const input = ActionsSetActionsCacheStorageLimitForEnterpriseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/actions/cache/storage-limit";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6718,7 +6718,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "oidc/create-oidc-custom-property-inclusion-for-enterprise") {
       const input = OidcCreateOidcCustomPropertyInclusionForEnterpriseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/actions/oidc/customization/properties/repo";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6784,7 +6784,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/create-configuration-for-enterprise") {
       const input = CodeSecurityCreateConfigurationForEnterpriseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/code-security/configurations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6846,7 +6846,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/update-enterprise-configuration") {
       const input = CodeSecurityUpdateEnterpriseConfigurationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/code-security/configurations/{configuration_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6888,7 +6888,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/attach-enterprise-configuration") {
       const input = CodeSecurityAttachEnterpriseConfigurationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/code-security/configurations/{configuration_id}/attach";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -6910,7 +6910,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/set-configuration-as-default-for-enterprise") {
       const input = CodeSecuritySetConfigurationAsDefaultForEnterpriseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/code-security/configurations/{configuration_id}/defaults";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7056,7 +7056,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/set-enterprise-coding-agent-policy") {
       const input = CopilotSetEnterpriseCodingAgentPolicyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/copilot/policies/coding_agent";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7078,7 +7078,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/add-organizations-to-enterprise-coding-agent-policy") {
       const input = CopilotAddOrganizationsToEnterpriseCodingAgentPolicyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/copilot/policies/coding_agent/organizations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7100,7 +7100,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/remove-organizations-from-enterprise-coding-agent-policy") {
       const input = CopilotRemoveOrganizationsFromEnterpriseCodingAgentPolicyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/copilot/policies/coding_agent/organizations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7166,7 +7166,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/update-repository-access-for-enterprise") {
       const input = DependabotUpdateRepositoryAccessForEnterpriseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/dependabot/repository-access";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7188,7 +7188,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/set-repository-access-default-level-for-enterprise") {
       const input = DependabotSetRepositoryAccessDefaultLevelForEnterpriseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/dependabot/repository-access/default-level";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7230,7 +7230,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "enterprise-teams/create") {
       const input = EnterpriseTeamsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/teams";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7272,7 +7272,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "enterprise-team-memberships/bulk-add") {
       const input = EnterpriseTeamMembershipsBulkAddInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/memberships/add";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7294,7 +7294,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "enterprise-team-memberships/bulk-remove") {
       const input = EnterpriseTeamMembershipsBulkRemoveInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/memberships/remove";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7396,7 +7396,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "enterprise-team-organizations/bulk-add") {
       const input = EnterpriseTeamOrganizationsBulkAddInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/organizations/add";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7418,7 +7418,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "enterprise-team-organizations/bulk-remove") {
       const input = EnterpriseTeamOrganizationsBulkRemoveInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/organizations/remove";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7520,7 +7520,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "enterprise-teams/update") {
       const input = EnterpriseTeamsUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/enterprises/{enterprise}/teams/{team_slug}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7622,7 +7622,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "gists/create") {
       const input = GistsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/gists";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7704,7 +7704,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "gists/update") {
       const input = GistsUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/gists/{gist_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7766,7 +7766,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "gists/create-comment") {
       const input = GistsCreateCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/gists/{gist_id}/comments";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -7808,7 +7808,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "gists/update-comment") {
       const input = GistsUpdateCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/gists/{gist_id}/comments/{comment_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8145,7 +8145,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "markdown/render") {
       const input = MarkdownRenderInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/markdown";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8167,7 +8167,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "markdown/render-raw") {
       const input = MarkdownRenderRawInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/markdown/raw";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8378,7 +8378,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "activity/mark-notifications-as-read") {
       const input = ActivityMarkNotificationsAsReadInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/notifications";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8480,7 +8480,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "activity/set-thread-subscription") {
       const input = ActivitySetThreadSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/notifications/threads/{thread_id}/subscription";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8585,7 +8585,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-actions-cache-retention-limit-for-organization") {
       const input = ActionsSetActionsCacheRetentionLimitForOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/organizations/{org}/actions/cache/retention-limit";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8627,7 +8627,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-actions-cache-storage-limit-for-organization") {
       const input = ActionsSetActionsCacheStorageLimitForOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/organizations/{org}/actions/cache/storage-limit";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8695,7 +8695,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "billing/create-organization-budget") {
       const input = BillingCreateOrganizationBudgetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/organizations/{org}/settings/billing/budgets";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8737,7 +8737,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "billing/update-budget-org") {
       const input = BillingUpdateBudgetOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/organizations/{org}/settings/billing/budgets/{budget_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8859,7 +8859,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update") {
       const input = OrgsUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -8961,7 +8961,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-hosted-runner-for-org") {
       const input = ActionsCreateHostedRunnerForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/hosted-runners";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9223,7 +9223,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/update-hosted-runner-for-org") {
       const input = ActionsUpdateHostedRunnerForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/{hosted_runner_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9285,7 +9285,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "oidc/create-oidc-custom-property-inclusion-for-org") {
       const input = OidcCreateOidcCustomPropertyInclusionForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/oidc/customization/properties/repo";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9348,7 +9348,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "oidc/update-oidc-custom-sub-template-for-org") {
       const input = OidcUpdateOidcCustomSubTemplateForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/oidc/customization/sub";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9390,7 +9390,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-github-actions-permissions-organization") {
       const input = ActionsSetGithubActionsPermissionsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9432,7 +9432,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-artifact-and-log-retention-settings-organization") {
       const input = ActionsSetArtifactAndLogRetentionSettingsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/artifact-and-log-retention";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9474,7 +9474,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-fork-pr-contributor-approval-permissions-organization") {
       const input = ActionsSetForkPrContributorApprovalPermissionsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/fork-pr-contributor-approval";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9516,7 +9516,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-private-repo-fork-pr-workflows-settings-organization") {
       const input = ActionsSetPrivateRepoForkPrWorkflowsSettingsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/fork-pr-workflows-private-repos";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9558,7 +9558,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-selected-repositories-enabled-github-actions-organization") {
       const input = ActionsSetSelectedRepositoriesEnabledGithubActionsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9640,7 +9640,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-allowed-actions-organization") {
       const input = ActionsSetAllowedActionsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/selected-actions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9682,7 +9682,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-self-hosted-runners-permissions-organization") {
       const input = ActionsSetSelfHostedRunnersPermissionsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/self-hosted-runners";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9724,7 +9724,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-selected-repositories-self-hosted-runners-organization") {
       const input = ActionsSetSelectedRepositoriesSelfHostedRunnersOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/self-hosted-runners/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9806,7 +9806,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-github-actions-default-workflow-permissions-organization") {
       const input = ActionsSetGithubActionsDefaultWorkflowPermissionsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/permissions/workflow";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9848,7 +9848,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-self-hosted-runner-group-for-org") {
       const input = ActionsCreateSelfHostedRunnerGroupForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/runner-groups";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9890,7 +9890,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/update-self-hosted-runner-group-for-org") {
       const input = ActionsUpdateSelfHostedRunnerGroupForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -9972,7 +9972,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-repo-access-to-self-hosted-runner-group-in-org") {
       const input = ActionsSetRepoAccessToSelfHostedRunnerGroupInOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10054,7 +10054,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-self-hosted-runners-in-group-for-org") {
       const input = ActionsSetSelfHostedRunnersInGroupForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/runners";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10159,7 +10159,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/generate-runner-jitconfig-for-org") {
       const input = ActionsGenerateRunnerJitconfigForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/runners/generate-jitconfig";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10281,7 +10281,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/add-custom-labels-to-self-hosted-runner-for-org") {
       const input = ActionsAddCustomLabelsToSelfHostedRunnerForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/runners/{runner_id}/labels";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10303,7 +10303,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-custom-labels-for-self-hosted-runner-for-org") {
       const input = ActionsSetCustomLabelsForSelfHostedRunnerForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/runners/{runner_id}/labels";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10425,7 +10425,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-or-update-org-secret") {
       const input = ActionsCreateOrUpdateOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10487,7 +10487,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-selected-repos-for-org-secret") {
       const input = ActionsSetSelectedReposForOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/secrets/{secret_name}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10571,7 +10571,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-org-variable") {
       const input = ActionsCreateOrgVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/variables";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10613,7 +10613,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/update-org-variable") {
       const input = ActionsUpdateOrgVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/variables/{name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10675,7 +10675,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-selected-repos-for-org-variable") {
       const input = ActionsSetSelectedReposForOrgVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/actions/variables/{name}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10799,7 +10799,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/create-or-update-org-secret") {
       const input = AgentsCreateOrUpdateOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/agents/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10861,7 +10861,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/set-selected-repos-for-org-secret") {
       const input = AgentsSetSelectedReposForOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/agents/secrets/{secret_name}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10945,7 +10945,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/create-org-variable") {
       const input = AgentsCreateOrgVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/agents/variables";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -10987,7 +10987,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/update-org-variable") {
       const input = AgentsUpdateOrgVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/agents/variables/{name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11049,7 +11049,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/set-selected-repos-for-org-variable") {
       const input = AgentsSetSelectedReposForOrgVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/agents/variables/{name}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11113,7 +11113,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/create-artifact-deployment-record") {
       const input = OrgsCreateArtifactDeploymentRecordInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/artifacts/metadata/deployment-record";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11158,7 +11158,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/create-artifact-storage-record") {
       const input = OrgsCreateArtifactStorageRecordInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/artifacts/metadata/storage-record";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11221,7 +11221,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/list-attestations-bulk") {
       const input = OrgsListAttestationsBulkInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/attestations/bulk-list";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11243,7 +11243,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/delete-attestations-bulk") {
       const input = OrgsDeleteAttestationsBulkInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/attestations/delete-request";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11458,7 +11458,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "campaigns/create-campaign") {
       const input = CampaignsCreateCampaignInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/campaigns";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11595,7 +11595,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/create-configuration") {
       const input = CodeSecurityCreateConfigurationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/code-security/configurations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11637,7 +11637,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/detach-configuration") {
       const input = CodeSecurityDetachConfigurationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/code-security/configurations/detach";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11679,7 +11679,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/update-configuration") {
       const input = CodeSecurityUpdateConfigurationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/code-security/configurations/{configuration_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11721,7 +11721,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/attach-configuration") {
       const input = CodeSecurityAttachConfigurationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/code-security/configurations/{configuration_id}/attach";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11743,7 +11743,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-security/set-configuration-as-default") {
       const input = CodeSecuritySetConfigurationAsDefaultInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/code-security/configurations/{configuration_id}/defaults";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11809,7 +11809,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/set-codespaces-access") {
       const input = CodespacesSetCodespacesAccessInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/codespaces/access";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11831,7 +11831,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/set-codespaces-access-users") {
       const input = CodespacesSetCodespacesAccessUsersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/codespaces/access/selected_users";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11853,7 +11853,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/delete-codespaces-access-users") {
       const input = CodespacesDeleteCodespacesAccessUsersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/codespaces/access/selected_users";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11935,7 +11935,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/create-or-update-org-secret") {
       const input = CodespacesCreateOrUpdateOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/codespaces/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -11997,7 +11997,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/set-selected-repos-for-org-secret") {
       const input = CodespacesSetSelectedReposForOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/codespaces/secrets/{secret_name}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12086,7 +12086,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot-spaces/create-for-org") {
       const input = CopilotSpacesCreateForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot-spaces";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12420,7 +12420,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/add-copilot-seats-for-teams") {
       const input = CopilotAddCopilotSeatsForTeamsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot/billing/selected_teams";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12442,7 +12442,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/cancel-copilot-seat-assignment-for-teams") {
       const input = CopilotCancelCopilotSeatAssignmentForTeamsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot/billing/selected_teams";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12464,7 +12464,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/add-copilot-seats-for-users") {
       const input = CopilotAddCopilotSeatsForUsersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot/billing/selected_users";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12486,7 +12486,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/cancel-copilot-seat-assignment-for-users") {
       const input = CopilotCancelCopilotSeatAssignmentForUsersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot/billing/selected_users";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12528,7 +12528,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/set-copilot-coding-agent-permissions-organization") {
       const input = CopilotSetCopilotCodingAgentPermissionsOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot/coding-agent/permissions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12570,7 +12570,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/set-copilot-coding-agent-selected-repositories-for-organization") {
       const input = CopilotSetCopilotCodingAgentSelectedRepositoriesForOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot/coding-agent/permissions/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12652,7 +12652,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot/set-copilot-content-exclusion-for-organization") {
       const input = CopilotSetCopilotContentExclusionForOrganizationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/copilot/content_exclusion";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12843,7 +12843,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/update-repository-access-for-org") {
       const input = DependabotUpdateRepositoryAccessForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/dependabot/repository-access";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12865,7 +12865,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/set-repository-access-default-level") {
       const input = DependabotSetRepositoryAccessDefaultLevelInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/dependabot/repository-access/default-level";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -12947,7 +12947,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/create-or-update-org-secret") {
       const input = DependabotCreateOrUpdateOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/dependabot/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13009,7 +13009,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/set-selected-repos-for-org-secret") {
       const input = DependabotSetSelectedReposForOrgSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/dependabot/secrets/{secret_name}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13153,7 +13153,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/create-webhook") {
       const input = OrgsCreateWebhookInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/hooks";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13195,7 +13195,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update-webhook") {
       const input = OrgsUpdateWebhookInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13257,7 +13257,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update-webhook-config-for-org") {
       const input = OrgsUpdateWebhookConfigForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}/config";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13599,7 +13599,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "interactions/set-restrictions-for-org") {
       const input = InteractionsSetRestrictionsForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/interaction-limits";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13665,7 +13665,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/create-invitation") {
       const input = OrgsCreateInvitationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/invitations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13747,7 +13747,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/create-issue-field") {
       const input = OrgsCreateIssueFieldInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/issue-fields";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13769,7 +13769,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update-issue-field") {
       const input = OrgsUpdateIssueFieldInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/issue-fields/{issue_field_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13831,7 +13831,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/create-issue-type") {
       const input = OrgsCreateIssueTypeInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/issue-types";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -13853,7 +13853,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update-issue-type") {
       const input = OrgsUpdateIssueTypeInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/issue-types/{issue_type_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14085,7 +14085,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/set-membership-for-user") {
       const input = OrgsSetMembershipForUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/memberships/{username}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14150,7 +14150,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "migrations/start-for-org") {
       const input = MigrationsStartForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/migrations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14498,7 +14498,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/convert-member-to-outside-collaborator") {
       const input = OrgsConvertMemberToOutsideCollaboratorInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/outside_collaborators/{username}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14731,7 +14731,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/review-pat-grant-requests-in-bulk") {
       const input = OrgsReviewPatGrantRequestsInBulkInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/personal-access-token-requests";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14817,7 +14817,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update-pat-accesses") {
       const input = OrgsUpdatePatAccessesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/personal-access-tokens";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14839,7 +14839,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update-pat-access") {
       const input = OrgsUpdatePatAccessInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/personal-access-tokens/{pat_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14902,7 +14902,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "private-registries/create-org-private-registry") {
       const input = PrivateRegistriesCreateOrgPrivateRegistryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/private-registries";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -14964,7 +14964,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "private-registries/update-org-private-registry") {
       const input = PrivateRegistriesUpdateOrgPrivateRegistryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/private-registries/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15049,7 +15049,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/create-draft-item-for-org") {
       const input = ProjectsCreateDraftItemForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/drafts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15091,7 +15091,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/add-field-for-org") {
       const input = ProjectsAddFieldForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/fields";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15157,7 +15157,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/add-item-for-org") {
       const input = ProjectsAddItemForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/items";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15202,7 +15202,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/update-item-for-org") {
       const input = ProjectsUpdateItemForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/items/{item_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15244,7 +15244,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/create-view-for-org") {
       const input = ProjectsCreateViewForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/views";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15309,7 +15309,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/custom-properties-for-repos-create-or-update-organization-definitions") {
       const input = OrgsCustomPropertiesForReposCreateOrUpdateOrganizationDefinitionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/properties/schema";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15351,7 +15351,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/custom-properties-for-repos-create-or-update-organization-definition") {
       const input = OrgsCustomPropertiesForReposCreateOrUpdateOrganizationDefinitionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/properties/schema/{custom_property_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15416,7 +15416,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/custom-properties-for-repos-create-or-update-organization-values") {
       const input = OrgsCustomPropertiesForReposCreateOrUpdateOrganizationValuesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/properties/values";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15543,7 +15543,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "repos/create-in-org") {
       const input = ReposCreateInOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/repos";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15585,7 +15585,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-org-ruleset") {
       const input = ReposCreateOrgRulesetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/rulesets";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15795,7 +15795,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "secret-scanning/update-org-pattern-configs") {
       const input = SecretScanningUpdateOrgPatternConfigsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/secret-scanning/pattern-configurations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15922,7 +15922,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/set-immutable-releases-settings") {
       const input = OrgsSetImmutableReleasesSettingsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/settings/immutable-releases";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -15964,7 +15964,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/set-immutable-releases-settings-repositories") {
       const input = OrgsSetImmutableReleasesSettingsRepositoriesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/settings/immutable-releases/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16046,7 +16046,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "hosted-compute/create-network-configuration-for-org") {
       const input = HostedComputeCreateNetworkConfigurationForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/settings/network-configurations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16088,7 +16088,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "hosted-compute/update-network-configuration-for-org") {
       const input = HostedComputeUpdateNetworkConfigurationForOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/settings/network-configurations/{network_configuration_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16195,7 +16195,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "teams/create") {
       const input = TeamsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/teams";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16237,7 +16237,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "teams/update-in-org") {
       const input = TeamsUpdateInOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/teams/{team_slug}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16342,7 +16342,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "teams/add-or-update-membership-for-user-in-org") {
       const input = TeamsAddOrUpdateMembershipForUserInOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/memberships/{username}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16424,7 +16424,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "teams/add-or-update-repo-permissions-in-org") {
       const input = TeamsAddOrUpdateRepoPermissionsInOrgInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16486,7 +16486,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/enable-or-disable-security-product-on-all-org-repos") {
       const input = OrgsEnableOrDisableSecurityProductOnAllOrgReposInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/orgs/{org}/{security_product}/{enablement}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16548,7 +16548,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "repos/update") {
       const input = ReposUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16691,7 +16691,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-actions-cache-retention-limit-for-repository") {
       const input = ActionsSetActionsCacheRetentionLimitForRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/cache/retention-limit";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16733,7 +16733,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-actions-cache-storage-limit-for-repository") {
       const input = ActionsSetActionsCacheStorageLimitForRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/cache/storage-limit";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16919,7 +16919,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/re-run-job-for-workflow-run") {
       const input = ActionsReRunJobForWorkflowRunInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/jobs/{job_id}/rerun";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -16961,7 +16961,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-custom-oidc-sub-claim-for-repo") {
       const input = ActionsSetCustomOidcSubClaimForRepoInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/oidc/customization/sub";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17043,7 +17043,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-github-actions-permissions-repository") {
       const input = ActionsSetGithubActionsPermissionsRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17085,7 +17085,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-workflow-access-to-repository") {
       const input = ActionsSetWorkflowAccessToRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/access";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17127,7 +17127,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-artifact-and-log-retention-settings-repository") {
       const input = ActionsSetArtifactAndLogRetentionSettingsRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17169,7 +17169,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-fork-pr-contributor-approval-permissions-repository") {
       const input = ActionsSetForkPrContributorApprovalPermissionsRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17211,7 +17211,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-private-repo-fork-pr-workflows-settings-repository") {
       const input = ActionsSetPrivateRepoForkPrWorkflowsSettingsRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17253,7 +17253,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-allowed-actions-repository") {
       const input = ActionsSetAllowedActionsRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/selected-actions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17295,7 +17295,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-github-actions-default-workflow-permissions-repository") {
       const input = ActionsSetGithubActionsDefaultWorkflowPermissionsRepositoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/workflow";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17360,7 +17360,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/generate-runner-jitconfig-for-repo") {
       const input = ActionsGenerateRunnerJitconfigForRepoInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/generate-jitconfig";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17482,7 +17482,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/add-custom-labels-to-self-hosted-runner-for-repo") {
       const input = ActionsAddCustomLabelsToSelfHostedRunnerForRepoInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/{runner_id}/labels";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17504,7 +17504,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/set-custom-labels-for-self-hosted-runner-for-repo") {
       const input = ActionsSetCustomLabelsForSelfHostedRunnerForRepoInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/{runner_id}/labels";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17786,7 +17786,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/review-custom-gates-for-run") {
       const input = ActionsReviewCustomGatesForRunInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/deployment_protection_rule";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17911,7 +17911,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/review-pending-deployments-for-run") {
       const input = ActionsReviewPendingDeploymentsForRunInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17933,7 +17933,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "actions/re-run-workflow") {
       const input = ActionsReRunWorkflowInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/rerun";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -17955,7 +17955,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/re-run-workflow-failed-jobs") {
       const input = ActionsReRunWorkflowFailedJobsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18057,7 +18057,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-or-update-repo-secret") {
       const input = ActionsCreateOrUpdateRepoSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18119,7 +18119,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-repo-variable") {
       const input = ActionsCreateRepoVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/variables";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18161,7 +18161,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/update-repo-variable") {
       const input = ActionsUpdateRepoVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/variables/{name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18263,7 +18263,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "actions/create-workflow-dispatch") {
       const input = ActionsCreateWorkflowDispatchInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18471,7 +18471,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/create-or-update-repo-secret") {
       const input = AgentsCreateOrUpdateRepoSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/agents/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18533,7 +18533,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/create-repo-variable") {
       const input = AgentsCreateRepoVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/agents/variables";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18575,7 +18575,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "agents/update-repo-variable") {
       const input = AgentsUpdateRepoVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/agents/variables/{name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18658,7 +18658,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-attestation") {
       const input = ReposCreateAttestationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/attestations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18724,7 +18724,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-autolink") {
       const input = ReposCreateAutolinkInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/autolinks";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -18909,7 +18909,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "repos/update-branch-protection") {
       const input = ReposUpdateBranchProtectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19031,7 +19031,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-pull-request-review-protection") {
       const input = ReposUpdatePullRequestReviewProtectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_pull_request_reviews";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19153,7 +19153,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-status-check-protection") {
       const input = ReposUpdateStatusCheckProtectionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19215,7 +19215,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/add-status-check-contexts") {
       const input = ReposAddStatusCheckContextsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks/contexts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19237,7 +19237,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/set-status-check-contexts") {
       const input = ReposSetStatusCheckContextsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks/contexts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19259,7 +19259,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/remove-status-check-contexts") {
       const input = ReposRemoveStatusCheckContextsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks/contexts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19341,7 +19341,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/add-app-access-restrictions") {
       const input = ReposAddAppAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/apps";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19363,7 +19363,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/set-app-access-restrictions") {
       const input = ReposSetAppAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/apps";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19385,7 +19385,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/remove-app-access-restrictions") {
       const input = ReposRemoveAppAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/apps";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19427,7 +19427,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/add-team-access-restrictions") {
       const input = ReposAddTeamAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/teams";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19449,7 +19449,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/set-team-access-restrictions") {
       const input = ReposSetTeamAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/teams";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19471,7 +19471,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/remove-team-access-restrictions") {
       const input = ReposRemoveTeamAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/teams";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19513,7 +19513,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/add-user-access-restrictions") {
       const input = ReposAddUserAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/users";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19535,7 +19535,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/set-user-access-restrictions") {
       const input = ReposSetUserAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/users";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19557,7 +19557,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/remove-user-access-restrictions") {
       const input = ReposRemoveUserAccessRestrictionsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/users";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19579,7 +19579,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/rename-branch") {
       const input = ReposRenameBranchInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/rename";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19601,7 +19601,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "checks/create") {
       const input = ChecksCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/check-runs";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19643,7 +19643,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "checks/update") {
       const input = ChecksUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/check-runs/{check_run_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19705,7 +19705,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "checks/create-suite") {
       const input = ChecksCreateSuiteInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/check-suites";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19727,7 +19727,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "checks/set-suites-preferences") {
       const input = ChecksSetSuitesPreferencesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/check-suites/preferences";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19832,7 +19832,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-quality/update-setup") {
       const input = CodeQualityUpdateSetupInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/code-quality/setup";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19900,7 +19900,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-scanning/update-alert") {
       const input = CodeScanningUpdateAlertInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -19962,7 +19962,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-scanning/commit-autofix") {
       const input = CodeScanningCommitAutofixInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix/commits";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20136,7 +20136,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-scanning/create-variant-analysis") {
       const input = CodeScanningCreateVariantAnalysisInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/codeql/variant-analyses";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20223,7 +20223,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-scanning/update-default-setup") {
       const input = CodeScanningUpdateDefaultSetupInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/default-setup";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20245,7 +20245,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "code-scanning/upload-sarif") {
       const input = CodeScanningUploadSarifInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/sarifs";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20351,7 +20351,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/create-with-repo-for-authenticated-user") {
       const input = CodespacesCreateWithRepoForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/codespaces";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20526,7 +20526,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/create-or-update-repo-secret") {
       const input = CodespacesCreateOrUpdateRepoSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/codespaces/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20612,7 +20612,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/add-collaborator") {
       const input = ReposAddCollaboratorInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/collaborators/{username}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20714,7 +20714,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-commit-comment") {
       const input = ReposUpdateCommitCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/comments/{comment_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20779,7 +20779,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "reactions/create-for-commit-comment") {
       const input = ReactionsCreateForCommitCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/comments/{comment_id}/reactions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -20889,7 +20889,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-commit-comment") {
       const input = ReposCreateCommitCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}/comments";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21232,7 +21232,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/update-alert") {
       const input = DependabotUpdateAlertInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/alerts/{alert_number}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21314,7 +21314,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependabot/create-or-update-repo-secret") {
       const input = DependabotCreateOrUpdateRepoSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21438,7 +21438,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "dependency-graph/create-repository-snapshot") {
       const input = DependencyGraphCreateRepositorySnapshotInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/dependency-graph/snapshots";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21486,7 +21486,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-deployment") {
       const input = ReposCreateDeploymentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/deployments";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21568,7 +21568,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-deployment-status") {
       const input = ReposCreateDeploymentStatusInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/deployments/{deployment_id}/statuses";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21611,7 +21611,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-dispatch-event") {
       const input = ReposCreateDispatchEventInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/dispatches";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21673,7 +21673,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-or-update-environment") {
       const input = ReposCreateOrUpdateEnvironmentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21735,7 +21735,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-deployment-branch-policy") {
       const input = ReposCreateDeploymentBranchPolicyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21777,7 +21777,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-deployment-branch-policy") {
       const input = ReposUpdateDeploymentBranchPolicyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21839,7 +21839,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-deployment-protection-rule") {
       const input = ReposCreateDeploymentProtectionRuleInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -21981,7 +21981,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-or-update-environment-secret") {
       const input = ActionsCreateOrUpdateEnvironmentSecretInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22043,7 +22043,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/create-environment-variable") {
       const input = ActionsCreateEnvironmentVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/variables";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22085,7 +22085,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "actions/update-environment-variable") {
       const input = ActionsUpdateEnvironmentVariableInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/variables/{name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22170,7 +22170,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-fork") {
       const input = ReposCreateForkInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/forks";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22192,7 +22192,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "git/create-blob") {
       const input = GitCreateBlobInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/git/blobs";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22235,7 +22235,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "git/create-commit") {
       const input = GitCreateCommitInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/git/commits";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22317,7 +22317,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "git/create-ref") {
       const input = GitCreateRefInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/git/refs";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22339,7 +22339,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "git/update-ref") {
       const input = GitUpdateRefInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/git/refs/{ref}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22381,7 +22381,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "git/create-tag") {
       const input = GitCreateTagInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/git/tags";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22424,7 +22424,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "git/create-tree") {
       const input = GitCreateTreeInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/git/trees";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22510,7 +22510,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-webhook") {
       const input = ReposCreateWebhookInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/hooks";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22552,7 +22552,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-webhook") {
       const input = ReposUpdateWebhookInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22614,7 +22614,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-webhook-config-for-repo") {
       const input = ReposUpdateWebhookConfigForRepoInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}/config";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22816,7 +22816,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "migrations/start-import") {
       const input = MigrationsStartImportInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/import";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22838,7 +22838,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "migrations/update-import") {
       const input = MigrationsUpdateImportInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/import";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -22943,7 +22943,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "migrations/set-lfs-preference") {
       const input = MigrationsSetLfsPreferenceInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/import/lfs";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23005,7 +23005,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "interactions/set-restrictions-for-repo") {
       const input = InteractionsSetRestrictionsForRepoInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/interaction-limits";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23067,7 +23067,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-invitation") {
       const input = ReposUpdateInvitationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/invitations/{invitation_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23159,7 +23159,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "issues/create") {
       const input = IssuesCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23224,7 +23224,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "issues/update-comment") {
       const input = IssuesUpdateCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23329,7 +23329,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "reactions/create-for-issue-comment") {
       const input = ReactionsCreateForIssueCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23432,7 +23432,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "issues/update") {
       const input = IssuesUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23454,7 +23454,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/add-assignees") {
       const input = IssuesAddAssigneesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/assignees";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23476,7 +23476,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/remove-assignees") {
       const input = IssuesRemoveAssigneesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/assignees";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23539,7 +23539,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "issues/create-comment") {
       const input = IssuesCreateCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/comments";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23581,7 +23581,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/add-blocked-by-dependency") {
       const input = IssuesAddBlockedByDependencyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23684,7 +23684,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/add-issue-field-values") {
       const input = IssuesAddIssueFieldValuesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/issue-field-values";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23706,7 +23706,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/set-issue-field-values") {
       const input = IssuesSetIssueFieldValuesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/issue-field-values";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23768,7 +23768,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/add-labels") {
       const input = IssuesAddLabelsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/labels";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23790,7 +23790,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/set-labels") {
       const input = IssuesSetLabelsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/labels";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23853,7 +23853,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "issues/lock") {
       const input = IssuesLockInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/lock";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23938,7 +23938,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "reactions/create-for-issue") {
       const input = ReactionsCreateForIssueInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/reactions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -23980,7 +23980,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/remove-sub-issue") {
       const input = IssuesRemoveSubIssueInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/sub_issue";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24022,7 +24022,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/add-sub-issue") {
       const input = IssuesAddSubIssueInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/sub_issues";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24044,7 +24044,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/reprioritize-sub-issue") {
       const input = IssuesReprioritizeSubIssueInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/sub_issues/priority";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24106,7 +24106,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-deploy-key") {
       const input = ReposCreateDeployKeyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/keys";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24188,7 +24188,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/create-label") {
       const input = IssuesCreateLabelInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/labels";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24315,7 +24315,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/merge-upstream") {
       const input = ReposMergeUpstreamInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/merge-upstream";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24337,7 +24337,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/merge") {
       const input = ReposMergeInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/merges";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24384,7 +24384,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/create-milestone") {
       const input = IssuesCreateMilestoneInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/milestones";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24426,7 +24426,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "issues/update-milestone") {
       const input = IssuesUpdateMilestoneInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/milestones/{milestone_number}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24508,7 +24508,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "activity/mark-repo-notifications-as-read") {
       const input = ActivityMarkRepoNotificationsAsReadInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/notifications";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24550,7 +24550,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-pages-site") {
       const input = ReposCreatePagesSiteInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pages";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24572,7 +24572,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-information-about-pages-site") {
       const input = ReposUpdateInformationAboutPagesSiteInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pages";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24695,7 +24695,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-pages-deployment") {
       const input = ReposCreatePagesDeploymentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pages/deployments";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24857,7 +24857,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/custom-properties-for-repos-create-or-update-repository-values") {
       const input = ReposCustomPropertiesForReposCreateOrUpdateRepositoryValuesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/properties/values";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24906,7 +24906,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "pulls/create") {
       const input = PullsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -24972,7 +24972,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "pulls/update-review-comment") {
       const input = PullsUpdateReviewCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/comments/{comment_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25037,7 +25037,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "reactions/create-for-pull-request-review-comment") {
       const input = ReactionsCreateForPullRequestReviewCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25099,7 +25099,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "pulls/update") {
       const input = PullsUpdateInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25121,7 +25121,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/create-with-pr-for-authenticated-user") {
       const input = CodespacesCreateWithPrForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/codespaces";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25166,7 +25166,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "pulls/create-review-comment") {
       const input = PullsCreateReviewCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/comments";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25188,7 +25188,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "pulls/create-reply-for-review-comment") {
       const input = PullsCreateReplyForReviewCommentInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25270,7 +25270,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "pulls/merge") {
       const input = PullsMergeInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/merge";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25312,7 +25312,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "pulls/request-reviewers") {
       const input = PullsRequestReviewersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25334,7 +25334,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "pulls/remove-requested-reviewers") {
       const input = PullsRemoveRequestedReviewersInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25376,7 +25376,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "pulls/create-review") {
       const input = PullsCreateReviewInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25418,7 +25418,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "pulls/update-review") {
       const input = PullsUpdateReviewInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25480,7 +25480,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "pulls/dismiss-review") {
       const input = PullsDismissReviewInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25502,7 +25502,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "pulls/submit-review") {
       const input = PullsSubmitReviewInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25524,7 +25524,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "pulls/update-branch") {
       const input = PullsUpdateBranchInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/update-branch";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25613,7 +25613,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "repos/create-release") {
       const input = ReposCreateReleaseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25655,7 +25655,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/update-release-asset") {
       const input = ReposUpdateReleaseAssetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases/assets/{asset_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25697,7 +25697,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/generate-release-notes") {
       const input = ReposGenerateReleaseNotesInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases/generate-notes";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25780,7 +25780,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "repos/update-release") {
       const input = ReposUpdateReleaseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25891,7 +25891,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "reactions/create-for-release") {
       const input = ReactionsCreateForReleaseInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}/reactions";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -25976,7 +25976,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/create-repo-ruleset") {
       const input = ReposCreateRepoRulesetInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/rulesets";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26189,7 +26189,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "secret-scanning/update-alert") {
       const input = SecretScanningUpdateAlertInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26231,7 +26231,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "secret-scanning/create-push-protection-bypass") {
       const input = SecretScanningCreatePushProtectionBypassInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/secret-scanning/push-protection-bypasses";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26298,7 +26298,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "security-advisories/create-repository-advisory") {
       const input = SecurityAdvisoriesCreateRepositoryAdvisoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/security-advisories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26320,7 +26320,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "security-advisories/create-private-vulnerability-report") {
       const input = SecurityAdvisoriesCreatePrivateVulnerabilityReportInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/security-advisories/reports";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26362,7 +26362,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "security-advisories/update-repository-advisory") {
       const input = SecurityAdvisoriesUpdateRepositoryAdvisoryInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/security-advisories/{ghsa_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26607,7 +26607,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "activity/set-repo-subscription") {
       const input = ActivitySetRepoSubscriptionInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/subscription";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26730,7 +26730,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/replace-all-topics") {
       const input = ReposReplaceAllTopicsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/topics";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -26832,7 +26832,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "repos/transfer") {
       const input = ReposTransferInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/repos/{owner}/{repo}/transfer";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27168,7 +27168,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "teams/update-legacy") {
       const input = TeamsUpdateLegacyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/teams/{team_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27333,7 +27333,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "teams/add-or-update-membership-for-user-legacy") {
       const input = TeamsAddOrUpdateMembershipForUserLegacyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/teams/{team_id}/memberships/{username}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27415,7 +27415,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "teams/add-or-update-repo-permissions-legacy") {
       const input = TeamsAddOrUpdateRepoPermissionsLegacyInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/teams/{team_id}/repos/{owner}/{repo}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27497,7 +27497,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/update-authenticated") {
       const input = UsersUpdateAuthenticatedInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27619,7 +27619,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/create-for-authenticated-user") {
       const input = CodespacesCreateForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/codespaces";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27701,7 +27701,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/create-or-update-secret-for-authenticated-user") {
       const input = CodespacesCreateOrUpdateSecretForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/codespaces/secrets/{secret_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27763,7 +27763,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/set-repositories-for-secret-for-authenticated-user") {
       const input = CodespacesSetRepositoriesForSecretForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/codespaces/secrets/{secret_name}/repositories";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27847,7 +27847,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/update-for-authenticated-user") {
       const input = CodespacesUpdateForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/codespaces/{codespace_name}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -27949,7 +27949,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "codespaces/publish-for-authenticated-user") {
       const input = CodespacesPublishForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/codespaces/{codespace_name}/publish";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28031,7 +28031,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/set-primary-email-visibility-for-authenticated-user") {
       const input = UsersSetPrimaryEmailVisibilityForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/email/visibility";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28073,7 +28073,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/add-email-for-authenticated-user") {
       const input = UsersAddEmailForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/emails";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28095,7 +28095,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/delete-email-for-authenticated-user") {
       const input = UsersDeleteEmailForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/emails";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28237,7 +28237,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/create-gpg-key-for-authenticated-user") {
       const input = UsersCreateGpgKeyForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/gpg_keys";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28399,7 +28399,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "interactions/set-restrictions-for-authenticated-user") {
       const input = InteractionsSetRestrictionsForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/interaction-limits";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28486,7 +28486,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/create-public-ssh-key-for-authenticated-user") {
       const input = UsersCreatePublicSshKeyForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/keys";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28631,7 +28631,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "orgs/update-membership-for-authenticated-user") {
       const input = OrgsUpdateMembershipForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/memberships/orgs/{org}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -28673,7 +28673,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "migrations/start-for-authenticated-user") {
       const input = MigrationsStartForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/migrations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29034,7 +29034,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "repos/create-for-authenticated-user") {
       const input = ReposCreateForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/repos";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29136,7 +29136,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/add-social-account-for-authenticated-user") {
       const input = UsersAddSocialAccountForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/social_accounts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29158,7 +29158,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/delete-social-account-for-authenticated-user") {
       const input = UsersDeleteSocialAccountForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/social_accounts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29200,7 +29200,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/create-ssh-signing-key-for-authenticated-user") {
       const input = UsersCreateSshSigningKeyForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/ssh_signing_keys";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29402,7 +29402,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/create-draft-item-for-authenticated-user") {
       const input = ProjectsCreateDraftItemForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/user/{user_id}/projectsV2/{project_number}/drafts";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29444,7 +29444,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/create-view-for-user") {
       const input = ProjectsCreateViewForUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{user_id}/projectsV2/{project_number}/views";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29486,7 +29486,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/list-attestations-bulk") {
       const input = UsersListAttestationsBulkInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}/attestations/bulk-list";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29508,7 +29508,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "users/delete-attestations-bulk") {
       const input = UsersDeleteAttestationsBulkInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}/attestations/delete-request";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -29621,7 +29621,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "copilot-spaces/create-for-user") {
       const input = CopilotSpacesCreateForUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}/copilot-spaces";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -30406,7 +30406,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/add-field-for-user") {
       const input = ProjectsAddFieldForUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}/projectsV2/{project_number}/fields";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -30472,7 +30472,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/add-item-for-user") {
       const input = ProjectsAddItemForUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}/projectsV2/{project_number}/items";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -30517,7 +30517,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (false /* pruned */ && request.params.name === "projects/update-item-for-user") {
       const input = ProjectsUpdateItemForUserInputSchema.parse(request.params.arguments ?? {});
       let url = "https://api.github.com/users/{username}/projectsV2/{project_number}/items/{item_id}";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {

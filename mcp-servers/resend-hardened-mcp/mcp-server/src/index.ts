@@ -370,7 +370,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Send an email",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -426,7 +431,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Trigger up to 100 batch emails at once.",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -577,7 +587,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new domain",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -605,6 +620,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "domain_id": {
           "type": "string",
           "description": "The ID of the domain."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -657,7 +676,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new API key",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -689,7 +713,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a template",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -717,6 +746,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Template ID or alias."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -785,7 +818,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a list of contacts",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -838,7 +876,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new contact",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -866,6 +909,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Contact ID or email address."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -902,7 +949,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a broadcast",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -930,6 +982,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Broadcast ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -962,6 +1018,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Broadcast ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -995,7 +1055,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new webhook",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1023,6 +1088,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "webhook_id": {
           "type": "string",
           "description": "The Webhook ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1059,7 +1128,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new segment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1107,7 +1181,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new topic",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1135,6 +1214,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Topic ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1171,7 +1254,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create a new contact property",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1199,6 +1287,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "id": {
           "type": "string",
           "description": "The Contact Property ID."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1305,6 +1397,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "contact_id": {
           "type": "string",
           "description": "The Contact ID or email address."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1354,7 +1450,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create an automation",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1382,6 +1483,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "automation_id": {
           "type": "string",
           "description": "The ID of the automation."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -1475,7 +1580,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Create an event",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1483,7 +1593,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "Send an event",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -1511,6 +1626,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "identifier": {
           "type": "string",
           "description": "The event ID (UUID) or event name."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [

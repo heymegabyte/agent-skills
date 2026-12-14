@@ -2735,7 +2735,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "environments_query_create") {
       const input = EnvironmentsQueryCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "/api/environments/{environment_id}/query/";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3283,7 +3283,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "cohorts_create") {
       const input = CohortsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "/api/projects/{project_id}/cohorts/";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3550,7 +3550,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "experiments_create") {
       const input = ExperimentsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "/api/projects/{project_id}/experiments/";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3661,7 +3661,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "feature_flags_create") {
       const input = FeatureFlagsCreateInputSchema.parse(request.params.arguments ?? {});
       let url = "/api/projects/{project_id}/feature_flags/";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {

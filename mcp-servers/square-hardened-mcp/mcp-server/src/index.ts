@@ -77,8 +77,8 @@ export const SearchCatalogItemsInputSchema = z.object({
 export const ListCustomersInputSchema = z.object({
   cursor: z.string().describe("A pagination cursor returned by a previous call to this endpoint.\nProvide this cursor to retrieve the next set of results for your original query.\n\nFor more information, see [Pagination](https://developer.squareup.com/docs/build-basics/common-api-patterns/pagination).").optional(),
   limit: z.number().int().describe("The maximum number of results to return in a single page. This limit is advisory. The response might contain more or fewer results.\nIf the specified limit is less than 1 or greater than 100, Square returns a `400 VALUE_TOO_LOW` or `400 VALUE_TOO_HIGH` error. The default value is 100.\n\nFor more information, see [Pagination](https://developer.squareup.com/docs/build-basics/common-api-patterns/pagination).").optional(),
-  sort_field: z.record(z.unknown()).describe("Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`.").optional(),
-  sort_order: z.record(z.unknown()).describe("Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`.").optional(),
+  sort_field: z.enum(["DEFAULT", "CREATED_AT"]).describe("Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`.").optional(),
+  sort_order: z.enum(["DESC", "ASC"]).describe("Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`.").optional(),
   count: z.boolean().describe("Indicates whether to return the total count of customers in the `count` field of the response.\n\nThe default value is `false`.").optional(),
 }).strict();
 
@@ -204,7 +204,7 @@ export const ListPaymentsInputSchema = z.object({
   offline_end_time: z.string().describe("Indicates the end of the time range for which to retrieve offline payments, in RFC 3339\nformat for timestamps. The range is determined using the\n`offline_payment_details.client_created_at` field for each Payment. If set, payments without a\nvalue set in `offline_payment_details.client_created_at` will not be returned.\n\nDefault: The current time.").optional(),
   updated_at_begin_time: z.string().describe("Indicates the start of the time range to retrieve payments for, in RFC 3339 format.  The\nrange is determined using the `updated_at` field for each Payment.").optional(),
   updated_at_end_time: z.string().describe("Indicates the end of the time range to retrieve payments for, in RFC 3339 format.  The\nrange is determined using the `updated_at` field for each Payment.").optional(),
-  sort_field: z.record(z.unknown()).describe("The field used to sort results by. The default is `CREATED_AT`.").optional(),
+  sort_field: z.enum(["CREATED_AT", "OFFLINE_CREATED_AT", "UPDATED_AT"]).describe("The field used to sort results by. The default is `CREATED_AT`.").optional(),
 }).strict();
 
 export const CreatePaymentInputSchema = z.object({
@@ -222,7 +222,7 @@ export const RefundPaymentInputSchema = z.object({
 export const ListWebhookSubscriptionsInputSchema = z.object({
   cursor: z.string().describe("A pagination cursor returned by a previous call to this endpoint.\nProvide this to retrieve the next set of results for your original query.\n\nFor more information, see [Pagination](https://developer.squareup.com/docs/build-basics/common-api-patterns/pagination).").optional(),
   include_disabled: z.boolean().describe("Includes disabled [Subscription](entity:WebhookSubscription)s.\nBy default, all enabled [Subscription](entity:WebhookSubscription)s are returned.").optional(),
-  sort_order: z.record(z.unknown()).describe("Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC.").optional(),
+  sort_order: z.enum(["DESC", "ASC"]).describe("Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC.").optional(),
   limit: z.number().int().describe("The maximum number of results to be returned in a single page.\nIt is possible to receive fewer results than the specified limit on a given page.\nThe default value of 100 is also the maximum allowed value.\n\nDefault: 100").optional(),
 }).strict();
 
@@ -301,7 +301,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateBooking",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -309,7 +314,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchAvailability",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -337,6 +347,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "booking_id": {
           "type": "string",
           "description": "The ID of the [Booking](entity:Booking) object representing the to-be-updated booking."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -353,6 +367,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "booking_id": {
           "type": "string",
           "description": "The ID of the [Booking](entity:Booking) object representing the to-be-cancelled booking."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -365,7 +383,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchRetrieveCatalogObjects",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -394,7 +417,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "UpsertCatalogObject",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -446,7 +474,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchCatalogObjects",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -454,7 +487,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchCatalogItems",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -473,11 +511,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "sort_field": {
           "type": "string",
-          "description": "Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`."
+          "description": "Indicates how customers should be sorted.\n\nThe default value is `DEFAULT`.",
+          "enum": [
+            "DEFAULT",
+            "CREATED_AT"
+          ]
         },
         "sort_order": {
           "type": "string",
-          "description": "Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`."
+          "description": "Indicates whether customers should be sorted in ascending (`ASC`) or\ndescending (`DESC`) order.\n\nThe default value is `ASC`.",
+          "enum": [
+            "DESC",
+            "ASC"
+          ]
         },
         "count": {
           "type": "boolean",
@@ -491,7 +537,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateCustomer",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -499,7 +550,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BulkCreateCustomers",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -507,7 +563,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BulkUpdateCustomers",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -515,7 +576,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchCustomers",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -543,6 +609,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "customer_id": {
           "type": "string",
           "description": "The ID of the customer to update."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -575,7 +645,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchChangeInventory",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -583,7 +658,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchRetrieveInventoryCounts",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -639,7 +719,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateLoyaltyAccount",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -647,7 +732,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchLoyaltyAccounts",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -675,6 +765,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "account_id": {
           "type": "string",
           "description": "The ID of the target [loyalty account](entity:LoyaltyAccount)."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -711,7 +805,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateLoyaltyReward",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -723,6 +822,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "reward_id": {
           "type": "string",
           "description": "The ID of the [loyalty reward](entity:LoyaltyReward) to redeem."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -735,7 +838,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateOrder",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -743,7 +851,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "BatchRetrieveOrders",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -751,7 +864,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CalculateOrder",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -759,7 +877,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "SearchOrders",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -787,6 +910,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "order_id": {
           "type": "string",
           "description": "The ID of the order to update."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -858,7 +985,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "sort_field": {
           "type": "string",
-          "description": "The field used to sort results by. The default is `CREATED_AT`."
+          "description": "The field used to sort results by. The default is `CREATED_AT`.",
+          "enum": [
+            "CREATED_AT",
+            "OFFLINE_CREATED_AT",
+            "UPDATED_AT"
+          ]
         }
       }
     }
@@ -868,7 +1000,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreatePayment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -892,7 +1029,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "RefundPayment",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -911,7 +1053,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "sort_order": {
           "type": "string",
-          "description": "Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC."
+          "description": "Sorts the returned list by when the [Subscription](entity:WebhookSubscription) was created with the specified order.\nThis field defaults to ASC.",
+          "enum": [
+            "DESC",
+            "ASC"
+          ]
         },
         "limit": {
           "type": "integer",
@@ -925,7 +1071,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     "description": "CreateWebhookSubscription",
     "inputSchema": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
+        }
+      }
     }
   },
   {
@@ -953,6 +1104,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "subscription_id": {
           "type": "string",
           "description": "[REQUIRED] The ID of the [Subscription](entity:WebhookSubscription) to update."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [
@@ -985,6 +1140,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "subscription_id": {
           "type": "string",
           "description": "[REQUIRED] The ID of the [Subscription](entity:WebhookSubscription) to test."
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body fields."
         }
       },
       "required": [

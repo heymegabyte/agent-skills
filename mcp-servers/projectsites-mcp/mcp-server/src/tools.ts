@@ -237,6 +237,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     const { id, ...patch } = input;
     return request(rt, `/api/sites/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch });
   }),
+  /** @dangerous Soft-deletes a site after explicit confirmation. */
   defineTool(
     'delete_site',
     'core',

@@ -59,12 +59,12 @@ export const CreateBrandRegistrationsInputSchema = z.object({
 
 export const ListBrandVettingInputSchema = z.object({
   BrandSid: z.string().describe("The SID of the Brand Registration resource of the vettings to read ."),
-  VettingProvider: z.record(z.unknown()).describe("The third-party provider of the vettings to read").optional(),
+  VettingProvider: z.enum(["campaign-verify", "aegis"]).describe("The third-party provider of the vettings to read").optional(),
 });
 
 export const CreateBrandVettingInputSchema = z.object({
   BrandSid: z.string().describe("The SID of the Brand Registration resource of the vettings to create ."),
-  VettingProvider: z.record(z.unknown()),
+  VettingProvider: z.enum(["campaign-verify", "aegis"]),
   VettingId: z.string().describe("The unique ID of the vetting").optional(),
 });
 
@@ -218,7 +218,7 @@ export const CreateServiceInputSchema = z.object({
   StickySender: z.boolean().describe("Whether to enable [Sticky Sender](https://www.twilio.com/docs/messaging/services#sticky-sender) on the Service instance.").optional(),
   MmsConverter: z.boolean().describe("Whether to enable the [MMS Converter](https://www.twilio.com/docs/messaging/services#mms-converter) for messages sent through the Service instance.").optional(),
   SmartEncoding: z.boolean().describe("Whether to enable [Smart Encoding](https://www.twilio.com/docs/messaging/services#smart-encoding) for messages sent through the Service instance.").optional(),
-  ScanMessageContent: z.record(z.unknown()).optional(),
+  ScanMessageContent: z.enum(["inherit", "enable", "disable"]).optional(),
   FallbackToLongCode: z.boolean().describe("[OBSOLETE] Former feature used to fallback to long code sender after certain short code message failures.").optional(),
   AreaCodeGeomatch: z.boolean().describe("Whether to enable [Area Code Geomatch](https://www.twilio.com/docs/messaging/services#area-code-geomatch) on the Service Instance.").optional(),
   ValidityPeriod: z.number().int().describe("How long, in seconds, messages sent from the Service are valid. Can be an integer from `1` to `36,000`. Default value is `36,000`.").optional(),
@@ -242,7 +242,7 @@ export const UpdateServiceInputSchema = z.object({
   StickySender: z.boolean().describe("Whether to enable [Sticky Sender](https://www.twilio.com/docs/messaging/services#sticky-sender) on the Service instance.").optional(),
   MmsConverter: z.boolean().describe("Whether to enable the [MMS Converter](https://www.twilio.com/docs/messaging/services#mms-converter) for messages sent through the Service instance.").optional(),
   SmartEncoding: z.boolean().describe("Whether to enable [Smart Encoding](https://www.twilio.com/docs/messaging/services#smart-encoding) for messages sent through the Service instance.").optional(),
-  ScanMessageContent: z.record(z.unknown()).optional(),
+  ScanMessageContent: z.enum(["inherit", "enable", "disable"]).optional(),
   FallbackToLongCode: z.boolean().describe("[OBSOLETE] Former feature used to fallback to long code sender after certain short code message failures.").optional(),
   AreaCodeGeomatch: z.boolean().describe("Whether to enable [Area Code Geomatch](https://www.twilio.com/docs/messaging/services#area-code-geomatch) on the Service Instance.").optional(),
   ValidityPeriod: z.number().int().describe("How long, in seconds, messages sent from the Service are valid. Can be an integer from `1` to `36,000`. Default value is `36,000`.").optional(),
@@ -286,11 +286,11 @@ export const UpdateTollfreeVerificationInputSchema = z.object({
   BusinessName: z.string().describe("The name of the business or organization using the Tollfree number.").optional(),
   BusinessWebsite: z.string().describe("The website of the business or organization using the Tollfree number.").optional(),
   NotificationEmail: z.string().describe("The email address to receive the notification about the verification result. .").optional(),
-  UseCaseCategories: z.record(z.unknown()).optional(),
+  UseCaseCategories: z.array(z.enum(["TWO_FACTOR_AUTHENTICATION", "ACCOUNT_NOTIFICATIONS", "CUSTOMER_CARE", "CHARITY_NONPROFIT", "DELIVERY_NOTIFICATIONS", "FRAUD_ALERT_MESSAGING", "EVENTS", "HIGHER_EDUCATION", "K12", "MARKETING", "POLLING_AND_VOTING_NON_POLITICAL", "POLITICAL_ELECTION_CAMPAIGNS", "PUBLIC_SERVICE_ANNOUNCEMENT", "SECURITY_ALERT"])).optional(),
   UseCaseSummary: z.string().describe("Use this to further explain how messaging is used by the business or organization.").optional(),
   ProductionMessageSample: z.string().describe("An example of message content, i.e. a sample message.").optional(),
   OptInImageUrls: z.array(z.string()).describe("Link to an image that shows the opt-in workflow. Multiple images allowed and must be a publicly hosted URL.").optional(),
-  OptInType: z.record(z.unknown()).optional(),
+  OptInType: z.enum(["VERBAL", "WEB_FORM", "PAPER_FORM", "VIA_TEXT", "MOBILE_QR_CODE", "IMPORT", "IMPORT_PLEASE_REPLACE"]).optional(),
   MessageVolume: z.string().describe("Estimate monthly volume of messages from the Tollfree Number.").optional(),
   BusinessStreetAddress: z.string().describe("The address of the business or organization using the Tollfree number.").optional(),
   BusinessStreetAddress2: z.string().describe("The address of the business or organization using the Tollfree number.").optional(),
@@ -305,9 +305,9 @@ export const UpdateTollfreeVerificationInputSchema = z.object({
   BusinessContactPhone: z.string().describe("The E.164 formatted phone number of the contact for the business or organization using the Tollfree number.").optional(),
   EditReason: z.string().describe("Describe why the verification is being edited. If the verification was rejected because of a technical issue, such as the website being down, and the issue has been resolved this parameter should be set to something similar to 'Website fixed'.").optional(),
   BusinessRegistrationNumber: z.string().describe("A legally recognized business registration number").optional(),
-  BusinessRegistrationAuthority: z.record(z.unknown()).optional(),
+  BusinessRegistrationAuthority: z.enum(["EIN", "CBN", "CRN", "PROVINCIAL_NUMBER", "VAT", "ACN", "ABN", "BRN", "SIREN", "SIRET", "NZBN", "USt-IdNr", "CIF", "NIF", "CNPJ", "UID", "NEQ", "OTHER"]).optional(),
   BusinessRegistrationCountry: z.string().describe("Country business is registered in").optional(),
-  BusinessType: z.record(z.unknown()).optional(),
+  BusinessType: z.enum(["PRIVATE_PROFIT", "PUBLIC_PROFIT", "SOLE_PROPRIETOR", "NON_PROFIT", "GOVERNMENT"]).optional(),
   BusinessRegistrationPhoneNumber: z.string().describe("The E.164 formatted number associated with the business.").optional(),
   DoingBusinessAs: z.string().describe("Trade name, sub entity, or downstream business name of business being submitted for verification").optional(),
   OptInConfirmationMessage: z.string().describe("The confirmation message sent to users when they opt in to receive messages.").optional(),
@@ -316,7 +316,7 @@ export const UpdateTollfreeVerificationInputSchema = z.object({
   TermsAndConditionsUrl: z.string().describe("The URL to the terms and conditions for the business or organization.").optional(),
   AgeGatedContent: z.boolean().describe("Indicates if the content is age gated.").optional(),
   OptInKeywords: z.array(z.string()).describe("List of keywords that users can text in to opt in to receive messages.").optional(),
-  VettingProvider: z.record(z.unknown()).optional(),
+  VettingProvider: z.enum(["CAMPAIGN_VERIFY"]).optional(),
   VettingId: z.string().describe("The unique ID of the vetting").optional(),
 });
 
@@ -326,7 +326,7 @@ export const DeleteTollfreeVerificationInputSchema = z.object({
 
 export const ListTollfreeVerificationInputSchema = z.object({
   TollfreePhoneNumberSid: z.string().describe("The SID of the Phone Number associated with the Tollfree Verification.").optional(),
-  Status: z.record(z.unknown()).describe("The compliance status of the Tollfree Verification record.").optional(),
+  Status: z.enum(["PENDING_REVIEW", "IN_REVIEW", "TWILIO_APPROVED", "TWILIO_REJECTED"]).describe("The compliance status of the Tollfree Verification record.").optional(),
   ExternalReferenceId: z.string().describe("Customer supplied reference id for the Tollfree Verification record.").optional(),
   IncludeSubAccounts: z.boolean().describe("Whether to include Tollfree Verifications from sub accounts in list response.").optional(),
   PageSize: z.number().int().describe("How many resources to return in each list page. The default is 50, and the maximum is 1000.").optional(),
@@ -339,11 +339,11 @@ export const CreateTollfreeVerificationInputSchema = z.object({
   BusinessName: z.string().describe("The name of the business or organization using the Tollfree number."),
   BusinessWebsite: z.string().describe("The website of the business or organization using the Tollfree number."),
   NotificationEmail: z.string().describe("The email address to receive the notification about the verification result. ."),
-  UseCaseCategories: z.record(z.unknown()),
+  UseCaseCategories: z.array(z.enum(["TWO_FACTOR_AUTHENTICATION", "ACCOUNT_NOTIFICATIONS", "CUSTOMER_CARE", "CHARITY_NONPROFIT", "DELIVERY_NOTIFICATIONS", "FRAUD_ALERT_MESSAGING", "EVENTS", "HIGHER_EDUCATION", "K12", "MARKETING", "POLLING_AND_VOTING_NON_POLITICAL", "POLITICAL_ELECTION_CAMPAIGNS", "PUBLIC_SERVICE_ANNOUNCEMENT", "SECURITY_ALERT"])),
   UseCaseSummary: z.string().describe("Use this to further explain how messaging is used by the business or organization."),
   ProductionMessageSample: z.string().describe("An example of message content, i.e. a sample message."),
   OptInImageUrls: z.array(z.string()).describe("Link to an image that shows the opt-in workflow. Multiple images allowed and must be a publicly hosted URL."),
-  OptInType: z.record(z.unknown()),
+  OptInType: z.enum(["VERBAL", "WEB_FORM", "PAPER_FORM", "VIA_TEXT", "MOBILE_QR_CODE", "IMPORT", "IMPORT_PLEASE_REPLACE"]),
   MessageVolume: z.string().describe("Estimate monthly volume of messages from the Tollfree Number."),
   TollfreePhoneNumberSid: z.string().describe("The SID of the Phone Number associated with the Tollfree Verification."),
   CustomerProfileSid: z.string().describe("Customer's Profile Bundle BundleSid.").optional(),
@@ -360,9 +360,9 @@ export const CreateTollfreeVerificationInputSchema = z.object({
   BusinessContactPhone: z.string().describe("The E.164 formatted phone number of the contact for the business or organization using the Tollfree number.").optional(),
   ExternalReferenceId: z.string().describe("An optional external reference ID supplied by customer and echoed back on status retrieval.").optional(),
   BusinessRegistrationNumber: z.string().describe("A legally recognized business registration number. Required for all business types except SOLE_PROPRIETOR.").optional(),
-  BusinessRegistrationAuthority: z.record(z.unknown()).optional(),
+  BusinessRegistrationAuthority: z.enum(["EIN", "CBN", "CRN", "PROVINCIAL_NUMBER", "VAT", "ACN", "ABN", "BRN", "SIREN", "SIRET", "NZBN", "USt-IdNr", "CIF", "NIF", "CNPJ", "UID", "NEQ", "OTHER"]).optional(),
   BusinessRegistrationCountry: z.string().describe("The country where the business is registered. Required for all business types except SOLE_PROPRIETOR.").optional(),
-  BusinessType: z.record(z.unknown()).optional(),
+  BusinessType: z.enum(["PRIVATE_PROFIT", "PUBLIC_PROFIT", "SOLE_PROPRIETOR", "NON_PROFIT", "GOVERNMENT"]).optional(),
   BusinessRegistrationPhoneNumber: z.string().describe("The E.164 formatted number associated with the business.").optional(),
   DoingBusinessAs: z.string().describe("Trade name, sub entity, or downstream business name of business being submitted for verification").optional(),
   OptInConfirmationMessage: z.string().describe("The confirmation message sent to users when they opt in to receive messages.").optional(),
@@ -371,7 +371,7 @@ export const CreateTollfreeVerificationInputSchema = z.object({
   TermsAndConditionsUrl: z.string().describe("The URL to the terms and conditions for the business or organization.").optional(),
   AgeGatedContent: z.boolean().describe("Indicates if the content is age gated.").optional(),
   OptInKeywords: z.array(z.string()).describe("List of keywords that users can text in to opt in to receive messages.").optional(),
-  VettingProvider: z.record(z.unknown()).optional(),
+  VettingProvider: z.enum(["CAMPAIGN_VERIFY"]).optional(),
   VettingId: z.string().describe("The unique ID of the vetting").optional(),
 });
 
@@ -651,7 +651,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "VettingProvider": {
           "type": "string",
-          "description": "The third-party provider of the vettings to read"
+          "description": "The third-party provider of the vettings to read",
+          "enum": [
+            "campaign-verify",
+            "aegis"
+          ]
         }
       },
       "required": [
@@ -671,7 +675,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "VettingProvider": {
           "type": "string",
-          "description": "VettingProvider"
+          "description": "VettingProvider",
+          "enum": [
+            "campaign-verify",
+            "aegis"
+          ]
         },
         "VettingId": {
           "type": "string",
@@ -1296,7 +1304,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "ScanMessageContent": {
           "type": "string",
-          "description": "ScanMessageContent"
+          "description": "ScanMessageContent",
+          "enum": [
+            "inherit",
+            "enable",
+            "disable"
+          ]
         },
         "FallbackToLongCode": {
           "type": "boolean",
@@ -1392,7 +1405,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "ScanMessageContent": {
           "type": "string",
-          "description": "ScanMessageContent"
+          "description": "ScanMessageContent",
+          "enum": [
+            "inherit",
+            "enable",
+            "disable"
+          ]
         },
         "FallbackToLongCode": {
           "type": "boolean",
@@ -1570,8 +1588,27 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           "description": "The email address to receive the notification about the verification result. ."
         },
         "UseCaseCategories": {
-          "type": "string",
-          "description": "UseCaseCategories"
+          "type": "array",
+          "description": "UseCaseCategories",
+          "items": {
+            "type": "string",
+            "enum": [
+              "TWO_FACTOR_AUTHENTICATION",
+              "ACCOUNT_NOTIFICATIONS",
+              "CUSTOMER_CARE",
+              "CHARITY_NONPROFIT",
+              "DELIVERY_NOTIFICATIONS",
+              "FRAUD_ALERT_MESSAGING",
+              "EVENTS",
+              "HIGHER_EDUCATION",
+              "K12",
+              "MARKETING",
+              "POLLING_AND_VOTING_NON_POLITICAL",
+              "POLITICAL_ELECTION_CAMPAIGNS",
+              "PUBLIC_SERVICE_ANNOUNCEMENT",
+              "SECURITY_ALERT"
+            ]
+          }
         },
         "UseCaseSummary": {
           "type": "string",
@@ -1587,7 +1624,16 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "OptInType": {
           "type": "string",
-          "description": "OptInType"
+          "description": "OptInType",
+          "enum": [
+            "VERBAL",
+            "WEB_FORM",
+            "PAPER_FORM",
+            "VIA_TEXT",
+            "MOBILE_QR_CODE",
+            "IMPORT",
+            "IMPORT_PLEASE_REPLACE"
+          ]
         },
         "MessageVolume": {
           "type": "string",
@@ -1647,7 +1693,27 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "BusinessRegistrationAuthority": {
           "type": "string",
-          "description": "BusinessRegistrationAuthority"
+          "description": "BusinessRegistrationAuthority",
+          "enum": [
+            "EIN",
+            "CBN",
+            "CRN",
+            "PROVINCIAL_NUMBER",
+            "VAT",
+            "ACN",
+            "ABN",
+            "BRN",
+            "SIREN",
+            "SIRET",
+            "NZBN",
+            "USt-IdNr",
+            "CIF",
+            "NIF",
+            "CNPJ",
+            "UID",
+            "NEQ",
+            "OTHER"
+          ]
         },
         "BusinessRegistrationCountry": {
           "type": "string",
@@ -1655,7 +1721,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "BusinessType": {
           "type": "string",
-          "description": "BusinessType"
+          "description": "BusinessType",
+          "enum": [
+            "PRIVATE_PROFIT",
+            "PUBLIC_PROFIT",
+            "SOLE_PROPRIETOR",
+            "NON_PROFIT",
+            "GOVERNMENT"
+          ]
         },
         "BusinessRegistrationPhoneNumber": {
           "type": "string",
@@ -1691,7 +1764,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "VettingProvider": {
           "type": "string",
-          "description": "VettingProvider"
+          "description": "VettingProvider",
+          "enum": [
+            "CAMPAIGN_VERIFY"
+          ]
         },
         "VettingId": {
           "type": "string",
@@ -1731,7 +1807,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "Status": {
           "type": "string",
-          "description": "The compliance status of the Tollfree Verification record."
+          "description": "The compliance status of the Tollfree Verification record.",
+          "enum": [
+            "PENDING_REVIEW",
+            "IN_REVIEW",
+            "TWILIO_APPROVED",
+            "TWILIO_REJECTED"
+          ]
         },
         "ExternalReferenceId": {
           "type": "string",
@@ -1779,8 +1861,27 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           "description": "The email address to receive the notification about the verification result. ."
         },
         "UseCaseCategories": {
-          "type": "string",
-          "description": "UseCaseCategories"
+          "type": "array",
+          "description": "UseCaseCategories",
+          "items": {
+            "type": "string",
+            "enum": [
+              "TWO_FACTOR_AUTHENTICATION",
+              "ACCOUNT_NOTIFICATIONS",
+              "CUSTOMER_CARE",
+              "CHARITY_NONPROFIT",
+              "DELIVERY_NOTIFICATIONS",
+              "FRAUD_ALERT_MESSAGING",
+              "EVENTS",
+              "HIGHER_EDUCATION",
+              "K12",
+              "MARKETING",
+              "POLLING_AND_VOTING_NON_POLITICAL",
+              "POLITICAL_ELECTION_CAMPAIGNS",
+              "PUBLIC_SERVICE_ANNOUNCEMENT",
+              "SECURITY_ALERT"
+            ]
+          }
         },
         "UseCaseSummary": {
           "type": "string",
@@ -1796,7 +1897,16 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "OptInType": {
           "type": "string",
-          "description": "OptInType"
+          "description": "OptInType",
+          "enum": [
+            "VERBAL",
+            "WEB_FORM",
+            "PAPER_FORM",
+            "VIA_TEXT",
+            "MOBILE_QR_CODE",
+            "IMPORT",
+            "IMPORT_PLEASE_REPLACE"
+          ]
         },
         "MessageVolume": {
           "type": "string",
@@ -1864,7 +1974,27 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "BusinessRegistrationAuthority": {
           "type": "string",
-          "description": "BusinessRegistrationAuthority"
+          "description": "BusinessRegistrationAuthority",
+          "enum": [
+            "EIN",
+            "CBN",
+            "CRN",
+            "PROVINCIAL_NUMBER",
+            "VAT",
+            "ACN",
+            "ABN",
+            "BRN",
+            "SIREN",
+            "SIRET",
+            "NZBN",
+            "USt-IdNr",
+            "CIF",
+            "NIF",
+            "CNPJ",
+            "UID",
+            "NEQ",
+            "OTHER"
+          ]
         },
         "BusinessRegistrationCountry": {
           "type": "string",
@@ -1872,7 +2002,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "BusinessType": {
           "type": "string",
-          "description": "BusinessType"
+          "description": "BusinessType",
+          "enum": [
+            "PRIVATE_PROFIT",
+            "PUBLIC_PROFIT",
+            "SOLE_PROPRIETOR",
+            "NON_PROFIT",
+            "GOVERNMENT"
+          ]
         },
         "BusinessRegistrationPhoneNumber": {
           "type": "string",
@@ -1908,7 +2045,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
         "VettingProvider": {
           "type": "string",
-          "description": "VettingProvider"
+          "description": "VettingProvider",
+          "enum": [
+            "CAMPAIGN_VERIFY"
+          ]
         },
         "VettingId": {
           "type": "string",
@@ -2376,7 +2516,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateBrandRegistrations") {
       const input = CreateBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
       let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -2828,7 +2968,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateExternalCampaign") {
       const input = CreateExternalCampaignInputSchema.parse(request.params.arguments ?? {});
       let url = "https://messaging.twilio.com/v1/Services/PreregisteredUsa2p";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3054,7 +3194,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateService") {
       const input = CreateServiceInputSchema.parse(request.params.arguments ?? {});
       let url = "https://messaging.twilio.com/v1/Services";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
@@ -3329,7 +3469,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "CreateTollfreeVerification") {
       const input = CreateTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
       let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
-      const bodyKeys = new Set([]);
+      const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       try {
         const res = await fetch(url, {
