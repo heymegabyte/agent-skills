@@ -85,6 +85,14 @@ if (claudeSkillDirectories.size) {
   throw new Error(`Unknown Claude skill directories: ${[...claudeSkillDirectories].join(", ")}`);
 }
 const validationFiles = [
+  'bin/effort-escalator.py',
+  'bin/lib/agent_metadata.py', 'bin/lib/skill_metadata.py', 'bin/deepseek-routing.sh', 'bin/check-agent-fallback.sh',
+  'rules/model-routing.md', 'rules/website-build-doctrine.md', 'rules/vendored-skill-compression.md',
+  'bin/check-global-homes-policy.mjs', 'bin/manage-policy-blocks.ts', 'bin/cli-entrypoint.ts',
+  'bin/validate-schema-instance.ts', 'config/instruction-targets.json', 'schemas/instruction-targets.schema.json',
+  'policies/operational-prompt-hydration.md', 'AGENTS.md', 'CLAUDE.md', 'CODEX.md', 'GEMINI.md',
+  'bin/gen-harness-manifests.mjs', 'bin/audit-instruction-files.mjs', 'template/utils/fetch-with-retry.ts',
+  'rules/secret-provisioning.md', 'rules/secret-auto-provisioning.md',
   'commands/install-lint-stack.md', 'commands/improve-lint.md', 'templates/lint-stack/README.md',
   'bin/install-lint-stack.sh', 'bin/lib/install-lint-stack.mjs',
   ...['lefthook.yml', 'scripts/log-check.sh', 'scripts/gitmoji-enforce.sh', 'commitlint.config.cjs',

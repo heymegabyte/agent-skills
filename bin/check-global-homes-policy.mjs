@@ -1,132 +1,128 @@
 #!/usr/bin/env node
-/**
- * check-global-homes-policy.mjs — verify the EMDASH:POLICY managed block in each
- * DEPLOYED GLOBAL agent home matches the repo canonical digest.
- *
- * WHY: the repo-mirror gates (sync-mirrors --check, harness-manifests, codex-mirror)
- * only cover files INSIDE the repo. The live global homes agents actually load
- * (~/.claude, ~/.codex, ~/.gemini, ~/.config/opencode) are NOT repo-tracked and are
- * NOT chezmoi-managed — so they drift silently. On 2026-11-28, ~/.config/opencode/
- * AGENTS.md sat stale at policy v1.2.0 (sha256:c30476a5) while every other surface
- * had advanced to v1.3.0 (sha256:ab50d27f). Nothing caught it. This gate closes that
- * hole: it compares each present home's policy block with the canonical mirror and
- * verifies the canonical marker against config/instruction-targets.json.
- *
- * Deterministic managed block comparison, skips gracefully when a home
- * is absent (CI/headless) — same class as the route-health / generated-artifact gates
- * (no soak period; runs as a hard runGate in local pre-commit where the homes exist).
- *
- * Usage:
- *   node bin/check-global-homes-policy.mjs          # human report (stderr)
- *   node bin/check-global-homes-policy.mjs --ci     # exit 1 if any PRESENT home drifts
- *   node bin/check-global-homes-policy.mjs --json    # uniform-json envelope (stdout)
- *   node bin/check-global-homes-policy.mjs --fix     # re-sync drifted homes from canonical
- */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+// Verify only the shared policy projection. Each client may add local guidance.
+// --ci preserves the default skip for absent files. --require-all needs all four.
+// --fix repairs a single recognized block in a regular file. --json emits a report.
+// --installed-root <path> selects the home directory for offline verification.
+import { createHash, randomUUID } from 'node:crypto';
+import { chmodSync, lstatSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { registerPluginModules } from './lib/plugin-typescript.mjs';
+import { validateSchemaInstance } from './lib/schema-instance.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const JSON_OUT = process.argv.includes('--json');
-const FIX = process.argv.includes('--fix');
-const rootArg = process.argv.indexOf('--installed-root');
-if (rootArg !== -1 && (!process.argv[rootArg + 1] || process.argv[rootArg + 1].startsWith('--'))) {
-  throw new Error('--installed-root requires a directory');
+const hooks = registerPluginModules(import.meta.url, ['./manage-policy-blocks.ts', './cli-entrypoint.ts']);
+const { canonicalMetadata, canonicalSourceRevision, renderManagedBlock } =
+  await import('./manage-policy-blocks.ts').finally(() => hooks.deregister());
+
+const root = join(import.meta.dirname, '..');
+const homes = ['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md', '.config/opencode/AGENTS.md'];
+const read = path => readFileSync(path, 'utf8');
+
+// Never infer a replacement range from an unmatched or ambiguous delimiter.
+function inspect(text, id) {
+  if (text.match(/<!--\s*EMDASH:POLICY:(?:BEGIN|END)/g)?.length !== 2) return;
+  const match = /^<!-- EMDASH:POLICY:BEGIN id="([^"]+)" version="\d+\.\d+\.\d+" digest="(sha256:[a-f0-9]{64})" source-revision="[a-f0-9]{40}" -->\r?\n[\s\S]*?^<!-- EMDASH:POLICY:END -->$/m.exec(text);
+  if (match && match[1] === id) return { block: match[0], digest: match[2], index: match.index };
 }
-const installedRoot = rootArg === -1 ? homedir() : resolve(process.argv[rootArg + 1]);
 
-// The deployed global homes agents load. Extend as new agent harnesses are added.
-const HOMES = [
-  join(installedRoot, '.claude/CLAUDE.md'),
-  join(installedRoot, '.codex/AGENTS.md'),
-  join(installedRoot, '.gemini/GEMINI.md'),
-  join(installedRoot, '.config/opencode/AGENTS.md'),
-];
+function canonicalProjection() {
+  const config = JSON.parse(read(join(root, 'config/instruction-targets.json')));
+  const schema = JSON.parse(read(join(root, 'schemas/instruction-targets.schema.json')));
+  const errors = validateSchemaInstance(schema, config);
+  if (errors.length) throw new Error('Invalid instruction targets ' + errors.join(', '));
+  const policy = config.canonicalPolicy;
+  const source = read(join(root, policy.sourcePath));
+  const metadata = canonicalMetadata(source, canonicalSourceRevision(source));
+  const digest = 'sha256:' + metadata.digest;
+  const core = source.match(/^> (.+)$/m)?.[1];
+  if (!core || !source.includes('\n## Interpretation boundary\n\n') ||
+      metadata.policyId !== policy.policyId || metadata.version !== policy.policyVersion ||
+      digest !== policy.sourceDigest || config.targets.some(target => target.canonicalSourceDigest !== digest)) {
+    throw new Error('Inconsistent canonical policy metadata or target digest');
+  }
+  const hash = createHash('sha256').update(core).digest('hex');
+  if (policy.coreDigest !== 'sha256:' + hash || !source.startsWith('---\n') ||
+      !source.split('\n---\n')[0].split('\n').includes('core_digest: ' + hash)) {
+    throw new Error('Inconsistent compact policy digest');
+  }
+  const block = renderManagedBlock(source, metadata);
+  for (const file of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CODEX.md']) {
+    if (inspect(read(join(root, file)), policy.policyId)?.block !== block) {
+      throw new Error('Inconsistent repository projection in ' + file);
+    }
+  }
+  return { id: policy.policyId, block, digest };
+}
 
-const BLOCK_RE = /<!--\s*EMDASH:POLICY:BEGIN[\s\S]*?EMDASH:POLICY:END[^>]*-->/;
-const DIGEST_RE = /EMDASH:POLICY:BEGIN[^>]*digest="(sha256:[0-9a-f]+)"/;
-const digestOf = (text) => (text.match(DIGEST_RE) || [])[1] || null;
-
-function canonicalDigest() {
+function checkHome(base, file, projection, fix, previous) {
+  const path = join(base, file);
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+  if (!stat) return { path, status: 'absent' };
+  const canonical = projection.digest;
+  const drift = (reason, installed = null) => ({ path, status: 'drift', installed, canonical, reason });
+  if (!stat.isFile() && !stat.isSymbolicLink()) return drift('expected an instruction file');
+  const content = read(path);
+  const found = inspect(content, projection.id);
+  if (!found) return drift('missing, duplicate, foreign or malformed policy block');
+  if (found.block === projection.block) return { path, status: 'ok', digest: found.digest };
+  if (!fix) return drift('policy content or metadata differs', found.digest);
+  if (found.digest !== canonical && found.block !== previous) {
+    return drift('different digest needs the exact previous canonical source', found.digest);
+  }
+  if (!stat.isFile() || stat.nlink !== 1 || realpathSync(dirname(path)) !== join(realpathSync(base), dirname(file))) {
+    return drift('cannot repair a redirected or shared file', found.digest);
+  }
+  const next = content.slice(0, found.index) + projection.block + content.slice(found.index + found.block.length);
+  const temporary = path + '.' + randomUUID();
   try {
-    const t = JSON.parse(readFileSync(join(ROOT, 'config/instruction-targets.json'), 'utf8'));
-    return (t.targets || []).map((x) => x.canonicalSourceDigest).find(Boolean) || null;
-  } catch {
-    return null;
+    writeFileSync(temporary, next, { flag: 'wx', mode: 0o600 });
+    chmodSync(temporary, stat.mode & 0o777);
+    if (read(path) !== content) return drift('file changed during verification');
+    renameSync(temporary, path);
+    if (read(path) !== next) throw new Error('Repair verification failed for ' + path);
+  } finally {
+    rmSync(temporary, { force: true });
   }
-}
-function canonicalBlock() {
-  // Repo mirrors are held at canonical by the governed tooling; CLAUDE.md is the richest.
-  try {
-    return (readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8').match(BLOCK_RE) || [])[0] || null;
-  } catch {
-    return null;
-  }
+  return { path, status: 'fixed', from: found.digest, to: canonical };
 }
 
-const canonical = canonicalDigest();
-const block = canonicalBlock();
-if (!canonical || !block || digestOf(block) !== canonical) {
-  process.stderr.write('✗ global-homes-policy: canonical block or configured digest is missing or inconsistent\n');
-  process.exit(2);
-}
-
-const results = [];
-for (const path of HOMES) {
-  if (!existsSync(path)) {
-    results.push({ path, status: 'absent' });
-    continue;
+function main() {
+  const flag = { type: 'boolean' };
+  const { values } = parseArgs({ options: {
+    'previous-canonical': { type: 'string' }, json: flag, ci: flag, fix: flag, 'require-all': flag, 'installed-root': { type: 'string', multiple: true },
+  } });
+  const roots = values['installed-root'];
+  if (roots && (roots.length !== 1 || !roots[0].trim())) throw new Error('Specify one installed root');
+  const base = resolve(roots?.[0] ?? homedir());
+  const projection = canonicalProjection();
+  let previous;
+  if (values['previous-canonical'] !== undefined) {
+    if (!values.fix) throw new Error('--previous-canonical requires --fix');
+    const prior = read(values['previous-canonical']);
+    const metadata = canonicalMetadata(prior, canonicalSourceRevision(prior));
+    if (metadata.policyId !== projection.id) throw new Error('Different previous policy identity');
+    previous = renderManagedBlock(prior, metadata);
   }
-  const content = readFileSync(path, 'utf8');
-  const beginMarkers = content.match(/<!--\s*EMDASH:POLICY:BEGIN/g) ?? [];
-  const endMarkers = content.match(/<!--\s*EMDASH:POLICY:END/g) ?? [];
-  const installedBlock = content.match(BLOCK_RE)?.[0];
-  if (beginMarkers.length !== 1 || endMarkers.length !== 1 || !installedBlock) {
-    results.push({ path, status: 'drift', installed: null, canonical, reason: 'missing, duplicate, or malformed policy block' });
-    continue;
-  }
-  const installed = digestOf(installedBlock);
-  if (installedBlock === block) {
-    results.push({ path, status: 'ok', digest: installed });
-  } else if (FIX) {
-    writeFileSync(path, content.replace(BLOCK_RE, () => block));
-    results.push({ path, status: 'fixed', from: installed, to: canonical });
-  } else {
-    results.push({ path, status: 'drift', installed, canonical, reason: 'policy content or metadata differs' });
-  }
-}
-
-const drift = results.filter((r) => r.status === 'drift');
-const fixed = results.filter((r) => r.status === 'fixed');
-const present = results.filter((r) => r.status !== 'absent');
-
-if (JSON_OUT) {
-  const meta = { repo: ROOT, generated_at: new Date().toISOString(), canonical_digest: canonical };
+  const results = homes.map(file => checkHome(base, file, projection, values.fix, previous));
+  const count = status => results.filter(home => home.status === status).length;
   const summary = {
-    present: present.length,
-    ok: present.filter((r) => r.status === 'ok').length,
-    drift: drift.length,
-    fixed: fixed.length,
-    absent: results.length - present.length,
+    present: results.length - count('absent'), ok: count('ok'), drift: count('drift'),
+    fixed: count('fixed'), absent: count('absent'),
   };
-  process.stdout.write(JSON.stringify({ meta, homes: results, summary }) + '\n');
+  if (values.json) {
+    const meta = { repo: root, generated_at: new Date().toISOString(), canonical_digest: projection.digest };
+    console.log(JSON.stringify({ meta, homes: results, summary }));
+  }
+  for (const home of results) console.error(home.status, home.path, home.reason ?? '');
+  const failed = summary.drift > 0 || (values['require-all'] && summary.absent > 0);
+  console.error(`global-homes-policy ${summary.ok + summary.fixed}/${summary.present} present homes match, ${summary.fixed} fixed, ${summary.absent} absent`);
+  return failed ? 1 : 0;
 }
 
-for (const r of results) {
-  if (r.status === 'ok') process.stderr.write(`  ok     ${r.path}\n`);
-  else if (r.status === 'absent') process.stderr.write(`  skip   ${r.path} (absent)\n`);
-  else if (r.status === 'fixed') process.stderr.write(`  FIXED  ${r.path}  ${r.from} -> ${r.to}\n`);
-  else process.stderr.write(`  DRIFT  ${r.path}  ${r.reason}  installed=${r.installed}  canonical=${r.canonical}\n`);
+try {
+  process.exitCode = main();
+} catch (error) {
+  console.error('global-homes-policy', error.message);
+  process.exitCode = 2;
 }
-
-if (drift.length) {
-  process.stderr.write(
-    `✗ global-homes-policy: ${drift.length} global home(s) drifted from canonical — run \`node bin/check-global-homes-policy.mjs --fix\`\n`,
-  );
-  process.exit(1);
-}
-process.stderr.write(
-  `✓ global-homes-policy: ${present.filter((r) => r.status === 'ok').length}/${present.length} present home(s) at canonical${fixed.length ? `, ${fixed.length} fixed` : ''}; ${results.length - present.length} absent (skipped)\n`,
-);
-process.exit(0);

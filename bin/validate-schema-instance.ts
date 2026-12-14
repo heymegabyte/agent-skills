@@ -88,6 +88,19 @@ export function validateSchemaInstance(root: Schema, value: unknown): string[] {
           subject.some((item, index) => subject.slice(0, index).some(other => isDeepStrictEqual(item, other)));
         if (duplicate) errors.push(`${path}: uniqueItems`);
       }
+      if (schema.contains !== undefined) {
+        const before = errors.length;
+        let matches = 0;
+        for (const [index, item] of subject.entries()) {
+          walk(schema.contains as Rule, item, `${path}[${index}]`);
+          if (errors.length === before) matches++;
+          errors.length = before;
+        }
+        const minimum = typeof schema.minContains === 'number' ? schema.minContains : 1;
+        if (matches < minimum || (typeof schema.maxContains === 'number' && matches > schema.maxContains)) {
+          errors.push(`${path}: contains matched ${matches} items`);
+        }
+      }
       if (schema.items !== undefined) subject.forEach((item, index) => walk(schema.items as Rule, item, `${path}[${index}]`));
     } else if (typeof subject === 'string') {
       if (typeof schema.minLength === 'number' && [...subject].length < schema.minLength) errors.push(`${path}: minLength`);

@@ -1,39 +1,29 @@
 #!/usr/bin/env python3
 """effort-escalator.py — pick a reasoning effort level from the task text.
 
-Implements sub-feature 3 of heymegabyte/agent-skills#6 (effort escalator).
-Pure classifier: keyword scoring over the prompt/issue text, mapped to one of
-low | medium | high | max. Deterministic, offline, no API calls.
+Offline keyword classifier for issue #6. The run wrapper in
+``bin/deepseek-routing.sh`` reads the plain level and requests an OpenCode
+variant. Actual support depends on the selected model and client. The hook
+subcommand is an adapter for user-configured integrations.
 
-Used by:
-  - ``bin/opencode-deepseek.sh`` (OpenCode rail) via ``bin/deepseek-routing.sh hook``
-    to set ``opencode run --variant``.
-  - Any harness with a ``PreToolUse`` / prompt-submit hook: feed the hook payload
-    JSON on stdin (``{"prompt": "..."}`` or ``{"tool_input": {...}}``) and read the
-    chosen level from stdout or the JSON envelope.
+Classify by the strongest matching tier, in this order:
+  max     architecture, refactoring, security, billing, incidents
+  high    implementation, feature work, integration, test suites
+  low     renaming, formatting, documentation-only work, version bumps
+  medium  neutral or empty text (neutral text over 1,200 characters is high)
 
-Policy (issue #6, reconciled with rules/model-routing.md § Effort parameter):
-  max     architecture, refactor, security, auth/payment, debug/root-cause,
-          migration, multi-file change, incident
-  low     rename, format/lint, typo, changelog, docs-only, comment, bump version
-  medium  everything else
-  high    a task that mentions none of the max/low keywords but is clearly a
-          feature build (implement/add/feature/build) — kept one notch below
-          ``max`` so routine implementation does not pay frontier effort.
-
-The classifier is monotone in evidence: a single ``low`` keyword never demotes a
-prompt that also carries a ``max`` keyword. Word-boundary matching is used so
-``reformat`` does not fire on ``format``.
+The numeric score is a weighted sum of distinct matches for diagnostics.
+It can be negative even for a maximum-effort task. Repeated keywords count
+once, and matches retain their configured spelling.
 
 CLI::
 
     effort-escalator.py classify "refactor the auth middleware"
     effort-escalator.py classify --json "..."
-    echo '{"prompt":"rename a variable"}' | effort-escalator.py hook
+    printf '%s\\n' '{"prompt":"rename a variable"}' | effort-escalator.py hook
     effort-escalator.py levels          # list accepted levels
 
-Exit codes: 0 always for classify/hook (the hook must never block a tool call);
-2 for usage errors.
+Exit codes: 0 for classification, hook and level results, 2 for usage errors.
 """
 
 from __future__ import annotations
@@ -47,7 +37,7 @@ from dataclasses import dataclass, field
 LEVELS = ("low", "medium", "high", "max")
 DEFAULT_LEVEL = "medium"
 
-# Order matters only for documentation; scoring is additive per tier.
+# The keyword order determines the order of the reported matches.
 KEYWORDS: dict[str, tuple[str, ...]] = {
     "max": (
         "architect",
@@ -115,17 +105,15 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# Weight per tier. A single max keyword outweighs any number of low keywords.
+# Diagnostic weights are independent of the level decision.
 WEIGHTS = {"max": 3, "high": 1, "low": -1}
-
-# Promotion thresholds on the summed score.
-MAX_SCORE = 3  # one max keyword is enough
-HIGH_SCORE = 1
-MEDIUM_SCORE = 0
+LONG_PROMPT = 1200
 
 
 def _compile(pattern: str) -> re.Pattern[str]:
-    return re.compile(r"(?<![\w-])" + re.escape(pattern) + r"(?![\w-])", re.IGNORECASE)
+    # Support both "docs-only" and "docs only", retaining token boundaries.
+    phrase = r"(?:-|\s+)".join(re.escape(part) for part in re.split(r"[ -]", pattern))
+    return re.compile(r"(?<![\w-])" + phrase + r"(?![\w-])", re.IGNORECASE)
 
 
 _COMPILED = {tier: [(kw, _compile(kw)) for kw in kws] for tier, kws in KEYWORDS.items()}
@@ -158,17 +146,8 @@ def classify(text: str) -> Decision:
             matches[tier] = hits
             score += WEIGHTS[tier] * len(hits)
 
-    if score >= MAX_SCORE:
-        level = "max"
-    elif score >= HIGH_SCORE:
-        level = "high"
-    elif score == MEDIUM_SCORE:
-        level = "medium"
-    else:
-        level = "low"
-
-    # Long prompts with no low-tier evidence are multi-step implementation work.
-    if level == "medium" and len(text) > 1200:
+    level = next((tier for tier in reversed(LEVELS) if tier in matches), DEFAULT_LEVEL)
+    if not matches and len(text) > LONG_PROMPT:
         level = "high"
 
     return Decision(level=level, score=score, matches=matches, text_length=len(text))
@@ -182,11 +161,29 @@ def _text_from_hook_payload(payload: dict) -> str:
             return value
     tool_input = payload.get("tool_input")
     if isinstance(tool_input, dict):
-        for key in ("prompt", "description", "command", "task"):
+        for key in ("prompt", "task", "command", "description"):
             value = tool_input.get(key)
             if isinstance(value, str) and value.strip():
                 return value
-    return json.dumps(payload, sort_keys=True) if payload else ""
+    # Session ids, paths and other incidental metadata are not task text.
+    return ""
+
+
+def _hook_text() -> str:
+    try:
+        raw = sys.stdin.read()
+    except (OSError, UnicodeError):
+        return ""
+    try:
+        # Ignore numeric metadata without converting arbitrary integers.
+        payload = json.loads(raw, parse_int=lambda _: None)
+    except json.JSONDecodeError:
+        return raw if raw.strip() else ""
+    except RecursionError:
+        return ""
+    if isinstance(payload, dict):
+        return _text_from_hook_payload(payload)
+    return payload if isinstance(payload, str) else ""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -211,12 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "classify":
         text = " ".join(args.text)
     else:
-        raw = sys.stdin.read()
-        try:
-            payload = json.loads(raw) if raw.strip() else {}
-        except json.JSONDecodeError:
-            payload = {"prompt": raw}
-        text = _text_from_hook_payload(payload) if isinstance(payload, dict) else raw
+        text = _hook_text()
 
     decision = classify(text)
     if getattr(args, "json", False):

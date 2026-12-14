@@ -14,7 +14,20 @@ This runbook operates the canonical [`operational-prompt-hydration`](../policies
 | Coordinator and worker | Approved subscription or brokered launch wrappers | Launch receipt | Actual provider/model, role, surface, source revision and policy digest |
 | Paperclip and OpenClaw | Agent profile or explicit wrapper | Profile/wrapper receipt | Never label wrapper behavior as a native prompt hook |
 
-Only Claude currently has a repository-observed native prompt-submission hook. Codex, Gemini, OpenCode, Paperclip and OpenClaw require their documented file, profile, plugin or wrapper path unless a later capability probe proves otherwise. Instruction-file presence is not runtime-loading proof.
+This catalog uses Claude's native prompt-submission hook for this policy. Other clients can support hooks of their own. Check the configured file, profile, plugin or wrapper for the selected client. Instruction-file presence is not runtime-loading proof.
+
+## Compare installed instructions
+
+From the selected checkout, run `node bin/check-global-homes-policy.mjs --require-all --json` to require all four files.
+Use `--installed-root <home>` to inspect a disposable installation. The default audit permits absent clients.
+
+- The checker validates all eleven target declarations and reconstructs the policy from its source.
+- It compares the shared block in the four repository entry files and in the global files for Claude, Codex, Gemini and OpenCode.
+- Local instructions outside that block can differ. Antigravity login and each client's actual loading order require separate evidence.
+- Exit 1 means drift or a missing required file. Exit 2 means invalid inputs, inconsistent source data or an operational error.
+- Review differences before using `--fix`. The checker only replaces a single recognized block in an ordinary file.
+- For a changed digest, include `--previous-canonical <verified-prior-file>`. The prior block must match exactly.
+- Repairs apply per file. Recheck all homes after any interruption. No option creates missing instruction files.
 
 The machine-readable target inventory is [`config/instruction-targets.json`](../config/instruction-targets.json). Its authority boundary is `user-controlled-customization-only`.
 
@@ -64,18 +77,22 @@ For an actual installed link, set `POLICY_INSTALLED_LINK` to its exact path befo
 
 ## Update from remote main
 
-Do not update a dirty checkout in place. The following sequence fails before the fast-forward when tracked or untracked work exists:
+Use a clean checkout. This sequence stops before merging if fetch or status fails or Git reports local changes.
 
 ```bash
+(
+set -eu
 POLICY_REPO=$(git rev-parse --show-toplevel)
 git -C "$POLICY_REPO" fetch origin main
-test -z "$(git -C "$POLICY_REPO" status --porcelain=v1)"
+CHANGES=$(git -C "$POLICY_REPO" status --porcelain=v1)
+test -z "$CHANGES"
 git -C "$POLICY_REPO" merge --ff-only origin/main
 POLICY_REVISION=$(git -C "$POLICY_REPO" rev-parse HEAD)
 node --experimental-strip-types "$POLICY_REPO/bin/gen-harness-manifests.mjs" \
   --check-publish-instructions \
   --source-root "$POLICY_REPO" \
   --expected-revision "$POLICY_REVISION"
+)
 ```
 
 If the checkout is dirty, preserve it and create a clean worktree rather than stashing, resetting or deleting work.

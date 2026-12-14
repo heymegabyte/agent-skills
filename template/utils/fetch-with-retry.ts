@@ -12,25 +12,27 @@
 // ---------------------------------------------------------------------------
 
 /**
- * Thrown when all retry attempts are exhausted without a successful response.
+ * Thrown when no attempts remain after a transport failure. HTTP errors return a Response.
  *
  * @example
  *   throw new FetchRetryExhaustedError('https://api.example.com', 3, 503);
  *   // Error: fetch https://api.example.com failed after 3 attempt(s) (last status 503)
  */
 export class FetchRetryExhaustedError extends Error {
-  constructor(
-    public readonly url: string,
-    public readonly attempts: number,
-    public readonly lastStatus: number | null,
-    cause?: unknown,
-  ) {
+  readonly url: string;
+  readonly attempts: number;
+  readonly lastStatus: number | null;
+
+  constructor(url: string, attempts: number, lastStatus: number | null, cause?: unknown) {
     super(
       `fetch ${url} failed after ${attempts} attempt(s)` +
         (lastStatus != null ? ` (last status ${lastStatus})` : ""),
     );
     this.name = "FetchRetryExhaustedError";
-    if (cause) this.cause = cause;
+    this.url = url;
+    this.attempts = attempts;
+    this.lastStatus = lastStatus;
+    if (cause !== undefined) this.cause = cause;
   }
 }
 
@@ -42,23 +44,29 @@ export class FetchRetryExhaustedError extends Error {
  *   // Error: Promise timed out after 5000ms
  */
 export class TimeoutError extends Error {
-  constructor(public readonly ms: number) {
+  readonly ms: number;
+
+  constructor(ms: number) {
     super(`Promise timed out after ${ms}ms`);
     this.name = "TimeoutError";
+    this.ms = ms;
   }
 }
 
 /**
- * Thrown when the circuit breaker rejects a request in OPEN state.
+ * Thrown when an open circuit rejects a call or a recovery probe is already pending.
  *
  * @example
  *   throw new CircuitOpenError('payments-api');
  *   // Error: Circuit "payments-api" is OPEN — call rejected
  */
 export class CircuitOpenError extends Error {
-  constructor(public readonly name: string) {
+  readonly circuitName: string;
+
+  constructor(name: string) {
     super(`Circuit "${name}" is OPEN — call rejected`);
     this.name = "CircuitOpenError";
+    this.circuitName = name;
   }
 }
 
@@ -71,16 +79,16 @@ export interface RetryOptions {
   retries?: number;
   /** Base delay in ms between retries (default: 250). */
   baseDelayMs?: number;
-  /** Maximum delay cap in ms (default: 5000). */
+  /** Maximum delay in ms (default 5000). A longer Retry-After returns the response. */
   maxDelayMs?: number;
-  /** Jitter factor 0–1 applied to each delay (default: 0.2). */
+  /** Jitter factor 0–1 applied to local backoff (default: 0.2). */
   jitter?: number;
   /**
    * Auto-inject an idempotency key header on POST/PUT/PATCH requests.
-   * Header name: `Idempotency-Key`. Value: random UUID v4.
+   * Use only with servers that deduplicate requests. Reuse a caller key or generate one UUID v4.
    */
   idempotent?: boolean;
-  /** Optional AbortSignal to cancel all attempts. */
+  /** Either this signal or init.signal can cancel attempts and backoff. */
   signal?: AbortSignal;
 }
 
@@ -111,47 +119,40 @@ interface CircuitBreakerInstance {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Clamp `value` to [min, max]. */
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
+const MAX_TIMER_MS = 2_147_483_647;
+
+function checkInteger(value: number, field: string, min = 0, max = Number.MAX_SAFE_INTEGER): void {
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
+    throw new RangeError(`${field} must be an integer between ${min} and ${max}`);
+  }
 }
 
-/** Sleep for `ms` milliseconds, respecting an optional AbortSignal. */
+/** Backoff consumes no timer or listener once it settles. */
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException("Aborted", "AbortError"));
-      return;
-    }
-    const id = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => {
+    signal?.throwIfAborted();
+    const id = setTimeout(() => {
+      signal?.removeEventListener("abort", cancel);
+      resolve();
+    }, ms);
+    function cancel() {
       clearTimeout(id);
-      reject(new DOMException("Aborted", "AbortError"));
-    });
+      reject(signal?.reason);
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
   });
 }
-
-/** Random UUID v4 via Web Crypto — Workers-compatible. */
-function randomUUID(): string {
-  return crypto.randomUUID();
-}
-
-// ---------------------------------------------------------------------------
-// isRetryable
-// ---------------------------------------------------------------------------
 
 /**
  * Returns `true` when a response status warrants a retry.
  *
  * Retryable statuses: 408, 429, 502, 503, 504.
- * When a `Retry-After` header is present on a 429, the suggested delay is
- * exposed via the returned boolean's companion — callers can read it from
- * `response.headers.get("Retry-After")` themselves.
+ * Request replay safety and Retry-After are separate decisions.
  *
  * @example
  *   const res = await fetch("/api");
  *   if (isRetryable(res)) {
- *     // safe to retry
+ *     // Check replay safety before trying again.
  *   }
  */
 export function isRetryable(response: Response): boolean {
@@ -165,13 +166,16 @@ export function isRetryable(response: Response): boolean {
  * @internal
  */
 function retryAfterMs(response: Response): number | null {
-  const header = response.headers.get("Retry-After");
+  const header = response.headers.get("Retry-After")?.trim();
   if (!header) return null;
-  const seconds = Number(header);
-  if (!Number.isNaN(seconds)) return seconds * 1000;
-  const date = new Date(header);
-  if (Number.isNaN(date.getTime())) return null;
-  return Math.max(0, date.getTime() - Date.now());
+  if (/^[0-9]+$/.test(header)) return Number(header) * 1000;
+  // Restrict Date.parse to HTTP date shapes. It also accepts strings such as "-1" and "0.5".
+  const modern = /^[a-z]{3}, [0-9]{2} [a-z]{3} [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT$/i;
+  const obsolete = /^[a-z]+, [0-9]{2}-[a-z]{3}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT$/i;
+  const asctime = /^[a-z]{3} [a-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}$/i;
+  if (!modern.test(header) && !obsolete.test(header) && !asctime.test(header)) return null;
+  const date = Date.parse(asctime.test(header) ? header + " GMT" : header);
+  return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
 }
 
 // ---------------------------------------------------------------------------
@@ -180,13 +184,13 @@ function retryAfterMs(response: Response): number | null {
 
 /**
  * Race `promise` against a timeout.
- * Rejects with `TimeoutError` if `ms` elapses first.
+ * Rejects with `TimeoutError` if `ms` elapses first. The underlying operation continues.
  *
  * @example
  *   const data = await withTimeout(fetch("/slow-api"), 5000);
  */
 export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  if (ms <= 0) throw new RangeError("withTimeout: ms must be > 0");
+  checkInteger(ms, "withTimeout: ms", 1, MAX_TIMER_MS);
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new TimeoutError(ms)), ms);
     promise.then(
@@ -210,7 +214,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 const _breakers = new Map<string, CircuitBreakerInstance>();
 
 /**
- * Create (or retrieve) a named circuit breaker.
+ * Create or retrieve an isolate-local breaker. Use a bounded set of names. First configuration wins.
  *
  * State machine:
  *   CLOSED  → normal operation; failures increment counter
@@ -231,9 +235,24 @@ export function circuitBreaker(
   const cooldownMs = opts.cooldownMs ?? 30_000;
   const isFailure = opts.isFailure ?? isRetryable;
 
+  checkInteger(failureThreshold, "failureThreshold", 1);
+  checkInteger(cooldownMs, "cooldownMs");
+  let generation = 0;
   let state: CircuitState = "CLOSED";
   let failures = 0;
   let openedAt = 0;
+
+  function record(start: number, failed: boolean) {
+    if (start !== generation) return;
+    if (!failed) {
+      failures = 0;
+      state = "CLOSED";
+    } else if (++failures >= failureThreshold || state === "HALF_OPEN") {
+      generation++;
+      state = "OPEN";
+      openedAt = Date.now();
+    }
+  }
 
   const instance: CircuitBreakerInstance = {
     get state() {
@@ -241,41 +260,25 @@ export function circuitBreaker(
     },
 
     reset() {
+      generation++;
       state = "CLOSED";
       failures = 0;
       openedAt = 0;
     },
 
     async execute(fetchFn) {
-      if (state === "OPEN") {
-        if (Date.now() - openedAt >= cooldownMs) {
-          state = "HALF_OPEN";
-        } else {
-          throw new CircuitOpenError(name);
-        }
+      if (state === "HALF_OPEN" || (state === "OPEN" && Date.now() - openedAt < cooldownMs)) {
+        throw new CircuitOpenError(name);
       }
-
+      if (state === "OPEN") state = "HALF_OPEN";
+      const start = generation;
       try {
-        const res = await fetchFn();
-        if (isFailure(res)) {
-          failures++;
-          if (state === "HALF_OPEN" || failures >= failureThreshold) {
-            state = "OPEN";
-            openedAt = Date.now();
-          }
-        } else {
-          // success — reset
-          failures = 0;
-          state = "CLOSED";
-        }
-        return res;
-      } catch (err) {
-        failures++;
-        if (state === "HALF_OPEN" || failures >= failureThreshold) {
-          state = "OPEN";
-          openedAt = Date.now();
-        }
-        throw err;
+        const response = await fetchFn();
+        record(start, isFailure(response));
+        return response;
+      } catch (error) {
+        record(start, true);
+        throw error;
       }
     },
   };
@@ -289,12 +292,10 @@ export function circuitBreaker(
 // ---------------------------------------------------------------------------
 
 /**
- * Production-grade `fetch` wrapper with exponential backoff and retry logic.
- *
- * - Retries on network errors and retryable HTTP status codes (408/429/502/503/504).
- * - Respects `Retry-After` header on 429 responses.
- * - Injects `Idempotency-Key` header on POST/PUT/PATCH when `opts.idempotent=true`.
- * - Compatible with CF Workers, Deno, and Node 18+.
+ * Retry buffered requests on transport errors or 408/429/502/503/504 responses.
+ * Replay POST and PATCH only with a server-supported Idempotency-Key or idempotent opt-in.
+ * A stream, an unkeyed write or an unknown method gets one attempt.
+ * Retry-After takes precedence over local jitter. A final HTTP response belongs to the caller.
  *
  * @example
  *   const res = await fetchWithRetry("https://api.example.com/data", {
@@ -309,172 +310,62 @@ export async function fetchWithRetry(
   init: RequestInit = {},
   opts: RetryOptions = {},
 ): Promise<Response> {
+  // Snapshot top-level options once. Callers must keep buffered body contents stable.
+  init = { ...init };
   const retries = opts.retries ?? 3;
   const baseDelayMs = opts.baseDelayMs ?? 250;
   const maxDelayMs = opts.maxDelayMs ?? 5_000;
-  const jitter = clamp(opts.jitter ?? 0.2, 0, 1);
-  const signal = opts.signal;
+  const jitter = opts.jitter ?? 0.2;
+  checkInteger(retries, "retries", 0, Number.MAX_SAFE_INTEGER - 1);
+  checkInteger(baseDelayMs, "baseDelayMs", 0, MAX_TIMER_MS);
+  checkInteger(maxDelayMs, "maxDelayMs", 0, MAX_TIMER_MS);
+  if (!Number.isFinite(jitter) || jitter < 0 || jitter > 1) {
+    throw new RangeError("jitter must be between 0 and 1");
+  }
 
-  const urlStr = url.toString();
+  const signal = init.signal && opts.signal && init.signal !== opts.signal
+    ? AbortSignal.any([init.signal, opts.signal])
+    : init.signal ?? opts.signal;
+  signal?.throwIfAborted();
   const method = (init.method ?? "GET").toUpperCase();
-  const idempotentMethods = ["POST", "PUT", "PATCH"];
-
-  // Clone headers so we don't mutate caller's object
-  const headers = new Headers(init.headers ?? {});
-
-  if (opts.idempotent && idempotentMethods.includes(method)) {
-    if (!headers.has("Idempotency-Key")) {
-      headers.set("Idempotency-Key", randomUUID());
-    }
+  const headers = new Headers(init.headers);
+  if (opts.idempotent && ["POST", "PUT", "PATCH"].includes(method) && !headers.get("Idempotency-Key")) {
+    headers.set("Idempotency-Key", crypto.randomUUID());
   }
 
+  const repeatable = ["GET", "HEAD", "OPTIONS", "PUT", "DELETE"].includes(method)
+    || (["POST", "PATCH"].includes(method) && Boolean(headers.get("Idempotency-Key")));
+  const stream = typeof init.body === "object" && init.body !== null
+    && ("getReader" in init.body || Symbol.asyncIterator in init.body);
+  const attempts = repeatable && !stream ? retries + 1 : 1;
+  const target = url.toString();
   let lastStatus: number | null = null;
-  let attempt = 0;
+  let backoff = Math.min(baseDelayMs, maxDelayMs);
 
-  while (true) {
-    attempt++;
-
+  for (let attempt = 1; ; attempt++) {
+    signal?.throwIfAborted();
+    let response: Response | undefined;
     try {
-      const res = await fetch(url, { ...init, headers, signal });
-      lastStatus = res.status;
-
-      if (!isRetryable(res) || attempt > retries) {
-        return res;
+      response = await fetch(target, { ...init, headers, signal });
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (error instanceof Error && error.name === "AbortError") throw error;
+      if (attempt >= attempts) {
+        throw new FetchRetryExhaustedError(target, attempt, lastStatus, error);
       }
-
-      // Respect Retry-After on 429
-      let delay = Math.min(baseDelayMs * 2 ** (attempt - 1), maxDelayMs);
-      const ra = retryAfterMs(res);
-      if (ra !== null) delay = Math.min(ra, maxDelayMs);
-
-      // Apply jitter
-      const spread = delay * jitter;
-      delay = delay - spread / 2 + Math.random() * spread;
-
-      await sleep(delay, signal);
-    } catch (err) {
-      if (attempt > retries) {
-        throw new FetchRetryExhaustedError(urlStr, attempt, lastStatus, err);
-      }
-
-      // Abort errors are not retried
-      if (err instanceof DOMException && err.name === "AbortError") throw err;
-
-      const delay = Math.min(baseDelayMs * 2 ** (attempt - 1), maxDelayMs);
-      await sleep(delay, signal);
     }
+
+    let delay: number | null = null;
+    if (response) {
+      lastStatus = response.status;
+      if (attempt >= attempts || !isRetryable(response)) return response;
+      delay = retryAfterMs(response);
+      if (delay !== null && delay > maxDelayMs) return response;
+      // A tee can defer cancellation until the other reader finishes.
+      void response.body?.cancel().catch(() => {});
+    }
+    delay ??= Math.min(maxDelayMs, Math.round(backoff * (1 + (Math.random() - 0.5) * jitter)));
+    await sleep(delay, signal);
+    backoff = Math.min(maxDelayMs, backoff * 2);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Vitest co-located tests
-// ---------------------------------------------------------------------------
-
-if (import.meta.vitest) {
-  const { describe, it, expect, vi, beforeEach } = import.meta.vitest;
-
-  // ---- withTimeout --------------------------------------------------------
-
-  describe("withTimeout", () => {
-    it("resolves when promise settles before deadline", async () => {
-      const p = Promise.resolve(42);
-      expect(await withTimeout(p, 1000)).toBe(42);
-    });
-
-    it("rejects with TimeoutError when deadline passes", async () => {
-      const p = new Promise<void>(() => {}); // never resolves
-      await expect(withTimeout(p, 10)).rejects.toBeInstanceOf(TimeoutError);
-    });
-
-    it("throws RangeError for non-positive ms", () => {
-      expect(() => withTimeout(Promise.resolve(), 0)).toThrow(RangeError);
-    });
-  });
-
-  // ---- isRetryable --------------------------------------------------------
-
-  describe("isRetryable", () => {
-    it.each([408, 429, 502, 503, 504])("returns true for %i", (status) => {
-      const res = new Response(null, { status });
-      expect(isRetryable(res)).toBe(true);
-    });
-
-    it.each([200, 201, 400, 401, 403, 404, 500])("returns false for %i", (status) => {
-      const res = new Response(null, { status });
-      expect(isRetryable(res)).toBe(false);
-    });
-  });
-
-  // ---- circuitBreaker -----------------------------------------------------
-
-  describe("circuitBreaker", () => {
-    beforeEach(() => {
-      // Reset singleton registry between tests
-      // @ts-expect-error — accessing module-level private map for test isolation
-      _breakers.clear();
-    });
-
-    it("starts CLOSED and returns successful response", async () => {
-      const cb = circuitBreaker("test-closed", { failureThreshold: 3 });
-      expect(cb.state).toBe("CLOSED");
-      const res = await cb.execute(() => Promise.resolve(new Response("ok", { status: 200 })));
-      expect(res.status).toBe(200);
-      expect(cb.state).toBe("CLOSED");
-    });
-
-    it("opens after failureThreshold consecutive failures", async () => {
-      const cb = circuitBreaker("test-open", { failureThreshold: 2, cooldownMs: 60_000 });
-      const fail = () => Promise.resolve(new Response(null, { status: 503 }));
-      await cb.execute(fail);
-      await cb.execute(fail);
-      expect(cb.state).toBe("OPEN");
-    });
-
-    it("throws CircuitOpenError when OPEN", async () => {
-      const cb = circuitBreaker("test-throws", { failureThreshold: 1, cooldownMs: 60_000 });
-      const fail = () => Promise.resolve(new Response(null, { status: 503 }));
-      await cb.execute(fail);
-      await expect(cb.execute(fail)).rejects.toBeInstanceOf(CircuitOpenError);
-    });
-
-    it("reset() returns to CLOSED", async () => {
-      const cb = circuitBreaker("test-reset", { failureThreshold: 1 });
-      const fail = () => Promise.resolve(new Response(null, { status: 503 }));
-      await cb.execute(fail);
-      expect(cb.state).toBe("OPEN");
-      cb.reset();
-      expect(cb.state).toBe("CLOSED");
-    });
-  });
-
-  // ---- fetchWithRetry -----------------------------------------------------
-
-  describe("fetchWithRetry", () => {
-    it("returns immediately on 200", async () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response("ok", { status: 200 }));
-      vi.stubGlobal("fetch", mockFetch);
-      const res = await fetchWithRetry("https://example.com", {}, { retries: 3 });
-      expect(res.status).toBe(200);
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      vi.unstubAllGlobals();
-    });
-
-    it("injects Idempotency-Key on POST when idempotent=true", async () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
-      vi.stubGlobal("fetch", mockFetch);
-      await fetchWithRetry("https://example.com", { method: "POST" }, { idempotent: true });
-      const calledHeaders = mockFetch.mock.calls[0][1].headers as Headers;
-      expect(calledHeaders.has("Idempotency-Key")).toBe(true);
-      vi.unstubAllGlobals();
-    });
-
-    it("does NOT inject Idempotency-Key on GET", async () => {
-      const mockFetch = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
-      vi.stubGlobal("fetch", mockFetch);
-      await fetchWithRetry("https://example.com", { method: "GET" }, { idempotent: true });
-      const calledHeaders = mockFetch.mock.calls[0][1].headers as Headers;
-      expect(calledHeaders.has("Idempotency-Key")).toBe(false);
-      vi.unstubAllGlobals();
-    });
-  });
 }

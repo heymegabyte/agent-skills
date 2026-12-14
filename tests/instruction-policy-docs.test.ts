@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,10 +27,11 @@ test('documentation preserves the provider authority and evidence boundary', () 
   assert.doesNotMatch(runbook, /git\s+(?:reset\s+--hard|push\s+--force)/);
 });
 
-test('all documented bash recipes are syntactically executable', () => {
+test('all documented bash recipes are syntactically executable', (t) => {
   const blocks = [...runbook.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1]);
   assert.ok(blocks.length >= 4);
   const directory = mkdtempSync(join(tmpdir(), 'instruction-policy-docs-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
   blocks.forEach((block, index) => {
     const path = join(directory, `recipe-${index}.sh`);
     writeFileSync(path, `#!/bin/bash\nset -euo pipefail\n${block}`);
@@ -45,4 +46,27 @@ test('documented commands use explicit source and revision inputs', () => {
   assert.match(runbook, /--check-publish-instructions/);
   assert.match(runbook, /--publish-instructions/);
   assert.doesNotMatch(runbook, /source-root "?~\/\.agentskills/);
+});
+
+test('an unsuccessful update cannot continue to merge or claim a successful check', () => {
+  const recipe = runbook.split('## Update from remote main')[1].split('```bash\n')[1].split('```')[0];
+  const setup = `
+git() {
+  case "$*" in
+    "rev-parse --show-toplevel") printf '/fixture\\n' ;;
+    *fetch*) test "$CASE" != fetch ;;
+    *status*) if test "$CASE" = dirty; then printf '?? local\\n'; else test "$CASE" != status; fi ;;
+    *merge*) printf 'merged\\n' ;;
+    *rev-parse*) printf 'revision\\n' ;;
+    *) return 2 ;;
+  esac
+}
+node() { printf 'checked\\n'; }
+`;
+  for (const scenario of ['dirty', 'fetch', 'status', 'clean']) {
+    const result = spawnSync('bash', ['-c', setup + recipe], { encoding: 'utf8', env: { CASE: scenario, PATH: '/usr/bin:/bin' } });
+    assert.ifError(result.error);
+    assert.equal(result.status === 0, scenario === 'clean', scenario);
+    assert.equal(result.stdout, scenario === 'clean' ? 'merged\nchecked\n' : '', scenario);
+  }
 });

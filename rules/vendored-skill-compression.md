@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-14
 superseded_by: null
 name: "vendored-skill-compression"
 priority: 2
@@ -18,35 +18,32 @@ paths:
 
 # Vendored-Skill Compression
 
-When you pull a third-party skill/plugin/doc into the owned layer (`~/.agentskills`), it lands **compressed to house style in the SAME turn** — never verbatim. Verbatim vendoring imports another author's verbosity into a budget every prompt pays. The value is the *technique*, not the prose.
-
-Cross-links: `[[instruction-compression-playbook]]` ``skill-authoring-contract`` `[[repo-folder-hygiene]]` `[[prompt-as-training-signal]]`
+Condense third-party skills, plugins and documentation into house style before committing them to `~/.agentskills` in the same turn. Preserve the technique and all required notices.
 
 ## The law
 
-1. **Compress on the way in.** A vendored file gets the same compression pass an owned file gets — before the commit, not "later".
-2. **Keep the non-obvious; cut the inferable.** Keep judgment calls, thresholds, the author's hard-won insight. Cut anything the model already knows or can infer.
-3. **Reference, don't restate, anything public.** If the content lives at a stable URL (vendor docs, Cialdini, RFCs) or a local reference file, link it and keep only the delta that matters here.
-4. **Fold overlaps into the canonical owned file.** A vendored technique that duplicates an existing rule is folded there (attributed), not duplicated as a new skill — per `[[repo-folder-hygiene]]`.
+1. Check the upstream license and record the source URL and revision before adapting the material. Resolve unclear reuse rights first.
+2. Keep judgments, thresholds, exceptions and non-obvious examples. Remove explanations the reader can infer.
+3. Link stable public documentation and local references. Explain only the project-specific differences.
+4. Merge overlapping techniques into the canonical owned rule with attribution per `[[repo-folder-hygiene]]`.
 
 ## How (ordered, most load-bearing first)
 
-1. **Strip the explainer.** Delete "what is X" sections — never define a PDF/HMAC/worktree/TDD. Omitting known context is free.
-2. **Point public content out.** Replace a long restatement of a public doc with `See <url>` + a 5–15 line "what's non-obvious / what we changed" stub.
-3. **Reorder by weight.** Lead with the most load-bearing constraint; ordered lists for scope/requirements (most important #1).
-4. **Atomize.** One idea per bullet, ≤2 lines, imperative. Kill filler ("make sure", "in order to").
-5. **Progressive disclosure.** SKILL.md becomes a table of contents; push depth to a sibling ref one level deep.
-6. **Re-voice as a human.** Sound like one sharp engineer wrote it, not a committee — no slop, no hedging.
-7. **Attribute once.** License + provenance live in the pack `NOTICE.md`, not repeated per file.
+1. Remove introductory definitions of familiar tools and methods.
+2. Replace public documentation with a link and 5–15 lines explaining the relevant exceptions or changes.
+3. Put the highest-impact constraint first. Number requirements in priority order.
+4. Write one imperative idea per bullet in at most two lines. Cut filler such as `make sure` and `in order to`.
+5. Keep `SKILL.md` as a short index with clear triggers. Link directly to sibling references and specify when to read each.
+6. Use a direct engineering voice and concrete checks.
+7. Record provenance in the pack's `NOTICE.md`. Retain license text, file headers, change notices and attribution wherever the license requires them.
 
 ## Acceptance
 
-- Vendored SKILL.md ≤ the repo line budget (`bin/check-skill-length.mjs`).
-- No inline block restates a public doc verbatim — it's a pointer.
-- Every overlapping technique is folded into its canonical rule, attributed.
-- Reads like owned content, not a foreign import.
+- Check `SKILL.md` and supporting docs with `node bin/check-skill-length.mjs`. The default limits are 250 and 350 lines respectively.
+- Confirm the public sources resolve, every merge is attributed and required notices survive in the distributed package.
+- Compare a representative task and an edge case before and after compression. Preserve behavior and review the result for house style.
 
 ## See
 
-- `[[instruction-compression-playbook]]` — the general compression method this specializes
-- `20-superpowers/NOTICE.md` — reference application (Superpowers vendored 2026-06-28→29)
+- `[[instruction-compression-playbook]]` and `[[prompt-as-training-signal]]` cover editing and feedback.
+- `retrospectives/arc-2026-06-29-superpowers-absorption.md` records the Superpowers example.

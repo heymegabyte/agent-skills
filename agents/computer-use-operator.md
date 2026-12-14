@@ -6,6 +6,8 @@ allowed-tools: Read Bash mcp__cua-driver__*
 disallowedTools: Write, Edit
 model: 'opus'
 effort: xhigh
+model_fallback: 'sonnet'
+effort_fallback: high
 context: fork
 permissionMode: default
 maxTurns: 50

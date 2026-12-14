@@ -6,6 +6,8 @@ allowed-tools: Read Glob Grep Write Edit Bash(git:*) Bash(curl:*) Bash(npx:*) Ba
 disallowedTools: mcp__stripe__*
 model: 'opus'
 effort: xhigh
+model_fallback: 'sonnet'
+effort_fallback: high
 context: fork
 permissionMode: default
 maxTurns: 100

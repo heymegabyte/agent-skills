@@ -7,7 +7,7 @@
 #
 #   agent-coverage          audit agents/*.md frontmatter against the target
 #                           DeepSeek routing table (pro / flash) and report drift
-#   resolve <agent>         print the CLI tier alias (opus|sonnet|haiku) that an
+#   resolve <agent>         print the DeepSeek model ID that an
 #                           agent file resolves to on the DeepSeek rail
 #   warm                    send ONE no-op warmup request so the provider caches
 #                           the request prefix before the first real prompt
@@ -17,22 +17,20 @@
 #
 # Why aliases: rules/model-routing.md § Provider portability forbids hardcoding
 # provider IDs in agent frontmatter. The DeepSeek mapping lives HERE, in one
-# table, so a tier change never touches 28 agent files:
+# table, so a tier change never touches individual agent files:
 #   opus    -> deepseek-v4-pro       (architect, security-reviewer, completeness-checker)
 #   sonnet  -> deepseek-flash        (test-writer, code-simplifier, visual-qa, content-writer …)
 #   haiku   -> deepseek-flash
 #
 # Warmup contract (issue #6 § 2): one request with a minimal max_tokens payload.
 # Prompt caches are keyed by request prefix; a warm request only helps the NEXT
-# request if it shares that prefix. This script therefore warms the prefix the
-# caller actually sends (system-prompt bytes), not a dummy string, and stamps
-# the prefix hash + TTL so repeated runs refresh a live entry instead of paying
-# for a redundant cold-write. The estimated saving is reported as an ESTIMATE
-# from the provider's cache-hit discount, never as a measured invoice delta.
+# request if it shares that prefix. The runner uses agent frontmatter as a
+# candidate prefix. A local success stamp only throttles repeat attempts.
+# Actual hit rates and savings require separate measurements.
 #
 # Invariants:
 #   - NEVER prints, logs, or echoes DEEPSEEK_API_KEY (only presence checks).
-#   - Only api.deepseek.com is called (no gateway — see agent-provider-policy).
+#   - Warmup defaults to api.deepseek.com. A base override changes that destination.
 #   - Warm failure is non-fatal for `run` (warn on stderr, continue).
 #   - All temps under ${TMPDIR:-/tmp}; no secrets written to disk.
 #
@@ -40,13 +38,13 @@
 #   0   ok
 #   1   drift found (agent-coverage) or warm failed (warm)
 #   2   usage / bad config
-#   3   python3 missing (effort escalator)
-#   4   DEEPSEEK_API_KEY unavailable (warm / run)
+#   3   Python 3 or PyYAML missing for profile routing
+#   4   DEEPSEEK_API_KEY unavailable (explicit warm)
 #   127 opencode not found on PATH (run)
 
 set -uo pipefail
 
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 2
 cd "$SKILLS_ROOT" || exit 2
 
 API_BASE="${DEEPSEEK_API_BASE:-https://api.deepseek.com}"
@@ -61,102 +59,117 @@ TARGET_AGENTS_PRO="architect security-reviewer completeness-checker"
 TARGET_AGENTS_FLASH="test-writer code-simplifier changelog-generator visual-qa content-writer"
 
 usage() {
-  sed -n '3,40p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '3,44p' "$SKILLS_ROOT/bin/deepseek-routing.sh" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
-# tier_alias_for_agent <agent-name> -> prints opus|sonnet|haiku|""
-tier_alias_for_agent() {
-  local name="$1" file="agents/$1.md"
-  [ -f "$file" ] || return 1
-  awk -F': *' '/^model: / { gsub(/"/, "", $2); print $2; exit }' "$file"
-}
-
-# deepseek_id_for_tier <alias> -> prints the DeepSeek model ID for that rail tier
-deepseek_id_for_tier() {
-  case "$1" in
-    opus) printf 'deepseek-v4-pro' ;;
-    sonnet | haiku) printf 'deepseek-flash' ;;
-    *) return 1 ;;
-  esac
-}
-
-# deepseek_default_tier — sonnet and haiku both map to Flash; the CLI default
-# stays `sonnet` so the alias resolves identically to the Claude rail.
-cmd_agent_coverage() {
-  local json=0
-  for arg in "$@"; do [ "$arg" = "--json" ] && json=1; done
-
-  local pro_missing="" flash_missing="" pro_wrong="" flash_wrong=""
-  local name tier
-
-  for name in $TARGET_AGENTS_PRO; do
-    tier=$(tier_alias_for_agent "$name") || {
-      pro_missing+="$name "
-      continue
-    }
-    if [ "$tier" != "opus" ]; then pro_wrong+="$name:$tier "; fi
-  done
-  for name in $TARGET_AGENTS_FLASH; do
-    tier=$(tier_alias_for_agent "$name") || {
-      flash_missing+="$name "
-      continue
-    }
-    case "$tier" in
-      sonnet | haiku) : ;;
-      *) flash_wrong+="$name:$tier " ;;
-    esac
-  done
-
-  # Agents whose declared alias already resolves to Flash — reported for the
-  # record so the audit shows the real share of Flash traffic.
-  local flash_share=0 total=0
-  while IFS= read -r tier; do
-    [ -z "$tier" ] && continue
-    total=$((total + 1))
-    case "$tier" in sonnet | haiku) flash_share=$((flash_share + 1)) ;; esac
-  done < <(for f in agents/*.md; do
-    awk -F': *' '/^model: / { gsub(/"/, "", $2); print $2; exit }' "$f"
-  done)
-
-  local drift=0
-  for bucket in "$pro_missing" "$flash_missing" "$pro_wrong" "$flash_wrong"; do
-    [ -n "$bucket" ] && drift=1
-  done
-
-  if [ "$json" = "1" ]; then
-    printf '{"pro":{"want":"opus","missing":"%s","wrong":"%s"},"flash":{"want":"sonnet|haiku","missing":"%s","wrong":"%s"},"flash_share":{"agents":%d,"total":%d},"drift":%s}\n' \
-      "$pro_missing" "$pro_wrong" "$flash_missing" "$flash_wrong" "$flash_share" "$total" \
-      "$([ "$drift" = "1" ] && echo true || echo false)"
-  else
-    printf '▸ DeepSeek agent routing — target table from issue #6\n'
-    printf '  pro (opus): %s\n' "$TARGET_AGENTS_PRO"
-    printf '  flash  (sonnet|haiku): %s\n' "$TARGET_AGENTS_FLASH"
-    [ -n "$pro_missing" ] && printf '  ✗ missing agent files (pro): %s\n' "$pro_missing"
-    [ -n "$flash_missing" ] && printf '  ✗ missing agent files (flash): %s\n' "$flash_missing"
-    [ -n "$pro_wrong" ] && printf '  ✗ wrong tier (pro): %s\n' "$pro_wrong"
-    [ -n "$flash_wrong" ] && printf '  ✗ wrong tier (flash): %s\n' "$flash_wrong"
-    printf '  · flash-tier agents: %d/%d (%.0f%%)\n' "$flash_share" "$total" \
-      "$(awk -v a="$flash_share" -v b="$total" 'BEGIN{ if (b>0) printf "%.0f", 100*a/b; else print 0 }')"
-    if [ "$drift" = "1" ]; then
-      printf '✗ routing drift — fix agents/*.md frontmatter or the target table\n'
-    else
-      printf '✓ routing table matches agents/*.md\n'
-    fi
+# Read each local profile once with the same YAML loader as the catalog.
+agentProfiles() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    printf 'deepseek-routing: Python 3 and PyYAML are required\n' >&2
+    return 3
   fi
-  [ "$drift" = "1" ] && return 1
-  return 0
+  python3 -B - "$TARGET_AGENTS_PRO" "$TARGET_AGENTS_FLASH" "$@" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+sys.path[0] = str(Path("bin/lib").resolve())
+try:
+    from agent_metadata import read_profile
+except (ImportError, SystemExit):
+    sys.exit(3)
+
+pro, flash, operation, value = sys.argv[1:]
+agents = Path("agents")
+aliases = ("opus", "sonnet", "haiku")
+# npm omits the sibling symlinks listed in _router.md.
+canonical = {
+    "full-stack-engineer": "fullstack-engineer",
+    "hr-director": "hr",
+    "meta-orchestrator": "ceo",
+    "test-writer": "qa-verification",
+    "theme.tools-designer": "theme-tools-designer",
+    "ui-ux-designer": "theme-tools-designer",
+}
+
+
+def tier(path):
+    try:
+        if path.is_symlink() and path.stem in canonical and path.readlink() != Path(canonical[path.stem] + ".md"):
+            return "<invalid>"
+        model = read_profile(path).get("model")
+    except (OSError, ValueError):
+        return "<invalid>"
+    return model if isinstance(model, str) and model else "<invalid>"
+
+
+if operation == "resolve":
+    if not value or "/" in value or "\\" in value:
+        sys.exit(2)
+    path = agents / (value + ".md")
+    if value in canonical and not path.is_symlink() and not path.exists():
+        path = agents / (canonical[value] + ".md")
+    model = tier(path)
+    if model not in aliases:
+        print(f"deepseek-routing: missing or invalid profile for {value}", file=sys.stderr)
+        sys.exit(2)
+    print(model)
+    sys.exit(0)
+
+profiles = {p.stem: tier(p) for p in sorted(agents.glob("*.md")) if not p.name.startswith(".")}
+
+
+def bucket(names, accepted):
+    routed = {name: profiles.get(name, profiles.get(canonical.get(name))) for name in names}
+    missing = "".join(f"{name} " for name, model in routed.items() if model is None)
+    wrong = "".join(f"{name}:{model} " for name, model in routed.items()
+                    if model is not None and model not in accepted)
+    return dict(want="|".join(accepted), missing=missing, wrong=wrong)
+
+
+groups = {"pro": bucket(pro.split(), aliases[:1]), "flash": bucket(flash.split(), aliases[1:])}
+total = len(profiles)
+share = sum(model in aliases[1:] for model in profiles.values())
+targets = set(pro.split() + flash.split())
+invalid = [name for name, model in profiles.items() if name not in targets and model not in aliases]
+drift = bool(invalid) or any(group["missing"] or group["wrong"] for group in groups.values())
+if value == "--json":
+    report = dict(groups, flash_share=dict(agents=share, total=total), drift=drift)
+    if invalid:
+        report["invalid"] = invalid
+    print(json.dumps(report, separators=(",", ":")))
+else:
+    print("▸ DeepSeek agent routing — target table from issue #6")
+    print(f"  pro (opus): {pro}")
+    print(f"  flash  (sonnet|haiku): {flash}")
+    for key, label in [("missing", "missing agent files"), ("wrong", "wrong tier")]:
+        for name, group in groups.items():
+            if group[key]:
+                print(f"  ✗ {label} ({name}): {group[key]}")
+    if invalid:
+        print("  ✗ invalid profiles: " + ", ".join(invalid))
+    print(f"  · flash-tier agents: {share}/{total} ({share / total if total else 0:.0%})")
+    print("✗ routing drift — fix agents/*.md frontmatter or the target table"
+          if drift else "✓ routing table matches agents/*.md")
+sys.exit(int(drift))
+PY
+}
+
+cmd_agent_coverage() {
+  if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--json" ]; }; then usage; fi
+  agentProfiles coverage "${1:-}"
 }
 
 cmd_resolve() {
-  local agent="${1:-}"
-  [ -n "$agent" ] || usage
+  [ "$#" -eq 1 ] && [ -n "$1" ] || usage
   local tier
-  tier=$(tier_alias_for_agent "$agent") || {
-    printf 'deepseek-routing: no agents/%s.md\n' "$agent" >&2
-    return 2
-  }
-  printf '%s\n' "$(deepseek_id_for_tier "$tier")"
+  tier=$(agentProfiles resolve "$1") || return "$?"
+  case "$tier" in
+    opus) printf 'deepseek-v4-pro\n' ;;
+    sonnet | haiku) printf 'deepseek-flash\n' ;;
+    *) return 2 ;;
+  esac
 }
 
 # prefix_hash <string> — stable short hash without leaking the bytes
@@ -269,11 +282,13 @@ cmd_run() {
   while [ $# -gt 0 ]; do
     case "$1" in
       -a | --agent)
-        agent="${2:-}"
+        [ -n "${2:-}" ] || usage
+        agent="$2"
         shift 2
         ;;
       --effort)
-        effort="${2:-}"
+        [ -n "${2:-}" ] || usage
+        effort="$2"
         shift 2
         ;;
       *)
@@ -285,12 +300,8 @@ cmd_run() {
 
   local model_id="deepseek/deepseek-chat"
   if [ -n "$agent" ]; then
-    local tier
-    tier=$(tier_alias_for_agent "$agent") || {
-      printf 'deepseek-routing: no agents/%s.md\n' "$agent" >&2
-      return 2
-    }
-    model_id="deepseek/$(deepseek_id_for_tier "$tier")"
+    model_id=$(cmd_resolve "$agent") || return "$?"
+    model_id="deepseek/$model_id"
   fi
 
   # Effort: explicit > escalator over the joined passthrough prompt > default.

@@ -1,115 +1,82 @@
-# DeepSeek cost — routing, cache pre-warming, effort escalator (issue #6)
+# DeepSeek routing and cost estimates
 
-Tracking issue: [heymegabyte/agent-skills#6](https://github.com/heymegabyte/agent-skills/issues/6).
-Goal: cut DeepSeek V4 cost 40%+ on internal agent work.
+[Issue 6](https://github.com/heymegabyte/agent-skills/issues/6) sets a 40% savings goal for internal agent work. Evaluate that goal against the same workload and quality requirements across runs.
 
 ## What shipped
 
-| Sub-feature | Where | Status |
+| Component | Local evidence | External dependency |
 | --- | --- | --- |
-| Agent-level model routing | `bin/deepseek-routing.sh agent-coverage` / `resolve`; `agents/visual-qa.md`; `rules/model-routing.md` § DeepSeek rail routing | implemented + gated |
-| Cache pre-warming | `bin/deepseek-routing.sh warm` / `run` (lazy warm, prefix-hash TTL stamp) | implemented; cache economics measured (91–92%), warm call needs a DeepSeek key |
-| Effort escalator | `bin/effort-escalator.py` (`classify` / `hook`); wired into `deepseek-routing.sh run --variant` | implemented + tested |
-
-Routing was already supported through agent frontmatter `model:` aliases (verified: the large majority already resolved to the Flash tier). What was missing:
-
-1. No DeepSeek tier → model-ID table lived anywhere, so the issue's Pro/Flash split was not enforceable or testable.
-2. `visual-qa` was on the Pro tier (Opus), contradicting the issue's target table.
-3. No cache warm-up path existed.
-4. No effort automation existed; `CLAUDE_CODE_EFFORT_LEVEL` is static in `settings.json`.
+| Model selection | `agent-coverage` and `resolve` read agent files | The selected provider must support the routed model |
+| Prefix warmup | A timestamp records the last successful HTTP attempt | Cache reuse depends on the actual request prefix and provider retention |
+| Effort selection | `bin/effort-escalator.py classify` returns a suggested level | Provider support for each requested variant varies |
 
 ## 1. Agent-level routing
 
-`bin/deepseek-routing.sh agent-coverage` audits `agents/*.md` against the target table from the issue and exits 1 on drift:
+Use Python 3 and PyYAML 6 as described in the [installation guide](../README.md). The router reads the leading YAML header of each visible `agents/*.md` entry. Quoted and plain aliases have identical meaning. The filename determines the routing target, including sibling aliases such as `test-writer.md`.
 
-| Target | Alias | DeepSeek ID | Agents |
+| Target | Profile model | DeepSeek ID | Required filenames without extension |
 | --- | --- | --- | --- |
 | Pro | `opus` | `deepseek-v4-pro` | architect, security-reviewer, completeness-checker |
-| Flash | `sonnet` / `haiku` | `deepseek-flash` | test-writer, code-simplifier, changelog-generator, visual-qa, content-writer, and every other non-judgment agent |
+| Flash | `sonnet` or `haiku` | `deepseek-flash` | test-writer, code-simplifier, changelog-generator, visual-qa, content-writer |
 
-Result on this branch: `✓ routing table matches agents/*.md`, flash-tier agents **44/52 (85%)**.
-
-Change made: `agents/visual-qa.md` moved Opus → Sonnet (`effort: xhigh` → `high`) with a `routing_note`. Rationale: visual QA is screenshot diffing plus DOM assertions, not judgment. The tier lists in `rules/model-routing.md`, `rules/emdash-fleet.md`, `rules/agent-selection.md`, and `rules/parallel-subagent-economy.md` were updated with it; `bin/check-agent-routing.sh` and `bin/check-agent-fallback.sh` both pass.
-
-Agent files still use **aliases only** — per `rules/model-routing.md` § Provider portability — so the same files keep working on the Claude rail. The DeepSeek mapping is one table in one script.
+- `bash bin/deepseek-routing.sh agent-coverage --json` reports missing targets, wrong tiers and the fraction of profiles routed to Flash. Malformed extra profiles appear in `invalid`.
+- Coverage exits 1 on drift. `resolve` exits 2 for missing or unsupported models. Both need the shared profile loader.
+- The reviewed snapshot has 37 Sonnet, 10 Haiku and 8 Opus entries. The 47 Flash entries among 55 filenames include aliases. Compute the actual call share from workload data separately.
+- The npm package omits six symlinks, yielding 42 Flash entries among 49 files in this snapshot. Missing aliases resolve to the canonical sibling from the [agent library](../_router.md#agent-library). Broken or misdirected aliases still fail.
+- See [routing policy](../rules/model-routing.md) for assignment decisions and [DeepSeek model IDs](https://api-docs.deepseek.com/api/create-chat-completion) for the provider interface.
 
 ## 2. Cache pre-warming
 
-`bin/deepseek-routing.sh warm <model> <prefix>` sends one `max_tokens=1` request for the exact system-prompt prefix the next call will send, then writes a stamp keyed by the prefix hash with a TTL (`DEEPSEEK_WARM_TTL`, default 1800 s). `run -a <agent> …` warms lazily (only when the stamp is stale) and `exec`s `opencode run` with the agent's model.
-
-Design notes:
-
-- **Prefix, not a dummy string.** Provider prompt caches key on the request prefix; a warm request with different bytes warms nothing. The script takes the real prefix (for `run`, the agent's frontmatter block) and hashes it.
-- **One request, minimal output.** `max_tokens: 1`, `temperature: 0`, no streaming — the cheapest write that establishes the entry.
-- **Failure is non-fatal.** A non-200 warm logs a warning and the real run continues.
-- The response's `usage.prompt_cache_hit_tokens` / `prompt_cache_miss_tokens` are reported, so a real key can confirm whether the provider cached the prefix at all.
-
-**Verified 2026-11-18 through the fleet gateway** (`llm.megabyte.space`): a 10,511-character system prompt returned **2,432 cache-hit tokens of 2,629 (92.5%)** on `deepseek-flash`/`deepseek-chat` and **2,432 of 2,654 (91.6%)** on `deepseek-v4-pro`, with 6 of 6 sequential calls hitting after the first. The issue's 91% assumption holds in this environment.
-
-**Still not verified:** the `warm` subcommand itself calls `api.deepseek.com` and needs `DEEPSEEK_API_KEY`, which this agent session does not hold; its argument handling and failure mode are tested, the provider call is not. Warm the real prefix and read `cache_hit_tokens` on a host that has the key.
+- `warm` sends a prefix and a short request with an output limit of one token by default. This operation uses a provider account and may incur charges.
+- `run` can use an agent header as a candidate prefix before launching OpenCode. OpenCode may serialize a different system prompt.
+- The local stamp expires after 1,800 seconds by default. A successful HTTP response establishes neither cache retention nor a subsequent hit.
+- The wrapper reports prompt and hit tokens. Compare observed hit tokens against prompt tokens on subsequent requests using the [provider caching guide](https://api-docs.deepseek.com/guides/kv_cache).
+- The [November 2026 snapshot](deepseek-prices.json) records historical gateway observations of 2,432 hits among 2,629 Flash tokens and 2,654 Pro tokens. Direct warmup behavior remains unverified.
 
 ## 3. Effort escalator
 
-`bin/effort-escalator.py classify "<task text>"` scores keywords into `low | medium | high | max`:
+- Inspect a local suggestion with `python3 bin/effort-escalator.py classify "rename a variable"`. The classifier recognizes implementation, high-risk and routine task keywords.
+- The `hook` adapter reads JSON from standard input. Installing the script alone does not register a native client hook.
+- The routing wrapper prefers an explicit effort, then the classifier, then `medium`. It passes the label through `--variant`. Check [OpenCode models](https://opencode.ai/docs/models/) for supported variants.
 
-- `max` — architecture, refactor, security, auth, payment, debug/root-cause, migration, race/deadlock, incident, multi-file, correctness (one hit is enough; a max keyword is never demoted by a low one).
-- `low` — rename, format/lint, typo, changelog, docs-only, comment, bump-version, dead-code, move-file.
-- `high` — feature implementation keywords, or a long (> 1200 char) prompt with no low-tier evidence.
-- `medium` — everything else, including empty input.
+## 4. Fixed-workload cost model
 
-Word-boundary matching (`reformat` does not fire `format`). `hook` reads a Claude-style `PreToolUse`/prompt payload JSON on stdin (`prompt`, `message`, or `tool_input.{command,description,…}`). `run` passes the level as `opencode run --variant`.
+### Inputs
 
-Not wired into `settings.json` hooks here: the repo's `settings.json` is the macOS Claude Code config, and this agent's OpenCode rail has no `PreToolUse` hook contract. The OpenCode wiring is the `run` wrapper; a Claude Code user can add a `PreToolUse` command hook calling `bin/effort-escalator.py hook`.
+- The [price snapshot](deepseek-prices.json) dated 2026-11-18 assumes equal tier rates of $0.28 per million input tokens and $0.42 per million output tokens. Cached input costs $0.028 per million under that snapshot.
+- The [model](../bin/deepseek-cost-model.py) uses ten agents across 246 calls, with 26 calls assigned to Pro. This workload differs from the full profile directory.
+- The baseline uses uncached input and unscaled output. The alternative applies the assumed cache-hit fraction to system tokens and scales Pro output independently.
+- A historical truncated sample yielded 600 Pro tokens and 85, 52 and 52 Flash tokens. The ratios 7.1 and 11.5 are sensitivity assumptions. They do not establish cost per completed task.
 
-## 4. Measured cost delta (model, fixed workload)
+### Results
 
-### Inputs, measured on 2026-11-18
+| Cache-hit assumption | Pro output multiplier | Baseline | Alternative | Modeled savings |
+| ---: | ---: | ---: | ---: | ---: |
+| 0% | 1.0 | $0.51 | $0.51 | 0.00% |
+| 91.6% | 1.0 | $0.51 | $0.18 | 64.66% |
+| 91.6% | 7.1 | $0.51 | $0.28 | 44.21% |
+| 91.6% | 11.5 | $0.51 | $0.36 | 29.47% |
 
-- **Prices** — `docs/deepseek-prices.json`, read from `GET https://llm.megabyte.space/v1/model/info`. `deepseek-v4-pro` routes to `deepseek/deepseek-reasoner` and `deepseek-flash` to `deepseek/deepseek-chat`; **both bill $0.28/M input and $0.42/M output**, cache read $0.028/M (90% discount). At these rates tier routing is **not** a rate lever.
-- **Cache hit** — 10,511-char system prompt, 6 sequential identical calls per model: 92.5% of prompt tokens hit on `deepseek-flash`/`deepseek-chat`, 91.6% on `deepseek-v4-pro`; 6/6 calls hit after the first. Use 90–92% as the observed range.
-- **Pro output volume** — same fixed code-review task (`max_tokens=600`, `temperature=0`, 3 samples): `deepseek-flash` emitted 85/52/52 completion tokens; `deepseek-v4-pro` emitted 600/600/600, of which 588–600 were `reasoning_tokens`, with `finish_reason=length` and empty content. Reasoning tokens bill as output, so the Pro/Flash output ratio is **at least 600/85 = 7.1×**, and Pro did not even finish. `pro_output_multiplier: 7.1` in the price file is that lower bound.
+The model caps the cache-hit assumption at 95%. Its percentages use costs before rounding to cents. The 7.1 scenario clears the target under these assumptions. The 11.5 scenario falls short. Separate warmup requests, retries and incomplete answers can add cost.
 
-### Result
-
-`bin/deepseek-cost-model.py` runs a fixed 10-agent, 246-call workload (`DEFAULT_WORKLOAD`): **Before** = every agent on `deepseek-chat`, no cache; **After** = Pro for the 3 judgment agents, Flash for the rest.
-
-| Scenario | Before | After | Saved |
-| --- | ---: | ---: | ---: |
-| Routing only, flat output (multiplier 1.0), no cache | $0.51 | $0.51 | **0.0%** |
-| Routing + 91% cache, flat output | $0.51 | $0.18 | **64.2%** |
-| Routing + 91% cache + measured 7.1× Pro reasoning output | $0.51 | $0.28 | **43.8%** |
-| Same, 11.5× (Pro / median Flash output) | $0.51 | $0.36 | **29.0%** |
-
-Read this honestly:
-
-- **Prompt caching is the whole saving.** Routing contributes 0.0% at flat rates — the earlier 34.5% figure came from a fictional price spread and has been removed.
-- **Routing the three judgment agents to Pro eats 20 of the 64 points** the cache buys, because Pro bills 7× or more output on the same task. The 40% goal is met at the measured 7.1× (43.8%) and missed at 11.5× (29.0%).
-- Keep Pro for architect / security-reviewer / completeness-checker only where judgment is worth 7× output cost; route anything mechanical to Flash. The multiplier is a lower bound from a truncated sample — re-run on a longer-output task before treating 7.1 as converged.
-
-Reproduce:
+### Reproduce locally
 
 ```sh
-bin/deepseek-cost-model.py --prices docs/deepseek-prices.json --cache-hit 0.916
-bin/deepseek-cost-model.py --prices docs/deepseek-prices.json --cache-hit 0.916 --pro-output-multiplier 1.0
+python3 bin/deepseek-cost-model.py --prices docs/deepseek-prices.json --cache-hit 0 --pro-output-multiplier 1 --json
+for multiplier in 1 7.1 11.5; do
+  python3 bin/deepseek-cost-model.py --prices docs/deepseek-prices.json --cache-hit 0.916 --pro-output-multiplier "$multiplier" --json
+done
 ```
-
-Cache hits are capped at 95% inside the model.
 
 ## Verification
 
 ```sh
-bash bin/deepseek-routing.sh agent-coverage                 # exit 0, 85% flash
-bash bin/check-agent-routing.sh && bash bin/check-agent-fallback.sh
-python3 -m pytest control-plane/tests/test_effort_escalator.py control-plane/tests/test_deepseek_cost_model.py
+bash bin/deepseek-routing.sh agent-coverage
+bash bin/deepseek-routing.sh resolve test-writer
+node --test tests/agent-coverage.test.mjs
 shellcheck -x -S warning bin/deepseek-routing.sh
-ruff check bin/effort-escalator.py bin/deepseek-cost-model.py
 ```
 
 ## Remaining
 
-- Re-fetch `docs/deepseek-prices.json` from `/v1/model/info` before quoting any figure; the gateway can re-route an alias and the rate snapshot goes stale silently.
-- Re-measure `pro_output_multiplier` on a task that produces a complete Pro answer. The 7.1 figure is a lower bound because Pro hit `max_tokens=600` on reasoning alone.
-- With a real `DEEPSEEK_API_KEY`, run `bin/deepseek-routing.sh warm deepseek-flash "<system prompt>"` twice and read `cache_hit_tokens` to confirm the provider retention window. The warm path is not covered by the gateway measurement.
-- `opencode run --variant` is accepted on the installed OpenCode (1.18.35) for provider-specific reasoning effort. It is a *variant* name, not a numeric level — if the DeepSeek provider rejects `low|medium|high|max`, map them in one place (`cmd_run` in `bin/deepseek-routing.sh`).
-
-Generated by `bin/deepseek-cost-model.py`. **Model, not invoice.**
+Refresh the rate snapshot and compare completed tasks with representative prompts before using any estimate for budget decisions. Record actual cache reuse, retries, model versions and output quality alongside billed usage.

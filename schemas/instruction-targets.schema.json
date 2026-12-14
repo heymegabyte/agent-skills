@@ -27,13 +27,125 @@
       "properties": {
         "instructionAuthority": { "const": "user-controlled-customization-only" },
         "providerControlledAuthorityClaimed": { "const": false },
-        "statement": { "type": "string", "minLength": 1 }
+        "statement": { "type": "string", "minLength": 1, "pattern": "\\S" }
       }
     },
     "targets": {
       "type": "array",
       "minItems": 11,
-      "uniqueItems": true,
+      "maxItems": 11,
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "repository" },
+              "supportLevel": { "const": "generated" },
+              "deliveryMechanism": { "const": "managed-block" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "plugin" },
+              "supportLevel": { "const": "installed" },
+              "deliveryMechanism": { "const": "plugin-bundle" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "manifest" },
+              "supportLevel": { "const": "generated" },
+              "deliveryMechanism": { "const": "generated-manifest" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "coordinator" },
+              "supportLevel": { "const": "launch-bound" },
+              "deliveryMechanism": { "const": "launch-receipt" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "worker" },
+              "supportLevel": { "const": "launch-bound" },
+              "deliveryMechanism": { "const": "launch-receipt" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "paperclip" },
+              "supportLevel": { "const": "profile-wrapper" },
+              "deliveryMechanism": { "const": "explicit-wrapper" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "openclaw" },
+              "supportLevel": { "const": "profile-wrapper" },
+              "deliveryMechanism": { "const": "explicit-wrapper" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "codex" },
+              "supportLevel": { "const": "installed" },
+              "deliveryMechanism": { "const": "managed-block" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "claude" },
+              "supportLevel": { "const": "installed" },
+              "deliveryMechanism": { "const": "plugin-bundle" },
+              "nativePromptHook": { "const": true }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "gemini" },
+              "supportLevel": { "const": "installed" },
+              "deliveryMechanism": { "const": "managed-block" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "id": { "const": "opencode" },
+              "supportLevel": { "const": "installed" },
+              "deliveryMechanism": { "const": "managed-block" },
+              "nativePromptHook": { "const": false }
+            }
+          }
+        }
+      ],
       "items": { "$ref": "#/$defs/target" }
     }
   },
@@ -67,7 +179,7 @@
             "opencode"
           ]
         },
-        "surface": { "type": "string", "minLength": 1 },
+        "surface": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "supportLevel": { "enum": ["generated", "installed", "launch-bound", "profile-wrapper"] },
         "deliveryMechanism": {
           "enum": [
@@ -78,10 +190,13 @@
             "explicit-wrapper"
           ]
         },
-        "nativePromptHook": { "type": "boolean" },
+        "nativePromptHook": {
+          "type": "boolean",
+          "description": "Whether this integration uses a native prompt hook for this policy."
+        },
         "canonicalSourceDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
         "authority": { "const": "user-controlled-customization-only" },
-        "evidenceRequired": { "type": "string", "minLength": 1 }
+        "evidenceRequired": { "type": "string", "minLength": 1, "pattern": "\\S" }
       }
     }
   }
