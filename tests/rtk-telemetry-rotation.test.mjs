@@ -53,6 +53,7 @@ for (const boundary of ["archive read", "staged write", "publication"]) {
       assert.equal(readFileSync(archive, "utf8"), archived);
       assert.equal(readFileSync(spool, "utf8"), pending);
       assert.deepEqual(fs.readdirSync(directory).sort(), [
+        ".telemetry-maintenance.sqlite",
         "langfuse-spool.jsonl",
         "telemetry-spool-archive.jsonl",
       ]);
@@ -292,5 +293,115 @@ test("final JSONL reconciliation imports only the late append, exactly once", as
     assert.deepEqual(readTelemetryReceipts(logs), after);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+function legacyFixture(t) {
+  const home = fs.mkdtempSync(join(tmpdir(), "spool-maintenance-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const logs = join(home, ".agentskills", "logs");
+  fs.mkdirSync(logs, { recursive: true });
+  const spool = join(logs, "langfuse-spool.jsonl");
+  const pillar = join(logs, "telemetry-8pillar-spool.jsonl");
+  const archive = join(logs, "telemetry-spool-archive.jsonl");
+  fs.writeFileSync(spool, archived + pending, { mode: 0o600 });
+  return { home, logs, spool, pillar, archive };
+}
+
+test("reject invalid retention before modifying storage", (t) => {
+  const { home, logs, spool, archive } = legacyFixture(t);
+  for (const value of [0, -1, 0.5, NaN, Infinity, 2 ** 53]) {
+    assert.throws(() => compactTelemetrySpools(home, value), RangeError);
+    assert.throws(() => flushAndArchiveTelemetrySpools(logs, value), RangeError);
+  }
+  assert.equal(fs.readFileSync(spool, "utf8"), archived + pending);
+  assert.equal(fs.existsSync(archive), false);
+});
+
+test("archive preserves late appends and a previously absent spool", (t) => {
+  const { logs, spool, pillar, archive } = legacyFixture(t);
+  const rename = fs.renameSync;
+  fs.renameSync = (from, to) => {
+    rename(from, to);
+    if (to === archive) {
+      fs.appendFileSync(spool, pending);
+      fs.appendFileSync(pillar, archived);
+    }
+  };
+  syncBuiltinESMExports();
+  try {
+    flushAndArchiveTelemetrySpools(logs);
+    assert.equal(fs.readFileSync(archive, "utf8"), archived + pending);
+    assert.equal(fs.readFileSync(spool, "utf8"), pending);
+    assert.equal(fs.readFileSync(pillar, "utf8"), archived);
+  } finally {
+    fs.renameSync = rename;
+    syncBuiltinESMExports();
+  }
+});
+
+test("failed compaction surfaces the failure and retains original bytes", (t) => {
+  const { home, spool } = legacyFixture(t);
+  const rename = fs.renameSync;
+  fs.renameSync = (from, to) => {
+    if (to === spool) throw new Error("publication refused");
+    rename(from, to);
+  };
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => compactTelemetrySpools(home, 1), /publication refused/);
+    assert.equal(fs.readFileSync(spool, "utf8"), archived + pending);
+  } finally {
+    fs.renameSync = rename;
+    syncBuiltinESMExports();
+  }
+  assert.equal(compactTelemetrySpools(home, 1).langfuseLinesAfter, 1);
+  assert.equal(fs.readFileSync(spool, "utf8"), pending);
+  assert.equal(fs.statSync(spool).mode & 0o777, 0o600);
+});
+
+test("a process holding the maintenance lock excludes writers until exit", {timeout: 10000}, async (t) => {
+  const { logs, spool } = legacyFixture(t);
+  const moduleUrl = new URL("../control-plane/rtk-telemetry-journal.mjs", import.meta.url).href;
+  const holder = spawn(process.execPath, ["--input-type=module", "-e", `
+    import { withTelemetryLock } from ${JSON.stringify(moduleUrl)};
+    import { writeSync } from "node:fs";
+    withTelemetryLock(process.argv[1], () => {
+      writeSync(1, "ready");
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 8000);
+    });
+  `, logs], { stdio: ["ignore","pipe","inherit"] });
+  t.after(() => { if (holder.exitCode === null && holder.signalCode === null) holder.kill(); });
+  const closed = once(holder, "close");
+  assert.equal(await Promise.race([once(holder.stdout, "data").then(([data]) => String(data)), closed]), "ready");
+  assert.equal(fs.statSync(join(logs, ".telemetry-maintenance.sqlite")).mode & 0o777, 0o600);
+  const { appendLegacyTelemetry, appendTelemetryReceipt } = await import(moduleUrl);
+  const entries = [{stream:"langfuse",receipt:{run:3}}];
+  assert.throws(() => appendLegacyTelemetry(logs, entries), /locked/);
+  assert.throws(() => appendTelemetryReceipt(logs, "langfuse", {run:4}), /locked/);
+  assert.equal(fs.existsSync(join(logs, "rtk-telemetry.sqlite")), false);
+  assert.equal(fs.readFileSync(spool,"utf8"), archived + pending);
+  holder.kill("SIGKILL");
+  assert.deepEqual(await closed, [null,"SIGKILL"]);
+  appendLegacyTelemetry(logs,entries);
+  assert.equal(fs.readFileSync(spool,"utf8"), archived + pending + '{"run":3}\n');
+  appendTelemetryReceipt(logs,"langfuse",{run:4});
+  assert.equal(flushAndArchiveTelemetrySpools(logs).flushedLangfuseLines,0);
+});
+
+test("compaction retains a late legacy suffix in its reported count", (t) => {
+  const { home, spool } = legacyFixture(t);
+  const write = fs.writeFileSync;
+  fs.writeFileSync = (file, ...args) => {
+    write(file, ...args);
+    if (String(file).endsWith("/archive.jsonl")) write(spool, archived, { flag: "a" });
+  };
+  syncBuiltinESMExports();
+  try {
+    assert.equal(compactTelemetrySpools(home, 1).langfuseLinesAfter, 2);
+    assert.equal(fs.readFileSync(spool, "utf8"), pending + archived);
+  } finally {
+    fs.writeFileSync = write;
+    syncBuiltinESMExports();
   }
 });

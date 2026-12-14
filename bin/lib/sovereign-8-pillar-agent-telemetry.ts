@@ -9,6 +9,7 @@
 import { SENSITIVE_KEY_RE, scrubTelemetryPayload, scrubTelemetryText } from "./telemetry-privacy.ts";
 import { createHash, randomBytes } from "node:crypto";
 import * as fs from "node:fs";
+import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
@@ -290,61 +291,70 @@ export function pruneExpiredCircuitBreakerAccounts(
   return { activeAccounts, prunedAccountKeys };
 }
 
-export function flushAndArchiveTelemetrySpools(
-  logsDir: string,
-  maxArchiveLines = 500,
-): {
-  readonly flushedLangfuseLines: number;
-  readonly flushedEightPillarLines: number;
-  readonly archivePath: string;
-} {
-  fs.mkdirSync(logsDir, { recursive: true });
-  const lfSpool = path.join(logsDir, "langfuse-spool.jsonl");
-  const epSpool = path.join(logsDir, "telemetry-8pillar-spool.jsonl");
-  const archivePath = path.join(logsDir, "telemetry-spool-archive.jsonl");
+function maintainSpools<T>(logsDir: string, limit: number, work: () => T): T {
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError("Expected a positive retention limit");
+  fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 });
+  // Load SQLite only when doing filesystem maintenance.
+  const journal: { withTelemetryLock: (directory: string, callback: () => T) => T } =
+    createRequire(import.meta.url)("../../control-plane/rtk-telemetry-journal.mjs");
+  return journal.withTelemetryLock(logsDir, work);
+}
 
-  // Once the journal is published, keep late legacy appends and the source archive intact.
-  if (fs.existsSync(path.join(logsDir, "rtk-telemetry.sqlite"))) {
-    return { flushedLangfuseLines: 0, flushedEightPillarLines: 0, archivePath };
-  }
+function readSpool(file: string): Buffer {
+  const info = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (!info) return Buffer.alloc(0);
+  if (!info.isFile() || info.nlink !== 1) throw new Error("Expected a regular spool file with a single link");
+  return fs.readFileSync(file);
+}
 
+function spoolLines(bytes: Buffer): string[] {
+  return bytes.toString("utf8").split(/\r?\n/).filter(line => line.trim().length > 0);
+}
 
-  const readLines = (file: string): string[] => {
-    try {
-      return fs.readFileSync(file, "utf8")
-        .split(/\r?\n/)
-        .filter((line) => line.trim().length > 0);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw error;
+function publishSpool(file: string, bytes: Buffer, snapshot: Buffer): void {
+  const stagingDir = fs.mkdtempSync(path.join(path.dirname(file), ".telemetry-archive-"));
+  try {
+    const staged = path.join(stagingDir, "archive.jsonl");
+    fs.writeFileSync(staged, bytes, { mode: 0o600, flush: true });
+    // Cooperative writers wait for the reservation. Also retain any complete
+    // suffix already written by a legacy client before this final check.
+    const current = readSpool(file);
+    if (!current.subarray(0, snapshot.length).equals(snapshot)) {
+      throw new Error("Telemetry snapshot changed during publication");
     }
-  };
-
-  const lfLines = readLines(lfSpool);
-  const epLines = readLines(epSpool);
-  if (lfLines.length > 0 || epLines.length > 0) {
-    const existingArchive = readLines(archivePath);
-    const combined = [...existingArchive, ...lfLines, ...epLines].slice(-maxArchiveLines);
-    const stagingDir = fs.mkdtempSync(path.join(logsDir, ".telemetry-archive-"));
-    try {
-      const stagedArchive = path.join(stagingDir, "archive.jsonl");
-      fs.writeFileSync(stagedArchive, combined.join("\n") + "\n", {
-        encoding: "utf8",
-        mode: 0o600,
-        flush: true,
-      });
-      fs.renameSync(stagedArchive, archivePath);
-    } finally {
-      fs.rmSync(stagingDir, { recursive: true, force: true });
+    if (current.length > snapshot.length) {
+      fs.appendFileSync(staged, current.subarray(snapshot.length), { flush: true });
     }
-    if (fs.existsSync(lfSpool)) fs.writeFileSync(lfSpool, "", { encoding: "utf8", mode: 0o600 });
-    if (fs.existsSync(epSpool)) fs.writeFileSync(epSpool, "", { encoding: "utf8", mode: 0o600 });
+    fs.renameSync(staged, file);
+  } finally {
+    fs.rmSync(stagingDir, { recursive: true, force: true });
   }
-  return {
-    flushedLangfuseLines: lfLines.length,
-    flushedEightPillarLines: epLines.length,
-    archivePath,
-  };
+}
+
+export function flushAndArchiveTelemetrySpools(logsDir: string, maxArchiveLines = 500) {
+  return maintainSpools(logsDir, maxArchiveLines, () => {
+    const archivePath = path.join(logsDir, "telemetry-spool-archive.jsonl");
+    const result = { flushedLangfuseLines: 0, flushedEightPillarLines: 0, archivePath };
+    if (fs.existsSync(path.join(logsDir, "rtk-telemetry.sqlite"))) return result;
+
+    const active = ["langfuse-spool.jsonl", "telemetry-8pillar-spool.jsonl"].map(name => {
+      const file = path.join(logsDir, name);
+      const snapshot = readSpool(file);
+      return { file, snapshot, lines: spoolLines(snapshot) };
+    });
+    const pending = active.flatMap(source => source.lines);
+    if (!pending.length) return result;
+    const archive = readSpool(archivePath);
+    const retained = spoolLines(archive).concat(pending).slice(-maxArchiveLines);
+    publishSpool(archivePath, Buffer.from(retained.join("\n") + "\n"), archive);
+    // A crash between publication and cleanup can duplicate a receipt.
+    for (const source of active) {
+      if (source.lines.length) publishSpool(source.file, Buffer.alloc(0), source.snapshot);
+    }
+    result.flushedLangfuseLines = active[0].lines.length;
+    result.flushedEightPillarLines = active[1].lines.length;
+    return result;
+  });
 }
 
 export function evaluateVoiceKitCreditRunway(input: {
@@ -1048,34 +1058,23 @@ export function ingestBiTemporalFact(
   };
 }
 
-export function compactTelemetrySpools(homeDir = os.homedir(), maxLines = 500): {
-  readonly langfuseLinesAfter: number;
-  readonly eightPillarLinesAfter: number;
-} {
+export function compactTelemetrySpools(homeDir = os.homedir(), maxLines = 500) {
   const logsDir = path.join(homeDir, ".agentskills", "logs");
-  const preserveLegacy = fs.existsSync(path.join(logsDir, "rtk-telemetry.sqlite"));
-  const files = [
-    path.join(logsDir, "langfuse-spool.jsonl"),
-    path.join(logsDir, "telemetry-8pillar-spool.jsonl"),
-  ];
-  const counts = [0, 0];
-  files.forEach((f, idx) => {
-    if (!fs.existsSync(f)) return;
-    try {
-      const lines = fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean);
-      const kept = preserveLegacy ? lines : lines.slice(-maxLines);
-      counts[idx] = kept.length;
-      if (lines.length > kept.length) {
-        fs.writeFileSync(f, kept.join("\n") + (kept.length > 0 ? "\n" : ""), "utf8");
-      }
-    } catch {
-      // ignore
+  return maintainSpools(logsDir, maxLines, () => {
+    const preserveLegacy = fs.existsSync(path.join(logsDir, "rtk-telemetry.sqlite"));
+    function compact(name: string): number {
+      const file = path.join(logsDir, name);
+      const snapshot = readSpool(file);
+      const lines = spoolLines(snapshot);
+      if (preserveLegacy || lines.length <= maxLines) return lines.length;
+      publishSpool(file, Buffer.from(lines.slice(-maxLines).join("\n") + "\n"), snapshot);
+      return spoolLines(readSpool(file)).length;
     }
+    return {
+      langfuseLinesAfter: compact("langfuse-spool.jsonl"),
+      eightPillarLinesAfter: compact("telemetry-8pillar-spool.jsonl"),
+    };
   });
-  return {
-    langfuseLinesAfter: counts[0] ?? 0,
-    eightPillarLinesAfter: counts[1] ?? 0,
-  };
 }
 
 // ── 5. Sentry Envelope v7 Serializer with FNV-1a Fingerprint ────────────────

@@ -44,21 +44,12 @@ async function spoolTelemetry(spoolFile, stream, receipt) {
   const safe = scrubTelemetryPayload(receipt);
   const logsDir = path.dirname(spoolFile);
   fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 });
-  // Scores are a separate local log, never submitted as trace receipts.
+  const { appendTelemetryReceipt, appendLegacyTelemetry } = await import("../control-plane/rtk-telemetry-journal.mjs");
+  // Scores remain separate from the two trace journal streams.
   if (telemetryJournalEnabled && stream !== "score") {
-    const { appendTelemetryReceipt } = await import("../control-plane/rtk-telemetry-journal.mjs");
     appendTelemetryReceipt(logsDir, stream, safe);
   } else {
-    const { O_WRONLY, O_APPEND, O_CREAT, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
-    const fd = fs.openSync(spoolFile, O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0o600);
-    try {
-      if (!fs.fstatSync(fd).isFile()) throw new Error("Invalid receipt destination");
-      fs.fchmodSync(fd, 0o600);
-      fs.writeFileSync(fd, JSON.stringify(safe) + "\n");
-      fs.fsyncSync(fd);
-    } finally {
-      fs.closeSync(fd);
-    }
+    appendLegacyTelemetry(logsDir, [{ stream, receipt: safe }]);
   }
   return safe;
 }

@@ -1049,13 +1049,8 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 self.assertEqual(telemetry['rtkObservations']['bash_tool_events'], 1)
 
     def test_paperclip_telemetry_writers_create_private_spools(self):
+        node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
         source = ADAPTER.parents[2] / 'mcp-servers/paperclip-mcp-stdio-runner.mjs'
-        declaration = (
-            'const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";\n'
-            'process.env.HOME = HOME_DIR;'
-        )
-        text = source.read_text()
-        self.assertEqual(text.count(declaration), 1)
         cases = (
             ('langfuse-mcp', 'langfuse_trace_ingest', 'name', 'langfuse-spool.jsonl'),
             ('sentry-mcp', 'sentry_capture_envelope_v7', 'message', 'telemetry-8pillar-spool.jsonl'),
@@ -1065,12 +1060,12 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
         for server, tool, field, spool in cases:
             with self.subTest(server=server), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                runner = root / 'runner.mjs'
-                runner.write_text(text.replace(declaration, f'const HOME_DIR = {json.dumps(directory)};'))
+                runner = source
                 request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                            'params': {'name': tool, 'arguments': {field: marker}}}
                 result = subprocess.run(
-                    ['node', str(runner), server], cwd=root, input=mcp_frame(request),
+                    [node, str(runner), server], cwd=root, input=mcp_frame(request),
+                    env={'HOME': directory, 'PATH': directory, 'EMDASH_RTK_TELEMETRY_JOURNAL': '0'},
                     capture_output=True, text=True, umask=0, timeout=15,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -1085,28 +1080,20 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
 
     def test_paperclip_telemetry_journal_opt_in(self):
         repo = ADAPTER.parents[2]
+        node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
         source = repo / 'mcp-servers/paperclip-mcp-stdio-runner.mjs'
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            runner = root / 'mcp-servers' / source.name
-            runner.parent.mkdir()
-            runner.write_text(source.read_text().replace(
-                'const HOME_DIR = process.env.HOME || os.homedir() || "/home/professormanhattan";',
-                f'const HOME_DIR = {json.dumps(directory)};',
-            ))
-            journal_module = root / 'control-plane/rtk-telemetry-journal.mjs'
-            journal_module.parent.mkdir()
-            shutil.copyfile(repo / 'control-plane' / journal_module.name, journal_module)
+            runner = source
 
             def call(server, tool, arguments, override=None):
-                env = os.environ.copy()
-                env.pop("EMDASH_RTK_TELEMETRY_JOURNAL", None)
+                env = {'HOME': directory, 'PATH': directory}
                 if override is not None:
                     env["EMDASH_RTK_TELEMETRY_JOURNAL"] = override
                 request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                            'params': {'name': tool, 'arguments': arguments}}
                 result = subprocess.run(
-                    ['node', str(runner), server], cwd=root, input=mcp_frame(request),
+                    [node, str(runner), server], cwd=root, input=mcp_frame(request),
                     env=env,
                     capture_output=True, text=True, umask=0, timeout=15, check=True,
                 )
@@ -1119,7 +1106,7 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
             journal = logs / 'rtk-telemetry.sqlite'
             self.assertEqual(call('langfuse-mcp', 'langfuse_health', {})['spooledTraceCount'], 0)
             self.assertFalse(journal.exists())
-            call('langfuse-mcp', 'langfuse_trace_ingest', {'name': 'synthetic-journal-trace'}, override='1')
+            receipt = call('langfuse-mcp', 'langfuse_trace_ingest', {'name': 'synthetic-journal-trace'}, override='1')
             marker = root / '.config/emdash/rtk-telemetry-journal'
             marker.parent.mkdir(parents=True)
             marker.touch(mode=0o644)
@@ -1130,7 +1117,8 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
             call('posthog-mcp', 'posthog_capture_ai_generation', {'model': 'synthetic-journal-model'})
             status = call('langfuse-mcp', 'langfuse_spool_status', {})
             self.assertEqual(status['totalSpooled'], 1)
-            self.assertEqual(status['recent'][0]['name'], 'synthetic-journal-trace')
+            self.assertEqual(status['recent'][0]['traceId'], receipt['traceId'])
+            self.assertNotIn('synthetic-journal-trace', json.dumps(status))
             self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(logs.glob('*.jsonl')), [])
             with sqlite3.connect(journal) as db:
@@ -1165,18 +1153,15 @@ globalThis.fetch = async (url, options) => {
         broker = self.bin / 'get-secret'
         broker.write_text('#!/bin/sh\ncase "$1" in LANGFUSE_PUBLIC_KEY|LANGFUSE_SECRET_KEY) echo fixture-key;; esac\n')
         broker.chmod(0o700)
-        env = os.environ.copy()
-        for key in ('LANGFUSE_HOST', 'LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY',
-                    'EMDASH_LANGFUSE_MCP_RTK_CLOUD', 'EMDASH_RTK_TELEMETRY_JOURNAL'):
-            env.pop(key, None)
-        env.update(HOME=str(self.home), LANGFUSE_SPOOL_DIR=str(self.home / 'queue'),
+        node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
+        env = dict(HOME=str(self.home), PATH=str(self.bin), LANGFUSE_SPOOL_DIR=str(self.home / 'queue'),
                    FIXTURE_HTTP_STATUS='200')
         request_file = self.home / 'request.json'
 
         def call(tool, args):
             request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                        'params': {'name': tool, 'arguments': args}}
-            result = subprocess.run(['node', '--import', str(preload), str(runner), 'langfuse-mcp'],
+            result = subprocess.run([node, '--import', str(preload), str(runner), 'langfuse-mcp'],
                                     input=mcp_frame(request), env=env, capture_output=True,
                                     text=True, timeout=10, check=True)
             reply = json.loads(result.stdout)['result']

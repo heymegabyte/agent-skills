@@ -533,18 +533,17 @@ async function emitLangfuseTraceSafe(
             : null,
       },
     };
-    if (env.EMDASH_RTK_TELEMETRY_JOURNAL === "1") {
-      const journalUrl = pathToFileURL(join(runtimeRoot, "control-plane", "rtk-telemetry-journal.mjs"));
-      const { appendTelemetryReceipts } = await import(journalUrl.href);
-      appendTelemetryReceipts(spoolDir, [
-        { stream: "langfuse", receipt: langfuseReceipt },
-        { stream: "eight-pillar", receipt: eightPillarReceipt },
-      ]);
-    } else {
-      const options = { flag: "a", mode: 0o600 };
-      writeFileSync(join(spoolDir, "langfuse-spool.jsonl"), JSON.stringify(langfuseReceipt) + "\n", options);
-      writeFileSync(join(spoolDir, "telemetry-8pillar-spool.jsonl"), JSON.stringify(eightPillarReceipt) + "\n", options);
-    }
+    const journalPath = join(runtimeRoot, "control-plane", "rtk-telemetry-journal.mjs");
+    // Partial RTK overrides may supply only hooks or metrics.
+    const journalUrl = existsSync(journalPath)
+      ? pathToFileURL(journalPath) : new URL("../rtk-telemetry-journal.mjs", import.meta.url);
+    const storage = await import(journalUrl.href);
+    const append = env.EMDASH_RTK_TELEMETRY_JOURNAL === "1"
+      ? storage.appendTelemetryReceipts : storage.appendLegacyTelemetry;
+    append(spoolDir, [
+      { stream: "langfuse", receipt: langfuseReceipt },
+      { stream: "eight-pillar", receipt: eightPillarReceipt },
+    ]);
     localStored = true;
   } catch {
     // ignore spool write error

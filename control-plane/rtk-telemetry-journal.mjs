@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, lstatSync, openSync, readFileSync } from "node:fs";
+import { constants, fchmodSync, fstatSync, fsyncSync, writeFileSync, closeSync, existsSync, lstatSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 const RETAINED_RECEIPTS = 500;
 
-function openJournal(logsDirectory, { readOnly = false } = {}) {
-  const filename = join(logsDirectory, "rtk-telemetry.sqlite");
+function privateFile(filename, readOnly = false) {
   if (!readOnly) {
     try {
       closeSync(openSync(filename, "wx", 0o600));
@@ -15,8 +14,55 @@ function openJournal(logsDirectory, { readOnly = false } = {}) {
     }
   }
   const info = lstatSync(filename);
-  if (!info.isFile() || (info.mode & 0o777) !== 0o600) {
-    throw new Error("RTK telemetry journal is not a private file");
+  if (!info.isFile() || info.nlink !== 1 || (info.mode & 0o777) !== 0o600) {
+    throw new Error("Expected a private telemetry file");
+  }
+}
+
+// Only synchronous file operations belong inside this reservation. Never
+// unlink its inode on release. Another process may already be waiting on it.
+export function withTelemetryLock(logsDirectory, operation) {
+  const filename = join(logsDirectory, ".telemetry-maintenance.sqlite");
+  privateFile(filename);
+  const lock = new DatabaseSync(filename, { timeout: 2000 });
+  try {
+    lock.exec("BEGIN IMMEDIATE");
+    return operation();
+  } finally {
+    lock.close();
+  }
+}
+
+export function appendLegacyTelemetry(logsDirectory, entries) {
+  return withTelemetryLock(logsDirectory, () => {
+    for (const { stream, receipt } of entries) {
+      const name = stream === "langfuse" ? "langfuse-spool.jsonl"
+        : stream === "eight-pillar" ? "telemetry-8pillar-spool.jsonl"
+        : stream === "score" ? "langfuse-scores.jsonl" : null;
+      if (!name) throw new TypeError("Unknown telemetry stream");
+      const { O_WRONLY, O_APPEND, O_CREAT, O_NOFOLLOW, O_NONBLOCK } = constants;
+      const fd = openSync(join(logsDirectory, name), O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0o600);
+      try {
+        const info = fstatSync(fd);
+        if (!info.isFile() || info.nlink !== 1) throw new Error("Invalid receipt destination");
+        fchmodSync(fd, 0o600);
+        writeFileSync(fd, JSON.stringify(receipt) + "\n");
+        fsyncSync(fd);
+      } finally {
+        closeSync(fd);
+      }
+    }
+  });
+}
+
+function openJournal(logsDirectory, { readOnly = false } = {}) {
+  const filename = join(logsDirectory, "rtk-telemetry.sqlite");
+  // Only initial publication can race legacy maintenance. Later journal
+  // transactions use their own SQLite writer lock.
+  if (!readOnly && !existsSync(filename)) {
+    withTelemetryLock(logsDirectory, () => privateFile(filename));
+  } else {
+    privateFile(filename, true);
   }
   const database = new DatabaseSync(filename, { readOnly, timeout: 2000 });
   if (readOnly) return database;
