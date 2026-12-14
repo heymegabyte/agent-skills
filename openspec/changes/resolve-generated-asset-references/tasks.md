@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce missed and false references.
+- [x] 1.2 Update resource collection and resolve paths.
+- [x] 1.3 Run integration checks against both command sets.

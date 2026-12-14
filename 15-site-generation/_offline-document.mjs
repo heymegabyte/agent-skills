@@ -198,3 +198,23 @@ export function checkStructuredData(blocks, rel, failures, warnings = []) {
   }
   return types;
 }
+
+// URLs run up to whitespace and can contain commas, including in data URLs.
+export function imageSources(set) {
+  const result = [];
+  let pos = 0;
+  while (pos < set.length) {
+    while (pos < set.length && /[\s,]/.test(set[pos])) pos++;
+    const start = pos;
+    while (pos < set.length && !/\s/.test(set[pos])) pos++;
+    const token = set.slice(start, pos);
+    if (!token) break;
+    result.push(token.replace(/,+$/, ''));
+    if (!token.endsWith(',')) {
+      const comma = set.indexOf(',', pos);
+      if (comma < 0) break;
+      pos = comma + 1;
+    }
+  }
+  return result;
+}

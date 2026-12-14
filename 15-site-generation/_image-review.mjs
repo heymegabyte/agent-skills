@@ -1,32 +1,17 @@
 import { readFileSync, writeFileSync, statSync, existsSync } from 'node:fs';
 import { join, resolve, relative, sep } from 'node:path';
 import { createHash } from 'node:crypto';
-import { buildFiles, inspectDocument, isOfflineFallback } from './_offline-document.mjs';
+import {
+  imageSources,
+  buildFiles,
+  inspectDocument,
+  isOfflineFallback,
+} from './_offline-document.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const nonempty = (value) => typeof value === 'string' && value.trim().length > 0;
 const target =
   /(?:^|[/_-])(?:team|about|gallery|staff|leadership|people|portfolio|projects)(?=[./_-]|$)/i;
-
-// URLs run up to whitespace and can contain commas, including in data URLs.
-function sources(set) {
-  const result = [];
-  let pos = 0;
-  while (pos < set.length) {
-    while (pos < set.length && /[\s,]/.test(set[pos])) pos++;
-    const start = pos;
-    while (pos < set.length && !/\s/.test(set[pos])) pos++;
-    const token = set.slice(start, pos);
-    if (!token) break;
-    result.push(token.replace(/,+$/, ''));
-    if (!token.endsWith(',')) {
-      const comma = set.indexOf(',', pos);
-      if (comma < 0) break;
-      pos = comma + 1;
-    }
-  }
-  return result;
-}
 
 function inventory(dist, context, photo, failures, gaps) {
   const files = directory(dist) ? buildFiles(dist) : [];
@@ -54,7 +39,7 @@ function inventory(dist, context, photo, failures, gaps) {
     }
     for (const [index, image] of images.entries()) {
       const label = page + ' image ' + (index + 1);
-      const refs = new Set([image.src, ...image.sets.flatMap(sources)].filter(nonempty));
+      const refs = new Set([image.src, ...image.sets.flatMap(imageSources)].filter(nonempty));
       if (!refs.size) {
         failures.push(label + ': no active source');
         continue;

@@ -314,6 +314,8 @@ Triage findings against user impact and evidence. Fix authorized defects, rerun 
 
 ## Reading the static checks
 
+- The asset command checks local build files, responsive image candidates, poster frames, social images and ordinary CSS imports and URLs. It reports external URLs separately. Verify external responses and runtime-generated resources during browser journeys.
+
 - The metadata check reads active head tags and applies the local lengths. The JSON-LD check expects a typed entity in each block. Neither verifies search eligibility.
 - The link check resolves each page against its build path, using its canonical origin for absolute links when available. Supply a route manifest as the second argument for application routes.
 - Keep the companion `_offline-document.mjs` with these commands. Use browser journeys for hydration, redirects, fragments and rendered accessibility. Check the published origin separately.
