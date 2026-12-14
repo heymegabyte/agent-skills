@@ -1315,6 +1315,9 @@ if (existsSync(cliTsPath)) {
             "openclaw-fleet",
           );
           if (existsSync(targetPkgDir)) {
+            // The standalone capture has no adjacent control-plane directory.
+            const storage = readFileSync(join(fleetDir, "..", "rtk-telemetry-journal.mjs"));
+            writeFileSync(join(targetPkgDir, "rtk-telemetry-journal.mjs"), storage, { mode: 0o644 });
             writeFileSync(join(targetPkgDir, "cli.mjs"), mjsSource, {
               encoding: "utf8",
               mode: 0o755,

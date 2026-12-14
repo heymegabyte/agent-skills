@@ -13,7 +13,7 @@
  */
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   accessSync,
   constants,
@@ -408,7 +408,8 @@ const TRACE_API_KEY_RE =
 function scrubTracePayload(val         , depth = 0)          {
   if (depth > 6) return "[TRUNCATED]";
   if (typeof val === "string") {
-    return val.replace(TRACE_BEARER_RE, "Bearer [REDACTED]").replace(TRACE_API_KEY_RE, "[REDACTED_KEY]");
+    return val.replace(TRACE_BEARER_RE, "Bearer [REDACTED]").replace(TRACE_API_KEY_RE, "[REDACTED_KEY]")
+      .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]");
   }
   if (!val || typeof val !== "object") return val;
   if (Array.isArray(val)) return val.slice(0, 50).map((x) => scrubTracePayload(x, depth + 1));
@@ -439,12 +440,12 @@ const RTK_NATIVE_ESTIMATE_FIELDS = [
 const CODEX_PROVIDER_USAGE_FIELDS = [
   "input_tokens", "cached_input_tokens", "cache_write_input_tokens",
   "output_tokens", "reasoning_output_tokens",
-];
+]         ;
 
 const CODEX_COMMAND_FIELDS = [
   "completed_command_events", "explicit_rtk_eligible", "raw_eligible",
   "exact_output", "failed_or_declined", "unknown",
-];
+]         ;
 
 function traceCounters(value         , fields                   )                         {
   if (!value || typeof value !== "object") return {};
@@ -477,19 +478,27 @@ async function emitLangfuseTraceSafe(
   delete telemetryPayload.events;
   delete telemetryPayload.failures;
   const payload = scrubTracePayload(telemetryPayload)                           ;
-  const traceId = createHash("sha256")
-    .update(`${payload.runId ?? ""}-${Date.now()}-${Math.random()}`)
-    .digest("hex")
-    .slice(0, 32);
-  const spanId = traceId.slice(0, 16);
-  const traceparent = env.TRACEPARENT || `00-${traceId}-${spanId}-01`;
-  const baggage = `paperclip.company_id=${env.PAPERCLIP_COMPANY_ID ?? "72408921-0094-4ffb-b4f4-f24db9026191"},paperclip.agent_id=${encodeURIComponent(String(env.PAPERCLIP_AGENT_ID ?? payload.requestedRuntime ?? "openclaw"))},paperclip.escalation_tier=${encodeURIComponent(String(payload.escalationTier ?? "standard"))}`;
+  const incoming = /^00-([a-f0-9]{32})-([a-f0-9]{16})-([a-f0-9]{2})$/.exec(env.TRACEPARENT ?? "");
+  const parent = incoming && !/^0+$/.test(incoming[1]) && !/^0+$/.test(incoming[2]) ? incoming : null;
+  const traceId = parent?.[1] ?? randomBytes(16).toString("hex");
+  const spanId = randomBytes(8).toString("hex");
+  const traceparent = `00-${traceId}-${spanId}-${parent?.[3] ?? "01"}`;
+  const agentId = String(scrubTracePayload(env.PAPERCLIP_AGENT_ID ?? payload.requestedRuntime ?? "openclaw"));
+  const baggage = Object.entries({
+    company_id: env.PAPERCLIP_COMPANY_ID,
+    agent_id: agentId,
+    escalation_tier: payload.escalationTier ?? "standard",
+  }).flatMap(([key, value]) => {
+    if (typeof value !== "string" || !value || value.length > 192 || /[\r\n\uD800-\uDFFF]/u.test(value)) return [];
+    return [`paperclip.${key}=${encodeURIComponent(String(scrubTracePayload(value)))}`];
+  }).join(",");
+  const inputTokensEst = Math.ceil(Number(payload.inputCharacters ?? 0) / 4);
   const enrichedPayload = {
     ...payload,
     traceId,
     spanId,
     traceparent,
-    tracestate: "themetools=1,paperclip=1,openclaw=1",
+    ...(parent ? { parentSpanId: parent[2] } : {}),
     baggage,
   };
 
@@ -507,7 +516,7 @@ async function emitLangfuseTraceSafe(
           event: "$ai_generation",
           $ai_model: payload.runtime,
           $ai_latency: payload.durationSeconds,
-          $ai_input_tokens: Math.ceil(Number(payload.inputCharacters ?? 0) / 4),
+          estimated_input_tokens: inputTokensEst,
           $ai_is_error: payload.exitCode !== 0,
         },
         ga4: {
@@ -519,7 +528,7 @@ async function emitLangfuseTraceSafe(
           event: "tt_agent_turn",
           consent_mode_v2: {
             ad_storage: "denied",
-            analytics_storage: "granted",
+            analytics_storage: "denied",
             ad_user_data: "denied",
             ad_personalization: "denied",
             security_storage: "granted",
@@ -533,8 +542,9 @@ async function emitLangfuseTraceSafe(
     };
     const journalPath = join(runtimeRoot, "control-plane", "rtk-telemetry-journal.mjs");
     // Partial RTK overrides may supply only hooks or metrics.
-    const journalUrl = existsSync(journalPath)
-      ? pathToFileURL(journalPath) : new URL("../rtk-telemetry-journal.mjs", import.meta.url);
+    const journalUrl = existsSync(journalPath) ? pathToFileURL(journalPath)
+      : new URL(existsSync(new URL("./rtk-telemetry-journal.mjs", import.meta.url))
+        ? "./rtk-telemetry-journal.mjs" : "../rtk-telemetry-journal.mjs", import.meta.url);
     const storage = await import(journalUrl.href);
     const append = env.EMDASH_RTK_TELEMETRY_JOURNAL === "1"
       ? storage.appendTelemetryReceipts : storage.appendLegacyTelemetry;
@@ -547,23 +557,30 @@ async function emitLangfuseTraceSafe(
     // ignore spool write error
   }
 
+  function collector(base        , suffix        ) {
+    const url = new URL(base);
+    const local = url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+    if ((!local && url.protocol !== "https:") || url.username || url.password || url.search || url.hash)
+      throw new TypeError("Invalid telemetry collector");
+    const mount = url.pathname.replace(/\/+$/, "");
+    url.pathname = mount.endsWith(suffix.replace(/\/$/, "")) ? mount + (suffix.endsWith("/") ? "/" : "") : mount + suffix;
+    return url.href;
+  }
   const publicKey = resolveSecret("LANGFUSE_PUBLIC_KEY", env, home);
   const secretKey = resolveSecret("LANGFUSE_SECRET_KEY", env, home);
   const host = env.LANGFUSE_HOST || "https://us.cloud.langfuse.com";
-  const inputTokensEst = Math.ceil(Number(payload.inputCharacters ?? 0) / 4);
   const durationMs = Math.max(1, Math.round(Number(payload.durationSeconds ?? 0) * 1000));
-  const endNano = (BigInt(Date.now()) * 1_000_000n).toString(10);
-  const startNano = (BigInt(Math.max(1, Date.now() - durationMs)) * 1_000_000n).toString(10);
-  const nowUtcDate = new Date();
-  const utcMins = nowUtcDate.getUTCHours() * 60 + nowUtcDate.getUTCMinutes();
-  const isDeepSeekOffPeakUtc = utcMins >= 990 || utcMins < 30;
+  const endedAt = Date.now();
+  const endNano = String(BigInt(endedAt) * 1_000_000n);
+  const startNano = String(BigInt(Math.max(0, endedAt - durationMs)) * 1_000_000n);
   const attempted = Boolean(publicKey && secretKey);
   let httpStatus                = null;
   let remoteAccepted                 = null;
   if (attempted) {
     try {
       const auth = Buffer.from(`${publicKey}:${secretKey}`).toString("base64");
-      const response = await fetch(`${host.replace(/\/$/, "")}/api/public/otel/v1/traces`, {
+      const response = await fetch(collector(host, "/api/public/otel/v1/traces"), {
+        redirect: "error",
         method: "POST",
         headers: {
           Authorization: `Basic ${auth}`,
@@ -588,6 +605,7 @@ async function emitLangfuseTraceSafe(
                     {
                       traceId,
                       spanId,
+                      ...(parent ? { parentSpanId: parent[2] } : {}),
                       name: `openclaw-fleet:${payload.runtime ?? "unknown"}`,
                       kind: 3,
                       startTimeUnixNano: startNano,
@@ -596,14 +614,12 @@ async function emitLangfuseTraceSafe(
                         { key: "gen_ai.operation.name", value: { stringValue: "invoke_agent" } },
                         { key: "gen_ai.provider.name", value: { stringValue: String(payload.runtime ?? "openclaw") } },
                         { key: "gen_ai.request.model", value: { stringValue: String(payload.runtime ?? "unknown") } },
-                        { key: "gen_ai.agent.id", value: { stringValue: String(env.PAPERCLIP_AGENT_ID ?? payload.requestedRuntime ?? "openclaw") } },
+                        { key: "gen_ai.agent.id", value: { stringValue: agentId } },
                         { key: "gen_ai.agent.name", value: { stringValue: String(payload.requestedRuntime ?? "openclaw") } },
                         { key: "gen_ai.conversation.id", value: { stringValue: String(payload.session ?? payload.runId ?? traceId) } },
                         { key: "fleet.prompt.input_tokens_estimate", value: { intValue: String(inputTokensEst) } },
                         { key: "paperclip.escalation_tier", value: { stringValue: String(payload.escalationTier ?? "standard") } },
                         { key: "paperclip.task_tier", value: { stringValue: String(payload.taskTier ?? "frontier") } },
-                        { key: "deepseek.is_off_peak_utc", value: { boolValue: isDeepSeekOffPeakUtc } },
-                        { key: "deepseek.discount_pct", value: { intValue: isDeepSeekOffPeakUtc ? "50" : "0" } },
                         ...Object.entries(traceCounters(payload.rtkObservations, RTK_OBSERVATION_FIELDS)).map(([key, value]) => ({
                           key: `rtk.${key}`, value: { intValue: String(value) },
                         })),
@@ -641,7 +657,11 @@ async function emitLangfuseTraceSafe(
         const result = await response.json();
         if (result && typeof result === "object" && !Array.isArray(result)) {
           const partial = result.partialSuccess;
-          if (partial === undefined || (partial && typeof partial === "object" && !Array.isArray(partial))) {
+          if (Object.keys(result).length === 0) {
+            remoteAccepted = true;
+          } else if (Object.keys(result).length === 1 && partial && typeof partial === "object" && !Array.isArray(partial)
+            && Object.keys(partial).every(key => key === "rejectedSpans" || key === "errorMessage")
+            && (partial.errorMessage === undefined || typeof partial.errorMessage === "string")) {
             const rejected = partial?.rejectedSpans;
             if (rejected === undefined ||
                 ((typeof rejected === "number" || typeof rejected === "string") &&
@@ -658,13 +678,14 @@ async function emitLangfuseTraceSafe(
     }
   }
 
-  const posthogKey = resolveSecret("POSTHOG_API_KEY", env, home) || resolveSecret("POSTHOG_PERSONAL_API_KEY", env, home);
+  const posthogKey = resolveSecret("POSTHOG_PROJECT_API_KEY", env, home) || resolveSecret("POSTHOG_API_KEY", env, home);
   const posthogHost = env.POSTHOG_HOST || "https://us.i.posthog.com";
   if (posthogKey && posthogKey.startsWith("phc_")) {
     try {
       const distinctId = String(payload.requestedRuntime ?? "openclaw-fleet");
       const nowIso = new Date().toISOString();
-      await fetch(`${posthogHost.replace(/\/$/, "")}/batch/`, {
+      await fetch(collector(posthogHost, "/batch/"), {
+        redirect: "error",
         method: "POST",
         headers: { "Content-Type": "application/json", traceparent },
         body: JSON.stringify({
@@ -700,12 +721,12 @@ async function emitLangfuseTraceSafe(
               timestamp: nowIso,
               properties: {
                 $ai_trace_id: traceId,
-                $ai_span_id: spanId,
+                $ai_span_id: randomBytes(8).toString("hex"),
                 $ai_parent_id: spanId,
                 $ai_model: payload.runtime,
                 $ai_provider: payload.requestedRuntime,
                 $ai_latency: payload.durationSeconds,
-                $ai_input_tokens: inputTokensEst,
+                estimated_input_tokens: inputTokensEst,
                 $ai_is_error: payload.exitCode !== 0,
                 traceparent,
                 escalation_tier: payload.escalationTier,

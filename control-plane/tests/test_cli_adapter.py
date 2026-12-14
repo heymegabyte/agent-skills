@@ -1,5 +1,7 @@
 """Real adapter process tests; fake official CLI, isolated HOME, no network/auth."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from unittest.mock import patch
 import json
 import os
 import runpy
@@ -598,6 +600,13 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         self.assertNotIn('fleet.codex_provider_usage', telemetry.read_text())
         self.assertFalse(script.with_name('__pycache__').exists())
 
+    def codex_probe(self):
+        # Keep deferred imports available until the last probe call.
+        runtime_path = patch.object(sys, "path", [str(ADAPTER.parents[1]), *sys.path])
+        runtime_path.start()
+        self.addCleanup(runtime_path.stop)
+        return runpy.run_path(str(ADAPTER.parents[1] / "rtk-doctor.py"))["inspect_codex_session"]
+
     def test_codex_command_observations_do_not_export_command_text(self):
         def event(command, status="completed", exit_code=0):
             return json.dumps({"type": "item.completed", "item": {
@@ -635,7 +644,7 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
         self.assertNotIn("private fixture data", result.stdout)
         transcript = self.home / "codex-exec.jsonl"
         transcript.write_text(stream)
-        probe = runpy.run_path(str(ADAPTER.parents[1] / "rtk-doctor.py"))["inspect_codex_session"]
+        probe = self.codex_probe()
         transcript.chmod(0o644)
         self.assertEqual(probe(transcript, retained=False), {"state": "unavailable"})
         transcript.chmod(0o600)
@@ -665,7 +674,7 @@ print(json.dumps({'policy_sha256': 'a'*64, 'rtk_version': '1.2.1', 'rtk_estimate
             {"type": "event_msg", "payload": {"type": "item_completed", "item": []}},
         )
         session.write_text("\n".join(map(json.dumps, records)))
-        probe = runpy.run_path(str(ADAPTER.parents[1] / "rtk-doctor.py"))["inspect_codex_session"]
+        probe = self.codex_probe()
         session.chmod(0o644)
         self.assertEqual(probe(session), {"state": "unavailable"})
         session.chmod(0o600)
@@ -1121,7 +1130,7 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
             self.assertNotIn('synthetic-journal-trace', json.dumps(status))
             self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(logs.glob('*.jsonl')), [])
-            with sqlite3.connect(journal) as db:
+            with closing(sqlite3.connect(journal)) as db:
                 streams = [row[0] for row in db.execute("SELECT stream FROM receipts ORDER BY sequence")]
             self.assertEqual(streams, ['langfuse', 'eight-pillar', 'eight-pillar'])
 
@@ -1190,14 +1199,14 @@ globalThis.fetch = async (url, options) => {
         self.assertTrue(queued['spooled'])
         queue, = (self.home / 'queue').glob('*.sqlite')
         self.assertEqual(queue.stat().st_mode & 0o777, 0o600)
-        with sqlite3.connect(queue) as db:
+        with closing(sqlite3.connect(queue)) as db:
             payload, = db.execute('SELECT payload FROM pending').fetchone()
         self.assertNotIn('private-', payload)
         env['FIXTURE_HTTP_STATUS'] = 'timeout'
         timed_out = call('langfuse_trace_ingest', args)
         self.assertFalse(timed_out['delivered'])
         self.assertTrue(timed_out['spooled'])
-        with sqlite3.connect(queue) as db:
+        with closing(sqlite3.connect(queue)) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM pending').fetchone()[0], 2)
         request_file.unlink()
         env['LANGFUSE_HOST'] = 'https://elsewhere.invalid'
@@ -1221,6 +1230,61 @@ globalThis.fetch = async (url, options) => {
         self.assertGreater(telemetry['cliAttemptOutcomes']['rejectedReply'], 0)
         self.assertEqual(spool.with_name('telemetry-8pillar-spool.jsonl').stat().st_mode & 0o777, 0o600)
 
+    def test_gateway_telemetry_contract_across_launchers(self):
+        node = subprocess.check_output(['node', '-p', 'process.execPath'], text=True).strip()
+        preload = self.home / 'capture.mjs'
+        preload.write_text("""
+import { appendFileSync } from 'node:fs';
+globalThis.fetch = async (url, opts) => {
+  appendFileSync(process.env.CALLS, JSON.stringify({url, body:JSON.parse(opts.body),
+    baggage:opts.headers.baggage, traceparent:opts.headers.traceparent}) + '\\n');
+  return new Response('{}');
+};
+""")
+        parent_id = 'a' * 32
+        parent_span = 'b' * 16
+        context = {'runId':'fixture','workspace':str(self.workspace),'logdir':str(self.logs)}
+        for extension in ('.ts', '.mjs', 'capture'):
+            with self.subTest(extension=extension):
+                calls = self.home / ('requests-' + extension)
+                if extension == 'capture':
+                    folder = self.home / 'node_modules' / 'openclaw-fleet'
+                    folder.mkdir(parents=True)
+                    runner = folder / 'cli.mjs'
+                    shutil.copyfile(ADAPTER.with_suffix('.mjs'), runner)
+                    shutil.copyfile(ADAPTER.parents[1] / 'rtk-telemetry-journal.mjs', folder / 'rtk-telemetry-journal.mjs')
+                else:
+                    runner = ADAPTER.with_suffix(extension)
+                env = self.env | dict(CALLS=str(calls), LANGFUSE_PUBLIC_KEY='fixture',
+                    LANGFUSE_SECRET_KEY='fixture', POSTHOG_API_KEY='phc_fixture',
+                    PAPERCLIP_AGENT_ID='user@example.org', PAPERCLIP_COMPANY_ID='bad,t=2',
+                    TRACEPARENT=f'00-{parent_id}-{parent_span}-01')
+                result = subprocess.run([node, '--import', str(preload), str(runner), '--provider-model', 'codex'],
+                    env=env, input='<fleet-run>'+json.dumps(context)+'</fleet-run>\nDo the task.',
+                    capture_output=True, text=True, timeout=8)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                langfuse, posthog = map(json.loads, calls.read_text().splitlines())
+                span = langfuse['body']['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
+                self.assertEqual(span['traceId'], parent_id)
+                self.assertEqual(span['parentSpanId'], parent_span)
+                self.assertNotEqual(span['spanId'], parent_span)
+                self.assertEqual(langfuse['traceparent'], f"00-{parent_id}-{span['spanId']}-01")
+                self.assertNotIn('user@example.org', calls.read_text())
+                self.assertNotIn(',t=2', langfuse['baggage'])
+                self.assertNotIn('deepseek.discount_pct', json.dumps(span))
+                _, outer, generation = [item['properties'] for item in posthog['body']['batch']]
+                self.assertEqual(generation['$ai_parent_id'], outer['$ai_span_id'])
+                self.assertNotEqual(generation['$ai_parent_id'], generation['$ai_span_id'])
+                self.assertNotIn('$ai_input_tokens', generation)
+                self.assertGreater(generation['estimated_input_tokens'], 0)
+                spool = self.home / '.agentskills/logs/telemetry-8pillar-spool.jsonl'
+                rows = spool.read_text().splitlines()
+                self.assertEqual(len(rows), ('.ts','.mjs','capture').index(extension)+1)
+                pillars = json.loads(rows[-1])['pillars']
+                self.assertEqual(pillars['gtm']['consent_mode_v2']['analytics_storage'], 'denied')
+                self.assertNotIn('$ai_input_tokens', pillars['posthog'])
+                self.assertEqual(json.loads(rows[-1])['traceId'], parent_id)
+
     def test_javascript_gateway_writes_atomic_telemetry_pair(self):
         runtime_root = self.home / 'runtime bundle'
         module = runtime_root / 'control-plane/rtk-telemetry-journal.mjs'
@@ -1237,7 +1301,7 @@ globalThis.fetch = async (url, options) => {
         journal = logs / 'rtk-telemetry.sqlite'
         self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
         self.assertEqual(list(logs.glob('*.jsonl')), [])
-        with sqlite3.connect(journal) as db:
+        with closing(sqlite3.connect(journal)) as db:
             rows = {stream: json.loads(payload) for stream, payload in db.execute(
                 "SELECT stream, payload FROM receipts"
             )}
@@ -1269,7 +1333,9 @@ globalThis.fetch = async (url, options) => {
                    '--provider-model', 'claude-deepseek']
         cloud_bodies = {'heartbeat-one': '{}',
                         'heartbeat-two': '{"partialSuccess":{"rejectedSpans":"1"}}',
-                        'heartbeat-three': 'bad response'}
+                        'heartbeat-three': 'bad response',
+                        'heartbeat-four': '{"ok":true}',
+                        'heartbeat-five': '{"partialSuccess":{"rejectedSpans":"0"}}'}
         def invoke(identity):
             capture = self.home / f'{identity}.json'
             env = self.env | {'PAPERCLIP_RUN_ID': identity, 'CAPTURE': str(capture),
@@ -1294,7 +1360,7 @@ globalThis.fetch = async (url, options) => {
 
         manual = self.home / 'ai/logs/manual'
         directories = list(manual.glob('rtk-manual-*'))
-        self.assertEqual(len(directories), 3)
+        self.assertEqual(len(directories), len(cloud_bodies))
         accepted = {}
         for directory in directories:
             self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
@@ -1304,7 +1370,8 @@ globalThis.fetch = async (url, options) => {
             accepted[trace['runId']] = receipt['remoteAccepted']
             self.assertEqual(trace['runtime'], 'claude-deepseek')
             self.assertEqual(trace['rtkObservations']['persisted_filtered_payloads'], 1)
-        self.assertEqual(accepted, {'heartbeat-one': True, 'heartbeat-two': False, 'heartbeat-three': None})
+        self.assertEqual(accepted, {'heartbeat-one': True, 'heartbeat-two': False, 'heartbeat-three': None,
+                                    'heartbeat-four': None, 'heartbeat-five': True})
 
         for override in ({'RTK_DISABLED': '1'}, {'EMDASH_RTK_STORE': '/owned/recovery'}):
             run = subprocess.run(command, input='Do the task.', env=self.env | override,
