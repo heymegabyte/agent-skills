@@ -268,7 +268,9 @@ function runBuiltInMcpServer(serverName, tools, callHandler) {
   const serverInfo = { name: serverName, version: "1.0.0" };
   const capabilities = { tools: {} };
   let stage = "new";
-  const active = new Set();
+  const active = new Map();
+  const clientKey = "io.modelcontextprotocol/clientInfo";
+  const validClient = info => record(info) && typeof info.name === "string" && typeof info.version === "string";
   const send = message => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
   const fail = (id, code, message, data) => send({ id, error: { code, message, data } });
   const rl = readline.createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity });
@@ -284,7 +286,12 @@ function runBuiltInMcpServer(serverName, tools, callHandler) {
         "result" in req || "error" in req) return fail(null, -32600, "Invalid request");
     const { id, method, params = {} } = req;
     if (id === undefined) {
-      if (method === "notifications/initialized" && stage === "pending" && record(params)) stage = "ready";
+      if (!record(params) || ("_meta" in params && !record(params._meta))) return;
+      if (method === "notifications/initialized" && stage === "pending") stage = "ready";
+      if (method === "notifications/cancelled" && (params.reason === undefined || typeof params.reason === "string")) {
+        const pending = active.get(params.requestId);
+        if (pending) pending.cancelled = true;
+      }
       return;
     }
     if (!(typeof id === "string" || Number.isSafeInteger(id)) || active.has(id))
@@ -292,7 +299,9 @@ function runBuiltInMcpServer(serverName, tools, callHandler) {
     const invalid = () => fail(id, -32602, "Invalid params");
     if (!record(params) || ("_meta" in params && !record(params._meta))) return invalid();
     const meta = params._meta ?? {};
-    const perRequest = versionKey in meta || capabilitiesKey in meta || method === "server/discover";
+    if ("progressToken" in meta && typeof meta.progressToken !== "string" && !Number.isFinite(meta.progressToken)) return invalid();
+    if (clientKey in meta && !validClient(meta[clientKey])) return invalid();
+    const perRequest = versionKey in meta || capabilitiesKey in meta || clientKey in meta || method === "server/discover";
     const cache = method === "server/discover" || method === "tools/list"
       ? { ttlMs: 0, cacheScope: "private" } : {};
     const reply = result => send({ id, result: perRequest
@@ -307,8 +316,7 @@ function runBuiltInMcpServer(serverName, tools, callHandler) {
     } else if (method === "initialize") {
       const info = params.clientInfo;
       if (stage !== "new") return fail(id, -32600, "Already initialized");
-      if (!record(params.capabilities) || !record(info) || typeof info.name !== "string" ||
-          typeof info.version !== "string" || typeof params.protocolVersion !== "string") return invalid();
+      if (!record(params.capabilities) || !validClient(info) || typeof params.protocolVersion !== "string") return invalid();
       stage = "pending";
       const protocolVersion = legacy.includes(params.protocolVersion) ? params.protocolVersion : legacy[0];
       return reply({ protocolVersion, serverInfo, capabilities });
@@ -316,18 +324,24 @@ function runBuiltInMcpServer(serverName, tools, callHandler) {
       return invalid();
     }
     if (method === "ping") return reply({});
-    if (method === "tools/list") return reply({ tools });
+    if (method === "tools/list") return "cursor" in params ? invalid() : reply({ tools });
     if (method !== "tools/call") return fail(id, -32601, "Method not found");
     const tool = tools.find(item => item.name === params.name);
     const args = params.arguments === undefined ? {} : params.arguments;
     if (!tool || !matchesInput(tool.inputSchema, args)) return invalid();
-    active.add(id);
+    const pending = { cancelled: false };
+    active.set(id, pending);
     try {
+      // Process cancellation frames already queued in the same input chunk first.
+      await Promise.resolve();
+      if (pending.cancelled) return;
       const result = await callHandler(tool.name, args);
+      // An in-flight action may have completed. Never infer rollback from cancellation.
+      if (pending.cancelled) return;
       if (!record(result) || !Array.isArray(result.content)) return fail(id, -32603, "Invalid tool result");
       reply(result);
     } catch {
-      reply({ isError: true, content: [{ type: "text", text: "Tool execution failed" }] });
+      if (!pending.cancelled) reply({ isError: true, content: [{ type: "text", text: "Tool execution failed" }] });
     } finally {
       active.delete(id);
     }

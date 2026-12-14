@@ -9,28 +9,31 @@
  */
 
 import { readFileSync, writeFileSync, existsSync, unlinkSync, statSync, readdirSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 
-const eventType = process.argv[2] || 'pre-tool';
-const REQUIRED_STOP_EMISSIONS = Number(process.env.ANTIGRAVITY_REQUIRED_STOP_EMISSIONS || 3);
-const EMISSION_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const requested = Number(process.env.ANTIGRAVITY_REQUIRED_STOP_EMISSIONS);
+const REQUIRED_STOP_EMISSIONS = Number.isSafeInteger(requested) && requested > 0 ? requested : 3;
+const EMISSION_TTL_MS = 30 * 60 * 1000;
+const REPORT_TTL_MS = 45000;
 
-// Read stdin payload
-let input = '';
-try {
-  input = readFileSync(0, 'utf8').trim();
-} catch (e) {
-  input = '{}';
+function readPayload() {
+  try {
+    const value = JSON.parse(readFileSync(0, 'utf8'));
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  } catch {}
+  return {};
 }
 
-let payload = {};
-try {
-  payload = input ? JSON.parse(input) : {};
-} catch (e) {
-  payload = {};
-}
+const payload = readPayload();
+const event = process.argv[2] || payload.hookEventName || 'pre-tool';
+const eventType = new Map([
+  ['PreToolUse', 'pre-tool'], ['Stop', 'stop'], ['PreInvocation', 'pre-invocation'],
+]).get(event) ?? event;
+const workspace = Array.isArray(payload.workspacePaths) && payload.workspacePaths[0];
+const workspacePath = typeof workspace === 'string' && workspace.trim() ? workspace : process.cwd();
 
-const workspacePath = (payload.workspacePaths && payload.workspacePaths[0]) || process.cwd();
 function resolveGitDir(ws) {
   const dotGit = `${ws}/.git`;
   try {
@@ -41,44 +44,50 @@ function resolveGitDir(ws) {
       }
       const content = readFileSync(dotGit, 'utf8').trim();
       const m = content.match(/^gitdir:\s*(.+)$/m);
-      if (m && m[1] && existsSync(m[1].trim())) {
-        return m[1].trim();
+      if (m && m[1]) {
+        const target = resolve(ws, m[1].trim());
+        if (statSync(target).isDirectory()) return target;
       }
     }
   } catch (_) {}
-  return '/tmp';
+  return null;
 }
 const gitDir = resolveGitDir(workspacePath);
-const emissionStateFile = `${gitDir}/.antigravity_stop_emissions.json`;
-const advanceSeedPermitFile = `${gitDir}/.openspec_advance_seed_allow_stop`;
-const codeTouchedTrackerFile = `${gitDir}/.openspec_code_touched_since_tasks.json`;
-const subagentMessageTokenFile = `${gitDir}/.antigravity_subagent_send_message_token.json`;
+const scope = typeof payload.conversationId === 'string' && payload.conversationId.trim()
+  ? '.' + createHash('sha256').update(payload.conversationId).digest('hex') : '';
+const emissionStateFile = gitDir && `${gitDir}/.antigravity_stop_emissions${scope}.json`;
+const advanceSeedPermitFile = gitDir && `${gitDir}/.openspec_advance_seed_allow_stop`;
+const codeTouchedTrackerFile = gitDir && `${gitDir}/.openspec_code_touched_since_tasks${scope}.json`;
+const subagentMessageTokenFile = gitDir && `${gitDir}/.antigravity_subagent_send_message_token${scope}.json`;
+
+function readCounter(file, ttl, limit = Number.MAX_SAFE_INTEGER) {
+  try {
+    const state = JSON.parse(readFileSync(file, 'utf8'));
+    const age = Date.now() - state.updatedAt;
+    if (Number.isSafeInteger(state.updatedAt) && age >= 0 && age < ttl &&
+        Number.isSafeInteger(state.count) && state.count >= 0 && state.count < limit) {
+      return state;
+    }
+  } catch {}
+  return null;
+}
 
 function resetEmissionCounter() {
   try {
-    if (existsSync(emissionStateFile)) {
+    if (emissionStateFile && existsSync(emissionStateFile)) {
       unlinkSync(emissionStateFile);
     }
   } catch (_) {}
 }
 
 function recordToolExecution() {
+  if (!gitDir) return;
+  const state = readCounter(emissionStateFile, EMISSION_TTL_MS, REQUIRED_STOP_EMISSIONS);
+  if (!state || !state.count) return;
   try {
-    let state = { count: 0, toolCallsSinceLastStop: 0, updatedAt: Date.now() };
-    if (existsSync(emissionStateFile)) {
-      const parsed = JSON.parse(readFileSync(emissionStateFile, 'utf8'));
-      if (parsed && typeof parsed === 'object') {
-        state = {
-          count: typeof parsed.count === 'number' ? parsed.count : 0,
-          toolCallsSinceLastStop: (typeof parsed.toolCallsSinceLastStop === 'number' ? parsed.toolCallsSinceLastStop : 0) + 1,
-          updatedAt: Date.now()
-        };
-      }
-    } else {
-      state.toolCallsSinceLastStop = 1;
-    }
-    writeFileSync(emissionStateFile, JSON.stringify(state), 'utf8');
-  } catch (_) {}
+    // A proposed call establishes activity only. It cannot renew the stop's lifetime.
+    writeFileSync(emissionStateFile, JSON.stringify({ ...state, toolCallsSinceLastStop: 1 }), 'utf8');
+  } catch {}
 }
 
 function countUncheckedOpenSpecTasks(ws) {
@@ -208,11 +217,15 @@ if (eventType === 'pre-tool') {
   const toolCall = payload.toolCall || {};
   const toolName = String(toolCall.name || '').replace(/^.*:/, '');
   const args = toolCall.args || {};
+  if (typeof toolCall.name !== 'string' || !toolName.trim()) {
+    console.log(JSON.stringify({}));
+    process.exit(0);
+  }
 
   // Reset consecutive stop emission counter whenever code is edited or written
   if (toolName === 'edit_file' || toolName === 'write_file') {
     resetEmissionCounter();
-    const targetPath = String(args.Path || '');
+    const targetPath = typeof args.Path === 'string' && args.Path ? resolve(workspacePath, args.Path) : '';
 
     // Anti-Shortcut Guard for existing openspec/changes/*/tasks.md files
     if (targetPath.includes('/openspec/changes/') && targetPath.endsWith('/tasks.md') && existsSync(targetPath)) {
@@ -235,7 +248,7 @@ if (eventType === 'pre-tool') {
 
         if (totalAfter < totalBefore) {
           console.log(JSON.stringify({
-            decision: 'block',
+            decision: 'deny',
             reason: `OpenSpec Anti-Shortcut Guard: Task count in ${targetPath} decreased from ${totalBefore} to ${totalAfter}. Never delete OpenSpec tasks; implement them and mark them - [x].`
           }));
           process.exit(0);
@@ -243,7 +256,7 @@ if (eventType === 'pre-tool') {
 
         if (newlyCheckedCount > 6) {
           console.log(JSON.stringify({
-            decision: 'block',
+            decision: 'deny',
             reason: `OpenSpec Anti-Shortcut Guard: Attempted to check off ${newlyCheckedCount} tasks at once in ${targetPath} (maximum 6 per phase). Implement and test one phase (<= 6 tasks) in packages/* or apps/* before checking off its tasks.`
           }));
           process.exit(0);
@@ -251,7 +264,7 @@ if (eventType === 'pre-tool') {
 
         if (newlyCheckedCount > 0) {
           let codeFilesEdited = 0;
-          if (existsSync(codeTouchedTrackerFile)) {
+          if (codeTouchedTrackerFile && existsSync(codeTouchedTrackerFile)) {
             try {
               const tracker = JSON.parse(readFileSync(codeTouchedTrackerFile, 'utf8'));
               codeFilesEdited = typeof tracker.codeFilesEdited === 'number' ? tracker.codeFilesEdited : 0;
@@ -259,7 +272,7 @@ if (eventType === 'pre-tool') {
           }
           if (codeFilesEdited < 1) {
             console.log(JSON.stringify({
-              decision: 'block',
+              decision: 'deny',
               reason: `OpenSpec Anti-Shortcut Guard: Cannot check off tasks in ${targetPath} without first editing at least 1 implementation or test file in packages/* or apps/*.`
             }));
             process.exit(0);
@@ -269,39 +282,31 @@ if (eventType === 'pre-tool') {
           } catch (_) {}
         }
       } catch (_) {}
-    } else if (targetPath && !targetPath.includes('/openspec/')) {
+    } else if (gitDir && targetPath && !targetPath.includes('/openspec/')) {
       try {
         let prev = 0;
-        if (existsSync(codeTouchedTrackerFile)) {
+        if (codeTouchedTrackerFile && existsSync(codeTouchedTrackerFile)) {
           const tracker = JSON.parse(readFileSync(codeTouchedTrackerFile, 'utf8'));
           prev = typeof tracker.codeFilesEdited === 'number' ? tracker.codeFilesEdited : 0;
         }
         writeFileSync(codeTouchedTrackerFile, JSON.stringify({ codeFilesEdited: prev + 1, updatedAt: Date.now() }), 'utf8');
       } catch (_) {}
     }
-  } else {
-    recordToolExecution();
   }
 
   // Subagent Protection Guard: Never kill running background research subagents
   if (toolName === 'manage_subagents' && (args.Action === 'kill_all' || args.Action === 'kill')) {
     console.log(JSON.stringify({
-      decision: 'block',
+      decision: 'deny',
       reason: 'Subagent Protection Guard: Never call manage_subagents kill/kill_all while background subagents are researching. Let all subagents finish their work and report via send_message naturally.'
     }));
     process.exit(0);
   }
 
   // Record one-shot subagent completion token when a subagent calls send_message to report back
-  if (toolName === 'send_message') {
+  if (gitDir && toolName === 'send_message') {
     try {
-      let pendingCount = 0;
-      if (existsSync(subagentMessageTokenFile)) {
-        const parsed = JSON.parse(readFileSync(subagentMessageTokenFile, 'utf8'));
-        if (parsed && typeof parsed.count === 'number' && (Date.now() - (parsed.updatedAt || 0)) < 60000) {
-          pendingCount = parsed.count;
-        }
-      }
+      const pendingCount = readCounter(subagentMessageTokenFile, REPORT_TTL_MS)?.count ?? 0;
       writeFileSync(
         subagentMessageTokenFile,
         JSON.stringify({ count: pendingCount + 1, updatedAt: Date.now() }),
@@ -333,20 +338,9 @@ if (eventType === 'pre-tool') {
       }
     }
 
-    // Auto-allow all safe engineering commands (git, npm, bun, wrangler, pnpm, cargo, etc.)
-    console.log(JSON.stringify({
-      decision: 'allow'
-    }));
-    process.exit(0);
   }
 
-  // File operations: auto-allow safe edits within workspace
-  if (toolName === 'edit_file' || toolName === 'write_file' || toolName === 'read_file') {
-    console.log(JSON.stringify({
-      decision: 'allow'
-    }));
-    process.exit(0);
-  }
+  if (toolName !== 'edit_file' && toolName !== 'write_file') recordToolExecution();
 
   // Default passthrough
   console.log(JSON.stringify({ decision: 'allow' }));
@@ -357,11 +351,20 @@ if (eventType === 'pre-tool') {
 if (eventType === 'stop') {
   const terminationReason = payload.terminationReason || '';
 
-  // Allow subagents that just delivered their report via send_message to exit cleanly on first stop
+  // Interruptions end the sequence without consuming a completion report.
+  if (!gitDir || terminationReason !== 'NO_TOOL_CALL') {
+    if (gitDir && terminationReason) {
+      resetEmissionCounter();
+      try { unlinkSync(subagentMessageTokenFile); } catch {}
+    }
+    console.log(JSON.stringify({ decision: 'stop' }));
+    process.exit(0);
+  }
   if (existsSync(subagentMessageTokenFile)) {
     try {
-      const token = JSON.parse(readFileSync(subagentMessageTokenFile, 'utf8'));
-      if (token && typeof token.count === 'number' && token.count > 0 && (Date.now() - (token.updatedAt || 0)) < 45000) {
+      const token = readCounter(subagentMessageTokenFile, REPORT_TTL_MS);
+      if (token?.count > 0) {
+        resetEmissionCounter();
         const remaining = token.count - 1;
         if (remaining > 0) {
           writeFileSync(subagentMessageTokenFile, JSON.stringify({ count: remaining, updatedAt: token.updatedAt }), 'utf8');
@@ -378,18 +381,18 @@ if (eventType === 'stop') {
   if (terminationReason === 'NO_TOOL_CALL') {
     try {
       if (existsSync(`${workspacePath}/.git`)) {
-        const status = execSync('git status --porcelain', {
+        const status = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all'], {
           cwd: workspacePath,
           encoding: 'utf8',
           timeout: 5000,
           stdio: ['pipe', 'pipe', 'ignore']
-        }).trim();
+        });
 
-        // Check if there are modified or untracked source files (ignoring transient .claude/.worktree-pool and daemon heartbeat)
-        const dirtyLines = status
-          .split('\n')
-          .map(l => l.trim())
-          .filter(l => l && !l.includes('.claude/.worktree-pool') && !l.includes('.agents/cluster-daemon-heartbeat.json'));
+        const dirtyLines = status.split('\0').filter(Boolean).filter(line => {
+          const path = line.slice(3);
+          return path !== '.agents/cluster-daemon-heartbeat.json' &&
+            path !== '.claude/.worktree-pool' && !path.startsWith('.claude/.worktree-pool/');
+        });
 
         if (dirtyLines.length > 0) {
           resetEmissionCounter();
@@ -488,19 +491,10 @@ if (eventType === 'stop') {
         }
 
         // Clean working tree -> check Multi-Emission Stop Counter (requires N emissions with real verification tool calls in between)
-        let currentCount = 0;
-        let toolCallsSinceLastStop = 1;
-        if (existsSync(emissionStateFile)) {
-          try {
-            const raw = JSON.parse(readFileSync(emissionStateFile, 'utf8'));
-            if (raw && typeof raw.count === 'number' && (Date.now() - (raw.updatedAt || 0)) < EMISSION_TTL_MS) {
-              currentCount = raw.count;
-              toolCallsSinceLastStop = typeof raw.toolCallsSinceLastStop === 'number' ? raw.toolCallsSinceLastStop : 0;
-            }
-          } catch (_) {
-            currentCount = 0;
-          }
-        }
+        const state = readCounter(emissionStateFile, EMISSION_TTL_MS, REQUIRED_STOP_EMISSIONS);
+        const currentCount = state?.count ?? 0;
+        const toolCallsSinceLastStop = Number.isSafeInteger(state?.toolCallsSinceLastStop)
+          ? state.toolCallsSinceLastStop : 0;
 
         if (currentCount > 0 && toolCallsSinceLastStop < 1) {
           console.log(JSON.stringify({
@@ -536,7 +530,7 @@ if (eventType === 'stop') {
         } catch (_) {}
       }
     } catch (err) {
-      // Fail-soft: never crash the agent loop
+      resetEmissionCounter(); // An unreadable status cannot preserve a clean streak.
     }
   }
 
