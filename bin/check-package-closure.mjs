@@ -85,7 +85,7 @@ for (const file of Object.values(jsrManifest.exports)) required.add(posix.normal
 
 required.add('bin/serene-history.json');
 required.add('bin/serene-convergence-loop.ts');
-required.add('skills/blog-publishing/requirement-manifest.json');
+for (const file of ['bin/estate-blog-publish.ts', 'bin/estate-ceo-command-router.ts', 'skills/blog-publishing/references/publishing-operations.md', 'skills/blog-publishing/requirement-manifest.json']) required.add(file);
 for (const skill of ['skills/tdd-and-verification', 'skills/blog-publishing']) {
   required.add(skill + '/SKILL.md');
   for (const entry of readdirSync(join(ROOT, skill, 'references'), { withFileTypes: true })) {

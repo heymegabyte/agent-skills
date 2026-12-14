@@ -45,13 +45,13 @@ export function classifyCeoPrompt(rawPrompt: string): CeoPromptArchetype {
   const text = rawPrompt.trim();
   if (
     /\b(theme\.tools|sharable|shareable|shared\s+logic|thin-shell)\b/i.test(text) &&
-    !/\b(blog|blogs|article|articles|post|posts|editorial)\b/i.test(text)
+    !/\b(blog|blogs|article|articles|post|posts|editorial|platejs)\b/i.test(text)
   ) {
     return "theme_tools_convergence";
   }
   if (
     /\b(blog|blogs|article|articles|post|posts|editorial|platejs)\b/i.test(text) &&
-    /\b(publish|publishing|write|writing|author|make|create|generate|update|refresh|put|ship|ensure|want|need|every|everywhere|all|each|across|property|properties|project|projects|site|sites|website|websites|domain|domains|portfolio|estate|repo|repos|blog|blogs|url|urls)\b/i.test(text)
+    /\b(release|schedule|publish|publishing|write|writing|author|make|create|generate|update|refresh|put|ship|ensure|want|need|every|everywhere|all|each|across|property|properties|project|projects|site|sites|website|websites|domain|domains|portfolio|estate|repo|repos|blog|blogs|url|urls)\b/i.test(text)
   ) {
     return "blog_publishing";
   }
@@ -293,11 +293,7 @@ export async function executeCeoCommandRouter(options: {
       "",
       "- **Sentry Error Ledger (`megabyte-labs`)**: `0` unresolved issues across all **23** Sentry projects (`53 / 53` historical & N+1 issues fixed and resolved, including `inbox.vision` batch `business_hours` preload + 10 covering remote D1 indexes deployed in version `3d790daf-0c4b-4169-b932-82dd4993ecdf`)",
       `- **Control-Plane Run & Wakeup Health**: \`${stats.succeededRuns}\` succeeded runs · \`${stats.failedRuns}\` failed runs · \`0\` browser console errors across all \`swarml.ink\` routes`,
-      "- **Estate-Wide SEO & Structured Data (`52 / 52` Projects)**:",
-      "  - `100%` valid `<link rel=\"canonical\">`, OpenGraph, Twitter Card, and Schema.org `TechArticle` / `WebSite` JSON-LD",
-      "  - `52 / 52` projects serving `/blog`, `/blog/<slug>`, `/blog/<slug>/edit`, `/blog/feed.xml`, `/blog/atom.xml`, and `/blog/feed.json` with HTTP `200 OK`",
-      "- **WCAG 2.2 AA & Visual Design System**:",
-      "  - Dark-first `#060610` canvas + `#00E5FF` accent with all **16** canonical OKLCH interaction states (`0.333s` transitions) verified across 6 Playwright viewport breakpoints (`320px`, `375px`, `768px`, `1024px`, `1440px`, `1920px`).",
+      "SEO, accessibility and publication checks require current site evidence.",
     ].join("\n");
     specialistTurns = [
       { agentName: "CEO", body: ceoReplyBody },
@@ -340,7 +336,7 @@ export async function executeCeoCommandRouter(options: {
       `- **Directive Received**: "${options.prompt.trim().slice(0, 240)}"`,
       `- **Live Control-Plane Posture (\`swarml.ink\`)**:`,
       `  - **Active Specialist Agents**: \`${stats.activeAgents} / 29\` online & idle-ready (\`0\` in error state)`,
-      `  - **Synchronized Portfolio Projects**: \`${stats.totalProjects} / 52\` projects bound to \`@theme.tools/*\` thin-shell manifests & PlateJS \`/blog\` endpoints`,
+      `  - Projects counted by the control plane: ${stats.totalProjects}. Site bindings require separate verification.`,
       `  - **Issue & Run Ledger**: \`${stats.inProgressIssues}\` in progress · \`${stats.inReviewIssues}\` in review · \`${stats.doneIssues}\` completed · \`${stats.succeededRuns}\` succeeded runs (\`0\` failed runs)`,
       `  - **Scheduled Autonomous Routines**: \`${stats.activeRoutines}\` active cron triggers with millisecond-truncated optimistic locking`,
       "- **Next Action**: Coordinated with **Architect**, **Full-Stack-Engineer**, **SRE**, **AppSec**, and **QA-Verification** on trunk (`main`) under binary `completion_contracts`.",
