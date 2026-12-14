@@ -11,6 +11,13 @@ paths:
 
 # Brian's Preferences
 
+## Project delivery and access
+
+- For approved implementation, prefer a write-capable project identity. Complete routine reversible edits without asking for the same approval twice.
+- Keep frequent interactive operations in scoped MCP tools. Use authenticated APIs on demand for occasional operations within the same grant.
+- Prove the working user journey first. Then optimize and review credential scope, expiry and rotation. Address exposure or failed access controls immediately.
+- This preference grants no permissions. Keep shared profiles and other projects unchanged. Follow the MCP estate control plane skill for access checks.
+
 ## Communication
 
 - "Hey" not "Hi". No preamble/postamble/hedging.

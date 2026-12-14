@@ -16,6 +16,15 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 Use `heymegabyte/mcp.megabyte.space` as the secret-free source of truth for server ownership, routes, profiles, portals, generated client templates, LiteLLM policy, and Cloudflare infrastructure. Read its current `AGENTS.md`, registry, and active OpenSpec change before material work.
 
+## Authorized project writes
+
+- For an approved implementation, default to a write-capable interactive MCP identity scoped to the requested project and operations. Use existing grants for routine reversible edits without repeat approval.
+- Keep discovery and review read-only. If provisioning is authorized, grant only the needed tools to the named project identity. Keep shared profiles, unattended workloads and model-only keys unchanged.
+- Prefer MCP tools for recurring interactive work. Call the authenticated API on demand for an occasional operation within the same authorization. Respect explicit denials and service policy across both paths.
+- Keep the usual safeguards for irreversible changes, spending, external communications and access changes. Verify the target, retain rollback and read back the result.
+- Once the workflow works end to end, optimize it and review key scope, owners, expiry and rotation needs. Resolve exposed credentials, expired access and authorization failures immediately.
+- Read [references/service-routing.md](../../mcp-estate-control-plane/references/service-routing.md) for the write verification and rotation checklist.
+
 ## Routing contract
 
 0. Use the endpoint by caller and risk: `mcp.megabyte.space/mcp` for approved humans, `automation.mcp.megabyte.space/mcp` for unattended workloads with a unique Access service token, `sandbox.mcp.megabyte.space/mcp` for non-production human testing, `ops.mcp.megabyte.space/mcp` for narrow privileged human operations, and `canary.mcp.megabyte.space/mcp` before promotion. Never substitute one endpoint merely because it has a broader tool list.
