@@ -3,19 +3,32 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { evaluateMaintenanceAdmission } from './maintenance-recursion.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const supported = new Set(['claude', 'codex', 'gemini', 'opencode', 'paperclip', 'openclaw', 'coordinator', 'worker']);
-const harnessIndex = process.argv.indexOf('--harness');
-const harness = harnessIndex >= 0 ? process.argv[harnessIndex + 1] : '';
-const adapterIndex = process.argv.indexOf('--pipeline-adapters');
-const inputIndex = process.argv.indexOf('--pipeline-input');
-const pipelineAdapters = adapterIndex >= 0 ? process.argv[adapterIndex + 1] : undefined;
-const pipelineInput = inputIndex >= 0 ? process.argv[inputIndex + 1] : undefined;
-if ((adapterIndex >= 0 || inputIndex >= 0) && (!pipelineAdapters || !pipelineInput
-  || pipelineAdapters.startsWith('--') || pipelineInput.startsWith('--'))) {
+function parseOptions() {
+  try {
+    const option = { type: 'string' };
+    const { values, tokens } = parseArgs({
+      options: { harness: option, 'pipeline-adapters': option, 'pipeline-input': option },
+      tokens: true,
+    });
+    const names = tokens.filter(token => token.kind === 'option').map(token => token.name);
+    if (new Set(names).size === names.length) return values;
+  } catch {
+    // Keep malformed command-line values out of the diagnostic.
+  }
+  process.stderr.write('Prompt Hydration wrapper requires unique, recognized options with values.\n');
+  process.exit(2);
+}
+
+const { harness, 'pipeline-adapters': pipelineAdapters, 'pipeline-input': pipelineInput } = parseOptions();
+if ((pipelineAdapters !== undefined || pipelineInput !== undefined) &&
+  (!pipelineAdapters?.trim() || !pipelineInput?.trim() ||
+    pipelineAdapters.startsWith('--') || pipelineInput.startsWith('--'))) {
   process.stderr.write('Governed execution requires both --pipeline-adapters and --pipeline-input.\n');
   process.exit(2);
 }
@@ -27,27 +40,30 @@ if (!supported.has(harness)) {
 
 let input;
 try {
-  const raw = await new Promise((resolve) => {
-    let value = '';
-    process.stdin.setEncoding('utf8');
-    process.stdin.on('data', (chunk) => { value += chunk; });
-    process.stdin.on('end', () => resolve(value));
-  });
+  let raw = '';
+  process.stdin.setEncoding('utf8');
+  for await (const chunk of process.stdin) raw += chunk;
   input = JSON.parse(raw || '{}');
 } catch {
   process.stderr.write('Prompt Hydration wrapper rejected invalid JSON.\n');
   process.exit(1);
 }
 
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+if (!record(input) || (input.cwd !== undefined && (typeof input.cwd !== 'string' || !input.cwd.trim())) ||
+  (input.maintenance != null && !record(input.maintenance))) {
+  process.stderr.write('Prompt Hydration wrapper requires a valid request object.\n');
+  process.exit(1);
+}
+
 const prompt = typeof input.prompt === 'string' ? input.prompt : '';
-const cwd = typeof input.cwd === 'string' ? input.cwd : process.cwd();
+const cwd = input.cwd ?? process.cwd();
 if (!prompt.trim()) {
   process.stderr.write('Prompt Hydration wrapper requires a non-empty prompt.\n');
   process.exit(1);
 }
 
-const maintenance = input.maintenance && typeof input.maintenance === 'object' ? input.maintenance : null;
-const admission = evaluateMaintenanceAdmission(maintenance ?? {}, process.env.MAINTENANCE_TRIGGER_IDENTITY || '');
+const admission = evaluateMaintenanceAdmission(input.maintenance ?? {}, process.env.MAINTENANCE_TRIGGER_IDENTITY || '');
 if (!admission.admitted && admission.reason === 'equivalent-trigger-covered') {
   process.stdout.write(`${JSON.stringify({
     schemaVersion: '1.0.0', harness, support: 'explicit-wrapper', nativePromptHook: false,
@@ -72,6 +88,20 @@ try {
     env: { ...process.env, NODE_NO_WARNINGS: '1', PROMPT_HYDRATION_ACTIVE: '1' },
   });
   const hydrated = JSON.parse(output);
+  const schema = JSON.parse(readFileSync(join(root, 'schemas', 'hydrated-prompt.schema.json'), 'utf8'));
+  const fields = schema.properties;
+  const dimensions = fields.coverageMatrix.items.properties.dimension.enum;
+  if (!record(hydrated) || hydrated.schemaVersion !== fields.schemaVersion.const ||
+    hydrated.stage !== fields.stage.const || hydrated.stageOrder !== fields.stageOrder.const ||
+    hydrated.originalRequest !== prompt || typeof hydrated.hydrationId !== 'string' ||
+    !new RegExp(fields.hydrationId.pattern).test(hydrated.hydrationId) ||
+    !fields.route.enum.includes(hydrated.route) ||
+    !Array.isArray(hydrated.coverageMatrix) || hydrated.coverageMatrix.length !== dimensions.length ||
+    !dimensions.every(key => hydrated.coverageMatrix.some(row => row?.dimension === key)) ||
+    (hydrated.focusedPlan !== null && (!record(hydrated.focusedPlan) ||
+      !schema.$defs.focusedPlan.required.every(key => record(hydrated.focusedPlan[key]))))) {
+    throw new Error('Invalid hydration result');
+  }
   if (pipelineAdapters && pipelineInput) {
     const serialized = readFileSync(pipelineInput, 'utf8');
     const request = JSON.parse(serialized);

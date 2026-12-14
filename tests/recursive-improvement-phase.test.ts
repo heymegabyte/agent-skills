@@ -199,3 +199,54 @@ it("replays the nested receipt even when the enclosing digest was recalculated",
   Object.assign(payload.rounds[0], { receiptDigest: "sha256:" + "a".repeat(64) });
   assert.throws(() => verifyImprovementConvergenceState({ ...payload, stateDigest: digest() }), /receipt replay/);
 });
+
+function rehashPhase(state: ReturnType<typeof evaluateImprovementPhase>) {
+  const { stateDigest, ...payload } = state;
+  const keys = new Set<string>();
+  JSON.stringify(payload, (key, value) => { keys.add(key); return value; });
+  const hash = () => "sha256:" + createHash("sha256").update(JSON.stringify(payload, [...keys].sort((a, b) => a.localeCompare(b)))).digest("hex");
+  assert.equal(hash(), stateDigest);
+  return () => ({ ...payload, stateDigest: hash() });
+}
+
+for (const mutation of ["drop rejected", "alter accepted", "alter input", "attach rejected trace"]) {
+  it("rejects a recomputed phase digest after " + mutation, () => {
+    const state = evaluateImprovementPhase(fixture);
+    const rehash = rehashPhase(state);
+    const accepted = state.rankedCandidates.find(row => row.disposition === "accepted")!;
+    const rejected = state.rankedCandidates.find(row => row.disposition === "rejected")!;
+    if (mutation === "drop rejected") Object.assign(state.rankedCandidates, { length: 2 });
+    if (mutation === "alter accepted") Object.assign(accepted, { affectedPaths: ["unrelated.ts"] });
+    if (mutation === "alter input") Object.assign(state.candidates[0], { authority: rejected.authority, cost: 10 });
+    if (mutation === "attach rejected trace") Object.assign(rejected, { taskId: accepted.taskId });
+    assert.throws(() => acceptedImprovementRequirements(rehash()), /replay/);
+  });
+}
+
+it("persists a stable prior fingerprint set without retaining caller references", (t) => {
+  const fingerprint = evaluateImprovementPhase(fixture).rankedCandidates[0].fingerprint;
+  const priorFingerprints = new Set([fingerprint, "0000000000000000"]);
+  const state = evaluateImprovementPhase({ ...fixture, priorFingerprints });
+  priorFingerprints.clear();
+  assert.equal(acceptedImprovementRequirements(state).length, 0);
+  const directory = mkdtempSync(join(tmpdir(), "improvement-replay-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, "phase.json");
+  saveImprovementPhase(path, state);
+  const saved = loadImprovementPhase(path);
+  assert.deepEqual(saved.priorAcceptedFingerprints, ["0000000000000000", fingerprint]);
+  const rehash = rehashPhase(saved);
+  Object.assign(saved.priorAcceptedFingerprints!, { length: 1 });
+  assert.throws(() => acceptedImprovementRequirements(rehash()), /replay/);
+});
+
+it("requires an actual calendar instant for evaluating candidates", () => {
+  assert.throws(() => evaluateImprovementPhase({ ...fixture, evaluatedAt: "2026-02-29T00:00:00Z" }), /timestamp/);
+  assert.doesNotThrow(() => evaluateImprovementPhase({ ...fixture, evaluatedAt: "2028-02-29T00:00:00Z" }));
+});
+
+it("rejects impossible refresh dates even if Date.parse normalizes them", () => {
+  const initial = createImprovementConvergenceState(evaluateImprovementPhase(fixture));
+  const refresh = { ...convergenceFixture.stableNoWinnerRounds[0], refreshedAt: "2027-02-30T00:00:00Z" };
+  assert.throws(() => recordImprovementConvergenceRound(initial, refresh), /timestamp/);
+});

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -19,13 +19,20 @@ const manifest = JSON.parse(readFileSync(join(root, 'config', 'prompt-hydration-
 
 test('entrypoint manifest reports one native hook and honest explicit wrappers', () => {
   assert.equal(manifest.stage, 'Prompt Hydration');
+  assert.deepEqual(manifest.governedHandoff.supportedHarnesses,
+    ['claude', 'codex', 'gemini', 'opencode', 'paperclip', 'openclaw', 'coordinator', 'worker']);
+  assert.equal(manifest.governedHandoff.entrypoint, 'bin/prompt-hydration-entry.mjs');
+  assert.deepEqual(manifest.governedHandoff.flags, { adapters: '--pipeline-adapters', input: '--pipeline-input' });
+  assert.deepEqual(manifest.entrypoints[0], {
+    harness: 'claude', support: 'native-hook', nativePromptHook: true, command: 'node bin/prompt-hydration-hook.mjs',
+  });
   assert.equal(manifest.governedHandoff.activation, 'explicit-trusted-host');
   assert.deepEqual(manifest.governedHandoff.supportedHarnesses, manifest.entrypoints.map(({ harness }) => harness));
   assert.deepEqual(manifest.entrypoints.filter((entry) => entry.nativePromptHook).map((entry) => entry.harness), ['claude']);
   for (const entry of manifest.entrypoints.filter((candidate) => candidate.harness !== 'claude')) {
     assert.equal(entry.support, 'explicit-wrapper');
     assert.equal(entry.nativePromptHook, false);
-    assert.match(entry.command, new RegExp(`prompt-hydration-entry\\.mjs --harness ${entry.harness}$`));
+    assert.equal(entry.command, 'node bin/prompt-hydration-entry.mjs --harness ' + entry.harness);
   }
   const hookManifest = JSON.parse(readFileSync(join(root, 'hooks', 'hooks.json'), 'utf8'));
   assert.match(hookManifest.hooks.UserPromptSubmit[0].hooks[0].command, /prompt-hydration-hook\.mjs/);
@@ -110,5 +117,59 @@ test('governed wrapper hands the matching prompt to the trusted host and rejects
     assert.match(matched.stderr, /Trusted host received the request: Fix the mega menu title changing on hover/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('ambiguous options and invalid request objects fail before hydration', () => {
+  const suppressed = JSON.stringify({
+    prompt: 'fixture', maintenance: { triggerId: 'test', coveredTriggerIds: ['test'] },
+  });
+  const invoke = (args: string[], input = suppressed) => spawnSync(process.execPath,
+    [join(root, manifest.governedHandoff.entrypoint), '--harness', 'worker', ...args],
+    { input, encoding: 'utf8', timeout: 5000 });
+  for (const args of [
+    ['--harness', 'codex'], ['--unexpected'], ['extra'], ['--pipeline-input', 'file'],
+    ['--pipeline-input', 'a', '--pipeline-input', 'b', '--pipeline-adapters', 'host'],
+    ['--pipeline-input', 'a', '--pipeline-adapters', 'host', '--pipeline-adapters', 'other'],
+  ]) {
+    const run = invoke(args);
+    assert.equal(run.status, 2, args.join(' '));
+    assert.equal(run.stdout, '');
+  }
+  for (const input of ['null', '[]', '42', '{"prompt":"fixture","cwd":42}', '{"prompt":"fixture","maintenance":[]}']) {
+    const run = invoke([], input);
+    assert.equal(run.status, 1, input);
+    assert.equal(run.stdout, '');
+    assert.doesNotMatch(run.stderr, /TypeError|at file:/);
+  }
+});
+
+test('an incomplete or unrelated child result cannot produce a receipt or host handoff', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'hydrator stub '));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const bin = join(directory, 'bin');
+  mkdirSync(bin);
+  for (const name of ['prompt-hydration-entry.mjs', 'maintenance-recursion.mjs'])
+    copyFileSync(join(root, 'bin', name), join(bin, name));
+  const schema = 'schemas/hydrated-prompt.schema.json';
+  mkdirSync(join(directory, 'schemas'));
+  copyFileSync(join(root, schema), join(directory, schema));
+  const dimensions: string[] = JSON.parse(readFileSync(join(directory, schema), 'utf8')).properties.coverageMatrix.items.properties.dimension.enum;
+  const input = JSON.stringify({ prompt: 'fixture', cwd: directory });
+  const valid = {
+    schemaVersion: 1, stage: manifest.stage, stageOrder: 1, hydrationId: 'hydration-123456abcdef',
+    route: 'focused-change', originalRequest: 'fixture', focusedPlan: null, coverageMatrix: dimensions.map(dimension => ({ dimension })),
+  };
+  for (const fields of [{ stage: 'Other' }, { stageOrder: 2 }, { schemaVersion: 2 }, { hydrationId: 'invalid' },
+    { originalRequest: 'other' }, { route: 'unknown' }, { focusedPlan: [] }, { focusedPlan: {} },
+    { coverageMatrix: null }, { coverageMatrix: dimensions.map(() => ({ dimension: dimensions[0] })) }]) {
+    writeFileSync(join(bin, 'emdash-hydrate-prompt.mjs'), 'console.log(JSON.stringify(' + JSON.stringify({ ...valid, ...fields }) + '));');
+    for (const flags of [[], ['--pipeline-adapters', 'absent-host', '--pipeline-input', 'absent-request']]) {
+      const run = spawnSync(process.execPath, [join(bin, 'prompt-hydration-entry.mjs'), '--harness', 'worker', ...flags],
+        { cwd: directory, env: { HOME: directory, PATH: directory }, input, encoding: 'utf8', timeout: 5000 });
+      assert.equal(run.status, 1, JSON.stringify(fields));
+      assert.equal(run.stdout, '');
+      assert.match(run.stderr, /invalid hydration result/i);
+    }
   }
 });

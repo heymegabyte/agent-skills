@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { compileHydratedDeliveryScope, type CompiledDeliveryBundle, type HydratedDeliveryScope, type ScopeRequirement } from "./openspec-delivery-compiler.ts";
+import { isRecordedInstant } from "./validate-schema-instance.ts";
 import type { RunState } from "./orchestration-run-state.ts";
 
 export interface ImprovementCandidate {
@@ -129,6 +130,7 @@ export interface ImprovementPhaseState {
   readonly evaluatedAt: string;
   readonly policy: ImprovementPolicy;
   readonly candidates: readonly DurableImprovementCandidate[];
+  readonly priorAcceptedFingerprints?: readonly string[];
   readonly rankedCandidates: readonly RankedImprovementCandidate[];
   readonly stateDigest: string;
 }
@@ -191,14 +193,16 @@ export function evaluateImprovementPhase(input: {
   priorFingerprints?: ReadonlySet<string>;
 }): ImprovementPhaseState {
   requireText(input.runId, "runId"); requireText(input.changeId, "changeId"); requireText(input.evaluatedAt, "evaluatedAt");
+  if (!isRecordedInstant(input.evaluatedAt)) throw new Error("invalid evaluation timestamp");
   if (!/^sha256:[a-f0-9]{64}$/.test(input.runStateDigest)) throw new Error("runStateDigest must bind an exact orchestration state");
   if (!/^[a-f0-9]{40}$/.test(input.sourceRevision)) throw new Error("sourceRevision must be an exact 40-character commit");
   validatePolicy(input.policy);
+  const prior = new Set(input.priorFingerprints);
   const ids = new Set<string>();
   const evaluated = input.candidates.map((candidate) => {
     requireText(candidate.id, "candidate id"); requireText(candidate.summary, `summary for ${candidate.id}`);
     if (ids.has(candidate.id)) throw new Error(`duplicate improvement candidate: ${candidate.id}`); ids.add(candidate.id);
-    const scored = scoreImprovement(candidate, input.policy, input.priorFingerprints);
+    const scored = scoreImprovement(candidate, input.policy, prior);
     const reasons = [...scored.reasons];
     if (!hasText(candidate.evidenceIds)) reasons.push("missing-candidate-evidence");
     if (candidate.authority.decision !== "allowed") reasons.push(`authority-${candidate.authority.decision}`);
@@ -217,7 +221,14 @@ export function evaluateImprovementPhase(input: {
     const token = traceToken(candidate);
     return { ...candidate, rank: index + 1, disposition, reasons, requirementId: disposition === "accepted" ? `REQ-IMPROV-${token}` : null, taskId: disposition === "accepted" ? `TASK-IMPROV-${token}` : null };
   });
-  const payload = { schemaVersion: 1 as const, phase: "post-request-improvement" as const, runId: input.runId, runStateDigest: input.runStateDigest, changeId: input.changeId, sourceRevision: input.sourceRevision, evaluatedAt: input.evaluatedAt, policy: structuredClone(input.policy), candidates: structuredClone(input.candidates), rankedCandidates: structuredClone(rankedCandidates) };
+  const payload = {
+    schemaVersion: 1 as const, phase: "post-request-improvement" as const,
+    runId: input.runId, runStateDigest: input.runStateDigest, changeId: input.changeId,
+    sourceRevision: input.sourceRevision, evaluatedAt: input.evaluatedAt,
+    policy: structuredClone(input.policy), candidates: structuredClone(input.candidates),
+    ...(prior.size ? { priorAcceptedFingerprints: [...prior].sort() } : {}),
+    rankedCandidates: structuredClone(rankedCandidates),
+  };
   return { ...payload, stateDigest: phaseDigest(payload) };
 }
 
@@ -228,22 +239,13 @@ export function evaluateImprovementPhaseForRun(runState: RunState, input: Omit<P
 
 export function verifyImprovementPhase(state: ImprovementPhaseState): void {
   if (phaseDigest(state) !== state.stateDigest) throw new Error("improvement phase state digest mismatch");
-  validatePolicy(state.policy);
-  const seen = new Set<string>();
-  state.rankedCandidates.forEach((candidate, index) => {
-    if (candidate.rank !== index + 1) throw new Error("improvement ranking is not contiguous");
-    if (candidate.disposition === "accepted" && (candidate.authority.decision !== "allowed" || candidate.conflictsWith.length || !hasText(candidate.evidenceIds) || !hasText(candidate.authority.evidenceIds) || candidate.verification.objective !== true)) throw new Error(`unsafe accepted improvement: ${candidate.id}`);
-    if (candidate.disposition === "accepted") {
-      const score = scoreImprovement(candidate, state.policy);
-      const token = traceToken(candidate);
-      if (!score.accepted || score.fingerprint !== candidate.fingerprint || score.confidence !== candidate.confidence ||
-          selectionLimit(seen, candidate.fingerprint, state.policy.maxWip) || candidate.reasons.length ||
-          candidate.requirementId !== `REQ-IMPROV-${token}` || candidate.taskId !== `TASK-IMPROV-${token}` ||
-          !candidate.verification.method.trim() || !hasText(candidate.affectedPaths) || !hasText(candidate.acceptanceCriteria))
-        throw new Error("invalid accepted improvement trace");
-    }
-    if ((candidate.disposition === "accepted") !== Boolean(candidate.requirementId && candidate.taskId)) throw new Error(`improvement trace disposition mismatch: ${candidate.id}`);
+  const replay = evaluateImprovementPhase({
+    runId: state.runId, runStateDigest: state.runStateDigest, changeId: state.changeId,
+    sourceRevision: state.sourceRevision, evaluatedAt: state.evaluatedAt,
+    candidates: state.candidates, policy: state.policy,
+    priorFingerprints: new Set(state.priorAcceptedFingerprints),
   });
+  if (replay.stateDigest !== state.stateDigest) throw new Error("improvement phase ranking replay mismatch");
 }
 
 export function saveImprovementPhase(path: string, state: ImprovementPhaseState): void {
@@ -272,9 +274,8 @@ function checkRefresh(state: ImprovementConvergenceState, refresh: ImprovementRe
   checkIds(refresh.coverageIds, "coverage");
   if (!refresh.evidenceIds.length || !refresh.coverageIds.length) throw new Error("refresh requires evidence and coverage");
   const previous = state.reopenings.at(-1)?.afterRound === state.rounds.length ? state.reopenings.at(-1) : state.rounds.at(-1);
-  const time = Date.parse(refresh.refreshedAt);
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(refresh.refreshedAt) ||
-      !Number.isFinite(time) || (previous && time <= Date.parse(previous.refreshedAt)))
+  if (!isRecordedInstant(refresh.refreshedAt) ||
+      (previous && Date.parse(refresh.refreshedAt) <= Date.parse(previous.refreshedAt)))
     throw new Error("refresh timestamp must advance");
 }
 

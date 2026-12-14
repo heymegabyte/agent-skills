@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { platformMembers, verifyArchive, verifyJsrCatalog } from '../bin/lib/package-inventory.mjs';
+import { discoverSkills } from '../bin/lib/skill-catalog.mjs';
+
+const root = resolve(import.meta.dirname, '..');
+const read = (name) => JSON.parse(readFileSync(join(root, name), 'utf8'));
+const jsr = read('jsr.json');
+const npm = read('package.json');
+
+test('JSR includes every catalog skill and reference and exports the same documents', async () => {
+  const { matchesGlob } = await import('node:path');
+  const docs = discoverSkills(root).flatMap((skill) => [skill.path, ...skill.referencePaths]);
+  assert.deepEqual(
+    docs.filter((path) => !jsr.publish.include.some((pattern) => matchesGlob(path, pattern))),
+    [],
+  );
+  assert.equal(jsr.name, npm.name);
+  assert.equal(jsr.version, npm.version);
+  assert.deepEqual(Object.keys(jsr.exports).sort(), Object.keys(npm.exports).sort());
+  for (const [key, entry] of Object.entries(jsr.exports)) {
+    const { default: url } = await import(pathToFileURL(join(root, entry)).href);
+    assert.equal(url.href, pathToFileURL(join(root, npm.exports[key])).href);
+    assert.equal(readFileSync(url).equals(readFileSync(join(root, npm.exports[key]))), true);
+  }
+});
+
+test('reject missing JSR sources and inconsistent package identity or exports', () => {
+  const files = read('.codex-plugin/plugin.json').files;
+  verifyJsrCatalog(jsr, npm, files);
+  for (const override of [
+    { name: 'other' },
+    { version: '0.0.0' },
+    { exports: { '.': './jsr/router.ts' } },
+  ])
+    assert.throws(() => verifyJsrCatalog({ ...jsr, ...override }, npm, files), /differ/);
+  const incomplete = {
+    ...jsr,
+    publish: { include: jsr.publish.include.filter((entry) => !entry.startsWith('28-')) },
+  };
+  assert.throws(() => verifyJsrCatalog(incomplete, npm, files), /28-cf-integrations-reference/);
+});
+
+test('a matching include cannot override excluded documents', () => {
+  for (const pattern of ['_router.md', '28-*/**', '28-cf-integrations-reference/']) {
+    const publish = { ...jsr.publish, exclude: [pattern] };
+    assert.throws(
+      () => verifyJsrCatalog({ ...jsr, publish }, npm, ['28-cf-integrations-reference/SKILL.md']),
+      /Missing JSR/,
+    );
+  }
+});
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'inventory '));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const source = join(dir, 'source');
+  const unpacked = join(dir, 'package');
+  const names = ['GUIDE.md', '.client/rules/one.md', '.client/rules/two\nlines.md'];
+  for (const base of [source, unpacked]) {
+    mkdirSync(join(base, '.client/rules'), { recursive: true });
+    for (const name of names) writeFileSync(join(base, name), Buffer.from([0, 1, 255]));
+  }
+  const variants = [{ path: 'GUIDE.md' }, { path: '.client/' }];
+  const files = names.map((path) => ({ path }));
+  return { source, unpacked, names, variants, files };
+}
+
+test('tracked variants include nested files, ignore local notes and detect deleted members', (t) => {
+  const { source, unpacked, variants, names, files } = fixture(t);
+  const git = (args) =>
+    execFileSync('git', args, {
+      cwd: source,
+      env: {
+        PATH: process.env.PATH,
+        HOME: source,
+        GIT_CONFIG_NOSYSTEM: '1',
+      },
+    });
+  assert.deepEqual(platformMembers(source, variants), new Set(names));
+  git(['init', '-q']);
+  git(['add', '.']);
+  writeFileSync(join(source, '.client/notes'), 'untracked');
+  rmSync(join(source, names[2]));
+  const required = platformMembers(source, variants);
+  assert.deepEqual(required, new Set(names));
+  assert.throws(
+    () => verifyArchive(source, unpacked, required, files),
+    /"missing": \[\s+"\.client/,
+  );
+  assert.throws(() => platformMembers(source, [{ path: 'absent/' }]), /untracked/);
+});
+
+test('archive inventory detects missing, unlisted and equal-length binary substitutions', (t) => {
+  const { source, unpacked, variants, names, files } = fixture(t);
+  const required = platformMembers(source, variants);
+  verifyArchive(source, unpacked, required, files);
+  writeFileSync(join(unpacked, names[0]), Buffer.from([0, 1, 254]));
+  rmSync(join(unpacked, names[1]));
+  assert.throws(
+    () => verifyArchive(source, unpacked, required, files.slice(0, 2)),
+    (error) => {
+      const report = JSON.parse(error.message);
+      assert.deepEqual(report.changed, [names[0]]);
+      assert.deepEqual(report.excluded.sort(), names.slice(1).sort());
+      assert.deepEqual(report.missing, []);
+      return true;
+    },
+  );
+});

@@ -9,13 +9,19 @@ import { fileURLToPath } from 'node:url';
 import { checkInstalledHydration } from './lib/check-installed-hydration.mjs';
 import { hydrationModules } from './lib/hydration-modules.mjs';
 import { discoverSkills } from './lib/skill-catalog.mjs';
+import { platformMembers, verifyArchive, verifyJsrCatalog } from './lib/package-inventory.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['reference/e2e-visual-inspection.md', '15-site-generation/_visual-evidence.mjs', '15-site-generation/_offline-document.mjs', '15-site-generation/validate-brand-colors.mjs', '15-site-generation/validate-source-fidelity.mjs', 'CHANGELOG.md', 'bin/session-recap.sh', 'bin/lib/session_recap.py', 'bin/lib/emit-json.sh', 'scripts/visual-review.py', 'scripts/visual-tdd-loop.sh', 'scripts/gpt4o-vision-analyze.sh', 'bin/with-subscription-cli.sh', 'bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
 for (const file of ['control-plane/rtk-telemetry-journal.mjs', 'schemas/hydrated-prompt.schema.json', 'reference/hydration-evidence.md', 'reference/fleet-sync.md', 'bin/lib/fleet_profiles.py', 'bin/sync-paperclip-fleet.mjs', 'reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'forge-templates/mcp-fields.ts.tpl', 'forge-templates/mcp-multipart.ts.tpl', 'template/utils/mcp-error-response.ts', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs', 'bin/verify-square-snapshot.mjs', 'bin/lib/forge-model-docs.mjs']) required.add(file);
 const probe = 'fixtures/theme-tools-release/controlled-registry/';
 for (const path of ['scenario.json', 'registry-metadata.json', 'probe/package.json', 'probe/index.mjs',
   'consumer/package.json', 'consumer/package-lock.json', 'consumer/verify.mjs', 'theme.tools-prompt-hydration-probe-1.0.1.tgz']) required.add(probe + path);
-const manifestBins = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).bin;
+const npm = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const manifestBins = npm.bin;
+const platforms = JSON.parse(readFileSync(join(ROOT, 'platforms.json'), 'utf8'));
+for (const member of platformMembers(ROOT, platforms.variants)) required.add(member);
+for (const target of Object.values(npm.exports)) required.add(posix.normalize(target));
+required.add('bin/lib/package-inventory.mjs');
 for (const file of Object.values(manifestBins)) required.add(file);
 for (const path of [...hydrationModules, 'lib/hydration-modules.mjs', 'lib/check-installed-hydration.mjs', 'prompt-hydration-entry.mjs', 'maintenance-recursion.mjs']) {
   required.add('bin/' + path);
@@ -72,7 +78,8 @@ for (const entry of readdirSync(join(ROOT, 'agents'), { withFileTypes: true })) 
 const claudeSkillDirectories = new Set(claudeManifest.skills.map((directory) => posix.normalize(directory)));
 
 if (claudeSkillDirectories.size !== claudeManifest.skills.length) throw new Error('Duplicate Claude skills');
-for (const {dir, name, path, referencePaths} of discoverSkills(ROOT)) {
+const skills = discoverSkills(ROOT);
+for (const {dir, name, path, referencePaths} of skills) {
   if (!claudeSkillDirectories.delete(dir)) throw new Error('Missing Claude skill entry for ' + path);
   required.add(`.agents/skills/${dir}.md`);
   required.add(`.agents/skills/${name}/SKILL.md`);
@@ -206,6 +213,8 @@ const packFiles = JSON.parse(execFileSync(process.execPath, [join(ROOT, packChec
 for (const file of packFiles) required.add(file);
 
 const jsrManifest = JSON.parse(readFileSync(join(ROOT, 'jsr.json'), 'utf8'));
+verifyJsrCatalog(jsrManifest, npm, codexFiles);
+required.add('jsr.json');
 for (const file of Object.values(jsrManifest.exports)) required.add(posix.normalize(file));
 
 required.add('bin/serene-history.json');
@@ -221,7 +230,6 @@ for (const skill of ['skills/tdd-and-verification', 'skills/blog-publishing']) {
 for (const file of ['blog-import', 'enhance-blog-posts', '_blog-editor', '_blog-data', '_blog-feeds', '_blog-images', '_real-ua']) {
   required.add('15-site-generation/' + file + '.mjs');
 }
-const missing = [...required].filter((path) => !existsSync(join(ROOT, path)));
 const destination = mkdtempSync(join(tmpdir(), 'skill-archive-'));
 try {
   const [archive] = JSON.parse(execFileSync('npm', ['pack', '--pack-destination', destination, '--ignore-scripts', '--json'], {
@@ -233,19 +241,11 @@ try {
   for (const service of Object.keys(clients)) {
     for (const file of ['SKILL.md', 'client.ts', 'types.ts', 'references/operations.md']) required.add('skills/' + service + '/' + file);
   }
-  const archivePaths = new Set(archive.files.map(({ path }) => path));
-  const excluded = [...required].filter(path => !archivePaths.has(path));
-  if (missing.length || excluded.length) {
-    throw new Error(JSON.stringify({ status: 'fail', missing, excluded }, null, 2));
-  }
-  checkInstalledHydration(destination, join(destination, archive.filename));
-  execFileSync('tar', ['-xzf', join(destination, archive.filename), '-C', destination]);
+  const archivePath = join(destination, archive.filename);
+  execFileSync('tar', ['-xzf', archivePath, '-C', destination]);
   const unpacked = join(destination, 'package');
-  for (const file of validationFiles) {
-    if (!readFileSync(join(unpacked, file)).equals(readFileSync(join(ROOT, file)))) {
-      throw new Error('Validator archive mismatch: ' + file);
-    }
-  }
+  verifyArchive(ROOT, unpacked, required, archive.files);
+  checkInstalledHydration(destination, archivePath);
   execFileSync(process.execPath, [join(unpacked, 'bin/sync-llms.mjs'), '--check']);
   const project = join(destination, 'fresh-project');
   execFileSync(process.execPath, [join(unpacked, 'bin/sync-run-the-loop.mjs'), '--init', project, '--apply'],

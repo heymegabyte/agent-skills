@@ -39,14 +39,31 @@ function sha256(content: string): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
-function frontmatterValue(content: string, key: string): string | undefined {
-  const frontmatter = content.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)?.[1];
-  return frontmatter?.match(new RegExp(`^${key}:\\s*([^\\n]+)$`, 'm'))?.[1]?.trim();
+function policyText(path: string): string {
+  const bytes = readFileSync(path);
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new ManagedPolicyError('invalid-utf8', 'expected UTF-8 text at ' + path);
+  }
+}
+
+function frontmatterValue(header: string, key: string): string | undefined {
+  const entries = header.split('\n').filter(line => line.startsWith(key + ':'));
+  if (entries.length > 1) {
+    throw new ManagedPolicyError('invalid-canonical-policy', 'duplicate field ' + key);
+  }
+  return entries[0]?.slice(key.length + 1).trim();
+}
+
+function normalizedSource(canonical: string): string {
+  return canonical.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
 }
 
 export function canonicalMetadata(canonical: string, sourceRevision: string): PolicyMetadata {
-  const policyId = frontmatterValue(canonical, 'policy_id');
-  const version = frontmatterValue(canonical, 'policy_version') ?? frontmatterValue(canonical, 'version');
+  const header = normalizedSource(canonical).match(/^---\n([\s\S]*?)\n---(?:\n|$)/)?.[1] ?? '';
+  const policyId = frontmatterValue(header, 'policy_id');
+  const version = frontmatterValue(header, 'policy_version') ?? frontmatterValue(header, 'version');
   if (!policyId || !version) {
     throw new ManagedPolicyError('invalid-canonical-policy', 'canonical policy requires policy_id and version frontmatter');
   }
@@ -98,11 +115,12 @@ function digestFromBegin(begin: string): string | undefined {
 }
 
 export function renderManagedBlock(canonical: string, metadata: PolicyMetadata): string {
-  const compactCore = canonical.match(/^>\s+(.+)$/m)?.[1];
-  const interpretationBoundary = canonical.match(/## Interpretation boundary\n\n([^\n]+)/)?.[1];
+  const source = normalizedSource(canonical);
+  const compactCore = source.match(/^>[ \t]+(.+)$/m)?.[1];
+  const interpretationBoundary = source.match(/## Interpretation boundary\n\n([^\n]+)/)?.[1];
   const body = compactCore
     ? `${compactCore}${interpretationBoundary ? `\n\n${interpretationBoundary}` : ''}`
-    : canonical.replace(/^---\n[\s\S]*?\n---\n?/, '').trimEnd();
+    : source.replace(/^---\n[\s\S]*?\n---\n?/, '').trimEnd();
   return `${BEGIN_PREFIX} id="${metadata.policyId}" version="${metadata.version}" digest="sha256:${metadata.digest}" source-revision="${metadata.sourceRevision}" -->\n${body}\n${END}`;
 }
 
@@ -111,6 +129,9 @@ export function projectManagedPolicy(target: string, canonical: string, sourceRe
   const bounds = existingBounds(target);
   if (bounds) {
     const installedDigest = digestFromBegin(bounds.begin);
+    if (!installedDigest && bounds.begin !== BEGIN_PREFIX + ' -->') {
+      throw new ManagedPolicyError('missing-managed-digest', 'managed-policy block has no valid digest metadata');
+    }
     if (installedDigest && installedDigest !== metadata.digest) {
       const priorRevision = /source-revision="([0-9a-f]{40})"/.exec(bounds.begin)?.[1];
       if (!previousCanonical || !priorRevision || installedDigest !== sha256(previousCanonical)) {
@@ -147,7 +168,7 @@ export function checkManagedPolicy(target: string, canonical: string, sourceRevi
 export function verifySourceRevision(sourceRoot: string, expectedRevision: string): void {
   if (!sourceRoot) throw new ManagedPolicyError('explicit-source-required', '--source-root is required');
   const run = spawnSync('git', ['-C', sourceRoot, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
-  if (run.status !== 0) throw new ManagedPolicyError('invalid-source-root', run.stderr.trim() || 'source root is not a Git checkout');
+  if (run.status !== 0) throw new ManagedPolicyError('invalid-source-root', run.error?.message || run.stderr?.trim() || 'source root is not a Git checkout');
   const actual = run.stdout.trim();
   if (actual !== expectedRevision) {
     throw new ManagedPolicyError('source-revision-mismatch', `selected source is ${actual}, expected ${expectedRevision}`);
@@ -166,12 +187,19 @@ function parseArgs(args: string[]): { mode: string; options: CliOptions } {
     const arg = rest[index];
     if (!arg.startsWith('--')) throw new ManagedPolicyError('invalid-arguments', `unexpected argument: ${arg}`);
     const key = arg.slice(2);
+    if (!['canonical', 'target', 'source-root', 'expected-revision', 'previous-canonical', 'output', 'json', 'in-place'].includes(key)
+        || Object.hasOwn(options, key)) {
+      throw new ManagedPolicyError('invalid-arguments', 'unknown or duplicate option: ' + arg);
+    }
     if (key === 'json' || key === 'in-place') options[key] = true;
     else {
       const value = rest[++index];
       if (!value || value.startsWith('--')) throw new ManagedPolicyError('invalid-arguments', `${arg} requires a value`);
       options[key] = value;
     }
+  }
+  if (options['in-place'] && options.output) {
+    throw new ManagedPolicyError('invalid-arguments', 'choose either --in-place or --output');
   }
   return { mode, options };
 }
@@ -192,11 +220,11 @@ function runCli(args: string[]): number {
     const sourceRoot = resolve(required(options, 'source-root'));
     const expectedRevision = required(options, 'expected-revision');
     verifySourceRevision(sourceRoot, expectedRevision);
-    const canonical = readFileSync(canonicalPath, 'utf8');
-    const target = readFileSync(targetPath, 'utf8');
+    const canonical = policyText(canonicalPath);
+    const target = policyText(targetPath);
     const policySourceRevision = canonicalSourceRevision(canonical);
     const previousCanonical = typeof options['previous-canonical'] === 'string'
-      ? readFileSync(resolve(options['previous-canonical']), 'utf8') : undefined;
+      ? policyText(resolve(options['previous-canonical'])) : undefined;
     const projection = mode === 'check'
       ? checkManagedPolicy(target, canonical, policySourceRevision)
       : projectManagedPolicy(target, canonical, policySourceRevision, previousCanonical);
