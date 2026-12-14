@@ -10,6 +10,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { scrubTelemetryPayload, scrubTelemetryText } from './telemetry-privacy.ts';
 import { DatabaseSync } from 'node:sqlite';
 
 export interface LangfuseSafeConfig {
@@ -60,6 +61,54 @@ const DEFAULT_TIMEOUT_MS = 2500;
 const DEFAULT_FAILURE_THRESHOLD = 3;
 const DEFAULT_COOLDOWN_MS = 60_000;
 
+function cleanEvent(event: LangfuseTraceEvent): LangfuseTraceEvent {
+  if (
+    typeof event.id !== 'string' ||
+    !event.id.trim() ||
+    typeof event.name !== 'string' ||
+    !event.name.trim()
+  ) {
+    throw new TypeError('Invalid trace identity');
+  }
+  const timestamp = event.timestamp ?? new Date().toISOString();
+  if (!Number.isFinite(Date.parse(timestamp)) || Date.parse(timestamp) < 0)
+    throw new TypeError('Invalid trace timestamp');
+  const id =
+    scrubTelemetryText(event.id) === event.id
+      ? event.id
+      : createHash('sha256').update(event.id).digest('hex');
+  return {
+    id,
+    name: scrubTelemetryText(event.name),
+    timestamp: new Date(timestamp).toISOString(),
+    model: event.model === undefined ? undefined : scrubTelemetryText(event.model),
+    input: scrubTelemetryPayload(event.input),
+    output: scrubTelemetryPayload(event.output),
+    metadata: scrubTelemetryPayload(event.metadata) as LangfuseTraceEvent['metadata'],
+    usage: scrubTelemetryPayload(event.usage) as LangfuseTraceEvent['usage'],
+  };
+}
+
+function acceptedCloud(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (Object.keys(value).length === 0) return true;
+  if (!('partialSuccess' in value) || Object.keys(value).length !== 1) return false;
+  const partial = value.partialSuccess;
+  if (!partial || typeof partial !== 'object' || Array.isArray(partial)) return false;
+  if (Object.keys(partial).some((k) => k !== 'rejectedSpans' && k !== 'errorMessage')) return false;
+  if ('errorMessage' in partial && typeof partial.errorMessage !== 'string') return false;
+  return (
+    !('rejectedSpans' in partial) || partial.rejectedSpans === 0 || partial.rejectedSpans === '0'
+  );
+}
+
+function privateFile(file: string) {
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (stat && (!stat.isFile() || stat.nlink !== 1 || (stat.mode & 0o077) !== 0))
+    throw new Error('Invalid private queue');
+  return !!stat;
+}
+
 function cloudTraceBody(event: LangfuseTraceEvent) {
   const traceId = createHash('sha256').update(event.id).digest('hex').slice(0, 32);
   const spanId = createHash('sha256').update('root:').update(event.id).digest('hex').slice(0, 16);
@@ -68,28 +117,55 @@ function cloudTraceBody(event: LangfuseTraceEvent) {
     ['langfuse.observation.input', event.input],
     ['langfuse.observation.output', event.output],
     ...Object.entries(event.metadata ?? {}).map(([key, value]) => [
-      `langfuse.observation.metadata.${key}`, value,
+      `langfuse.observation.metadata.${key}`,
+      value,
     ]),
     ['langfuse.observation.model.name', event.model],
-    ['langfuse.observation.usage_details', event.usage && {
-      input: event.usage.promptTokens,
-      output: event.usage.completionTokens,
-      total: event.usage.totalTokens,
-    }],
-    ['langfuse.observation.cost_details', event.usage?.totalCostUsd === undefined
-      ? undefined : { total: event.usage.totalCostUsd }],
+    [
+      'langfuse.observation.usage_details',
+      event.usage && {
+        input: event.usage.promptTokens,
+        output: event.usage.completionTokens,
+        total: event.usage.totalTokens,
+      },
+    ],
+    [
+      'langfuse.observation.cost_details',
+      event.usage?.totalCostUsd === undefined ? undefined : { total: event.usage.totalCostUsd },
+    ],
     ['langfuse.observation.type', event.model ? 'generation' : 'span'],
-  ].flatMap(([key, value]) => value === undefined ? [] : [{
-    key,
-    value: { stringValue: typeof value === 'string' ? value : JSON.stringify(value) },
-  }]);
-  return { resourceSpans: [{ scopeSpans: [{
-    scope: { name: 'megabyte.workstation' },
-    spans: [{
-      traceId, spanId, name: event.name, kind: 1,
-      startTimeUnixNano: timeUnixNano, endTimeUnixNano: timeUnixNano, attributes,
-    }],
-  }] }] };
+  ].flatMap(([key, value]) =>
+    value === undefined
+      ? []
+      : [
+          {
+            key,
+            value: { stringValue: typeof value === 'string' ? value : JSON.stringify(value) },
+          },
+        ],
+  );
+  return {
+    resourceSpans: [
+      {
+        scopeSpans: [
+          {
+            scope: { name: 'megabyte.workstation' },
+            spans: [
+              {
+                traceId,
+                spanId,
+                name: event.name,
+                kind: 1,
+                startTimeUnixNano: timeUnixNano,
+                endTimeUnixNano: timeUnixNano,
+                attributes,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
 }
 
 export class LangfuseSafeClient {
@@ -117,6 +193,7 @@ export class LangfuseSafeClient {
     this.baseUrl = (
       config.baseUrl ??
       process.env.LANGFUSE_HOST ??
+      process.env.LANGFUSE_BASE_URL ??
       process.env.LANGFUSE_BASEURL ??
       'https://us.cloud.langfuse.com'
     ).replace(/\/+$/, '');
@@ -124,11 +201,19 @@ export class LangfuseSafeClient {
     this.publicKey = config.publicKey ?? process.env.LANGFUSE_PUBLIC_KEY ?? '';
     this.secretKey = config.secretKey ?? process.env.LANGFUSE_SECRET_KEY ?? '';
     const envTimeout = Number(process.env.LANGFUSE_TIMEOUT_MS ?? '');
+    const timeout = config.timeoutMs ?? envTimeout;
     this.timeoutMs =
-      config.timeoutMs ??
-      (Number.isFinite(envTimeout) && envTimeout > 0 ? envTimeout : DEFAULT_TIMEOUT_MS);
-    this.failureThreshold = config.failureThreshold ?? DEFAULT_FAILURE_THRESHOLD;
-    this.cooldownMs = config.cooldownMs ?? DEFAULT_COOLDOWN_MS;
+      Number.isFinite(timeout) && timeout > 0
+        ? Math.max(1, Math.min(DEFAULT_TIMEOUT_MS, Math.floor(timeout)))
+        : DEFAULT_TIMEOUT_MS;
+    this.failureThreshold =
+      Number.isSafeInteger(config.failureThreshold) && config.failureThreshold! > 0
+        ? config.failureThreshold!
+        : DEFAULT_FAILURE_THRESHOLD;
+    this.cooldownMs =
+      Number.isSafeInteger(config.cooldownMs) && config.cooldownMs! > 0
+        ? config.cooldownMs!
+        : DEFAULT_COOLDOWN_MS;
     const defaultSpoolDir =
       process.env.LANGFUSE_SPOOL_DIR ??
       path.join(
@@ -141,7 +226,9 @@ export class LangfuseSafeClient {
       ? createHash('sha256').update(this.baseUrl).update('\0').update(this.publicKey).digest('hex')
       : 'unbound';
     this.cloudQueue = this.cloud && config.spoolFilePath === undefined;
-    const spoolName = this.cloudQueue ? `traces-otlp-v4-${cloudDestination}.sqlite` : 'traces.jsonl';
+    const spoolName = this.cloudQueue
+      ? `traces-otlp-v4-${cloudDestination}.sqlite`
+      : `traces-legacy-${cloudDestination}.jsonl`;
     this.spoolFilePath = config.spoolFilePath ?? path.join(defaultSpoolDir, spoolName);
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch;
   }
@@ -163,10 +250,25 @@ export class LangfuseSafeClient {
     return true;
   }
 
-  private recordSuccess(): void {
+  private async bounded<T>(call: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const signal = AbortSignal.timeout(this.timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        call(signal),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Transport timeout')), this.timeoutMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private recordSuccess(trace = false): void {
     this.state.consecutiveFailures = 0;
     this.state.openedAtEpochMs = null;
-    this.state.totalDelivered += 1;
+    if (trace) this.state.totalDelivered += 1;
   }
 
   private recordFailure(nowMs = Date.now()): void {
@@ -184,8 +286,7 @@ export class LangfuseSafeClient {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
-    const stat = fs.lstatSync(this.spoolFilePath);
-    if (!stat.isFile() || (stat.mode & 0o077) !== 0) throw new Error('Cloud queue must be private');
+    if (!privateFile(this.spoolFilePath)) throw new Error('Cloud queue must be private');
     const db = new DatabaseSync(this.spoolFilePath, { timeout: 500 });
     try {
       db.exec(`CREATE TABLE IF NOT EXISTS pending (
@@ -202,8 +303,11 @@ export class LangfuseSafeClient {
   private async replayCloudQueue(): Promise<{ replayed: number; remaining: number }> {
     const db = this.openCloudQueue();
     try {
-      const snapshot = db.prepare('SELECT COALESCE(MAX(sequence), 0) AS cutoff FROM pending').get()!;
-      const count = () => Number(db.prepare('SELECT COUNT(*) AS remaining FROM pending').get()!.remaining);
+      const snapshot = db
+        .prepare('SELECT COALESCE(MAX(sequence), 0) AS cutoff FROM pending')
+        .get()!;
+      const count = () =>
+        Number(db.prepare('SELECT COUNT(*) AS remaining FROM pending').get()!.remaining);
       if (!this.buildAuthHeader()) return { replayed: 0, remaining: count() };
       const claim = db.prepare(`UPDATE pending SET claim = ?, expires = ? WHERE sequence = (
         SELECT sequence FROM pending WHERE sequence > ? AND sequence <= ?
@@ -214,17 +318,31 @@ export class LangfuseSafeClient {
       while (!this.isCircuitOpen()) {
         const owner = randomUUID();
         const now = Date.now();
-        const row = claim.get(owner, now + this.timeoutMs + 60_000, previous, snapshot.cutoff!, now);
+        const row = claim.get(
+          owner,
+          now + this.timeoutMs + 60_000,
+          previous,
+          snapshot.cutoff!,
+          now,
+        );
         if (!row) break;
         previous = Number(row.sequence);
-        const { event } = JSON.parse(String(row.payload)) as { event: LangfuseTraceEvent };
-        const result = await this.trace(event, false);
-        if (result.delivered) {
-          const removed = db.prepare('DELETE FROM pending WHERE sequence = ? AND claim = ?').run(previous, owner);
+        let delivered = false;
+        try {
+          const { event } = JSON.parse(String(row.payload)) as { event: LangfuseTraceEvent };
+          delivered = (await this.trace(event, false)).delivered;
+        } catch {
+          /* Keep malformed records without starving later rows. */
+        }
+        if (delivered) {
+          const removed = db
+            .prepare('DELETE FROM pending WHERE sequence = ? AND claim = ?')
+            .run(previous, owner);
           replayed += Number(removed.changes);
         } else {
-          db.prepare('UPDATE pending SET claim = NULL, expires = NULL WHERE sequence = ? AND claim = ?')
-            .run(previous, owner);
+          db.prepare(
+            'UPDATE pending SET claim = NULL, expires = NULL WHERE sequence = ? AND claim = ?',
+          ).run(previous, owner);
         }
       }
       return { replayed, remaining: count() };
@@ -249,7 +367,12 @@ export class LangfuseSafeClient {
           db.close();
         }
       } else {
-        fs.appendFileSync(this.spoolFilePath, `${record}\n`, { encoding: 'utf8', mode: 0o600 });
+        privateFile(this.spoolFilePath);
+        fs.appendFileSync(this.spoolFilePath, `${record}\n`, {
+          encoding: 'utf8',
+          mode: 0o600,
+          flush: true,
+        });
       }
       this.state.totalSpooled += 1;
       return true;
@@ -269,7 +392,7 @@ export class LangfuseSafeClient {
   /**
    * Sends a trace/generation ingestion batch to Langfuse with a strict timeout.
    * Never throws: if Langfuse is unconfigured, down, slow, or circuit-broken,
-   * spools locally and returns `{ delivered: false, spooled: true }`.
+   * attempts local fallback and reports whether persistence succeeded.
    */
   public async traceSafe(event: LangfuseTraceEvent): Promise<LangfuseSafeResult> {
     return this.trace(event, true);
@@ -277,10 +400,18 @@ export class LangfuseSafeClient {
 
   private async trace(event: LangfuseTraceEvent, allowSpool: boolean): Promise<LangfuseSafeResult> {
     const startMs = Date.now();
-    const enrichedEvent: LangfuseTraceEvent = {
-      ...event,
-      timestamp: event.timestamp ?? new Date().toISOString(),
-    };
+    let enrichedEvent: LangfuseTraceEvent;
+    try {
+      enrichedEvent = cleanEvent(event);
+    } catch {
+      return {
+        delivered: false,
+        spooled: false,
+        circuitOpen: this.isCircuitOpen(),
+        durationMs: Date.now() - startMs,
+        error: 'Invalid trace event',
+      };
+    }
 
     if (this.isCircuitOpen(startMs)) {
       const spooled = allowSpool && this.writeToSpool(enrichedEvent, 'circuit_open');
@@ -289,7 +420,7 @@ export class LangfuseSafeClient {
         spooled,
         circuitOpen: true,
         durationMs: Date.now() - startMs,
-        error: 'Langfuse circuit breaker is open; trace spooled locally',
+        error: 'Langfuse circuit breaker is open',
       };
     }
 
@@ -301,78 +432,91 @@ export class LangfuseSafeClient {
         spooled,
         circuitOpen: false,
         durationMs: Date.now() - startMs,
-        error: 'Langfuse credentials not present; trace spooled locally',
+        error: 'Langfuse credentials not present',
       };
     }
 
     try {
       const endpoint = this.cloud ? '/api/public/otel/v1/traces' : '/api/public/ingestion';
-      const response = await this.fetchImpl(`${this.baseUrl}${endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: authHeader,
-          ...(this.cloud ? { 'x-langfuse-ingestion-version': '4' } : {}),
-        },
-        body: JSON.stringify(this.cloud ? cloudTraceBody(enrichedEvent) : {
-          batch: [
-            {
-              id: enrichedEvent.id,
-              type: 'trace-create',
-              timestamp: enrichedEvent.timestamp,
-              body: {
-                id: enrichedEvent.id,
-                name: enrichedEvent.name,
-                input: enrichedEvent.input,
-                output: enrichedEvent.output,
-                metadata: {
-                  ...enrichedEvent.metadata,
-                  model: enrichedEvent.model,
-                  usage: enrichedEvent.usage,
+      const { accepted, status } = await this.bounded(async (signal) => {
+        const response = await this.fetchImpl(`${this.baseUrl}${endpoint}`, {
+          redirect: 'error',
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: authHeader,
+            ...(this.cloud ? { 'x-langfuse-ingestion-version': '4' } : {}),
+          },
+          body: JSON.stringify(
+            this.cloud
+              ? cloudTraceBody(enrichedEvent)
+              : {
+                  batch: [
+                    {
+                      id: enrichedEvent.id,
+                      type: 'trace-create',
+                      timestamp: enrichedEvent.timestamp,
+                      body: {
+                        id: enrichedEvent.id,
+                        name: enrichedEvent.name,
+                        input: enrichedEvent.input,
+                        output: enrichedEvent.output,
+                        metadata: {
+                          ...enrichedEvent.metadata,
+                          model: enrichedEvent.model,
+                          usage: enrichedEvent.usage,
+                        },
+                      },
+                    },
+                  ],
                 },
-              },
-            },
-          ],
-        }),
-        signal: AbortSignal.timeout(this.timeoutMs),
+          ),
+          signal,
+        });
+        let accepted = false;
+        if (this.cloud && response.status === 200) {
+          accepted = acceptedCloud(await response.json());
+        } else if (!this.cloud && response.status === 207) {
+          const result = await response.json();
+          accepted =
+            Array.isArray(result?.errors) &&
+            result.errors.length === 0 &&
+            Array.isArray(result?.successes) &&
+            result.successes.length === 1 &&
+            result.successes[0]?.id === enrichedEvent.id &&
+            result.successes[0]?.status === 201;
+        } else if (!this.cloud && response.status === 200) {
+          const result = await response.json();
+          accepted = result?.status === 'ok' && Object.keys(result).length === 1;
+        } else {
+          void response.body?.cancel().catch(() => {});
+        }
+        return { accepted, status: response.status };
       });
-
-      let accepted = response.ok;
-      if (this.cloud) {
-        const result = response.status === 200 ? await response.json() : null;
-        const rejected = result?.partialSuccess?.rejectedSpans;
-        accepted = !!result && typeof result === 'object' && !Array.isArray(result) &&
-          (rejected === undefined || rejected === 0 || rejected === '0');
-      } else if (response.status === 207) {
-        const result = await response.json();
-        accepted = Array.isArray(result?.errors) && result.errors.length === 0 &&
-          Array.isArray(result?.successes) && result.successes.length === 1 &&
-          result.successes[0]?.id === enrichedEvent.id && result.successes[0]?.status === 201;
-      }
       if (!accepted) {
         this.recordFailure();
-        const spooled = allowSpool && this.writeToSpool(enrichedEvent, `http_${response.status}`);
+        const spooled = allowSpool && this.writeToSpool(enrichedEvent, `http_${status}`);
         return {
           delivered: false,
           spooled,
           circuitOpen: this.isCircuitOpen(),
           durationMs: Date.now() - startMs,
-          status: response.status,
-          error: `Langfuse ingestion did not confirm the trace (HTTP ${response.status})`,
+          status,
+          error: `Langfuse ingestion did not confirm the trace (HTTP ${status})`,
         };
       }
 
-      this.recordSuccess();
+      this.recordSuccess(true);
       return {
         delivered: true,
         spooled: false,
         circuitOpen: false,
         durationMs: Date.now() - startMs,
-        status: response.status,
+        status,
       };
-    } catch (err) {
+    } catch {
       this.recordFailure();
-      const message = err instanceof Error ? err.message : String(err);
+      const message = 'Trace transport or response validation failed';
       const spooled = allowSpool && this.writeToSpool(enrichedEvent, message);
       return {
         delivered: false,
@@ -402,27 +546,26 @@ export class LangfuseSafeClient {
 
     try {
       const url = `${this.baseUrl}/api/public/v2/prompts/${encodeURIComponent(promptName)}`;
-      const response = await this.fetchImpl(url, {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          Authorization: authHeader,
-        },
-        signal: AbortSignal.timeout(this.timeoutMs),
+      const payload = await this.bounded(async (signal) => {
+        const response = await this.fetchImpl(url, {
+          method: 'GET',
+          redirect: 'error',
+          headers: { Accept: 'application/json', Authorization: authHeader },
+          signal,
+        });
+        if (!response.ok) {
+          void response.body?.cancel().catch(() => {});
+          throw new Error('Prompt unavailable');
+        }
+        return (await response.json()) as { prompt?: string };
       });
-
-      if (!response.ok) {
-        this.recordFailure();
-        return this.promptCache.get(promptName) ?? fallbackPrompt;
-      }
-
-      const payload = (await response.json()) as { prompt?: string };
       if (typeof payload.prompt === 'string' && payload.prompt.length > 0) {
         this.promptCache.set(promptName, payload.prompt);
         this.recordSuccess();
         return payload.prompt;
       }
 
+      this.recordFailure();
       return this.promptCache.get(promptName) ?? fallbackPrompt;
     } catch {
       this.recordFailure();
@@ -442,10 +585,14 @@ export class LangfuseSafeClient {
   }> {
     const startMs = Date.now();
     try {
-      const response = await this.fetchImpl(`${this.baseUrl}/api/public/health`, {
-        method: 'GET',
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
+      const response = await this.bounded((signal) =>
+        this.fetchImpl(`${this.baseUrl}/api/public/health`, {
+          method: 'GET',
+          signal,
+          redirect: 'error',
+        }),
+      );
+      void response.body?.cancel().catch(() => {});
       const healthy = response.ok;
       if (healthy) {
         this.state.consecutiveFailures = 0;
@@ -459,13 +606,13 @@ export class LangfuseSafeClient {
         status: response.status,
         circuitOpen: this.isCircuitOpen(),
       };
-    } catch (err) {
+    } catch {
       this.recordFailure();
       return {
         healthy: false,
         latencyMs: Date.now() - startMs,
         circuitOpen: this.isCircuitOpen(),
-        error: err instanceof Error ? err.message : String(err),
+        error: 'Health probe failed',
       };
     }
   }
@@ -474,47 +621,63 @@ export class LangfuseSafeClient {
    * Replays locally spooled traces when Langfuse recovers.
    */
   public async replaySpool(): Promise<{ replayed: number; remaining: number }> {
-    if (!fs.existsSync(this.spoolFilePath)) {
-      return { replayed: 0, remaining: 0 };
-    }
-    if (this.cloudQueue) return this.replayCloudQueue();
-    const raw = fs.readFileSync(this.spoolFilePath, 'utf8').trim();
-    if (!raw) {
-      return { replayed: 0, remaining: 0 };
-    }
-    const lines = raw.split('\n').filter(Boolean);
-    if (!this.buildAuthHeader()) {
-      return { replayed: 0, remaining: lines.length };
-    }
-    const remainingLines: string[] = [];
-    let replayed = 0;
+    const file = this.spoolFilePath;
+    const pending = file + '.replaying';
+    if (this.cloudQueue)
+      return fs.existsSync(file) ? this.replayCloudQueue() : { replayed: 0, remaining: 0 };
+    const lines = (name: string) =>
+      privateFile(name) ? fs.readFileSync(name, 'utf8').split('\n').filter(Boolean) : [];
+    const count = () => lines(file).length + lines(pending).length;
+    if (!this.buildAuthHeader() || !count()) return { replayed: 0, remaining: count() };
 
-    for (const line of lines) {
+    // Readers share a process-independent lock. Producers only append to the active file.
+    const lock = file + '.replay.sqlite';
+    if (!privateFile(lock)) fs.closeSync(fs.openSync(lock, 'a', 0o600));
+    const db = new DatabaseSync(lock, { timeout: 0 });
+    try {
       try {
-        const parsed = JSON.parse(line) as { event?: LangfuseTraceEvent };
-        if (!parsed.event) {
-          continue;
-        }
-        if (this.isCircuitOpen()) {
-          remainingLines.push(line);
-          continue;
-        }
-        const res = await this.trace(parsed.event, false);
-        if (res.delivered) {
-          replayed += 1;
-        } else {
-          remainingLines.push(line);
-        }
-      } catch {
-        // Drop malformed line
+        db.exec('BEGIN IMMEDIATE');
+      } catch (error) {
+        if ((error as { errcode?: number }).errcode === 5)
+          return { replayed: 0, remaining: count() };
+        throw error;
       }
+      // Resume a previous interrupted drain before touching new arrivals.
+      if (!privateFile(pending)) {
+        if (!privateFile(file)) return { replayed: 0, remaining: 0 };
+        fs.renameSync(file, pending);
+      }
+      fs.closeSync(fs.openSync(file, 'a', 0o600));
+      const retained: string[] = [];
+      let replayed = 0;
+      for (const line of lines(pending)) {
+        try {
+          const parsed = JSON.parse(line) as { event?: LangfuseTraceEvent };
+          if (
+            parsed.event &&
+            !this.isCircuitOpen() &&
+            (await this.trace(parsed.event, false)).delivered
+          ) {
+            replayed++;
+            continue;
+          }
+        } catch {
+          /* Preserve malformed records for operator review. */
+        }
+        retained.push(line);
+      }
+      if (retained.length) {
+        privateFile(file);
+        fs.appendFileSync(file, retained.join('\n') + '\n', {
+          encoding: 'utf8',
+          mode: 0o600,
+          flush: true,
+        });
+      }
+      fs.unlinkSync(pending);
+      return { replayed, remaining: count() };
+    } finally {
+      db.close();
     }
-
-    fs.writeFileSync(
-      this.spoolFilePath,
-      remainingLines.length > 0 ? `${remainingLines.join('\n')}\n` : '',
-      { encoding: 'utf8', mode: 0o600 },
-    );
-    return { replayed, remaining: remainingLines.length };
   }
 }

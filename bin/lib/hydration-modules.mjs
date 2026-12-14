@@ -3,6 +3,7 @@ export const hydrationModules = [
   'prompt-hydrator.ts',
   'mcp-catalog-scope.ts',
   'lib/langfuse-safe.ts',
+  'lib/telemetry-privacy.ts',
   'scrum-deliberation-quorum.ts',
   'multi-swarm-orchestrator.ts',
   'cli-entrypoint.ts',
