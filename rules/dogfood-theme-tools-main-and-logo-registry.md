@@ -1,3 +1,8 @@
+---
+priority: 3
+pack: "website-build"
+triggers: ["master site template", "build a site from the logo registry"]
+---
 # Dogfood Principle (`@theme.tools#main`), Master Template & Canonical Logo Registry
 
 - **Dogfood Principle (Track `heymegabyte/theme.tools#main` in development)**: For projects that opt into live dogfooding, resolve `@theme.tools/*` or `@theme-tools/*` from the local `theme.tools` checkout or its `main` branch. Honor the consumer’s declared profile and release process. When the consumer requires a qualified release, resolve and record the exact package version, repository revision, and artifact digest before running release checks and publishing.

@@ -10,7 +10,7 @@ Do not remotely wrap a stdio server merely to reduce local process count. First 
 
 Installers consume the exact host/client manifest selected by the canonical generated index and verify its source digest or revision before merging. They preserve unrelated entries and local singletons, fail closed on selector or digest drift, and never fall back to a broader endpoint.
 
-Do not retire the predecessor because the replacement exists in source or passed one canary. Require live receipts from every named consumer showing the pinned manifest, successful initialize and allowed behavior, expected denial, failure handling, and usable rollback; retain the predecessor until that matrix is complete.
+Do not retire the predecessor because the replacement exists in source or passed one canary. Require live receipts from every named consumer showing the pinned manifest, [protocol readiness](architecture.md#protocol-readiness), discovery and allowed behavior, expected denial, failure handling, and usable rollback; retain the predecessor until that matrix is complete.
 
 ## Verify writes and review credentials
 

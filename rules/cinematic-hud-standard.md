@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "design"
+triggers: ["cinematic HUD", "full-screen HUD", "immersive dashboard"]
+# Routing metadata only. Distinguish immersive dashboard requests from ordinary UI work. <!-- grow-ok -->
+---
 # Cinematic HUD Standard — the "it factor" floor for every app
 
 **Origin:** Brian, 2026-10-06. "Adobe/HBO dual-partnership level… the most stunning example of how to quickly fill a full-screen HUD and immerse the user… justify the hundreds of billions invested in AI." A thin/bad prompt must STILL yield this. First render = "it" factor (first 5s); the deeper you go = "wow" factor. Beat the incumbent the app replaces — ship something a discerning user screenshots and shares.

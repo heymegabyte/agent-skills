@@ -1,3 +1,8 @@
+---
+priority: 3
+pack: "core"
+triggers: ["split work into the ledger", "split-work-into-ledger", "decompose into backlog items"]
+---
 # Split Work Into the Ledger (Favor Many Small Optimization Cycles)
 
 Default to DECOMPOSING a large ask into the loop ledger/backlog and advancing ONE small, verified

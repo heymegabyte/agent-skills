@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "testing"
+triggers: ["verify against the source of truth", "verify-against-source-of-truth", "reconcile display with store", "lying-empty"]
+---
+
 # Verify Against Source of Truth (Data Reconciliation)
 
 Render-integrity verification is BLIND to wrong-data. A surface that loads cleanly — 200, 0 console errors, 0 failed requests, axe-clean, a screenshot that looks fine — can still display the WRONG data (an empty state while real records exist, or a stale/different count). Every prior check only proved *"the UI renders what its endpoint returns"* — never *"the endpoint returns what the AUTHORITATIVE STORE actually contains."* Close that gap: reconcile display-vs-store, not just render-vs-endpoint.

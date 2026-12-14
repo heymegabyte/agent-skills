@@ -199,12 +199,7 @@ logHeader "20. priority-format"
 runGate "priority-format" "check-priority-format --ci" \
   node "$SKILLS_ROOT/bin/check-priority-format.mjs" --ci
 
-# Hard gate 21 (Jun-2026 phrasing-coverage RCA) — route-phrasing. Natural one-line
-# site prompts ("make me a site for my plumbing business", "I need a website for my
-# nonprofit", "create a landing page for…") substring-matched NO website-build
-# trigger, so they routed 0-2/6 core nodes with no manifest — silently skipping the
-# whole build doctrine. This gate asserts every realistic phrasing matches a pack
-# trigger, so a future trigger edit can't re-break natural-language coverage.
+# Exercise both real routing budgets, narrow prompts and project markers offline.
 logHeader "21. route-phrasing"
 runGate "route-phrasing" "check-route-phrasing --ci" \
   node "$SKILLS_ROOT/bin/check-route-phrasing.mjs" --ci

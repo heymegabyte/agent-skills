@@ -39,7 +39,13 @@ class FrontmatterAudit(unittest.TestCase):
             text=True,
             capture_output=True,
             timeout=15,
-            env={**os.environ, "HOME": str(self.home), "AGENT_SKILLS_ROOT": str(self.root)},
+            env={
+                **os.environ,
+                "HOME": str(self.home),
+                "AGENT_SKILLS_ROOT": str(self.root),
+                # The temporary home hides user-installed dependencies.
+                "PYTHONPATH": str(Path(yaml.__file__).resolve().parents[1]),
+            },
         )
         self.assertEqual(result.returncode, status, result)
         return result
@@ -51,7 +57,7 @@ class FrontmatterAudit(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b"# Local\n")
         self.audit("--apply")
         first = path.read_bytes()
-        self.assertEqual(metadata(path)["paths"], [])
+        self.assertNotIn("paths", metadata(path))
         self.audit("--check")
         self.audit("--apply")
         self.assertEqual(path.read_bytes(), first)
@@ -64,8 +70,26 @@ class FrontmatterAudit(unittest.TestCase):
         path = self.put("21-app-foundation/SKILL.md", text)
         path.chmod(0o640)
         self.audit("--apply")
-        self.assertEqual(path.read_bytes().replace(b"paths: []\r\n", b""), text.encode())
+        self.assertEqual(path.read_bytes(), text.encode())
         self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640)
+
+    def test_omitted_scope_is_already_complete(self):
+        paths = [
+            self.put("rules/plain.md", "---\npriority: 3\ntriggers: []\n---\nPlain"),
+            self.put("custom/SKILL.md", "---\nname: custom\ndescription: Custom\npriority: 3\ntriggers: []\n---\nBody"),
+        ]
+        before = [path.read_bytes() for path in paths]
+        self.audit("--check")
+        self.audit("--apply")
+        self.assertEqual(before, [path.read_bytes() for path in paths])
+
+    def test_authored_paths_override_matching_source(self):
+        for value in ("[]", '["stack:custom"]'):
+            with self.subTest(value=value):
+                path = self.put("rules/frontend-stack.md", f"---\npaths: {value}\n---\nLocal")
+                self.audit("--apply")
+                self.assertEqual(metadata(path)["paths"], yaml.safe_load(value))
+                self.audit("--check")
 
     def test_matching_source_defaults_respect_current_catalog(self):
         path = self.put("rules/frontend-stack.md", "---\nname: frontend-stack\n---")
@@ -140,7 +164,7 @@ class FrontmatterAudit(unittest.TestCase):
         pending = alt / "rules/target.md"
         pending.write_text("Target")
         self.audit("--root", alt, "--apply")
-        self.assertEqual(metadata(pending)["paths"], [])
+        self.assertNotIn("paths", metadata(pending))
         self.assertEqual(before, {path: (path.read_bytes(), path.stat().st_ino) for path in unchanged})
 
     def test_claim_only_one_target_pack_and_preserve_existing_claim(self):

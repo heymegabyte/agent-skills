@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "core"
+triggers: ["agent provider policy", "agent-provider-policy", "OpenCode delegation", "internal agent routing"]
+---
+
 # Agent Provider Policy (canonical SSOT)
 
 The standing team is Codex + three Claude subscription accounts + Gemini for independent frontier judgment, with OpenCode + DeepSeek swarms handling context-light research, mechanical coding, tests, migrations and documentation that do not materially lose quality. Paperclip owns tasks, budgets and approvals; GitHub Sync mirrors Paperclip-owned engineering work using immutable origin IDs. Machine-readable routing and the monthly lane exercise live in `config/agent-fleet-routing.json`; never invoke every provider on every task merely to satisfy utilization.

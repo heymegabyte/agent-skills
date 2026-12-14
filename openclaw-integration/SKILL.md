@@ -3,6 +3,13 @@ name: openclaw-integration
 description: Configure, diagnose, or optimize the persistent OpenClaw fleet, native CLI routing, skill loading, run evidence, and context recovery. Use for orchestration operations; product implementation uses its own relevant skills.
 metadata:
   version: "1.0.0"
+priority: 3
+triggers:
+  - OpenClaw fleet
+  - OpenClaw diagnostics
+  - OpenClaw skill loading
+  - OpenClaw CLI routing
+  - OpenClaw context recovery
 ---
 # OpenClaw fleet integration
 

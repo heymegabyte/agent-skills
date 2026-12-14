@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "infra"
+triggers: ["Infisical profile", "Infisical machine identity", "Infisical host identity", "infisical-profile-topology"]
+---
+
 # Infisical Profile Topology — Per-Repo(=Domain) + Per-Host, install.doctor-Provisioned
 
 Secrets resolve through `get-secret` (zx) → **Infisical** (`app.infisical.com`, universal-auth) with a

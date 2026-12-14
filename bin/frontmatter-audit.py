@@ -14,8 +14,8 @@ sys.path.insert(0, str(SOURCE_ROOT / "bin/lib"))
 from pack_contract import pack_members  # noqa: E402
 from skill_metadata import decode_header, parse_skill, reject, yaml  # noqa: E402
 
-# Match the router's absent-path behavior. A wildcard adds every project to
-# the path-based selection query, even when no trigger matches.
+# Path constraints are optional. The router defaults to [] at read time.
+# Native Claude rules also use "paths", so preserve absence in the file.
 DEFAULTS = {"priority": 3, "triggers": [], "paths": []}
 
 
@@ -71,6 +71,10 @@ def render(root: Path, relative: Path, original: bytes, packs: dict[str, set[str
         canonical, _ = read_fields(relative, source.read_text(encoding="utf-8"))
         defaults = {**DEFAULTS, **canonical}
     additions = {key: owners[0] if key == "pack" else defaults[key] for key in missing}
+    if "paths" in additions and not additions["paths"]:
+        del additions["paths"]
+    if not additions:
+        return original
     if not insertion:
         additions = {"name": relative.stem, **additions}
     newline = "\r\n" if text.partition("\n")[0].endswith("\r") else "\n"

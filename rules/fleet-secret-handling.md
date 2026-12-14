@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "infra"
+triggers: ["fleet secret handling", "fleet-secret-handling", "persistent agent host secrets"]
+# Routing metadata only. Separate persistent host operations from product provisioning. <!-- grow-ok -->
+---
 # Secrets on persistent agent hosts
 
 Applies to local OpenClaw/native CLI execution, including the primary Ubuntu VM. This host policy overrides legacy assumptions about macOS/chezmoi paths and bulk credential discovery. Cloudflare-hosted application secret bindings remain a separate deployment concern.

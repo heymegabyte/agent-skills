@@ -750,6 +750,19 @@ def reason_priority(reason: str, base_priority: int) -> float:
     return base_priority
 
 
+# Complement literal manifest phrases with site-specific requests and domains.
+# Qualify ambiguous verbs such as "rebuild" with their object.
+SITE_REQUEST = re.compile(
+    r"\b(?:website[-\s]+build|site generation|master site template)\b"
+    r"|\b(?:build|rebuild|redesign|make|create|generate|design|clone|launch|finish|revamp)\s+"
+    r"(?:(?:me|us|a|an|my|our|the|new|existing|another)\s+){0,4}"
+    r"(?:website|site|landing\s+page)\b"
+    r"|\b(?:rebuild|redesign|revamp|clone(?:\s+and\s+improve)?)\s+"
+    r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,63}(?=[/:?#\s,!.]|$)",
+    re.IGNORECASE,
+)
+
+
 SITE_RECOVERY = (
     "rules/website-build-manifest", "02-goal-and-brief", "16-cinematic-website-prime-directive",
     "rules/website-build-doctrine", "rules/competitor-research", "rules/verification-loop",
@@ -759,7 +772,7 @@ SITE_RECOVERY = (
 
 def apply_budget(selections: list[tuple[str, str]], conn: sqlite3.Connection,
                  budget_tokens: int = DEFAULT_BUDGET_TOKENS, reserved=()) -> list[str]:
-    """Filter skill set to fit under budget; sort by (reason-adjusted) priority asc.
+    """Fit complete groups in mandatory, reserved, direct, then supporting order.
     selections = [(skill_id, reason)]"""
     if not selections:
         return []
@@ -773,11 +786,17 @@ def apply_budget(selections: list[tuple[str, str]], conn: sqlite3.Connection,
     dependencies = {}
     for sid, pri, toks, raw in cur.fetchall():
         dependencies[sid] = json.loads(raw)
-        eff_pri = reason_priority(reason_map.get(sid, ""), pri)
-        if sid in reserved and reason_map[sid] != "tier-1 always":
-            eff_pri = -50
-        rows.append((sid, eff_pri, toks))
-    # Sort by effective priority asc, then size asc (load smaller first within tier to fit more)
+        reason = reason_map[sid]
+        if reason == "tier-1 always":
+            tier = 0
+        elif sid in reserved:
+            tier = 1
+        elif reason == "trigger-match":
+            tier = 2
+        else:
+            tier = 3
+        rows.append((sid, (tier, reason_priority(reason, pri)), toks))
+    # Size and stable ID break ties only within the same class and priority.
     rows.sort(key=lambda r: (r[1], r[2], r[0]))
     costs = {sid: tokens for sid, _, tokens in rows}
     accepted = set()
@@ -1036,22 +1055,17 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
     # Fingerprint
     fp = cmd_fingerprint(cwd)
 
-    # Prompt-intent: a one-line website-build prompt ("build a website for X") has none
-    # of the cwd marker files (_research.json etc.) that set is_website_build — those only
-    # appear AFTER Phase 0. So detect build intent from the PROMPT (any website-build pack
-    # member trigger-matched) and set the flag here, BEFORE path-match — otherwise the
-    # org:website_build-scoped rules (cinematic-ui-patterns, copy-writing, supreme-polish,
-    # the forms/media/motion/visualization supervisors) would never load on the very prompt
-    # they exist for. Reuses match_triggers data → no trigger duplication.
-    try:
-        _triggered = set(match_triggers(prompt, conn))
-        _wb_members = set(all_packs().get("website-build", []))
-        if _triggered & _wb_members:
-            fp["is_website_build"] = True
-            if "website-build" not in fp["concerns"]:
-                fp["concerns"].append("website-build")
-    except Exception:
-        pass
+    # A supporting topic (logo, UI, translation) does not imply a site build.
+    # Use the same snapshot for prompt intent and subsequent phrase routing.
+    triggered = [] if cache_only else match_triggers(prompt, conn)
+    manifest = "rules/website-build-manifest"
+    if not cache_only and manifest not in triggered and SITE_REQUEST.search(prompt):
+        if conn.execute("SELECT 1 FROM skills WHERE id=?", (manifest,)).fetchone():
+            triggered.append(manifest)
+    if manifest in triggered:
+        fp["is_website_build"] = True
+        if "website-build" not in fp["concerns"]:
+            fp["concerns"].append("website-build")
 
     selected: dict[str, str] = {}  # id → reason
 
@@ -1099,7 +1113,6 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
 
     if not cache_only:
         # 4. Phrase triggers — strong signal, upgrades reason
-        triggered = match_triggers(prompt, conn)
         for sid in triggered:
             upgrade_reason(sid, "trigger-match")
 
@@ -1114,12 +1127,14 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
 
         # 5b. Pack auto-expand — when a triggered skill is a pack member,
         #     pull in pack siblings (only for explicit name-packs, not catch-all)
-        TRIGGERED_PACK_EXPANSION = {"website-build", "angular", "ecommerce", "payments", "ai", "testing", "media"}
+        expandable = {"angular", "ecommerce", "payments", "ai", "testing", "media"}
+        if manifest in triggered:
+            expandable.add("website-build")
         for sid in list(selected.keys()):
             if not selected[sid].startswith("trigger-match"):
                 continue
             for pack_name, members in packs.items():
-                if pack_name not in TRIGGERED_PACK_EXPANSION:
+                if pack_name not in expandable:
                     continue
                 if sid in members:
                     for m in members:

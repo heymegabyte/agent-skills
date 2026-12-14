@@ -1,4 +1,6 @@
 ---
+priority: 3
+pack: "infra"
 name: workstation-shared-provisioning-policy
 description: Canonical ownership, 3-tier pass-through Nexus caching, and Install Doctor source-of-truth mandate for workstations, servers, dotfiles, package managers, and system configurations.
 triggers:

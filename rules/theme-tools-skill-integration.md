@@ -1,4 +1,7 @@
 ---
+priority: 3
+pack: "core"
+triggers: ["theme.tools package", "theme.tools export", "theme.tools integration", "shared telemetry contract"]
 name: theme-tools-skill-integration
 description: Required theme.tools package routing, ui.theme.tools reuse, upstream contribution, thin-consumer adoption, browser-verified visual delivery, and shared telemetry contract for every agent skill.
 alwaysApply: true

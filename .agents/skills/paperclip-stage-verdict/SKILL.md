@@ -14,7 +14,12 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Paperclip stage verdict
 
-**Submit a formal stage verdict.** When you are the active reviewer or approver on Paperclip 2026.1005.0, submit an approval by requesting issue status `done` with the evidence-bearing verdict in the same authenticated issue update. Use your own run-scoped credentials. Read back the recorded stage decision and the next participant or terminal issue status. A narrative comment or successful heartbeat can leave the stage pending. Confirm a native decision before treating the stage as complete. If the update fails or the decision is missing, keep the existing review gate and record the response for recovery.
+Use the [execution policy](https://docs.paperclip.ing/guides/power/execution-policy/) supported by the installed release. On Paperclip 2026.1005.0, follow these steps.
+
+1. Confirm the active stage, your assignment as reviewer or approver and the evidence for the verdict.
+2. Use your own run-scoped credentials. In a single issue update, include a decision comment with evidence and request `done` for approval or `in_progress` to request changes.
+3. Read back the persisted decision and verify the next participant, return to the executor or terminal status agrees with the verdict. A comment or successful heartbeat alone cannot prove completion.
+4. On failure or missing evidence, preserve the review gate and record the sanitized response for recovery.
 
 ## Theme.tools ecosystem contract (required)
 

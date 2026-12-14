@@ -1,4 +1,6 @@
 ---
+priority: 3
+pack: "design"
 description: White text in logos must always be backed by a dark or contrasting background color
 triggers:
   - logo
@@ -14,29 +16,25 @@ Logos with white or light-colored text must ALWAYS render against a dark or suff
 
 ## The Rule
 
-- **White/light text logos** → place on dark backgrounds (`#002b38`, `#0D0F10`, dark images with overlay) or apply a dark backing behind the logo.
-- **Transparent PNG logos with white text** → place inside a container with a dark `background-color` or use a dark variant of the logo.
-- **Nav header logos** → if the header is transparent (overlaying a slider/image), use the **dark variant** of the logo (e.g., `logo-text-color-dark.png`) or add a dark backdrop behind the logo.
-- **Light-background sections** → swap to a dark-text logo variant or ensure sufficient contrast ratio (≥4.5:1).
+- Place the light mark on a dark navigation surface. Swap to a dark variant on light surfaces. Check every slide and scroll state.
+- Keep transparent marks unboxed per [[dogfood-theme-tools-main-and-logo-registry]]. Apply backing to the surrounding header.
+- The 4.5:1 wordmark target is a house standard. WCAG exempts logotypes from its text contrast minimum. Test ordinary adjacent text separately.
 
 ## Canonical Implementations
 
 ### React / Vite
 
 ```tsx
-// Navigation — always visible against potentially transparent header
-<header style={{ background: 'rgba(0,43,56,0.5)', backdropFilter: 'blur(16px)' }}>
-  <img src="/logo-text-color-dark.png" alt="Logo" style={{ filter: 'drop-shadow(0 0 4px rgba(0,0,0,0.5))' }} />
+<header className="brand-header">
+  <a href="/"><img src="/logo-light.png" alt="Example home" /></a>
 </header>
 ```
 
 ### CSS Fallback
 
 ```css
-.logo-dark-backing {
-  background: rgba(0, 0, 0, 0.4);
-  padding: 0.5rem;
-  border-radius: 4px;
+.brand-header {
+  background: #002b38;
 }
 ```
 

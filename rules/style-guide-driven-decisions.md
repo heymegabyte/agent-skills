@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "core"
+triggers: ["style guide", "style-guide", "naming conventions", "monorepo layout"]
+---
+
 # Style-Guide-Driven Decisions
 
 Architecture, structure, naming, and tooling decisions cite an established, published style
@@ -22,7 +28,7 @@ Cross-links: `[[code-style]]` `[[stack-selector]]` `[[naming-no-transient-prefix
   (Nx, Turborepo, pnpm-workspaces conventions). No deployable app at the repo root once a
   monorepo exists.
 - **TypeScript / JS** — Google TypeScript Style Guide + `[[code-style]]`.
-- **Angular** — the official Angular Style Guide + `[[code-style]]` § Angular.
+- **React** — the official Rules of React and shared `@theme.tools/ui` guidance.
 - **Commits** — Conventional Commits + gitmoji per `[[lint-doctrine]]`.
 - **REST / HTTP** — the framework's official guide + `[[hono-api]]`; Google API Design Guide for
   resource naming.

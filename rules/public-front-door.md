@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "frontend"
+triggers: ["public homepage", "auth wall", "public front door", "apex login"]
+# Routing metadata only. Route public homepage and apex login decisions independently of auth setup. <!-- grow-ok -->
+---
 # Public Front Door — Auth Walls Never Sit on `/`
 
 The apex of any Brian product domain is a PUBLIC, gorgeous marketing surface. An identity wall (Cloudflare Access login, Clerk sign-in, HTTP auth) as the FIRST thing a visitor sees at `/` is a defect — even for internal tools. The app lives behind `/login`; the homepage sells what's behind it.

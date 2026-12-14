@@ -12,7 +12,7 @@ The audit SHALL retain authored metadata and body text and add only missing rout
 #### Scenario: Missing route constraint
 
 - **WHEN** neither the target nor the matching checkout file supplies paths
-- **THEN** the audit uses an empty list to preserve trigger-based routing
+- **THEN** the audit leaves paths absent and the router uses its empty list default
 
 ### Requirement: Explicit and validated changes
 

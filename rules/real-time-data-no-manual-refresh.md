@@ -1,4 +1,6 @@
 ---
+priority: 3
+pack: "frontend"
 description: Every data surface updates itself in real time (live-reload / visibility-aware poll / WebSocket / SSE) — NEVER ship a manual Refresh/Reconcile/Reload/Sync button as the path to fresh data. Fires on any admin/dashboard/editor/resource UI that has (or is tempted to add) a refresh/reconcile button, a polling loop, a stale list, or a "sync" affordance.
 triggers: [refresh button, reconcile button, sync button, reload button, real-time update, live reload, live update, polling, websocket, SSE, stale data, stale list, manual refresh, reconcile drift, resource inventory]
 ---

@@ -1,3 +1,9 @@
+---
+priority: 3
+pack: "infra"
+triggers: ["Paperclip and OpenClaw integration", "OpenClaw to Paperclip handoff", "paperclip-openclaw-agentskills-synergy"]
+# Routing metadata only. Match cross-system handoffs without matching either tool alone. <!-- grow-ok -->
+---
 # Rule: Paperclip (`swarml.ink`) + OpenClaw (`openclaw.swarml.ink`) + `agent-skills` Top 15 Tri-System Synergy Architecture
 
 Always enforce and execute the **Top 15 Tri-System Synergy Architecture** (plus 7 second- and third-order cross-package extensions) uniting Paperclip PostgreSQL (`226` tables, `39` `fn_paperclip_*` trigger functions), OpenClaw SQLite (`100` central tables, `17` Workboard tables, `35` per-agent FTS5 SQLite databases of `30` tables each, `34` disk handoff JSON packets), and `heymegabyte/agent-skills` (`24` skill categories, `215` rules, `52` agent personas, `18` local stdio MCP servers):

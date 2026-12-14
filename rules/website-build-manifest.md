@@ -6,14 +6,14 @@ priority: 2
 pack: "website-build"
 triggers:
   - "build a website"
-  - "rebuild"
-  - "projectsites"
+  - "rebuild my site"
+  - "rebuild my website"
   - "finish the website"
   - "one-line site"
   - "make a site"
   - "website prompt"
   # Natural-phrasing variants — real one-line prompts rarely say "build a website"
-  # verbatim. Substring-matched (skill-router match_triggers), so each must be a
+  # verbatim. Boundary-matched (skill-router match_triggers), so each must be a
   # literal phrase a user types. Scoped to unambiguous site-build intent.
   - "make me a site"
   - "make me a website"
@@ -39,7 +39,7 @@ paths:
 
 The single acceptance checklist a one-line projectsites.dev / Emdash website prompt must satisfy before DONE. Loads only on website prompts (pack `website-build`) — not always-on. Each item links the rule carrying the detail; this file is the index, not the spec.
 
-> **Why priority 2 + lean (loads only on site prompts, first within the pack)**: the `website-build` pack (~25 members, >40K tokens) exceeds the router's load budget, so a site prompt can't load every member — the router ranks + truncates. This index stays priority 2 (NOT 1) on purpose: priority 1 would always-load it on every prompt, burning ~2K tokens on non-website turns — the opposite of "tokens only when needed." Instead it carries the strongest website triggers ("build a website" / "rebuild" / "projectsites" / "one-line site"), so on a site prompt it ranks at the TOP of the pack and is the last thing truncation would drop. It cross-links the full requirement set, so completeness survives truncation: load this, then pull each detail rule on demand. Keeping it small is the routing optimization — never inline spec here.
+The router reserves seven checklist and recovery entries on explicit website requests. A general topic like typography or a request to rebuild a database should leave this workflow inactive. Use the links below for detail beyond the shortlist.
 Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completeness]]` `[[competitor-research]]` `[[source-site-enhancement]]` `[[emdash-fleet]]` `[[verification-loop]]`
 
 ## Phase order (one prompt → full product)
