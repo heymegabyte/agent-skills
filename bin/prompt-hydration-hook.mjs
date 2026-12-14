@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Unified UserPromptSubmit hook adapter:
- * 1. Runs the portable Hyper-Saturated Prompt Hydrator (bin/prompt-hydrator.ts)
+ * 1. Runs the portable Hyper-Saturated Prompt Hydrator (bin/emdash-hydrate-prompt.mjs)
  *    including Product & Architecture Gap Audit (Settings, Plugin Catalogs, @theme.tools),
  *    Context only. It never claims that research, deliberation, OpenSpec compilation, or execution ran.
  * 2. Runs the Skill Router (bin/skill-router.py) to attach top-matched skills.
@@ -55,8 +55,7 @@ try {
   const shouldCascade = /\b(clone|build|create|make|launch|feature|implement|add|expand|upgrade|saturate|architect|security|auth|payment|billing|migration|integration|deploy)\b/i.test(prompt)
     || (/\b(fix|bug|focused|narrow|prototype)\b/i.test(prompt) && /\b(architecture|security|auth|payment|billing|migration|integration|tenant|provider|deploy)\b/i.test(prompt));
   const hydratedContext = execFileSync(process.execPath, [
-    '--experimental-strip-types',
-    join(root, 'bin', 'prompt-hydrator.ts'),
+    join(root, 'bin', 'emdash-hydrate-prompt.mjs'),
     '--prompt-stdin',
     '--checkout', cwd,
     '--format', 'brief',

@@ -6,10 +6,18 @@ import { existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkInstalledHydration } from './lib/check-installed-hydration.mjs';
+import { hydrationModules } from './lib/hydration-modules.mjs';
 import { discoverSkills } from './lib/skill-catalog.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
 for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl']) required.add(file);
+const manifestBins = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).bin;
+for (const file of Object.values(manifestBins)) required.add(file);
+for (const path of [...hydrationModules, 'lib/hydration-modules.mjs', 'lib/check-installed-hydration.mjs', 'prompt-hydration-entry.mjs', 'maintenance-recursion.mjs']) {
+  required.add('bin/' + path);
+}
+required.add('fixtures/prompt-hydration/notion-primary-evidence.json');
 const routeHealth = 'bin/check-route-health.mjs';
 for (const file of [routeHealth, 'bin/skill-router.py', 'bin/prompt-hydration-hook.mjs']) required.add(file);
 const codexManifestPath = '.codex-plugin/plugin.json';
@@ -88,6 +96,7 @@ try {
   if (missing.length || excluded.length) {
     throw new Error(JSON.stringify({ status: 'fail', missing, excluded }, null, 2));
   }
+  checkInstalledHydration(destination, join(destination, archive.filename));
   execFileSync('tar', ['-xzf', join(destination, archive.filename), '-C', destination]);
   const unpacked = join(destination, 'package');
   execFileSync(process.execPath, [join(unpacked, routeHealth), '--ci'], { stdio: 'inherit' });

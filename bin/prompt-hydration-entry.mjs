@@ -62,7 +62,7 @@ if (!admission.admitted && admission.reason === 'recursion-depth-exceeded') {
 
 try {
   const output = execFileSync(process.execPath, [
-    '--experimental-strip-types', join(root, 'bin', 'prompt-hydrator.ts'),
+    join(root, 'bin', 'emdash-hydrate-prompt.mjs'),
     '--prompt-stdin', '--checkout', cwd, '--format', 'json',
   ], {
     input: prompt,

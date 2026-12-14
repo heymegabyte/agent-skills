@@ -100,6 +100,9 @@ claude plugin install claude-skills@claude-skills
 # npm (package contents are listed in package.json)
 npm i @heymegabyte/agent-skills
 
+# Verify prompt hydration with Node.js 24+ from the consumer project
+printf '%s' 'Fix a typo in the README' | ./node_modules/.bin/emdash-hydrate-prompt --prompt-stdin --format json
+
 # JSR
 npx jsr add @heymegabyte/agent-skills
 
@@ -107,6 +110,11 @@ npx jsr add @heymegabyte/agent-skills
 git clone https://github.com/heymegabyte/agent-skills agent-skills
 git -C agent-skills rev-parse HEAD
 ```
+
+The npm command, explicit wrapper and native hook share a JavaScript launcher.
+It strips types in memory for the bundled hydration modules only.
+Install Python 3.9+ and PyYAML 6 for the hook's skill router.
+Use stdin for multiline prompts or prompts that begin with two hyphens.
 
 Codex and OpenCode can discover the checkout’s `.agents/skills/` directories. Keep the rest of the checkout alongside them so relative links resolve. Use [Codex skills](https://developers.openai.com/codex/skills/) or [OpenCode skills](https://opencode.ai/docs/skills/) for installation outside this project.
 

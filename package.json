@@ -15,7 +15,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "bin": {
     "emdash-cost-check": "bin/emdash-cost-check",
-    "emdash-hydrate-prompt": "bin/prompt-hydrator.ts",
+    "emdash-hydrate-prompt": "bin/emdash-hydrate-prompt.mjs",
     "emdash-quick-lint": "bin/emdash-quick-lint",
     "emdash-secret-scan": "bin/emdash-secret-scan"
   },

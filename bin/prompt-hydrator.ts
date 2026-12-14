@@ -6,6 +6,7 @@
  * bounded provider work in the artifact; agents execute those prompts through capabilities their
  * host actually provides. No unavailable provider is silently treated as evidence.
  */
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
@@ -1714,7 +1715,7 @@ interface CliOptions {
 }
 
 function parseCli(argv: string[]): CliOptions {
-  let prompt = '';
+  let prompt: string | undefined;
   let checkout = process.cwd();
   let format: CliOptions['format'] = 'brief';
   let cascade = false;
@@ -1722,28 +1723,33 @@ function parseCli(argv: string[]): CliOptions {
   let brokerResearch: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === '--prompt') prompt = argv[++index] ?? '';
-    else if (arg === '--prompt-stdin') prompt = readFileSync(0, 'utf8');
-    else if (arg === '--checkout') checkout = argv[++index] ?? checkout;
-    else if (arg === '--format') format = (argv[++index] ?? format) as CliOptions['format'];
+    const value = () => {
+      const next = argv[++index];
+      if (!next?.trim() || next.startsWith('--')) {
+        if (arg === '--broker-research') throw new Error('Missing broker research configuration path');
+        throw new Error('Missing ' + arg + ' value');
+      }
+      return next;
+    };
+    if (arg === '--prompt' || arg === '--prompt-stdin' || !arg.startsWith('-')) {
+      if (prompt !== undefined) throw new Error('Specify only one prompt');
+      prompt = arg === '--prompt-stdin' ? readFileSync(0, 'utf8') : arg === '--prompt' ? value() : arg;
+    } else if (arg === '--checkout') checkout = value();
+    else if (arg === '--format') format = value() as CliOptions['format'];
     else if (arg === '--cascade') cascade = true;
-    else if (arg === '--broker-research') {
-      brokerResearch = argv[++index];
-      if (!brokerResearch || brokerResearch.startsWith('-')) throw new Error('Missing broker research configuration path');
-    }
-    else if (arg === '--openspec-out') openspecOut = argv[++index];
-    else if (!arg.startsWith('-') && !prompt) prompt = arg;
+    else if (arg === '--broker-research') brokerResearch = value();
+    else if (arg === '--openspec-out') openspecOut = value();
     else if (arg === '--help' || arg === '-h') {
-      console.log('Usage: node --experimental-strip-types bin/prompt-hydrator.ts (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade] [--openspec-out PATH] [--broker-research PATH]');
+      console.log('Usage: emdash-hydrate-prompt (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade] [--openspec-out PATH] [--broker-research PATH]');
       process.exit(0);
-    }
+    } else throw new Error('Unknown option: ' + arg);
   }
-  if (!prompt) throw new Error('Missing --prompt');
+  if (!prompt?.trim()) throw new Error('Missing --prompt');
   if (!['json', 'brief', 'explain'].includes(format)) throw new Error(`Unsupported format: ${format}`);
   return { prompt, checkout, format, cascade, openspecOut, brokerResearch };
 }
 
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
   const options = parseCli(process.argv.slice(2));
   const input = { prompt: options.prompt, checkout: options.checkout };
   let hydrated = await hydratePrompt(input);
@@ -1792,8 +1798,7 @@ async function main(): Promise<void> {
   else process.stdout.write(`${formatHydratedBrief(hydrated)}${cascade ? `\n## Cascade summary\n\n- ${cascade.capabilities.length} capabilities\n- ${cascade.workflows.length} workflows\n- ${cascade.researchPrompts.length} research prompts\n- ${cascade.scenarios.length} executable scenarios\n- ${cascade.gapReview.queued.length} queued gap(s)\n` : ''}`);
 }
 
-const entry = process.argv[1] ? resolve(process.argv[1]) : '';
-if (entry === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta.url)) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

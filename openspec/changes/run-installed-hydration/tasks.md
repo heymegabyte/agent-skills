@@ -1,0 +1,3 @@
+- [x] Reproduce failures in a clean npm consumer.
+- [x] Route CLI, explicit wrapper and hook through one launcher.
+- [x] Verify real installed output and source compatibility.

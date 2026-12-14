@@ -1,0 +1,59 @@
+/** Verify the release at the dependency path used by real npm consumers. */
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, join } from 'node:path';
+
+export function checkInstalledHydration(destination, archive) {
+  const consumer = join(destination, 'npm consumer');
+  const home = join(destination, 'empty home');
+  const project = join(consumer, 'project');
+  mkdirSync(project, { recursive: true });
+  mkdirSync(home);
+  writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'fixture', private: true }));
+  writeFileSync(join(project, 'README.md'), '# Fixture\n');
+  const userBase = execFileSync('python3', ['-c', 'import site; print(site.getuserbase())'], { encoding: 'utf8' }).trim();
+  const env = {
+    PATH: [dirname(process.execPath), process.env.PATH].join(delimiter),
+    HOME: home,
+    PYTHONUSERBASE: userBase,
+    AGENT_SKILLS_STATE_ROOT: join(home, 'state'),
+    AGENT_SKILLS_DISABLE_EMBEDDINGS: '1',
+    npm_config_update_notifier: 'false',
+    npm_config_cache: join(home, 'npm-cache'),
+  };
+  const opts = { env, cwd: consumer, encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 };
+  execFileSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', archive], opts);
+  const modules = join(consumer, 'node_modules');
+  const cli = join(modules, '.bin', 'emdash-hydrate-prompt');
+  const bin = join(modules, '@heymegabyte', 'agent-skills', 'bin');
+  const prompt = 'Fix a typo in the README';
+  const input = JSON.stringify({ prompt, cwd: project });
+  const help = execFileSync(cli, ['--help'], opts);
+  assert.match(help, /emdash-hydrate-prompt/);
+  const direct = JSON.parse(execFileSync(cli, ['--prompt-stdin', '--checkout', project, '--format', 'json'], { ...opts, input: prompt }));
+  assert.equal(direct.stage, 'Prompt Hydration');
+  assert.ok(direct.hydrationId);
+  const wrapper = JSON.parse(execFileSync(process.execPath, [join(bin, 'prompt-hydration-entry.mjs'), '--harness', 'codex'], { ...opts, input }));
+  assert.equal(wrapper.status, 'hydrated');
+  assert.equal(wrapper.route, direct.route);
+  assert.equal(wrapper.hydrationId, direct.hydrationId);
+  const siteRequest = JSON.stringify({ prompt: 'build a website for acme dental in newark nj', cwd: project });
+  const hook = JSON.parse(execFileSync(process.execPath, [join(bin, 'prompt-hydration-hook.mjs')], { ...opts, input: siteRequest }));
+  assert.equal(hook.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
+  assert.match(hook.hookSpecificOutput.additionalContext, /## Skill router[\s\S]*rules\/website-build-manifest/);
+  for (const [args, message] of [
+    [['--prompt-stdin', '--format', 'json'], /Missing --prompt/],
+    [['--prompt', prompt, '--format'], /Missing --format/],
+    [['--prompt', prompt, '--checkout', '--cascade'], /Missing --checkout/],
+    [[prompt, '--prompt-stdin'], /only one prompt/],
+    [[prompt, '--unknown'], /Unknown option/],
+    [[prompt, '--openspec-out'], /Missing --openspec-out/],
+  ]) {
+    const invalid = spawnSync(cli, args, { ...opts, input: '   ' });
+    assert.equal(invalid.status, 1);
+    assert.equal(invalid.stdout, '');
+    assert.match(invalid.stderr, message);
+  }
+  console.log('Verified installed npm CLI, explicit wrapper and native hook');
+}
