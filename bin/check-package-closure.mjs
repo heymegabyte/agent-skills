@@ -89,6 +89,10 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  'bin/check-compression-regression.mjs',
+  'bin/skill-health-report.mjs',
+  'bin/audit-skill-authoring.mjs',
+  'bin/validate-fail-mode.mjs',
   '06-build-and-slice-loop/keyboard-shortcuts-and-command-palette.md',
   '06-build-and-slice-loop/easter-eggs.md',
   '06-build-and-slice-loop/contact-forms-and-endpoints.md',

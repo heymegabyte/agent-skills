@@ -31,6 +31,14 @@ for path in files:
     if body == text:
         entries.append(dict(file=file, skipped=True))
         continue
+    if sys.argv[3] == "authoring":
+        legacy = fields.get("depends_on", [])
+        if not isinstance(legacy, list) or not all(isinstance(v, str) and v.strip() for v in legacy):
+            entries.append(dict(file=file, invalid=True))
+        else:
+            entries.append(dict(file=file, description=fields.get("description"),
+                                dependencies=fields.get("dependsOn", legacy)))
+        continue
     always = router["_parse_priority"](fields.get("priority", 3)) == 1 or "*" in fields.get("paths", [])
     tagged = bool(re.search(r"\[(?:MUST|SHOULD|COULD)\]", text, re.IGNORECASE))
     entries.append(dict(file=file, body=body, triggers=fields.get("triggers"), always=always,
@@ -38,10 +46,10 @@ for path in files:
 json.dump(entries, sys.stdout)
 `;
 
-export function scanCatalog(root) {
+export function scanCatalog(root, { authoring = false } = {}) {
   if (!root.trim()) throw new Error('Expected a catalog directory');
   const result = spawnSync('python3', [
-    '-B', '-c', scan, join(bin, 'skill-router.py'), resolve(root),
+    '-B', '-c', scan, join(bin, 'skill-router.py'), resolve(root), authoring ? 'authoring' : 'default',
   ], { cwd: bin, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 30000 });
   if (result.error) throw result.error;
   if (result.status !== 0) {

@@ -99,12 +99,15 @@ def parse_skill(relative, text, fail):
     return {}, text
 
 
-def catalog(paths):
+def catalog(paths, *, triggers_only=False):
     result = []
     errors = []
     for path in paths:
         fields, body = parse_skill(path, path.read_text(encoding="utf-8"), errors.append)
         if not errors:
+            if triggers_only:
+                result.append(fields.get("triggers", []))
+                continue
             # Custom YAML fields may contain non-JSON types. Only return projected fields.
             item = {
                 k: fields[k] for k in ("name", "description", "license", "compatibility", "submodules") if k in fields
@@ -116,4 +119,5 @@ def catalog(paths):
 
 
 if __name__ == "__main__":
-    catalog(map(Path, sys.argv[1:]))
+    only = sys.argv[1:2] == ["--triggers-only"]
+    catalog(map(Path, sys.argv[2:] if only else sys.argv[1:]), triggers_only=only)

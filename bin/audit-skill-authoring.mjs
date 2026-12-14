@@ -1,386 +1,138 @@
 #!/usr/bin/env node
 /**
- * audit-skill-authoring.mjs
- *
- * Audits every NN-*\/SKILL.md and rules\/*.md for authoring quality.
- *
- * Checks:
- *   1. description-template — frontmatter description should state what+when.
- *      Flags if first body line (after frontmatter) does not describe purpose. MEDIUM.
- *   2. dependency-DAG — detects cycles in `depends_on:` frontmatter. HIGH if cycle found.
- *   3. eval-presence — flags skill dirs (NN-*\/) with no evals\/ dir or __eval__.json. MEDIUM.
- *
- * Flags:
- *   --json   Output as JSON array
- *   --ci     Exit 1 only on HIGH severity findings
- *
- * @example
- * node bin/audit-skill-authoring.mjs
- * node bin/audit-skill-authoring.mjs --json
- * node bin/audit-skill-authoring.mjs --ci
+ * Check top-level skills and rules with the router's Python 3 and PyYAML parser.
+ * --root DIR selects a catalog. --json returns the audit dashboard envelope.
+ * --ci exits 1 on HIGH findings. Operational failures exit 2 in all modes.
  */
+import { lstatSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { scanCatalog } from './lib/audit-catalog.mjs';
 
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { join, basename, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
+const EMPTY = '0 declared dependencies — DAG empty (ok)';
 
-const __filename = fileURLToPath(import.meta.url);
-const ROOT = join(dirname(__filename), '..');
-
-const args = process.argv.slice(2);
-const JSON_MODE = args.includes('--json');
-const CI_MODE = args.includes('--ci');
-
-/** @typedef {{ file: string, check: string, severity: 'HIGH'|'MEDIUM', message: string }} Finding */
-
-/**
- * Parse YAML frontmatter from a markdown string.
- * Returns { data, body } where data is a plain key→value object (strings + arrays only).
- *
- * @param {string} content - Raw file contents
- * @returns {{ data: Record<string, unknown>, body: string }}
- * @example
- * parseFrontmatter('---\nname: foo\n---\n# Hello')
- * // → { data: { name: 'foo' }, body: '# Hello' }
- */
-function parseFrontmatter(content) {
-  const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
-  const m = content.match(FM_RE);
-  if (!m) return { data: {}, body: content };
-
-  const raw = m[1];
-  const body = m[2] ?? '';
-  const data = /** @type {Record<string, unknown>} */ ({});
-
-  let currentKey = '';
-  let inList = false;
-  for (const line of raw.split('\n')) {
-    const listItem = line.match(/^\s+-\s+(.*)/);
-    const kvPair = line.match(/^([a-zA-Z_][\w-]*):\s*(.*)/);
-
-    if (listItem && inList) {
-      const arr = /** @type {string[]} */ (data[currentKey]);
-      arr.push(listItem[1].trim());
-    } else if (kvPair) {
-      currentKey = kvPair[1];
-      const val = kvPair[2].trim();
-      if (val === '' || val === '[]') {
-        data[currentKey] = [];
-        inList = true;
-      } else if (val.startsWith('[')) {
-        // inline array: [a, b]
-        data[currentKey] = val.replace(/^\[|\]$/g, '').split(',').map(s => s.trim()).filter(Boolean);
-        inList = false;
-      } else {
-        data[currentKey] = val.replace(/^["']|["']$/g, '');
-        inList = false;
-      }
-    } else if (line.match(/^\s+-\s+/) && !inList) {
-      // list without a preceding key (shouldn't happen, but guard)
-      inList = false;
-    }
+// Advisory wording heuristic. The skill format does not require a specific phrase.
+function descriptionIssue(description) {
+  if (!description) return 'Missing description frontmatter';
+  const text = description.trim().replace(/\s+/g, ' ');
+  if (text.length < 30) return 'Short description. Check that it explains purpose and activation.';
+  if (!/\b(?:\w+ing |use (?:this skill )?when\b|not when\b)/i.test(text)) {
+    return 'Check that the description explains what this does and when to use it.';
   }
-
-  return { data, body };
 }
 
-/**
- * Return the first non-empty, non-heading line from the body.
- *
- * @param {string} body - Markdown body after frontmatter
- * @returns {string}
- * @example
- * firstBodyLine('\n# Title\n\nSome text here.')
- * // → 'Some text here.'
- */
-function firstBodyLine(body) {
-  for (const line of body.split('\n')) {
-    const t = line.trim();
-    if (t && !t.startsWith('#')) return t;
-  }
-  return '';
+function hasEvalPath(dir) {
+  return lstatSync(join(dir, 'evals'), { throwIfNoEntry: false })?.isDirectory()
+    || lstatSync(join(dir, '__eval__.json'), { throwIfNoEntry: false })?.isFile();
 }
 
-/**
- * Heuristic: does the description look like a routing-friendly "what+when" phrase?
- * Returns true if it contains a gerund OR "use when" OR meets minimum length.
- *
- * @param {string} desc - Description string from frontmatter
- * @returns {boolean}
- * @example
- * hasWhatWhen('Auditing skills for quality. Use when checking authoring.')
- * // → true
- * hasWhatWhen('foo')
- * // → false
- */
-function hasWhatWhen(desc) {
-  if (!desc || desc.length < 30) return false;
-  const lower = desc.toLowerCase();
-  // Contains gerund (word ending in -ing followed by space) or explicit "use when"
-  return /\b\w+ing\s/.test(lower) || lower.includes('use when') || lower.includes('not when');
-}
-
-/**
- * Detect cycles in a dependency graph using DFS.
- * Returns array of cycle descriptions (strings), empty if acyclic.
- *
- * @param {Map<string, string[]>} graph - slug → list of dependency slugs
- * @returns {string[]} Cycle descriptions
- * @example
- * detectCycles(new Map([['a', ['b']], ['b', ['a']]]))
- * // → ['a → b → a']
- */
+// Iterative DFS keeps a path index for each active node. Report one witness
+// per back edge, including self-references. A completed branch may be shared.
 function detectCycles(graph) {
-  const cycles = /** @type {string[]} */ ([]);
+  const cycles = [];
   const visited = new Set();
-  const onStack = new Set();
-  const path = /** @type {string[]} */ ([]);
-
-  /**
-   * @param {string} node
-   */
-  function dfs(node) {
-    if (onStack.has(node)) {
-      // Found a cycle — extract the cycle portion of path
-      const idx = path.indexOf(node);
-      cycles.push([...path.slice(idx), node].join(' → '));
-      return;
-    }
-    if (visited.has(node)) return;
-
-    visited.add(node);
-    onStack.add(node);
-    path.push(node);
-
-    for (const dep of graph.get(node) ?? []) {
-      dfs(dep);
-    }
-
-    path.pop();
-    onStack.delete(node);
+  const active = new Map();
+  const stack = [];
+  function enter(id) {
+    visited.add(id);
+    active.set(id, stack.length);
+    stack.push({ id, neighbors: graph.get(id).values() });
   }
-
-  for (const node of graph.keys()) {
-    if (!visited.has(node)) dfs(node);
+  for (const id of graph.keys()) {
+    if (visited.has(id)) continue;
+    enter(id);
+    while (stack.length) {
+      const node = stack.at(-1);
+      const { value: target, done } = node.neighbors.next();
+      if (done) {
+        active.delete(node.id);
+        stack.pop();
+      } else if (active.has(target)) {
+        const path = stack.slice(active.get(target)).map(frame => frame.id);
+        cycles.push([...path, target].join(' → '));
+      } else if (graph.has(target) && !visited.has(target)) {
+        enter(target);
+      }
+    }
   }
-
   return cycles;
 }
 
-/**
- * Collect all NN-*\/SKILL.md files under ROOT.
- *
- * @returns {Promise<Array<{ dir: string, file: string, slug: string }>>}
- * @example
- * const skills = await collectSkillFiles();
- * // → [{ dir: '/path/01-operating-system', file: '/path/01-operating-system/SKILL.md', slug: '01-operating-system' }]
- */
-async function collectSkillFiles() {
-  const entries = await readdir(ROOT, { withFileTypes: true });
-  const results = [];
-  for (const e of entries) {
-    if (e.isDirectory() && /^\d{2}-/.test(e.name)) {
-      const dir = join(ROOT, e.name);
-      const file = join(dir, 'SKILL.md');
-      if (existsSync(file)) {
-        results.push({ dir, file, slug: e.name });
-      }
-    }
-  }
-  return results;
-}
-
-/**
- * Collect all rules\/*.md files under ROOT.
- *
- * @returns {Promise<string[]>} Absolute paths
- * @example
- * const rules = await collectRuleFiles();
- * // → ['/path/rules/always.md', ...]
- */
-async function collectRuleFiles() {
-  const rulesDir = join(ROOT, 'rules');
-  const entries = await readdir(rulesDir, { withFileTypes: true });
-  return entries
-    .filter(e => e.isFile() && e.name.endsWith('.md'))
-    .map(e => join(rulesDir, e.name));
-}
-
-/**
- * Check 1: description-template
- * Flags files whose description frontmatter does not state what+when.
- *
- * @param {string} file - Absolute path to the markdown file
- * @param {string} content - File contents
- * @returns {Finding|null}
- */
-function checkDescriptionTemplate(file, content) {
-  const { data } = parseFrontmatter(content);
-  const desc = typeof data['description'] === 'string' ? data['description'] : '';
-  if (!hasWhatWhen(desc)) {
-    return {
-      file: file.replace(ROOT + '/', ''),
-      check: 'description-template',
-      severity: 'MEDIUM',
-      message: desc
-        ? `Description "${desc.slice(0, 80)}…" lacks gerund phrase or "Use when/Not when" clause`
-        : 'Missing description frontmatter',
-    };
-  }
-  return null;
-}
-
-/**
- * Check 2: dependency-DAG
- * Builds graph from depends_on frontmatter across all files, detects cycles.
- *
- * @param {Array<{ file: string, content: string, slug: string }>} items
- * @returns {Finding[]}
- */
-function checkDependencyDAG(items) {
-  /** @type {Map<string, string[]>} */
+function audit(root) {
+  const entries = scanCatalog(root, { authoring: true });
+  const items = [];
   const graph = new Map();
-  let hasDeps = false;
-
-  for (const { slug, content } of items) {
-    const { data } = parseFrontmatter(content);
-    const deps = Array.isArray(data['depends_on']) ? /** @type {string[]} */ (data['depends_on']) : [];
-    if (deps.length > 0) {
-      hasDeps = true;
-      graph.set(slug, deps);
+  const owners = new Map();
+  let skillDirs = 0;
+  for (const { file, invalid, description, dependencies = [] } of entries) {
+    const skill = file.endsWith('/SKILL.md') && !file.startsWith('rules/');
+    const id = skill ? dirname(file) : file.slice(0, -3);
+    if (owners.has(id)) throw new Error(`Duplicate catalog identifier: ${id}`);
+    owners.set(id, file);
+    graph.set(id, new Set(dependencies));
+    if (invalid) {
+      items.push({ file, check: 'invalid-frontmatter', severity: 'HIGH',
+        message: 'Check YAML delimiters, unique keys and dependency lists.' });
     } else {
-      graph.set(slug, []);
+      const message = descriptionIssue(description);
+      if (message) items.push({ file, check: 'description-template', severity: 'MEDIUM', message });
     }
-  }
-
-  if (!hasDeps) {
-    return []; // reported separately as "0 declared dependencies — DAG empty (ok)"
-  }
-
-  const cycles = detectCycles(graph);
-  return cycles.map(cycle => ({
-    file: '(dependency-DAG)',
-    check: 'dependency-DAG',
-    severity: /** @type {'HIGH'} */ ('HIGH'),
-    message: `Cycle detected: ${cycle}`,
-  }));
-}
-
-/**
- * Check 3: eval-presence
- * Flags NN-* skill dirs with no evals\/ subdirectory and no __eval__.json.
- *
- * @param {{ dir: string, slug: string }} skill
- * @returns {Promise<Finding|null>}
- */
-async function checkEvalPresence({ dir, slug }) {
-  const evalsDir = join(dir, 'evals');
-  const evalJson = join(dir, '__eval__.json');
-  const hasEvalsDir = existsSync(evalsDir);
-  const hasEvalJson = existsSync(evalJson);
-  if (!hasEvalsDir && !hasEvalJson) {
-    return {
-      file: `${slug}/SKILL.md`,
-      check: 'eval-presence',
-      severity: 'MEDIUM',
-      message: `No evals/ dir or __eval__.json found — skill cannot reach "stable" per skill-authoring-contract`,
-    };
-  }
-  return null;
-}
-
-async function main() {
-  const findings = /** @type {Finding[]} */ ([]);
-
-  // --- Collect files ---
-  const skillFiles = await collectSkillFiles();
-  const ruleFiles = await collectRuleFiles();
-
-  // --- Load contents ---
-  const allItems = /** @type {Array<{ file: string, content: string, slug: string }>} */ ([]);
-
-  for (const { dir, file, slug } of skillFiles) {
-    const content = await readFile(file, 'utf8');
-    allItems.push({ file, content, slug });
-  }
-  for (const file of ruleFiles) {
-    const content = await readFile(file, 'utf8');
-    const slug = 'rules/' + basename(file, '.md');
-    allItems.push({ file, content, slug });
-  }
-
-  // --- Check 1: description-template (all files) ---
-  let descFlagCount = 0;
-  for (const { file, content } of allItems) {
-    const f = checkDescriptionTemplate(file, content);
-    if (f) {
-      findings.push(f);
-      descFlagCount++;
-    }
-  }
-
-  // --- Check 2: dependency-DAG (all files collectively) ---
-  const dagFindings = checkDependencyDAG(allItems);
-  findings.push(...dagFindings);
-
-  // Summarize DAG state
-  const hasDeps = allItems.some(({ content }) => {
-    const { data } = parseFrontmatter(content);
-    return Array.isArray(data['depends_on']) && data['depends_on'].length > 0;
-  });
-
-  // --- Check 3: eval-presence (skill dirs only) ---
-  let evalFlagCount = 0;
-  for (const skill of skillFiles) {
-    const f = await checkEvalPresence(skill);
-    if (f) {
-      findings.push(f);
-      evalFlagCount++;
-    }
-  }
-
-  // --- Output ---
-  const highCount = findings.filter(f => f.severity === 'HIGH').length;
-  const mediumCount = findings.filter(f => f.severity === 'MEDIUM').length;
-
-  if (JSON_MODE) {
-    const summary = {
-      totalFiles: allItems.length,
-      skillDirs: skillFiles.length,
-      ruleFiles: ruleFiles.length,
-      dagStatus: hasDeps
-        ? (dagFindings.length === 0 ? 'acyclic' : 'CYCLE_DETECTED')
-        : '0 declared dependencies — DAG empty (ok)',
-      findings: {
-        HIGH: highCount,
-        MEDIUM: mediumCount,
-        total: findings.length,
-      },
-      items: findings,
-    };
-    process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
-  } else {
-    process.stdout.write(`audit-skill-authoring — ${allItems.length} files (${skillFiles.length} skills + ${ruleFiles.length} rules)\n`);
-    process.stdout.write(`\n[DAG] ${hasDeps ? (dagFindings.length === 0 ? 'Acyclic — no cycles detected' : `${dagFindings.length} CYCLE(S) detected`) : '0 declared dependencies — DAG empty (ok)'}\n`);
-    process.stdout.write(`\n[description-template] ${descFlagCount} file(s) flagged (MEDIUM)\n`);
-    process.stdout.write(`[eval-presence] ${evalFlagCount}/${skillFiles.length} skill dir(s) missing evals (MEDIUM)\n`);
-    process.stdout.write(`\nSummary: HIGH=${highCount} MEDIUM=${mediumCount} TOTAL=${findings.length}\n`);
-
-    if (findings.length > 0) {
-      process.stdout.write('\n--- Findings ---\n');
-      for (const f of findings) {
-        process.stdout.write(`[${f.severity}] ${f.check} | ${f.file}\n  ${f.message}\n`);
+    if (skill) {
+      skillDirs++;
+      if (!hasEvalPath(join(root, id))) {
+        items.push({ file, check: 'eval-presence', severity: 'MEDIUM',
+          message: 'Expected an evals/ directory or __eval__.json file.' });
       }
     }
   }
 
-  if (CI_MODE && highCount > 0) {
-    process.exit(1);
+  let hasDeps = false;
+  for (const [id, targets] of graph) {
+    for (const target of targets) {
+      hasDeps = true;
+      if (!graph.has(target)) {
+        items.push({ file: owners.get(id), check: 'missing-dependency', severity: 'HIGH',
+          message: `Missing dependency: ${JSON.stringify(target)}` });
+      }
+    }
   }
+  const incomplete = items.some(item => item.severity === 'HIGH');
+  const cycles = detectCycles(graph);
+  for (const cycle of cycles) {
+    items.push({ file: '(dependency-DAG)', check: 'dependency-DAG', severity: 'HIGH',
+      message: `Cycle detected: ${cycle}` });
+  }
+  const high = items.filter(item => item.severity === 'HIGH').length;
+  return {
+    totalFiles: entries.length, skillDirs, ruleFiles: entries.length - skillDirs,
+    dagStatus: cycles.length ? 'CYCLE_DETECTED' : incomplete ? 'INCOMPLETE' : hasDeps ? 'acyclic' : EMPTY,
+    findings: { HIGH: high, MEDIUM: items.length - high, total: items.length },
+    items,
+  };
 }
 
-main().catch(err => {
-  process.stderr.write(String(err) + '\n');
-  process.exit(1);
-});
+function printReport({ totalFiles, skillDirs, ruleFiles, dagStatus, findings, items }) {
+  const count = check => items.filter(item => item.check === check).length;
+  const status = dagStatus === 'CYCLE_DETECTED' ? `${count('dependency-DAG')} CYCLE(S) detected`
+    : dagStatus === 'acyclic' ? 'Acyclic — no cycles detected' : dagStatus;
+  console.log(`audit-skill-authoring — ${totalFiles} files (${skillDirs} skills + ${ruleFiles} rules)`);
+  console.log(`\n[DAG] ${status}`);
+  console.log(`\n[description-template] ${count('description-template')} file(s) flagged (MEDIUM)`);
+  console.log(`[eval-presence] ${count('eval-presence')}/${skillDirs} skill dir(s) missing evals (MEDIUM)`);
+  console.log(`\nSummary: HIGH=${findings.HIGH} MEDIUM=${findings.MEDIUM} TOTAL=${findings.total}`);
+  if (items.length) console.log('\n--- Findings ---');
+  for (const item of items) console.log(`[${item.severity}] ${item.check} | ${item.file}\n  ${item.message}`);
+}
+
+try {
+  const { values } = parseArgs({ options: {
+    root: { type: 'string' }, json: { type: 'boolean' }, ci: { type: 'boolean' },
+  } });
+  const report = audit(values.root ?? resolve(import.meta.dirname, '..'));
+  if (values.json) console.log(JSON.stringify(report, null, 2));
+  else printReport(report);
+  if (values.ci && report.findings.HIGH) process.exitCode = 1;
+} catch (error) {
+  console.error('Authoring audit failed:', error.message);
+  process.exitCode = 2;
+}
