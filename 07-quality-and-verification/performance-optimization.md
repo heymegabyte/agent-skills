@@ -1,136 +1,112 @@
 ---
 name: "Performance Optimization"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "CWV with LCP 4-phase and INP 3-phase optimization. JS/CSS budgets, image optimization (AVIF/WebP), font loading, preconnect/prefetch, code splitting, tree shaking, compression. 47% of sites pass all three CWV. content-visibility for off-screen."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Measure Core Web Vitals by cohort, verify route asset budgets and trace regressions through rendering, delivery and Worker execution."
 always-load: false
 ---
 
-# Performance Optimization
+# Performance optimization
 
-## Core Web Vitals Targets
+## Establish the baseline
 
-- **LCP** — Good <2.5s, target **<2.0s**
-- **INP** — Good <200ms, target **<100ms**
-- **CLS** — Good <0.1, target **<0.05**
+- Record the URL, release, dates, sample counts and device class. Keep phone and desktop cohorts separate. Compare the same journey, network and cache conditions in the lab.
+- Run Lighthouse repeatedly with a pinned browser and profile. Use Playwright to reproduce navigation and interactions, including keyboard input. Save a trace and validate the actual outcome.
+- Use field observations for the 75th percentile of LCP, INP and CLS. A Lighthouse navigation score cannot establish real interaction latency.
+- Check whether CrUX covers the exact URL or only its origin. Report the source and window. Keep historical aggregates distinct from release-specific real user measurements.
 
-## Bundle Budgets
+## Field thresholds
 
-- **Worker script** — 500KB budget, 1MB free / 10MB paid hard limit
-- **Initial JS** — 150KB gz budget, 250KB gz hard limit
-- **Initial CSS** — 50KB gz budget, 80KB gz hard limit
-- **Per-route chunk** — 50KB gz budget, 100KB gz hard limit
-- **Total page weight** — 800KB budget, 1.5MB hard limit
-- **Hero image** — 100KB budget, 200KB hard limit
-- **Web font/family** — 50KB budget, 80KB hard limit
+| Metric | Good field ceiling | Project target |
+| --- | ---: | ---: |
+| LCP | 2500 ms | 2000 ms |
+| INP | 200 ms | 100 ms |
+| CLS | 0.1 | 0.05 |
 
-## Image Targets
+Use the [web-vitals library](https://github.com/GoogleChrome/web-vitals) through the approved telemetry integration. Register observers once. Keep one finalized value per metric ID. A visit without an interaction can lack INP. Never fill that gap with zero.
 
-- WebP photo 80% — <200KB
-- AVIF 65% — <150KB (with WebP fallback)
-- PNG logo — <50KB
-- SVG — <10KB (SVGO)
-- OG 1200×630 — <100KB
+## Route inventory
 
-## Rules
+Use `_kernel/standards.md#budget` for shared budgets. This example counts 1000 bytes per KB. Include every distinct asset loaded on the defined route journey, including shared modules. Check each route independently.
 
-1. Measure before optimizing (Lighthouse + Web Vitals first)
-2. Images — WebP/AVIF, correctly sized, lazy below-fold, R2/CDN + cache headers
-3. Fonts — `font-display: swap`, preload critical font, self-host from R2
-4. JS not needed on first paint — deferred / lazy via dynamic `import()`
-5. CSS above-fold inlined, remainder loaded async
-6. Every `<img>` — explicit width + height (prevents CLS)
-7. Preconnect to critical origins (API, CDN, analytics, fonts)
-8. Worker CPU — 10ms avg, 50ms p99
-9. Verify tree shaking — inspect output bundle, configure `sideEffects`
-10. Compression automatic on CF (Brotli / gzip). Don't double-compress
-11. Cache — static `max-age=31536000, immutable` | HTML `max-age=60, s-maxage=3600` | API `private, no-store`
-12. No render-blocking third-party scripts (all via GTM async)
+- Sum gzip sizes of emitted JS up to 200 KB and CSS up to 50 KB. Use the same compressor settings between builds. Check all emitted JS chunks separately against the 250 KB per-chunk cap.
+- Sum preloaded WOFF2 files up to 100 KB and selected images up to 500 KB. Cap each image at 200 KB and the hero at 150 KB. Use encoded file sizes.
+- Reconcile the inventory with the browser waterfall. Treat hidden cross-origin sizes as unknown. Include cold and warm cache runs. Track total transferred page weight separately.
 
-## Key Patterns
+## Run the checks
 
-### Font Loading
+Save as `performance.mjs`. Pass each metric's finalized samples and a positive minimum sample count chosen before collection. This local nearest-rank calculation requires all three metrics. Use the published percentile directly for a provider summary.
 
-```html
-<link rel="preload" href="/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
-<!-- font-display: swap, unicode-range: U+0000-00FF (Latin subset) -->
+```js
+export function assessField(samples, minimum) {
+  if (!Number.isSafeInteger(minimum) || minimum < 1) throw Error('Invalid minimum');
+  const p75 = {};
+  let meetsTargets = true;
+  for (const [key, ceiling, target] of [
+    ['LCP', 2500, 2000], ['INP', 200, 100], ['CLS', 0.1, 0.05],
+  ]) {
+    const values = samples?.[key];
+    if (!Array.isArray(values) || values.length < minimum ||
+        [...values].some(x => !Number.isFinite(x) || x < 0)) throw Error('Invalid ' + key);
+    const sorted = [...values].sort((a, b) => a - b);
+    const value = sorted[Math.ceil(sorted.length * 0.75) - 1];
+    if (value > ceiling) throw Error('Exceeded ' + key);
+    p75[key] = value;
+    if (value > target) meetsTargets = false;
+  }
+  return { p75, meetsTargets };
+}
+
+export function checkAssets(assets) {
+  for (const [key, cap] of [
+    ['js', 200000], ['css', 50000], ['fonts', 100000], ['images', 500000],
+  ]) {
+    const sizes = assets?.[key];
+    if (!Array.isArray(sizes) || [...sizes].some(n => !Number.isSafeInteger(n) || n <= 0)) {
+      throw Error('Invalid ' + key);
+    }
+    if (sizes.reduce((total, n) => total + n, 0) > cap) throw Error('Exceeded ' + key);
+  }
+  const { images, hero } = assets;
+  if (images.some(n => n > 200000)) throw Error('Exceeded image');
+  if (hero !== null) {
+    if (!Number.isSafeInteger(hero) || hero < 0 || hero >= images.length) throw Error('Invalid hero');
+    if (images[hero] > 150000) throw Error('Exceeded hero');
+  }
+  return true;
+}
 ```
 
-### Images
+Pass `checkAssets({ js: [82000], css: [31000], fonts: [], images: [110000], hero: 0 })`. The hero is a zero-based image index or `null` when absent. Empty arrays indicate confirmed absence. The helper cannot detect an omitted asset. Inspect inventory completeness first.
 
-- `<picture>` with AVIF / WebP / fallback
-- Above-fold: `loading="eager" fetchpriority="high"`
-- Below-fold: `loading="lazy" fetchpriority="low"`
+## Diagnose the limiting phase
 
-### Resource Hints
+### Largest Contentful Paint
 
-- Preconnect critical origins
-- `dns-prefetch` less-critical
-- `prefetch` next likely nav
+1. **First byte.** Inspect redirects, origin latency, edge cache eligibility and server rendering.
+2. **Discovery.** Expose the likely hero in initial markup. Avoid lazy loading it. Reserve high fetch priority for the critical candidate. Consider a matching preload for a late-discovered background.
+3. **Transfer.** Serve responsive sizes with AVIF or WebP and a compatible fallback. Compare actual encoded sizes and image quality. Lazy-load distant images.
+4. **Rendering.** Inspect blocking styles, script work and hidden content. Inline only measured critical CSS when compatible with the application policy. Ensure remaining styles load.
 
-### Code Splitting (Angular 22)
+### Interaction to Next Paint
 
-Lazy-load routes with `loadComponent: () => import(...)`.
+1. **Input delay.** Split long tasks and yield between independent units. Defer nonessential initialization and third-party work.
+2. **Processing.** Keep the handler small. Batch reads before writes and move measured CPU-heavy work to a Web Worker where practical.
+3. **Presentation.** Reduce DOM updates. Test virtualized lists or `content-visibility: auto` with reserved intrinsic sizes. Recheck focus, scrolling and assistive technology.
 
-### Worker Timing
+### Cumulative Layout Shift
 
-Middleware logs `Server-Timing: worker;dur=X` header. Warn if >50ms.
+- Set image and video dimensions, reserve dynamic slots and inspect shifts during navigation and scrolling.
+- Match fallback font metrics. Choose swap or optional based on readability and layout. Preload only essential WOFF2 files with matching URLs and cross-origin mode.
 
-### Cache Headers (Hono)
+## Delivery and runtime
 
-- `/assets/*` immutable
-- HTML short cache + stale-while-revalidate
+- With React, TanStack Router and Vite, split noncritical routes by dynamic import. Inspect production chunks and verify required CSS and side effects survive tree shaking.
+- Preconnect only to necessary early origins. Measure the waterfall before adding hints or prefetching a likely navigation.
+- Inspect negotiated content encoding and response headers. Cache fingerprinted public assets as immutable. Define HTML freshness and invalidation explicitly. Exclude private responses from shared caches.
+- Check Wrangler dry-run upload size against current [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). Worker code size is independent of browser bundles.
+- Use Worker metrics for CPU and invocation failures. Compare the local 50 ms p99 CPU budget with the plan limit. Server-Timing durations can include I/O and cannot establish CPU use.
 
-### Playwright Performance Test
+## Verify and hand off
 
-```typescript
-test('Core Web Vitals', async ({ page }) => {
-  await page.goto(PROD_URL);
-  // Observe LCP + CLS via PerformanceObserver, expect LCP<2500, CLS<0.1
-});
-```
-
-## LCP Optimization (4 Phases)
-
-1. **TTFB** — edge computing (CF Workers), streaming SSR, CDN aggressive caching
-2. **Resource Load Delay** — preload LCP image `fetchpriority="high"`, NEVER lazy-load LCP image (2x slower), never CSS `background-image` for LCP, inline critical CSS
-3. **Resource Load Duration** — WebP/AVIF, responsive `srcset`, image CDN
-4. **Element Render Delay** — minimize render-blocking, defer non-critical JS, SSR critical content
-
-## INP Optimization (3 Phases)
-
-1. **Input Delay** — break long tasks (>50ms) with `setTimeout` / `requestIdleCallback` / Scheduler API, code splitting, defer non-essential JS
-2. **Processing Duration** — lightweight event handlers, debounce/throttle, Web Workers for heavy computation, avoid layout thrashing
-3. **Presentation Delay** — reduce DOM size, `content-visibility: auto` for off-screen, virtualize long lists, CSS containment `contain: layout style paint`
-
-## CLS Prevention
-
-- Explicit `width` + `height` on img / video
-- `aspect-ratio` CSS
-- Reserve space for dynamic content
-- `font-display: optional` or `swap` with `size-adjust`
-- Preload web fonts
-- Never insert content above existing content
-
-## Checklist
-
-- LCP <2.5s on 4G (4-phase optimized)
-- INP <200ms (3-phase optimized)
-- CLS <0.1
-- No render-blocking resources
-- `font-display: swap`
-- Images WebP/AVIF + lazy + dimensions
-- JS <150KB gz
-- CSS <50KB gz
-- Preconnect critical origins
-- Cache headers correct
-- Worker CPU <50ms p99
-- No layout shifts from dynamic content
-- Third-party async via GTM
-- `Server-Timing` header
-- `content-visibility` on off-screen sections
-
-## Ownership
-
-- **Owns:** CWV measurement, bundle budgets, image optimization, lazy loading, font strategy, resource hints, code splitting, tree shaking, cache headers, Worker CPU monitoring, compression, regression detection
-- **Never owns:** Visual design (→10), testing setup (→07), deployment (→08), analytics (→23), SEO (→28), image generation (→12)
+Rerun the original journeys and asset checks, including a deliberately oversized fixture. Report the slow phase, before and after measurements, missing cohorts and remaining target misses. Keep telemetry, UI components and deployment changes in their owning projects.

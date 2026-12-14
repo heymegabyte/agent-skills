@@ -1,140 +1,69 @@
 ---
 name: "UI Completeness Sweep"
-description: "Playwright + Codex review sweep that finds incomplete UI: disabled buttons, empty states, Coming soon, placeholder images, broken links, unfinished forms, missing error states. Runs BEFORE declaring done. Blocks completion until zero findings."
-updated: "2026-04-23"
+description: "Verify named controls, expected states, links, forms, images and independent visual evidence before release."
+updated: "2026-12-14"
 related: visual-inspection-loop.md (3-round per-page vision), completeness-verification.md (5-pass full-project)
 ---
 
-# UI Completeness Sweep (***MANDATORY BEFORE DONE***)
+# UI completeness sweep
 
-> For internal review, follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Use approved generation tools for new images. Check current pricing before allocating any generation spend.
+## Inventory before interaction
 
-## Why This Exists
+Start from the homepage and follow real navigation. Map each required route, role, feature flag, viewport and state to an expected outcome. Assign a synthetic fixture and a safe reset for each action. Exclude operations that would affect real users or publish content.
 
-AI builds 90% of a feature then declares done; the skipped last 10% (empty states, error handling, skeletons, disabled buttons, placeholder text) is what users actually see. This sweep catches it.
-
-## The Sweep (Playwright + Codex review)
-
-### Phase 1: Static Code Scan (fast, catches obvious)
+Use a tracked source scan to identify candidates for review. Check the rendered context for legitimate placeholder attributes, help examples and deliberately unavailable features. An empty match set cannot establish completeness.
 
 ```bash
-# Run BEFORE visual sweep — catches what's in the code but not rendered
-grep -rn --include="*.ts" --include="*.tsx" --include="*.html" --include="*.js" \
-  -iE "coming soon|todo|fixme|placeholder|lorem|not implemented|stub|mock data|fake|dummy|sample|example\.com|TBD|WIP|hack|temp|untitled" \
-  src/ | grep -v node_modules | grep -v ".spec." | grep -v ".test."
+git grep -n -i -E 'coming soon|lorem ipsum|not implemented|placeholder' -- '*.tsx' '*.html' '*.ts'
 ```
 
-ANY match = not done. Fix every one.
+## Verify one planned action at a time
 
-### Phase 2: Playwright Interactive Sweep
+Scope the locator to a unique named region if the same label occurs in several places. Check the initial state before each action. A click needs a separate assertion on the visible result and, where applicable, a readback of the saved change.
 
-```typescript
-// Navigate every route as a real user would
-// For EACH page:
+```js
+export async function exercise(scope, name, enabled, verify) {
+  if (typeof enabled !== 'boolean' || typeof verify !== 'function' || !name?.trim()) {
+    throw Error('Incomplete control contract');
+  }
+  const button = scope.getByRole('button', { name, exact: true });
+  await button.waitFor({ state: 'visible', timeout: 3000 });
+  if (await button.isEnabled() !== enabled) throw Error('Unexpected availability');
+  if (enabled) await button.click({ timeout: 3000 });
+  await verify();
+}
 
-// 1. Screenshot full page (all 6 breakpoints)
-// 2. Find all buttons — click each one, verify something happens
-for (const btn of await page.locator('button, [role="button"], a.btn').all()) {
-  const text = await btn.textContent();
-  const disabled = await btn.getAttribute('disabled');
-  const ariaDisabled = await btn.getAttribute('aria-disabled');
-  if (disabled || ariaDisabled) findings.push(`Disabled button: "${text}" — needs implementation or removal`);
-  if (!disabled) {
-    await btn.click({ timeout: 3000 }).catch(() =>
-      findings.push(`Button "${text}" — click does nothing or errors`)
-    );
+export function image({ alt, width }, decorative) {
+  if (typeof decorative !== 'boolean' || !Number.isFinite(width) || width <= 0) {
+    throw Error('Missing image evidence');
+  }
+  if (typeof alt !== 'string' || (decorative ? alt !== '' : !alt.trim())) {
+    throw Error('Review alternative text');
   }
 }
 
-// 3. Find all forms — submit with valid AND invalid data
-for (const form of await page.locator('form').all()) {
-  // Submit empty → verify error messages appear
-  // Submit valid → verify success state
-  // Check: are all inputs labeled? Do errors clear on correction?
+export async function checkDetails(page) {
+  const panel = page.getByRole('region', { name: 'Details', exact: true });
+  await panel.waitFor({ state: 'hidden', timeout: 3000 });
+  await exercise(page, 'Show details', true, () =>
+    panel.waitFor({ state: 'visible', timeout: 3000 }));
 }
-
-// 4. Find all links — verify none are dead
-for (const link of await page.locator('a[href]').all()) {
-  const href = await link.getAttribute('href');
-  if (href && !href.startsWith('#') && !href.startsWith('javascript')) {
-    const resp = await page.request.get(href).catch(() => null);
-    if (!resp || resp.status() >= 400) findings.push(`Dead link: ${href}`);
-  }
-}
-
-// 5. Find all images — verify none are broken or placeholder
-for (const img of await page.locator('img').all()) {
-  const src = await img.getAttribute('src');
-  const alt = await img.getAttribute('alt');
-  const natural = await img.evaluate(el => el.naturalWidth);
-  if (!natural || natural === 0) findings.push(`Broken image: ${src}`);
-  if (!alt) findings.push(`Missing alt text: ${src}`);
-  if (src?.includes('placeholder') || src?.includes('via.placeholder'))
-    findings.push(`Placeholder image: ${src}`);
-}
-
-// 6. Check empty states — render pages with no data
-// Clear localStorage, delete test data, navigate — what does the user see?
-// If blank/broken → needs empty state design
-
-// 7. Check loading states — throttle network, navigate
-// await page.route('**/*', route => setTimeout(() => route.continue(), 3000));
-// Screenshot during load — is there a skeleton/spinner or just blank?
-
-// 8. Check error states — trigger failures
-// Block API responses, submit bad data, revoke auth
-// Does the UI handle it gracefully or crash?
 ```
 
-### Phase 3: Independent screenshot review
+- For a disabled action, verify the reason and the condition that enables it. Check keyboard behavior separately. An ARIA state alone cannot suppress the handler.
+- For each expected image, wait for its rendered state and decoding. Pass the element’s `getAttribute('alt')` and `naturalWidth` as `alt` and `width` to the helper. Review purpose, linked-image names and complex descriptions manually.
+- For links, resolve the intended route, query and fragment. Verify the destination heading or named target. Test downloads and external links only within the approved scope.
+- Exercise the [form matrix](testing-matrices.md). Verify visible labels, focus, linked errors, correction, submission count and recovery.
+- Cover first use, no matches, populated results, delayed responses and service errors with isolated data. Check announcements and Retry behavior. Do not clear shared application data.
 
-For each screenshot, ask Codex for visible evidence.
-> "You are a QA engineer reviewing a deployed SaaS product. Look at this screenshot and identify:
->
-> 1. Any UI element that looks unfinished, placeholder, or broken
-> 2. Any button/link that appears non-functional (grayed out, no hover state)
-> 3. Any section that looks empty or missing content
-> 4. Any text that says Coming Soon, TODO, placeholder, sample, example
-> 5. Any image that looks like a stock placeholder or is broken
-> 6. Any form that appears incomplete (missing labels, no validation)
-> 7. Any layout that breaks at this viewport width
-> 8. Any element that a user would perceive as unfinished
->
-> Rate completeness 0-10. List every finding with exact location. Release requires at least 9/10 and passing browser checks."
+## Independent visual review
 
-### Phase 4: Fix Loop
+Capture the viewport and full page at each [required size](testing-matrices.md). Follow the [visual inspection loop](visual-inspection-loop.md). Inspect narrow layouts, text expansion, focus, overlays, draft content, icons and preview assets. Reproduce suspected behavior in the browser.
 
-```
-findings = sweep()  // exercise controls, run axe, review all required screenshots
-while findings.length > 0 AND round < 3:
-  for finding in findings:
-    implement_fix(finding)
-  deploy()
-  findings = sweep()  // re-sweep: a11y tree first, vision only if aesthetic issues remain
-  round++
-// Unresolved findings or missing required reviews block completion.
-```
+Record the route, build, viewport, input, expected result, observation and artifact for each finding. Apply the project’s 9/10 visual floor separately from functional and accessibility gates.
 
-## What Specifically to Catch
+## Close the loop
 
-- **Disabled buttons** (UI) → implement the handler or remove the button
-- **"Coming soon" text** (anywhere) → build the feature or remove the section
-- **Empty arrays rendering blank** (lists, tables, feeds) → add empty state with CTA
-- **Forms with no validation** (any form) → add Zod validation + error messages
-- **Links to `#` or `javascript:void`** (nav, buttons) → wire to real routes
-- **Console errors** (any page) → fix every error, zero tolerance
-- **Missing loading states** (data-fetching pages) → add skeleton / spinner
-- **Missing error boundaries** (every page) → add error UI with retry
-- **404 on internal routes** (navigation) → fix routing or remove link
-- **Placeholder images** (hero, cards, avatars) → generate real images (Ideogram / Pexels / Pixabay)
-- **Truncated text / overflow** (mobile breakpoints) → fix CSS, add `text-overflow`
-- **Missing favicon** (browser tab) → generate and add via Ideogram
-- **Missing OG image** (social sharing) → generate 1200×630 preview image
+The implementation owner fixes findings. Independent reviewers repeat affected journeys and verify the serving revision. Preserve failing controls as regression tests. After three unsuccessful review rounds record unresolved cases and keep release blocked.
 
-## Integration Points
-
-- `completeness-checker` agent runs this sweep
-- `visual-qa` agent runs the independent visual review
-- `deploy-verifier` agent runs post-deploy checks
-- The orchestrator MUST run this before declaring any build task complete
-- The Stop hook SHOULD verify this ran (check for sweep results in audit log)
+Provide the completeness reviewer, visual reviewer and deployment verifier with the same evidence index. An available stop hook can check that all required reviews refer to this release.

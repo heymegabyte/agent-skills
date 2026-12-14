@@ -1,209 +1,117 @@
 ---
 name: "Visual Regression Testing"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Three-tier visual regression: Percy AI Visual Review Agent (CI, 3x review reduction, 40% false positive filtering) + Chromatic (component-level via Storybook+Playwright) + pixelmatch (local/lightweight). Baseline capture → compare → AI-classify diffs."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Compare reviewed viewport and full-page screenshots across six sizes. Check content readiness and keep baseline updates separate from verification."
 ---
 
-# Visual Regression Testing
+# Visual regression testing
 
-## Tool Hierarchy
+## Choose the comparison
 
-1. **Percy AI Visual Review Agent (2025+)** — CI integration, 3x review reduction, 40% false positive filtering, OCR for text-shift elimination. 5K screenshots/month free tier. Best for: full-page regression in CI.
-2. **Chromatic** — Pixel-perfect detection built around Storybook, now supports Playwright. Best for: component-level regression, design system changes.
-3. **pixelmatch** — Lightweight zero-dependency PNG diffing for local CI. ~150 lines, no native bindings. Best for: fast local checks, custom thresholds.
+Use [Playwright snapshots](https://playwright.dev/docs/test-snapshots) for local route and journey comparisons. Pin the runner image, browser build, headless mode, fonts, dependency lock and fixture data.
 
-**Best combo:** Percy (CI integration) + Chromatic (component-level) together. pixelmatch for local dev loop.
+- Use [Chromatic](https://www.chromatic.com/docs/playwright/) for an existing component review workflow or [Percy](https://www.browserstack.com/docs/percy/integrate/playwright) for approved hosted comparisons. Confirm data handling and costs before uploading.
+- Use [pixelmatch](https://github.com/mapbox/pixelmatch) directly for custom comparisons of decoded equal-size images. Reject dimension changes explicitly. Preserve the original images alongside the diff.
 
-## Baseline Workflow
+## Prepare the baseline
 
-1. Capture screenshots at 6 breakpoints (see `visual-inspection-loop.md`)
-2. First run: save as baselines → `screenshots/baselines/{route}_{breakpoint}.png`
-3. Subsequent runs: capture → compare against baselines → diff images
-4. Review diffs → accept changes (update baselines) or fix regressions
+1. Record the release, environment, route, state, theme and fixture revision. Use synthetic content and a fresh output directory.
+2. Define a separate test for each state. Verify the user-visible outcome before comparing pixels. Check keyboard focus, reduced motion and interaction behavior separately.
+3. Keep reviewed snapshots under version control. Record the approval and why each changed image should become the new reference.
 
-## Implementation
+## Run six isolated projects
 
-```typescript
-import { PNG } from 'pngjs';
-import pixelmatch from 'pixelmatch';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+In a consuming project with a locked `@playwright/test`, save the following three files. Start the local application at `http://127.0.0.1:4173` with a stable homepage heading of “Welcome”. Adapt both expectations to the approved fixture.
 
-interface DiffResult {
-  route: string;
-  breakpoint: string;
-  diffPixels: number;
-  totalPixels: number;
-  diffPercent: number;
-  passed: boolean;
-  diffImagePath?: string;
-}
+### visual.mjs
 
-const THRESHOLD = 0.1; // pixelmatch color threshold (0-1, lower = stricter)
-const MAX_DIFF_PERCENT = 0.5; // fail if >0.5% pixels differ
+```js
+const sizes = [
+  [375, 667], [390, 844], [768, 1024], [1024, 768], [1280, 720], [1920, 1080],
+];
 
-function compareScreenshots(
-  baselinePath: string,
-  currentPath: string,
-  diffOutputPath: string,
-): DiffResult {
-  const baseline = PNG.sync.read(readFileSync(baselinePath));
-  const current = PNG.sync.read(readFileSync(currentPath));
+export const config = {
+  testDir: './e2e',
+  testMatch: '**/visual.spec.mjs',
+  updateSnapshots: 'none',
+  timeout: 30000,
+  use: {
+    baseURL: 'http://127.0.0.1:4173',
+    browserName: 'chromium',
+    deviceScaleFactor: 1,
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
+    trace: 'retain-on-failure',
+  },
+  projects: sizes.map(([width, height]) => ({
+    name: 'chromium-' + width + 'x' + height,
+    use: { viewport: { width, height } },
+  })),
+};
 
-  // Handle size mismatches — immediate fail
-  if (baseline.width !== current.width || baseline.height !== current.height) {
-    return {
-      route: '', breakpoint: '', diffPixels: -1, totalPixels: -1,
-      diffPercent: 100, passed: false,
-    };
+export async function verifyHome(page, expect) {
+  const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+  if (response?.status() !== 200) throw Error('Homepage unavailable');
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome', exact: true })).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const images = Array.from(document.images).filter(image => image.getClientRects().length);
+    await Promise.all(images.map(image => image.decode()));
+  });
+  for (const [suffix, fullPage] of [['view', false], ['full', true]]) {
+    await expect(page).toHaveScreenshot('home-ready-' + suffix + '.png', {
+      fullPage, animations: 'disabled', caret: 'hide', scale: 'css',
+      threshold: 0.1, maxDiffPixels: 0,
+    });
   }
-
-  const { width, height } = baseline;
-  const diff = new PNG({ width, height });
-
-  const diffPixels = pixelmatch(
-    baseline.data, current.data, diff.data,
-    width, height,
-    { threshold: THRESHOLD, includeAA: false },
-  );
-
-  writeFileSync(diffOutputPath, PNG.sync.write(diff));
-
-  const totalPixels = width * height;
-  const diffPercent = (diffPixels / totalPixels) * 100;
-
-  return {
-    route: '', breakpoint: '', diffPixels, totalPixels,
-    diffPercent: Math.round(diffPercent * 100) / 100,
-    passed: diffPercent <= MAX_DIFF_PERCENT,
-    diffImagePath: diffOutputPath,
-  };
 }
 ```
 
-## Playwright Integration
+Use the application’s completion signal for late data, charts or background images. For lazy media, scroll through expected sections, verify their content and return to the starting position before capture. Check required fonts and image presence explicitly when those assets are part of the contract.
 
-```typescript
-// e2e/visual-regression.spec.ts
+### playwright.visual.config.mjs
+
+```js
+import { defineConfig } from '@playwright/test';
+import { config } from './visual.mjs';
+export default defineConfig(config);
+```
+
+### e2e/visual.spec.mjs
+
+```js
 import { test, expect } from '@playwright/test';
-import { compareScreenshots, captureAllScreenshots, BREAKPOINTS } from '../utils/visual-regression';
+import { verifyHome } from '../visual.mjs';
 
-const PROD_URL = process.env.PROD_URL!;
-const BASELINE_DIR = 'screenshots/baselines';
-const CURRENT_DIR = 'screenshots/current';
-const DIFF_DIR = 'screenshots/diffs';
-const UPDATE_BASELINES = process.env.UPDATE_BASELINES === 'true';
-
-const ROUTES = ['/', '/about', '/contact', '/pricing'];
-
-test.describe('Visual Regression', () => {
-  test('All pages match baselines at all breakpoints', async ({ page }) => {
-    const failures: string[] = [];
-
-    for (const route of ROUTES) {
-      await page.goto(`${PROD_URL}${route}`);
-      await page.waitForLoadState('networkidle');
-
-      for (const bp of BREAKPOINTS) {
-        await page.setViewportSize({ width: bp.width, height: bp.height });
-        await page.waitForTimeout(300);
-
-        const name = `${route.replace(/\//g, '_') || '_index'}_${bp.name}`;
-        const currentPath = `${CURRENT_DIR}/${name}.png`;
-        const baselinePath = `${BASELINE_DIR}/${name}.png`;
-        const diffPath = `${DIFF_DIR}/${name}_diff.png`;
-
-        await page.screenshot({ path: currentPath, fullPage: true });
-
-        if (UPDATE_BASELINES) {
-          // Copy current to baseline
-          const { copyFileSync } = await import('fs');
-          copyFileSync(currentPath, baselinePath);
-          continue;
-        }
-
-        if (!existsSync(baselinePath)) {
-          failures.push(`Missing baseline: ${name}`);
-          continue;
-        }
-
-        const result = compareScreenshots(baselinePath, currentPath, diffPath);
-        if (!result.passed) {
-          failures.push(`${name}: ${result.diffPercent}% diff (${result.diffPixels}px)`);
-        }
-      }
-    }
-
-    expect(failures, `Visual regressions:\n${failures.join('\n')}`).toEqual([]);
-  });
+test('homepage ready', async ({ page }) => {
+  await verifyHome(page, expect);
 });
 ```
 
-## Threshold Configuration
+## Verify and review
 
-```typescript
-// Per-route thresholds for pages with dynamic content
-const ROUTE_THRESHOLDS: Record<string, number> = {
-  '/': 0.5,          // Homepage — tight
-  '/blog': 2.0,      // Blog — dynamic content, looser
-  '/dashboard': 3.0, // Dashboard — data changes
-};
-
-// Per-element ignore regions (mask dynamic areas)
-const IGNORE_REGIONS: Record<string, Array<{ x: number; y: number; w: number; h: number }>> = {
-  '/': [{ x: 0, y: 0, w: 300, h: 50 }], // Mask timestamp header
-};
-```
-
-## Visual QA Agent Integration
-
-`visual-regression` feeds into the `visual-qa` agent (07/visual-inspection-loop.md):
-
-1. Run pixelmatch diff → any failures?
-2. If yes, compare the diff, baseline and current screenshots using the [visual inspection loop](visual-inspection-loop.md).
-3. AI classifies: intentional change | regression | flaky (animation/timing)
-4. Intentional → auto-update baselines
-5. Regression → generate fix suggestions
-6. Flaky → increase threshold or add ignore region
-
-## Reproducible visual checks
-
-For every UI change, run locally or on an approved independent runner with the same browser, OS, fonts, viewport and dependency lock as the baseline. Use an isolated preview. Follow the [manual-only Actions policy](../rules/github-actions-manual-only.md).
+Use a local or approved independent runner under the [manual Actions policy](../rules/github-actions-manual-only.md). Install the pinned browser in the runner image. Run the full matrix for release verification.
 
 ```bash
-set -euo pipefail
-bun install --frozen-lockfile
-bunx playwright install chromium
-PROD_URL="${STAGING_URL:?Expected an approved preview}" bun run test:visual
+npx playwright test --config playwright.visual.config.mjs --update-snapshots=none
 ```
 
-Prepare browser system dependencies in the runner image. Keep failed comparisons and `screenshots/diffs/` for seven days or the project's longer retention period. Capture artifacts even on failure, preserve the test exit code and review diffs before accepting a baseline update.
+For focused diagnosis append `--grep 'homepage ready' --project=chromium-375x667`. Playwright separates references by project and platform with its default naming. Preserve the command’s exit status and restricted failure artifacts.
 
-## Commands
+- The color threshold controls pixel sensitivity. The zero pixel budget allows no counted differences. Review small changes to text, icons and controls even when the full page looks similar.
+- For timing noise, stabilize data and assert readiness. Mask a narrow locator only with a documented reason and separate coverage of its content. A fixed sleep or quiet network cannot establish readiness.
+- Inspect the expected, actual and diff images and trace using the [visual inspection loop](visual-inspection-loop.md). AI can suggest a cause. Require explicit review before accepting changes.
+
+## Generate candidates separately
+
+In a disposable candidate checkout use `--update-snapshots=missing` to create absent images. For an intentional redesign, scope the update to the reviewed test and project.
 
 ```bash
-# Capture new baselines
-UPDATE_BASELINES=true bun run test:visual
-
-# Run visual regression tests
-bun run test:visual
-
-# Compare specific route
-ROUTES="/" bun run test:visual
+npx playwright test --config playwright.visual.config.mjs --grep 'homepage ready' --project=chromium-375x667 --update-snapshots=changed
 ```
 
-## Anti-Patterns
-
-### Never
-
-- Screenshot in headful mode (font rendering differs)
-- Compare across OS (Linux vs macOS renders differ)
-- Skip `networkidle` (loading spinners cause false diffs)
-- Use exact match (`threshold:0` catches subpixel antialiasing)
-
-### Always
-
-- Run in Docker / CI for consistent rendering
-- Mask dynamic regions (dates, avatars)
-- Store baselines in git (LFS for large repos)
-- Review diff images before accepting
+Compare the candidate with the approved release. Promote only reviewed files and rerun verification with updates disabled. Confirm a missing reference and a deliberate visible change both fail in a disposable copy.
