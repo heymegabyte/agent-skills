@@ -1,9 +1,9 @@
 ---
 name: "06 build-breaking build+slice loop rules"
-description: "Universal template-leverage gates: every build's slice loop MUST start from template.projectsites.dev clone (not from scratch), homepage-first vertical slicing, anti-placeholder enforcement (no lorem/TODO/gray-box), incremental visual checkpoints per slice, slice budget gate. Migrated from prompt-improvements brainstorm 2026-05-10."
+description: "Build a homepage-first sequence from approved sources. Check each slice against browser evidence and record its results in a local log."
 metadata:
-  version: "1.0.0"
-  updated: "2026-05-10"
+  version: "2.0.0"
+  updated: "2026-12-14"
   effort: "high"
   context: "fork"
 license: "Rutgers"
@@ -12,142 +12,75 @@ compatibility:
   agentskills: ">=1.0.0"
 ---
 
-# 06 — Build-Breaking Build + Slice Loop Rules
+# Build and verify one slice at a time
 
-Initialized from prompt-improvements brainstorm 2026-05-10 — 8 template-leverage rules (#1-8) that bind every build's slice loop.
+## 1. Record the starting point
 
-## Every build (***TEMPLATE LEVERAGE #1 — START FROM `template.projectsites.dev` CLONE — UNIVERSAL — BUILD-BREAKING***)
+- For new sites, start from the approved `template.projectsites.dev` revision. For updates, preserve the existing project and record its baseline.
+- Record the commit, or the approved object key and verified digest for an R2 export. Confirm the archive includes the sources needed for this change.
+- Check the shell, icons, offline behavior, styles, route metadata and structured data against the brief. Identify missing integrations before relying on them.
+- Verify analytics, forms and transactional email separately. A copied configuration cannot establish live service readiness.
 
-- Clone from R2 bucket `project-sites-template/` — NEVER scaffold via `npm create vite`.
+## 2. Start at the homepage
 
-### Template includes
+- Record the template and brand pass under `/`. Complete the hero, navigation, footer and primary action, then the remaining homepage sections.
+- Open `/` in a fresh browser and follow the primary action. Check its final destination and visible result before expanding to secondary routes.
+- Build the approved route list in priority order. Keep each slice independently testable and compare its ID with the plan.
 
-- PWA shell (manifest + sw.js + offline.html)
-- 9 favicon assets
-- `_creativity_preamble.txt` + `_mission_preamble.txt`
-- 4-layer CSS cascade
-- Analytics auto-provisioning
-- GTM + PostHog + Sentry + GA4 stubs wired
-- Turnstile widget
-- Resend stub
-- Route metadata template
-- JSON-LD generators
+## 3. Remove unfinished content
 
-### Pipeline
+- Review visible text, accessible names, image fallbacks and destinations for sample identities, filler, unfinished calls to action and broken media.
+- Search for lorem ipsum, example domains, TODO markers and empty panels. Inspect each result in context so quoted examples remain accurate.
+- Run `validate-banned-slop.mjs` on the build and inspect rendered copy separately, including loading, empty and failure states.
 
-1. Orchestrator boot
-2. `wrangler r2 object get project-sites-template/dist.tar.gz` → extract
-3. Site-specific overrides applied
-4. Slice loop begins
+## 4. Capture visual evidence
 
-### Validator
+- Exercise controls and run accessibility checks before capturing the slice at 375×667 and 1280×720.
+- Follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for six-size route review and independent homepage, hero and brand review.
+- Attach the release, route, state, dimensions, screenshot digest, reviewer and findings. Recheck fixes with fresh captures.
+- Require at least 9/10 from every required reviewer. Missing evidence and unresolved defects block release even after repeated attempts.
 
-- `validate-template-origin.mjs` — assert `dist/.template-version` matches current `template.projectsites.dev` SHA AND ≥80% of template files preserved in slice 0
+## 5. Use time estimates to investigate delays
 
-## Every build (***TEMPLATE LEVERAGE #2 — HOMEPAGE-FIRST VERTICAL SLICING — UNIVERSAL — BUILD-BREAKING***)
+- Start with ten minutes for homepage work, five per secondary route and three for polish. At 80% check what remains.
+- At the estimate, record delays and update the plan. Keep required scope intact and record authorization for any scope change.
 
-- Start slice loop with `/` before any secondary route; NEVER parallel-render all routes from prompt-zero.
+## 6. Verify each candidate
 
-### Slice order
+- Build locally. Run `validate-assets.mjs` and `validate-internal-links.mjs` on the emitted directory.
+- Test navigation and interaction across all six route sizes. Fix broken links, console errors, unexpected redirects and missing content before proceeding.
+- Keep the previous passing revision available. Publish the complete authorized release through the project workflow and repeat the journey on the running revision.
 
-- **Slice 0** — template clone + brand override
-- **Slice 1** — homepage hero + nav + footer (deployable)
-- **Slice 2** — homepage feature sections (deployable)
-- **Slice 3** — `/about` route
-- **Slice 4** — `/contact` route
-- **Slice N** — remaining routes in priority order
+## 7. Trace claims to evidence
 
-Each slice ships independently — partial site beats full-site-broken.
+- Connect each factual section to approved research, corpus, media and brand records. Verify numbers, dates and quotations against the exact passage.
+- Run `validate-citations.mjs` on the build. Inspect support and attribution manually, including claims outside the static HTML.
+- Run `validate-typography.mjs` on the directory containing `_brand.json` and `dist/`. Confirm loaded fonts and actual role assignments in the browser.
 
-### Validator
+## 8. Record completed slices
 
-- `validate-homepage-first.mjs` — assert `_slice_log.json[0].route === "/"` AND homepage at HEAD-200 before any other route in build trace
+From the catalog root run `node 15-site-generation/validate-slice-log.mjs <build-dir>`. Store `_slice_log.json` outside public assets.
 
-## Every slice (***TEMPLATE LEVERAGE #3 — ANTI-PLACEHOLDER ENFORCEMENT — UNIVERSAL — BUILD-BREAKING***)
-
-Every slice MUST ship zero placeholders:
-
-- No `lorem ipsum`
-- No `TODO`/`FIXME`/`XXX`
-- No gray-box image fallbacks
-- No `placeholder.com` URLs
-- No `Coming Soon` labels
-- No `[Your Name]` template strings
-- No `https://example.com` references
-
-### Validator
-
-- `validate-anti-placeholder.mjs` — grep `dist/**/*.{html,css,js,json}` for `/lorem ipsum|TODO|FIXME|XXX|placeholder\.com|coming soon|\[your |\bexample\.com\b/i` — any match = slice FAIL
-
-## Every slice (***TEMPLATE LEVERAGE #4 — INCREMENTAL DUAL-VISION CHECKPOINT — UNIVERSAL — BUILD-BREAKING — see ~/.claude/rules/visual-inspection.md***)
-
-- Capture the slice at 375px and 1280px after its key content renders. Exercise controls and run axe before visual review.
-- Follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for subscription review, independent hero and brand checks, and evidence.
-- Record the slice, viewport, screenshot digest, reviewer, findings and score. Verify fixes with a fresh capture.
-- Require at least 9/10 for release. After three rounds, unresolved defects or missing required reviews still block release.
-
-## Every slice (***TEMPLATE LEVERAGE #5 — SLICE TIME BUDGET (10min HOMEPAGE / 5min ROUTE) — UNIVERSAL — BUILD-BREAKING***)
-
-Budget limits:
-
-- Homepage slice — ≤10min wall-clock
-- Secondary-route slice — ≤5min
-- Polish slice — ≤3min
-
-Exceeding budget = cut scope, ship MVP slice, surface remainder as recommendation.
-
-### Pipeline
-
-1. Slice timer starts on slice begin
-2. At budget-80% checkpoint, orchestrator forces scope-cut (drop optional sections, defer to next iteration)
-3. At budget-100%, slice MUST ship deployable state
-
-### Validator
-
-- `validate-slice-budget.mjs` — assert every `_slice_log.json[i].duration_ms` ≤ budget for its type AND scope-cuts logged when triggered
-
-## Every slice (***TEMPLATE LEVERAGE #6 — DEPLOYABLE-AT-EVERY-SLICE GATE — UNIVERSAL — BUILD-BREAKING***)
-
-- Every slice MUST end deployable — no broken HTML, no JS console errors, no broken internal links.
-
-### Pipeline
-
-1. Slice complete → `wrangler deploy --env staging`
-2. Playwright headless visits 6 breakpoints
-3. Console-error count must be 0
-4. Broken-link count must be 0
-5. Failures roll back to previous slice
-
-### Validator
-
-- `validate-deployable-slice.mjs` — assert post-slice staging deploy returns 200 + console-errors === 0 + broken-links === 0 across all 6 breakpoints
-
-## Every slice (***TEMPLATE LEVERAGE #7 — REAL CONTENT FROM RESEARCH ARTIFACTS — UNIVERSAL — BUILD-BREAKING***)
-
-- Source all copy + media from build's pre-research artifacts (`_research.json`, `_corpus.json`, `_media_extraction.json`, `_brand.json`) — NEVER LLM-fabricated content.
-
-### Pipeline
-
-- Slice prompt receives `(slice_role, route, research_artifacts[]) → renders only with provided facts`
-- LLM may rephrase + condense + structure, never invent
-- Every quantitative claim (%, $, N, dates) MUST cite `_research.json.refId` per `~/.claude/rules/citations.md`
-
-### Validator
-
-- `validate-real-content.mjs` — assert every `<section data-slice="X">` has ≥1 cite into `_research.json` OR `_corpus.json` AND no quantitative claim ships uncited
-
-## Every slice (***TEMPLATE LEVERAGE #8 — SLICE LOG AS BUILD-OUTPUT ARTIFACT — UNIVERSAL — BUILD-BREAKING***)
-
-Every build MUST emit `_slice_log.json` capturing per-slice metadata:
-
-```
-{slice_id, route, role, started_at, ended_at, duration_ms,
- files_changed[], visual_score, console_errors[], broken_links[],
- scope_cuts[], cite_count, recommendations_emitted[]}
+```json
+[
+  {
+    "slice_id": 0,
+    "route": "/",
+    "role": "homepage",
+    "started_at": "2026-01-05T09:00:00.000Z",
+    "ended_at": "2026-01-05T09:02:00.000Z",
+    "duration_ms": 120000,
+    "files_changed": ["src/Home.tsx"],
+    "visual_score": 9,
+    "console_errors": [],
+    "broken_links": [],
+    "scope_cuts": [],
+    "cite_count": 1,
+    "recommendations_emitted": []
+  }
+]
 ```
 
-- Surfaced under `/admin/build-trace` post-deploy for owner inspection.
-
-### Validator
-
-- `validate-slice-log.mjs` — assert `_slice_log.json` exists + has entry per slice + all 12 fields populated
+- Use unique nonnegative integer or nonblank string IDs, local route paths, nonblank roles and UTC timestamps with milliseconds. Duration must equal elapsed time.
+- List changed paths, approved cuts and recommendations as strings. Record the lowest required visual score, empty error lists and a nonnegative integer citation count.
+- Compare the log with the plan, review receipts, approval records and traces. The command checks recorded values only. A missing planned slice still blocks release.

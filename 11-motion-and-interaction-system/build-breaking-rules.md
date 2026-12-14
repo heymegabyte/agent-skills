@@ -1,20 +1,18 @@
 ---
 name: "11 build-breaking motion rules"
-description: "Universal motion/interaction gates: stat counter roll-in, click ripple (no cursor follower), 4-state interactive (active/hover/focus/focus-visible) + universal underline-hover (single underline only), no-layout-shift image hover, no-white-flash card hover, View Transitions cross-fade, animate.css entrance, anti-FOUC fadeIn. Migrated verbatim from rules/always.md 2026-05-03."
+description: "Verify motion preferences, timing, input feedback, route transitions, media, resource loading and browser capability fallbacks."
 metadata:
-  version: "1.0.0"
-  updated: "2026-05-03"
+  version: "1.1.0"
+  updated: "2026-12-14"
   effort: "high"
   context: "fork"
 license: "Rutgers"
-compatibility:
-  claude-code: ">=2.0.0"
-  agentskills: ">=1.0.0"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 ---
 
 # 11 — Motion and interaction release checks
 
-Apply each relevant test in production output and record the release, route, viewport, browser and observed result. A missing required test is unverified. Run at 375, 390, 768, 1024, 1280 and 1920 CSS pixels with normal and reduced motion. Check essential content with JavaScript disabled.
+Use the shared `@theme.tools/ui` components and [motion contract](SKILL.md). Apply each relevant test in production output and record the release, route, viewport, browser and observed result. A missing required test is unverified. Run at 375, 390, 768, 1024, 1280 and 1920 CSS pixels with normal and reduced motion. Check essential content with JavaScript disabled.
 
 ## Stat blocks
 
@@ -24,6 +22,8 @@ Apply each relevant test in production output and record the release, route, vie
 ## Interactive states
 
 Exercise rest, hover, focus-visible and active on real interactive controls. Check keyboard equivalents, selected state, target size and activation. Keep independent controls outside a wrapping link. Do not turn static tiles into extra tab stops.
+
+Check the applicable states across the full set of default, hover, focus-visible, active, selected, disabled, loading, expanded, collapsed, dragging, drop-target, success, warning, error, empty and populated. Offer a single-pointer alternative for dragging and keyboard access.
 
 ### Single underline
 
@@ -61,11 +61,11 @@ Keep the shared card surface opaque and change only the intended feedback. The e
 
 ## Page transitions
 
-Set the root background before rendering. Exercise direct entry, internal links, back, forward, failed navigation, slow data, scroll restoration and route focus with and without transition support. Inspect frames for unintended flashes.
+Set the root background before rendering. Exercise direct entry, internal links, back, forward, failed navigation, slow data, scroll restoration and route focus with and without transition support. Inspect frames for unintended flashes. Verify the committed route, title and focus after interruption. For same-document transitions distinguish a skipped animation from an update failure via `updateCallbackDone`.
 
 ## Entrances
 
-Use shared native styles for inserted content. Keep the resting state visible. Load any additional animation library only for a demonstrated need, and avoid shipping competing entrance systems.
+Use shared native styles for inserted content. Check `@starting-style` after the resting rule at equal specificity, with an actual transition inside the motion opt-in. Keep the resting state visible. Load any additional animation library only for a demonstrated need, and avoid shipping competing entrance systems.
 
 ## Browser capability checks
 
@@ -88,6 +88,18 @@ Select enhancements for observable user outcomes. Verify the fallback when suppo
 ## Timing and rendering
 
 Keep entrance, exit and reveal sequences within 600 ms including delays. Prefer 333 ms for shared choreography. Use at most 80 ms between adjacent items and cap the total. Avoid clipping dynamic content behind fixed maximum heights. Inspect long tasks, layout, paint and frame delivery during interactions.
+
+Apply this to zero-based item indices. Bypass the animation entirely when reduced motion is active. On a live preference change cancel scheduled work and expose the final state immediately. Keep controls usable throughout.
+
+```js
+export function entranceTiming(index, reduced) {
+  if (reduced) return { duration: 0, delay: 0 };
+  const duration = 333;
+  return { duration, delay: Math.min(index * 80, 600 - duration) };
+}
+```
+
+Verify representative field INP at the 75th percentile by device class against the 200 ms threshold and 100 ms house target. Record lab interaction traces separately when field data is unavailable.
 
 ## Font loading
 
@@ -121,7 +133,7 @@ For a full-width informative hero, replace paths and alternative text with verif
 
 ## Third-party scripts
 
-Use deferred execution for ordered classic scripts and async for independent scripts. Modules defer by default. Respect consent and the deployed content security policy. Verify the core task when external services are delayed or unavailable.
+Use deferred execution for ordered classic scripts and async for independent scripts. Parser-inserted modules defer by default unless marked async. Respect consent and the deployed content security policy. Verify the core task when external services are delayed or unavailable.
 
 ## Critical CSS
 
@@ -133,11 +145,11 @@ Use the patterns in [SKILL.md](SKILL.md). Support internal navigation without an
 
 ### Transition treatments
 
-Keep names unique for source and destination elements. Use shared motion only where it clarifies continuity. Test duplicate names, interrupted navigations, directionality and reduced motion. Never repeat the navigation to retry a failed animation.
+Match a shared element’s name across snapshots. Keep each name unique within each snapshot. Use shared motion only where it clarifies continuity. Test duplicate names, interrupted navigations, directionality and reduced motion. Never repeat the navigation to retry a failed animation.
 
 ## Scroll timelines
 
-Verify the intended timeline, scroll container and animation range. Check long and short pages, nested scrolling, anchor navigation and reduced motion. A decorative progress bar must not intercept input or be mistaken for task progress.
+Verify the intended timeline, scroll container and animation range. Set `animation-timeline` after the animation shorthand. Check `scroll(root block)` for document progress and `view()` for a subject entering its scrollport. Check long and short pages, nested scrolling, anchor navigation and reduced motion. A decorative progress bar must not intercept input or be mistaken for task progress.
 
 ## Component isolation
 
@@ -160,4 +172,4 @@ Limit prefetching or prerendering to approved, safe public destinations. Exclude
 
 ## Invoker commands
 
-Use `commandfor` and `command="show-modal"` for a supported dialog trigger. Use `popovertarget` for a native popover toggle. In the shared component provide a functional fallback when invoker commands are unavailable. Test that one activation opens exactly one target and focus returns on dismissal.
+Use `commandfor` and `command="show-modal"` for a supported dialog trigger. Use `popovertarget` for a native popover toggle. Use a non-submit button. In the shared component provide a functional fallback when invoker commands are unavailable. Check the specific command and target support before wiring a fallback. Test that one activation opens exactly one target and focus returns on dismissal.

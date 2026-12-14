@@ -384,7 +384,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 - **Department** if applicable
 - **Bio** 50-120 words (extracted from source, editorially improved — never rewritten, never fabricated)
 - **Credentials/certifications** as styled badge pills (PhD, MD, JD, PE, CPA, MBA, etc.)
-- **Social links** (LinkedIn primary, ORCID for researchers, Twitter/X secondary) as icon links with brand-hex hover
+- **Social links** to authorized public profiles such as LinkedIn, ORCID or X. Follow the [social artwork and text fallback checks](../12-media-orchestration/social-brand-hex.md).
 - **Email** only when approved for current public display
 - **JSON-LD `Person` schema** (see "Every team member" rule)
 

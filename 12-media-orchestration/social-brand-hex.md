@@ -1,94 +1,71 @@
 ---
 name: "social-brand-hex"
-description: "Canonical brand hex map for every social platform. Icons hover/focus/active to brand color, not generic accent. JSON map encoded for builder consumption. Footer + header + contact tiles all use this map."
-updated: "2026-05-01"
+description: "Verify social link destinations, permitted artwork, surface colors, accessible names and interactive states."
+updated: "2026-12-14"
 ---
 
-# Social Media Brand-Hex Map (***NON-NEGOTIABLE — EVERY SOCIAL ICON***)
+# Social link colors and artwork
 
-Every social icon link must hover to its brand color — not the generic accent. Generic accent = AI slop. Same map applied in footer, header, contact tiles, share buttons, social proof rows.
+Use one reviewed record per destination across headers, footers, contact tiles, sharing tools and social proof. Check installed React exports in `@theme.tools/ui` and theme tokens before adding styles.
 
-## Canonical Hex Map (`src/data/social-brand-hex.ts`)
+## Platform records
 
-```ts
-export const SOCIAL_BRAND_HEX: Record<string, string> = {
-  facebook:  '#1877F2',
-  linkedin:  '#0A66C2',
-  twitter:   '#000000',  // X rebrand 2023
-  x:         '#000000',
-  instagram: 'linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)',  // gradient — apply via background-image + -webkit-background-clip on icon stroke
-  youtube:   '#FF0000',
-  tiktok:    '#000000',  // black icon, cyan/magenta accents on hover via filter shadow
-  pinterest: '#BD081C',
-  github:    '#181717',
-  discord:   '#5865F2',
-  threads:   '#000000',
-  bluesky:   '#0085FF',
-  mastodon:  '#6364FF',
-  reddit:    '#FF4500',
-  slack:     '#4A154B',
-  whatsapp:  '#25D366',
-  telegram:  '#26A5E4',
-  snapchat:  '#FFFC00',
-  twitch:    '#9146FF',
-  vimeo:     '#1AB7EA',
-  spotify:   '#1DB954',
-  applemusic:'#FA243C',
-  medium:    '#000000',
-  substack:  '#FF6719',
-  patreon:   '#F96854',
-  email:     'var(--brand-accent)',
-  phone:     'var(--brand-accent)',
-  rss:       '#FFA500',
-};
+- Keep a stable key, display name, approved HTTPS destination, account owner, official kit URL, usage terms, review date, approved assets per surface and allowed colors. Keep artwork separate from UI tokens.
+- Validate imported `_research.json.social[]` against the project's schema. Compare the parsed hostname and account to the approved destination. Check redirects and distinguish profile, share and sign-in actions.
+- Map the legacy key `twitter` to `x` for new display. Preserve historical copy and protocol keys. Handle email, phone and RSS as separate contact or feed actions.
+- Block unknown destinations. For a verified profile with no permitted mark, use a text link if allowed. Avoid implying partnership or endorsement.
+
+## Artwork by platform
+
+- Use the [X toolkit](https://about.x.com/en/who-we-are/brand-toolkit) and [GitHub logo guidance](https://github.com/logos) for approved variants, spacing and backgrounds. Avoid recoloring the artwork on hover.
+- Check [TikTok's guidelines](https://developers.tiktok.com/docs/en/getting-started-design-guidelines) and the [Instagram brand kit](https://about.meta.com/brand/resources/instagram/instagram-brand/) for the actual use. Omit invented glitch shadows and CSS gradient reconstructions.
+- Repeat the check for Facebook, LinkedIn, YouTube, Pinterest, Discord, Threads, Bluesky, Mastodon, Reddit, Slack, WhatsApp, Telegram, Snapchat, Twitch, Vimeo, Spotify, Apple Music, Medium, Substack and Patreon when present. Retain reviewed provider hex values only for uses the kit allows.
+
+## Example surface tokens
+
+These sample sRGB hex values style opaque link surfaces, text and keyboard indicators. A mark retains its authorized colors. Measure it separately against its backing.
+
+```json
+{
+  "dark": { "background": "#060610", "text": "#FFFFFF", "interaction": "#00E5FF", "ring": "#00E5FF" },
+  "light": { "background": "#FFFFFF", "text": "#060610", "interaction": "#00465A", "ring": "#00465A" }
+}
 ```
 
-## Hover/Focus/Active CSS Pattern
+## Apply the states
 
-Icon stays neutral (`var(--text-secondary)` or `currentColor`) by default; transitions to brand-hex on `:hover` AND `:focus` AND `:focus-visible` AND `:active`. Smooth transition via `--ease-out`.
+Bind the four values to scoped `--social-*` tokens through the shared theme. Keep the outline over the tested surface with enough surrounding padding. Use a separate image for fixed-color artwork.
 
 ```css
 .social-link {
-  color: var(--text-secondary);
-  transition: color 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+  background-color: var(--social-background);
+  color: var(--social-text);
+  text-decoration: underline;
 }
-.social-link:hover, .social-link:focus, .social-link:focus-visible, .social-link:active {
-  color: var(--social-brand-hex);  /* set via inline style or per-platform class */
-  transform: translateY(-2px);
+.social-link:is(:hover, :focus-visible, :active) {
+  color: var(--social-interaction);
+  text-decoration-thickness: 0.15em;
 }
-.social-link:active { transform: translateY(0) scale(0.96); }
+.social-link:focus-visible {
+  outline: 3px solid var(--social-ring);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .social-link:focus-visible { outline-color: Highlight; }
+}
 ```
 
-## TikTok / Instagram Special Cases
+## Accessible names
 
-- **TikTok** — uses cyan+magenta accents; render the hover state as the primary black plus a `text-shadow: 2px 0 #FF0050, -2px 0 #00F2EA;` glitch effect for full brand fidelity.
-- **Instagram** — is a gradient; apply via SVG `linearGradient` def on the icon path's `fill` AND use `background-image` + `-webkit-background-clip: text` on text labels.
+- Prefer visible text such as “Visit Example on GitHub” with a decorative image using empty alt. Keep visible words in the accessible name.
+- Give an icon-only link the equivalent accessible name and hide redundant SVG content from assistive technology. Use “Share this article on X” for a share action.
 
-## Per-Platform Class Generation
+## Release checks
 
-Build emits `.social-link--{platform}` per icon:
+- Check every placement and theme at six viewports. Inspect the accessibility tree, Tab order, Enter activation, touch and final URL. Verify visible, unclipped focus and a usable target at zoom.
+- Compare default, hover, keyboard focus and active states in normal and forced colors. Require a non-color cue, including on icon-only controls. Use a persistent label or a border change if underline has no text to decorate.
+- Check 7:1 for text up to 14px, 4.5:1 for essential mark detail and at least 3:1 for required state cues against adjacent colors. Save the worst ratio and screenshot. Recheck after palette or kit changes.
 
-```html
-<a class="social-link social-link--linkedin" style="--social-brand-hex: #0A66C2">
-```
+## Regression example
 
-CSS variable indirection lets a single rule handle all platforms. Builder reads `_research.json.social[]` array, maps each to `SOCIAL_BRAND_HEX[platform]`, emits inline `--social-brand-hex` style.
-
-## Aria-Labels (***ACCESSIBILITY***)
-
-Every social icon link has descriptive aria-label including platform AND business name: `aria-label="Visit {BusinessName} on LinkedIn"` not just `aria-label="LinkedIn"`. Screen reader users get full context.
-
-## Build Gate
-
-`validate-social-brand-hex.mjs` — for every `<a>` matching `[class*="social-link--"]`, assert:
-
-- `--social-brand-hex` CSS var resolves to a hex matching `SOCIAL_BRAND_HEX[platform]`
-- Hover transition declared
-- `focus-visible` state distinct from default
-- `aria-label` contains both platform name AND business name
-
-Fail build on any miss.
-
-## Anti-Pattern (caught in lone-mountain-2)
-
-LinkedIn + Twitter + Instagram icons all hovered to `var(--brand-accent)` (cyan) — every platform looked identical. Fix: import `SOCIAL_BRAND_HEX` from `src/data/social-brand-hex.ts`, render each icon with its own `--social-brand-hex` variable.
+A black X mark disappears on the dark sample surface. Select an authorized light variant, an approved contrasting backing or a text link. Verify the result in the rendered component before release.
