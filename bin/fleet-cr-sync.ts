@@ -1,6 +1,7 @@
 #!/usr/bin/env -S node --experimental-strip-types
 /** Synchronize managed fleet configuration. Preview local changes with --dry-run. */
-import { createRequire } from 'node:module';
+import type { ParseError } from 'jsonc-parser';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 import { execFileSync } from 'node:child_process';
 import {
@@ -14,7 +15,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -446,7 +446,7 @@ cr_normalize_account_alias() {
     try {
       const jsonc: typeof import('jsonc-parser') = require('jsonc-parser');
       let text = readFileSync(opencodeConfigPath, 'utf8');
-      const errors: import('jsonc-parser').ParseError[] = [];
+      const errors: ParseError[] = [];
       const parse = () => {
         const result: unknown = jsonc.parse(text, errors, { allowTrailingComma: true });
         if (errors.length || !result || typeof result !== 'object' || Array.isArray(result))
