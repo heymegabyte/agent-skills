@@ -89,6 +89,11 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  '06-build-and-slice-loop/keyboard-shortcuts-and-command-palette.md',
+  '06-build-and-slice-loop/easter-eggs.md',
+  '06-build-and-slice-loop/contact-forms-and-endpoints.md',
+  '06-build-and-slice-loop/microcopy-library.md',
+  '06-build-and-slice-loop/data-tables.md',
   '06-build-and-slice-loop/pwa-kit.md',
   '08-deploy-and-runtime-verification/service-worker.md',
   '06-build-and-slice-loop/web-manifest-system.md',

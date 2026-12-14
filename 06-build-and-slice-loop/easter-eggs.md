@@ -1,137 +1,126 @@
 ---
 name: "Easter Eggs"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "MANDATORY: Every website gets at least one hidden Easter egg via URL query parameter. Canvas-based, full-screen, dismissible, delightful. AI chooses what — creative, contextually appropriate, and genuinely fun. Includes QR code flyer generation at /flyer.pdf."
+version: "2.1.0"
+updated: "2026-12-14"
+description: "Plan a discoverable, dismissible site surprise with bounded canvas motion, reduced-motion support and a printable QR flyer."
 ---
 
-# Easter Eggs — Mandatory Hidden Delights
+# Easter eggs and the printable flyer
 
-## Rule: Every Website Gets One
+## Choose a site-specific idea
 
-This is not optional. Every website deployed through Emdash must include at least one Easter egg accessible via a URL query parameter. The AI chooses what it is — creative, appropriate for the project's tone, and genuinely fun.
+Include one audience-appropriate hidden detail in each site plan. Use the project flag and a dedicated query parameter. Keep the main experience fully usable without the surprise. An optional hint such as an egg in a source comment can preserve discovery.
 
-## Brian's Personal Motifs (Use in Easter Eggs)
+- For a nonprofit, draw a constellation around a mission word. Keep service contacts available through ordinary navigation.
+- For a portfolio, turn project milestones into stars. For a product, use a playful turtle or a squirrel collecting acorns.
+- Use original art and local assets. Keep payment, emergency and form completion paths free of interruptions.
 
-- **Squirrels** — Brian's spirit animal. Animated squirrel collecting acorns, squirrel cursor follower, etc.
-- **Turtles** — secondary motif. Can appear as loading animations or hidden games.
-- **Space/cosmic themes** — stars, constellations, quantum particles in cyan/purple
+## Prepare the shared dialog
 
-## What Works (Proven Patterns)
+Compose a named modal, decorative canvas, short text description, Pause and Close controls from the shared UI system. Supply the mounted elements below. Give the canvas a CSS width and height independent of its backing buffer, for example 100% by 60dvh. Keep the controls visible at narrow widths.
 
-### Full-screen canvas games/animations
+Show the overlay only when `requested(location.search, enabled)` returns true. Provide a visible launcher for reopening. Run this adapter in a browser effect and return its cleanup function. Use a dedicated dialog without another animation controller.
 
-- Squirrel collecting acorns (Brian's personal favorite animal)
-- Stick figure shooting things with rainbows coming out of his mouth
-- Particle systems that spell out messages (in cyan #00E5FF)
-- Retro arcade references
-- Physics simulations with turtles
-- Generative art that uses the site's brand colors
+```js
+export function requested(search, enabled) {
+  const values = new URLSearchParams(search).getAll('Stars');
+  return enabled === true && values.length === 1 && ['', '1'].includes(values[0]);
+}
 
-### What makes a GOOD Easter egg
+export function constellation() {
+  return Array.from({ length: 64 }, (_, i) => {
+    const angle = i * 2.399963;
+    const radius = 0.46 * Math.sqrt((i + 1) / 64);
+    return [0.5 + radius * Math.cos(angle), 0.5 + radius * Math.sin(angle)];
+  });
+}
 
-- **Self-contained** — one `<script>` block, no external assets
-- **Full-screen canvas** — overlays the entire page with translucent dark background
-- **Immediate visual payoff** — something cool happens within 1 second
-- **Continuous action** — it keeps going, not a one-shot animation
-- **Dismissible** — ESC key + click on overlay to close
-- **Themed** — uses the site's brand colors (cyan, blue) somewhere
-- **Has a score/counter** — gives the user something to watch grow
-- **Performant** — `requestAnimationFrame`, no heavy computation
+export function surface(width, height, ratio) {
+  const scale = Math.min(2, ratio, 4096 / Math.max(1, width, height));
+  return [width, height].map(x => Math.max(1, Math.round(x * scale)));
+}
 
-## Implementation Template
+export function show({ dialog, canvas, pause, close }) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx || dialog.open) return () => {};
+  const previous = document.activeElement;
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const stars = constellation();
+  let paused = false;
+  let frame;
+  let last;
+  let elapsed = 0;
 
-```javascript
-(function(){
-  if(!new URLSearchParams(location.search).has('EggName'))return;
-  let on=true;
-  const o=document.createElement('div');
-  o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.92);cursor:pointer;';
-  o.innerHTML='<canvas id="eggC" style="width:100%;height:100%;display:block;"></canvas>';
-  const cl=()=>{o.remove();on=false;};
-  o.addEventListener('click',cl);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')cl();});
-  document.body.appendChild(o);
+  function draw() {
+    const { width, height } = canvas;
+    ctx.fillStyle = '#060610';
+    ctx.fillRect(0, 0, width, height);
+    const unit = Math.min(width, height);
+    for (const [i, [x, y]] of stars.entries()) {
+      const wave = Math.sin(elapsed / 1400 + i * 0.21);
+      const radius = Math.max(1, unit * (0.004 + 0.002 * wave));
+      ctx.beginPath();
+      ctx.fillStyle = ['#00E5FF', '#50AAE3', '#7C3AED'][i % 3];
+      ctx.arc(x * width, y * height, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
-  const cv=document.getElementById('eggC');
-  const c=cv.getContext('2d');
-  let W,H;
-  const resize=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;};
-  resize(); addEventListener('resize',resize);
+  function tick(now) {
+    if (last !== undefined) elapsed += Math.min(100, now - last);
+    last = now;
+    draw();
+    frame = requestAnimationFrame(tick);
+  }
 
-  // ... your creative animation here ...
+  function sync() {
+    cancelAnimationFrame(frame);
+    last = undefined;
+    pause.hidden = reduced.matches;
+    pause.textContent = paused ? 'Resume' : 'Pause';
+    draw();
+    if (!paused && !reduced.matches && !document.hidden) frame = requestAnimationFrame(tick);
+  }
 
-  const tick=()=>{
-    if(!on)return;
-    // clear, draw, update
-    requestAnimationFrame(tick);
-  };
-  tick();
-})();
+  const observer = new ResizeObserver(() => {
+    [canvas.width, canvas.height] = surface(canvas.clientWidth, canvas.clientHeight, devicePixelRatio);
+    draw();
+  });
+
+  function dispose() {
+    if (controller.signal.aborted) return;
+    controller.abort();
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    dialog.close();
+    if (previous?.isConnected) previous.focus();
+  }
+
+  dialog.showModal();
+  close.focus();
+  observer.observe(canvas);
+  pause.addEventListener('click', () => { paused = !paused; sync(); }, options);
+  close.addEventListener('click', dispose, options);
+  canvas.addEventListener('click', dispose, options);
+  dialog.addEventListener('cancel', e => { e.preventDefault(); dispose(); }, options);
+  dialog.addEventListener('close', () => { if (!dialog.open) dispose(); }, options);
+  document.addEventListener('visibilitychange', sync, options);
+  reduced.addEventListener('change', sync, options);
+  sync();
+  return dispose;
+}
 ```
 
-## Ideas by Project Type
+## Verify the experience
 
-### Nonprofit / Mission
+- Check missing, disabled and repeated query values. Test at 375 CSS pixels, desktop width and after rotation. Use a visible focus indicator and accessible names.
+- Watch a 30-second session for dropped frames and unexpected motion. Verify the pattern stays stable on resize, Pause and Resume work and reduced motion renders a still frame.
+- Test Escape, Close and canvas dismissal. Confirm focus returns, ordinary controls work again and no frame requests or observers remain after unmount. Test reopening.
 
-- `?Win` — Guy with rainbows + AK-47 shooting clouds (IMPLEMENTED)
-- `?Love` — Particle hearts that swarm toward cursor
-- `?Stars` — Generative starfield with mission keywords
+## Print a useful flyer
 
-### SaaS / Tech
+Generate `/flyer.pdf` as a separate, approved one-page artifact from the shared print layout. Include the site name, approved logo, verified contact details, a readable URL and a clear invitation to scan. Provide the same information on an accessible web page.
 
-- `?Matrix` — Matrix rain with the product's feature names
-- `?Hack` — Hollywood hacking terminal with real project stats
-- `?CRT` — CRT scanline filter over the whole page
-
-### Creative / Portfolio
-
-- `?Nyan` — Nyan cat trail following the cursor
-- `?Paint` — Turns the page into an MS Paint canvas
-
-### Hint
-
-Always leave a comment in the HTML source:
-
-```html
-<!-- 🥚 -->
-```
-
-Don't reveal the parameter name in the hint. Let people discover it.
-
-## Quality Gate
-
-Before shipping:
-
-1. Watch the FULL animation run for 30+ seconds
-2. Verify no freezing, stuttering, or glitching
-3. ESC and click-dismiss work at every point
-4. No console errors
-5. Works at mobile viewport (375px)
-6. Doesn't block the page underneath after dismiss
-7. Canvas resizes properly on window resize
-8. Stars/particles generated ONCE, not re-randomized per frame
-9. Score/counter updates smoothly
-
-## What NOT To Do
-
-- Complex game logic that can get stuck (mazes, pathfinding, collision)
-- Loading external assets (images, sounds, fonts)
-- Anything that modifies the DOM outside the overlay
-- Anything that persists after dismiss (intervals, event listeners)
-- Anything inappropriate for the project's audience
-
-## QR Code Flyer (Utility Easter Egg)
-
-Auto-generate a printable one-page flyer with:
-
-- QR code linking to the site
-- Hotline number (if applicable)
-- Brand colors and logo
-- "Scan to learn more" CTA
-
-- Generate as PDF on deploy
-- Available at `/flyer.pdf`
-- Useful for physical distribution (bus stops, community centers, churches)
-
-Include this as part of the Easter egg plan — a useful hidden feature accessible via `?Flyer` or `/flyer.pdf`.
+Encode the canonical HTTPS URL. Keep a clear margin of at least four modules on all sides of a standard QR Code. Verify the decoded destination, print at actual size and scan on supported devices. Keep the flyer accessible without a hidden gesture.

@@ -1,214 +1,156 @@
 ---
 name: "Contact Forms and Endpoints"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Every site gets a working contact form with Turnstile captcha, Zod validation, Resend email delivery, success/error/loading states, and 8-point form test matrix. Auto-creates the /api/contact endpoint, form HTML, and Playwright tests. No form is ever a dead end."
+version: "3.0.0"
+updated: "2026-12-14"
+description: "Build a contact form with accessible retry states, Turnstile, Hono, Zod 4, a durable D1 inbox and separate Amazon SES notifications."
 ---
 
 # Contact Forms and Endpoints
 
-## Default Contact Form (EVERY site)
+## Default contact form
 
-### Frontend
+- Provide a contact route and a monitored fallback address on every site. State who receives the message, retention and expected response time.
+- Compose a React form from `@theme.tools/ui`. Label name, email and message visibly. Use required controls, name and email autocomplete, email type and limits of 200, 254 and 5000 characters respectively.
+- Show remaining message length. Associate field errors with `aria-describedby`, mark invalid fields and focus the first invalid control. Announce progress and receipt in a persistent status region.
+- Render Turnstile with the public sitekey and action `contact`. Keep submission disabled until the widget supplies a token. On expiry or error clear it, offer a reset and keep the fallback address visible even without JavaScript.
 
-```html
-<form id="contact" action="/api/contact" method="POST">
-  <div class="form-group">
-    <label for="name">Your name</label>
-    <input id="name" name="name" type="text" required placeholder="Jane Smith" autocomplete="name">
-  </div>
-  <div class="form-group">
-    <label for="email">Your email</label>
-    <input id="email" name="email" type="email" required placeholder="jane@example.com" autocomplete="email">
-  </div>
-  <div class="form-group">
-    <label for="message">Message</label>
-    <textarea id="message" name="message" required placeholder="How can we help?" rows="5" maxlength="5000"></textarea>
-    <span class="char-count"><span id="charCount">0</span>/5000</span>
-  </div>
-  <div class="cf-turnstile" data-sitekey="${TURNSTILE_SITE_KEY}" data-theme="dark"></div>
-  <button type="submit" id="submitBtn">
-    <span class="btn-text">Send Message</span>
-    <span class="btn-loading" hidden>Sending...</span>
-  </button>
-  <div id="formSuccess" hidden class="success">Thanks! We'll be in touch shortly.</div>
-  <div id="formError" hidden class="error">Something went wrong. Try again?</div>
-</form>
+## Save the inbox entry
+
+Apply the migration once. Use the second statement as the Worker’s `saveContact` SQL string. Keep the inbox private, restrict staff access and schedule deletion under the published policy.
+
+```sql
+CREATE TABLE contact (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  message TEXT NOT NULL,
+  notice TEXT NOT NULL DEFAULT 'pending' CHECK (notice IN ('pending','sending','sent','review')),
+  created INTEGER NOT NULL DEFAULT (unixepoch())
+) STRICT;
 ```
 
-### Backend (Hono)
-
-```typescript
-import { z } from 'zod';
-import { Resend } from 'resend';
-
-const ContactSchema = z.object({
-  name: z.string().min(1).max(200),
-  email: z.string().email(),
-  message: z.string().min(1).max(5000),
-  'cf-turnstile-response': z.string(),
-});
-
-app.post('/api/contact', async (c) => {
-  const body = await c.req.parseBody();
-  const parsed = ContactSchema.safeParse(body);
-  if (!parsed.success) {
-    return c.json({ error: 'Invalid input', details: parsed.error.flatten() }, 400);
-  }
-  const { name, email, message } = parsed.data;
-
-  // Verify Turnstile
-  const turnstileOk = await verifyTurnstile(parsed.data['cf-turnstile-response'], c.env);
-  if (!turnstileOk) return c.json({ error: 'Captcha failed' }, 403);
-
-  // Rate limit: 3 submissions per IP per hour
-  if (!await rateLimit(c, `contact:${c.req.header('cf-connecting-ip')}`, 3, 3600)) {
-    return c.json({ error: 'Too many messages. Try again later.' }, 429);
-  }
-
-  // Send via Resend
-  const resend = new Resend(c.env.RESEND_API_KEY);
-  await resend.emails.send({
-    from: `${name} via Site <contact@${c.env.DOMAIN}>`,
-    to: ['brian@megabyte.space'],
-    replyTo: email,
-    subject: `Contact from ${name}`,
-    html: renderContactEmail({ name, email, message }),
-  });
-
-  // Confirmation email to sender
-  await resend.emails.send({
-    from: `Brian <brian@megabyte.space>`,
-    to: [email],
-    subject: "Got it — we'll be in touch",
-    html: renderConfirmationEmail({ name }),
-  });
-
-  // Track in PostHog
-  // posthog.capture('form_submit', { form_name: 'contact', success: true });
-
-  return c.json({ success: true });
-});
+```sql
+INSERT INTO contact (id, name, email, message) VALUES (?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET id = excluded.id
+WHERE contact.name = excluded.name AND contact.email = excluded.email
+  AND contact.message = excluded.message
+RETURNING id;
 ```
 
-### JavaScript (Progressive Enhancement)
+An identical retry returns its original ID. A different payload under that ID returns no row. Exclude the single-use challenge from storage and comparison. Deduplication lasts while the row exists.
+
+## Verify and accept
+
+Save as `verify.js` on the server. Compare against the configured hostname. Turnstile tokens last five minutes and replay detection can lag, so retain the database constraint.
 
 ```javascript
-document.getElementById('contact')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const form = e.target;
-  const btn = form.querySelector('#submitBtn');
-  const btnText = btn.querySelector('.btn-text');
-  const btnLoading = btn.querySelector('.btn-loading');
-  const success = form.querySelector('#formSuccess');
-  const error = form.querySelector('#formError');
+export async function verify(token, secret, host, post = fetch) {
+  const response = await post('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    body: new URLSearchParams({ secret, response: token }),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error('Verification unavailable');
+  const result = await response.json();
+  return result?.success === true && result.hostname === host && result.action === 'contact';
+}
+```
 
-  btn.disabled = true;
-  btnText.hidden = true;
-  btnLoading.hidden = false;
-  success.hidden = true;
-  error.hidden = true;
+Mount on the existing Hono app with D1 binding `DB`, rate limiter `CONTACT_LIMIT`, secret `TURNSTILE_SECRET` and `CONTACT_HOST`. Configure the limiter for a 60-second window. Counts are approximate per location. Use a trusted edge client identifier and account for shared IPs.
 
+```typescript
+import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
+import { verify } from './verify.js';
+
+const contact = z.strictObject({
+  id: z.uuidv4(),
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().max(254).pipe(z.email()),
+  message: z.string().trim().min(1).max(5000),
+  token: z.string().trim().min(1).max(2048),
+});
+
+app.post('/api/contact', bodyLimit({ maxSize: 65536 }), async (c) => {
+  if (c.req.header('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
+    return c.body(null, 415);
+  const parsed = contact.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ fields: Object.keys(z.flattenError(parsed.error).fieldErrors) }, 400);
+  const { id, name, email, message, token } = parsed.data;
+  const ip = c.req.header('CF-Connecting-IP');
+  if (!ip) return c.body(null, 503);
   try {
-    const res = await fetch('/api/contact', {
-      method: 'POST',
-      body: new FormData(form),
-    });
-    if (res.ok) {
-      success.hidden = false;
-      form.reset();
-    } else {
-      const data = await res.json();
-      error.textContent = data.error || 'Something went wrong. Try again?';
-      error.hidden = false;
-    }
+    if (!(await c.env.CONTACT_LIMIT.limit({ key: ip })).success) return c.body(null, 429);
+    if (!(await verify(token, c.env.TURNSTILE_SECRET, c.env.CONTACT_HOST))) return c.body(null, 403);
+    const row = await c.env.DB.prepare(saveContact).bind(id, name, email, message).first();
+    if (!row) return c.body(null, 409);
+    return c.json({ id });
   } catch {
-    error.textContent = 'Network error. Check your connection.';
-    error.hidden = false;
-  } finally {
-    btn.disabled = false;
-    btnText.hidden = false;
-    btnLoading.hidden = true;
+    return c.body(null, 503);
   }
 });
 ```
 
-## 8-Point Form Test Matrix (EVERY form)
+- Have a scheduled consumer atomically claim pending rows by changing `pending` to `sending` with a conditional update and `RETURNING`. Monitor stale claims and move ambiguous sends to manual review.
+- Use Amazon SES with a verified sender, fixed staff recipient, fixed subject and a plain-text reference to the inbox ID. Mark provider acceptance as `sent`. Track delivery and bounce events separately.
+- Keep user text out of headers, logs and analytics. Render it as text in the inbox. Skip automatic replies to unverified addresses. Count new rows for submission volume.
 
-```typescript
-test.describe('Contact form', () => {
-  test('1. Empty submission shows errors', async ({ page }) => {
-    await page.goto('/contact');
-    await page.click('button[type="submit"]');
-    // HTML5 validation should prevent submission
-  });
+## Retry without losing edits
 
-  test('2. Invalid email rejected', async ({ page }) => {
-    await page.goto('/contact');
-    await page.fill('#name', 'Test');
-    await page.fill('#email', 'notanemail');
-    await page.fill('#message', 'Hello');
-    await page.click('button[type="submit"]');
-  });
+Create one `submission()` per mounted form using a stable ref. Pass a snapshot of the three fields and the current widget token from the submit handler after preventing default navigation.
 
-  test('3. XSS sanitized', async ({ page }) => {
-    await page.goto('/contact');
-    await page.fill('#name', '<script>alert(1)</script>');
-    await page.fill('#email', 'test@test.com');
-    await page.fill('#message', '<img onerror=alert(1) src=x>');
-    await page.click('button[type="submit"]');
-    // Zod sanitizes; no script execution
-  });
-
-  test('4. Max-length enforced', async ({ page }) => {
-    await page.goto('/contact');
-    const longText = 'a'.repeat(5001);
-    await page.fill('#message', longText);
-    const value = await page.inputValue('#message');
-    expect(value.length).toBeLessThanOrEqual(5000);
-  });
-
-  test('5. Success path works', async ({ page }) => {
-    await page.goto('/contact');
-    await page.fill('#name', 'Test User');
-    await page.fill('#email', 'test@example.com');
-    await page.fill('#message', 'Test message from Playwright');
-    // Turnstile may block in test — mock or use test key
-  });
-
-  test('6. Errors show inline', async ({ page }) => {
-    await page.goto('/contact');
-    // Verify error messages appear near fields, not as alert()
-  });
-
-  test('7. Loading state shows', async ({ page }) => {
-    await page.goto('/contact');
-    // Submit and check button shows "Sending..." and is disabled
-  });
-
-  test('8. Double-submit prevented', async ({ page }) => {
-    await page.goto('/contact');
-    // Click submit twice rapidly; verify button is disabled after first click
-  });
-});
+```javascript
+export function submission() {
+  let previous, id, busy = false;
+  return async ({ name, email, message }, token, post = fetch) => {
+    if (busy) return 'busy';
+    const snapshot = JSON.stringify([name, email, message]);
+    if (snapshot !== previous) {
+      id = crypto.randomUUID();
+      previous = snapshot;
+    }
+    busy = true;
+    try {
+      const response = await post('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, name, email, message, token }),
+        signal: AbortSignal.timeout(12000),
+        redirect: 'error',
+      });
+      if (response.status === 400) return { fields: (await response.json()).fields };
+      if (response.status === 409) return 'conflict';
+      if (response.status !== 200 || (await response.json())?.id !== id) return 'retry';
+      previous = undefined;
+      return 'received';
+    } catch {
+      return 'retry';
+    } finally {
+      busy = false;
+    }
+  };
+}
 ```
 
-## Other Form Types
+- Lock editing and show “Sending…” during the request. Ignore `busy`. In the owning handler’s cleanup, unlock edits, clear the token and call `turnstile.reset(widgetId)`.
+- On `received`, clear the fields and counter and announce “Message received.” On field errors use local guidance. For `conflict` offer staff help. On retry preserve input and explain that receipt is uncertain.
+- An edit or page reload starts a new attempt. Warn before changing an uncertain submission. A retry of unchanged fields in the mounted form reuses its ID with a fresh token.
 
-### Newsletter Signup (Listmonk)
+## Eight browser checks
 
-```html
-<form action="/api/subscribe" method="POST">
-  <input type="email" name="email" required placeholder="you@example.com">
-  <div class="cf-turnstile" data-sitekey="${KEY}" data-theme="dark"></div>
-  <button type="submit">Subscribe</button>
-</form>
-```
+Use Playwright against a local fixture with Turnstile test keys and stubbed mail. Intercept the contact POST, count requests and delay responses deterministically. Use locator assertions after each interaction.
 
-### Donation Form (Stripe — `13/stripe-billing`)
+1. Submit blank fields. Expect focus on name and zero requests.
+2. Enter malformed email. Expect invalid email and zero requests.
+3. Save markup-like text. Expect literal text in the staff inbox and no inserted elements.
+4. Paste 5001 characters. Expect at most 5000 and a matching counter. Direct oversized field submissions must return 400.
+5. Return a matching receipt. Expect cleared inputs, zero count and a visible success message.
+6. Return field errors, then simulate an outage. Expect linked errors, retained input and a refreshed challenge.
+7. Hold a response. Expect disabled submit and announced progress until settlement.
+8. Submit twice while pending. Expect one request. Drop the response, retry and expect one stored row.
 
-Redirect to Stripe Checkout. No form processing needed on our side.
+## Other forms
 
-### Feedback Form (`13/user-feedback-collection`)
-
-In-app widget with rating + text. Stored in D1.
+- Newsletter signup requires separate consent. Use a public Listmonk double opt-in list and describe confirmation as pending until verified.
+- For [donations](../13-observability-and-growth/stripe-billing.md), create Stripe Checkout sessions server-side. Verify webhook signatures, check payment status and record each paid session once, including delayed payments.
+- For [feedback](../13-observability-and-growth/user-feedback-collection.md), validate the rating range and text limit, scope D1 records to the authenticated workspace and confirm storage before clearing.
