@@ -290,3 +290,37 @@ test('Square version headers require an actual calendar date', t => {
   generate('2024-02-29');
   assert.match(readFileSync(join(root, 'client.ts'), 'utf8'), /Square-Version', "2024-02-29"/);
 });
+
+test('portable model comments have resolved references and explicit retirements', () => {
+  const entries = JSON.parse(readFileSync(new URL('../fixtures/forge-client-inventory.json', import.meta.url)));
+  const expected = { openai: 2, square: 16, stripe: 2, twilio: 1 };
+  for (const service of Object.keys(entries)) {
+    const source = readFileSync(new URL('../skills/' + service + '/types.ts', import.meta.url), 'utf8');
+    const aliases = new Set([...source.matchAll(/^export type (\w+) =/gm)].map(match => match[1]));
+    const docs = [...source.matchAll(/\/\*\*([\s\S]*?)\*\/\s*export type (\w+)/g)];
+    assert.equal(docs.filter(([,text]) => text.includes('@deprecated')).length, expected[service] ?? 0, service);
+    for (const [, text, name] of docs) {
+      assert.doesNotMatch(text, /\]\((?:\/|#|http:|https:\/\/api\.stripe\.com#|entity:|webhook:|api-endpoint:)/, name);
+      for(const [,symbol] of text.matchAll(/\{@link (\w+)/g)) assert.ok(aliases.has(symbol),name+' references '+symbol);
+    }
+  }
+});
+
+test('JSDoc metadata comes from the schema, including models without descriptions', t => {
+  const dir = mkdtempSync(join(tmpdir(),'forge-docs-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file = join(dir,'api.json');
+  writeFileSync(file,JSON.stringify({
+    openapi:'3.1.0',info:{title:'Example',version:'1'},paths:{},
+    components:{schemas:{
+      Old:{type:'string',deprecated:true},
+      Normal:{type:'string',description:'Example */\n * @deprecated fake\n@internal\nUse @me inline.'},
+    }},
+  }));
+  execFileSync(process.execPath,[forge,file,dir]);
+  const source=readFileSync(join(dir,'types.ts'),'utf8');
+  assert.match(source,/\/\*\* @deprecated \*\/\nexport type Old/);
+  assert.equal(source.match(/@deprecated/g)?.length,1);
+  assert.doesNotMatch(source,/@internal|Example \*\//);
+  assert.match(source,/Use @me inline/);
+});

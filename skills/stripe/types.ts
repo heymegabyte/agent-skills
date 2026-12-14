@@ -3,20 +3,20 @@
 // Source: Stripe API v2026-05-27.dahlia
 // DO NOT EDIT — re-run forge to regenerate
 
-/** For new integrations, we recommend using the [Accounts v2 API](/api/v2/core/accounts), in place of /v1/accounts and /v1/customers to represent a user.
+/** For new integrations, we recommend using the [Accounts v2 API](https://docs.stripe.com/api/v2/core/accounts), in place of /v1/accounts and /v1/customers to represent a user.
 
 This is an object representing a Stripe account. You can retrieve it to see
 properties on the account like its current requirements or if the account is
 enabled to make live charges or receive payouts.
 
-For accounts where [controller.requirement_collection](/api/accounts/object#account_object-controller-requirement_collection)
+For accounts where [controller.requirement_collection](https://docs.stripe.com/api/accounts/object#account_object-controller-requirement_collection)
 is `application`, which includes Custom accounts, the properties below are always
 returned.
 
-For accounts where [controller.requirement_collection](/api/accounts/object#account_object-controller-requirement_collection)
+For accounts where [controller.requirement_collection](https://docs.stripe.com/api/accounts/object#account_object-controller-requirement_collection)
 is `stripe`, which includes Standard and Express accounts, some properties are only returned
-until you create an [Account Link](/api/account_links) or [Account Session](/api/account_sessions)
-to start Connect Onboarding. Learn about the [differences between accounts](/connect/accounts). */
+until you create an [Account Link](https://docs.stripe.com/api/account_links) or [Account Session](https://docs.stripe.com/api/account_sessions)
+to start Connect Onboarding. Learn about the [differences between accounts](https://docs.stripe.com/connect/accounts). */
 export type account = {
   "business_profile"?: Record<string, unknown>;
   "business_type"?: "company" | "government_entity" | "individual" | "non_profit";
@@ -557,11 +557,11 @@ export type balance_transaction = {
 
 /** These bank accounts are payment methods on `Customer` objects.
 
-On the other hand [External Accounts](/api#external_accounts) are transfer
+On the other hand [External Accounts](https://docs.stripe.com/connect/payouts-connected-accounts) are transfer
 destinations on `Account` objects for connected accounts.
 They can be bank accounts or debit cards as well, and are documented in the links above.
 
-Related guide: [Bank debits and transfers](/payments/bank-debits-transfers) */
+Related guide: [Bank debits and transfers](https://docs.stripe.com/payments/bank-debits-transfers) */
 export type bank_account = {
   "account"?: Record<string, unknown>;
   "account_holder_name"?: string;
@@ -916,7 +916,7 @@ export type billing_meter_resource_customer_mapping_settings = {
   "type": "by_id";
 };
 
-/** A portal configuration describes the functionality and behavior you embed in a portal session. Related guide: [Configure the customer portal](/customer-management/configure-portal). */
+/** A portal configuration describes the functionality and behavior you embed in a portal session. Related guide: [Configure the customer portal](https://docs.stripe.com/customer-management/configure-portal). */
 export type billing_portal_configuration = {
   "active": boolean;
   "application"?: Record<string, unknown>;
@@ -947,7 +947,7 @@ sessions are short-lived and will expire if the customer does not visit the URL.
 Create sessions on-demand when customers intend to manage their subscriptions
 and billing details.
 
-Related guide: [Customer management](/customer-management) */
+Related guide: [Customer management](https://docs.stripe.com/customer-management) */
 export type billing_portal_session = {
   "configuration": Record<string, unknown>;
   "created": number;
@@ -1894,7 +1894,7 @@ created. These requirements can differ depending on the account's country. The
 Country Specs API makes these rules available to your integration.
 
 You can also view the information from this API call as [an online
-guide](/docs/connect/required-verification-information). */
+guide](https://docs.stripe.com/docs/connect/required-verification-information). */
 export type country_spec = {
   "default_currency": string;
   "id": string;
@@ -1917,8 +1917,8 @@ export type country_spec_verification_fields = {
 };
 
 /** A coupon contains information about a percent-off or amount-off discount you
-might want to apply to a customer. Coupons may be applied to [subscriptions](https://api.stripe.com#subscriptions), [invoices](https://api.stripe.com#invoices),
-[checkout sessions](https://docs.stripe.com/api/checkout/sessions), [quotes](https://api.stripe.com#quotes), and more. Coupons do not work with conventional one-off [charges](/api/charges/create) or [payment intents](https://docs.stripe.com/api/payment_intents). */
+might want to apply to a customer. Coupons may be applied to [subscriptions](https://docs.stripe.com/api/subscriptions), [invoices](https://docs.stripe.com/api/invoices),
+[checkout sessions](https://docs.stripe.com/api/checkout/sessions), [quotes](https://docs.stripe.com/api/quotes), and more. Coupons do not work with conventional one-off [charges](https://docs.stripe.com/api/charges/create) or [payment intents](https://docs.stripe.com/api/payment_intents). */
 export type coupon = {
   "amount_off"?: number;
   "applies_to"?: coupon_applies_to;
@@ -2230,9 +2230,9 @@ export type customer_cash_balance_transaction = {
 /** A Customer Session allows you to grant Stripe's frontend SDKs (like Stripe.js) client-side access
 control over a Customer.
 
-Related guides: [Customer Session with the Payment Element](/payments/accept-a-payment-deferred?platform=web&type=payment#save-payment-methods),
-[Customer Session with the Pricing Table](/payments/checkout/pricing-table#customer-session),
-[Customer Session with the Buy Button](/payment-links/buy-button#pass-an-existing-customer). */
+Related guides: [Customer Session with the Payment Element](https://docs.stripe.com/payments/accept-a-payment-deferred?platform=web&type=payment#save-payment-methods),
+[Customer Session with the Pricing Table](https://docs.stripe.com/payments/checkout/pricing-table#customer-session),
+[Customer Session with the Buy Button](https://docs.stripe.com/payment-links/buy-button#pass-an-existing-customer). */
 export type customer_session = {
   "client_secret": string;
   "components"?: customer_session_resource_components;
@@ -2486,7 +2486,7 @@ export type destination_details_unimplemented = {
 
 };
 
-/** A discount represents the actual application of a [coupon](https://api.stripe.com#coupons) or [promotion code](https://api.stripe.com#promotion_codes).
+/** A discount represents the actual application of a [coupon](https://docs.stripe.com/api/coupons) or [promotion code](https://docs.stripe.com/api/promotion_codes).
 It contains information about when the discount began, when it will end, and what it is applied to.
 
 Related guide: [Applying discounts to subscriptions](https://docs.stripe.com/billing/subscriptions/discounts) */
@@ -2745,7 +2745,7 @@ export type event = {
   "type": string;
 };
 
-/** [Deprecated] The `ExchangeRate` APIs are deprecated. Please use the [FX Quotes API](https://docs.stripe.com/payments/currencies/localize-prices/fx-quotes-api) instead.
+/** @deprecated The `ExchangeRate` APIs are deprecated. Please use the [FX Quotes API](https://docs.stripe.com/payments/currencies/localize-prices/fx-quotes-api) instead.
 
 `ExchangeRate` objects allow you to determine the rates that Stripe is currently
 using to convert from one currency to another. Since this number is variable
@@ -2813,10 +2813,10 @@ export type fee_refund = {
 };
 
 /** This object represents files hosted on Stripe's servers. You can upload
-files with the [create file](https://api.stripe.com#create_file) request
+files with the [create file](https://docs.stripe.com/api/files/create) request
 (for example, when uploading dispute evidence). Stripe also
 creates files independently (for example, the results of a [Sigma scheduled
-query](#scheduled_queries)).
+query](https://docs.stripe.com/api/sigma/scheduled_queries)).
 
 Related guide: [File upload guide](https://docs.stripe.com/file-upload) */
 export type file = {
@@ -3319,11 +3319,11 @@ export type identity_verification_report = {
 
 /** A VerificationSession guides you through the process of collecting and verifying the identities
 of your users. It contains details about the type of verification, such as what [verification
-check](/docs/identity/verification-checks) to perform. Only create one VerificationSession for
+check](https://docs.stripe.com/docs/identity/verification-checks) to perform. Only create one VerificationSession for
 each verification in your system.
 
 A VerificationSession transitions through [multiple
-statuses](/docs/identity/how-sessions-work) throughout its lifetime as it progresses through
+statuses](https://docs.stripe.com/docs/identity/how-sessions-work) throughout its lifetime as it progresses through
 the verification flow. The VerificationSession contains the user's verified data after
 verification checks are complete.
 
@@ -3546,7 +3546,7 @@ export type internal_card = {
 /** Invoices are statements of amounts owed by a customer, and are either
 generated one-off, or generated periodically from a subscription.
 
-They contain [invoice items](https://api.stripe.com#invoiceitems), and proration adjustments
+They contain [invoice items](https://docs.stripe.com/api/invoiceitems), and proration adjustments
 that may be caused by subscription upgrades/downgrades (if necessary).
 
 If your invoice is configured to be billed through automatic charges,
@@ -3567,7 +3567,7 @@ emails can contain a link to a hosted page to pay the invoice.
 Stripe applies any customer credit on the account before determining the
 amount due for the invoice (i.e., the amount that will be actually
 charged). If the amount due for the invoice is less than Stripe's [minimum allowed charge
-per currency](/docs/currencies#minimum-and-maximum-charge-amounts), the
+per currency](https://docs.stripe.com/docs/currencies#minimum-and-maximum-charge-amounts), the
 invoice is automatically marked paid, and we add the amount due to the
 customer's credit balance which is applied to the next invoice.
 
@@ -3700,7 +3700,7 @@ export type invoice_mandate_options_payto = {
 
 /** Invoice Payments represent payments made against invoices. Invoice Payments can
 be accessed in two ways:
-1. By expanding the `payments` field on the [Invoice](https://api.stripe.com#invoice) resource.
+1. By expanding the `payments` field on the [Invoice](https://docs.stripe.com/api/invoices/object) resource.
 2. By using the Invoice Payment retrieve and list endpoints.
 
 Invoice Payments include the mapping between payment objects, such as Payment Intent, and Invoices.
@@ -5302,7 +5302,7 @@ customer session in your system. You can reference the PaymentIntent later to
 see the history of payment attempts for a particular session.
 
 A PaymentIntent transitions through
-[multiple statuses](/payments/paymentintents/lifecycle)
+[multiple statuses](https://docs.stripe.com/payments/paymentintents/lifecycle)
 throughout its lifetime as it interfaces with Stripe.js to perform
 authentication flows and ultimately creates at most one successful charge.
 
@@ -8161,9 +8161,9 @@ export type payments_primitives_payment_records_resource_shipping_details = {
 
 /** A `Payout` object is created when you receive funds from Stripe, or when you
 initiate a payout to either a bank account or debit card of a [connected
-Stripe account](/docs/connect/bank-debit-card-payouts). You can retrieve individual payouts,
+Stripe account](https://docs.stripe.com/docs/connect/bank-debit-card-payouts). You can retrieve individual payouts,
 and list all payouts. Payouts are made on [varying
-schedules](/docs/connect/manage-payout-schedule), depending on your country and
+schedules](https://docs.stripe.com/docs/connect/manage-payout-schedule), depending on your country and
 industry.
 
 Related guide: [Receiving payouts](https://docs.stripe.com/payouts) */
@@ -8209,9 +8209,9 @@ export type paypal_seller_protection = {
 
 /** This is an object representing a person associated with a Stripe account.
 
-A platform can only access a subset of data in a person for an account where [account.controller.requirement_collection](/api/accounts/object#account_object-controller-requirement_collection) is `stripe`, which includes Standard and Express accounts, after creating an Account Link or Account Session to start Connect onboarding.
+A platform can only access a subset of data in a person for an account where [account.controller.requirement_collection](https://docs.stripe.com/api/accounts/object#account_object-controller-requirement_collection) is `stripe`, which includes Standard and Express accounts, after creating an Account Link or Account Session to start Connect onboarding.
 
-See the [Standard onboarding](/connect/standard-accounts) or [Express onboarding](/connect/express-accounts) documentation for information about prefilling information and account onboarding steps. Learn more about [handling identity verification with the API](/connect/handling-api-verification#person-information). */
+See the [Standard onboarding](https://docs.stripe.com/connect/standard-accounts) or [Express onboarding](https://docs.stripe.com/connect/express-accounts) documentation for information about prefilling information and account onboarding steps. Learn more about [handling identity verification with the API](https://docs.stripe.com/connect/handling-api-verification#person-information). */
 export type person = {
   "account": string;
   "additional_tos_acceptances"?: person_additional_tos_acceptances;
@@ -8302,10 +8302,10 @@ export type person_us_cfpb_data = {
   "self_identified_gender"?: string;
 };
 
-/** You can now model subscriptions more flexibly using the [Prices API](https://api.stripe.com#prices). It replaces the Plans API and is backwards compatible to simplify your migration.
+/** You can now model subscriptions more flexibly using the [Prices API](https://docs.stripe.com/api/prices). It replaces the Plans API and is backwards compatible to simplify your migration.
 
 Plans define the base price, currency, and billing cycle for recurring purchases of products.
-[Products](https://api.stripe.com#products) help you track inventory or provisioning, and plans help you track pricing. Different physical goods or levels of service should be represented by products, and pricing options should be represented by plans. This approach lets you change prices without having to change your provisioning scheme.
+[Products](https://docs.stripe.com/api/products) help you track inventory or provisioning, and plans help you track pricing. Different physical goods or levels of service should be represented by products, and pricing options should be represented by plans. This approach lets you change prices without having to change your provisioning scheme.
 
 For example, you might have a single "gold" product that has plans for $10/month, $100/year, €9/month, and €90/year.
 
@@ -8480,7 +8480,7 @@ export type portal_subscription_update_product_adjustable_quantity = {
 };
 
 /** Prices define the unit cost, currency, and (optional) billing cycle for both recurring and one-time purchases of products.
-[Products](https://api.stripe.com#products) help you track inventory or provisioning, and prices help you track payment terms. Different physical goods or levels of service should be represented by products, and pricing options should be represented by prices. This approach lets you change prices without having to change your provisioning scheme.
+[Products](https://docs.stripe.com/api/products) help you track inventory or provisioning, and prices help you track payment terms. Different physical goods or levels of service should be represented by products, and pricing options should be represented by prices. This approach lets you change prices without having to change your provisioning scheme.
 
 For example, you might have a single "gold" product that has prices for $10/month, $100/year, and €9 once.
 
@@ -8519,7 +8519,7 @@ export type price_tier = {
 
 /** Products describe the specific goods or services you offer to your customers.
 For example, you might offer a Standard and Premium version of your goods or service; each version would be a separate Product.
-They can be used in conjunction with [Prices](https://api.stripe.com#prices) to configure pricing in Payment Links, Checkout, and Subscriptions.
+They can be used in conjunction with [Prices](https://docs.stripe.com/api/prices) to configure pricing in Payment Links, Checkout, and Subscriptions.
 
 Related guides: [Set up a subscription](https://docs.stripe.com/billing/subscriptions/set-up-subscription),
 [share a Payment Link](https://docs.stripe.com/payment-links),
@@ -8738,7 +8738,7 @@ export type radar_early_fraud_warning = {
   "payment_intent"?: Record<string, unknown>;
 };
 
-/** Payment Evaluations represent the risk lifecycle of an externally processed payment. It includes the Radar risk score from Stripe, payment outcome taken by the merchant or processor, and any post transaction events, such as refunds or disputes. See the [Radar API guide](/radar/multiprocessor) for integration steps. */
+/** Payment Evaluations represent the risk lifecycle of an externally processed payment. It includes the Radar risk score from Stripe, payment outcome taken by the merchant or processor, and any post transaction events, such as refunds or disputes. See the [Radar API guide](https://docs.stripe.com/radar/multiprocessor) for integration steps. */
 export type radar_payment_evaluation = {
   "client_device_metadata_details"?: insights_resources_payment_evaluation_client_device_metadata;
   "created_at": number;
@@ -9028,7 +9028,7 @@ export type reserve_transaction = {
 
 /** Reviews can be used to supplement automated fraud detection with human expertise.
 
-Learn more about [Radar](/radar) and reviewing payments
+Learn more about [Radar](https://docs.stripe.com/radar) and reviewing payments
 [here](https://docs.stripe.com/radar/reviews). */
 export type review = {
   "billing_zip"?: string;
@@ -9288,7 +9288,7 @@ export type setup_attempt_payment_method_details_us_bank_account = {
 
 /** A SetupIntent guides you through the process of setting up and saving a customer's payment credentials for future payments.
 For example, you can use a SetupIntent to set up and save your customer's card without immediately collecting a payment.
-Later, you can use [PaymentIntents](https://api.stripe.com#payment_intents) to drive the payment flow.
+Later, you can use [PaymentIntents](https://docs.stripe.com/api/payment_intents) to drive the payment flow.
 
 Create a SetupIntent when you're ready to collect your customer's payment credentials.
 Don't maintain long-lived, unconfirmed SetupIntents because they might not be valid.
@@ -9299,9 +9299,9 @@ Successful SetupIntents result in payment credentials that are optimized for fut
 For example, cardholders in [certain regions](https://stripe.com/guides/strong-customer-authentication) might need to be run through
 [Strong Customer Authentication](https://docs.stripe.com/strong-customer-authentication) during payment method collection
 to streamline later [off-session payments](https://docs.stripe.com/payments/setup-intents).
-If you use the SetupIntent with a [Customer](https://api.stripe.com#setup_intent_object-customer),
+If you use the SetupIntent with a [Customer](https://docs.stripe.com/api/setup_intents/object#setup_intent_object-customer),
 it automatically attaches the resulting payment method to that Customer after successful setup.
-We recommend using SetupIntents or [setup_future_usage](https://api.stripe.com#payment_intent_object-setup_future_usage) on
+We recommend using SetupIntents or [setup_future_usage](https://docs.stripe.com/api/payment_intents/object#payment_intent_object-setup_future_usage) on
 PaymentIntents to save payment methods to prevent saving invalid or unoptimized payment methods.
 
 By using SetupIntents, you can reduce friction for your customers, even as regulations change over time.
@@ -9556,7 +9556,7 @@ export type smor_resource_managed_payments = {
   "enabled": boolean;
 };
 
-/** `Source` objects allow you to accept a variety of payment methods. They
+/** @deprecated `Source` objects allow you to accept a variety of payment methods. They
 represent a customer's payment instrument, and can be used with the Stripe API
 just like a `Card` object: once chargeable, they can be charged, or can be
 attached to customers.
@@ -10775,9 +10775,9 @@ export type tax_product_resource_tax_transaction_shipping_cost = {
   "tax_code": string;
 };
 
-/** Tax rates can be applied to [invoices](/invoicing/taxes/tax-rates), [subscriptions](/billing/taxes/tax-rates) and [Checkout Sessions](/payments/checkout/use-manual-tax-rates) to collect tax.
+/** Tax rates can be applied to [invoices](https://docs.stripe.com/invoicing/taxes/tax-rates), [subscriptions](https://docs.stripe.com/billing/taxes/tax-rates) and [Checkout Sessions](https://docs.stripe.com/payments/checkout/use-manual-tax-rates) to collect tax.
 
-Related guide: [Tax rates](/billing/taxes/tax-rates) */
+Related guide: [Tax rates](https://docs.stripe.com/billing/taxes/tax-rates) */
 export type tax_rate = {
   "active": boolean;
   "country"?: string;
@@ -11245,7 +11245,7 @@ Stripe, so we can't determine how it's handled or stored.
 
 You can't store or use tokens more than once. To store card or bank account
 information for later use, create [Customer](https://docs.stripe.com/api#customers)
-objects or [External accounts](/api#external_accounts).
+objects or [External accounts](https://docs.stripe.com/connect/payouts-connected-accounts).
 [Radar](https://docs.stripe.com/radar), our integrated solution for automatic fraud protection,
 performs best with integrations that use client-side tokenization. */
 export type token = {
@@ -11293,7 +11293,7 @@ part of Connect.
 
 Before April 6, 2017, transfers also represented movement of funds from a
 Stripe account to a card or bank account. This behavior has since been split
-out into a [Payout](https://api.stripe.com#payout_object) object, with corresponding payout endpoints. For more
+out into a [Payout](https://docs.stripe.com/api/payouts/object) object, with corresponding payout endpoints. For more
 information, read about the
 [transfer/payout split](https://docs.stripe.com/transfer-payout-split).
 
@@ -11337,7 +11337,7 @@ to refund any related application fees. Transfer reversals add to the
 platform's balance and subtract from the destination account's balance.
 
 Reversing a transfer that was made for a [destination
-charge](/docs/connect/destination-charges) is allowed only up to the amount of
+charge](https://docs.stripe.com/docs/connect/destination-charges) is allowed only up to the amount of
 the charge. It is possible to reverse a
 [transfer_group](https://docs.stripe.com/connect/separate-charges-and-transfers#transfer-options)
 transfer only if the destination account has enough balance to cover the
@@ -11376,7 +11376,7 @@ export type transform_usage = {
   "round": "down" | "up";
 };
 
-/** You can reverse some [ReceivedCredits](https://api.stripe.com#received_credits) depending on their network and source flow. Reversing a ReceivedCredit leads to the creation of a new object known as a CreditReversal. */
+/** You can reverse some [ReceivedCredits](https://docs.stripe.com/api/treasury/received_credits) depending on their network and source flow. Reversing a ReceivedCredit leads to the creation of a new object known as a CreditReversal. */
 export type treasury_credit_reversal = {
   "amount": number;
   "created": number;
@@ -11394,7 +11394,7 @@ export type treasury_credit_reversal = {
   "transaction"?: Record<string, unknown>;
 };
 
-/** You can reverse some [ReceivedDebits](https://api.stripe.com#received_debits) depending on their network and source flow. Reversing a ReceivedDebit leads to the creation of a new object known as a DebitReversal. */
+/** You can reverse some [ReceivedDebits](https://docs.stripe.com/api/treasury/received_debits) depending on their network and source flow. Reversing a ReceivedDebit leads to the creation of a new object known as a DebitReversal. */
 export type treasury_debit_reversal = {
   "amount": number;
   "created": number;
@@ -11449,9 +11449,9 @@ export type treasury_financial_account_features = {
   "outbound_transfers"?: treasury_financial_accounts_resource_outbound_transfers;
 };
 
-/** Use [InboundTransfers](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/into/inbound-transfers) to add funds to your [FinancialAccount](https://api.stripe.com#financial_accounts) via a PaymentMethod that is owned by you. The funds will be transferred via an ACH debit.
+/** Use [InboundTransfers](https://docs.stripe.com/treasury/moving-money/financial-accounts/into/inbound-transfers) to add funds to your [FinancialAccount](https://docs.stripe.com/api/treasury/financial_accounts) via a PaymentMethod that is owned by you. The funds will be transferred via an ACH debit.
 
-Related guide: [Moving money with Treasury using InboundTransfer objects](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/into/inbound-transfers) */
+Related guide: [Moving money with Treasury using InboundTransfer objects](https://docs.stripe.com/treasury/moving-money/financial-accounts/into/inbound-transfers) */
 export type treasury_inbound_transfer = {
   "amount": number;
   "cancelable": boolean;
@@ -11475,11 +11475,11 @@ export type treasury_inbound_transfer = {
   "transaction"?: Record<string, unknown>;
 };
 
-/** Use [OutboundPayments](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/out-of/outbound-payments) to send funds to another party's external bank account or [FinancialAccount](https://api.stripe.com#financial_accounts). To send money to an account belonging to the same user, use an [OutboundTransfer](https://api.stripe.com#outbound_transfers).
+/** Use [OutboundPayments](https://docs.stripe.com/treasury/moving-money/financial-accounts/out-of/outbound-payments) to send funds to another party's external bank account or [FinancialAccount](https://docs.stripe.com/api/treasury/financial_accounts). To send money to an account belonging to the same user, use an [OutboundTransfer](https://docs.stripe.com/api/treasury/outbound_transfers).
 
 Simulate OutboundPayment state changes with the `/v1/test_helpers/treasury/outbound_payments` endpoints. These methods can only be called on test mode objects.
 
-Related guide: [Moving money with Treasury using OutboundPayment objects](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/out-of/outbound-payments) */
+Related guide: [Moving money with Treasury using OutboundPayment objects](https://docs.stripe.com/treasury/moving-money/financial-accounts/out-of/outbound-payments) */
 export type treasury_outbound_payment = {
   "amount": number;
   "cancelable": boolean;
@@ -11505,11 +11505,11 @@ export type treasury_outbound_payment = {
   "transaction": Record<string, unknown>;
 };
 
-/** Use [OutboundTransfers](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/out-of/outbound-transfers) to transfer funds from a [FinancialAccount](https://api.stripe.com#financial_accounts) to a PaymentMethod belonging to the same entity. To send funds to a different party, use [OutboundPayments](https://api.stripe.com#outbound_payments) instead. You can send funds over ACH rails or through a domestic wire transfer to a user's own external bank account.
+/** Use [OutboundTransfers](https://docs.stripe.com/treasury/moving-money/financial-accounts/out-of/outbound-transfers) to transfer funds from a [FinancialAccount](https://docs.stripe.com/api/treasury/financial_accounts) to a PaymentMethod belonging to the same entity. To send funds to a different party, use [OutboundPayments](https://docs.stripe.com/api/treasury/outbound_payments) instead. You can send funds over ACH rails or through a domestic wire transfer to a user's own external bank account.
 
 Simulate OutboundTransfer state changes with the `/v1/test_helpers/treasury/outbound_transfers` endpoints. These methods can only be called on test mode objects.
 
-Related guide: [Moving money with Treasury using OutboundTransfer objects](https://docs.stripe.com/docs/treasury/moving-money/financial-accounts/out-of/outbound-transfers) */
+Related guide: [Moving money with Treasury using OutboundTransfer objects](https://docs.stripe.com/treasury/moving-money/financial-accounts/out-of/outbound-transfers) */
 export type treasury_outbound_transfer = {
   "amount": number;
   "cancelable": boolean;
@@ -11533,7 +11533,7 @@ export type treasury_outbound_transfer = {
   "transaction": Record<string, unknown>;
 };
 
-/** ReceivedCredits represent funds sent to a [FinancialAccount](https://api.stripe.com#financial_accounts) (for example, via ACH or wire). These money movements are not initiated from the FinancialAccount. */
+/** ReceivedCredits represent funds sent to a [FinancialAccount](https://docs.stripe.com/api/treasury/financial_accounts) (for example, via ACH or wire). These money movements are not initiated from the FinancialAccount. */
 export type treasury_received_credit = {
   "amount": number;
   "created": number;
@@ -11553,7 +11553,7 @@ export type treasury_received_credit = {
   "transaction"?: Record<string, unknown>;
 };
 
-/** ReceivedDebits represent funds pulled from a [FinancialAccount](https://api.stripe.com#financial_accounts). These are not initiated from the FinancialAccount. */
+/** ReceivedDebits represent funds pulled from a [FinancialAccount](https://docs.stripe.com/api/treasury/financial_accounts). These are not initiated from the FinancialAccount. */
 export type treasury_received_debit = {
   "amount": number;
   "created": number;
@@ -11573,7 +11573,7 @@ export type treasury_received_debit = {
   "transaction"?: Record<string, unknown>;
 };
 
-/** Transactions represent changes to a [FinancialAccount's](https://api.stripe.com#financial_accounts) balance. */
+/** Transactions represent changes to a [FinancialAccount's](https://docs.stripe.com/api/treasury/financial_accounts) balance. */
 export type treasury_transaction = {
   "amount": number;
   "balance_impact": treasury_transactions_resource_balance_impact;
@@ -11597,7 +11597,7 @@ export type treasury_transaction = {
   "status_transitions": treasury_transactions_resource_abstract_transaction_resource_status_transitions;
 };
 
-/** TransactionEntries represent individual units of money movements within a single [Transaction](https://api.stripe.com#transactions). */
+/** TransactionEntries represent individual units of money movements within a single [Transaction](https://docs.stripe.com/api/treasury/transactions). */
 export type treasury_transaction_entry = {
   "balance_impact": treasury_transactions_resource_balance_impact;
   "created": number;

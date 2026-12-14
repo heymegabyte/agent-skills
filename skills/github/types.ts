@@ -5975,7 +5975,7 @@ export type code_scanning_default_setup_update_response = {
 `refs/tags/<tag>`, `refs/pull/<number>/merge`, or `refs/pull/<number>/head`. */
 export type code_scanning_ref_full = string;
 
-/** A Base64 string representing the SARIF file to upload. You must first compress your SARIF file using [`gzip`](http://www.gnu.org/software/gzip/manual/gzip.html) and then translate the contents of the file into a Base64 encoding string. For more information, see "[SARIF support for code scanning](https://docs.github.com/code-security/secure-coding/sarif-support-for-code-scanning)." */
+/** A Base64 string representing the SARIF file to upload. You must first compress your SARIF file using [`gzip`](https://www.rfc-editor.org/rfc/rfc1952) and then translate the contents of the file into a Base64 encoding string. For more information, see "[SARIF support for code scanning](https://docs.github.com/code-security/secure-coding/sarif-support-for-code-scanning)." */
 export type code_scanning_analysis_sarif_file = string;
 
 export type code_scanning_sarifs_receipt = {

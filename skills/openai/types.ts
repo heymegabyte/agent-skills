@@ -84,9 +84,8 @@ to create a message during a run, we emit a `thread.message.created event`, a
 `thread.message.completed` event.
 
 We may add additional events over time, so we recommend handling unknown events gracefully
-in your code. See the [Assistants API quickstart](/docs/assistants/overview) to learn how to
-integrate the Assistants API with streaming.
- */
+in your code. See the [Assistants API quickstart](https://developers.openai.com/api/docs/assistants/migration) to learn how to
+integrate the Assistants API with streaming. */
 export type AssistantStreamEvent = Record<string, unknown>;
 
 export type AssistantSupportedModels = "gpt-5" | "gpt-5-mini" | "gpt-5-nano" | "gpt-5-2025-08-07" | "gpt-5-mini-2025-08-07" | "gpt-5-nano-2025-08-07" | "gpt-4.1" | "gpt-4.1-mini" | "gpt-4.1-nano" | "gpt-4.1-2025-04-14" | "gpt-4.1-mini-2025-04-14" | "gpt-4.1-nano-2025-04-14" | "o3-mini" | "o3-mini-2025-01-31" | "o1" | "o1-2024-12-17" | "gpt-4o" | "gpt-4o-2024-11-20" | "gpt-4o-2024-08-06" | "gpt-4o-2024-05-13" | "gpt-4o-mini" | "gpt-4o-mini-2024-07-18" | "gpt-4.5-preview" | "gpt-4.5-preview-2025-02-27" | "gpt-4-turbo" | "gpt-4-turbo-2024-04-09" | "gpt-4-0125-preview" | "gpt-4-turbo-preview" | "gpt-4-1106-preview" | "gpt-4-vision-preview" | "gpt-4" | "gpt-4-0314" | "gpt-4-0613" | "gpt-4-32k" | "gpt-4-32k-0314" | "gpt-4-32k-0613" | "gpt-3.5-turbo" | "gpt-3.5-turbo-16k" | "gpt-3.5-turbo-0613" | "gpt-3.5-turbo-1106" | "gpt-3.5-turbo-0125" | "gpt-3.5-turbo-16k-0613";
@@ -112,14 +111,13 @@ export type AssistantToolsFunction = {
   "function": FunctionObject;
 };
 
-/** Specifies the format that the model must output. Compatible with [GPT-4o](/docs/models#gpt-4o), [GPT-4 Turbo](/docs/models#gpt-4-turbo-and-gpt-4), and all GPT-3.5 Turbo models since `gpt-3.5-turbo-1106`.
+/** Specifies the format that the model must output. Compatible with [GPT-4o](https://developers.openai.com/api/docs/models), [GPT-4 Turbo](https://developers.openai.com/api/docs/models), and all GPT-3.5 Turbo models since `gpt-3.5-turbo-1106`.
 
-Setting to `{ "type": "json_schema", "json_schema": {...} }` enables Structured Outputs which ensures the model will match your supplied JSON schema. Learn more in the [Structured Outputs guide](/docs/guides/structured-outputs).
+Setting to `{ "type": "json_schema", "json_schema": {...} }` enables Structured Outputs which ensures the model will match your supplied JSON schema. Learn more in the [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
 
 Setting to `{ "type": "json_object" }` enables JSON mode, which ensures the message the model generates is valid JSON.
 
-**Important:** when using JSON mode, you **must** also instruct the model to produce JSON yourself via a system or user message. Without this, the model may generate an unending stream of whitespace until the generation reaches the token limit, resulting in a long-running and seemingly "stuck" request. Also note that the message content may be partially cut off if `finish_reason="length"`, which indicates the generation exceeded `max_tokens` or the conversation exceeded the max context length.
- */
+**Important:** when using JSON mode, you **must** also instruct the model to produce JSON yourself via a system or user message. Without this, the model may generate an unending stream of whitespace until the generation reaches the token limit, resulting in a long-running and seemingly "stuck" request. Also note that the message content may be partially cut off if `finish_reason="length"`, which indicates the generation exceeded `max_tokens` or the conversation exceeded the max context length. */
 export type AssistantsApiResponseFormatOption = Record<string, unknown>;
 
 /** Controls which (if any) tool is called by the model.
@@ -649,8 +647,7 @@ export type ChatCompletionRequestFunctionMessage = {
 
 export type ChatCompletionRequestMessage = Record<string, unknown>;
 
-/** Learn about [audio inputs](/docs/guides/audio).
- */
+/** Learn about [audio inputs](https://developers.openai.com/api/docs/guides/audio). */
 export type ChatCompletionRequestMessageContentPartAudio = {
   "type": "input_audio";
   "input_audio": {
@@ -659,8 +656,7 @@ export type ChatCompletionRequestMessageContentPartAudio = {
   };
 };
 
-/** Learn about [file inputs](/docs/guides/text) for text generation.
- */
+/** Learn about [file inputs](https://developers.openai.com/api/docs/guides/text) for text generation. */
 export type ChatCompletionRequestMessageContentPartFile = {
   "type": "file";
   "file": {
@@ -670,8 +666,7 @@ export type ChatCompletionRequestMessageContentPartFile = {
   };
 };
 
-/** Learn about [image inputs](/docs/guides/vision).
- */
+/** Learn about [image inputs](https://developers.openai.com/api/docs/guides/images-vision). */
 export type ChatCompletionRequestMessageContentPartImage = {
   "type": "image_url";
   "image_url": {
@@ -685,8 +680,7 @@ export type ChatCompletionRequestMessageContentPartRefusal = {
   "refusal": string;
 };
 
-/** Learn about [text inputs](/docs/guides/text-generation).
- */
+/** Learn about [text inputs](https://developers.openai.com/api/docs/guides/text). */
 export type ChatCompletionRequestMessageContentPartText = {
   "type": "text";
   "text": string;
@@ -880,8 +874,7 @@ export type ComputerScreenshotImage = {
 };
 
 /** A tool call to a computer use tool. See the
-[computer use guide](/docs/guides/tools-computer-use) for more information.
- */
+[computer use guide](https://developers.openai.com/api/docs/guides/tools-computer-use) for more information. */
 export type ComputerToolCall = {
   "type": "computer_call";
   "id": string;
@@ -953,7 +946,7 @@ export type ContainerResource = {
  */
 export type Content = Record<string, unknown>;
 
-/** A single item within a conversation. The set of possible types are the same as the `output` type of a [Response object](/docs/api-reference/responses/object#responses/object-output). */
+/** A single item within a conversation. The set of possible types are the same as the `output` type of a [Response object](https://developers.openai.com/api/reference/resources/responses/methods/create). */
 export type ConversationItem = Record<string, unknown>;
 
 /** A list of Conversation items. */
@@ -1017,9 +1010,8 @@ export type CreateChatCompletionResponse = {
 };
 
 /** Represents a streamed chunk of a chat completion response returned
-by the model, based on the provided input. 
-[Learn more](/docs/guides/streaming-responses).
- */
+by the model, based on the provided input.
+[Learn more](https://developers.openai.com/api/docs/guides/streaming-responses). */
 export type CreateChatCompletionStreamResponse = {
   "id": string;
   "choices": Array<{
@@ -1204,8 +1196,7 @@ export type CreateEvalRunRequest = {
   "data_source": Record<string, unknown>;
 };
 
-/** Deprecated in favor of LogsDataSourceConfig.
- */
+/** @deprecated This snapshot uses {@link CreateEvalLogsDataSourceConfig}. See [Evals migration](https://developers.openai.com/api/docs/guides/evals). */
 export type CreateEvalStoredCompletionsDataSourceConfig = {
   "type": "stored_completions";
   "metadata"?: Record<string, Record<string, unknown>>;
@@ -1699,7 +1690,7 @@ export type Error = {
   "type": string;
 };
 
-/** Occurs when an [error](/docs/guides/error-codes#api-errors) occurs. This can happen due to an internal server error or a timeout. */
+/** Occurs when an [error](https://developers.openai.com/api/docs/guides/error-codes#api-errors) occurs. This can happen due to an internal server error or a timeout. */
 export type ErrorEvent = {
   "event": "error";
   "data": Error;
@@ -1948,8 +1939,7 @@ export type EvalRunOutputItemResult = {
   "sample"?: Record<string, unknown>;
 };
 
-/** Deprecated in favor of LogsDataSourceConfig.
- */
+/** @deprecated This snapshot uses {@link EvalLogsDataSourceConfig}. See [Evals migration](https://developers.openai.com/api/docs/guides/evals). */
 export type EvalStoredCompletionsDataSourceConfig = {
   "type": "stored_completions";
   "metadata"?: Metadata;
@@ -1986,16 +1976,14 @@ export type FileSearchRanker = "auto" | "default_2024_08_21";
 
 /** The ranking options for the file search. If not specified, the file search tool will use the `auto` ranker and a score_threshold of 0.
 
-See the [file search tool documentation](/docs/assistants/tools/file-search#customizing-file-search-settings) for more information.
- */
+See the [file search tool documentation](https://developers.openai.com/api/docs/assistants/migration) for more information. */
 export type FileSearchRankingOptions = {
   "ranker"?: FileSearchRanker;
   "score_threshold": number;
 };
 
 /** The results of a file search tool call. See the
-[file search guide](/docs/guides/tools-file-search) for more information.
- */
+[file search guide](https://developers.openai.com/api/docs/guides/tools-file-search) for more information. */
 export type FileSearchToolCall = {
   "id": string;
   "type": "file_search_call";
@@ -2143,14 +2131,13 @@ export type FunctionObject = {
   "strict"?: Record<string, unknown>;
 };
 
-/** The parameters the functions accepts, described as a JSON Schema object. See the [guide](/docs/guides/function-calling) for examples, and the [JSON Schema reference](https://json-schema.org/understanding-json-schema/) for documentation about the format. 
+/** The parameters the functions accepts, described as a JSON Schema object. See the [guide](https://developers.openai.com/api/docs/guides/function-calling) for examples, and the [JSON Schema reference](https://json-schema.org/understanding-json-schema/) for documentation about the format.
 
 Omitting `parameters` defines a function with an empty parameter list. */
 export type FunctionParameters = Record<string, Record<string, unknown>>;
 
-/** A tool call to run a function. See the 
-[function calling guide](/docs/guides/function-calling) for more information.
- */
+/** A tool call to run a function. See the
+[function calling guide](https://developers.openai.com/api/docs/guides/function-calling) for more information. */
 export type FunctionToolCall = {
   "id"?: string;
   "type": "function_call";
@@ -2467,12 +2454,11 @@ export type InputMessageResource = Record<string, unknown>;
 /** Text, image, or file inputs to the model, used to generate a response.
 
 Learn more:
-- [Text inputs and outputs](/docs/guides/text)
-- [Image inputs](/docs/guides/images)
-- [File inputs](/docs/guides/pdf-files)
-- [Conversation state](/docs/guides/conversation-state)
-- [Function calling](/docs/guides/function-calling)
- */
+- [Text inputs and outputs](https://developers.openai.com/api/docs/guides/text)
+- [Image inputs](https://developers.openai.com/api/docs/guides/images-vision)
+- [File inputs](https://developers.openai.com/api/docs/guides/pdf-files)
+- [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
+- [Function calling](https://developers.openai.com/api/docs/guides/function-calling) */
 export type InputParam = Record<string, unknown>;
 
 /** Represents an individual `invite` to the organization. */
@@ -2726,8 +2712,7 @@ export type MCPListToolsTool = {
 };
 
 /** Give the model access to additional tools via remote Model Context Protocol
-(MCP) servers. [Learn more about MCP](/docs/guides/tools-remote-mcp).
- */
+(MCP) servers. [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp). */
 export type MCPTool = {
   "type": "mcp";
   "server_label": string;
@@ -2762,7 +2747,7 @@ export type MCPToolFilter = {
   "read_only"?: boolean;
 };
 
-/** References an image [File](/docs/api-reference/files) in the content of a message. */
+/** References an image [File](https://platform.openai.com/docs/api-reference/files) in the content of a message. */
 export type MessageContentImageFileObject = {
   "type": "image_file";
   "image_file": {
@@ -2817,7 +2802,7 @@ export type MessageContentTextObject = {
   };
 };
 
-/** References an image [File](/docs/api-reference/files) in the content of a message. */
+/** References an image [File](https://platform.openai.com/docs/api-reference/files) in the content of a message. */
 export type MessageDeltaContentImageFileObject = {
   "index": number;
   "type": "image_file";
@@ -2890,7 +2875,7 @@ export type MessageDeltaObject = {
   };
 };
 
-/** Represents a message within a [thread](/docs/api-reference/threads). */
+/** Represents a message within a [thread](https://developers.openai.com/api/docs/assistants/migration). */
 export type MessageObject = {
   "id": string;
   "object": "thread.message";
@@ -2934,7 +2919,7 @@ export type Model = {
 
 export type ModelIds = Record<string, unknown>;
 
-/** Model ID used to generate the response, like `gpt-5` or `o3`. OpenAI offers a wide range of models with different capabilities, performance characteristics, and price points. Refer to the [model guide](/docs/models) to browse and compare available models. */
+/** Model ID used to generate the response, like `gpt-5` or `o3`. OpenAI offers a wide range of models with different capabilities, performance characteristics, and price points. Refer to the [model guide](https://developers.openai.com/api/docs/models) to browse and compare available models. */
 export type ModelIdsCompaction = Record<string, unknown>;
 
 export type ModelIdsResponses = Record<string, unknown>;
@@ -3077,7 +3062,7 @@ export type OutputMessage = {
 
 export type OutputMessageContent = Record<string, unknown>;
 
-/** Whether to enable [parallel function calling](/docs/guides/function-calling#configuring-parallel-function-calling) during tool use. */
+/** Whether to enable [parallel function calling](https://developers.openai.com/api/docs/guides/function-calling#configuring-parallel-function-calling) during tool use. */
 export type ParallelToolCalls = boolean;
 
 export type PartialImages = Record<string, unknown>;
@@ -3432,8 +3417,7 @@ export type RealtimeBetaClientEventInputAudioBufferCommit = {
 stop generating audio and emit a `output_audio_buffer.cleared` event. This
 event should be preceded by a `response.cancel` client event to stop the
 generation of the current response.
-[Learn more](/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc).
- */
+[Learn more](https://developers.openai.com/api/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc). */
 export type RealtimeBetaClientEventOutputAudioBufferClear = {
   "event_id"?: string;
   "type": "output_audio_buffer.clear";
@@ -4159,8 +4143,7 @@ export type RealtimeClientEventInputAudioBufferCommit = {
 stop generating audio and emit a `output_audio_buffer.cleared` event. This
 event should be preceded by a `response.cancel` client event to stop the
 generation of the current response.
-[Learn more](/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc).
- */
+[Learn more](https://developers.openai.com/api/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc). */
 export type RealtimeClientEventOutputAudioBufferClear = {
   "event_id"?: string;
   "type": "output_audio_buffer.clear";
@@ -4325,8 +4308,7 @@ export type RealtimeConversationItemWithReference = {
 
 /** Create a session and client secret for the Realtime API. The request can specify
 either a realtime or a transcription session configuration.
-[Learn more about the Realtime API](/docs/guides/realtime).
- */
+[Learn more about the Realtime API](https://developers.openai.com/api/docs/guides/realtime). */
 export type RealtimeCreateClientSecretRequest = {
   "expires_after"?: {
     "anchor"?: "created_at";
@@ -4762,8 +4744,7 @@ export type RealtimeServerEventMCPListToolsInProgress = {
 mode when the user has interrupted (`input_audio_buffer.speech_started`),
 or when the client has emitted the `output_audio_buffer.clear` event to manually
 cut off the current audio response.
-[Learn more](/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc).
- */
+[Learn more](https://developers.openai.com/api/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc). */
 export type RealtimeServerEventOutputAudioBufferCleared = {
   "event_id": string;
   "type": "output_audio_buffer.cleared";
@@ -4773,8 +4754,7 @@ export type RealtimeServerEventOutputAudioBufferCleared = {
 /** **WebRTC/SIP Only:** Emitted when the server begins streaming audio to the client. This event is
 emitted after an audio content part has been added (`response.content_part.added`)
 to the response.
-[Learn more](/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc).
- */
+[Learn more](https://developers.openai.com/api/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc). */
 export type RealtimeServerEventOutputAudioBufferStarted = {
   "event_id": string;
   "type": "output_audio_buffer.started";
@@ -4784,8 +4764,7 @@ export type RealtimeServerEventOutputAudioBufferStarted = {
 /** **WebRTC/SIP Only:** Emitted when the output audio buffer has been completely drained on the server,
 and no more audio is forthcoming. This event is emitted after the full response
 data has been sent to the client (`response.done`).
-[Learn more](/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc).
- */
+[Learn more](https://developers.openai.com/api/docs/guides/realtime-conversations#client-and-server-events-for-audio-in-webrtc). */
 export type RealtimeServerEventOutputAudioBufferStopped = {
   "event_id": string;
   "type": "output_audio_buffer.stopped";
@@ -5515,8 +5494,7 @@ export type ReasoningEffort = Record<string, unknown>;
 /** A description of the chain of thought used by a reasoning model while generating
 a response. Be sure to include these items in your `input` to the Responses API
 for subsequent turns of a conversation if you are manually
-[managing context](/docs/guides/conversation-state).
- */
+[managing context](https://developers.openai.com/api/docs/guides/conversation-state). */
 export type ReasoningItem = {
   "type": "reasoning";
   "id": string;
@@ -5708,8 +5686,7 @@ export type ResponseFormatJsonObject = {
 };
 
 /** JSON Schema response format. Used to generate structured JSON responses.
-Learn more about [Structured Outputs](/docs/guides/structured-outputs).
- */
+Learn more about [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). */
 export type ResponseFormatJsonSchema = {
   "type": "json_schema";
   "json_schema": {
@@ -5732,16 +5709,14 @@ export type ResponseFormatText = {
 };
 
 /** A custom grammar for the model to follow when generating text.
-Learn more in the [custom grammars guide](/docs/guides/custom-grammars).
- */
+Learn more in the [custom grammars guide](https://developers.openai.com/api/docs/guides/function-calling). */
 export type ResponseFormatTextGrammar = {
   "type": "grammar";
   "grammar": string;
 };
 
 /** Configure the model to generate valid Python code. See the
-[custom grammars guide](/docs/guides/custom-grammars) for more details.
- */
+[custom grammars guide](https://developers.openai.com/api/docs/guides/function-calling) for more details. */
 export type ResponseFormatTextPython = {
   "type": "python";
 };
@@ -6081,9 +6056,8 @@ export type ResponseTextDoneEvent = {
 
 /** Configuration options for a text response from the model. Can be plain
 text or structured JSON data. Learn more:
-- [Text inputs and outputs](/docs/guides/text)
-- [Structured Outputs](/docs/guides/structured-outputs)
- */
+- [Text inputs and outputs](https://developers.openai.com/api/docs/guides/text)
+- [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) */
 export type ResponseTextParam = {
   "format"?: TextResponseFormatConfiguration;
   "verbosity"?: Verbosity;
@@ -6209,7 +6183,7 @@ export type RunGraderResponse = {
   "model_grader_token_usage_per_model": Record<string, Record<string, unknown>>;
 };
 
-/** Represents an execution run on a [thread](/docs/api-reference/threads). */
+/** Represents an execution run on a [thread](https://developers.openai.com/api/docs/assistants/migration). */
 export type RunObject = {
   "id": string;
   "object": "thread.run";
@@ -6479,9 +6453,9 @@ export type SubmitToolOutputsRunRequest = {
 
 /** An object specifying the format that the model must output.
 
-Configuring `{ "type": "json_schema" }` enables Structured Outputs, 
-which ensures the model will match your supplied JSON schema. Learn more in the 
-[Structured Outputs guide](/docs/guides/structured-outputs).
+Configuring `{ "type": "json_schema" }` enables Structured Outputs,
+which ensures the model will match your supplied JSON schema. Learn more in the
+[Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
 
 The default format is `{ "type": "text" }` with no additional options.
 
@@ -6489,13 +6463,11 @@ The default format is `{ "type": "text" }` with no additional options.
 
 Setting to `{ "type": "json_object" }` enables the older JSON mode, which
 ensures the message the model generates is valid JSON. Using `json_schema`
-is preferred for models that support it.
- */
+is preferred for models that support it. */
 export type TextResponseFormatConfiguration = Record<string, unknown>;
 
 /** JSON Schema response format. Used to generate structured JSON responses.
-Learn more about [Structured Outputs](/docs/guides/structured-outputs).
- */
+Learn more about [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). */
 export type TextResponseFormatJsonSchema = {
   "type": "json_schema";
   "description"?: string;
@@ -6504,7 +6476,7 @@ export type TextResponseFormatJsonSchema = {
   "strict"?: Record<string, unknown>;
 };
 
-/** Represents a thread that contains [messages](/docs/api-reference/messages). */
+/** Represents a thread that contains [messages](https://developers.openai.com/api/docs/assistants/migration). */
 export type ThreadObject = {
   "id": string;
   "object": "thread";
@@ -6571,8 +6543,7 @@ the model can call.
 export type ToolChoiceParam = Record<string, unknown>;
 
 /** Indicates that the model should use a built-in tool to generate a response.
-[Learn more about built-in tools](/docs/guides/tools).
- */
+[Learn more about built-in tools](https://developers.openai.com/api/docs/guides/tools). */
 export type ToolChoiceTypes = {
   "type": "file_search" | "web_search_preview" | "computer" | "computer_use_preview" | "computer_use" | "web_search_preview_2025_03_11" | "image_generation" | "code_interpreter";
 };
@@ -6582,21 +6553,20 @@ can specify which tool to use by setting the `tool_choice` parameter.
 
 We support the following categories of tools:
 - **Built-in tools**: Tools that are provided by OpenAI that extend the
-  model's capabilities, like [web search](/docs/guides/tools-web-search)
-  or [file search](/docs/guides/tools-file-search). Learn more about
-  [built-in tools](/docs/guides/tools).
+  model's capabilities, like [web search](https://developers.openai.com/api/docs/guides/tools-web-search)
+  or [file search](https://developers.openai.com/api/docs/guides/tools-file-search). Learn more about
+  [built-in tools](https://developers.openai.com/api/docs/guides/tools).
 - **MCP Tools**: Integrations with third-party systems via custom MCP servers
   or predefined connectors such as Google Drive and SharePoint. Learn more about
-  [MCP Tools](/docs/guides/tools-connectors-mcp).
+  [MCP Tools](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
 - **Function calls (custom tools)**: Functions that are defined by you,
   enabling the model to call your own code with strongly typed arguments
   and outputs. Learn more about
-  [function calling](/docs/guides/function-calling). You can also use
-  custom tools to call your own code.
- */
+  [function calling](https://developers.openai.com/api/docs/guides/function-calling). You can also use
+  custom tools to call your own code. */
 export type ToolsArray = Array<Tool>;
 
-/** Emitted when there is an additional text delta. This is also the first event emitted when the transcription starts. Only emitted when you [create a transcription](/docs/api-reference/audio/create-transcription) with the `Stream` parameter set to `true`. */
+/** Emitted when there is an additional text delta. This is also the first event emitted when the transcription starts. Only emitted when you [create a transcription](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create) with the `Stream` parameter set to `true`. */
 export type TranscriptTextDeltaEvent = {
   "type": "transcript.text.delta";
   "delta": string;
@@ -6608,7 +6578,7 @@ export type TranscriptTextDeltaEvent = {
   "segment_id"?: string;
 };
 
-/** Emitted when the transcription is complete. Contains the complete transcription text. Only emitted when you [create a transcription](/docs/api-reference/audio/create-transcription) with the `Stream` parameter set to `true`. */
+/** Emitted when the transcription is complete. Contains the complete transcription text. Only emitted when you [create a transcription](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create) with the `Stream` parameter set to `true`. */
 export type TranscriptTextDoneEvent = {
   "type": "transcript.text.done";
   "text": string;
@@ -6620,8 +6590,7 @@ export type TranscriptTextDoneEvent = {
   "usage"?: TranscriptTextUsageTokens;
 };
 
-/** Emitted when a diarized transcription returns a completed segment with speaker information. Only emitted when you [create a transcription](/docs/api-reference/audio/create-transcription) with `stream` set to `true` and `response_format` set to `diarized_json`.
- */
+/** Emitted when a diarized transcription returns a completed segment with speaker information. Only emitted when you [create a transcription](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create) with `stream` set to `true` and `response_format` set to `diarized_json`. */
 export type TranscriptTextSegmentEvent = {
   "type": "transcript.text.segment";
   "id": string;
@@ -7104,8 +7073,7 @@ export type WebSearchLocation = {
 };
 
 /** Search the Internet for sources related to the prompt. Learn more about the
-[web search tool](/docs/guides/tools-web-search).
- */
+[web search tool](https://developers.openai.com/api/docs/guides/tools-web-search). */
 export type WebSearchTool = {
   "type": "web_search" | "web_search_2025_08_26";
   "filters"?: Record<string, unknown>;
@@ -7114,8 +7082,7 @@ export type WebSearchTool = {
 };
 
 /** The results of a web search tool call. See the
-[web search guide](/docs/guides/tools-web-search) for more information.
- */
+[web search guide](https://developers.openai.com/api/docs/guides/tools-web-search) for more information. */
 export type WebSearchToolCall = {
   "id": string;
   "type": "web_search_call";
@@ -7443,7 +7410,7 @@ export type RefusalContent = {
 
 export type ImageDetail = "low" | "high" | "auto" | "original";
 
-/** An image input to the model. Learn about [image inputs](/docs/guides/vision). */
+/** An image input to the model. Learn about [image inputs](https://developers.openai.com/api/docs/guides/images-vision). */
 export type InputImageContent = {
   "type": "input_image";
   "image_url"?: Record<string, unknown>;
@@ -7693,7 +7660,7 @@ export type CustomGrammarFormatParam = {
   "definition": string;
 };
 
-/** A custom tool that processes input using a specified format. Learn more about   [custom tools](/docs/guides/function-calling#custom-tools) */
+/** A custom tool that processes input using a specified format. Learn more about   [custom tools](https://developers.openai.com/api/docs/guides/function-calling#custom-tools) */
 export type CustomToolParam = {
   "type": "custom";
   "name": string;
@@ -7766,7 +7733,7 @@ export type ToolSearchOutput = {
   "created_by"?: string;
 };
 
-/** A compaction item generated by the [`v1/responses/compact` API](/docs/api-reference/responses/compact). */
+/** A compaction item generated by the [`v1/responses/compact` API](https://platform.openai.com/docs/api-reference/responses/compact). */
 export type CompactionBody = {
   "type": "compaction";
   "id": string;
@@ -7925,7 +7892,7 @@ export type InputTextContentParam = {
   "text": string;
 };
 
-/** An image input to the model. Learn about [image inputs](/docs/guides/vision) */
+/** An image input to the model. Learn about [image inputs](https://developers.openai.com/api/docs/guides/images-vision) */
 export type InputImageContentParamAutoParam = {
   "type": "input_image";
   "image_url"?: Record<string, unknown>;
@@ -7972,7 +7939,7 @@ export type ToolSearchOutputItemParam = {
   "status"?: Record<string, unknown>;
 };
 
-/** A compaction item generated by the [`v1/responses/compact` API](/docs/api-reference/responses/compact). */
+/** A compaction item generated by the [`v1/responses/compact` API](https://platform.openai.com/docs/api-reference/responses/compact). */
 export type CompactionSummaryItemParam = {
   "id"?: Record<string, unknown>;
   "type": "compaction";

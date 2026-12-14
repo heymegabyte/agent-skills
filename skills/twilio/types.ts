@@ -60,7 +60,7 @@ export type brand_registrations_enum_status = "PENDING" | "APPROVED" | "FAILED" 
 /** When a brand is registered, TCR will attempt to verify the identity of the brand based on the supplied information. */
 export type brand_registrations_enum_identity_status = "SELF_DECLARED" | "UNVERIFIED" | "VERIFIED" | "VETTED_VERIFIED";
 
-/** DEPRECATED. Feedback on how to improve brand score */
+/** @deprecated Feedback on how to improve brand score */
 export type brand_registrations_enum_brand_feedback = "TAX_ID" | "STOCK_SYMBOL" | "NONPROFIT" | "GOVERNMENT_ENTITY" | "OTHERS";
 
 export type messaging_v1_brand_registrations_brand_vetting = {

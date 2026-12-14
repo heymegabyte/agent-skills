@@ -1680,7 +1680,7 @@ export type CatalogItemOption = {
   "values"?: (Array<CatalogObject>) | null;
 };
 
-/**  An option that can be assigned to an item.
+/** An option that can be assigned to an item.
 For example, a t-shirt item may offer a color option or a size option. */
 export type CatalogItemOptionForItem = {
   "item_option_id"?: (string) | null;
@@ -2314,7 +2314,7 @@ export type Coordinates = {
 };
 
 /** Indicates the country associated with another entity, such as a business.
-Values are in [ISO 3166-1-alpha-2 format](http://www.iso.org/iso/home/standards/country_codes.htm). */
+Values are in [ISO 3166-1-alpha-2 format](https://developer.squareup.com/reference/square/objects/Country). */
 export type Country = "ZZ" | "AD" | "AE" | "AF" | "AG" | "AI" | "AL" | "AM" | "AO" | "AQ" | "AR" | "AS" | "AT" | "AU" | "AW" | "AX" | "AZ" | "BA" | "BB" | "BD" | "BE" | "BF" | "BG" | "BH" | "BI" | "BJ" | "BL" | "BM" | "BN" | "BO" | "BQ" | "BR" | "BS" | "BT" | "BV" | "BW" | "BY" | "BZ" | "CA" | "CC" | "CD" | "CF" | "CG" | "CH" | "CI" | "CK" | "CL" | "CM" | "CN" | "CO" | "CR" | "CU" | "CV" | "CW" | "CX" | "CY" | "CZ" | "DE" | "DJ" | "DK" | "DM" | "DO" | "DZ" | "EC" | "EE" | "EG" | "EH" | "ER" | "ES" | "ET" | "FI" | "FJ" | "FK" | "FM" | "FO" | "FR" | "GA" | "GB" | "GD" | "GE" | "GF" | "GG" | "GH" | "GI" | "GL" | "GM" | "GN" | "GP" | "GQ" | "GR" | "GS" | "GT" | "GU" | "GW" | "GY" | "HK" | "HM" | "HN" | "HR" | "HT" | "HU" | "ID" | "IE" | "IL" | "IM" | "IN" | "IO" | "IQ" | "IR" | "IS" | "IT" | "JE" | "JM" | "JO" | "JP" | "KE" | "KG" | "KH" | "KI" | "KM" | "KN" | "KP" | "KR" | "KW" | "KY" | "KZ" | "LA" | "LB" | "LC" | "LI" | "LK" | "LR" | "LS" | "LT" | "LU" | "LV" | "LY" | "MA" | "MC" | "MD" | "ME" | "MF" | "MG" | "MH" | "MK" | "ML" | "MM" | "MN" | "MO" | "MP" | "MQ" | "MR" | "MS" | "MT" | "MU" | "MV" | "MW" | "MX" | "MY" | "MZ" | "NA" | "NC" | "NE" | "NF" | "NG" | "NI" | "NL" | "NO" | "NP" | "NR" | "NU" | "NZ" | "OM" | "PA" | "PE" | "PF" | "PG" | "PH" | "PK" | "PL" | "PM" | "PN" | "PR" | "PS" | "PT" | "PW" | "PY" | "QA" | "RE" | "RO" | "RS" | "RU" | "RW" | "SA" | "SB" | "SC" | "SD" | "SE" | "SG" | "SH" | "SI" | "SJ" | "SK" | "SL" | "SM" | "SN" | "SO" | "SR" | "SS" | "ST" | "SV" | "SX" | "SY" | "SZ" | "TC" | "TD" | "TF" | "TG" | "TH" | "TJ" | "TK" | "TL" | "TM" | "TN" | "TO" | "TR" | "TT" | "TV" | "TW" | "TZ" | "UA" | "UG" | "UM" | "US" | "UY" | "UZ" | "VA" | "VC" | "VE" | "VG" | "VI" | "VN" | "VU" | "WF" | "WS" | "YE" | "YT" | "ZA" | "ZM" | "ZW";
 
 /** Request object for linking a bank account to a Square account */
@@ -4128,7 +4128,7 @@ export type ElectronicMoneyDetails = {
   "felica_details"?: (FelicaDetails) | null;
 };
 
-/** An employee object that is used by the external API.
+/** @deprecated An employee object that is used by the external API.
 
 DEPRECATED at version 2020-08-26. Replaced by {@link TeamMember}. */
 export type Employee = {
@@ -4144,12 +4144,12 @@ export type Employee = {
   "updated_at"?: string;
 };
 
-/** The status of the Employee being retrieved.
+/** @deprecated The status of the Employee being retrieved.
 
 DEPRECATED at version 2020-08-26. Replaced by {@link TeamMemberStatus}. */
 export type EmployeeStatus = "ACTIVE" | "INACTIVE";
 
-/** The hourly wage rate that an employee earns on a `Shift` for doing the job specified by the `title` property of this object. Deprecated at version 2020-08-26. Use {@link TeamMemberWage}. */
+/** @deprecated The hourly wage rate that an employee earns on a `Shift` for doing the job specified by the `title` property of this object. Deprecated at version 2020-08-26. Use {@link TeamMemberWage}. */
 export type EmployeeWage = {
   "id"?: string;
   "employee_id"?: (string) | null;
@@ -5160,7 +5160,7 @@ export type InvoiceRefundedEventObject = {
   "invoice"?: (Invoice) | null;
 };
 
-/** Specifies the action for Square to take for processing the invoice. For example,
+/** @deprecated Specifies the action for Square to take for processing the invoice. For example,
 email the invoice, charge a customer's card on file, or do nothing. DEPRECATED at
 version 2021-01-21. The corresponding `request_method` field is replaced by the
 `Invoice.delivery_method` and `InvoicePaymentRequest.automatic_payment_source` fields. */
@@ -5372,7 +5372,7 @@ export type LaborScheduledShiftUpdatedEventObject = {
   "ScheduledShift"?: (ScheduledShift) | null;
 };
 
-/** Published when a worker starts a {@link Shift}.
+/** @deprecated Published when a worker starts a {@link Shift}.
 
 Deprecated at Square API version 2025-05-21. Replaced by `labor.timecard.created`. */
 export type LaborShiftCreatedEvent = {
@@ -5393,7 +5393,7 @@ export type LaborShiftCreatedEventObject = {
   "shift"?: (Shift) | null;
 };
 
-/** Published when a {@link Shift} is deleted.
+/** @deprecated Published when a {@link Shift} is deleted.
 
 Deprecated at Square API version 2025-05-21. Replaced by `labor.timecard.deleted`. */
 export type LaborShiftDeletedEvent = {
@@ -5410,7 +5410,7 @@ export type LaborShiftDeletedEventData = {
   "deleted"?: (boolean) | null;
 };
 
-/** Published when a {@link Shift} is updated.
+/** @deprecated Published when a {@link Shift} is updated.
 
 Deprecated at Square API version 2025-05-21. Replaced by `labor.timecard.updated`. */
 export type LaborShiftUpdatedEvent = {
@@ -9122,7 +9122,7 @@ export type SelectOptions = {
   "selected_option"?: SelectOption;
 };
 
-/** A record of the hourly rate, start, and end times for a single work shift
+/** @deprecated A record of the hourly rate, start, and end times for a single work shift
 for an employee. This might include a record of the start and end times for breaks
 taken during the shift.
 
@@ -9145,7 +9145,7 @@ export type Shift = {
   "declared_cash_tip_money"?: (Money) | null;
 };
 
-/** Defines a filter used in a search for `Shift` records. `AND` logic is
+/** @deprecated Defines a filter used in a search for `Shift` records. `AND` logic is
 used by Square's servers to apply each filter property specified.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
@@ -9159,12 +9159,12 @@ export type ShiftFilter = {
   "team_member_ids"?: (Array<string>) | null;
 };
 
-/** Specifies the `status` of `Shift` records to be returned.
+/** @deprecated Specifies the `status` of `Shift` records to be returned.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftFilterStatus = "OPEN" | "CLOSED";
 
-/** The parameters of a `Shift` search query, which includes filter and sort options.
+/** @deprecated The parameters of a `Shift` search query, which includes filter and sort options.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftQuery = {
@@ -9172,7 +9172,7 @@ export type ShiftQuery = {
   "sort"?: (ShiftSort) | null;
 };
 
-/** Sets the sort order of search results.
+/** @deprecated Sets the sort order of search results.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftSort = {
@@ -9180,17 +9180,17 @@ export type ShiftSort = {
   "order"?: (SortOrder) | null;
 };
 
-/** Enumerates the `Shift` fields to sort on.
+/** @deprecated Enumerates the `Shift` fields to sort on.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftSortField = "START_AT" | "END_AT" | "CREATED_AT" | "UPDATED_AT";
 
-/** Enumerates the possible status of a `Shift`.
+/** @deprecated Enumerates the possible status of a `Shift`.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftStatus = "OPEN" | "CLOSED";
 
-/** The hourly wage rate used to compensate an employee for this shift.
+/** @deprecated The hourly wage rate used to compensate an employee for this shift.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */
 export type ShiftWage = {
@@ -9200,7 +9200,7 @@ export type ShiftWage = {
   "tip_eligible"?: (boolean) | null;
 };
 
-/** A `Shift` search query filter parameter that sets a range of days that
+/** @deprecated A `Shift` search query filter parameter that sets a range of days that
 a `Shift` must start or end in before passing the filter condition.
 
 Deprecated at Square API version 2025-05-21. See the [migration notes](https://developer.squareup.com/docs/labor-api/what-it-does#migration-notes). */

@@ -11,6 +11,7 @@
  * YAML support: attempts to use `js-yaml` if installed; else rejects non-JSON specs.
  */
 
+import { modelDoc } from './lib/forge-model-docs.mjs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
@@ -490,7 +491,7 @@ function buildTypesTs(spec, apiName) {
   ];
   for (const [raw, schema] of schemas) {
     const text = square ? squareDescription(schema.description ?? '', raw, names, operations) : schema.description;
-    const desc = text ? `/** ${text.replace(/[ \t]+$/gm, '').replaceAll('*/', '* /')} */\n` : '';
+    const desc = modelDoc(spec.info?.title, raw, text, schema.deprecated, names);
     lines.push(`${desc}export type ${names.get(raw)} = ${schemaToTs(schema, names)};`, '');
   }
 
