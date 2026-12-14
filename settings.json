@@ -176,7 +176,7 @@
   "showThinkingSummaries": true,
   "statusLine": {
     "type": "command",
-    "command": "B=$(git branch --show-current 2>/dev/null || echo '-'); P=$(basename $(pwd)); C=$(git log --oneline --since='4h ago' 2>/dev/null | wc -l | tr -d ' '); M=$(git diff --name-only 2>/dev/null | wc -l | tr -d ' '); echo \"$B | $P | ${C}c ${M}m | 14sk 18ag\"",
+    "command": "d=$(node -pe 'const x=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\")||\"{}\"); x.workspace?.current_dir || x.cwd || \"\"' 2>/dev/null); if [ -n \"$d\" ]; then cd \"$d\" 2>/dev/null || exit 0; fi; p=$(basename \"$PWD\"); if ! git rev-parse --show-toplevel >/dev/null 2>&1; then printf '%s\\n' \"- | $p\"; exit 0; fi; b=$(git symbolic-ref -q --short HEAD || git rev-parse --short HEAD); c=$(git rev-list --count --since='4 hours ago' HEAD 2>/dev/null || printf 0); m=$(git diff --name-only | wc -l | tr -d ' '); printf '%s\\n' \"$b | $p | ${c}c ${m}m\"",
     "refreshInterval": 30
   },
   "spinnerVerbs": {
@@ -198,14 +198,9 @@
       "Ctrl+C interrupts the current operation",
       "Ctrl+T toggles the task list",
       "Ctrl+O toggles the transcript",
-      "Ctrl+E opens the external editor",
-      "Agent teams: spawn 3-5 parallel agents for independent streams",
-      "meta-orchestrator agent chains MCPs across 19+ services",
-      "Every edit gets auto-reviewed by Haiku for critical bugs",
-      "PreCompact saves your state — PostCompact restores it",
-      "Use /agents to inspect and edit the custom agent library",
-      "/schedule creates cron-triggered remote agents",
-      "12 concurrent tool calls — decompose and parallelize everything"
+      "Ctrl+G opens your prompt in the default editor",
+      "Use /agents to manage custom agents",
+      "Use /statusline to customize workspace feedback"
     ]
   },
   "voiceEnabled": false,
@@ -222,10 +217,6 @@
       "startDirectory": "~"
     }
   ],
-  "fileSuggestion": {
-    "type": "command",
-    "command": "git ls-files --cached --others --exclude-standard 2>/dev/null | head -100"
-  },
   "autoMode": {
     "environment": [
       "Local macOS development machine with Proxmox homelab",

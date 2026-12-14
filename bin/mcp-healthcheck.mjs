@@ -1,171 +1,129 @@
 #!/usr/bin/env node
-// mcp-healthcheck.mjs — pings every MCP server by checking its command/URL from ~/.claude.json.
 // Usage: node bin/mcp-healthcheck.mjs [--json]
-
-import { readFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+// ACTIVE means an executable or a TCP listener was found. No MCP handshake is performed.
+import { accessSync, constants, readFileSync, statSync } from 'node:fs';
+import net from 'node:net';
 import { homedir } from 'node:os';
+import { delimiter, join, sep } from 'node:path';
 
-const HOME = homedir();
-const CLAUDE_JSON = `${HOME}/.claude.json`;
-
-// --- helpers ---
-
-function checkCommand(cmd) {
-  // For npx commands, check if npx itself is available
-  if (cmd === 'npx') {
+function checkCommand(command) {
+  const paths = command.includes(sep)
+    ? [command]
+    : (process.env.PATH?.split(delimiter) ?? []).map((dir) => join(dir, command));
+  return paths.some((path) => {
     try {
-      execSync('which npx', { encoding: 'utf8', stdio: 'pipe' });
-      // npx resolves on first use — we can validate npm can see the package
+      if (!statSync(path).isFile()) return false;
+      accessSync(path, constants.X_OK);
       return true;
     } catch {
       return false;
     }
-  }
-  // For bash -lc wrapped commands, check the inner command
-  if (cmd === 'bash') return true;
-  // Standard which check
-  try {
-    execSync(`which "${cmd}" 2>/dev/null`, { encoding: 'utf8', stdio: 'pipe' });
-    return true;
-  } catch {
-    return false;
-  }
+  });
 }
 
-async function checkHttpUrl(url, serverConfig = {}) {
-  // HTTP MCP servers use SSE transport — bare GET/HEAD often hangs.
-  // Use a TCP socket connect as the reachability signal instead.
-  const u = new URL(url);
-  const host = u.hostname;
-  const port = u.port || (u.protocol === 'https:' ? 443 : 80);
+async function checkHttpUrl(server, url) {
+  const parsed = typeof url === 'string' && URL.parse(url);
+  if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || parsed.port === '0') {
+    return { server, type: 'http', status: 'UNKNOWN', detail: 'Invalid HTTP URL' };
+  }
+  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  const port = Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80));
+  const endpoint = { server, type: 'http', url };
+  const label = `TCP ${parsed.hostname}:${port}`;
   try {
-    const net = await import('node:net');
     await new Promise((resolve, reject) => {
-      const sock = net.createConnection({ host, port }, () => { sock.end(); resolve(); });
-      sock.setTimeout(5000, () => { sock.destroy(); reject(new Error('timeout')); });
-      sock.on('error', reject);
+      const socket = net.createConnection({ host, port }, () => {
+        socket.destroy();
+        resolve();
+      });
+      socket.setTimeout(5000, () => {
+        socket.destroy();
+        reject(new Error('timeout'));
+      });
+      socket.once('error', reject);
     });
-    return { reachable: true, status: 'ACTIVE', detail: `TCP ${host}:${port} reachable` };
-  } catch (e) {
-    if (e.message === 'timeout') return { reachable: false, status: 'UNREACHABLE', detail: `TCP ${host}:${port} timed out` };
-    return { reachable: false, status: 'UNREACHABLE', detail: `TCP ${host}:${port} unreachable: ${e.code || e.message?.slice(0, 40)}` };
+    return { ...endpoint, status: 'ACTIVE', detail: `${label} reachable (TCP only)` };
+  } catch (error) {
+    const reason = error.message === 'timeout' ? 'timed out' : error.code || 'connection failed';
+    return { ...endpoint, status: 'UNREACHABLE', detail: `${label} unreachable: ${reason}` };
   }
 }
 
-function checkNpxPackage(pkg) {
-  try {
-    // Light check: see if npm can resolve the package entry point
-    execSync(`npx --yes --quiet "${pkg}" --version 2>/dev/null || true`, {
-      encoding: 'utf8',
-      stdio: 'pipe',
-      timeout: 10000,
-    });
-    return true;
-  } catch {
-    return false;
+function checkServer(server, config) {
+  const { type = 'stdio', command, args = [], url } = config ?? {};
+  if (type === 'http') return checkHttpUrl(server, url);
+  if (
+    type !== 'stdio' ||
+    typeof command !== 'string' ||
+    !command.trim() ||
+    !Array.isArray(args) ||
+    !args.every((arg) => typeof arg === 'string')
+  ) {
+    return {
+      server,
+      type: 'unknown',
+      status: 'UNKNOWN',
+      detail: 'Invalid or unsupported configuration',
+    };
   }
+  const found = checkCommand(command);
+  return {
+    server,
+    type,
+    command,
+    args,
+    status: found ? 'ACTIVE' : 'UNREACHABLE',
+    detail: found
+      ? `Executable "${command}" found (launcher only)`
+      : `Executable "${command}" unavailable`,
+  };
 }
 
-function getNpxPackage(args) {
-  if (!args || args.length === 0) return null;
-  // The first non-flag arg after npx is usually the package name
-  for (const a of args) {
-    if (!a.startsWith('-') && !a.startsWith('--')) return a;
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readServers() {
+  const config = JSON.parse(readFileSync(join(homedir(), '.claude.json'), 'utf8'));
+  if (!isRecord(config) || (config.mcpServers !== undefined && !isRecord(config.mcpServers))) {
+    throw new Error('Invalid MCP server map');
   }
-  return null;
+  return config.mcpServers ?? {};
 }
 
-// --- main ---
-
-let cfg;
-try {
-  cfg = JSON.parse(readFileSync(CLAUDE_JSON, 'utf8'));
-} catch {
-  console.error('Cannot read ~/.claude.json');
-  process.exit(1);
-}
-
-const mcpServers = cfg.mcpServers || {};
-const names = Object.keys(mcpServers).sort();
-
-// Run checks and collect results (HTTP checks in parallel)
-const httpChecks = [];
-const results = [];
-
-for (const name of names) {
-  const s = mcpServers[name];
-  const type = s?.type || 'stdio';
-  const command = s?.command || '';
-  const args = s?.args || [];
-  const url = s?.url || '';
-
-  if (type === 'http' && url) {
-    httpChecks.push(
-      checkHttpUrl(url, s).then(result => ({
-        server: name,
-        type: 'http',
-        url,
-        status: result.status,
-        detail: result.detail,
-      }))
+function printTable(results) {
+  console.log(`\n MCP Server Health Check — ${results.length} servers from ~/.claude.json`);
+  console.log('─'.repeat(90));
+  console.log(' Server'.padEnd(26), 'Type'.padEnd(10), 'Status'.padEnd(14), 'Detail');
+  console.log('─'.repeat(90));
+  const counts = { ACTIVE: 0, UNREACHABLE: 0, UNKNOWN: 0 };
+  const icons = { ACTIVE: '🟢', UNREACHABLE: '🔴', UNKNOWN: '⚪' };
+  for (const r of results) {
+    counts[r.status]++;
+    console.log(
+      ` ${icons[r.status]} ${r.server.padEnd(24)}`,
+      r.type.padEnd(10),
+      r.status.padEnd(14),
+      r.detail,
     );
-  } else if (command) {
-    const pkg = getNpxPackage(command === 'npx' ? args : [command]);
-    let status, detail;
-
-    if (command === 'npx' && pkg) {
-      const ok = checkNpxPackage(pkg);
-      status = ok ? 'ACTIVE' : 'UNREACHABLE';
-      detail = ok ? `npx package ${pkg} resolvable` : `npx package ${pkg} not resolvable`;
-    } else if (checkCommand(command)) {
-      status = 'ACTIVE';
-      detail = `Command "${command}" found in PATH`;
-    } else {
-      status = 'UNREACHABLE';
-      detail = `Command "${command}" not found in PATH`;
-    }
-
-    results.push({ server: name, type: 'stdio', command, args, status, detail });
-  } else {
-    results.push({ server: name, type: 'unknown', status: 'UNKNOWN', detail: 'No command or URL configured' });
   }
-}
-
-// Wait for HTTP checks
-const httpResults = await Promise.all(httpChecks);
-results.push(...httpResults);
-
-// Sort by name
-results.sort((a, b) => a.server.localeCompare(b.server));
-
-// --- output ---
-
-if (process.argv.includes('--json')) {
-  process.stdout.write(JSON.stringify(results, null, 2));
-  process.exit(0);
-}
-
-console.log(`\n MCP Server Health Check — ${results.length} servers from ~/.claude.json`);
-console.log('─'.repeat(90));
-console.log(' Server'.padEnd(26), 'Type'.padEnd(10), 'Status'.padEnd(14), 'Detail');
-console.log('─'.repeat(90));
-
-let active = 0, unreachable = 0, unknown = 0;
-for (const r of results) {
-  const icon = r.status === 'ACTIVE' ? '🟢' : r.status === 'UNREACHABLE' ? '🔴' : '⚪';
-  if (r.status === 'ACTIVE') active++;
-  else if (r.status === 'UNREACHABLE') unreachable++;
-  else unknown++;
-
+  console.log('─'.repeat(90));
   console.log(
-    ` ${icon} ${r.server.padEnd(24)}`,
-    r.type.padEnd(10),
-    r.status.padEnd(14),
-    r.detail
+    ` ${counts.ACTIVE} ACTIVE  ${counts.UNREACHABLE} UNREACHABLE  ${counts.UNKNOWN} UNKNOWN`,
   );
 }
 
-console.log('─'.repeat(90));
-console.log(` ${active} ACTIVE  ${unreachable} UNREACHABLE  ${unknown} UNKNOWN`);
-process.exit(unreachable > 0 ? 1 : 0);
+let servers;
+try {
+  servers = readServers();
+} catch {
+  console.error('Cannot read valid MCP configuration from ~/.claude.json');
+  process.exitCode = 1;
+}
+if (servers) {
+  const entries = Object.entries(servers).sort(([a], [b]) => a.localeCompare(b));
+  const results = await Promise.all(entries.map(([name, config]) => checkServer(name, config)));
+  if (process.argv.includes('--json')) process.stdout.write(JSON.stringify(results, null, 2));
+  else printTable(results);
+  process.exitCode = results.some((r) => r.status !== 'ACTIVE') ? 1 : 0;
+}

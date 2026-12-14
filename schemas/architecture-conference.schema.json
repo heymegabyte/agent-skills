@@ -18,22 +18,32 @@
   "properties": {
     "receiptId": { "$ref": "#/$defs/digest" },
     "lead": { "$ref": "#/$defs/assignment" },
-    "exchanges": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/digest" } },
+    "exchanges": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/digest" }
+    },
     "decisions": { "type": "array", "items": { "$ref": "#/$defs/decision" } },
     "alternatives": { "type": "array", "items": { "$ref": "#/$defs/alternative" } },
     "disagreements": { "type": "array", "items": { "$ref": "#/$defs/disagreement" } },
-    "evidence": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-    "unresolvedAssumptions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "evidence": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "unresolvedAssumptions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/text" }
+    },
     "converged": { "type": "boolean" }
   },
   "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
     "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "assignment": {
       "type": "object",
       "additionalProperties": false,
       "required": ["participantId", "family", "responsibility"],
       "properties": {
-        "participantId": { "type": "string", "minLength": 1 },
+        "participantId": { "$ref": "#/$defs/text" },
         "family": { "const": "codex" },
         "responsibility": { "const": "lead-resolution" }
       }
@@ -43,8 +53,8 @@
       "additionalProperties": false,
       "required": ["topic", "position"],
       "properties": {
-        "topic": { "type": "string", "minLength": 1 },
-        "position": { "type": "string", "minLength": 1 }
+        "topic": { "$ref": "#/$defs/text" },
+        "position": { "$ref": "#/$defs/text" }
       }
     },
     "alternative": {
@@ -52,10 +62,10 @@
       "additionalProperties": false,
       "required": ["topic", "option", "disposition", "basis"],
       "properties": {
-        "topic": { "type": "string", "minLength": 1 },
-        "option": { "type": "string", "minLength": 1 },
+        "topic": { "$ref": "#/$defs/text" },
+        "option": { "$ref": "#/$defs/text" },
         "disposition": { "enum": ["retain", "reject", "defer"] },
-        "basis": { "type": "string", "minLength": 1 }
+        "basis": { "$ref": "#/$defs/text" }
       }
     },
     "disagreement": {
@@ -63,12 +73,12 @@
       "additionalProperties": false,
       "required": ["topic", "position", "evidence", "resolved"],
       "properties": {
-        "topic": { "type": "string", "minLength": 1 },
-        "position": { "type": "string", "minLength": 1 },
+        "topic": { "$ref": "#/$defs/text" },
+        "position": { "$ref": "#/$defs/text" },
         "evidence": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "items": { "$ref": "#/$defs/text" }
         },
         "resolved": { "type": "boolean" }
       }
