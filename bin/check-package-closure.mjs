@@ -89,6 +89,11 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  '06-build-and-slice-loop/empty-states-and-loading.md',
+  '06-build-and-slice-loop/internationalization.md',
+  '06-build-and-slice-loop/onboarding-and-first-run.md',
+  '06-build-and-slice-loop/site-search.md',
+  '13-observability-and-growth/user-feedback-collection.md',
   '05-architecture-and-stack/cf-browser-rendering.md', '05-architecture-and-stack/cf-rag-vectorize-pattern.md',
   '12-media-orchestration/technical-diagramming.md', '15-site-generation/non-technical-owner-onboarding.md',
   '05-architecture-and-stack/heartbeat-polling.md', '05-architecture-and-stack/cf-websocket-do-pattern.md',
