@@ -27,3 +27,8 @@ The audit SHALL preflight every target before an explicit write and reject unsup
 
 - **WHEN** the audit runs without an apply flag
 - **THEN** it describes pending work while preserving every target byte
+
+#### Scenario: Optional pack claims
+
+- **WHEN** a target has no pack field
+- **THEN** add it only for a unique owner in the target manifests and leave it absent for ambiguous or missing membership

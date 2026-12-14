@@ -11,11 +11,12 @@ from tempfile import NamedTemporaryFile
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE_ROOT / "bin/lib"))
+from pack_contract import pack_members  # noqa: E402
 from skill_metadata import decode_header, parse_skill, reject, yaml  # noqa: E402
 
 # Match the router's absent-path behavior. A wildcard adds every project to
 # the path-based selection query, even when no trigger matches.
-DEFAULTS = {"priority": 3, "pack": "misc", "triggers": [], "paths": []}
+DEFAULTS = {"priority": 3, "triggers": [], "paths": []}
 
 
 def read_fields(relative: Path, text: str) -> tuple[dict, int]:
@@ -37,10 +38,28 @@ def read_fields(relative: Path, text: str) -> tuple[dict, int]:
     return fields, len(lines[0])
 
 
-def render(root: Path, relative: Path, original: bytes) -> bytes:
+def membership(root: Path) -> dict[str, set[str]]:
+    """Load the target catalog with the same parser used by validate-packs.mjs."""
+    if not any((root / "_packs").glob("*.yml")):
+        return {}
+    # The shared parser resolves paths relative to the command's working directory.
+    previous = Path.cwd()
+    try:
+        os.chdir(root)
+        return pack_members()
+    finally:
+        os.chdir(previous)
+
+
+def render(root: Path, relative: Path, original: bytes, packs: dict[str, set[str]]) -> bytes:
     text = original.decode("utf-8")
     fields, insertion = read_fields(relative, text)
     missing = [name for name in DEFAULTS if name not in fields]
+    # A pack is optional. Only a unique owner in this target justifies a claim.
+    member = relative.with_suffix("").as_posix() if relative.parent == Path("rules") else relative.parent.name
+    owners = [name for name, members in packs.items() if member in members]
+    if "pack" not in fields and len(owners) == 1:
+        missing.append("pack")
     if not missing:
         return original
 
@@ -51,7 +70,7 @@ def render(root: Path, relative: Path, original: bytes) -> bytes:
     if root != SOURCE_ROOT and source.is_file():
         canonical, _ = read_fields(relative, source.read_text(encoding="utf-8"))
         defaults = {**DEFAULTS, **canonical}
-    additions = {key: defaults[key] for key in missing}
+    additions = {key: owners[0] if key == "pack" else defaults[key] for key in missing}
     if not insertion:
         additions = {"name": relative.stem, **additions}
     newline = "\r\n" if text.partition("\n")[0].endswith("\r") else "\n"
@@ -107,6 +126,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         root = args.root.expanduser().resolve(strict=True)
+        packs = membership(root)
         changes = []
         scanned = 0
         for path in discover(root):
@@ -116,7 +136,7 @@ def main() -> int:
                 raise ValueError(f"{relative} must be a regular file")
             original = path.read_bytes()
             try:
-                revised = render(root, relative, original)
+                revised = render(root, relative, original, packs)
             except (yaml.YAMLError, ValueError, OverflowError, RecursionError) as error:
                 raise ValueError(f"{relative}: {error}") from error
             if revised != original:

@@ -6,6 +6,7 @@ The audit replaces authored routing values from a dated table and gives unmatche
 
 - Make the audit a read-only preview by default, with explicit application and a check exit status.
 - Fill only missing routing fields using matching checkout metadata and conservative fallbacks.
+- Use only an unambiguous target pack membership for a new claim.
 - Validate the complete plan first. Preserve original document bytes and permissions when adding fields.
 
 ## Impact

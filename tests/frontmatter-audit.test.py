@@ -71,7 +71,8 @@ class FrontmatterAudit(unittest.TestCase):
         path = self.put("rules/frontend-stack.md", "---\nname: frontend-stack\n---")
         self.audit("--apply")
         source = metadata(ROOT / "rules/frontend-stack.md")
-        for key in ("pack", "priority", "paths", "triggers"):
+        self.assertNotIn("pack", metadata(path))
+        for key in ("priority", "paths", "triggers"):
             self.assertEqual(metadata(path)[key], source[key])
         self.assertFalse(path.read_bytes().endswith(b"\n"))
 
@@ -141,6 +142,30 @@ class FrontmatterAudit(unittest.TestCase):
         self.audit("--root", alt, "--apply")
         self.assertEqual(metadata(pending)["paths"], [])
         self.assertEqual(before, {path: (path.read_bytes(), path.stat().st_ino) for path in unchanged})
+
+    def test_claim_only_one_target_pack_and_preserve_existing_claim(self):
+        for name, members in {
+            "custom": ["frontend-stack", "two", "authored"],
+            "other": ["two", "authored"],
+        }.items():
+            entries = "".join(f"  - rules/{slug}\n" for slug in members)
+            self.put(f"_packs/{name}.yml", f"name: {name}\ndescription: Example\nmembers:\n{entries}")
+        local = self.put("rules/frontend-stack.md", "# Local")
+        overlap = self.put("rules/two.md", "# Overlap")
+        authored = self.put("rules/authored.md", "---\npack: other\n---\n# Owner choice")
+        pack_only = self.put("rules/no-owner.md", "---\npriority: 3\ntriggers: []\npaths: []\n---")
+        self.audit("--apply")
+        self.assertEqual(metadata(local)["pack"], "custom")
+        self.assertEqual(metadata(authored)["pack"], "other")
+        for path in [overlap, pack_only]:
+            self.assertNotIn("pack", metadata(path))
+        self.audit("--check")
+
+    def test_invalid_pack_manifest_stops_planning(self):
+        original = self.put("rules/target.md", "Unchanged")
+        self.put("_packs/core.yml", "name: wrong\n")
+        self.audit("--apply", status=2)
+        self.assertEqual(original.read_bytes(), b"Unchanged")
 
 
 if __name__ == "__main__":
