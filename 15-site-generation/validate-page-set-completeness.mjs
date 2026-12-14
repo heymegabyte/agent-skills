@@ -5,14 +5,14 @@
  * Read _url_inventory.json, optional _org_type.json, _research.json and _locales.json.
  * Require concrete canonical_floor_routes in _page_set_gap.json and routes from
  * _jewels.json when supplied. Placeholders represent the remaining numeric slots.
- * Inspect regular dist HTML files and a URL sitemap, or just the deployed sitemap
+ * Inspect regular dist HTML files and sitemap files, or just the deployed sitemap
  * and retired URLs. A declaration does not prove page content or availability.
  * Write _route_inventory_gap.json. Exit 0 on pass, 1 on gaps, 2 on invalid input.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { SaxesParser } from 'saxes';
+import { localSitemap, readSitemap } from './_sitemap.mjs';
 import { REAL_HEADERS } from './_real-ua.mjs';
 
 const ORG_FLOORS = {
@@ -175,65 +175,20 @@ function configuration() {
   };
 }
 
-function sitemap(xml, origin) {
-  const parser = new SaxesParser({ xmlns: true });
-  const pages = new Set();
-  let depth = 0,
-    namespace,
-    value,
-    found;
-  parser.on('doctype', () => {
-    throw Error('Unexpected sitemap doctype');
-  });
-  parser.on('opentag', ({ uri, local }) => {
-    depth++;
-    if (depth === 1) {
-      if (local !== 'urlset' || (uri && uri !== 'http://www.sitemaps.org/schemas/sitemap/0.9'))
-        throw Error('Expected a sitemap urlset');
-      namespace = uri;
-    } else if (depth === 2) {
-      if (local !== 'url' || uri !== namespace) throw Error('Expected a sitemap url');
-      found = false;
-    } else if (depth === 3 && local === 'loc' && uri === namespace) {
-      if (found) throw Error('Duplicate sitemap loc');
-      value = '';
-    } else if (value !== undefined) throw Error('Nested markup in sitemap loc');
-  });
-  const append = (text) => {
-    if (value !== undefined) value += text;
-  };
-  parser.on('text', append);
-  parser.on('cdata', append);
-  parser.on('closetag', () => {
-    if (depth === 3 && value !== undefined) {
-      const url = siteUrl(value.trim());
-      origin ??= url.origin;
-      if (url.origin !== origin) throw Error('Unexpected sitemap origin ' + url.origin);
-      pages.add(route(url.pathname));
-      value = undefined;
-      found = true;
-    }
-    if (depth === 2 && !found) throw Error('Missing sitemap loc');
-    depth--;
-  });
-  parser.write(xml).close();
-  return pages;
-}
-
-function builtPages(dir) {
+async function builtPages(dir) {
   const routes = new Set();
   function walk(folder, prefix) {
     for (const entry of readdirSync(folder, { withFileTypes: true })) {
       if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
-      const path = prefix + '/' + encodeURIComponent(entry.name);
+      const path =
+        prefix + '/' + encodeURI(entry.name).replaceAll('#', '%23').replaceAll('?', '%3F');
       if (entry.isDirectory()) walk(join(folder, entry.name), path);
       else if (entry.isFile() && entry.name.endsWith('.html') && entry.name !== '404.html')
         routes.add(route(path));
     }
   }
   if (existsSync(dir)) walk(dir, '');
-  const file = join(dir, 'sitemap.xml');
-  if (existsSync(file)) for (const path of sitemap(readFileSync(file, 'utf8'))) routes.add(path);
+  for (const path of await localSitemap(dir, route, { mergeRootAliases: true })) routes.add(path);
   return routes;
 }
 
@@ -331,13 +286,19 @@ async function main() {
   let pages = new Set();
   try {
     if (origin) {
-      const response = await request('/sitemap.xml');
-      if (!response.ok) {
-        await response.body?.cancel();
-        throw Error('Sitemap returned HTTP ' + response.status);
-      }
-      pages = sitemap(await response.text(), origin);
-    } else pages = builtPages(join(dir, 'dist'));
+      pages = await readSitemap(
+        async (path) => {
+          const response = await request(path);
+          if (response.status !== 200 || !response.body) {
+            await response.body?.cancel();
+            throw Error(path + ' returned HTTP ' + response.status);
+          }
+          return response.body;
+        },
+        route,
+        origin,
+      );
+    } else pages = await builtPages(join(dir, 'dist'));
   } catch (err) {
     errors.push('Route discovery failed: ' + err.message);
   }

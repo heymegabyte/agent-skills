@@ -1,359 +1,205 @@
 ---
 name: "domain-features"
-description: "Category-specific features for 15+ business types PLUS universal features included in every generated site at near-zero cost. Domain-specific schema, sections, interactive elements. Universal: PWA, RSS, structured data, reviews, booking, analytics, accessibility, legal pages, performance."
-updated: "2026-04-25"
+description: "Choose site features for 18 organization profiles. Verify facts, actions, structured data, booking and donation behavior before publication."
+updated: "2026-12-14"
 ---
 
-# Domain Features
+# Domain features
 
-Two layers: universal (every site) + category-specific (loaded by business type).
+Use verified services and visitor tasks to select features. A profile is a set of questions to investigate. A checked box requires evidence from the actual release.
 
-## Universal Features (EVERY GENERATED SITE)
+## Feature loading
 
-### SEO & Discovery
+1. Confirm the organization, services, jurisdiction, languages and existing destinations with the owner. Record unresolved classification in the brief. Never infer a storefront from a domain name.
+2. Map each confirmed task to a route, source, owner, fallback and acceptance check. Combine relevant profiles for mixed businesses and reconcile the [page inventory](page-set-expansion.md).
+3. Compose React 19 and Vite with `@theme.tools/ui` and the [site template](template-system.md). Put new product features behind the [project flag defaults](../rules/feature-flags.md). Test disabled and enabled behavior.
+4. Start at the homepage and reach each advertised outcome. Follow the [quality gates](quality-gates.md) across six sizes. Confirm the destination, visible result and expected failure state.
 
-- **Sitemap.xml** — auto-generated from all pages, `lastmod` dates
-- **robots.txt** — allow all crawlers, reference sitemap
-- **JSON-LD schema** — minimum 4 types: Organization/LocalBusiness, WebSite with SearchAction, WebPage, BreadcrumbList + category-specific
-- **FAQ section + FAQPage schema** — AI-generated from research (rich snippets in Google)
-- **Open Graph + Twitter Card meta** — per page, 1200x630 OG image
-- **Canonical URLs** — prevent duplicate content
-- **Internal linking** — every page links 2+ other pages with keyword-rich anchors
-- **Structured breadcrumbs** — with BreadcrumbList schema
-- **AI search optimization (GEO)** — quotable 40-60 word answer blocks, entity definitions, structured data
+## Shared checks
 
-### PWA & Installability
+### Discovery and structured data
 
-- Use the local [build prompt](build-prompts.md) and [media inventory](media-acquisition.md) for the manifest, icon set and offline fallback.
-- Exercise install, launch, offline reload, reconnection and updates on supported browsers. Check both narrow and wide layouts and keep useful routes accessible without installation.
+- List public, canonical, indexable URLs in the sitemap. Use `lastmod` for significant changes. Check crawler rules and publication status separately. Keep private records out of public builds.
+- Use descriptive internal links, a canonical URL and visible breadcrumbs where appropriate. Check the [social card](../12-media-orchestration/og-card-pipeline.md) and preview text for each route.
+- Answer real questions in ordinary language and cite primary sources. Avoid fixed answer lengths and location pages that merely swap city names.
+- Describe the actual organization, website and page using accurate JSON-LD. Add relevant types only for visible content, including `BreadcrumbList` for a real trail and `FAQPage` for genuine published answers.
+- Google retired the [sitelinks search box](https://developers.google.com/search/blog/2024/10/sitelinks-search-box) and [FAQ rich results](https://developers.google.com/search/updates). Neither justifies a mandatory markup quota.
+- Run `validate-jsonld-schema.mjs` on the build. Check vocabulary with Schema Markup Validator and supported Google features with Rich Results Test. Verify visible values and links separately.
 
-### Trust & Social Proof
+### Installation and availability
 
-- **Google Reviews widget** — pull rating + top reviews from Places API, display with stars
-- **Review count badge** — "4.8★ from 127 reviews" in hero/header
-- **Social media links** — verified from research, icons in header/footer
-- **Trust badges section** — years in business, certifications, awards (from research)
-- **Testimonial section** — real reviews from Google/Yelp, carousel or grid
+- Check the manifest, icons, install flow and offline fallback using the [build guide](build-prompts.md) and [media inventory](media-acquisition.md).
+- Exercise launch, offline reload, reconnection and updates on supported browsers. Offer a normal web path. Show stale status and require fresh availability before booking or paying.
 
-### Contact & Conversion
+### Trust and reviews
 
-- **Contact form** — with Turnstile invisible captcha, Zod validation, Resend delivery
-- **Click-to-call button** — `tel:` link, prominent on mobile
-- **Click-to-directions** — Google Maps directions URL with encoded address
-- **WhatsApp/SMS button** — `wa.me/` link if phone available, floating on mobile
-- **Google Maps embed** — with exact address marker, directions link
-- **Business hours display** — from Places API, with open/closed status indicator
-- **Email signup** — newsletter form (connects to Listmonk or stores in D1)
-- **Social share buttons** — per page, uses OG meta
-- **SMS deep links** — `sms:` links alongside `tel:`, track as `sms_click` event
-- **Speed Dial FAB** — floating action button (mobile), expands to phone/email/directions/booking
-- **Emergency banner** — auto-shows after business hours with emergency number (medical/dental/plumber/HVAC/legal)
+- Confirm each certification, badge, award, business date, social profile and comparison against a dated record. Obtain publication rights and remove expired or withdrawn items.
+- For Google Places, follow [display and attribution rules](https://developers.google.com/maps/documentation/places/web-service/policies). Show the actual source, rating, count and required author credits together.
+- Treat excerpts as selected reviews. Avoid invented averages, suppressed criticism and unsupported testimonials. Obtain permission for quotes and photos. Provide controls for any carousel.
+- Match [local business records](local-seo.md) with the public site. Keep private addresses private. Exclude self-serving review stars from local business and organization search markup.
 
-### Legal & Compliance
+### Contact and communication
 
-- **Privacy Policy page** — AI-generated from business type + jurisdiction, GDPR/CCPA compliant
-- **Terms of Service page** — AI-generated, covers website usage
-- **Accessibility statement page** — WCAG 2.2 AA commitment, contact info for issues
-- **Cookie consent banner** — lightweight, GDPR-compliant, stores preference
-- **Accessibility obligations** — check the [applicable legal scope](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) and document the evidence for any claim
+- Offer verified phone, email, text, WhatsApp and map links only on supported channels. Use a confirmed international number, public destination and encoded directions. Provide a text alternative to a map.
+- Display local hours with time zone and holiday exceptions. Confirm an after-hours service and its coverage before showing a callout. Hide an uncertain open status.
+- Validate forms with Zod on the Worker and verify Turnstile server-side when configured. Retain entries after recoverable errors. Check receipt through Amazon SES for transactional mail.
+- Separate Listmonk newsletter consent, confirmation and unsubscribe from service requests. Offer voluntary signup. Avoid blocking navigation with an exit prompt.
+- For chat, verify staffing, data handling and fallback contact. Make alerts dismissible. Test sharing and mobile quick actions with keyboard, touch and zoom without covering content.
 
-### Performance & Analytics
+### Privacy and accessibility
 
-- **PostHog snippet** — cookie-free (`persistence:'memory'`), autocapture, pageview, pageleave
-- **GA4 via GTM** — container snippet, custom dimensions
-- **Sentry error tracking** — client-side, catches JS errors
-- **Image lazy loading** — native `loading="lazy"` below fold, `fetchpriority="high"` on hero
-- **Blur placeholders** — CSS gradient or tiny base64 for images
-- **Preconnect hints** — for Google Fonts, analytics domains
-- **Print stylesheet** — `@media print` for contact/about pages
+- Inventory data flows, recipients, retention, choices and contact routes. Obtain qualified review of applicable notices, terms and consent requirements in each jurisdiction. A generated page cannot certify compliance.
+- Explain tested accessibility, known barriers and feedback channels in the accessibility statement. Check [applicable obligations](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) for the specific operator.
+- Include a working skip link, visible focus and unobscured controls. Test the focus order after dialogs and navigation. Provide keyboard and single-tap alternatives for drag controls such as image comparisons.
+- Support user color preferences and an explicit theme choice. Respect reduced motion for anchors, return-to-top actions and decorative media. Keep the content readable when animation is disabled.
 
-### UX Enhancements
+### Performance and measurement
 
-- **Dark/light mode** — CSS `prefers-color-scheme` + manual toggle, saves preference
-- **Back to top button** — smooth scroll, appears after 300px
-- **Smooth scroll anchors** — for single-page sections
-- **404 error page** — branded, animated, recovery links
-- **500 error page** — branded, contact info, correlation ID
-- **Skip to content link** — accessibility, hidden until focused
-- **Reduced motion** — offer a static path, including instant anchor scrolling and paused decorative media
-- **Focus visible outlines** — visible keyboard focus (2.4.7 AA), no complete concealment (2.4.11 AA), enhanced appearance (2.4.13 AAA)
-- **Before/after slider** — support touch, keyboard arrows and single-click or tap controls independent of dragging
+- Load the main image promptly. Use responsive sources, reserve dimensions and defer offscreen media. Verify hints with a trace and avoid early third-party requests without approval.
+- Test a print view of essential contact details, scannable QR links and the published URL. Check real 404 and 500 statuses with recovery links and a safe reference for reporting errors.
+- Use server-side Sentry on Workers. Apply consent rules before activating PostHog or optional GA4 through GTM. Test refusal and withdrawal. In-memory storage alone cannot establish compliance.
+- Measure intentional actions such as `sms_click` once. Keep form content, private identifiers and sensitive destinations out of analytics. Verify delivery separately from clicks.
 
-- **Competitor comparison** — auto-generated from research data, `/why-choose-us` page
-- **Weather-aware hero** — outdoor businesses get dynamic hero based on local weather conditions
+### Editorial and localized content
 
-### Content Enrichment
+- Publish original, reviewed news with source credits and dates. Include only public posts in RSS. Check item links and reading estimates. Use rights-cleared excerpts and genuine visitor questions.
+- Publish distinct local pages only for verified coverage and useful local information. Cite comparison data and show its date. Offer contextual weather displays only with current data and a static fallback.
+- Provide language-specific URLs, reciprocal alternatives and a visible language switcher. Treat browser language as a suggestion. Review translations, especially terms and service details.
 
-- **Blog/news section** — AI-generated 3-5 initial posts from research + scraped content, with RSS feed
-- **RSS feed** — `/feed.xml` or `/rss.xml`, auto-generated from blog posts
-- **Reading time estimates** — on blog posts
-- **QR code** — SVG QR code for print materials linking to site URL (downloadable from about page)
-- **Multi-language** — detect via `Accept-Language`, translate key pages via Workers AI (if content justifies it)
-- **FAQ from reviews** — mine Google/Yelp reviews for recurring questions, generate with FAQPage schema
-- **Service area pages** — pSEO `/service-area/{city}` for service-area businesses
+### Booking and scheduling
 
-### Booking & Scheduling
+- Preserve the confirmed booking system or use the approved shared scheduling integration. Check production licensing, calendars, time zones, capacity, staffing, support and ownership before committing to an embed.
+- [Cal.diy](https://github.com/calcom/cal.diy) targets personal, non-production use. For a hosted provider, verify the actual plan and required team or routing features.
+- Offer a direct booking link alongside a deferred embed. If staff must approve, label the action “Request an appointment” and show a pending state until confirmed.
+- Test a valid slot, simultaneous requests for the last slot, unavailable dates, cancellations and provider outages. Block release for a promised booking action with no working destination.
 
-- **cal.diy embed (DEFAULT — open-source, self-hosted)** — `calcom/cal.diy`, the MIT/AGPL community edition of Cal.com; the embeddable scheduling *primitive* (event types, recurring, seated, Stripe/PayPal, Google/Outlook/Apple/CalDAV/ICS, webhooks, REST). Fits `[[cloudflare-lock-in-is-leverage]]` open-source + self-host ethos — own the booking stack, zero per-seat SaaS fee.
-  - HOST: self-host on Brian infra (Coolify/Proxmox per `coolify-docker-proxmox`, or a CF Container / Railway / Render) — Docker image, Postgres (Neon/Hyperdrive) + Redis. One instance serves every projectsites.dev site's bookings.
-  - EMBED: same `@calcom/embed-react` `<Cal>` (inline) / `data-cal-link` trigger, pointed at the self-hosted origin; lazy-load below the fold, never block LCP. Brand via `config={{ theme, cssVarsPerTheme }}` — never the raw default purple.
-  - Event types via cal.diy REST API or admin; owner one-click flow per `non-technical-owner-onboarding`.
-  - **Caveat**: cal.diy is "personal / non-production" per Cal.com (no teams/orgs/SSO/SLA). For enterprise clients needing teams/SSO/routing → hosted **Cal.com** (fallback) or self-host full Cal.com.
-- **Cal.com (hosted) — fallback** — when the client needs teams, SSO, routing forms, or a managed SLA cal.diy doesn't cover.
-- **Appointment request form** — for businesses needing human confirmation (medical, legal); Zod + Turnstile + Resend per `website-page-and-site-gates` § Every form.
-- **Booking CTA** — links to existing system (OpenTable, Resy, Calendly, etc.) if discovered in research; `target="_blank" rel="noopener"`.
-- **Build-gate**: a service business with bookable services (salon/medical/legal/trades/restaurant) that renders a "Book"/"Schedule" CTA with NO working booking surface (cal.diy embed OR appointment form OR external link) = build fail.
-
-### Communication
-
-- **Live chat widget** — Chatwoot embed (self-hosted on Coolify) for businesses with support needs
-- **Notification bar** — dismissible announcement banner at top (specials, events, COVID updates)
-- **Exit-intent email capture** — triggered on desktop mouse-leave, offers value (coupon, guide, consultation)
-
-## Category→Feature Map
+## Category profiles
 
 ### Restaurant/Cafe
 
-- Menu with categories+prices+dietary icons (V/VG/GF/DF)
-- OpenTable/Resy reservation widget or built-in form
-- Hours with holiday exceptions
-- Photo gallery (food-first, min 8 dishes)
-- Chef/team bios
-- Catering inquiry form
-- **JSON-LD**: Restaurant+Menu+FAQPage
-- **Special**: daily specials section, happy hour callout, online ordering link
+- Verify the menu, current prices, dietary claims, specials, holiday hours and chef profiles. Route allergy questions to trained staff. Use approved dish photography.
+- Test reservation capacity, catering inquiries and ordering links. Describe a genuine `Restaurant` and its `Menu` where applicable.
 
 ### Salon/Spa
 
-- Service menu with duration+price+description
-- Online booking CTA (link to existing system or built-in form)
-- Before/after gallery (side-by-side layout)
-- Stylist/therapist profiles with specialties
-- Product recommendations section
-- Gift card CTA
-- **JSON-LD**: HealthAndBeautyBusiness+PriceSpecification
-- **Special**: loyalty program highlight
+- Show service durations, prices, practitioner specialties, product information and applicable gift card or loyalty terms. Obtain release permission for each comparison photo.
+- Verify appointment duration and practitioner availability together. Choose `BeautySalon` or the appropriate `HealthAndBeautyBusiness` subtype.
 
 ### Medical/Dental
 
-- Provider profiles with credentials+headshots
-- Insurance accepted list (searchable)
-- Patient portal link
-- Conditions treated (expandable accordion)
-- Telehealth availability badge
-- HIPAA notice in footer
-- Appointment request form (NOT booking — requires human confirmation)
-- **JSON-LD**: MedicalBusiness+Physician
-- **Special**: emergency contact prominent, ADA compliance critical
+- Verify credentials, accepted insurance, treatment information, telehealth coverage and approved urgent contact guidance. Provide a confirmed patient portal or approved intake channel.
+- Keep sensitive details out of general forms and tracking. Determine applicable privacy notices and vendor obligations with the responsible organization. Verify appointment requests reach authorized staff.
+- Select `MedicalClinic` or `Dentist` only for the actual practice. Distinguish individual professionals from locations.
 
 ### Legal
 
-- Practice areas with detailed descriptions
-- Attorney profiles with bar admissions+education
-- Case results/verdicts (anonymized)
-- Free consultation CTA (prominent, every page)
-- Blog/legal updates section
-- FAQ per practice area
-- **JSON-LD**: LegalService+Attorney
-- **Special**: disclaimer footer, no guarantees language
+- Verify practice areas, jurisdictions, bar admissions, education and consultation terms. Date legal updates. Require local professional review of disclosures, past results and testimonials.
+- Avoid guarantees and confidential case details. Keep intake separate from public analytics. Use `LegalService` for an eligible provider.
 
 ### Fitness/Gym
 
-- Class schedule (weekly grid, filterable)
-- Membership tiers (comparison table)
-- Trainer profiles with certifications
-- Virtual tour / facility gallery
-- Free trial CTA
-- Transformation stories (before/after with consent)
-- **JSON-LD**: SportsActivityLocation
-- **Special**: mobile-first schedule view
+- Provide a mobile class schedule, filters, membership comparison, trial conditions and trainer credentials. Verify capacity, renewals and cancellation terms.
+- Use approved tours and consented stories without promising outcomes. Use `ExerciseGym` for the actual facility.
 
 ### Automotive
 
-- Services list with price ranges
-- Online appointment scheduling
-- Vehicle makes/models served
-- Coupons/specials section
-- Customer reviews prominent
-- ASE certification badges
-- **JSON-LD**: AutoRepair
-- **Special**: emergency/towing number prominent
+- List supported vehicles, repair options, estimate ranges and offer expiration. Verify certification status and the actual towing or emergency channel before advertising it.
+- Test scheduling with an unsupported model and a fully booked day. Use `AutoRepair` for an actual repair business.
 
 ### Construction/Contractor
 
-- Project portfolio (masonry grid with filters: residential/commercial/type)
-- License+insurance+bonding badges
-- Service area map
-- Free estimate CTA
-- Process timeline (step-by-step)
-- Testimonials with project photos
-- **JSON-LD**: HomeAndConstructionBusiness
-- **Special**: license number in footer
+- Verify licensing identifiers, insurance, bonding and service area. Publish a filterable portfolio, approved testimonials and a project timeline without exposing client addresses.
+- State estimate costs and lead times. Check an out-of-area request. Match `HomeAndConstructionBusiness` to the trade where applicable.
 
 ### Photography
 
-- Portfolio gallery (masonry, lightbox, categories)
-- Pricing packages (session types)
-- Booking calendar or inquiry form
-- Client access portal link
-- Blog with recent shoots
-- Instagram feed integration
-- **JSON-LD**: ProfessionalService
-- **Special**: image-heavy, minimal text, full-bleed hero
+- Group licensed work by session or subject. Test full-bleed images, captions, lightbox focus return and protected client access. Require approval for featured shoots and social embeds.
+- Explain package deliverables and rights at booking. Use a factual `Person`, `Organization` or qualifying local business identity.
 
 ### Real Estate
 
-- Property listings (grid+map view)
-- Agent profiles
-- Market reports/blog
-- Neighborhood guides
-- Mortgage calculator widget
-- Virtual tour embeds
-- Home valuation CTA
-- **JSON-LD**: RealEstateAgent
-- **Special**: IDX integration link, MLS disclaimer
+- Verify agent credentials, listing rights, attribution and update frequency. Reconcile map, list, virtual tour and expired listing states. Respect display agreements for MLS and IDX feeds.
+- Keep neighborhood descriptions factual and review fair housing obligations. Label valuation requests and mortgage estimates with assumptions, dates and excluded costs. Use `RealEstateAgent` where accurate.
 
 ### Education
 
-- Programs/courses list with details
-- Faculty directory
-- Admissions process timeline
-- Campus gallery/virtual tour
-- Events calendar
-- Student resources links
-- Apply now CTA
-- **JSON-LD**: EducationalOrganization+Course
-- **Special**: accreditation badges
+- Publish confirmed programs, faculty, accreditation scope, admissions dates, events, campus tours and accessible student resources. Verify the application path for the current term.
+- Distinguish the `EducationalOrganization` from each real `Course`. Keep individual records in the approved portal.
 
 ### Financial/Accounting
 
-- Services matrix (tax/audit/advisory/bookkeeping)
-- Team credentials (CPA, EA, CFP)
-- Client portal link
-- Tax deadline calendar
-- Resource library (downloadable guides)
-- Free consultation CTA
-- **JSON-LD**: FinancialService+AccountingService
-- **Special**: regulatory disclaimers
+- Verify service scope, credentials, fee terms, required disclosures and appointment availability. Date downloads and tax calendars by jurisdiction and period.
+- Route financial documents through an approved client portal. Use `AccountingService` for the appropriate business.
 
 ### Retail
 
-- Product highlights (featured, not full catalog)
-- Store locator if multi-location
-- Brand story section
-- Loyalty program CTA
-- Instagram/social shop link
-- Events/workshops calendar
-- **JSON-LD**: Store+Product
-- **Special**: link to existing ecommerce, don't rebuild catalog
+- Match store locations, inventory, product highlights and loyalty terms to the actual commerce system. Verify workshop registration, brand story and social shop destinations.
+- Test out-of-stock and changed-price states at the connected checkout. Use `Store` for the location and accurate `Product` data on product pages.
 
 ### Non-Profit
 
-**Dedicated `/donate` page** (full spec in `template-system.md` §DonationForm) — 7 sections:
+#### Routes and participation
 
-1. **Mission hero + impact line**
-2. **4 impact tiers** via `_research.json.donations.impact_tiers` or `donation-tier-presets.json` per cause-type
-   - Food-pantry: $25→5 meals / $100→20 meals / $500→100 meals / $1,000→200 meals
-   - Disaster-relief, education, medical, environmental, animal-welfare each ship presets
-3. **"Where Your Money Goes"** — 4-bar breakdown with animated `<CountUp>` percentages cited inline from Form 990/GuideStar (soup-kitchen default: program 92%/admin 5%/fundraising 3%/infrastructure 1%)
-4. **One-time + monthly toggle** DEFAULT MONTHLY + cover-fees-default-ON + tribute fields (in honor/memory) + Stripe Payment Links or external platform (Donorbox/Givebutter/Classy/Bonterra)
-5. **Live Monthly Goal widget** GATED behind `import.meta.env.VITE_PROJECTSITES_API` — when env unset render `null`, NEVER `$0/$0` empty bar (njsk.org incident 2026-04)
-6. **16 donor FAQ accordions** covering tax deductibility (501(c)(3) EIN inline) / recurring management / in-honor / stock / crypto / DAF / corporate matching / IRA QCD / planned giving / receipts / privacy / refunds / volunteer match / major gifts contact — every answer runs `renderInline` so embedded mailto/tel/maps links render, generates `FAQPage` JSON-LD
-7. **Other ways to give** — mail-in check with `<AddressBlock mapsMode='search'>` (PO Box uses search not directions), planned giving anchor, in-kind via `<MailLink>`
+- Follow the [nonprofit inventory](page-set-expansion.md#nonprofit) for 14 standard and 10 specialist additions per language plus distinct retained routes. Confirm the homepage, mission, services, programs, impact, volunteering, contact and policies.
+- Check financial reports, planned giving, ways to give, approved partners, press, consented stories, transcript archives, alumni, campaigns and resources. Substitute evidenced alternatives for irrelevant topics.
+- Verify all campaign targets, dates, match conditions and reporting sources. Use `NGO` only when accurate. Distinguish an actual event from a fundraising target and a published article from a press link.
 
-**Standard routes (14)**:
+#### Giving journey
 
-- `/` (home), `/about`, `/mission`, `/programs`, `/impact`
-- `/get-involved`, `/volunteer`, `/events`, `/news`, `/contact`
-- `/donate`, `/privacy`, `/terms`, `/accessibility`
+Use the [donation template](template-system.md#donationform-page-composition) and [Stripe integration](../06-build-and-slice-loop/stripe-first-donations.md) for both `/donate` and `/give`.
 
-**Jewel routes (10)**:
+1. Link from the homepage and relevant programs. Verify the recipient and any published tax status, EIN and acknowledgement language before accepting funds.
+2. Show up to four sourced impact tiers with currency, period and attribution. Selecting a tier changes only the amount. Never invent meal counts or benefits.
+3. Use a single fiscal year and denominator for allocations. Check categories against the report, explain rounding and omit unsupported breakdowns.
+4. Keep One-time accessible alongside Monthly when supported. Start extra gifts and recurring acknowledgement unchecked. Obtain explicit consent to the monthly total, timing and cancellation terms. Reset consent on quote changes.
+5. Use the server quote and Stripe Checkout with Link where supported. Test pending, failed, cancelled and successful attempts in a sandbox. Reconcile payments on the server before confirming a gift.
+6. Offer private tribute and recognition choices. Verify the donor FAQ against actual policies on receipts, refunds, privacy, recurrence, matching and alternative gifts. Check cancellation and receipt delivery.
+7. Show only approved additional channels such as mail, in-kind gifts, donor-advised funds, stock, planned gifts and major-gift contacts. Keep tax and financial questions with the designated adviser.
 
-- `/financials` — 4-bar program/admin/fundraising/infra `<FinancialBreakdown>` + Form 990 PDF + Charity Navigator badge
-- `/planned-giving` — `<PlannedGivingGrid>` bequest|IRA-QCD|DAF|stock|charitable-gift-annuity + sample bequest language + planned-giving-officer card
-- `/ways-to-give` — `<WaysToGiveTaxonomy>` 10-path grid → `/donate/recurring | /donate/major-gift | /donate/in-kind | /donate/stock | /donate/crypto | /donate/vehicle | /donate/employer-match | /donate/tribute | /planned-giving | /donate`
-- `/partners` — `<PartnerLogoWall>` grayscale→color-hover grouped foundation|corporate|gov|community|media
-- `/press` — `<PressMentions>` outlet+headline+date+paraphrase+outbound
-- `/stories` — `<TestimonialCarousel>` consent-tagged guest/volunteer/donor
-- `/sermons` or `/podcast` — `<TranscriptPlayer>` audio+video+structured transcript+chapters+VTT/SRT
-- `/alumni` — `<AlumniGrid>` past-role→current-role→still-gives-back
-- `/campaigns/{slug}` — `<CampaignThermometer>` raised/goal + named gift opportunities + match-grant + Stripe embed
-- `/parish-toolkit` or `/resources` — `<ParishToolkitDownloads>` bulletin inserts | donation drive guides | sermon outlines | fundraiser templates PDFs
+#### Monthly goal example
 
-**Other features**:
+Use verified public summaries only. Derive `apiConfigured` from the approved `VITE_PROJECTSITES_API` configuration. Require `liveGoalEnabled`, matching site, campaign, currency and reporting period, and a freshness limit chosen by the owner.
 
-- Donation CTA prominent (3+ placements linking to `/donate`)
-- Impact metrics counters via `<CountUp>` (suffix outside digit node)
-- `<LocaleSwitcher>` header dropdown + `<HrefLangHead>` per route when `_research.json.i18n.locales[]` populated
-- **JSON-LD**: NGO+DonateAction+FAQPage+NewsArticle (press)+Event (campaigns)
-- **Special**: mission statement hero, 501(c)(3) EIN in footer, no live monthly-goal without API env
+```js
+export function campaignProgress(policy, data, nowMs) {
+  if (policy?.liveGoalEnabled !== true || policy.apiConfigured !== true || !data) return null;
+  for (const key of ['siteId', 'campaignId', 'currency', 'period']) {
+    const value = policy[key];
+    if (typeof value !== 'string' || !value.trim() || value !== data[key]) return null;
+  }
+  const { goalMinor, raisedMinor, asOfMs } = data;
+  const { maxAgeMs } = policy;
+  if (![goalMinor, raisedMinor, asOfMs, nowMs, maxAgeMs].every(Number.isSafeInteger)) return null;
+  if (goalMinor <= 0 || raisedMinor < 0 || maxAgeMs <= 0 || asOfMs <= 0) return null;
+  if (asOfMs > nowMs || nowMs - asOfMs > maxAgeMs) return null;
+  return { goalMinor, raisedMinor, asOfMs, fraction: Math.min(1, raisedMinor / goalMinor) };
+}
+```
 
-**Cross-refs**: Standard+jewel union per `[[page-set-expansion]]` § Nonprofit; demographic locale mirrors per `[[i18n-by-demographics]]`; rebuild from source via `[[source-site-enhancement]]`.
+- Hide unavailable progress. When verified, show actual amounts, currency, period and timestamp alongside a labeled progress indicator. Cap the visual fill only.
+- Check a genuine zero total, an exceeded goal, stale data, a disabled integration and an unexpected campaign. Keep the giving path usable if only the progress feed fails.
 
 ### Government/Institutional
 
-- Service finder (search/filter)
-- Department directory
-- Document library (PDFs, organized by category)
-- News/press releases
-- Meeting calendar with agendas
-- Multi-language toggle
-- Accessibility statement page
-- **JSON-LD**: GovernmentOrganization
-- **Special**: WCAG AAA target, plain language
+- Provide a plain-language service finder, departmental contacts, accessible forms and documents, meeting agendas, notices and language choices.
+- Determine applicable accessibility requirements for the operator and verify the complete service journey. Use `GovernmentOrganization` only for a government body.
 
 ### SaaS/Tech
 
-- Feature comparison table (3-tier)
-- Interactive demo/video hero
-- Pricing toggle (monthly/annual)
-- Integration logos grid
-- API documentation link
-- Changelog/status page link
-- Trust badges (SOC2/GDPR/HIPAA)
-- Free trial CTA with email capture
-- **JSON-LD**: SoftwareApplication+Product
-- **Special**: dark theme default, code snippets section
+- Compare real plans and billing periods. Verify trials, demos, integrations, sample code, API documentation, changelog and status links. Explain renewal terms before enrollment.
+- Scope trust claims to current evidence. Test the conversion path and cancellation. Use `SoftwareApplication` for actual software and verify any published offers.
 
 ### Church/Religious
 
-- Service times (weekly schedule)
-- Sermon archive (audio/video embeds)
-- Event calendar
-- Small groups directory
-- Dedicated `/give` page with one-time + monthly toggle (DEFAULT TO MONTHLY), suggested amounts $25/$50/$100/$250/$500, Stripe or link to existing giving platform
-- Prayer request form
-- Staff/leadership directory
-- Visitor welcome section
-- **JSON-LD**: Church+Event
-- **Special**: livestream embed, warm welcoming tone
+- Publish verified service times, visitor guidance, public leadership contacts, small groups, event details and accessible livestream or sermon archives.
+- Make prayer requests private by default and limit recipients. Apply the same giving controls to `/give`. Distinguish a `Church` building from the community and individual events.
 
 ### Pet Services
 
-- Services (grooming/boarding/training) with pricing
-- Pet gallery
-- Staff profiles with certifications
-- Online booking
-- Vaccination requirements
-- Emergency vet referral
-- **JSON-LD**: PetStore+AnimalShelter
-- **Special**: friendly playful design, pet safety badges
+- Verify grooming, training or boarding scope, staff credentials, prices, vaccination policies and referral contacts. Check pet eligibility before completing a reservation.
+- Use approved gallery images. Reserve `PetStore` for an actual store and `AnimalShelter` for a shelter. Select a fitting service identity otherwise.
 
 ### Wedding/Events
 
-- Portfolio gallery (by event type)
-- Package pricing comparison
-- Availability calendar
-- Vendor partnerships
-- Testimonials with event photos
-- Planning timeline
-- **JSON-LD**: EventVenue+LocalBusiness
-- **Special**: romantic elegant design, lead capture form
-
-## Schema Priority
-
-Every site gets: Organization or category-specific subtype, FAQPage, BreadcrumbList, WebSite with SearchAction. Category-specific schema layered on top. All schema validated against Google Rich Results Test before deploy.
-
-## Feature Loading
-
-Build prompt checks business category → loads matching feature set. Unknown categories default to generic LocalBusiness with: about, services, gallery, testimonials, contact, FAQ + all universal features.
+- Compare packages, capacity, deposits, timelines and cancellation terms. Label vendor relationships. Verify photo permissions and availability before accepting an inquiry.
+- Use `EventVenue` for a real venue. Keep private celebrations off public calendars. Publish an `Event` only when its public details are verified.

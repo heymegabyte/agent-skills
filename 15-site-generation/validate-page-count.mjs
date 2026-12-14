@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { SaxesParser } from 'saxes';
+import { localSitemap } from './_sitemap.mjs';
 
 const label = '[validate-page-count]';
 const inventory = '_url_inventory.json';
@@ -17,14 +17,14 @@ function canonical(path) {
   return path.replace(/\/+$/, '').replace(/\/index\.html$|\.html$/, '') || '/';
 }
 
-function pageUrl(value, absolute = false) {
+function pageUrl(value) {
   if (
     typeof value !== 'string' ||
     !/^(?:https?:\/\/|\/(?!\/))/i.test(value) ||
     /[\\\r\n]/.test(value)
   )
     throw Error('Expected an HTTP(S) URL or an absolute path');
-  const url = new URL(value, absolute ? undefined : 'https://source.example');
+  const url = new URL(value, 'https://source.example');
   if (url.username || url.password) throw Error('Unexpected URL credentials');
   return url;
 }
@@ -35,7 +35,8 @@ function builtRoutes(dist, errors) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
       const path = join(dir, entry.name);
-      const url = prefix + '/' + encodeURIComponent(entry.name);
+      const url =
+        prefix + '/' + encodeURI(entry.name).replaceAll('#', '%23').replaceAll('?', '%3F');
       if (entry.isDirectory()) visit(path, url);
       else if (entry.isFile() && entry.name.endsWith('.html') && entry.name !== '404.html') {
         if (!readFileSync(path, 'utf8').trim()) errors.push('Empty page ' + url);
@@ -77,73 +78,6 @@ function readInput(dir, name, parse) {
   }
 }
 
-function validDate(value) {
-  if (
-    !/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d))?$/.test(
-      value,
-    )
-  )
-    return false;
-  const day = value.slice(0, 10);
-  return Number.isFinite(Date.parse(value)) && new Date(day).toISOString().startsWith(day);
-}
-
-function checkSitemap(file, pages) {
-  const parser = new SaxesParser({ xmlns: true });
-  let depth = 0,
-    namespace,
-    origin,
-    field,
-    value,
-    location,
-    modified;
-  const declared = new Set();
-  parser.on('doctype', () => {
-    throw Error('Unexpected doctype');
-  });
-  parser.on('opentag', ({ local, uri }) => {
-    depth++;
-    if (depth === 1) {
-      if (local !== 'urlset' || (uri && uri !== 'http://www.sitemaps.org/schemas/sitemap/0.9'))
-        throw Error('Expected a sitemap urlset');
-      namespace = uri;
-    } else if (depth === 2) {
-      if (local !== 'url' || uri !== namespace) throw Error('Expected url');
-      location = modified = undefined;
-    } else if (depth === 3 && uri === namespace && ['loc', 'lastmod'].includes(local)) {
-      field = local;
-      value = '';
-    } else if (field) throw Error('Nested markup in ' + field);
-  });
-  const append = (text) => {
-    if (field) value += text;
-  };
-  parser.on('text', append);
-  parser.on('cdata', append);
-  parser.on('closetag', () => {
-    if (field === 'loc') {
-      if (location) throw Error('Duplicate loc');
-      const url = pageUrl(value.trim(), true);
-      origin ??= url.origin;
-      if (url.origin !== origin) throw Error('Mixed origins');
-      location = canonical(url.pathname);
-    } else if (field === 'lastmod') {
-      if (modified || !validDate(value.trim())) throw Error('Invalid or duplicate lastmod');
-      modified = true;
-    }
-    field = undefined;
-    if (depth === 2) {
-      if (!location) throw Error('Missing loc');
-      if (!pages.has(location)) throw Error('No built HTML for ' + location);
-      if (declared.has(location)) throw Error('Duplicate canonical route ' + location);
-      declared.add(location);
-    }
-    depth--;
-  });
-  parser.write(readFileSync(file, 'utf8')).close();
-  if (!declared.size) throw Error('Sitemap has no pages');
-}
-
 function checkInventory(dir, sources) {
   const classified = readInput(dir, inventory, (rows) => {
     if (!Array.isArray(rows)) throw Error('Expected classified rows');
@@ -160,7 +94,7 @@ function checkInventory(dir, sources) {
   return true;
 }
 
-function main() {
+async function main() {
   if (process.argv.length > 3 || process.argv[2]?.startsWith('-'))
     throw Error('Usage: node validate-page-count.mjs [build-dir or build-dir/dist]');
   const input = resolve(process.argv[2] ?? '.');
@@ -174,13 +108,12 @@ function main() {
   const sources = has(scraped) ? readInput(dir, scraped, sourceRoutes) : undefined;
   if (!pages.has('/')) errors.push('Missing home page');
   if (pages.size > 1000) console.warn(label, 'Review large static inventory:', pages.size);
-  const file = join(dist, 'sitemap.xml');
-  if (existsSync(file)) {
-    try {
-      checkSitemap(file, pages);
-    } catch (error) {
-      errors.push('sitemap.xml ' + error.message);
-    }
+  try {
+    const declared = await localSitemap(dist, canonical);
+    for (const path of declared)
+      if (!pages.has(path)) errors.push('sitemap.xml No built HTML for ' + path);
+  } catch (error) {
+    errors.push('sitemap.xml ' + error.message);
   }
   if (has(inventory)) {
     if (!errors.length && !checkInventory(dir, sources ?? []))
@@ -210,7 +143,7 @@ function main() {
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   console.error(label, error.message);
   process.exitCode = 2;

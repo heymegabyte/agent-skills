@@ -137,7 +137,7 @@ Use the examples below to select actual services. Replace irrelevant suggestions
 ## Verification
 
 - For static HTML, run `node 15-site-generation/validate-page-count.mjs <build-dir>` from this catalog. Supply a project containing `dist/` or the `dist/` directory itself.
-- The offline counter checks actual HTML. When supplied, `dist/sitemap.xml` must be a single URL set covering only built paths. Supply [lastmod](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) only for verified significant changes.
+- The offline counter checks actual HTML. When supplied, `dist/sitemap.xml` must contain a URL set or a [single index](../05-architecture-and-stack/dynamic-sitemap-from-d1.md) of root-level XML files on the same origin. Every listed page requires built HTML. Supply [lastmod](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) only for verified significant changes.
 - A classified build needs `_url_inventory.json`. For a greenfield project use an empty array. The counter also runs the organization gate and that gate writes `_route_inventory_gap.json`.
 - Legacy static builds without a plan get a narrower home, about, offerings and contact check. Without classifications every documented source route must be present.
 - For SSR or mixed delivery use [the inventory CLI](validate-page-set-completeness.mjs) and [release checks](quality-gates.md). Verify responses and content independently of sitemap declarations.

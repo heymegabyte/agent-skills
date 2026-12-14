@@ -1,286 +1,230 @@
 ---
 name: "30 Ideogram Methods"
-description: "Thirty distinct, creative ways every generated site can consume Ideogram v3 assets — hero/illustration/OG/divider/parallax/card/stat/badge/role/era/404/confetti/newsletter/email/PDF/sticker/loading/easter-egg/light-dark/poster/lockup/PWA/favicon/cursor/watermark/press/social/ticker/scroll-glyph. Each method has prompt template, slot manifest contract, render component, fallback, and cache key. Goal: replace every stock image with brand-coherent generated asset + extend reach across PWA, social, print."
-updated: "2026-05-11"
+description: "Choose from thirty media treatments. Preserve approved originals, check planned costs and verify each delivered asset."
+updated: "2026-12-14"
 ---
 
-# 30 Ideogram Methods (***UNIVERSAL CATALOG — EVERY GENERATED SITE***)
+# Thirty media methods for an approved brief
 
-Brand-coherent Ideogram v3 assets fan out across the entire site beyond `hero.png`. Each method carries: `slot id` · `dims` · `dpi` · `prompt template` · `negative prompt` · `style preset` · `format` · `output path` · `consumer component` · `fallback chain` · `cache key`
+The original project asked for thirty creative uses of Ideogram. Treat these as design choices. The route plan determines required placements. A required placement can use an approved original without any generation.
 
-Manifest lives at `src/data/ideogram/methods.ts` (typed catalog) + `public/_ideogram/manifest.json` (post-build asset registry).
+## Plan and source the slot
 
-### Pipeline
+- Inventory approved originals first. Preserve existing logos, verified portraits, product captures, locations and source documents. Confirm rights, consent, credit and permitted transformations.
+- For a creative gap, follow the [media brief](SKILL.md). Prefer authorized GPT Image 2 generation, then licensed stock. Use Ideogram for explicitly approved creative work such as a new mark. Check model access and rates first.
+- Record each placement in `_media_slots.json`. Join the slot ID to permissions, cost limits, consumer, method number, fallback, candidate and reviewer. Keep generation inputs and decisions private.
+- Use this planned slot with the [model-specific example](media-prompts.md). The two legacy prompt fields describe creative intent and exclusions. Delivery dimensions can differ from the requested canvas.
 
-`scripts/generate-ideogram-assets.mjs` reads catalog → renders missing slots via Ideogram v3 API → uploads to `public/images/ideogram/` (small assets) or R2 (>500KB) → writes manifest. Re-runs idempotent (skips slots with valid md5 in manifest).
-
-## Slot Manifest Schema (canonical)
-
-```ts
-export type IdeogramAspect = '1:1' | '1:3' | '3:1' | '3:2' | '2:3' | '16:9' | '9:16' | '16:10' | '10:16' | '4:3' | '3:4';
-export type IdeogramStyle = 'AUTO' | 'GENERAL' | 'REALISTIC' | 'DESIGN' | 'ANIME';
-export interface IdeogramSlot {
-  id: string;                       // canonical slug e.g. "hero-home", "og-services"
-  method: number;                   // 1-30 catalog ref
-  prompt: string;                   // resolved (token-substituted) prompt
-  negativePrompt?: string;
-  aspect: IdeogramAspect;
-  styleType: IdeogramStyle;
-  renderingSpeed: 'TURBO' | 'DEFAULT' | 'QUALITY';
-  magicPrompt?: 'ON' | 'OFF' | 'AUTO';
-  numImages?: 1 | 2 | 3 | 4 | 8;
-  seed?: number;
-  outputPath: string;               // `/images/ideogram/<id>.{webp|png|svg}`
-  outputFormat: 'webp' | 'png' | 'svg' | 'jpeg';
-  consumers: string[];              // component paths that render this slot
-  fallback: string;                 // path to fallback asset if generation fails
-  cacheKey: string;                 // sha256(prompt+aspect+style+seed)
-  brandTokens: Record<string, string>; // resolved tokens: BRAND_HEX, MISSION, etc.
+```json
+{
+  "slot_id": "home.hero",
+  "route": "/",
+  "section": "hero",
+  "role": "illustration",
+  "required": true,
+  "aspect": "16:9",
+  "min_dims": [1920, 1080],
+  "topic_keywords": ["repair", "bicycles"],
+  "topic_intent": "Introduce a bicycle repair workshop",
+  "brand_palette": ["#060610", "#00E5FF"],
+  "preferred_motion": "static",
+  "source_chain": ["original", "generation", "licensed_stock"],
+  "dalle_prompt": "Introduce a bicycle repair workshop. A mechanic fits a wheel on the right of a wide 16:9 bench scene. Use layered #060610 paper with #00E5FF edges in soft window light. Leave the left third clear.",
+  "negative_prompt": "Exclude lettering, watermarks and logos.",
+  "relevance_floor": 8,
+  "filled_by": null,
+  "filled_url": null,
+  "filled_score": null,
+  "regen_attempts": 0
 }
 ```
 
-## The 30 Methods
+## Choose the treatment
 
-Prompts use `{{token}}` substitution from `_brand.json` + page data.
+Combine the composition below with the route, subject, approved palette, technique, aspect and exclusions from the [prompt templates](templates/PROMPTS.md). Verify every alternative against the same brief. Removing optional decoration must leave the task usable.
 
-### 1 — Hero per route
+### 1 — Route hero
 
-- **Use** — 16:9 cinematic illustration anchoring every top-level route hero
-- **Prompt** — *"editorial illustration of {{ROUTE_SUBJECT}} in {{CITY}}, cinematic lighting, {{BRAND_PALETTE}} color palette, painterly brush, soft golden hour, depth of field, no text"*
-- **Style** — REALISTIC · **Aspect** — 16:9 · **Path** — `/images/ideogram/hero-{route}.webp`
-- **Consumer** — `<Hero variant="cinematic">` · **Fallback** — existing source-site hero
+- **Brief** — Frame a wide scene around one action. Reserve quiet space for the live heading. Check the focal point on a phone.
+- **Fallback** — Use the approved source hero and a separate narrow crop.
 
-### 2 — OG card per route
+### 2 — Open Graph card
 
-- **Use** — 1200×630 designed social card with brand stripe + title overlay
-- **Prompt** — *"social media share card, deep {{BRAND_HEX}} gradient background, abstract organic shapes, subtle texture, leave clear negative space top-left for headline overlay, no text in image"*
-- **Aspect** — 16:9 (resized to 1200×630 post-gen) · **Consumer** — per-route metadata `og.image` · **Fallback** — `og-default.png`
+- **Brief** — Place one motif opposite the title. Compose the actual title and approved mark with [Satori](og-image-generation.md) at 1200×630 and ≤100KB.
+- **Fallback** — Recompose with approved route art. A generic image cannot clear the route check.
 
-### 3 — Twitter / X card variant
+### 3 — X preview
 
-- **Use** — 1200×600 (sharper crop); same base prompt as #2 with different seed
-- **Path** — `/images/ideogram/twitter-{route}.png` · **Consumer** — per-route `twitter.image`
+- **Brief** — Check the route card at the destination crop. Keep names, faces and the subject inside the shared visible area.
+- **Fallback** — Reuse the verified route card if it fits. Check `twitter:image` and its alternative in initial HTML.
 
-### 4 — Section dividers
+### 4 — Section divider
 
-- **Use** — 3:1 horizontal panoramic separators between major page sections
-- **Prompt** — *"thin horizontal banner, abstract topography map with {{BRAND_HEX}} contour lines on cream background, organic flow, no text, decorative"*
-- **Aspect** — 3:1 · **Format** — svg-or-png · **Consumer** — `<SectionDivider>` between pricing/features/cta blocks
+- **Brief** — Run a single contour across a wide strip between the feature list and pricing.
+- **Fallback** — Use a CSS border and keep the section heading.
 
-### 5 — Parallax layer set
+### 5 — Parallax layers
 
-- **Use** — Three 1:1 transparent-PNG layers (foreground, midground, background) for parallax hero scroll
-- **Prompt set** — *"transparent PNG, {{LAYER}} foliage silhouette in {{BRAND_HEX}}, no background, painterly"*
-- **Consumer** — `<ParallaxScene layers="3">` with `transform: translateY()` driven by scroll
+- **Brief** — Separate foreground leaves, midground shapes and sky. Inspect alpha edges and scroll behavior before enabling depth.
+- **Fallback** — Flatten the scene for reduced motion and provide an accessible pause control for sustained movement.
 
-### 6 — Article / card thumbnails
+### 6 — Article thumbnail
 
-- **Use** — 4:3 illustrative thumbnails for blog/news/case-study listings
-- **Prompt** — *"flat-vector editorial illustration of {{POST_SUBJECT}}, {{BRAND_PALETTE}}, isometric perspective, 4:3"*
-- **Consumer** — `<BlogCard>`, `<NewsCard>`
+- **Brief** — Crop the featured image to the listing grid. Keep one recognizable detail at the smallest size.
+- **Fallback** — Select another authorized image that describes the article. Check thumbnail, hero and preview together.
 
-### 7 — Stat block icons
+### 7 — Statistic icon
 
-- **Use** — 1:1 80×80 brand-tinted icons accompanying stat counters
-- **Prompt** — *"minimal line icon of {{STAT_SUBJECT}}, single-color {{BRAND_HEX}}, 1px stroke, geometric, centered on transparent background"*
-- **Format** — SVG · **Consumer** — `<StatBlock icon={...}>`
+- **Brief** — Pair a simple outline of the counted object with a cited HTML value and unit.
+- **Fallback** — Keep value, label and source in text. Hide redundant decoration from assistive technology.
 
-### 8 — Testimonial frames
+### 8 — Testimonial frame
 
-- **Use** — Branded portrait frames behind testimonial avatars
-- **Prompt** — *"decorative circular frame, hand-drawn laurel wreath in {{BRAND_HEX}}, transparent PNG, 256×256"*
-- **Consumer** — `<Testimonial>` overlaying `<img>`
+- **Brief** — Place a restrained border behind an approved portrait. Preserve the real attribution and quote.
+- **Fallback** — Use approved initials and the visible name. Never invent an endorser.
 
-### 9 — Impact-tier badges
+### 9 — Tier badge
 
-- **Use** — Donation/pricing tier illustrated badges (Tier 1 / 2 / 3)
-- **Prompt** — *"badge illustration of {{TIER_NAME}} with {{TIER_AMOUNT}} feeling, hand-drawn medallion style, {{BRAND_HEX}} ink, cream paper"*
-- **Consumer** — `<DonationTier>`, `<PricingTier>`
+- **Brief** — Vary the number of petals in a medallion. Place each approved amount and benefit alongside it in text.
+- **Fallback** — Show the tier names, amounts and selected state without relying on color.
 
-### 10 — Volunteer-role / job-role illustrations
+### 10 — Role illustration
 
-- **Use** — 3:2 portraits per role (cook, server, packer, ambassador, dev, designer)
-- **Prompt** — *"editorial illustration of {{ROLE_NAME}} at work in {{SETTING}}, warm lighting, {{BRAND_PALETTE}}, painterly"*
-- **Consumer** — `<RoleCard>` on `/volunteer` or `/careers`
+- **Brief** — Show the activity from the side with tools in context. Label conceptual artwork when it could imply a real staff member.
+- **Fallback** — Pair a role description with an approved tool icon.
 
-### 11 — Timeline / era illustrations
+### 11 — Timeline scene
 
-- **Use** — 16:9 scene-setter per timeline era (e.g. 1820s, 1900s, 1970s, present)
-- **Prompt** — *"sepia-toned editorial illustration of {{ERA_LABEL}} in {{CITY}}, {{ERA_DETAIL}}, painterly historical realism"*
-- **Consumer** — `<HistoryTimeline>` era headers
+- **Brief** — Illustrate a documented object from the era. Cite the source and label reconstructions.
+- **Fallback** — Display verified dates and narrative with an archival credit where applicable.
 
-### 12 — Branded 404 mascot
+### 12 — Missing page mascot
 
-- **Use** — 1:1 friendly anthropomorphic mascot greeting lost visitors
-- **Prompt** — *"friendly mascot illustration for 404 page of {{BRAND_NAME}}, holding 'lost' sign, in {{BRAND_PALETTE}}, hand-drawn, no rendered text on sign"*
-- **Consumer** — `<NotFound>` route
+- **Brief** — Put an original guide character next to a plain-language explanation and recovery links.
+- **Fallback** — Remove the illustration. Test the actual 404 status and homepage link.
 
-### 13 — Donation-success confetti sprite sheet
+### 13 — Donation confirmation
 
-- **Use** — Animated success state confetti shapes (3:1 sprite strip)
-- **Prompt** — *"sprite sheet of 12 confetti shapes in {{BRAND_PALETTE}}, transparent PNG, evenly spaced, geometric"*
-- **Consumer** — confetti canvas on `/donate/thank-you`
+- **Brief** — Use a short burst of paper shapes only after confirmed success. Avoid flashing and announce the result once.
+- **Fallback** — Keep the confirmation static, including under reduced motion.
 
-### 14 — Newsletter signup art
+### 14 — Newsletter invitation
 
-- **Use** — 4:3 inviting illustration adjacent to email signup form
-- **Prompt** — *"warm editorial illustration of opening a hand-written letter in {{BRAND_PALETTE}}, painterly, no text on paper"*
-- **Consumer** — `<NewsletterSignup>`
+- **Brief** — Draw an opening envelope beside the form, leaving space for labels and consent text.
+- **Fallback** — Retain visible labels, submission feedback and keyboard access.
 
-### 15 — Email signature header
+### 15 — Email header
 
-- **Use** — 4:1 thin banner for transactional email header (Resend / Inngest templates)
-- **Prompt** — *"thin email banner with {{BRAND_NAME}} wordmark area on left, abstract {{BRAND_HEX}} shapes on right, leave 30% left blank for logo overlay"*
-- **Output** — `/images/ideogram/email-header.png` · **Consumer** — Resend email templates
+- **Brief** — Compose a shallow banner around the approved mark. Test SES templates with remote images disabled.
+- **Fallback** — Keep the sender, purpose and action in live text and provide a plain-text alternative.
 
-### 16 — PDF cover (annual report / press kit)
+### 16 — Report cover
 
-- **Use** — A4 portrait cover for downloadable PDFs
-- **Prompt** — *"editorial annual-report cover for {{BRAND_NAME}} {{YEAR}}, central illustration of {{MISSION_VISUAL}}, painterly, {{BRAND_PALETTE}}, leave top 30% clear for typography overlay"*
-- **Aspect** — 2:3 · **Consumer** — Puppeteer/Playwright PDF generator
+- **Brief** — Align the illustration below a selectable report title and year. Proof A4 output with the actual margins.
+- **Fallback** — Use a typographic cover with a verified publication date.
 
-### 17 — Magazine-spread asset (multi-image collage)
+### 17 — Editorial spread
 
-- **Use** — 16:10 multi-pane editorial spread for storytelling pages
-- **Prompt** — *"editorial magazine spread layout of {{STORY_THEME}}, 3-panel collage, {{BRAND_PALETTE}}, painterly, varied compositions"*
-- **Consumer** — `<StorySpread>` on case-study or about pages
+- **Brief** — Compose three separately credited views of a place, action and detail. Preserve the narrative order.
+- **Fallback** — Stack the same images and captions in one column.
 
-### 18 — Sticker pack
+### 18 — Sticker set
 
-- **Use** — 4×4 grid of die-cut style stickers for printed swag + Slack/Discord emoji sets
-- **Prompt** — *"sticker sheet of 16 die-cut stickers for {{BRAND_NAME}} community, {{BRAND_PALETTE}}, varied subjects: heart, hands, plate, sun, lightbulb, etc, white outline border"*
-- **Output** — `/images/ideogram/stickers.png` + post-process to individual PNGs in `/public/images/ideogram/stickers/`
-- **Consumer** — download page + Slack workspace emoji
+- **Brief** — Draw distinct silhouettes with an outline visible on light and dark surfaces. Export and check each cut individually.
+- **Fallback** — Offer only approved individual files. Confirm reproduction rights before print or workspace distribution.
 
-### 19 — Loading-state illustrations
+### 19 — Loading illustration
 
-- **Use** — 1:1 friendly illustrations replacing "Loading..." spinners on slow routes
-- **Prompt** — *"friendly illustration of {{SUBJECT}} being prepared, {{BRAND_PALETTE}}, gentle motion sense, painterly"*
-- **Consumer** — `<Suspense fallback={<LoadingArt slot="..." />}>`
+- **Brief** — Pair one static preparation sketch with a concise status while content loads.
+- **Fallback** — Keep a text status, timeout handling and a retry action independent of image delivery.
 
-### 20 — Easter-egg art (Konami / footer / 404-deeper)
+### 20 — Optional discovery
 
-- **Use** — Hidden delight unlocked by Konami code or repeated logo click
-- **Prompt** — *"surprising playful illustration of {{INSIDE_JOKE}}, hand-drawn, {{BRAND_PALETTE}}, only visible to the curious"*
-- **Consumer** — footer hidden div triggered by keyboard sequence
+- **Brief** — Reveal a playful detail through a labeled button operable by touch and keyboard.
+- **Fallback** — Omit the bonus. Keep all core content available without a hidden sequence.
 
-### 21 — Light / dark theme variants
+### 21 — Theme variants
 
-- **Use** — Every hero/illustration generated in BOTH light AND dark variants
-- **Prompt suffix split** — *"...on cream paper background"* vs *"...on midnight navy background"*
-- **Render** — manifest stores both paths; CSS `prefers-color-scheme` swaps via `<picture><source media="(prefers-color-scheme: dark)" srcset=...>`
+- **Brief** — Check one approved source on both surfaces first. Adjust the backdrop or provide separate crops only where necessary.
+- **Fallback** — Use a neutral backing and test the chosen theme as well as system preference.
 
-### 22 — Reduced-motion poster frames
+### 22 — Motion poster
 
-- **Use** — Static poster frames replacing motion video for `prefers-reduced-motion: reduce` users
-- **Prompt** — *"single dramatic still frame of {{VIDEO_SCENE_SUBJECT}}, cinematic lighting, {{BRAND_PALETTE}}, painterly"*
-- **Consumer** — `<video poster={...} preload="metadata">` + CSS reduced-motion gate
+- **Brief** — Choose a meaningful frame from the approved video. Compare the poster with the initial playback crop.
+- **Fallback** — Under reduced motion show a still without starting playback. Keep explicit play and pause controls.
 
-### 23 — Logo lockups (horizontal + stacked + monogram)
+### 23 — Logo lockups
 
-- **Use** — Three wordmark variants in different layouts
-- **Prompt** — *"clean wordmark logo lockup for {{BRAND_NAME}}, {{LAYOUT_VARIANT}}, {{BRAND_HEX}} ink, vector style, transparent background, NO illustrative elements, typography only"*
-- **Style** — DESIGN · **Slots** — `logo-horizontal.svg` | `logo-stacked.svg` | `logo-monogram.svg`
-- **Consumer** — `<Header>`, `<Footer>`, favicon source · **Validate** — via real-favicongenerator API
+- **Brief** — Arrange approved vector mark and wordmark masters horizontally and vertically using the brand clear space.
+- **Fallback** — Use an authorized existing variant. Route new proposals through brand approval before replacing masters.
 
-### 24 — Maskable PWA icon + full favicon kit source
+### 24 — Maskable icon
 
-- **Use** — Single 1024×1024 master icon with 10% safe-zone padding to feed `real-favicongenerator` for all 9 favicon outputs + maskable variant
-- **Prompt** — *"app icon for {{BRAND_NAME}}, central monogram or symbol in {{BRAND_HEX}}, geometric, 10% safe-zone padding around edge, square 1:1, no text"*
-- **Consumer** — `site.webmanifest` `icons[]` + `apple-touch-icon` + `favicon.ico`
+- **Brief** — Place essential artwork inside the centered safe circle of radius 40% of the square width. Extend the background to the edges.
+- **Fallback** — Retain a verified ordinary icon separately. Test maskable assets under different shapes before marking the requirement complete.
 
-### 25 — Apple touch icon (180×180 polished)
+### 25 — Apple touch icon
 
-- **Use** — Higher-effort iOS home-screen icon (separate from #24 master, Apple rounded-corner expectation)
-- **Prompt** — *"iOS home screen app icon for {{BRAND_NAME}}, 180×180, central monogram on solid {{BRAND_HEX}}, no inset shadow (iOS applies it), no text"*
-- **Consumer** — `<link rel="apple-touch-icon">`
+- **Brief** — Export the approved symbol on an opaque square background. Inspect the project’s 180×180 PNG on an installed shortcut.
+- **Fallback** — Restore the verified prior touch icon and check the actual link target.
 
-### 26 — Custom cursor glyph (desktop ≥1024px)
+### 26 — Pointer cue
 
-- **Use** — 32×32 PNG cursor for desktop interactive zones (branded *resting* cursor only — NO follow cursor)
-- **Prompt** — *"minimalist cursor glyph, {{BRAND_HEX}} arrow with small heart accent, 32×32, transparent PNG, sharp pixel edges"*
-- **Consumer** — `body { cursor: url('/images/ideogram/cursor.png'), auto; }` inside `@media (min-width: 1024px) and (hover: hover)`
+- **Brief** — Keep the native cursor. Place the brand accent inside the interactive target, with a visible keyboard focus state.
+- **Fallback** — Use standard control affordances without a custom pointer.
 
-### 27 — Footer / page watermark
+### 27 — Footer mark
 
-- **Use** — 1:1 subtle watermark glyph rendered in `--watermark-color` (very low opacity)
-- **Prompt** — *"single decorative mark for {{BRAND_NAME}}, {{BRAND_HEX}} ink on transparent, geometric monogram, no text"*
-- **Consumer** — footer background-image with `opacity: 0.05`
+- **Brief** — Place a decorative approved monogram behind an empty margin, clear of legal text and links.
+- **Fallback** — Remove the mark if it competes with content or reduces contrast.
 
-### 28 — Press kit hero (high-res, 4K)
+### 28 — Press artwork
 
-- **Use** — 4096×2304 source asset for press release inclusion + magazine reprints
-- **Prompt** — same as #1 with `--res=2048` and `renderingSpeed: 'QUALITY'`
-- **Consumer** — `/press-kit` download page link
+- **Brief** — Select the highest suitable authorized original. Check the required print size, pixel dimensions, color profile and permitted uses.
+- **Fallback** — Offer a smaller accurately labeled download when approved. Obtain a real master for higher-resolution requirements.
 
-### 29 — Social-share variant per channel
+### 29 — Channel variants
 
-- **Use** — Distinct compositions tuned to each platform (LinkedIn = professional, Instagram = vibrant square, TikTok = vertical 9:16)
-- **Slots per route** — `share-linkedin-{route}.png` (1200×627) | `share-instagram-{route}.png` (1080×1080) | `share-tiktok-{route}.png` (1080×1920)
-- **Consumer** — Postiz / Buffer / native share API
+- **Brief** — Recompose the approved subject for the requested square, wide and portrait destinations. Verify the current channel specifications and preview.
+- **Fallback** — Offer the canonical link where file sharing is unavailable. Confirm authorization before publishing.
 
-### 30 — Ticker / scroll-progress glyph
+### 30 — Ticker or progress glyph
 
-- **Use** — Small repeating SVG element used as marquee scroll ticker + scroll-progress indicator bar
-- **Prompt** — *"small decorative SVG glyph 32×32 of {{BRAND_SYMBOL}}, single color {{BRAND_HEX}}, geometric, tiles seamlessly"*
-- **Style** — DESIGN · **Format** — SVG · **Consumer** — `<ScrollProgress>` + `<Ticker>` (marquee.css `@keyframes ticker`)
+- **Brief** — Repeat a small decorative motif with a readable stationary message. Supply a pause option for scrolling content.
+- **Fallback** — Provide static text and a labeled progress indicator when progress is meaningful.
 
-## Catalog file (project-side)
+## Check the cost before dispatch
 
-```ts
-// src/data/ideogram/methods.ts
-import type { IdeogramSlot } from './_types';
-export const IDEOGRAM_METHODS: IdeogramSlot[] = [
-  { id: 'hero-home', method: 1, prompt: '...', aspect: '16:9', styleType: 'REALISTIC', renderingSpeed: 'QUALITY', outputPath: '/images/ideogram/hero-home.webp', outputFormat: 'webp', consumers: ['src/pages/home.tsx'], fallback: '/images/hero-fallback.jpg', cacheKey: '', brandTokens: {} },
-  // ...30 entries total, one per method × N routes/variants
-];
-```
-
-## Pipeline script (one-time + idempotent)
+For authorized Ideogram work, request a [price quote](https://developer.ideogram.ai/v2/ideogram-api/price-quotes) for each exact request. The USD amount already covers its quantity. Use the upper bound for estimates. This local example checks only the monetary arithmetic for USD funding.
 
 ```js
-// scripts/generate-ideogram-assets.mjs — pseudo-skeleton
-import { IDEOGRAM_METHODS } from '../src/data/ideogram/methods.js';
-import { resolveTokens, callIdeogram, writeManifest, hashSlot } from './_ideogram-lib.js';
-const manifestPath = 'public/_ideogram/manifest.json';
-const existing = await readManifest(manifestPath);
-for (const slot of IDEOGRAM_METHODS) {
-  const resolved = resolveTokens(slot, brand);
-  const key = hashSlot(resolved);
-  if (existing[slot.id]?.cacheKey === key) continue; // skip cached
-  const asset = await callIdeogram(resolved); // POST /v1/generate, model: ideogram-4.0
-  await saveAsset(asset, slot.outputPath);
-  existing[slot.id] = { ...slot, cacheKey: key, generatedAt: new Date().toISOString() };
+export function planMicros(quotes, siteRemaining, dailyRemaining) {
+  const amount = value => Number.isSafeInteger(value) && value >= 0;
+  if (!Array.isArray(quotes) || !quotes.length || !amount(siteRemaining) || !amount(dailyRemaining))
+    throw new Error('Missing plan or remaining budget');
+  let total = 0;
+  for (const q of quotes) {
+    if (q?.object !== 'price_quote' || !amount(q.usd_micros)) throw new Error('Invalid quote');
+    const cost = q.qualifier === 'exact' ? q.usd_micros :
+      q.qualifier === 'estimate' ? q.upper_bound_usd_micros : undefined;
+    if (!amount(cost) || cost < q.usd_micros) throw new Error('Unbounded cost');
+    total += cost;
+    if (!amount(total) || total > Math.min(siteRemaining, dailyRemaining))
+      throw new Error('Budget exceeded');
+  }
+  return total;
 }
-await writeManifest(manifestPath, existing);
 ```
 
-## API contract (Ideogram 4.0)
+- Recheck the rate and available balance at submission. For credit funding track `credit_millis` and verify any possible cash charge separately. Stop for missing rates or approvals.
+- Deduct paid and pending work before computing remaining limits. Reserve the batch atomically in the approved ledger before dispatch. A local calculation cannot reserve funds.
+- Follow [release limits](build-breaking-rules.md) across providers. Include the initial generation in five attempts per slot and three attempts for article covers or planned podcast, infographic and explainer artifacts. Respect tighter limits.
+- Stop on policy rejection. Reconcile pending work and actual charges before a retry. An ambiguous timeout may already have incurred a charge.
 
-Ideogram 4.0 (open-weight, Apache 2.0) is current — unified `/v1/generate` + `model` param (verified 2026-10-05; legacy version-path `/v1/ideogram-v3/generate` still answers but superseded).
+## Reuse and release
 
-```ts
-POST https://api.ideogram.ai/v1/generate
-Headers: { 'Api-Key': process.env.IDEOGRAM_API_KEY }
-Body: { prompt, model: 'ideogram-4.0', negative_prompt?, aspect_ratio, rendering_speed: 'QUALITY', style_type, magic_prompt: 'ON', num_images: 1, seed? }
-Returns: { data: [{ url, prompt, resolution, is_image_safe, seed, style_type }] }
-```
-
-## Build gates
-
-- Manifest exists + every `IDEOGRAM_METHODS[i].outputPath` resolves to a real file in `public/` build output.
-- No slot has empty `prompt` after token resolution.
-- **Methods #1, #2, #3, #12, #23, #24, #25** = MANDATORY (build fail if missing).
-- Others = strongly recommended.
-- Delight-moment registry (`_iteration_log.json[current].delight_moments[]`) gets entries for #12, #13, #18, #20, #26 when shipped.
-
-## Cost guardrail
-
-- **QUALITY** — $0.10/image · **DEFAULT** — $0.06 · **TURBO** — $0.03 (hosted API tiers)
-- Catalog of 30 methods × 5-15 routes = 150-450 images.
-- Use TURBO for variants (#3 twitter, #21 light/dark mirror, #29 social channel mirrors); QUALITY only for #1 hero, #16 PDF cover, #28 press kit.
-- Budget: ~$10-20 per full site generation. Cache aggressively — same prompt+seed returns cached asset.
-
-## Reference incident (2026-05-11 — njsk.org)
-
-Brian's verbatim ask: *"Leverage creativity to fully include Ideogram assets using 30 different methods across the entire site."* Catalog codified here so future site builds fan all 30 methods automatically. Pipeline plug-in to skill 15 site-generation as Step 6b (post-research, pre-typecheck).
+1. Store each approved Ideogram brief, provenance, slot, revision, cost and decision privately in `_ideogram_assets.json`. Join to `_image_briefs.json` and candidate reviews.
+2. Fingerprint the resolved request, model version, source digests, brand revision, crop and output settings with SHA-256 over canonical JSON. Recheck the saved file’s own digest, decoding, rights, review and intended placement before reuse.
+3. Record `filled_by`, `filled_url` and `filled_score` against the actual derivative. Require a semantic match, at least 8/10 relevance and any higher slot floor. Record reviewer and rationale. Regenerate only with approval.
+4. Inspect [optimized assets](image-optimization.md) across the six viewports. Verify captions, alternative text, motion controls and real request outcomes. Preserve required credits and confirm deployed bytes.
+5. Record unresolved slots in `_unfillable_slots.json`. Unresolved required slots block release. For optional omissions remove empty markup and retain the omission reason.

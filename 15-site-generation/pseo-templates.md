@@ -1,322 +1,107 @@
 ---
 skill: pseo-templates
-version: 1.0.0
+version: 2.0.0
 tags: [seo, pseo, programmatic-seo, content-templates, structured-data]
 cross-links: [i18n-by-demographics, page-set-expansion, dynamic-sitemap-from-d1]
 ---
 
-## Type 1: `{City} × {Service}` — Local Landing
+# Publish useful pages from structured data
 
-- **Title**: `{Service} in {City}, {State} — [Brand] | Free Quote`
-- **H1**: `{Service} in {City}: Trusted Local Experts`
-- **Min words**: 1500 (Blog & reference articles require **2,000–3,000+ substantive editorial words** per `skills/blog-publishing/SKILL.md`)
+## Decide which combinations deserve pages
 
-### Body Skeleton
+- Start with a specific task, audience and verified evidence unique to this combination. Keep an example of the decision the user can make here. Reject doorway pages and scaled variations that merely substitute keywords.
+- Compare the nearest sibling and an actual alternative. If the answer is identical, consolidate and point links to the appropriate canonical page. Supply a direct inbound link from a relevant hub.
+- Write the visible heading and title from the supported benefit. Apply project editorial requirements for long-form articles separately. Word count alone cannot establish quality.
+- Require a dated source for changing facts. Record who verified each claim, the source URL and the review date. Keep uncertain pages in draft. Check media rights, accessibility and performance.
+- Match structured data to visible facts. Use one canonical URL per page, meaningful navigation and an accurate breadcrumb hierarchy. Test each supported search feature separately. Schema vocabulary alone cannot promise a search result.
 
-- **§1 Hero answer** — 2-sentence direct answer scoped to city + county with same-day availability
-- **§2 Local trust signals** — BBB rating, years serving city, customer count, Google review avg; Maps iframe of service area polygon
-- **§3 Service breakdown** — 3-5 sub-services scoped to city context (climate, local regs, common issues); 80-120 words each
-- **§4 Neighborhood coverage** — 8-12 neighborhoods/zip codes served; anchor-link to sub-area pages
-- **§5 CTA + local FAQ** — 3 FAQs (JSON-LD FAQPage) specific to city (permits, cost vs state avg, local issues); closing CTA with `telephone` schema
+## Local service
 
-### JSON-LD
+- Lead with whether the provider actually serves the location. Document geographic boundaries, local constraints, contact options and the next step. Confirm hours, availability, fees and credentials before mentioning them.
+- Show relevant local examples with permission. Link the service hub and useful adjacent locations. Avoid a separate page for each neighborhood without distinct evidence.
+- Describe the real `Service`, provider and `areaServed`. Use `LocalBusiness` for an actual business location with verified details. A service area does not establish a branch address.
 
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  "name": "{Brand} {City}",
-  "address": { "@type": "PostalAddress", "addressLocality": "{City}", "addressRegion": "{State}" },
-  "areaServed": { "@type": "City", "name": "{City}" },
-  "hasOfferCatalog": { "@type": "OfferCatalog", "name": "{Service}" }
-}
-```
+## Integration workflow
 
-- Add `FAQPage` for 3 local FAQs — only real questions, never fabricated
-- Add `BreadcrumbList`: Home → `/{state}/{service}` → `/{city}/{service}`
+- Start with the user outcome. Name tested product versions and plans, prerequisites, supported permissions, the trigger and the resulting action.
+- Walk through exact UI labels with synthetic data, a readable flow diagram, expected output, common failure and recovery. Verify limits, cost and setup time against current evidence.
+- Link the integration hub, relevant reference and plan details. Use `HowTo` only for visible instructions with genuine steps. Provide the complete workflow on the page regardless of search presentation.
 
-### Internal Link Strategy
+## Competitive comparison
 
-- Parent breadcrumb → `/{state}/{service}` state hub
-- Siblings → 2-3 neighboring city pages via "Also serving nearby…"
-- Service root → `/services/{service}` in breadcrumb
-- Accept inbound from: state hub, sitemap index, homepage service grid
+- Disclose the publisher's relationship to each product. Define evaluation criteria and test equivalent plans on the same tasks. Distinguish measured results, provider statements and untested capabilities.
+- Use a table with labeled headers. Explain meaningful tradeoffs, migration steps and losses. Date pricing and document seat count, currency, billing cycle, extras and assumptions.
+- Recommend by use case and allow an inconclusive result. Link both products' supporting evidence. For editorial `Article` data, match the actual headline, author and significant revision dates.
 
----
+## Alternatives
 
-## Type 2: `{Integration} × {Use-Case}` — SaaS Connector
+- Explain the problem that motivates switching, how candidates were selected and the evaluation period. Attribute permitted excerpts and keep anecdotal feedback separate from measured prevalence.
+- Apply identical criteria to the publisher's offering and competitors. Let the evidence determine order. State when staying with the current tool is a better outcome.
+- Reflect the visible ordering in `ItemList` and `ListItem` positions. Verify destination links, comparison pages and migration guidance. Answer genuine questions without promising FAQ visibility.
 
-- **Title**: `{Integration} + {Product}: {Use-Case} in 5 Minutes`
-- **H1**: `Connect {Integration} to {Product} for {Use-Case}`
-- **Min words**: 1100
+## Template library
 
-### Body Skeleton
+- Provide a working preview, exact included assets, compatibility, restrictions, cost and a tested path to apply or download the item. Check the signed-out and signed-in journeys where applicable.
+- Give a concrete customization sequence, an accessible example result and relevant category and sibling links. Use attributed customer statements only with permission.
+- Use `CreativeWork` for the actual work. Publish creator and license details only after verifying ownership and the precise applicable terms.
 
-- **§1 Outcome first** — 3 specific numbered outcomes before setup prose
-- **§2 How it works** — ASCII/SVG data-flow diagram; exact API endpoints/webhooks; auth method (OAuth2/API key/PAT)
-- **§3 Step-by-step setup** — numbered steps with exact UI labels; include webhook payload code snippet
-- **§4 Use-case recipes** — 3 concrete recipes: trigger + action + example payload; ~100 words each in tabs/accordion
-- **§5 Limits + pricing** — rate limits from both APIs; which tiers unlock the integration; link to `/pricing`
+## Pricing and calculator
 
-### JSON-LD
+- Date the price sheet. Document units, included usage, add-ons, regional availability, tax treatment, discounts and billing frequency. Distinguish a monthly equivalent from the amount actually invoiced.
+- Validate seats, usage and plan inputs. Calculate with exact supported currency precision. Exercise zero usage, tier boundaries, overages, annual billing and unavailable plans. Compare with approved quotes.
+- Label savings estimates as assumptions. If using weekly hours saved, multiply by the hourly rate and applicable weeks before subtracting annual costs. Show the formula and sources.
+- Link plan features and billing terms. Use `SoftwareApplication` and `Offer` only when applicable, with current visible price and currency. Do not invent reviews, ratings, popularity or guarantees.
 
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "HowTo",
-  "name": "Connect {Integration} to {Product}",
-  "step": [
-    { "@type": "HowToStep", "name": "Step 1", "text": "..." }
-  ],
-  "tool": [{ "@type": "HowToTool", "name": "{Integration}" }]
-}
-```
+## D1 page identity
 
-- Add `estimatedCost` and `totalTime` on `HowTo` when data is available
-
-### Internal Link Strategy
-
-- Parent: `/integrations` hub + `/{integration}` overview page
-- Siblings: 3 other use-case pages for same integration
-- Cross-sell: `/pricing` (anchor "available on Pro+") + `/docs/{integration}`
-
----
-
-## Type 3: `{Competitor} vs {Product}` — Competitive
-
-- **Title**: `{Competitor} vs {Product} ({Year}): Honest Comparison`
-- **H1**: `{Competitor} vs {Product}: Which Is Right for You?`
-- **Min words**: 1400
-
-### Body Skeleton
-
-- **§1 TL;DR verdict** — 2-sentence verdict committing to a winner per use case; never hedge both ways
-- **§2 Side-by-side table** — 8-12 features; columns: Feature | {Competitor} | {Product}; use ✓/✗/Partial; cover pricing, free plan, API, SSO, SLA, data residency, mobile, offline
-- **§3 Deep dives** — 3-4 genuine differences; 150-200 words each; cite G2/Capterra review excerpts with author handle + date
-- **§4 Migration guide** — export steps, import steps, estimated time, data fidelity notes; link to migration tool/doc
-- **§5 Pricing comparison** — date-stamped pricing (refresh monthly via cron); TCO at 10/50/500 seats; surface hidden costs (SSO tax, overages, support tiers)
-
-### JSON-LD
-
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "{Competitor} vs {Product} ({Year})",
-  "dateModified": "{YYYY-MM-DD}",
-  "author": { "@type": "Organization", "name": "{Brand}" }
-}
-```
-
-- No `FAQPage` on competitive pages — G2/Capterra own that SERP feature
-- `dateModified` must be accurate and auto-updated by regeneration cron, never hardcoded
-
-### Internal Link Strategy
-
-- Link to `/alternatives/to-{competitor}` (high-intent sibling)
-- Link to `/pricing` anchor "see full pricing breakdown"
-- Link to 2 feature pages where {Product} wins
-- Accept inbound from `/alternatives` hub + home nav "Compare" section
-
----
-
-## Type 4: `Alternative to {Competitor}` — Intent
-
-- **Title**: `Best {Competitor} Alternatives ({Year}) — {Product} & 4 Others`
-- **H1**: `{Competitor} Alternatives: Top 5 Picks for {Year}`
-- **Min words**: 1200
-
-### Body Skeleton
-
-- **§1 Why people leave {Competitor}** — G2/Reddit verbatim pain points (cite source + date); 4-6 bullets; most-cited complaints only
-- **§2 Alternatives ranked table** — 5 tools including {Product}; columns: Tool | Best for | Starting price | Free trial | G2 rating; {Product} in row 1 (disclose home field advantage)
-- **§3 Detailed reviews** — 150 words/tool: what it does, who for, 2 pros, 2 cons, pricing; {Product} at 250 words
-- **§4 Decision matrix** — "If you need X → use Y"; 6-8 scenarios; plain language
-- **§5 FAQ** — 4 questions matching live Google PAA for "{Competitor} alternative"
-
-### JSON-LD
-
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "ItemList",
-  "name": "Best {Competitor} Alternatives",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "{Product}", "url": "https://..." }
-  ]
-}
-```
-
-- Add `FAQPage` alongside `ItemList` in a single `@graph` array
-- `ListItem.url` must resolve 200; validate at generation time
-
-### Internal Link Strategy
-
-- Each alternative name → its `/{competitor-name}-vs-{product}` page if it exists
-- `/pricing` anchor "see how pricing compares"
-- Accept inbound from competitor comparison page + `/alternatives` hub
-
----
-
-## Type 5: `{Template-Name} Template / Example` — Library
-
-- **Title**: `Free {Template-Name} Template — {Product} | Download & Customize`
-- **H1**: `{Template-Name} Template: Ready to Use in {Product}`
-- **Min words**: 800
-
-### Body Skeleton
-
-- **§1 Live preview embed** — interactive iframe or screenshot carousel above the fold; CTA "Use this template" → signup with `?template={id}`
-- **§2 What's included** — exhaustive bullet list of all components, sections, fields, automations
-- **§3 Customization guide** — 4-6 steps with exact field/setting names; screenshots per step
-- **§4 Use-case context** — 150 words: job titles, team sizes, industries; 1 real customer quote; no fabricated testimonials
-- **§5 Related templates** — 4-6 siblings in same category; card grid with thumbnail + 1-line description
-
-### JSON-LD
-
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "CreativeWork",
-  "name": "{Template-Name} Template",
-  "creator": { "@type": "Organization", "name": "{Brand}" },
-  "license": "https://creativecommons.org/licenses/by/4.0/"
-}
-```
-
-- `isPartOf` pointing to `/templates/{category}` strengthens topical clustering
-
-### Internal Link Strategy
-
-- Parent: `/templates` hub + `/templates/{category}` (breadcrumb)
-- Related: 4 sibling templates in card grid, not bare links
-- Upsell: `/pricing` anchor "unlock all 200+ templates on Pro"
-
----
-
-## Type 6: `{Tool} Pricing` — Calculator
-
-- **Title**: `{Tool} Pricing ({Year}): Plans, Costs & Calculator`
-- **H1**: `{Tool} Pricing: What You'll Actually Pay`
-- **Min words**: 1000
-
-### Body Skeleton
-
-- **§1 Interactive calculator** — React or vanilla JS; inputs: seat count, usage volume, add-ons; output: monthly + annual; URL params on change (`?seats=50&plan=pro`)
-- **§2 Plan comparison table** — all public plans; columns: Plan | Price/mo | Seats | Key features | API | SLA; flag "most popular"; date-stamp header
-- **§3 Hidden costs breakdown** — SSO tax, overage rates, support tiers, data export fees, implementation fees; true cost at startup/growth/enterprise scale
-- **§4 ROI framing** — time saved/week × avg hourly rate = annual value; conservative math; cite assumption source; ≤150 words
-- **§5 FAQ + pricing guarantee** — 4 questions: free trial, plan changes, limit overages, nonprofit/startup discounts; add `FAQPage` JSON-LD
-
-### JSON-LD
-
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "Is there a free trial?",
-      "acceptedAnswer": { "@type": "Answer", "text": "..." }
-    }
-  ]
-}
-```
-
-- Add `SoftwareApplication` with `offers` array (one `Offer` per plan) in the same `@graph`
-- `offers[].price` must match live pricing — stale structured data triggers manual actions
-
-### Internal Link Strategy
-
-- Link to feature pages for each plan's marquee features
-- Link to `/{competitor}-vs-{product}` for any competitor mentioned
-- Accept inbound from: homepage pricing section, competitor pages, `/alternatives` hub
-
----
-
-## Thin-Content Avoidance Rules (All Types)
-
-- **Blog & Reference Articles (`skills/blog-publishing/SKILL.md`)**: **2,000–3,000+ substantive editorial words** (`>= 2,000` excluding navigation, tables, code blocks, captions, and bibliography — never 600–900 words) + ~12 substantive visuals (`E01–E30`) + claim-level `CitationNode` + `BibliographyWidget`
-- **pSEO Pages**: 1,500–2,000+ words recommended (1,200+ local/connector, 1,500+ competitive/intent)
-- Every page: 1 unique image (not stock), 1 citable data point, 1 internal link pointing TO it (no orphans)
-- Never emit JSON-LD fields from template variables without verifying values exist — fake structured data triggers Google manual actions
-- Date-stamp all pricing and comparison data; D1 refresh cron regenerates pages when source data changes (hash-check first)
-- Pages with <3 unique sentences = thin-content risk; ≥5 genuinely unique facts not shared with siblings
-- `content_hash` in D1 prevents regeneration when nothing changed — idempotent by default, critical at 10k+ page scale
-
----
-
-## D1 Schema for pSEO Pages
+Use this schema for a new table. Migrate existing rows separately. Resolve duplicate paths and validate retained redirects before swapping tables. The example uses one canonical origin and locale with lowercase ASCII slugs.
 
 ```sql
 CREATE TABLE pseo_pages (
-  id TEXT PRIMARY KEY,
-  type TEXT NOT NULL CHECK(type IN ('local','integration','competitive','alternative','template','pricing')),
-  slug TEXT UNIQUE NOT NULL,
-  title TEXT NOT NULL,
-  h1 TEXT NOT NULL,
-  variables TEXT NOT NULL,       -- JSON: { city, service, competitor, ... }
-  word_count INTEGER,
-  last_generated_at INTEGER,
+  type TEXT NOT NULL CHECK (type IN ('local','integration','competitive','alternative','template','pricing')),
+  slug TEXT NOT NULL CHECK (length(slug) BETWEEN 1 AND 120 AND slug NOT GLOB '*[^a-z0-9-]*'
+    AND slug NOT LIKE '-%' AND slug NOT LIKE '%-' AND slug NOT LIKE '%--%'),
+  title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+  h1 TEXT NOT NULL CHECK (length(trim(h1)) > 0),
+  variables TEXT NOT NULL CHECK (CASE WHEN json_valid(variables) THEN json_type(variables) = 'object' ELSE 0 END),
   content_hash TEXT,
-  published INTEGER DEFAULT 0,
-  created_at INTEGER DEFAULT (unixepoch())
-);
-CREATE INDEX pseo_pages_type ON pseo_pages(type);
-CREATE INDEX pseo_pages_slug ON pseo_pages(slug);
-CREATE INDEX pseo_pages_published ON pseo_pages(published, type);
+  content_modified INTEGER CHECK (content_modified IS NULL OR content_modified >= 0),
+  last_generated_at INTEGER CHECK (last_generated_at IS NULL OR last_generated_at >= 0),
+  published INTEGER NOT NULL DEFAULT 0 CHECK (published IN (0,1)),
+  CHECK (published = 0 OR (content_modified IS NOT NULL AND length(trim(coalesce(content_hash,''))) > 0)),
+  PRIMARY KEY (type,slug)
+) STRICT;
 ```
 
-- `variables` JSON column drives template interpolation; validate with Zod at insertion time
-- `published = 0` pages served only to authenticated admins; promote via `/admin/feature-flags`
+- Validate all variables against a separate Zod schema per family on write and before rendering. The SQL check enforces an object only. Store timestamps as Unix seconds.
+- For multiple tenants or locales include their identity in the key, query, public URL mapping and any cache key. Maintain reciprocal localized URLs for real translations.
 
----
+## Public lookup
 
-## Generation Pipeline
+Use the shared flag evaluator on each request. Reserve `pseo_enabled` with `enabled=0`, `rollout_percent=0` and `stage='experimental'`. Use the existing [flag policy](../rules/feature-flags.md) for promotion and emergency stops.
 
-- Fetch variable rows from D1 → interpolate template → Workers AI Llama 4 Scout (free tier) for unique sentences → validate word count ≥ floor → compare `content_hash`
-- Skip regeneration if hash unchanged
-- On hash change: upsert D1 row → write to KV (`pseo:{slug}`) with 1h TTL → ping sitemap index endpoint
-- Gate all pSEO routes behind feature flag `pseo_enabled` (`enabled=0, rollout=0, stage='experimental'`); promote to stable after manual QA on ≥10 representative pages
-- Cron cadence: pricing/competitive → daily; local/template → weekly; integration → on upstream API changelog event
+```js
+const families = new Set(['local','integration','competitive','alternative','template','pricing']);
 
----
-
-## Cloudflare Worker Route Pattern
-
-```ts
-// worker/routes/pseo.ts
-app.get('/:type/:slug', async (c) => {
-  if (!await isFlagOn(c.env, 'pseo_enabled', null, null)) return c.notFound()
-  const cached = await c.env.KV.get(`pseo:${c.req.param('slug')}`, 'json')
-  if (cached) return c.html(renderPseoPage(cached))
-  const row = await c.env.DB.prepare('SELECT * FROM pseo_pages WHERE slug=? AND published=1')
-    .bind(c.req.param('slug')).first()
-  if (!row) return c.notFound()
-  const html = renderPseoPage(row)
-  await c.env.KV.put(`pseo:${c.req.param('slug')}`, JSON.stringify(row), { expirationTtl: 3600 })
-  return c.html(html)
-})
+export async function loadPage(db, enabled, type, slug) {
+  if (enabled !== true || !families.has(type) || typeof slug !== 'string' ||
+      slug.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
+  const row = await db.withSession('first-primary').prepare(
+    'SELECT type,slug,title,h1,variables,content_hash,content_modified FROM pseo_pages ' +
+    'WHERE type = ? AND slug = ? AND published = 1'
+  ).bind(type,slug).first();
+  if (!row) return null;
+  return { ...row, variables: JSON.parse(row.variables) };
+}
 ```
 
-- 404 (not 403) for unpublished/flagged-off pages per `rules/feature-flags.md`
-- KV cache absorbs the D1 read cost at scale; invalidate on cron regeneration
+- Mount the Hono handler on a reserved prefix such as `/guides/:type/:slug`. Pass the evaluated boolean and both parameters. For null return a true 404 with `Cache-Control: no-store`. Treat database failures as unavailable and report them.
+- Validate the returned variables and render through the shared React page and head components. Use a separate authorized preview route for drafts. Bypass shared response caching for this example, including edge and static asset rules.
+- An optional rendered fragment cache must follow the current publication lookup. Bind the entry to all content and rendering inputs. Eventually consistent KV cannot decide whether a page is still public.
 
----
+## Release and withdrawal
 
-## Sitemap Integration
-
-- pSEO pages emit into type-partitioned sitemaps: `/sitemap-local.xml`, `/sitemap-integrations.xml`, `/sitemap-competitive.xml`, etc.
-- Each sitemap ≤ 50k URLs; split by D1 pagination if needed
-- `<lastmod>` = `last_generated_at` ISO timestamp from D1 row — never hardcode
-- Index sitemap at `/sitemap.xml` references all partitions; submit only the index to GSC
-- See `[[dynamic-sitemap-from-d1]]` for the full D1-backed sitemap Worker implementation
-
----
-
-## See Also
-
-- `[[i18n-by-demographics]]` — auto-trigger locale mirrors when ACS B16001 ≥10% community share
-- `[[page-set-expansion]]` — discover which pSEO types to build per org type before generation
-- `[[dynamic-sitemap-from-d1]]` — D1-backed partitioned sitemaps with `<lastmod>` accuracy
+- Hash verified inputs, template revision and dependencies deterministically. Skip unchanged rendering while still applying withdrawals, flag changes and review expiry. Keep build time separate from the last significant change.
+- Verify the full planned inventory and each page's unique purpose before promotion. Check actual navigation, claims, pricing and metadata. Test wrong types, shared slugs, unknown pages and a disabled flag.
+- Include only public, indexable canonical pages in the [release sitemap](../05-architecture-and-stack/dynamic-sitemap-from-d1.md). Remove withdrawn links, update the sitemap and purge affected outputs. Verify the prior URL on the running release.
+- Monitor source changes and stale data. Route proposed updates through review. Follow [page planning](page-set-expansion.md) for inventory checks and [locale planning](../rules/i18n-by-demographics.md) for supported markets.

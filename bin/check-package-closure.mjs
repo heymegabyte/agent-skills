@@ -89,6 +89,7 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  '15-site-generation/_sitemap.mjs', '05-architecture-and-stack/dynamic-sitemap-from-d1.md', '15-site-generation/pseo-templates.md',
   '15-site-generation/validate-html-entities.mjs', '15-site-generation/build-image-redirects.mjs',
   '15-site-generation/validate-slice-log.mjs', '15-site-generation/validate-typography.mjs',
   'reference/feature-flags.md', 'rules/feature-flags.md',
