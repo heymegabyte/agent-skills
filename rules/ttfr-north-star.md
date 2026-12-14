@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-14
 superseded_by: null
 name: "ttfr-north-star"
 priority: 2
@@ -28,104 +28,91 @@ paths:
 
 # TTFR (Time-to-First-Render) as North-Star UX Metric
 
-Every frontend change is measured against one number: **time from navigation start to first contentful paint on a cold cache, throttled 3G, mid-range Android.**
+For this project, TTFR means time from navigation start to [first contentful paint](https://web.dev/articles/fcp). Measure cold navigations and keep the run profile with every result.
 
-Targets:
+## Project budgets
 
-- **LCP ≤ 2.0s** (cinematic — the cinematic-ui-patterns hard gate)
-- **FCP ≤ 1.2s**
-- **INP ≤ 100ms** (cinematic) / ≤ 200ms (absolute hard gate)
-- **CLS ≤ 0.05**
+- FCP ≤ 1.2 s and LCP ≤ 2.0 s on the lab profile below.
+- CLS ≤ 0.05. Review shifts during interactions as well as initial load.
+- INP ≤ 100 ms for cinematic journeys and ≤ 200 ms as the absolute limit.
+- Assess [field metrics](https://web.dev/articles/vitals) at the 75th percentile by device class. Report insufficient samples explicitly.
 
 ## What TTFR forces
 
-Each item is a build-breaking requirement, not a recommendation:
+1. Use SSR or SSG for the initial view. Load critical data before rendering and avoid client-side fetch waterfalls.
+2. Inline up to 14 KB of critical CSS and defer noncritical styles. Measure render blocking after changes.
+3. Set image dimensions and use AVIF or WebP. Prioritize the measured LCP image. Lazy-load offscreen images.
+4. Subset fonts, use `font-display: swap` and preload only the critical weight when beneficial.
+5. Limit initial compressed assets per route to 200 KB of JavaScript and 30 KB of CSS.
 
-1. **SSR/SSG mandatory** — client-side-only rendering fails the FCP threshold on 3G; `frontend-stack` mandates SSR/SSG for this reason
-2. **Zero client-side data waterfalls** — no `useEffect` → fetch → render chains; data must be pre-loaded in the server handler or static build
-3. **Critical CSS inlined** — ≤14KB above-the-fold CSS inlined in `<head>`; remainder deferred
-4. **Image optimization** — `<img loading="lazy">` for below-fold; LCP image is `fetchpriority="high"` + explicitly `width`/`height` set; AVIF/WebP via CF Image Resizing
-5. **Font subsetting** — `font-display: swap`; preload only the weight used above fold
-6. **Asset budget per route** — JS ≤200KB gzip, CSS ≤30KB gzip for initial load
+## Measuring on an independent runner
 
-## Measuring in CI
+Use a source checkout with compatible pinned Lighthouse and chrome-launcher dependencies and Chrome available. Set `PROD_URL` to the approved public route. Use a separate history directory per project and retain successful records between revisions.
 
-Playwright measures TTFR on every PR via `page.metrics()`:
-
-```ts
-// e2e/perf/ttfr.spec.ts
-import { test, expect } from '@playwright/test'
-
-test('LCP ≤ 2000ms on throttled 3G, cold cache', async ({ browser }) => {
-  const context = await browser.newContext()
-  const cdp = await context.newCDPSession(await context.newPage())
-
-  // Throttle to 3G
-  await cdp.send('Network.emulateNetworkConditions', {
-    offline: false, downloadThroughput: 1.5 * 1024 * 1024 / 8,
-    uploadThroughput: 750 * 1024 / 8, latency: 100,
-  })
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }) // mid-range Android
-
-  const page = await context.newPage()
-  await page.goto(process.env.PROD_URL!, { waitUntil: 'networkidle' })
-
-  // Collect LCP via PerformanceObserver
-  const lcp = await page.evaluate(() => new Promise<number>(resolve => {
-    new PerformanceObserver(list => {
-      const entries = list.getEntries()
-      resolve(entries[entries.length - 1].startTime)
-    }).observe({ type: 'largest-contentful-paint', buffered: true })
-    setTimeout(() => resolve(Infinity), 10_000)
-  }))
-
-  expect(lcp, `LCP ${lcp}ms exceeds 2000ms`).toBeLessThanOrEqual(2000)
-})
+```bash
+set -u
+: "${PROD_URL:?Set PROD_URL to the route under review}"
+STATUS=0
+for WIDTH in 375 390 768 1024 1280 1920; do
+  if node bin/validate-ttfr.mjs --ci --url="$PROD_URL" --breakpoint="$WIDTH"; then
+    continue
+  else
+    CODE=$?
+    if [ "$CODE" -gt "$STATUS" ]; then STATUS=$CODE; fi
+  fi
+done
+exit "$STATUS"
 ```
+
+- Capture stdout as NDJSON. Exit 1 indicates a budget failure or regression. Exit 2 indicates an unusable run or invalid invocation.
+- The validator fails when either paint exceeds budget or increases by more than 5% from the last compatible passing record.
+- The default history is `tools/ttfr/runs`. Match URL, width, profile and Lighthouse version. Keep comparable browser and host environments.
+- The `devtools-3g-v1` profile uses 100 ms latency, 1536/750 kbps down/up, 6× CPU slowdown and storage reset.
+- Widths 375 and 390 use mobile emulation. Wider runs use desktop emulation. Confirm device-specific issues on real hardware.
+- A dry run checks dependencies only. A successful paint check leaves interaction latency, layout stability and overall performance score to separate checks.
 
 ## Lighthouse CI gate
 
-In CI, `lighthouserc.json` enforces scores:
+Apply this assertion block to a full Lighthouse navigation report on an independent runner. The performance floor is 90. Record the collection settings with the report.
 
 ```json
 {
   "ci": {
     "assert": {
       "assertions": {
-        "categories:performance": ["error", { "minScore": 0.75 }],
+        "categories:performance": ["error", { "minScore": 0.9 }],
         "first-contentful-paint": ["error", { "maxNumericValue": 1200 }],
         "largest-contentful-paint": ["error", { "maxNumericValue": 2000 }],
-        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.05 }],
-        "interaction-to-next-paint": ["error", { "maxNumericValue": 200 }]
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.05 }]
       }
     }
   }
 }
 ```
 
-## Anti-patterns (automatic build fail)
+For [INP](https://web.dev/articles/inp), exercise real interactions and review field evidence. A navigation without qualifying interactions cannot establish INP. Use Playwright to reproduce slow journeys. If instrumenting with CDP, attach to the page that actually navigates.
 
-- `useEffect` + `fetch` for above-fold content (waterfall)
-- `import()` inside render path of LCP element (lazy-load on the wrong chunk)
-- Unoptimized `<img src="/hero.png">` without dimensions, priority, or format
-- Loading >1 custom font family at initial paint
-- Blocking third-party scripts in `<head>` (analytics, widgets) — defer or async all
-- **Full-bleed decorative hero `<video>` behind the content.** A `<video>`'s LCP is its FIRST-FRAME paint (Chrome M120+), so a full-bleed background video that paints a frame inside the (no-interaction) LCP window BECOMES the LCP — at whenever the video decodes (~3–4s), blowing the budget non-deterministically. Deferring the source or keeping ONE stable element does NOT fix it (the late frame still updates LCP); `key`-remounting a `<video>` makes it worse (fresh element = fresh late paint). The cinematic-prime-directive's love of hero video collides head-on with TTFR here. Fixes, in order of preference: (1) drop the decorative video, carry motion with a Ken-Burns/`scale` CSS animation on the LCP `<img>` (also saves the video's ~600KB — a real win for low-bandwidth audiences); (2) if the video is essential, render it STRICTLY SMALLER than the foreground LCP `<img>` (a slight inset/scale) so the img stays the largest candidate and the video frame can never overtake it (LCP only replaces with a *strictly larger* element). Reference incident: njsk.org pass-163 (home `/` LCP 3596ms, the `food-packing.mp4` opacity-30 hero video was the LCP at 3.4s; removed → deterministic `<img>` LCP ~0.5–1.0s).
+## Anti-patterns
+
+- Avoid initial `useEffect` fetch chains, late imports of critical content, render-blocking third-party scripts and multiple custom font families at first paint.
+- Avoid decorative full-bleed hero video. A poster or first frame may become the LCP candidate. Confirm which element won in each trace.
+- Prefer a sized still image with optional motion that respects reduced-motion preferences. If video is essential, measure both poster and playback.
 
 ## Preloading the LCP element
 
+Use responsive preload when discovery is delayed. Keep the image and link candidates and sizing identical to avoid redundant downloads.
+
 ```html
-<!-- In <head> — generated by SSR for every route's LCP image -->
-<link rel="preload" as="image" href="/hero.avif" fetchpriority="high"
+<link rel="preload" as="image" href="/hero-960.avif" fetchpriority="high"
   imagesrcset="/hero-480.avif 480w, /hero-960.avif 960w, /hero-1920.avif 1920w"
   imagesizes="100vw">
+<img src="/hero-960.avif" width="960" height="540" alt="" fetchpriority="high"
+  srcset="/hero-480.avif 480w, /hero-960.avif 960w, /hero-1920.avif 1920w"
+  sizes="100vw">
 ```
 
 ## Cross-links
 
-- **[[gorgeous-by-default]]** — INP ≤ 100ms cinematic gate; motion must not hurt INP
-- **[[frontend-stack]]** — SSR/SSG mandatory; TanStack Start / vite-ssg patterns
-- **[[quality-metrics]]** — Lighthouse perf ≥75 hard gate (TTFR is the underlying reason)
-- **[[e2e-testing]]** — Playwright `page.metrics()` measures TTFR in CI
-- **[[cinematic-ui-patterns]]** — scroll-driven animations must not block the main thread
-- **[[image-quality]]** — AVIF/WebP conversion, `fetchpriority`, dimension requirements
+- [[gorgeous-by-default]] and [[cinematic-ui-patterns]] cover motion and interaction budgets.
+- [[frontend-stack]] and [[image-quality]] cover initial rendering and media delivery.
+- [[quality-metrics]] and [[e2e-testing]] cover release evidence and user journeys.
