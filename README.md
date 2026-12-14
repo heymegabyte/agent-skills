@@ -288,7 +288,11 @@ Canonical stack table + version pins: [CONVENTIONS.md](CONVENTIONS.md) § Stack.
 | `session-learning.md` | Post-session knowledge extraction |
 | `starter-scaffold.md` | New project scaffolding guide |
 | `semgrep-rules/` | Custom Semgrep rules for codebase enforcement |
-| `task-graph.json` | Parallelizable task decomposition |
+| `task-graph.json` | Planning example with dependencies, skill references and estimated minutes |
+
+Run `node bin/check-task-graph.ts` to validate the bundled plan or pass a copied plan as the first argument. Use the numbered skill directory names from this checkout.
+Update the edge list and earliest ready waves when changing dependencies. Set the duration to the longest dependency chain in minutes, before staffing or queue delays.
+Each task must lead to the single final task. The checker never launches workers or publishes changes. The separate SCRUM planning command emits a task array for its own consumer.
 
 ## Tools
 

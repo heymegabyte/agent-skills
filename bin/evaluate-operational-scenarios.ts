@@ -2,9 +2,10 @@
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { invokeIndependentBriefs, planConferenceCapabilities, type ModelFamily } from './evidence-gated-deliberation.ts';
@@ -19,27 +20,52 @@ const catalogPath = 'fixtures/mcp-catalog/one-sentence.json';
 const learningPath = 'fixtures/prompt-hydration/operational-contract/scoped-learning.json';
 const evaluatedAt = '2026-11-25T07:00:00.000Z';
 
-const readJson = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
-const digest = (path: string) => createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
+const readJson = (path: string): Record<string, unknown> => JSON.parse(readFileSync(join(root, path), 'utf8'));
 
-function checkout(): string {
-  const path = mkdtempSync(join(tmpdir(), 'operational-evaluation-'));
-  mkdirSync(join(path, 'src')); mkdirSync(join(path, 'openspec'));
-  writeFileSync(join(path, 'AGENTS.md'), 'Hydrate before execution.\n');
-  writeFileSync(join(path, 'package.json'), '{"dependencies":{}}\n');
-  return path;
+function fixture<T>(path: string) {
+  const bytes = readFileSync(join(root, path));
+  return {
+    input: JSON.parse(bytes.toString('utf8')) as T,
+    digest: { path, sha256: createHash('sha256').update(bytes).digest('hex') },
+  };
+}
+
+async function hydrateFixture(prompt: string) {
+  const checkout = mkdtempSync(join(tmpdir(), 'operational-evaluation-'));
+  try {
+    mkdirSync(join(checkout, 'src'));
+    mkdirSync(join(checkout, 'openspec'));
+    writeFileSync(join(checkout, 'AGENTS.md'), 'Hydrate before execution.\n');
+    writeFileSync(join(checkout, 'package.json'), '{"dependencies":{}}\n');
+    return await hydratePrompt({ prompt, checkout, now: evaluatedAt });
+  } finally {
+    rmSync(checkout, { recursive: true, force: true });
+  }
+}
+
+interface ScenarioFixture {
+  scenarios: {
+    narrowFix: { prompt: string; expectedStage: string; requiredReviewSections: string[] };
+    scopedCorrection: { prompt: string; expectedScope: string; forbiddenScopes: string[] };
+  };
 }
 
 export async function evaluateOperationalScenarios() {
-  const scenarios = readJson(scenarioPath).scenarios;
-  const catalogFixture = readJson(catalogPath);
-  const learningFixture = readJson(learningPath) as { sourceRevision: string; recordedAt: string; candidates: Array<Omit<LearningCandidate, 'sourceRevision'>> };
+  const scenario = fixture<ScenarioFixture>(scenarioPath);
+  const catalogInput = fixture<{ prompt: string; requiredCapabilities: string[]; requiredOperationalQualities: string[] }>(catalogPath);
+  const learning = fixture<{ sourceRevision: string; recordedAt: string; candidates: Array<Omit<LearningCandidate, 'sourceRevision'>> }>(learningPath);
+  const { scenarios } = scenario.input;
+  const catalogFixture = catalogInput.input;
+  const learningFixture = learning.input;
   const catalogSchema = readJson('schemas/mcp-catalog-scope.schema.json');
 
   const catalog = compileMcpCatalogScope(catalogFixture.prompt, ['ev-explicit']);
   assert.deepEqual(validateSchemaInstance(catalogSchema, catalog), []);
-  assert.ok(catalogFixture.requiredCapabilities.every((capability: string) => catalog.capabilities.includes(capability)));
-  assert.ok(catalogFixture.requiredOperationalQualities.every((quality: string) => catalog.operationalQualities.includes(quality)));
+  assert.deepEqual(catalog.capabilities, catalogFixture.requiredCapabilities);
+  assert.deepEqual(catalog.operationalQualities, catalogFixture.requiredOperationalQualities);
+  assert.deepEqual(catalog.requirements.map(row => row.capability), catalog.capabilities);
+  assert.equal(catalog.records.length, 1);
+  assert.deepEqual(catalog.records[0].scopeRequirementIds, catalog.requirements.map(row => row.requirementId));
   assert.equal(catalog.records[0].status, 'selection-pending');
 
   const capabilityPlan = planConferenceCapabilities(
@@ -61,34 +87,51 @@ export async function evaluateOperationalScenarios() {
   assert.equal(conference.execution.mode, 'sequential-single-agent');
   assert.equal(conference.execution.independent, false);
 
-  const narrow = await hydratePrompt({ prompt: scenarios.narrowFix.prompt, checkout: checkout(), now: evaluatedAt });
-  assert.equal(narrow.stage, 'Prompt Hydration');
+  const narrow = await hydrateFixture(scenarios.narrowFix.prompt);
+  assert.equal(narrow.stage, scenarios.narrowFix.expectedStage);
   assert.equal(narrow.route, 'focused-change');
   assert.deepEqual(narrow.researchReceipts, []);
   assert.equal(narrow.domainInventory.mcpCatalog.applicability, 'not-applicable');
-  for (const section of scenarios.narrowFix.requiredReviewSections) assert.ok(section in narrow.focusedPlan);
+  assert.ok(narrow.focusedPlan);
+  assert.deepEqual(Object.keys(narrow.focusedPlan).sort(), [...scenarios.narrowFix.requiredReviewSections].sort());
+  for (const section of Object.values(narrow.focusedPlan)) assert.ok(section.evidenceIds.length > 0);
+  assert.ok(narrow.focusedPlan.regressionEvidence.checks.length > 0);
+  assert.equal(narrow.focusedPlan.improvementReview.required, true);
   const narrowCoverage = new Map(narrow.coverageMatrix.map((row) => [row.dimension, row]));
-  for (const dimension of ['migrations', 'operations', 'cost']) assert.equal(narrowCoverage.get(dimension)?.applicability, 'inapplicable');
+  for (const dimension of ['migrations', 'operations', 'cost'] as const) assert.equal(narrowCoverage.get(dimension)?.applicability, 'inapplicable');
 
-  const correctionHydration = await hydratePrompt({ prompt: scenarios.scopedCorrection.prompt, checkout: checkout(), now: evaluatedAt });
-  assert.equal(correctionHydration.correction?.scope, 'project');
-  assert.deepEqual(correctionHydration.correction?.excludedScopes, ['global', 'other-projects']);
-  const candidate = (index: number): LearningCandidate => ({ ...learningFixture.candidates[index], sourceRevision: learningFixture.sourceRevision });
+  const correctionHydration = await hydrateFixture(scenarios.scopedCorrection.prompt);
+  assert.equal(correctionHydration.correction?.scope, scenarios.scopedCorrection.expectedScope);
+  assert.deepEqual(correctionHydration.correction?.excludedScopes, scenarios.scopedCorrection.forbiddenScopes);
+  const candidates: LearningCandidate[] = learningFixture.candidates.map(candidate => ({
+    ...candidate, sourceRevision: learningFixture.sourceRevision,
+  }));
+  const targets = candidates.filter(candidate => candidate.key === 'catalog-taxonomy' && candidate.scope === 'project');
+  assert.equal(targets.length, 1);
+  const target = targets[0];
   let store = createLearningStore();
-  for (let index = 0; index < learningFixture.candidates.length; index += 1) store = applyScopedLearning(store, candidate(index), { recordedAt: learningFixture.recordedAt }).store;
-  const beforeOtherRecords = store.records.filter((record) => record.key !== 'catalog-taxonomy');
-  const corrected = applyScopedLearning(store, { ...candidate(1), value: 'Retain the existing catalog taxonomy.', provenanceIds: ['EVIDENCE:SCOPED-CORRECTION'] }, { recordedAt: evaluatedAt, expectedRevision: 1 });
+  for (const candidate of candidates) store = applyScopedLearning(store, candidate, { recordedAt: learningFixture.recordedAt }).store;
+  const priorRecords = structuredClone(store.records);
+  const value = 'Retain the existing catalog taxonomy.';
+  const corrected = applyScopedLearning(store, {
+    ...target, value, provenanceIds: ['EVIDENCE:SCOPED-CORRECTION'],
+  }, { recordedAt: learningFixture.recordedAt, expectedRevision: 1 });
+  assert.equal(corrected.record.key, target.key);
+  assert.equal(corrected.record.scope, 'project');
+  assert.equal(corrected.record.projectId, target.projectId);
+  assert.equal(corrected.record.value, value);
   assert.equal(corrected.record.revision, 2);
-  assert.deepEqual(corrected.store.records.filter((record) => record.key !== 'catalog-taxonomy'), beforeOtherRecords);
+  assert.equal(corrected.record.priorRevision, 1);
+  assert.deepEqual(corrected.store.records, [...priorRecords, corrected.record]);
 
-  return {
+  const report = {
     schemaVersion: 1,
     evaluationId: 'operational-prompt-hydration-task-10.1',
     changeId: 'operational-prompt-hydration-workflow',
     evaluatedAt,
     execution: {
       mode: 'controlled-deterministic', runtimeRevision: 'unintegrated-agent-skills-working-tree', networkUsed: false, liveProvidersUsed: false,
-      fixtureDigests: [scenarioPath, catalogPath, learningPath].map((path) => ({ path, sha256: digest(path) })),
+      fixtureDigests: [scenario.digest, catalogInput.digest, learning.digest],
     },
     results: [
       {
@@ -131,6 +174,17 @@ export async function evaluateOperationalScenarios() {
     summary: { status: 'PASS', passed: 4, failed: 0 },
     claimLimits: ['Controlled deterministic evaluation only; no live model-provider independence is claimed.', 'No installed-policy, remote-integration, package-publication, consumer-adoption, or production evidence is claimed.'],
   } as const;
+  assert.deepEqual(validateSchemaInstance(readJson('schemas/operational-evaluation-report.schema.json'), report), []);
+  return report;
+}
+
+// A schema can validate the envelope without establishing what actually ran.
+export async function verifyOperationalEvaluation(report: unknown): Promise<void> {
+  const errors = validateSchemaInstance(readJson('schemas/operational-evaluation-report.schema.json'), report);
+  if (errors.length) throw new Error(`Invalid operational evaluation: ${errors.join('; ')}`);
+  if (!isDeepStrictEqual(report, await evaluateOperationalScenarios())) {
+    throw new Error('Operational evidence differs from deterministic replay');
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.stdout.write(`${JSON.stringify(await evaluateOperationalScenarios(), null, 2)}\n`);

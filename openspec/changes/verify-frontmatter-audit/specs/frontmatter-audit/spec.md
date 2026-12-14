@@ -1,0 +1,29 @@
+## ADDED Requirements
+
+### Requirement: Additive routing metadata
+
+The audit SHALL retain authored metadata and body text and add only missing routing fields.
+
+#### Scenario: Existing custom routing
+
+- **WHEN** a skill has a custom trigger list, paths, pack or priority
+- **THEN** those values survive application and a repeated check reports no changes
+
+#### Scenario: Missing route constraint
+
+- **WHEN** neither the target nor the matching checkout file supplies paths
+- **THEN** the audit uses an empty list to preserve trigger-based routing
+
+### Requirement: Explicit and validated changes
+
+The audit SHALL preflight every target before an explicit write and reject unsupported or malformed documents.
+
+#### Scenario: Invalid later document
+
+- **WHEN** a later document has duplicate fields or an unterminated header
+- **THEN** no planned additions are written and the command exits with an error
+
+#### Scenario: Preview
+
+- **WHEN** the audit runs without an apply flag
+- **THEN** it describes pending work while preserving every target byte
