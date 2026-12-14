@@ -1,7 +1,7 @@
 {
   "name": "skills-gateway-mcp",
   "version": "1.2.1",
-  "description": "MCP Gateway that indexes every heymegabyte/agent-skills skill, rule, and agent behind 3 meta-tools — cuts skill context from ~50K tokens to ~1K, with incremental re-indexing",
+  "description": "Local MCP gateway for ranked catalog searches, paged Markdown loads and rule lookups with incremental indexing.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -13,10 +13,13 @@
     "dev": "node --watch dist/index.js",
     "measure": "node dist/measure.js",
     "measure:json": "node dist/measure.js --json",
-    "test": "npm run build && node --test dist/*.test.js"
+    "test": "npm run build && node --test dist/*.test.js",
+    "test:package": "node verify-package.mjs",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
+    "yaml": "^2.9.1",
     "zod": "^3.24.0"
   },
   "devDependencies": {
@@ -25,5 +28,12 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "!dist/*.test.js",
+    "!dist/*.test.d.ts",
+    "TOKEN-BUDGET.md"
+  ]
 }

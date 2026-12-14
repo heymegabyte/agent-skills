@@ -10,11 +10,14 @@
 import { z } from 'zod';
 import type { EntryKind } from './index-builder.js';
 
+const nonblank = z.string().min(1).regex(/\S/, 'Expected nonblank text');
+const textField = { type: 'string', minLength: 1, pattern: '\\S' } as const;
+const CURSOR_LIMIT = 64;
+const SECTION_LIMIT = 20;
+
 const SearchSkillsInputSchema = z
   .object({
-    query: z
-      .string()
-      .min(1)
+    query: nonblank
       .describe('What capability you need, in words. Example: "stripe payments" or "deploy to workers".'),
     kind: z
       .enum(['skill', 'rule', 'agent', 'command'])
@@ -32,11 +35,11 @@ const SearchSkillsInputSchema = z
 
 const LoadSkillInputSchema = z
   .object({
-    name: z.string().min(1).describe('Exact indexed path or entry name from a search_skills result.'),
-    cursor: z.string().min(1).max(64).optional(),
+    name: nonblank.describe('Exact indexed path or entry name from a search_skills result.'),
+    cursor: nonblank.max(CURSOR_LIMIT).optional(),
     sections: z
-      .array(z.string().min(1))
-      .max(20)
+      .array(nonblank)
+      .max(SECTION_LIMIT)
       .optional()
       .describe('Return only these heading sections (case-insensitive). Omit for the full file.'),
   })
@@ -44,9 +47,7 @@ const LoadSkillInputSchema = z
 
 const FindRuleInputSchema = z
   .object({
-    topic: z
-      .string()
-      .min(1)
+    topic: nonblank
       .describe('Topic or scenario that needs an authoritative rule. Example: "feature flags".'),
     max_results: z
       .number()
@@ -72,7 +73,7 @@ export const TOOL_DEFINITIONS = [
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'What capability you need, in words.' },
+        query: { ...textField, description: 'What capability you need, in words.' },
         kind: { type: 'string', enum: ['skill', 'rule', 'agent', 'command'], description: 'Restrict to one entry kind.' },
         max_results: { type: 'integer', minimum: 1, maximum: 25, description: 'Maximum results (1-25, default 8).' },
       },
@@ -87,9 +88,9 @@ export const TOOL_DEFINITIONS = [
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string', description: 'Exact indexed path or entry name from search_skills.' },
-        cursor: { type: 'string', description: 'Continue with nextCursor or next_cursor and the same inputs.' },
-        sections: { type: 'array', items: { type: 'string' }, description: 'Optional headings to return.' },
+        name: { ...textField, description: 'Exact indexed path or entry name from search_skills.' },
+        cursor: { ...textField, maxLength: CURSOR_LIMIT, description: 'Continue with nextCursor or next_cursor and the same inputs.' },
+        sections: { type: 'array', items: textField, maxItems: SECTION_LIMIT, description: 'Optional headings to return.' },
       },
       required: ['name'],
       additionalProperties: false,
@@ -102,7 +103,7 @@ export const TOOL_DEFINITIONS = [
     inputSchema: {
       type: 'object',
       properties: {
-        topic: { type: 'string', description: 'Topic or scenario that needs a rule.' },
+        topic: { ...textField, description: 'Topic or scenario that needs a rule.' },
         max_results: { type: 'integer', minimum: 1, maximum: 10, description: 'Maximum rules (1-10, default 3).' },
       },
       required: ['topic'],

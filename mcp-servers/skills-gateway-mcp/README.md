@@ -1,117 +1,71 @@
-# skills-gateway-mcp
+# Skills Gateway MCP
 
-An MCP server that indexes every skill, rule, agent, and command in this plugin
-behind 3 meta-tools. Instead of loading ~50K+ tokens of descriptions and rule
-frontmatter before the user types, a client pays ~0.4K tokens for the tool
-schemas and then loads exactly one skill on demand.
+Search a local Agent Skills catalog and load the documents you need. The server speaks MCP over standard input and output. It keeps the search index in the server process.
 
-Pattern: [mcpzip](https://github.com/hypercall-public/mcpzip) — aggregate N tools
-into a few meta-tools.
+## Build and check
 
-## Tools
-
-| Tool | Purpose |
-| --- | --- |
-| `search_skills(query, kind?, max_results?)` | Ranked full-text search across skills, rules, agents, and commands. Returns short summaries plus the exact `name` to pass to `load_skill`. |
-| `load_skill(name, sections?, cursor?)` | Load by name or indexed path. Results are capped at 60,000 characters. Use `sections` for individual ATX headings (levels 1–6) and their subsections. Repeated titles return all matching sections in document order. Full loads preserve body whitespace after the metadata delimiter. Unknown names fail with `isError: true` and a "did you mean" hint. |
-| `find_rule(topic, max_results?)` | Authoritative rule text for a topic. Returns rule files only, so a doctrine question never yields a skill. |
-
-Inputs are Zod `.strict()` schemas: an unknown key or an out-of-range
-`max_results` is an error, not a silent clamp.
-
-### Continue a long result
-
-- Each response stays within 60,000 UTF-16 code units. Short results retain their existing format.
-- Repeat the same name and sections with `cursor` set to `structuredContent.nextCursor`. Text clients can read the final `<!-- next_cursor=… -->` marker.
-- Strip that marker and its two preceding newlines before concatenating pages. Stop when the cursor is absent. Restart if the selected content changes.
-
-## Token budget
-
-The reviewed catalog contains 534 documents. The three tool definitions cost about
-400 tokens, and a sample turn with one five-hit search costs about 864. These
-estimates use four bytes per token. See the [benchmark](./mcp-server/TOKEN-BUDGET.md)
-for assumptions and the cost of loading actual content.
-
-From `mcp-server/`, run
+From `mcp-servers/skills-gateway-mcp/mcp-server`, use Node 24 and npm.
 
 ```bash
-npm ci
-npm run build
-npm run measure:json
+npm ci --ignore-scripts
 npm test
 node ../evals/run-golden-evals.mjs
+npm run --silent measure:json
+npm run test:package
 ```
 
-## What gets indexed
-
-- Numbered skill directories, root packages containing `SKILL.md`, and packages in `skills/<slug>/`.
-- Markdown references nested within those trees and Markdown under `rules/`, `agents/` and `commands/`.
-- Real directories only. A public `skills/<slug>/` package takes precedence over a nested copy under another package’s `skills/` directory.
-
-Use the exact path returned by search to distinguish documents sharing a name.
-Heading extraction ignores fenced examples and preserves Markdown line breaks.
-
-## How the index works
-
-`src/index-builder.ts` walks the plugin root, parses frontmatter without a YAML
-dependency, and stores a **body-free** entry per file: name, aliases, path,
-description, first-paragraph summary, heading list, size, and mtime. The
-serialised index is cached at `<root>/.skills-gateway-index.json`; the cache is
-validated against a fresh scan of indexed metadata on startup.
-
-`src/search.ts` scores discrete fields with fixed weights (name 60, path 20,
-description 10, tags/headings 4), requires half the query tokens to match, and
-applies explicit tiebreaks: a direct name hit, then a numbered-directory slug
-hit ranking that folder's `SKILL.md`, then priority-1 rules, then `SKILL.md`
-files over their siblings. A small acronym table maps `a11y`, `i18n`, `cwv`,
-`pseo`, and friends onto their long forms in both the query and the haystack.
-
-`src/index.ts` is the MCP wiring. It returns `isError: true` for every failure
-and a normal empty result for a search miss, so a client can retry rather than
-treat a miss as a crash. It serves from a live index (`GatewayView`), so a
-re-index is visible to the next tool call without a restart.
-
-## Incremental re-indexing
-
-`src/watcher.ts` watches the plugin root and folds changes into the running
-index — an edited skill, a new `rules/*.md`, or a `git pull` lands without a
-server restart.
-
-- Debounced (200 ms), so a branch switch that rewrites 40 files costs one pass.
-- Edits to known references usually re-read one file. Package markers, unknown
-  layouts and directory changes trigger a fresh scan.
-- A single-file rename arrives as a create at the **new** path only, so the
-  directories an event touches are swept for entries whose file no longer
-  exists. Without that sweep the old name keeps answering `search_skills` with
-  text that is gone.
-- An editor save (write temp, rename over the target) and a rapid write burst
-  are collapsed by the debounce into one settled rebuild with the final content.
-- `node_modules`, `.git`, `dist`, and dot-directories are ignored.
-- The refreshed index is written back to the on-disk cache, so the next cold
-  start is a cache hit.
-- If the platform refuses recursive watching, it falls back to non-recursive
-  watches over the indexed directories. A watch failure never fails a tool call.
-
-## Configuration
-
-| Variable | Default | Effect |
-| --- | --- | --- |
-| `SKILLS_GATEWAY_ROOT` | four levels above `dist/` | Plugin root to index. Set it for tests or a vendored copy. |
-| `SKILLS_GATEWAY_NO_CACHE` | unset | `1` skips the on-disk index cache. |
-| `SKILLS_GATEWAY_WATCH` | enabled | `0` disables incremental re-indexing (index is built once at startup). |
+- `npm test` builds the server and runs the TypeScript suites against the checkout and isolated catalogs.
+- The golden suites exercise the built server through a real stdio connection.
+- The package check uses npm's offline cache to install a freshly built gateway in a temporary project. Run the initial install with registry access to populate the cache.
+- See [measurement details](./mcp-server/TOKEN-BUDGET.md) for the two searches, rule lookup and first page load. Four UTF-8 bytes per token is an estimate. The report excludes transport framing and cannot predict billing.
 
 ## Client configuration
+
+Use absolute paths. The gateway package provides the executable. Supply a separate catalog checkout when installing the server outside this repository.
 
 ```json
 {
   "mcpServers": {
     "skills-gateway": {
       "command": "node",
-      "args": ["/path/to/agent-skills/mcp-servers/skills-gateway-mcp/mcp-server/dist/index.js"]
+      "args": ["/path/to/agent-skills/mcp-servers/skills-gateway-mcp/mcp-server/dist/index.js"],
+      "env": { "SKILLS_GATEWAY_ROOT": "/path/to/agent-skills" }
     }
   }
 }
 ```
 
-Remove the eager skill/rules/agents loading from the client so the gateway is
-the only path to that content.
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `SKILLS_GATEWAY_ROOT` | Four levels above the built entry's directory | Directory containing the catalog |
+| `SKILLS_GATEWAY_NO_CACHE` | Unset | Set to `1` to skip disk caching |
+| `SKILLS_GATEWAY_WATCH` | Enabled | Set to `0` to use the startup snapshot |
+
+Check that the client lists all three tools and can read a known path. Keep required client instructions active. Only remove redundant eager loads after checking the same tasks with the gateway.
+
+## Tools
+
+| Tool | Inputs and behavior |
+| --- | --- |
+| `search_skills` | Supply `query`, optional `kind` and `max_results` from 1 to 25 (default 8). Use the returned path to distinguish duplicate names. |
+| `load_skill` | Supply an indexed path or exact name. Optionally request up to 20 headings in `sections`. Matching ATX headings include subsections, skip fenced examples and retain repeated titles in document order. |
+| `find_rule` | Supply `topic` and optionally `max_results` from 1 to 10 (default 3). Only rules qualify. Follow a truncated result with a path-based load. |
+
+- Search misses return a normal response. A missing document or invalid arguments for a known tool produce `isError: true`. An unknown tool returns JSON-RPC error `-32602`.
+- Enter nonblank strings and omit unknown fields. A full load preserves body whitespace after the metadata delimiter.
+- Load pages fit within 60,000 UTF-16 code units. Repeat the same name and sections with `cursor` set to `structuredContent.nextCursor` (at most 64 characters).
+- Text-only clients can remove the final `<!-- next_cursor=… -->` marker and its two preceding newlines before joining pages. Stop when the cursor is absent. Restart if the content changes.
+
+## Index and ranking
+
+- The index includes numbered categories, root skill packages, `skills/<slug>/`, their nested Markdown, and Markdown under `rules/`, `agents/` and `commands/`.
+- Public packages take precedence over nested copies. The scanner skips dot directories, dependency trees and build output.
+- The YAML reader projects supported frontmatter fields into a compact index with aliases, descriptions, headings, summaries and file metadata. Full document bodies are read on demand.
+- Queries use normalized lowercase Unicode text. Exact handles stay addressable. For ordinary queries at least half the distinct retained words must match. Abbreviations such as `i18n` count once even when multiple alternatives match.
+- Field weights are 60 for names and aliases, 20 for paths, 10 for descriptions and 4 for indexed terms. Exact names, canonical skill paths and priority-one entries receive additional weight.
+
+## Refresh behavior
+
+The server compares `.skills-gateway-index.json` with a fresh scan at startup. An unreadable or inconsistent cache is rebuilt. Use the no-cache option on a read-only catalog.
+
+The watcher groups nearby changes, updates known entries and rescans when the directory layout changes. If recursive watching is unavailable, it tries individual directory watches. Check stderr for watcher errors and restart after a missed change. File events vary by platform.

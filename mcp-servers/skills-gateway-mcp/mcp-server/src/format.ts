@@ -1,15 +1,8 @@
-/**
- * format.ts — the response formatters shared by the server and the measurement CLI.
- *
- * Keeping formatting here lets `measure.ts` produce exactly the bytes the server
- * would return, so the reported token budget is measured, not estimated.
- *
- * @module
- */
+/** Shared text formatters for the MCP gateway and local CLI consumers. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripFrontmatter, type IndexEntry } from './index-builder.js';
-import { formatHits, searchEntries } from './search.js';
+import { formatHits, safePrefix, searchEntries } from './search.js';
 
 export const RULE_BODY_CAP = 4000;
 
@@ -22,11 +15,11 @@ export function findRuleForMeasure(root: string, entries: readonly IndexEntry[],
     try {
       body = stripFrontmatter(readFileSync(join(root, hit.entry.path), 'utf-8'));
     } catch {
-      body = hit.entry.summary;
+      throw new Error('Rule unavailable: ' + hit.entry.path);
     }
     const clipped =
       body.length > RULE_BODY_CAP
-        ? `${body.slice(0, RULE_BODY_CAP)}\n\n…(truncated — load_skill({ name: "${hit.entry.name}" }) for the rest)`
+        ? `${safePrefix(body, RULE_BODY_CAP)}\n\n…(truncated — load_skill({ name: ${JSON.stringify(hit.entry.path)} }) for the rest)`
         : body;
     return `## ${hit.entry.name}\npath: ${hit.entry.path}\n\n${clipped.trimEnd()}`;
   });
@@ -35,7 +28,7 @@ export function findRuleForMeasure(root: string, entries: readonly IndexEntry[],
 
 /** `load_skill` result text for an exact entry name (full body, no sections). */
 export function loadSkillForMeasure(root: string, entries: readonly IndexEntry[], name: string): string {
-  const entry = entries.find((e) => e.name === name);
+  const entry = entries.find(e => e.path === name) ?? entries.find(e => e.name === name);
   if (!entry) return `No entry named "${name}".`;
   const content = stripFrontmatter(readFileSync(join(root, entry.path), 'utf-8'));
   return `# ${entry.name} (${entry.kind})\npath: ${entry.path}\n\n${content}`;

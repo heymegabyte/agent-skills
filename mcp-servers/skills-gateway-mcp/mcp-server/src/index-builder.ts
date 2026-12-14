@@ -16,9 +16,10 @@
  * @module
  */
 
-import { existsSync, lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, basename, dirname } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 
 export type EntryKind = 'skill' | 'rule' | 'agent' | 'command';
 
@@ -66,82 +67,44 @@ export interface Frontmatter {
   [key: string]: string | string[] | number | null;
 }
 
-/**
- * Parse the YAML-ish frontmatter the repo actually uses. Scalars, inline arrays
- * (`[a, b]`, `"*"`), and block arrays (`- item`) are supported — no YAML dep.
- */
+// Cache only small, exact header strings. A new header never reuses the old
+// projection, even after an edit that preserves both file size and mtime.
+const projections = new Map<string, Frontmatter>();
+const MAX_CACHED_HEADERS = 1024;
+const MAX_CACHED_CHARS = 8192;
+
+function projectHeader(fields: string): Frontmatter {
+  const existing = projections.get(fields);
+  if (existing) return existing;
+  const doc = parseDocument(fields, { schema: 'failsafe', resolveKnownTags: false, prettyErrors: false });
+  if (doc.errors.length || !isMap(doc.contents)) return {};
+
+  // Read top-level scalar nodes directly. Nested metadata and aliases never
+  // become searchable fields, and we don't expand an arbitrary object graph.
+  const values: Array<[string, Frontmatter[string]]> = [];
+  for (const { key, value } of doc.contents.items) {
+    if (!isScalar(key) || typeof key.value !== 'string') continue;
+    if (isScalar(value) && typeof value.value === 'string') {
+      const text = value.value.trim().replace(/\s*\n\s*/g, ' ');
+      const integer = value.type === 'PLAIN' && /^-?\d+$/.test(text) && Number.isSafeInteger(Number(text));
+      values.push([key.value, integer ? Number(text) : text]);
+    } else if (isSeq(value)) {
+      const items = value.items.flatMap(item => isScalar(item) && typeof item.value === 'string' ? [item.value.trim()] : []);
+      if (items.length === value.items.length) values.push([key.value, items.filter(Boolean)]);
+    }
+  }
+  const result = Object.fromEntries(values);
+  if (fields.length <= MAX_CACHED_CHARS) {
+    if (projections.size >= MAX_CACHED_HEADERS) projections.delete(projections.keys().next().value!);
+    projections.set(fields, result);
+  }
+  return result;
+}
+
+/** Keep the public result mutable without exposing cached arrays to callers. */
 export function parseFrontmatter(text: string): Frontmatter {
   const header = metadata(text);
-  if (!header) return {};
-  const fm: Frontmatter = {};
-  let key = '';
-  const lines = header.fields.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const line = raw.replace(/\r$/, '');
-    if (!line.trim() || line.trimStart().startsWith('#')) continue;
-    const kv = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
-    if (kv) {
-      key = kv[1];
-      const val = kv[2].trim();
-      if (/^[|>][+-]?(?:\s+#.*)?$/.test(val)) {
-        // Search metadata is single-line. Full loads keep the original Markdown body.
-        const block: string[] = [];
-        while (i + 1 < lines.length && /^(?:\s|$)/.test(lines[i + 1])) {
-          const part = lines[++i].trim();
-          if (part) block.push(part);
-        }
-        fm[key] = block.join(' ');
-        key = '';
-      } else if (val === '') {
-        fm[key] = [];
-      } else if (val.startsWith('[') && val.endsWith(']')) {
-        fm[key] = splitList(val.slice(1, -1));
-      } else if (/^-?\d+$/.test(val)) {
-        fm[key] = Number(val);
-      } else {
-        fm[key] = unquote(val);
-      }
-      continue;
-    }
-    const item = line.match(/^\s*-\s+(.*)$/);
-    if (item && key) {
-      const arr = Array.isArray(fm[key]) ? (fm[key] as string[]) : [];
-      arr.push(unquote(item[1]));
-      fm[key] = arr;
-    }
-  }
-  return fm;
-}
-
-function unquote(s: string): string {
-  const t = s.trim();
-  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
-    return t.slice(1, -1);
-  }
-  return t;
-}
-
-function splitList(s: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let quote = '';
-  for (const ch of s) {
-    if (quote) {
-      if (ch === quote) quote = '';
-      cur += ch;
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-      cur += ch;
-    } else if (ch === ',') {
-      out.push(cur);
-      cur = '';
-    } else {
-      cur += ch;
-    }
-  }
-  if (cur.trim()) out.push(cur);
-  return out.map(unquote).filter((v) => v.length > 0);
+  return header ? structuredClone(projectHeader(header.fields)) : {};
 }
 
 function metadata(text: string) {
@@ -161,43 +124,45 @@ export function stripFrontmatter(text: string): string {
   return text.slice(metadata(text)?.offset ?? 0);
 }
 
-/** Remove fenced code so code samples never become search terms. */
-function stripFences(text: string): string {
-  return text.replace(/^```[\s\S]*?^```/gm, '');
-}
-
-/** Recognize ATX headings while keeping fenced code opaque to section selection. */
-export function markdownHeadings(lines: string[]) {
-  const out: Array<{ line: number; level: number; title: string }> = [];
+/** Common fence boundaries for section selection and summary text. */
+function scanMarkdown(lines: string[]) {
+  const headings: Array<{ line: number; level: number; title: string }> = [];
+  const prose: string[] = [];
   let fence = '';
   for (const [line, raw] of lines.entries()) {
     if (fence) {
-      const close = raw.match(/^ {0,3}(`{3,}|~{3,})\s*$/);
+      const close = raw.match(/^ {0,3}(`{3,}|~{3,})[ \t]*\r?$/);
       if (close?.[1].startsWith(fence)) fence = '';
       continue;
     }
-    const opener = raw.match(/^ {0,3}(`{3,}|~{3,})/);
-    if (opener) {
+    const opener = raw.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (opener && (opener[1][0] === '~' || !opener[2].includes('`'))) {
       fence = opener[1];
       continue;
     }
-    const match = raw.replace(/\r$/, '').match(/^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)$/);
-    if (match) out.push({ line, level: match[1].length, title: match[2].replace(/\s+#+\s*$/, '').trim() });
+    const match = raw.replace(/\r$/, '').match(/^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/);
+    if (match) {
+      const title = match[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
+      headings.push({ line, level: match[1].length, title });
+    } else {
+      const text = raw.trim();
+      if (text && !/^(?:#|\||---|>)/.test(text)) prose.push(text);
+    }
   }
-  return out;
+  return { headings, prose };
 }
 
-function firstParagraph(body: string, cap = SUMMARY_CAP): string {
-  const prose = stripFences(body)
-    .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('#') && !l.startsWith('|') && !l.startsWith('---') && !l.startsWith('>'));
+export function markdownHeadings(lines: string[]) {
+  return scanMarkdown(lines).headings;
+}
+
+function firstParagraph(prose: string[], cap = SUMMARY_CAP): string {
   const sentences: string[] = [];
   for (const line of prose) {
     sentences.push(line);
     if (sentences.join(' ').length >= cap || /\.$/.test(line)) break;
   }
-  return sentences.join(' ').slice(0, cap).trim();
+  return sentences.join(' ').slice(0, cap).replace(/[\uD800-\uDBFF]$/, '').trim();
 }
 
 // ── Walk ────────────────────────────────────────────────────────────────────
@@ -246,15 +211,16 @@ function buildEntry(file: string, root: string, kind: EntryKind): IndexEntry | n
   } catch {
     return null;
   }
-  const fm = parseFrontmatter(text);
+  const header = metadata(text);
+  const fm = header ? projectHeader(header.fields) : {};
   const relPath = relative(root, file).split('\\').join('/');
-  const body = stripFrontmatter(text);
+  const { headings, prose } = scanMarkdown(text.slice(header?.offset ?? 0).split(/\r?\n/));
   const fmName = typeof fm.name === 'string' && fm.name ? fm.name : '';
   const name = fmName || basename(file).replace(/\.md$/, '');
-  const description = typeof fm.description === 'string' ? fm.description : firstParagraph(body, 300);
+  const description = typeof fm.description === 'string' && fm.description ? fm.description : firstParagraph(prose, 300);
   const tags = Array.isArray(fm.tags) ? (fm.tags as string[]) : [];
   const priority = typeof fm.priority === 'number' ? fm.priority : null;
-  const heads = markdownHeadings(body.split(/\r?\n/)).map(h => h.title).filter(Boolean);
+  const heads = headings.map(h => h.title).filter(Boolean);
 
   const slug = basename(file) === 'SKILL.md' ? basename(dirname(file)) : basename(file, '.md');
   const aliases = slug === name ? [] : [slug];
@@ -276,7 +242,7 @@ function buildEntry(file: string, root: string, kind: EntryKind): IndexEntry | n
     kind,
     path: relPath,
     description,
-    summary: firstParagraph(body),
+    summary: firstParagraph(prose),
     terms,
     priority,
     sections: heads,
@@ -352,10 +318,22 @@ export function serialiseIndex(index: IndexFile): string {
 
 /** Write the index cache, ignoring read-only mounts. Returns success. */
 export function writeIndexCache(root: string, index: IndexFile): boolean {
+  const temp = join(root, INDEX_FILENAME + '.' + randomUUID() + '.tmp');
+  let created = false;
   try {
-    writeFileSync(join(root, INDEX_FILENAME), serialiseIndex(index));
+    const fd = openSync(temp, 'wx', 0o600);
+    created = true;
+    try {
+      writeFileSync(fd, serialiseIndex(index));
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(temp, join(root, INDEX_FILENAME));
     return true;
   } catch {
+    if (created) {
+      try { unlinkSync(temp); } catch { /* Cache is optional. */ }
+    }
     return false;
   }
 }
@@ -430,6 +408,7 @@ export function reindexPaths(
     const kind = prior?.kind ?? kindForPath(rel);
     // Structural change (directory create/rename/delete) — only a full walk is correct.
     if (kind === null || !rel.endsWith('.md') || rel.endsWith('/SKILL.md') ||
+        (kind === 'skill' && rel.includes('/skills/')) ||
         rel.split('/').some(part => !part || part.startsWith('.') || SKIP_DIRS.has(part))) {
       return { index: buildIndex(root), mode: 'full', touched: paths.length };
     }

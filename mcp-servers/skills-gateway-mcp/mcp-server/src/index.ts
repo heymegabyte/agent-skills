@@ -2,7 +2,7 @@
 /**
  * Skills MCP Gateway — server entry point.
  *
- * Cuts skill context from ~50K tokens to ~1K by indexing every skill, rule,
+ * Indexes each discovered skill, rule,
  * agent, and command behind 3 meta-tools (the mcpzip pattern):
  *
  *   search_skills(query, kind?, max_results?)  — ranked full-text search
@@ -15,7 +15,8 @@
  *    still matches the files on disk; otherwise it is rebuilt and rewritten.
  *  - The index never enters the model's context. Only the 3 tool schemas plus
  *    the current call's result do.
- *  - Every failure returns `isError: true`. A search that finds nothing is a
+ *  - Unknown tools are protocol errors. Known tool failures use `isError: true`.
+ *    A search that finds nothing is a
  *    normal empty result with a suggestion, not an error — so clients retry
  *    with broader words instead of surfacing a crash.
  *  - `SKILLS_GATEWAY_ROOT` overrides the plugin root (useful for tests);
@@ -28,10 +29,11 @@
  */
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import {
   buildIndex,
@@ -43,7 +45,7 @@ import {
   type IndexEntry,
   type IndexFile,
 } from './index-builder.js';
-import { formatHits, searchEntries } from './search.js';
+import { formatHits, safePrefix, searchEntries } from './search.js';
 import { findRuleForMeasure } from './format.js';
 import { startIndexWatcher, type IndexWatcher } from './watcher.js';
 import {
@@ -73,7 +75,9 @@ export function loadIndex(root: string): IndexFile {
     try {
       if (existsSync(cachePath)) {
         const cached = JSON.parse(readFileSync(cachePath, 'utf-8')) as IndexFile;
-        if (cached.version === INDEX_VERSION && cached.root === root && cached.digest === fresh.digest) return cached;
+        if (cached.version === INDEX_VERSION && cached.root === root && cached.digest === fresh.digest &&
+            typeof cached.builtAt === 'string' && Number.isFinite(Date.parse(cached.builtAt)) &&
+            isDeepStrictEqual(cached.entries, fresh.entries)) return cached;
       }
     } catch {
       /* corrupt cache — fall through to rewrite */
@@ -91,7 +95,7 @@ export function loadIndex(root: string): IndexFile {
 export class GatewayView {
   private readonly source: () => IndexFile;
   private byName = new Map<string, IndexEntry[]>();
-  private builtDigest = '';
+  private builtDigest?: string;
 
   constructor(source: IndexFile | (() => IndexFile)) {
     this.source = typeof source === 'function' ? source : () => source;
@@ -109,12 +113,17 @@ export class GatewayView {
     return this.byName;
   }
 
+  /** Capture one revision for both lookup and content resolution. */
+  snapshot() {
+    return { index: this.refresh(), names: this.byName };
+  }
+
   private refresh(): IndexFile {
     const current = this.source();
     if (current.digest !== this.builtDigest) {
       const map = new Map<string, IndexEntry[]>();
       for (const entry of current.entries) {
-        for (const key of [entry.path, entry.name, ...entry.aliases]) {
+        for (const key of new Set([entry.path, entry.name, ...entry.aliases])) {
           const list = map.get(key) ?? [];
           list.push(entry);
           map.set(key, list);
@@ -136,8 +145,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
     { capabilities: { tools: {} } },
   );
 
-  // Served from the one manifest that the token measurement also reads, so the
-  // budget this server reports is exactly the budget a client pays.
+  // Serve the same manifest used by the measurement CLI.
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: TOOL_DEFINITIONS.map((tool) => ({
       "name": tool.name,
@@ -148,14 +156,14 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
-    const liveIndex = view.index;
-    const liveNames = view.names;
+
 
     switch (name) {
       case 'search_skills': {
         const parsed = SearchSkillsInputSchema.safeParse(args ?? {});
         if (!parsed.success) return toolError(`Invalid arguments for search_skills: ${parsed.error.message}`);
         const { query, kind, max_results } = parsed.data;
+        const liveIndex = view.index;
         const hits = searchEntries(liveIndex.entries, query, { kind, limit: max_results ?? 8 });
         if (hits.length === 0) {
           return toolText(
@@ -169,7 +177,8 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
         const parsed = LoadSkillInputSchema.safeParse(args ?? {});
         if (!parsed.success) return toolError(`Invalid arguments for load_skill: ${parsed.error.message}`);
         const { name: requested, sections, cursor } = parsed.data;
-        const candidates = liveNames.get(requested);
+        const { index: liveIndex, names } = view.snapshot();
+        const candidates = names.get(requested);
         if (!candidates || candidates.length === 0) {
           const near = searchEntries(liveIndex.entries, requested, { limit: 3 });
           const hint = near.length ? ` Did you mean: ${near.map((h) => h.entry.name).join(', ')}?` : '';
@@ -183,8 +192,8 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
         let content: string;
         try {
           content = readFileSync(filePath, 'utf-8');
-        } catch (err) {
-          return toolError(`Could not read ${entry.path}: ${String(err)}`);
+        } catch {
+          return toolError(`Could not read ${entry.path}. Refresh the catalog and retry.`);
         }
         content = stripFrontmatter(content);
         if (sections && sections.length > 0) {
@@ -210,6 +219,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
         const parsed = FindRuleInputSchema.safeParse(args ?? {});
         if (!parsed.success) return toolError(`Invalid arguments for find_rule: ${parsed.error.message}`);
         const { topic, max_results } = parsed.data;
+        const liveIndex = view.index;
         const hits = searchEntries(liveIndex.entries, topic, { kind: 'rule', limit: max_results ?? 3 });
         if (hits.length === 0) {
           const elsewhere = searchEntries(liveIndex.entries, topic, { limit: 3 });
@@ -218,11 +228,16 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
             : '';
           return toolText(`No rule matches "${topic}". The topic may live in a skill or agent — use search_skills.${hint}`);
         }
-        return toolText(findRuleForMeasure(liveIndex.root, liveIndex.entries, topic, max_results ?? 3));
+        try {
+          return toolText(findRuleForMeasure(liveIndex.root, liveIndex.entries, topic, max_results ?? 3));
+        } catch (error) {
+          if (error instanceof Error && error.message.startsWith('Rule unavailable: ')) return toolError(error.message);
+          throw error;
+        }
       }
 
       default:
-        return toolError(`Unknown tool: ${name}`);
+        throw new McpError(ErrorCode.InvalidParams, `Unknown tool: ${name}`);
     }
   });
 
@@ -267,11 +282,11 @@ function loadPage(text: string, cursor?: string) {
 
 /** Successful result. The audit's isError heuristic expects no isError on success. */
 function toolText(text: string) {
-  return { content: [{ type: 'text' as const, text: text.length > 60_000 ? text.slice(0, 59_999) + '…' : text }] };
+  return { content: [{ type: 'text' as const, text: text.length > 60_000 ? safePrefix(text, 59_999) + '…' : text }] };
 }
 
 function toolError(text: string) {
-  return { content: [{ type: 'text' as const, text }], isError: true };
+  return { ...toolText(text), isError: true };
 }
 
 async function main(): Promise<void> {
@@ -286,7 +301,6 @@ async function main(): Promise<void> {
         `${Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(' ')} digest=${next.digest}\n`,
     );
   };
-  report('ready', index);
 
   let watcher: IndexWatcher | null = null;
   if (process.env.SKILLS_GATEWAY_WATCH !== '0') {
@@ -302,26 +316,43 @@ async function main(): Promise<void> {
       },
       onError: (error) => process.stderr.write(`[skills-gateway] watcher: ${String(error)}\n`),
     });
-    const stop = (): void => watcher?.close();
-    process.on('exit', stop);
-    process.on('SIGINT', () => {
-      stop();
-      process.exit(0);
-    });
-    process.on('SIGTERM', () => {
-      stop();
-      process.exit(0);
-    });
   }
 
   const server = createServer(() => index);
-  await server.connect(new StdioServerTransport());
-  server.onclose = () => watcher?.close();
+  const stop = (): void => {
+    watcher?.close();
+    watcher = null;
+  };
+  const shutdown = (): void => {
+    stop();
+    void server.close().catch(fatal);
+  };
+  server.onclose = stop;
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+  // SDK v1 does not close its server transport when the client ends stdin.
+  // Let handlers for the final buffered message finish before closing.
+  process.stdin.once('end', () => setImmediate(shutdown));
+  try {
+    await server.connect(new StdioServerTransport());
+    report('ready', index);
+  } catch (error) {
+    stop();
+    throw error;
+  }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((err) => {
-    process.stderr.write(`[skills-gateway] fatal: ${String(err)}\n`);
-    process.exit(1);
-  });
+function fatal(error: unknown): void {
+  process.stderr.write(`[skills-gateway] fatal: ${String(error)}\n`);
+  process.exitCode = 1;
 }
+
+function isEntryPoint(): boolean {
+  try {
+    return !!process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) void main().catch(fatal);
