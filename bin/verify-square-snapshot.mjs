@@ -48,16 +48,14 @@ try {
     'utf8',
   );
   const routes = [...guide.matchAll(/^- `(\w+)` · `([A-Z]+) ([^`]+)`/gm)];
+  const byId = new Map(routes.map((row) => [row[1], row.slice(1)]));
+  assert.equal(byId.size, routes.length, 'Duplicate operation in the guide');
   for (const [url, path] of Object.entries(spec.paths)) {
     for (const [verb, op] of Object.entries(path)) {
       if (!op.operationId) continue;
       const args = methods.get(op.operationId);
       assert.ok(args !== undefined, op.operationId);
-      assert.deepEqual(routes[counts.operations]?.slice(1), [
-        op.operationId,
-        verb.toUpperCase(),
-        url,
-      ]);
+      assert.deepEqual(byId.get(op.operationId), [op.operationId, verb.toUpperCase(), url]);
       counts.operations++;
       assert.equal(/\bbody\??: /.test(args), !!op.requestBody, op.operationId);
       assert.equal(/\bbody: /.test(args), !!op.requestBody?.required, op.operationId);
