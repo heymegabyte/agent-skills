@@ -2,6 +2,7 @@
 name: "build-and-slice-loop"
 description: "Use when implementing a vertical slice, streaming OnePrompt previews or patching a generated site. Connects UI, typed data, Zod validation and real user flows."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "06-build-and-slice-loop/SKILL.md (heymegabyte/agent-skills)"
 ---

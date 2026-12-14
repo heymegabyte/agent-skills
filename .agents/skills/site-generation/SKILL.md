@@ -2,6 +2,7 @@
 name: "site-generation"
 description: "Use when generating a site from business data, adapting a template or expanding a local page set. Covers research, assets, Bolt artifacts, React rendering and R2 delivery."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "15-site-generation/SKILL.md (heymegabyte/agent-skills)"
 ---

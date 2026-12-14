@@ -16,6 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Prepare skill metadata parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/skills-env"
+          "$RUNNER_TEMP/skills-env/bin/python" -m pip install 'PyYAML==6.0.3'
+          printf '%s\n' "$RUNNER_TEMP/skills-env/bin" >> "$GITHUB_PATH"
+
       - name: Validate skills
         run: bash scripts/validate-skills.sh
 
@@ -59,8 +65,8 @@ jobs:
 
       - name: Self-lint YAML (catches lefthook.yml meta-bug regressions, pass-41)
         run: |
-          python3 -m pip install --quiet --user yamllint
-          ~/.local/bin/yamllint -d "{extends: relaxed, rules: {line-length: disable, document-start: disable, truthy: disable}}" \
+          python3 -m pip install --quiet yamllint
+          yamllint -d "{extends: relaxed, rules: {line-length: disable, document-start: disable, truthy: disable}}" \
             templates/lint-stack/lefthook.yml \
             lefthook.yml \
             .github/workflows/*.yml
@@ -105,34 +111,7 @@ jobs:
           fi
 
       - name: Check SKILL.md submodule alignment
-        run: |
-          ERRORS=0
-          for dir in [0-9][0-9]-*/; do
-            SKILL="${dir}SKILL.md"
-            [ -f "$SKILL" ] || continue
-            IN_SUBMODULES=false
-            while IFS= read -r line; do
-              if echo "$line" | grep -q '^submodules:'; then
-                IN_SUBMODULES=true
-                continue
-              fi
-              if $IN_SUBMODULES; then
-                if echo "$line" | grep -q '^  - '; then
-                  # shellcheck disable=SC2001
-                  FILE=$(echo "$line" | sed 's/^  - //')
-                  if [ ! -f "${dir}${FILE}" ]; then
-                    echo "::error::${SKILL}: submodule ${FILE} not found on disk"
-                    ERRORS=$((ERRORS + 1))
-                  fi
-                elif echo "$line" | grep -q '^---'; then
-                  break
-                elif ! echo "$line" | grep -q '^  '; then
-                  break
-                fi
-              fi
-            done < "$SKILL"
-          done
-          [ $ERRORS -eq 0 ] || exit 1
+        run: bash bin/check-skill-submodules.sh
 
   sync-cross-platform:
     runs-on: ubuntu-latest
@@ -169,6 +148,12 @@ jobs:
             echo ""
             cat CONVENTIONS.md
           } > llms-full.txt
+
+      - name: Prepare skill metadata parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/skills-env"
+          "$RUNNER_TEMP/skills-env/bin/python" -m pip install 'PyYAML==6.0.3'
+          printf '%s\n' "$RUNNER_TEMP/skills-env/bin" >> "$GITHUB_PATH"
 
       - name: Generate Codex .agents/ directory
         run: node bin/gen-codex-skills.mjs

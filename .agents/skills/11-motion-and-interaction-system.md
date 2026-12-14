@@ -2,6 +2,7 @@
 name: "motion-and-interaction-system"
 description: "Use when designing animations, page transitions or interaction feedback. Covers CSS scroll timelines, View Transitions, state changes and reduced-motion alternatives."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "11-motion-and-interaction-system/SKILL.md (heymegabyte/agent-skills)"
 ---

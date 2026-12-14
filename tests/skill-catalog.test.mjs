@@ -109,3 +109,83 @@ test('both mirror layouts rebase sibling guides with anchors, leaving other URLs
     assert.ok(body.includes('[More](https://example.org/design-tokens.md)'));
   }
 });
+
+test('both mirror layouts decode YAML and retain compatibility and guide links', t => {
+  const cwd = fixture(t);
+  const dir = '10-experience-and-design-system';
+  const src = join(cwd, dir, 'SKILL.md');
+  const header = [
+    '---', 'name: experience-and-design-system # routing', 'description: >-',
+    '  Build pages', '  with 🚀 and #colors.', "license: 'Reader''s license' # details",
+    'compatibility: "Node 24"', 'submodules:', '  # always include the guide',
+    '  - "design-tokens.md" # tokens', '---', 'Body', '---', 'name: example',
+  ];
+  writeFileSync(src, header.join('\r\n'));
+  for (const script of ['codex-skills', 'harness-manifests']) {
+    const result = run(cwd, script);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  for (const [file, prefix] of [[dir + '.md', '../../'], ['experience-and-design-system/SKILL.md', '../../../']]) {
+    const body = read(join(cwd, '.agents/skills', file));
+    assert.match(body, /^description: "Build pages with 🚀 and #colors\."$/m);
+    assert.match(body, /^license: "Reader's license"$/m);
+    assert.match(body, /^compatibility: "Node 24"$/m);
+    assert.ok(body.includes('[design-tokens.md](' + prefix + dir + '/design-tokens.md)'));
+    assert.ok(body.endsWith('Body\n---\nname: example'));
+  }
+});
+
+test('invalid source metadata stops both generators before any refresh', t => {
+  const cwd = fixture(t);
+  const path = '01-operating-system/SKILL.md';
+  const target = join(cwd, '.agents/skills/01-operating-system.md');
+  const before = read(target);
+  for (const extra of ['name: changed', 'description: repeated', 'metadata: {key: true}',
+    'compatibility: [cli]', 'submodules: [false]', 'submodules: ["../outside.md"]']) {
+    writeFileSync(join(cwd, path), ['---', 'name: operating-system', 'description: Valid', extra, '---', 'Changed'].join('\n'));
+    for (const script of ['codex-skills', 'harness-manifests']) {
+      const result = run(cwd, script);
+      assert.equal(result.status, 1, script + ' accepted ' + extra);
+      assert.ok(result.stderr.includes(path), result.stderr);
+      assert.equal(read(target), before);
+    }
+  }
+});
+
+test('audit commands handle quoted fields, CRLF and flow lists without skipping missing files', t => {
+  const cwd = fixture(t);
+  const path = join(cwd, '02-goal-and-brief/SKILL.md');
+  const audit = command => spawnSync('bash', ['bin/check-skill-' + command + '.sh', '--json'], { cwd, encoding: 'utf8' });
+  for (const command of ['required-fields', 'submodules']) {
+    const script = 'bin/check-skill-' + command + '.sh';
+    cpSync(join(root, script), join(cwd, script));
+  }
+  const source = read(path).replace('priority:', '"priority":').replace('submodules: []', 'submodules: ["lost.md"]');
+  writeFileSync(path, source.replaceAll('\n', '\r\n'));
+  const fields = audit('required-fields');
+  assert.equal(fields.status, 0, fields.stdout + fields.stderr);
+  const missing = audit('submodules');
+  assert.equal(missing.status, 1, missing.stdout + missing.stderr);
+  assert.equal(JSON.parse(missing.stdout).drift[0].submodule, 'lost.md');
+  writeFileSync(path, source.replace('["lost.md"]', '["lost.md", "lost.md"]'));
+  assert.equal(audit('submodules').status, 1);
+  writeFileSync(path, source.replace('"priority": 2', '"priority": null'));
+  assert.equal(JSON.parse(audit('required-fields').stdout).drift[0].missing, 'priority');
+});
+
+test('pack audit counts every category and resolves quoted pack claims', t => {
+  const cwd = fixture(t);
+  cpSync(join(root, '_packs'), join(cwd, '_packs'), { recursive: true });
+  const script = 'bin/check-skill-pack-claim.sh';
+  cpSync(join(root, script), join(cwd, script));
+  const check = () => spawnSync('bash', [script, '--json'], { cwd, encoding: 'utf8' });
+  const result = check();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(JSON.parse(result.stdout).summary.total_skills, plugin.skills.filter(x => /^\.\/\d\d-/.test(x)).length);
+  assert.match(result.stdout, /"exit":0/);
+  const src = join(cwd, '28-cf-integrations-reference/SKILL.md');
+  writeFileSync(src, read(src).replace(/^pack:.*$/m, "pack: 'unknown' # no matching pack"));
+  const invalid = check();
+  assert.equal(invalid.status, 1);
+  assert.equal(JSON.parse(invalid.stdout).drift[0].kind, 'pack_file_missing');
+});

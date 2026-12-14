@@ -2,6 +2,7 @@
 name: "experience-and-design-system"
 description: "Use when designing a component system, page layout or theme. Specifies typography, OKLCH color, responsive spacing, design tokens and shared @theme.tools/ui components."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "10-experience-and-design-system/SKILL.md (heymegabyte/agent-skills)"
 ---

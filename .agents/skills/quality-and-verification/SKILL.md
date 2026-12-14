@@ -2,6 +2,7 @@
 name: "quality-and-verification"
 description: "Use when verifying a change, diagnosing a failing test or preparing release evidence. Covers TypeScript, Playwright journeys, accessibility checks, visual review and post-deploy verification."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "07-quality-and-verification/SKILL.md (heymegabyte/agent-skills)"
 ---

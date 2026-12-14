@@ -2,6 +2,7 @@
 name: "brand-and-content-system"
 description: "Use when defining a brand, rebuilding an existing site or writing copy, calls to action and trust pages. Connects brand evidence, DESIGN.md, voice, structured data and page content."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "09-brand-and-content-system/SKILL.md (heymegabyte/agent-skills)"
 ---

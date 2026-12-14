@@ -8,7 +8,7 @@ metadata:
   model: "haiku"
 license: "Rutgers"
 compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
-submodules:
+submodules: []
 priority: 2
 pack: "website-build"
 stage: beta

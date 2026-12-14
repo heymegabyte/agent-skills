@@ -1,0 +1,3 @@
+- [x] Demonstrate the divergent parsing with fixtures.
+- [x] Share parsing, propagate compatibility and regenerate both layouts.
+- [x] Verify consumers, unpacked package, links, policy and repository checks.

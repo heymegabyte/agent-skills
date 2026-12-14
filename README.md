@@ -295,10 +295,12 @@ Canonical stack table + version pins: [CONVENTIONS.md](CONVENTIONS.md) § Stack.
 | `scripts/validate-skills.sh` | Check skill metadata, portable directory names and local references |
 | `scripts/visual-tdd-loop.sh` | Automated screenshot→fix→verify loop |
 
-Release checks use Python 3.9+ and [PyYAML](https://pyyaml.org/wiki/PyYAMLDocumentation).
+Catalog generation and release checks use Python 3.9+ and [PyYAML](https://pyyaml.org/wiki/PyYAMLDocumentation).
 In a virtual environment, run `python3 -m pip install 'PyYAML>=6,<7'` before `bash scripts/validate-skills.sh`.
 Use a shared [skill header](https://agentskills.io/specification) with a name matching the portable directory, a description of up to 1,024 characters and optional compatibility text up to 500 characters.
 Quote metadata values such as dates and booleans to keep them strings. Routing extensions remain supported.
+Declare local Markdown guides as a YAML list under `submodules`. Use `[]` or omit the field when there are no guides.
+Run `node bin/gen-codex-skills.mjs` to refresh both mirror layouts and `npm run check:catalog` to verify release contents.
 
 ## Task Routing
 

@@ -2,6 +2,7 @@
 name: "observability-and-growth"
 description: "Use when instrumenting a product, measuring activation or diagnosing a conversion drop. Connects Workers tracing, Sentry, PostHog, feature flags, billing events and growth experiments."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "13-observability-and-growth/SKILL.md (heymegabyte/agent-skills)"
 ---

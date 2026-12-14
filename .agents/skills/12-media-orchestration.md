@@ -2,6 +2,7 @@
 name: "media-orchestration"
 description: "Use when planning visual assets, producing logos and social cards or preparing video for a page. Covers sourcing, generation, review, compression and delivery budgets."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "12-media-orchestration/SKILL.md (heymegabyte/agent-skills)"
 ---

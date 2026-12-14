@@ -51,7 +51,7 @@ import { discoverSkills } from './lib/skill-catalog.mjs';
 
 const skills = discoverSkills(ROOT);
 const expected = new Map();
-for (const {dir, name, description, license, path, referencePaths, body} of skills) {
+for (const {dir, name, description, license, compatibility, path, referencePaths, body} of skills) {
   for (const [file, prefix] of [[dir + '.md', '../../'], [name + '/SKILL.md', '../../../']]) {
     const links = [path, ...referencePaths].map(ref => '[' + ref.split('/').at(-1) + '](' + prefix + ref + ')');
     const content = [
@@ -59,6 +59,7 @@ for (const {dir, name, description, license, path, referencePaths, body} of skil
       'name: ' + JSON.stringify(name),
       'description: ' + JSON.stringify(description),
       ...(license ? ['license: ' + JSON.stringify(license)] : []),
+      ...(compatibility ? ['compatibility: ' + JSON.stringify(compatibility)] : []),
       'metadata:',
       '  source: ' + JSON.stringify(path + ' (heymegabyte/agent-skills)'),
       '---', '',

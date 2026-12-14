@@ -2,6 +2,7 @@
 name: "deploy-and-runtime-verification"
 description: "Use when releasing a Worker, verifying a live route or recovering from a failed deployment. Covers Wrangler, cache purge, production smoke tests, D1 recovery and rollback."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "08-deploy-and-runtime-verification/SKILL.md (heymegabyte/agent-skills)"
 ---

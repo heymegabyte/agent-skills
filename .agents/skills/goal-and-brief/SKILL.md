@@ -2,6 +2,7 @@
 name: "goal-and-brief"
 description: "Use when turning a domain, README or one-line idea into PROJECT_BRIEF.md. Identifies the audience, user need, business model and evidence gaps before implementation."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "02-goal-and-brief/SKILL.md (heymegabyte/agent-skills)"
 ---

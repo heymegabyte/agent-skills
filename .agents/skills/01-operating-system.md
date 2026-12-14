@@ -2,6 +2,7 @@
 name: "operating-system"
 description: "Use when starting a task, resolving conflicting instructions, or deciding which skills, permissions and completion criteria apply. Establishes the operating rules for every request."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "01-operating-system/SKILL.md (heymegabyte/agent-skills)"
 ---

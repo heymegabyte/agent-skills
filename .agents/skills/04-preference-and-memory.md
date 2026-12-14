@@ -2,6 +2,7 @@
 name: "preference-and-memory"
 description: "Use when recording a user correction, repeated preference or customer feedback. Separates project-specific memory from durable preferences and tracks confidence."
 license: "Rutgers"
+compatibility: "Claude Code >=2.0.0, Agent Skills >=1.0.0"
 metadata:
   source: "04-preference-and-memory/SKILL.md (heymegabyte/agent-skills)"
 ---
