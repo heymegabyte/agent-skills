@@ -1,0 +1,33 @@
+{
+  "server": "github-hardened-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "scoring": "__meta_list_tools",
+      "expected_tool_count_min": 57,
+      "expected_tool_names_include": [
+        "repos/get",
+        "repos/get-branch"
+      ]
+    },
+    {
+      "id": "reject-large-arguments",
+      "tool": "repos/get",
+      "scoring": "argument-limit"
+    },
+    {
+      "id": "reject-large-response",
+      "tool": "repos/get",
+      "input": {
+        "owner": "example",
+        "repo": "demo"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/example/demo"
+      },
+      "scoring": "response-limit"
+    }
+  ]
+}

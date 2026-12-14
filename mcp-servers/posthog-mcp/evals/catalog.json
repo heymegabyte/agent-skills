@@ -1,0 +1,67 @@
+{
+  "server": "posthog-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "expected_tool_count_min": 13,
+      "expected_tool_names_include": [
+        "feature_flags_list",
+        "feature_flags_retrieve",
+        "environments_events_list"
+      ],
+      "scoring": "__meta_list_tools"
+    },
+    {
+      "id": "flags-empty",
+      "tool": "feature_flags_list",
+      "input": {
+        "project_id": "42"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://us.posthog.com/api/projects/42/feature_flags/"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "count": 0,
+          "next": null,
+          "results": []
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "count": 0,
+        "next": null,
+        "results": []
+      }
+    },
+    {
+      "id": "flag-inactive",
+      "tool": "feature_flags_retrieve",
+      "input": {
+        "project_id": "42",
+        "id": 17
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://us.posthog.com/api/projects/42/feature_flags/17/"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "id": 17,
+          "key": "example-banner",
+          "active": false
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "id": 17,
+        "key": "example-banner",
+        "active": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "server": "resend-mcp",
+  "tests": [
+    {
+      "id": "read-single-record",
+      "tool": "get-domains-domain-id",
+      "input": {
+        "domain_id": "87a68c8d-723d-4552-a78c-197f284f0866"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.resend.com/domains/87a68c8d-723d-4552-a78c-197f284f0866"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "id": "87a68c8d-723d-4552-a78c-197f284f0866",
+          "name": "example.invalid",
+          "status": "pending",
+          "records": []
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "id": "87a68c8d-723d-4552-a78c-197f284f0866",
+        "name": "example.invalid",
+        "status": "pending",
+        "records": []
+      }
+    },
+    {
+      "id": "read-collection-or-branch",
+      "tool": "get-domains",
+      "input": {},
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.resend.com/domains"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "has_more": false
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "has_more": false
+      }
+    }
+  ]
+}

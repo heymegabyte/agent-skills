@@ -1,0 +1,57 @@
+{
+  "server": "twilio-hardened-mcp",
+  "tests": [
+    {
+      "id": "read-missing",
+      "tool": "FetchService",
+      "input": {
+        "Sid": "MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://messaging.twilio.com/v1/Services/MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "code": 20404,
+          "message": "Resource not found",
+          "status": 404
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": 20404
+      },
+      "expected_message_contains": "Resource not found"
+    },
+    {
+      "id": "read-throttled",
+      "tool": "ListService",
+      "input": {
+        "PageSize": 2,
+        "Page": 1,
+        "PageToken": "T+/="
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://messaging.twilio.com/v1/Services?PageSize=2&Page=1&PageToken=T%2B%2F%3D"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "code": 20429,
+          "message": "Too many requests",
+          "status": 429
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": 20429
+      },
+      "expected_message_contains": "Too many requests"
+    }
+  ]
+}

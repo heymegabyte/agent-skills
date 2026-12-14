@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 import { recordingServer } from './recording-server.mjs';
@@ -46,7 +46,8 @@ function score(t, result) {
 async function exercise(t, server) {
   const mock = t.mock_response;
   assert.ok(mock && Number.isInteger(mock.status) && Object.hasOwn(mock, 'body'), 'missing mock');
-  assert.equal(mock.status >= 400, t.scoring === 'error-shape');
+  assert.ok(mock.status >= 200 && mock.status <= 599, 'invalid mock status');
+  assert.equal(mock.status >= 300, t.scoring === 'error-shape');
   server.requests.length = 0;
   const result = await server.call({ params: { name: t.tool, arguments: t.input } });
   assert.equal(server.requests.length, 1);
@@ -66,29 +67,84 @@ async function exercise(t, server) {
   score(t, result);
 }
 
-for (const name of ['github', 'openai', 'resend', 'square', 'twilio']) {
+function validateSuites(server, count, suites) {
+  assert.equal(suites.length, count, 'inventory count mismatch for ' + server);
+  assert.ok(count >= 3, 'expected at least three suites for ' + server);
+  const ids = new Set();
+  const cases = [];
+  for (const suite of suites) {
+    assert.equal(suite.server, server, 'wrong server in ' + server);
+    assert.ok(Array.isArray(suite.tests) && suite.tests.length, 'empty suite for ' + server);
+    for (const t of suite.tests) {
+      assert.ok(typeof t.id === 'string' && t.id.trim() && typeof t.tool === 'string' && t.tool.trim());
+      assert.ok(!ids.has(t.id.trim()), 'duplicate case in ' + server + ': ' + t.id);
+      ids.add(t.id.trim());
+      cases.push(t);
+    }
+  }
+  assert.ok(cases.length >= 5);
+  assert.equal(cases.filter(t => t.tool === '__meta_list_tools').length, 1);
+  return cases;
+}
+
+async function checkLimit(t, server) {
+  const input = t.scoring === 'argument-limit' ? { padding: 'x'.repeat(65537) } : t.input;
+  server.requests.length = 0;
+  const result = await server.call({ params: { name: t.tool, arguments: input } });
+  const outbound = t.scoring === 'response-limit';
+  assert.equal(server.requests.length, Number(outbound), 'unexpected request count');
+  if (outbound) {
+    assert.equal(server.requests[0].url, t.expected_request.url);
+    assert.equal(server.requests[0].method, t.expected_request.method);
+  }
+  assert.equal(result.isError, true);
+  assert.equal(result.content.length, 1);
+  assert.equal(result.content[0].type, 'text');
+  const error = JSON.parse(result.content[0].text);
+  assert.equal(error.code, outbound ? 'RESPONSE_TOO_LARGE' : 'ARGS_TOO_LARGE');
+  assert.ok(error.message?.trim());
+}
+
+// Only execute reviewed repository code. The gateway and Project Sites run native suites.
+const providers = ['bitwarden', 'github', 'openai', 'posthog', 'resend', 'square', 'stripe', 'twilio'];
+const reviewed = providers.flatMap(p => [p + '-mcp', p + '-hardened-mcp']).sort();
+const inventory = JSON.parse(read('mcp-servers/_registry.json')).servers;
+const pairs = inventory.filter(s => s.supersedes).flatMap(s => [s.name, s.supersedes]).sort();
+assert.deepEqual(pairs, reviewed, 'review new provider pairs before running their handlers');
+
+for (const name of reviewed) {
   test(name + ' offline handler', async context => {
-    const suite = fixture(name);
-    assert.equal(suite.server, name + '-mcp');
-    assert.ok(suite.tests.length >= 5);
-    assert.equal(new Set(suite.tests.map(t => t.id)).size, suite.tests.length);
+    const entry = inventory.find(s => s.name === name);
+    const dir = new URL('../mcp-servers/' + name + '/evals/', import.meta.url);
+    const suites = readdirSync(dir, { withFileTypes: true })
+      .filter(file => file.name.endsWith('.json'))
+      .map(file => {
+        assert.ok(file.isFile(), 'expected regular suite file');
+        return file.name;
+      }).sort().map(file => JSON.parse(readFileSync(new URL(encodeURIComponent(file), dir), 'utf8')));
+    const cases = validateSuites(name, entry.evals, suites);
     let reply;
-    const server = recordingServer(read(`mcp-servers/${name}-mcp/mcp-server/src/index.ts`), {},
+    const server = recordingServer(read('mcp-servers/' + name + '/mcp-server/src/index.ts'), {},
       () => Response.json(reply.body, { status: reply.status }));
     const names = (await server.list({})).tools.map(tool => tool.name);
     assert.equal(new Set(names).size, names.length);
-    assert.equal(suite.tests.filter(t => t.tool === '__meta_list_tools').length, 1);
-    for (const t of suite.tests) {
-      assert.ok(t.id?.trim());
+    assert.equal(names.length, entry.toolCount);
+    for (const t of cases) {
       await context.test(t.id, async () => {
         if (t.tool === '__meta_list_tools') {
           assert.equal(t.scoring, t.tool);
+          assert.ok(Number.isSafeInteger(t.expected_tool_count_min) && t.expected_tool_count_min > 0);
           assert.ok(names.length >= t.expected_tool_count_min);
-          assert.ok(t.expected_tool_names_include.length);
+          assert.ok(Array.isArray(t.expected_tool_names_include) && t.expected_tool_names_include.length);
           for (const tool of t.expected_tool_names_include) assert.ok(names.includes(tool), tool);
           return;
         }
         assert.ok(names.includes(t.tool), t.tool);
+        if (t.scoring === 'argument-limit' || t.scoring === 'response-limit') {
+          assert.equal(entry.variant, 'hardened');
+          reply = { status: 200, body: { padding: 'x'.repeat(1048577) } };
+          return checkLimit(t, server);
+        }
         reply = t.mock_response;
         await exercise(t, server);
       });
@@ -117,4 +173,24 @@ test('incomplete evidence and plausible wrong results fail', async () => {
     return result(list);
   } };
   await assert.rejects(exercise(list, fake), /example.invalid/);
+});
+
+test('reviewed provider pairs must have complete, non-overlapping suites', () => {
+  const name = 'resend-mcp';
+  const cases = fixture('resend').tests;
+  const suites = [cases.slice(0, 2), cases.slice(2, 4), cases.slice(4)].map(tests => ({ server: name, tests }));
+  assert.deepEqual(validateSuites(name, 3, suites), cases);
+  assert.throws(() => validateSuites(name, 3, suites.slice(0, 2)), /inventory/);
+  assert.throws(() => validateSuites(name, 2, suites.slice(0, 2)), /three/);
+  assert.throws(() => validateSuites(name, 3, [suites[0], suites[1], suites[1]]), /duplicate/);
+  assert.throws(() => validateSuites(name, 3, [...suites.slice(0, 2), { ...suites[2], server: 'other' }]), /server/);
+  assert.throws(() => validateSuites(name, 3, [...suites.slice(0, 2), { server: name, tests: [] }]), /empty/);
+});
+
+test('an oversized-input fixture cannot pass if a request escaped', async () => {
+  const server = { requests: [], async call() {
+    this.requests.push(new Request('https://example.invalid/'));
+    return { isError: true, content: [{ type: 'text', text: '{"code":"ARGS_TOO_LARGE"}' }] };
+  } };
+  await assert.rejects(checkLimit({ tool: 'example', scoring: 'argument-limit' }, server), /request count/);
 });

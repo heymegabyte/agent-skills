@@ -1,0 +1,64 @@
+{
+  "server": "bitwarden-hardened-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "expected_tool_count_min": 28,
+      "expected_tool_names_include": [
+        "list_org_groups",
+        "get_org_group",
+        "get_org_events"
+      ],
+      "scoring": "__meta_list_tools"
+    },
+    {
+      "id": "empty-groups",
+      "tool": "list_org_groups",
+      "input": {},
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.bitwarden.com/public/groups"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "continuationToken": null
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "continuationToken": null
+      }
+    },
+    {
+      "id": "group-label",
+      "tool": "get_org_group",
+      "input": {
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.bitwarden.com/public/groups/00000000-0000-4000-8000-000000000001"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "group",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Example group"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "group",
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Example group"
+      }
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "server": "projectsites-mcp",
+  "tests": [
+    {
+      "id": "list_snapshots",
+      "tool": "list_snapshots",
+      "input": {
+        "siteId": "a/b c",
+        "limit": 1
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/snapshots?limit=1",
+          "reply": {
+            "snapshots": []
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "snapshots": []
+      }
+    },
+    {
+      "id": "list_media",
+      "tool": "list_media",
+      "input": {
+        "kind": "image"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/media/assets?kind=image",
+          "reply": {
+            "assets": []
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "assets": []
+      }
+    },
+    {
+      "id": "list_form_submissions",
+      "tool": "list_form_submissions",
+      "input": {
+        "siteId": "a/b c",
+        "status": "new & unread"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/form-submissions?status=new+%26+unread",
+          "reply": {
+            "total": 2
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "total": 2
+      }
+    },
+    {
+      "id": "get_site_trust_profile",
+      "tool": "get_site_trust_profile",
+      "input": {
+        "siteId": "a/b c"
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sites/a%2Fb%20c/trust-profile",
+          "reply": {
+            "badge": "verified"
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "badge": "verified"
+      }
+    },
+    {
+      "id": "update_site_trust_profile",
+      "tool": "update_site_trust_profile",
+      "input": {
+        "siteId": "a/b c",
+        "profile": {
+          "badge": "verified"
+        }
+      },
+      "requests": [
+        {
+          "method": "PUT",
+          "path": "/api/sites/a%2Fb%20c/trust-profile",
+          "reply": {
+            "updated": true
+          },
+          "status": 200,
+          "body": {
+            "badge": "verified"
+          }
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "updated": true
+      }
+    },
+    {
+      "id": "list_audit_exports",
+      "tool": "list_audit_exports",
+      "input": {
+        "offset": 12
+      },
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/audit-exports?offset=12",
+          "reply": {
+            "exports": []
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "exports": []
+      }
+    },
+    {
+      "id": "get_sso_config",
+      "tool": "get_sso_config",
+      "input": {},
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/sso/config",
+          "reply": {
+            "enabled": false
+          },
+          "status": 200
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "enabled": false
+      }
+    },
+    {
+      "id": "update_sso_config",
+      "tool": "update_sso_config",
+      "input": {
+        "config": {
+          "enabled": false
+        }
+      },
+      "requests": [
+        {
+          "method": "PUT",
+          "path": "/api/sso/config",
+          "reply": {
+            "updated": true
+          },
+          "status": 200,
+          "body": {
+            "enabled": false
+          }
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "updated": true
+      }
+    },
+    {
+      "id": "append_sla_snapshot",
+      "tool": "append_sla_snapshot",
+      "input": {
+        "period_start": "2026-04-01",
+        "period_end": "2026-04-30",
+        "uptime_pct": 100
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/sla/snapshots",
+          "reply": {
+            "accepted": true
+          },
+          "status": 200,
+          "body": {
+            "period_start": "2026-04-01",
+            "period_end": "2026-04-30",
+            "uptime_pct": 100
+          }
+        }
+      ],
+      "isError": false,
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "bad-percentage",
+      "tool": "append_sla_snapshot",
+      "input": {
+        "period_start": "2026-04-01",
+        "period_end": "2026-04-30",
+        "uptime_pct": 101
+      },
+      "requests": [],
+      "isError": true,
+      "expected": {
+        "code": "INVALID_INPUT"
+      }
+    }
+  ]
+}

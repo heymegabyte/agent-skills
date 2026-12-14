@@ -1,0 +1,63 @@
+{
+  "server": "square-hardened-mcp",
+  "tests": [
+    {
+      "id": "read-missing",
+      "tool": "RetrieveLocation",
+      "input": {
+        "location_id": "L123"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://connect.squareup.com/v2/locations/L123"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "errors": [
+            {
+              "category": "INVALID_REQUEST_ERROR",
+              "code": "NOT_FOUND",
+              "detail": "Location not found"
+            }
+          ]
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "Location not found"
+    },
+    {
+      "id": "read-throttled",
+      "tool": "ListCustomers",
+      "input": {
+        "cursor": "C+/=",
+        "limit": 2,
+        "sort_order": "ASC"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://connect.squareup.com/v2/customers?cursor=C%2B%2F%3D&limit=2&sort_order=ASC"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "errors": [
+            {
+              "category": "RATE_LIMIT_ERROR",
+              "code": "RATE_LIMITED",
+              "detail": "Too many requests"
+            }
+          ]
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "RATE_LIMITED"
+    }
+  ]
+}

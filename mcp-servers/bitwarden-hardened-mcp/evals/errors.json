@@ -1,0 +1,47 @@
+{
+  "server": "bitwarden-hardened-mcp",
+  "tests": [
+    {
+      "id": "missing-group",
+      "tool": "get_org_group",
+      "input": {
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.bitwarden.com/public/groups/00000000-0000-4000-8000-000000000001"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "message": "Group not found"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "Group not found"
+    },
+    {
+      "id": "busy-events",
+      "tool": "get_org_events",
+      "input": {},
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.bitwarden.com/public/events"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "message": "Too many requests"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "Too many requests"
+    }
+  ]
+}

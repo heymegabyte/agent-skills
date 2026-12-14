@@ -73,7 +73,13 @@ export function createServer(rt: Runtime = defaultRuntime()): Server {
     }
 
     try {
-      return ok(await tool.handler(rt, parsed.data as never));
+      const result = await tool.handler(rt, parsed.data as never);
+      if (tool.category === 'provisioning' && result && typeof result === 'object' &&
+          'ok' in result && result.ok === false) {
+        const message = 'error' in result && typeof result.error === 'string' ? result.error : 'Provisioning failed';
+        return fail('PROVISIONING_FAILED', message, result);
+      }
+      return ok(result);
     } catch (error) {
       if (error instanceof ApiError) return fail(error.code, error.message, error.detail);
       return fail('INTERNAL', (error as Error).message ?? String(error));

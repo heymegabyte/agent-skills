@@ -1,0 +1,32 @@
+{
+  "server": "twilio-hardened-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "scoring": "__meta_list_tools",
+      "expected_tool_count_min": 58,
+      "expected_tool_names_include": [
+        "FetchService",
+        "ListService"
+      ]
+    },
+    {
+      "id": "reject-large-arguments",
+      "tool": "FetchService",
+      "scoring": "argument-limit"
+    },
+    {
+      "id": "reject-large-response",
+      "tool": "FetchService",
+      "input": {
+        "Sid": "MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://messaging.twilio.com/v1/Services/MGbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "scoring": "response-limit"
+    }
+  ]
+}

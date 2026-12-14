@@ -1,0 +1,53 @@
+{
+  "server": "resend-mcp",
+  "tests": [
+    {
+      "id": "read-missing",
+      "tool": "get-domains-domain-id",
+      "input": {
+        "domain_id": "87a68c8d-723d-4552-a78c-197f284f0866"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.resend.com/domains/87a68c8d-723d-4552-a78c-197f284f0866"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "name": "not_found",
+          "message": "Domain not found",
+          "statusCode": 404
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": "not_found"
+      },
+      "expected_message_contains": "Domain not found"
+    },
+    {
+      "id": "read-throttled",
+      "tool": "get-domains",
+      "input": {},
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.resend.com/domains"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "name": "rate_limit_exceeded",
+          "message": "Too many requests",
+          "statusCode": 429
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true,
+        "code": "rate_limit_exceeded"
+      },
+      "expected_message_contains": "Too many requests"
+    }
+  ]
+}

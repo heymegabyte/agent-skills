@@ -1,0 +1,59 @@
+{
+  "server": "openai-mcp",
+  "tests": [
+    {
+      "id": "read-missing",
+      "tool": "retrieveModel",
+      "input": {
+        "model": "example-v1"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.openai.com/v1/models/example-v1"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "message": "Model not found",
+            "type": "invalid_request_error",
+            "code": "model_not_found"
+          }
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "model_not_found"
+    },
+    {
+      "id": "read-throttled",
+      "tool": "listFiles",
+      "input": {
+        "limit": 2,
+        "order": "asc",
+        "after": "file-a+b"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.openai.com/v1/files?limit=2&order=asc&after=file-a%2Bb"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "error": {
+            "message": "Rate limit exceeded",
+            "type": "rate_limit_error",
+            "code": "rate_limit_exceeded"
+          }
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "rate_limit_exceeded"
+    }
+  ]
+}

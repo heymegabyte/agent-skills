@@ -1,0 +1,59 @@
+{
+  "server": "openai-hardened-mcp",
+  "tests": [
+    {
+      "id": "read-single-record",
+      "tool": "retrieveModel",
+      "input": {
+        "model": "example-v1"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.openai.com/v1/models/example-v1"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "id": "example-v1",
+          "object": "model",
+          "created": 1700000000,
+          "owned_by": "example"
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "id": "example-v1",
+        "object": "model",
+        "created": 1700000000,
+        "owned_by": "example"
+      }
+    },
+    {
+      "id": "read-collection-or-branch",
+      "tool": "listFiles",
+      "input": {
+        "limit": 2,
+        "order": "asc",
+        "after": "file-a+b"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.openai.com/v1/files?limit=2&order=asc&after=file-a%2Bb"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "has_more": false
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "object": "list",
+        "data": [],
+        "has_more": false
+      }
+    }
+  ]
+}

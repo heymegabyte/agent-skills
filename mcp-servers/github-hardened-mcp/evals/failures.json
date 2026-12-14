@@ -1,0 +1,53 @@
+{
+  "server": "github-hardened-mcp",
+  "tests": [
+    {
+      "id": "read-missing",
+      "tool": "repos/get",
+      "input": {
+        "owner": "example",
+        "repo": "demo"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/example/demo"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "message": "Not Found",
+          "status": "404"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "Not Found"
+    },
+    {
+      "id": "read-throttled",
+      "tool": "repos/get-branch",
+      "input": {
+        "owner": "example",
+        "repo": "demo",
+        "branch": "fix/a+b"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/example/demo/branches/fix%2Fa%2Bb"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "message": "API rate limit exceeded"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "rate limit exceeded"
+    }
+  ]
+}

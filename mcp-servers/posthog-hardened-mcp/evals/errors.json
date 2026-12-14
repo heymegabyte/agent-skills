@@ -1,0 +1,50 @@
+{
+  "server": "posthog-hardened-mcp",
+  "tests": [
+    {
+      "id": "missing-flag",
+      "tool": "feature_flags_retrieve",
+      "input": {
+        "id": 999
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://us.posthog.com/api/projects/project/feature_flags/999/"
+      },
+      "mock_response": {
+        "status": 404,
+        "body": {
+          "type": "invalid_request",
+          "code": "not_found",
+          "detail": "Flag not found"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "Flag not found"
+    },
+    {
+      "id": "busy-events",
+      "tool": "environments_events_list",
+      "input": {},
+      "expected_request": {
+        "method": "GET",
+        "url": "https://us.posthog.com/api/environments/environment/events/"
+      },
+      "mock_response": {
+        "status": 429,
+        "body": {
+          "type": "throttled",
+          "detail": "Request was throttled"
+        }
+      },
+      "scoring": "error-shape",
+      "expected": {
+        "isError": true
+      },
+      "expected_message_contains": "Request was throttled"
+    }
+  ]
+}

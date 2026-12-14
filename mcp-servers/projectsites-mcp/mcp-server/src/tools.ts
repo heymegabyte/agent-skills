@@ -248,7 +248,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
         return {
           ok: false,
           tool: 'delete_site',
-          plan: { method: 'DELETE', path: `/api/sites/${input.id}` },
+          plan: { method: 'DELETE', path: `/api/sites/${encodeURIComponent(input.id)}` },
           note: 'Re-call with confirm: true to delete.',
         };
       }
@@ -286,8 +286,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     GetSiteHealthInput,
     (rt, input) => request(rt, `/api/sites/${encodeURIComponent(input.id)}/live-check`),
   ),
-  defineTool('get_site_logs', 'core', 'Read the per-site audit log, newest first.', GetSiteLogsInput, (rt, input) =>
-    request(rt, `/api/sites/${encodeURIComponent(input.id)}/logs`, { query: input }),
+  defineTool('get_site_logs', 'core', 'Read the per-site audit log, newest first.', GetSiteLogsInput, (rt, { id, ...query }) =>
+    request(rt, `/api/sites/${encodeURIComponent(id)}/logs`, { query }),
   ),
   defineTool(
     'get_site_analytics',

@@ -1,0 +1,32 @@
+{
+  "server": "square-hardened-mcp",
+  "tests": [
+    {
+      "id": "discover-read-tools",
+      "tool": "__meta_list_tools",
+      "scoring": "__meta_list_tools",
+      "expected_tool_count_min": 50,
+      "expected_tool_names_include": [
+        "RetrieveLocation",
+        "ListCustomers"
+      ]
+    },
+    {
+      "id": "reject-large-arguments",
+      "tool": "RetrieveLocation",
+      "scoring": "argument-limit"
+    },
+    {
+      "id": "reject-large-response",
+      "tool": "RetrieveLocation",
+      "input": {
+        "location_id": "L123"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://connect.squareup.com/v2/locations/L123"
+      },
+      "scoring": "response-limit"
+    }
+  ]
+}

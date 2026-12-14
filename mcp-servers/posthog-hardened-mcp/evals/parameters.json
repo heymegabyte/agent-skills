@@ -1,0 +1,58 @@
+{
+  "server": "posthog-hardened-mcp",
+  "tests": [
+    {
+      "id": "search-punctuation",
+      "tool": "feature_flags_list",
+      "input": {
+        "limit": 5,
+        "offset": 0,
+        "search": "a+b & café"
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://us.posthog.com/api/projects/project/feature_flags/?limit=5&offset=0&search=a%2Bb+%26+caf%C3%A9"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "count": 0,
+          "next": null,
+          "results": []
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "count": 0,
+        "next": null,
+        "results": []
+      }
+    },
+    {
+      "id": "event-filter",
+      "tool": "environments_events_list",
+      "input": {
+        "event": "$pageview",
+        "include_person": false,
+        "limit": 1,
+        "offset": 0
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://us.posthog.com/api/environments/environment/events/?event=%24pageview&include_person=false&limit=1&offset=0"
+      },
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "next": null,
+          "results": []
+        }
+      },
+      "scoring": "exact-match-keys",
+      "expected": {
+        "next": null,
+        "results": []
+      }
+    }
+  ]
+}
