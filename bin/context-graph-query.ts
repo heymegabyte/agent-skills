@@ -41,7 +41,7 @@ function writeBinding(argv: string[], requireDispatch = false) {
   }
   const observed = captureContextWorktree(repoId, checkout);
   assertContextWorktree(context.worktree, observed);
-  if (requireDispatch && (loadRunState(statePath).stateDigest !== state.stateDigest || Date.now() >= deadline)) {
+  if (loadRunState(statePath).stateDigest !== state.stateDigest || Date.now() >= deadline) {
     throw new Error('Graph binding state changed or expired during verification');
   }
   const binding = {
@@ -53,19 +53,37 @@ function writeBinding(argv: string[], requireDispatch = false) {
 
 const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+function validPath(path: unknown): path is string {
+  return relativeGraphPath(path) && !/^[A-Za-z]:/.test(path) && !path.includes('\0');
+}
+
+function parseRequest(request: string) {
+  let value;
+  try {
+    value = JSON.parse(request);
+  } catch {
+    throw new Error('Graph request must be valid JSON');
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || Object.keys(value).some((key) => key !== 'paths' && key !== 'args')) {
+    throw new Error('Graph request requires a paths and args object');
+  }
+  return value;
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   if (argv[0] === '--binding' || argv[0] === '--dispatch-binding') {
     return writeBinding(argv.slice(1), argv[0] === '--dispatch-binding');
   }
   const [binary, statePath, taskId, checkpointId, repoId, checkout, tool, request] = argv;
-  if (!binary || !statePath || !taskId || !checkpointId || !repoId || !checkout || !request
+  if (argv.length !== 8 || !binary || !isAbsolute(binary) || !statePath || !taskId || !checkpointId || !repoId || !checkout || !request
     || !['search_graph', 'trace_path', 'get_architecture', 'impact', 'hotspots', 'change_plan'].includes(tool)) {
     throw new Error('Usage: context-graph-query BINARY STATE TASK CHECKPOINT REPO CHECKOUT TOOL REQUEST_JSON');
   }
-  const { paths, args } = JSON.parse(request);
+  const { paths, args } = parseRequest(request);
   if (!Array.isArray(paths) || paths.length === 0 || paths.length > 128
-    || !paths.every((path) => typeof path === 'string' && path.length > 0 && !isAbsolute(path) && !path.split(/[\\/]/).includes('..'))
+    || !paths.every(validPath)
     || !args || typeof args !== 'object' || Array.isArray(args)) {
     throw new Error('Graph query requires relative coverage paths and a tool argument object');
   }
@@ -76,11 +94,12 @@ async function main() {
     !Array.isArray(slices) || slices.length < 2 || slices.length > 4
     || !slices.every((slice) => slice && typeof slice.symbol === 'string'
       && slice.symbol.length <= 200 && slice.symbol.includes('.')
-      && relativeGraphPath(slice.path) && paths.includes(slice.path))
+      && slice.symbol.split('.').every((part: string) => part.trim().length > 0)
+      && validPath(slice.path) && paths.includes(slice.path))
     || new Set(slices.map(({ symbol }) => symbol)).size !== slices.length
   )) throw new Error('Graph change plan requires two to four unique qualified symbols and covered source paths');
   if (tool === 'hotspots' && (
-    paths.length > 4 || !paths.every(relativeGraphPath)
+    paths.length > 4
     || (compiler !== undefined && (typeof compiler !== 'string' || !isAbsolute(compiler)))
     || ![minIncoming, minDecisions].every((threshold) => Number.isInteger(threshold) && threshold >= 1 && threshold <= 100)
   )) throw new Error('Hotspot review requires up to four relative module paths and bounded positive thresholds');
@@ -90,10 +109,13 @@ async function main() {
   if (tool === 'impact' && (
     typeof target !== 'string' || !target.trim() || target.length > 200 || !impactModes.includes(mode)
   )) throw new Error('Impact query requires one exact function or resource name and a supported mode');
+  if (tool === 'impact' && args.include_tests !== undefined && typeof args.include_tests !== 'boolean') {
+    throw new Error('Impact include_tests must be a boolean');
+  }
   if (tool === 'impact' && (codePath !== undefined || references !== undefined || renameCheck !== undefined) && (
-    !relativeGraphPath(codePath) || !paths.includes(codePath)
+    !validPath(codePath) || !paths.includes(codePath)
     || (references !== undefined && (
-      !Array.isArray(references) || references.length < 1 || references.length > 12 || !references.every(relativeGraphPath)
+      !Array.isArray(references) || references.length < 1 || references.length > 12 || !references.every(validPath)
     ))
   )) throw new Error('Impact references require a covered code path and up to 12 explicit source paths');
   if (tool === 'impact' && renameCheck !== undefined && (
@@ -101,7 +123,7 @@ async function main() {
     || !renameCheck.literals.every((literal: unknown) => typeof literal === 'string' && literal.length <= 160
       && /^(?:\/[A-Za-z0-9_./%:-]*|[A-Z_][A-Z0-9_]*)$/.test(literal))
     || ![renameCheck.contract_paths, renameCheck.infrastructure_paths].every((files) =>
-      Array.isArray(files) && files.length >= 1 && files.length <= 6 && files.every(relativeGraphPath))
+      Array.isArray(files) && files.length >= 1 && files.length <= 6 && files.every(validPath))
   )) throw new Error('Rename cross-check requires endpoint or environment literals and explicit contract and infrastructure paths');
 
 

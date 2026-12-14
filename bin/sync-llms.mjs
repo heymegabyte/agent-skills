@@ -1,31 +1,52 @@
 #!/usr/bin/env node
 // Rebuild only the derived guide. Run from any directory with --write.
-import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { isUtf8 } from 'node:buffer';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const args = process.argv.slice(2);
-const file = name => new URL('../' + name, import.meta.url);
-const read = name => readFileSync(file(name), 'utf8');
+const root = fileURLToPath(new URL('../', import.meta.url));
 
-function sync() {
+function source(name) {
+  const path = join(root, name);
+  if (!lstatSync(path).isFile()) throw new Error('Expected a regular file at ' + name);
+  const data = readFileSync(path);
+  if (!isUtf8(data) || data.includes(0) || !data.toString('utf8').trim())
+    throw new Error('Expected nonempty UTF-8 text at ' + name);
+  return data;
+}
+
+function sync(args) {
   if (args.length > 1 || !['--write', '--check'].includes(args[0] ?? '--check')) {
     console.error('Usage: node bin/sync-llms.mjs [--check | --write]');
     return 2;
   }
-
-  const output = file('llms-full.txt');
+  const output = join(root, 'llms-full.txt');
   const existing = lstatSync(output, { throwIfNoEntry: false });
-  if (existing && !existing.isFile()) {
-    console.error('Expected a regular file at llms-full.txt');
-    return 1;
+  if (existing && !existing.isFile()) throw new Error('Expected a regular file at llms-full.txt');
+  const expected = Buffer.concat([
+    source('llms.txt'),
+    Buffer.from('\n## Full Conventions\n\n'),
+    source('CONVENTIONS.md'),
+  ]);
+  if (existing && readFileSync(output).equals(expected)) return 0;
+  if (args[0] !== '--write')
+    throw new Error('Guide out of date. Run node bin/sync-llms.mjs --write');
+
+  const dir = mkdtempSync(join(root, '.guide-'));
+  try {
+    const temp = join(dir, 'llms-full.txt');
+    writeFileSync(temp, expected, { flag: 'wx', mode: existing ? existing.mode & 0o777 : 0o666 });
+    renameSync(temp, output);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-  const expected = read('llms.txt') + '\n## Full Conventions\n\n' + read('CONVENTIONS.md');
-  if (existing && read('llms-full.txt') === expected) return 0;
-  if (args[0] !== '--write') {
-    console.error('Guide out of date. Run node bin/sync-llms.mjs --write');
-    return 1;
-  }
-  writeFileSync(output, expected);
   return 0;
 }
 
-process.exitCode = sync();
+try {
+  process.exitCode = sync(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

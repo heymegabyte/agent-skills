@@ -150,7 +150,7 @@ for package evidence.
 
 ## Brand Tokens
 
-Canonical: `_kernel/standards.md#brand` — cite, never restate. Font roles: Sora = body, Space Grotesk = headings (past drift point).
+Use the brand section of the [standards kernel](_kernel/standards.md). Sora is the body face and Space Grotesk is the heading face.
 
 ### Identity
 
@@ -160,7 +160,7 @@ Canonical: `_kernel/standards.md#brand` — cite, never restate. Font roles: Sor
 ### GitHub orgs
 
 - **Products** — HeyMegabyte
-- **Infra** — ProfessorManhattan
+- **Skills** — `heymegabyte/agent-skills`. Confirm the checkout remote before changing a shared catalog or template.
 - **Skills + templates** — megabytespace
 
 ### Repos
@@ -206,25 +206,25 @@ Historical project names for routing. Verify ownership and current deployment sc
 
 ## Stack
 
-- **Hosting** — CF Workers + Hono v4.13.5+ (query-parser CVE floor; 4.13.13 current + QUERY-method/perf)
+Treat this stack as repository policy. Verify installed releases, package names and available features from the consuming project before implementation.
+
+- **Hosting** — Cloudflare Workers and Hono. Check the lockfile and supported runtime for each deployment.
 - **Frontend** — React 19 + Vite + `ui.theme.tools` (`@theme.tools/ui` + `@theme.tools/themes` + `@theme.tools/blog`) exclusively for ALL sites, apps, dashboards, admin consoles, calendars, and portals (NO Angular / NO Spartan UI / NO dual-framework splits)
 - **Mobile** — Capacitor 8
 - **Database** — D1 / Neon
-- **ORM** — Drizzle v1-rc (rc.4; NOT GA as of 2026-10 — production-proven, no stable tag/down-migrations yet)
+- **ORM** — Drizzle v1 migration target. Confirm the installed release, driver and migrations before using version-specific APIs.
 - **Validation** — Zod 4
 - **Auth** — Better Auth by default. Preserve existing Clerk M2M integrations and established self-hosted identity contracts.
-- **Payments** — Stripe + Link DEFAULT for all money flows (Billing for SaaS, pin `2026-09-30.endive` — stripe-node 23.0.0, verified 2026-10-05; endive = new breaking major after dahlia; Connect payouts; IBP 2.6%+30¢) / Square only on prompt request
+- **Payments** — Stripe with Link by default, Billing for subscriptions and Connect for payouts. Use Square only on request. Check the [API version](https://docs.stripe.com/api/versioning) and account fees before planning an upgrade.
 - **Email** — Amazon SES (sole transactional rail) + Listmonk (bulk); SendGrid break-glass
 - **Jobs** — Inngest v4 / CF Workflows v2
-- **Runtime** — Node 24 native TS / Bun 1.4+ (1.4 rewrote the runtime in Rust; Bun is now developed under Anthropic)
-- **Language** — TS 7.0
-- **E2E** — Playwright v1.63+
-- **Unit** — Vitest 5
+- **Runtime** — Node 24 or Bun 1.4+ are project targets. Native [TypeScript stripping](https://nodejs.org/api/typescript.html) does not check types. Run the project type checker separately.
+- **Language and tests** — TypeScript 7, Playwright 1.63+ and Vitest 5 are targets. Record the versions actually installed from the lockfile.
 - **Lint** — oxlint + ESLint + Prettier (never Biome)
 - **Observability** — Sentry (server-side `@sentry/cloudflare`) on every Worker = estate baseline (Brian 2026-10-04) + PostHog + Workers Tracing (solo); enterprise adds GA4/GTM + Axiom + **Langfuse Cloud (`2500ms` fail-open circuit breaker via `@theme.tools/telemetry` / `langfuse-safe.ts`)**
   - **Sentry project naming: slug = repo folder name with dots → dashes** (one project per app, org `megabyte-labs`). `deskl.ink` → `deskl-ink`; `projectsites.dev` → `projectsites-dev`; `pdf.megabyte.space` → `pdf-megabyte-space`. Never drop the TLD, never use a custom alias.
 - **Shared Utilities & Cross-Site Engines Home** — `@theme.tools` (`heymegabyte/theme.tools`) is the **single canonical home for ALL shared utilities, UI components, themes, and Cloudflare-native cross-site engines**. Always name `@theme.tools/*` packages by **what they are** (capability/domain noun), never after an upstream vendor brand. Never duplicate reusable logic per site; always import from or upstream into the **28 Default `@theme.tools` Libraries** (`rules/theme-tools-canonical-components.md`):
-  - **Tier 1 — Core Workspace Packages (5)**: `@theme.tools/themes` (OKLCH DTCG tokens), `@theme.tools/ui` (`ui.theme.tools` 575+ components & `<tt-*>` elements), `@theme.tools/blog` (DataForSEO v3 + APA citation ledger + PlateJS), `@theme.tools/catalog` (SHA-256 compatibility manifests), `@theme.tools/testing` (16-state Visual State Matrix + 10-lens Micro-Critique verifier).
+  - **Tier 1 — Core Workspace Packages (5)**: `@theme.tools/themes` (OKLCH DTCG tokens), `@theme.tools/ui` (`ui.theme.tools` `<tt-*>` elements), `@theme.tools/blog` (DataForSEO v3 + APA citation ledger + PlateJS), `@theme.tools/catalog` (SHA-256 compatibility manifests), `@theme.tools/testing` (16-state Visual State Matrix + 10-lens Micro-Critique verifier).
   - **Tier 2 — CF-Native Absorbed Open-Source Engines (15)**: `@theme.tools/workflows` (workflow automation + trigger/action pieces + React Flow DAG), `@theme.tools/integrations` (unified OAuth2/PKCE connectors + DO refresh locks + 2-way sync), `@theme.tools/social` (multi-network social media scheduler & thread splitter), `@theme.tools/scheduling` (edge calendar booking & availability solver), `@theme.tools/signing` (WebCrypto PDF e-signature & audit seal), `@theme.tools/forms` (conversational multi-step forms & micro-surveys), `@theme.tools/links` (`<5ms` KV shortlinks, QR & attribution), `@theme.tools/keys` (scoped API keys & DO sliding-window ratelimit), `@theme.tools/notifications` (in-app notification bell + SES/Listmonk router), `@theme.tools/crm` (edge CRM & kanban deal/donor pipeline), `@theme.tools/inbox` (`Cloudflare Agents` + Email Routing support helpdesk), `@theme.tools/billing` (integer micro-USD usage metering & DO credit wallet), `@theme.tools/status` (synthetic probes & `/status` badges), `@theme.tools/kb` (AI Search `/docs` & `/changelog`), `@theme.tools/dataplane` (watermarked PDF data rooms).
   - **Tier 3 — Foundational Cross-Site Utility Libraries (8)**: `@theme.tools/telemetry` (7-rail observability + Langfuse `2500ms` fail-open), `@theme.tools/auth` (Better Auth + Infisical Agent Vault + RBAC), `@theme.tools/flags` (D1/KV `feature_flags` + `isFlagOn()`), `@theme.tools/agent-ui` (`Cloudflare Agents` + `AG-UI` + `json-render` + `MCP Apps`), `@theme.tools/seo-geo` (dynamic OG images, JSON-LD, `sitemap.xml`/`llms.txt`), `@theme.tools/media-video` (Remotion storyboards + CF Containers render), `@theme.tools/crawl-research` (SSRF-safe scraper + DataForSEO + Form 990/Wayback), `@theme.tools/i18n-a11y` (ACS B16001 locale + WCAG 2.2 AA contrast & `0.333s` motion).
 
@@ -243,8 +243,8 @@ Check the pinned compiler, editor service and type-aware lint versions separatel
 - `$inferSelect` / `$inferInsert` for types
 - `createInsertSchema` / `createSelectSchema` for Zod (now `drizzle-orm/zod` — no separate `drizzle-zod` package)
 - Use the [D1 batch API](https://developers.cloudflare.com/d1/worker-api/d1-database/) for ordered statements in one transaction. A failed statement rolls back the batch. Omit explicit SQL transaction control.
-- Prepared statements for repeated queries
-- Node.js compat polyfill in wrangler.jsonc (`"compatibility_flags": ["nodejs_compat"]`)
+- Bind values to prepared statements for repeated queries.
+- Enable [Node.js compatibility](https://developers.cloudflare.com/workers/runtime-apis/nodejs/) only when required by the dependency graph. Verify the compatibility date and exercise each required API in Workers.
 
 ### v1 migration
 
@@ -271,9 +271,10 @@ Choose one authorized deployment path. Check [Workers Builds](https://developers
 - Use the [donation guide](06-build-and-slice-loop/stripe-first-donations.md) for preset amounts, recurrence and explicit consent.
 - Check the actual account agreement and [Stripe pricing](https://stripe.com/pricing). Model processing and Billing charges separately. Never promise a net amount from a universal fee estimate.
 
-## Deploy & Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate
+## Release and live verification
 
-- **Atomic Live Publication Rule (Never Stop at `git push`)**: Every prompt touching a site, worker, or app MUST automatically build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn, while parallel subagents extract inferred value into `heymegabyte/theme.tools`, `heymegabyte/install.doctor`, and `heymegabyte/agent-skills`.
+- For an authorized site, Worker or app release, build and test the candidate, commit and push, publish using the project command, purge the approved cache scope and verify the live revision. Coordinate reusable changes with the owning repositories.
+- Verify the homepage, health endpoint, social image, favicon and touch icon against the release contract. If a step fails, record the last successful step and the actual running revision before retrying.
 - **Canonical Brand Logo, Favicon, Apple Touch Icon & OG Registry**:
   - **`voice.build`**: `/logos/10-sovereign-voice-crown-signature-ideogram.png` (`/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/voice-build.png`).
   - **`qubes.cloud`**: `/logos/10-sovereign-voice-crown-signature-ideogram.png` (`10-sovereign-qubes-crown-signature-ideogram.png`, `/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/qubes-cloud.png`).
@@ -297,6 +298,8 @@ Use project-approved secret references and client-native permission controls. Co
 
 ## Infrastructure
 
+The following inventory describes historical deployment choices. Consult the current fleet profile for the target machine before operations.
+
 - **Compute** — Proxmox + ZFS
 - **Firewall** — OPNsense
 - **Access** — CF Tunnels (tunnel-first, no SSH)
@@ -306,21 +309,17 @@ Use project-approved secret references and client-native permission controls. Co
 
 ### CF footprint
 
-- 47 CF Workers
-- 10 D1 DBs
-- 20 R2 buckets
+Count resources by account, environment and kind using the approved inventory. Include pagination, timestamp and scope. Record unavailable counts as unknown.
 
 ### Crons
 
-- autorestic — 5min
-- dagu — every 1min
-- ghorg reclone — 4:30am
+Read the active scheduler and timezone for each job. Distinguish the configured schedule from its last successful run. Keep new recurring agent work within the monitoring policy.
 
 ## Self-hosted inventory
 
 Treat the service list as a routing aid. Verify current ownership and availability in the approved service inventory.
 
-`{service}.megabyte.space` pattern, behind CF Tunnels + Authentik SSO.
+The historical naming pattern is `{service}.megabyte.space`. Check the registered route and access policy for each service.
 
 ### Key services
 
@@ -334,7 +333,7 @@ Treat the service list as a routing aid. Verify current ownership and availabili
 - **Browserless** — headless Chrome
 - **Home Assistant** — smart home
 
-Full list via Coolify API.
+Use the approved inventory and a permitted read-only health result to verify a service before relying on it.
 
 ## MCP Servers
 
@@ -356,6 +355,8 @@ Choose an available, authorized production tool by asset type and usage rights. 
 
 ### Targets
 
+Use these as local starting budgets. Inspect visual quality, accessibility, decode cost and delivered bytes across target devices.
+
 - **WebP photo** — 80%, <200KB
 - **WebP illustration** — 90%, <150KB
 - **PNG logo** — lossless, <50KB
@@ -374,6 +375,8 @@ Resolve shared packages from `config/theme-tools-skill-map.json`. Check actual e
 Treat search, browser automation, background workflows, feature flags and persistent memory as independent capabilities. Verify each selected integration with a bounded fixture.
 
 ## Breakpoints
+
+Use these CSS viewport sizes for repeatable layout checks. Device labels are shorthand. Verify input capabilities, browser engines and real hardware separately.
 
 ```typescript
 const BREAKPOINTS = [
@@ -409,65 +412,36 @@ This minimal route confirms process liveness. Record the deployed revision and d
 
 ## Security Headers (OWASP Top 10:2025)
 
-### OWASP Top 10
+### [OWASP Top 10](https://owasp.org/Top10/2025/)
 
 - **A01** — Broken Access Control
 - **A02** — Security Misconfiguration
-- **A03** — Software Supply Chain Failures (NEW, was #9)
+- **A03** — Software Supply Chain Failures
 - **A04** — Cryptographic Failures
 - **A05** — Injection
 - **A06** — Insecure Design
-- **A07** — Auth Failures
-- **A08** — Data Integrity Failures
-- **A09** — Logging Failures
-- **A10** — Mishandling Exceptional Conditions (NEW)
+- **A07** — Authentication Failures
+- **A08** — Software or Data Integrity Failures
+- **A09** — Security Logging and Alerting Failures
+- **A10** — Mishandling of Exceptional Conditions
 
-### Must add
+### Response policy
 
-- `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
-- `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: DENY`
-- `Referrer-Policy: strict-origin-when-cross-origin`
-- `Cross-Origin-Opener-Policy: same-origin`
-- `Cross-Origin-Embedder-Policy: require-corp`
-- `Cross-Origin-Resource-Policy: same-origin`
-- `Permissions-Policy: geolocation=(), camera=(), microphone=()`
-- `Content-Security-Policy: require-trusted-types-for 'script'` (Trusted Types cross-browser Feb 2026)
+- Serve HSTS on HTTPS. For the estate preload target, confirm HTTPS readiness across all affected subdomains, the approved duration and [preload requirements](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security) before opting in. Check the actual edge response.
+- Set correct content types, `X-Content-Type-Options: nosniff` and an appropriate referrer policy. For pages that must never be embedded, use CSP `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
+- Check cross-origin opener, embedder and resource policies against required popups, payment frames, fonts and media. Verify cross-origin isolation where required.
+- Disable unused features with Permissions Policy. Exercise camera or microphone workflows on pages that require them. Test both allowed and denied cases.
+- Remove avoidable software disclosures at the application layer. Inspect headers added by intermediaries separately. Retire obsolete Expect-CT and legacy XSS filtering settings.
 
-### Must remove
+### Agentic application review
 
-- `X-XSS-Protection` (CSP replaces it, creates vulns in old browsers)
-- `Expect-CT` (deprecated)
-- `Server`
-- `X-Powered-By`
+Use the [OWASP agentic application framework](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) when reviewing agents. Document which actions the agent may take, which inputs are untrusted, where human authorization is needed and how to recover from unintended changes.
 
-### OWASP Agentic Top 10 (2026)
+## Content Security Policy
 
-Relevant for any app calling LLM APIs.
-
-- Prompt injection
-- Trust boundary failures
-- Tool misuse
-- Excessive permissions
-- Insecure output handling
-- Data poisoning
-- Inadequate sandboxing
-- Supply chain (MCP servers)
-- Logging gaps
-- Uncontrolled agent behavior
-
-## CSP Template
-
-```
-default-src 'self'; script-src 'self' 'nonce-{NONCE}' 'strict-dynamic' googletagmanager.com challenges.cloudflare.com *.posthog.com;
-style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com;
-img-src 'self' data: images.pexels.com *.stripe.com *.sentry.io;
-connect-src 'self' google-analytics.com *.posthog.com *.sentry.io challenges.cloudflare.com *.inngest.com;
-frame-src youtube.com js.stripe.com challenges.cloudflare.com;
-report-uri /api/csp-report;
-```
-
-Prefer nonce-based strict CSP with `strict-dynamic`. Test with `Content-Security-Policy-Report-Only` first.
+- Generate a fresh unpredictable nonce for every HTML response. Match the nonce in the response header and approved script tags. Ensure an edge cache cannot replay a nonce or mix HTML and headers from different renders.
+- Use a [strict CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy) with `strict-dynamic`. Set `object-src 'none'` and restrict `base-uri`. Derive resource origins from actual integrations and review third-party scripts that can load other scripts.
+- Exercise report-only mode before enforcement. Test Trusted Types with approved policies, validate reporting and check authentication, analytics, payments, embedded media and form submission after enforcement.
 
 ## Inngest v4 patterns
 
@@ -543,7 +517,7 @@ Record the client version, working directory and loaded paths. Keep sign-in stat
 
 - [Claude Code](https://code.claude.com/docs/en/memory) — inspect `CLAUDE.md`, local overrides and imports with `/memory`.
 - [Codex](https://developers.openai.com/codex/guides/agents-md/) — check `AGENTS.override.md` before `AGENTS.md` at each level. Check `project_doc_max_bytes` if guidance is missing.
-- [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) — inspect the combined `GEMINI.md` context locally with `/memory show`. Use `/memory reload` after edits.
+- [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) — inspect the combined `GEMINI.md` context locally with `/memory show`. Check the installed CLI's memory commands before refreshing after edits.
 - [Antigravity CLI](https://antigravity.google/docs/rules/) — check `AGENTS.md`, `GEMINI.md` and `.agents/rules/` from the `agy` launch directory up to the repository root.
 - [OpenCode](https://opencode.ai/docs/rules/) — inspect `AGENTS.md` first. Check the same-directory `CLAUDE.md` fallback when Claude compatibility is enabled.
 
@@ -687,7 +661,7 @@ Confirm the product, role, location, data categories and applicable dates before
 
 ## Linting
 
-- **TypeScript / JS** — oxlint + ESLint flat config (`eslint.config.ts`) + typescript-eslint + Prettier; type-aware linting stable since 1.75 — most ESLint rule coverage now runs in oxlint first
+- **TypeScript / JS** — Run the pinned oxlint, ESLint flat config, typescript-eslint and Prettier checks. Confirm the selected rules support the installed compiler and whether they require type information.
 - **Python** — Ruff + mypy
 - **Bash** — ShellCheck + shfmt
 - **YAML** — yamllint
@@ -698,7 +672,7 @@ Confirm the product, role, location, data categories and applicable dates before
 
 ## Git Convention
 
-`type(scope): description`
+Follow the repository's active commit hook. The shared [commitlint profile](templates/lint-stack/commitlint.config.cjs) expects an emoji or shortcode followed by a conventional header. Keep the complete header within 100 characters. For example, `🐛 fix(router): resolve packaged agent aliases`.
 
 ### Types
 
@@ -714,7 +688,9 @@ Confirm the product, role, location, data categories and applicable dates before
 
 ## Paperclip (`swarml.ink`) Governance, Sub-Tasks, Reviewers/Approvers/Monitor/Watchdog, Graph Relations & Decisions
 
-- **Sub-Tasks (`parent_id` / `parentId`)**: Decompose epics, multi-package changes, and multi-stage workflows into child sub-tasks linked via `parent_id` (`parentId` in the REST API) whenever work spans distinct specialist roles, parallel workstreams, or independent verification gates.
+Check the deployed Paperclip API and project permissions before changing an issue. The field names below describe this workspace. Use supported operations and verify the saved relationships. No direct database writes.
+
+- **Subtasks** — Link child issues to their parent. Give each a single owner, scope, acceptance criteria and evidence.
 - **Graph Relations (`Parent`, `Blocking`, `Blocked by`)**: Always wire `parent_id` (**Parent**) and `issue_relations` (`type = 'blocks'`, configured via `blockedByIssueIds` on the dependent issue, which surfaces both **Blocking** and **Blocked by** in Paperclip) whenever tasks have prerequisite ordering so Paperclip auto-wakes downstream issues (`issue_blockers_resolved`) when blockers reach `done` and wakes parents (`issue_children_completed`) when all sub-tasks finish.
 - **Reviewers, Approvers, Monitor & Watchdog Fields**:
   - **Reviewers** (`execution_policy.stages` stage `type: "review"` + `review_policy: "not_creator"`): Populate specialist reviewers (`QA-Verification`, `AppSec`, `A11y-Auditor`) on every active issue.
@@ -724,4 +700,5 @@ Confirm the product, role, location, data categories and applicable dates before
 - **Decisions (`/MEG/decisions`) — Strictly User Clarification Questions, Recommendations & Scope Expansions**:
   - Paperclip **Decisions** (`/MEG/decisions`, backed by `issue_thread_interactions` with `kind = 'ask_user_questions'` and `decision_queues` / `decision_retention`) are **strictly used to ask the user genuine questions to clarify instructions or provide high-leverage recommendations and scope expansions** (with a `(Recommended)` option and custom free-text support).
   - Never use Decisions for non-question status updates, bureaucratic role handoffs, PR merge requests, or routine internal agent coordination (`trg_paperclip_decisions_questions_only` and `trg_paperclip_sync_interaction_decision_retention` automatically archive non-question items).
-- **Trunk-Based `main` PR Creation, Auto-Merge & Production Deployment**: Operate in `shared_workspace` mode on `main`, open a GitHub PR targeting `main` (`gh pr create --base main`), **automatically merge the PR into `main`** (`gh pr merge --merge --delete-branch`), deploy to production, and post live verification proof on the Paperclip issue before marking `done`.
+- **Delivery** — Follow [main branch policy](rules/main-only-branch.md). Push verified work to main under the repository's authority. A pull request needs a distinct source branch. Use one when the project requires review, check the merge result and preserve unrelated work.
+- For deployments, record the released revision and live evidence before closing the issue. Keep issue updates within the user's communication permissions.
