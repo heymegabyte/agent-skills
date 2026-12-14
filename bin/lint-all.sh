@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# lint-all.sh — run every CI lint gate locally. Mirror of publish.yml § validate.
+# lint-all.sh — local checks for the skill source checkout.
 # Per rules/lint-doctrine.md + rules/uniform-json-output.md.
 #
 # Usage:
 #   bash ~/.agentskills/bin/lint-all.sh [--json] [--quiet]
 #
-# Each gate runs sequentially; exit code = number of failed gates. With --json,
+# Each gate runs sequentially; exit 1 on gate failure, 2 on usage or setup error. With --json,
 # emits {meta, gates:[{name,status,details}], summary:{pass,fail,skip,exit}}.
 # Human report → stderr, JSON → stdout (per uniform-json-output § Rules).
 #
@@ -21,6 +21,10 @@ for arg in "$@"; do
   case "$arg" in
     --json) JSON=1 ;;
     --quiet) QUIET=1 ;;
+    *)
+      printf 'Unknown argument %s. Usage: lint-all.sh [--json] [--quiet]\n' "$arg" >&2
+      exit 2
+      ;;
   esac
 done
 
@@ -29,6 +33,19 @@ cd "$SKILLS_ROOT" || exit 1
 
 # shellcheck source=lib/emit-json.sh
 . "$SKILLS_ROOT/bin/lib/emit-json.sh"
+
+SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/lint-all.XXXXXXXX") || exit 2
+trap 'rm -rf -- "$SCRATCH"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+shopt -s nullglob dotglob
+WORKFLOWS=(.github/workflows/*.yml .github/workflows/*.yaml)
+shopt -u nullglob dotglob
+if [ "${#WORKFLOWS[@]}" -eq 0 ]; then
+  printf 'No workflows found\n' >&2
+  exit 2
+fi
 
 PASS=0
 FAIL=0
@@ -47,7 +64,7 @@ runGate() {
   local cmd_summary="$2"
   shift 2
   GATE_NAMES+=("$name")
-  if "$@" >/tmp/lint-all-$$-out 2>&1; then
+  if "$@" >"$SCRATCH/gate" 2>&1; then
     PASS=$((PASS + 1))
     GATE_STATUSES+=("pass")
     GATE_DETAILS+=("$cmd_summary — clean")
@@ -56,14 +73,13 @@ runGate() {
     FAIL=$((FAIL + 1))
     GATE_STATUSES+=("fail")
     local errsum
-    errsum=$(head -5 /tmp/lint-all-$$-out 2>/dev/null | tr '\n' ' ' | head -c 200)
+    errsum=$(python3 bin/lib/lint_report.py "$SCRATCH/gate") || errsum="diagnostic unavailable"
     GATE_DETAILS+=("$cmd_summary — $errsum")
     if [ "$JSON" = "0" ]; then
       printf '  ✗ %s\n' "$cmd_summary" >&2
-      head -10 /tmp/lint-all-$$-out >&2
+      head -10 "$SCRATCH/gate" >&2
     fi
   fi
-  rm -f /tmp/lint-all-$$-out
 }
 
 skipGate() {
@@ -83,24 +99,24 @@ logHeader "2. validate-packs"
 runGate "validate-packs" "node scripts/validate-packs.mjs" node scripts/validate-packs.mjs
 
 logHeader "3. sha-pin-check"
-runGate "sha-pin-check" "scripts/sha-pin-actions.mjs --check" node scripts/sha-pin-actions.mjs --check .github/workflows/*.yml
+runGate "sha-pin-check" "scripts/sha-pin-actions.mjs --check" node scripts/sha-pin-actions.mjs --check "${WORKFLOWS[@]}"
 
 logHeader "4. yamllint"
 if command -v yamllint >/dev/null; then
   runGate "yamllint" "yamllint relaxed" \
     yamllint -d '{extends: relaxed, rules: {line-length: disable, document-start: disable, truthy: disable}}' \
-    templates/lint-stack/lefthook.yml lefthook.yml .github/workflows/publish.yml .github/workflows/supply-chain-pr-comment.yml .github/workflows/version-drift-check.yml
+    templates/lint-stack/lefthook.yml lefthook.yml "${WORKFLOWS[@]}"
 else
   skipGate "yamllint" "not installed (pip install yamllint)"
 fi
 
 logHeader "5. markdownlint"
 runGate "markdownlint" "markdownlint-cli2 **/*.md" \
-  npx --yes markdownlint-cli2@^0.18.1 "**/*.md"
+  npx --yes markdownlint-cli2@0.18.1 "**/*.md"
 
 logHeader "6. prettier"
 runGate "prettier" "prettier --check JSON/YAML" \
-  npx --yes prettier@3 --config .prettierrc.json --check "**/*.{json,jsonc,yml,yaml}"
+  npx --yes prettier@3.8.3 --config .prettierrc.json --check "**/*.{json,jsonc,yml,yaml}"
 
 logHeader "7. shellcheck"
 if command -v shellcheck >/dev/null; then
@@ -123,7 +139,7 @@ fi
 logHeader "9. actionlint"
 if command -v actionlint >/dev/null; then
   runGate "actionlint" "actionlint workflows" \
-    actionlint .github/workflows/publish.yml .github/workflows/supply-chain-pr-comment.yml .github/workflows/version-drift-check.yml .github/workflows/pricing-check.yml .github/workflows/doc-urls-check.yml
+    actionlint "${WORKFLOWS[@]}"
 else
   skipGate "actionlint" "not installed (brew install actionlint OR go install github.com/rhysd/actionlint/cmd/actionlint@latest)"
 fi
@@ -178,17 +194,17 @@ logHeader "16. crosslinks"
 runGate "crosslinks" "audit-crosslinks --ci" \
   node "$SKILLS_ROOT/bin/audit-crosslinks.mjs" --ci
 
-logHeader "19. always-load-budget"
-runGate "always-load-budget" "audit-always-load-budget --ci" \
-  node "$SKILLS_ROOT/bin/audit-always-load-budget.mjs" --ci
+logHeader "17. compression-regression"
+runGate "compression-regression" "check-compression-regression --ci" \
+  node "$SKILLS_ROOT/bin/check-compression-regression.mjs" --ci
 
 logHeader "18. dead-paths"
 runGate "dead-paths" "audit-dead-paths --ci" \
   node "$SKILLS_ROOT/bin/audit-dead-paths.mjs" --ci
 
-logHeader "17. compression-regression"
-runGate "compression-regression" "check-compression-regression --ci" \
-  node "$SKILLS_ROOT/bin/check-compression-regression.mjs" --ci
+logHeader "19. always-load-budget"
+runGate "always-load-budget" "audit-always-load-budget --ci" \
+  node "$SKILLS_ROOT/bin/audit-always-load-budget.mjs" --ci
 
 # Hard gate 20 (Jun-2026 routing-arc RCA) — priority-format. Six rules carried
 # `priority: high` (a string); rebuild-index did int('high') → ValueError → the
@@ -255,25 +271,26 @@ logHeader "27. global-homes-policy"
 runGate "global-homes-policy" "check-global-homes-policy --ci" \
   node "$SKILLS_ROOT/bin/check-global-homes-policy.mjs" --ci
 
-# Soft INFO gates (pass-63→67) — 4 audit reports.
-# Human mode: with --quiet, buffer output; only emit if any drift. Without --quiet, emit always.
-# JSON mode (pass-69): capture each script's --json envelope into an `info` block alongside `gates`.
+# Three advisory checks. Capture once for both reporting modes.
 INFO_NAMES=()
 INFO_STATUSES=()
 INFO_PAYLOADS=()
 INFO_DRIFT=0
+INFO_BUF="$SCRATCH/advisories"
 
 runInfoSection() {
-  local label="$1"
-  local script="$2"
-  local payload
-  payload=$(bash "$SKILLS_ROOT/$script" --json 2>/dev/null) || INFO_DRIFT=1
-  INFO_NAMES+=("$label")
-  if printf '%s' "$payload" | grep -q '"exit":0'; then
-    INFO_STATUSES+=("clean")
-  else
-    INFO_STATUSES+=("drift")
+  local label="$1" script="$2" code=0 status payload=null
+  local report="$SCRATCH/$label.json"
+  bash "$SKILLS_ROOT/$script" --json >"$report" 2>>"$INFO_BUF" || code=$?
+  status=$(python3 bin/lib/lint_report.py "$report" "$code" "$label" 2>>"$INFO_BUF") || status=fail
+  if [ -f "$SCRATCH/$label.valid" ]; then
+    payload=$(<"$report")
   fi
+  if [ "$status" != clean ]; then
+    INFO_DRIFT=$((INFO_DRIFT + 1))
+  fi
+  INFO_NAMES+=("$label")
+  INFO_STATUSES+=("$status")
   INFO_PAYLOADS+=("$payload")
 }
 
@@ -282,29 +299,11 @@ runInfoSection "skill-required-fields" "bin/check-skill-required-fields.sh"
 runInfoSection "skill-pack-claim" "bin/check-skill-pack-claim.sh"
 
 if [ "$JSON" = "0" ]; then
-  INFO_BUF=$(mktemp)
-  emitInfoSection() {
-    local title="$1"
-    local script="$2"
-    local tail_n="$3"
-    {
-      printf '\n━━━ %s\n' "$title"
-      bash "$SKILLS_ROOT/$script" 2>&1 | tail -"$tail_n" || true
-    } >>"$INFO_BUF"
-  }
-  emitInfoSection "ℹ pricing-staleness (info-only, doesn't gate)" \
-    "bin/check-pricing.sh" 8
-  emitInfoSection "ℹ SKILL.md required fields (info-only, doesn't gate)" \
-    "bin/check-skill-required-fields.sh" 4
-  emitInfoSection "ℹ SKILL.md pack: claim drift (info-only, doesn't gate)" \
-    "bin/check-skill-pack-claim.sh" 5
-
   if [ "$QUIET" = "1" ] && [ "$INFO_DRIFT" = "0" ]; then
-    printf '\n━━━ ℹ 3 audit sections clean (pricing · skill-required-fields · skill-pack-claim) — use `npm run lint` for full output\n' >&2
+    printf '\n━━━ ℹ 3 audit sections clean (pricing · skill-required-fields · skill-pack-claim)\n' >&2
   else
     cat "$INFO_BUF" >&2
   fi
-  rm -f "$INFO_BUF"
 
   if [ "$QUIET" != "1" ]; then
     printf '\n━━━ ℹ audit-all (advisory — never gates)\n' >&2
@@ -317,7 +316,7 @@ EXIT=0
 
 if [ "$JSON" = "0" ]; then
   printf '\n━━━ SUMMARY: %d pass · %d fail · %d skip\n' "$PASS" "$FAIL" "$SKIP" >&2
-  [ "$EXIT" = "1" ] && printf '✗ lint-all FAILED — fix above gates before push\n' >&2 || printf '✓ lint-all CLEAN — ready to push\n' >&2
+  [ "$EXIT" = "1" ] && printf '✗ lint-all FAILED — fix above gates before push\n' >&2 || printf '✓ lint-all blocking checks passed\n' >&2
 fi
 
 if [ "$JSON" = "1" ]; then

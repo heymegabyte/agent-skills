@@ -1,23 +1,26 @@
 # Uniform JSON Output — reference examples
 
-Sourced on demand by `rules/uniform-json-output.md`. The rule holds the contract + rules; this file holds the full worked examples so they cost 0 tokens until needed.
+See `rules/uniform-json-output.md` for the shared contract. These small examples illustrate shape and counting with synthetic values.
 
 ## Canonical examples
 
 ### `bin/security-supply-chain.sh --json`
 
+This older helper identifies the target with `project` and also reports `skills_root`. It retains `timestamp` alongside `generated_at`.
+
 ```json
 {
   "meta": {
-    "skills_root": "/Users/.../heymegabyte-agent-skills",
-    "project": "/Users/.../my-project",
+    "skills_root": "/example/skills",
+    "project": "/example/app",
     "timestamp": "2026-06-09T07:03:29Z",
+    "generated_at": "2026-06-09T07:03:29Z",
     "git_sha": "e663398"
   },
   "checks": [
     {"name": "sha-pin", "status": "pass", "details": "all action refs SHA-pinned"}
   ],
-  "summary": {"pass": 3, "fail": 0, "skip": 2, "exit": 0}
+  "summary": {"pass": 1, "fail": 0, "skip": 0, "exit": 0}
 }
 ```
 
@@ -26,54 +29,59 @@ Sourced on demand by `rules/uniform-json-output.md`. The rule holds the contract
 ```json
 {
   "meta": {
-    "repo": "/Users/.../heymegabyte-agent-skills",
+    "repo": "/example/skills",
     "generated_at": "2026-06-09T09:03:38Z",
     "git_sha": "5d3753c",
     "filter": "today"
   },
   "entries": [
-    {"date": "2026-06-09", "pass_id": "pass-35", "summary": "...", "body_preview": [...]}
+    {"date": "2026-06-09", "pass_id": "pass-35", "summary": "Update documentation", "body_preview": ["Verified examples."]}
   ],
-  "total": 17
+  "total": 1
 }
 ```
 
 ## Composed envelope shape
 
+This excerpt includes one blocking check and two advisories. Invalid evidence gets a null payload. The advisory failure contributes to `info_drift` and leaves the blocking exit at zero.
+
 ```json
 {
-  "meta": { ... },
-  "gates": [ /* parent's own gate results */ ],
+  "meta": {"repo": "/example/skills", "generated_at": "2026-06-09T09:03:38Z", "git_sha": "5d3753c"},
+  "gates": [{"name": "validate-skills", "status": "pass", "details": "clean"}],
   "info": [
     {
-      "name": "pricing",
-      "status": "clean" | "drift",
-      "payload": { "meta": {...}, "refs": [...], "summary": {...} }
-    }
+      "name": "skill-pack-claim",
+      "status": "clean",
+      "payload": {
+        "meta": {"repo": "/example/skills", "generated_at": "2026-06-09T09:03:37Z", "git_sha": "5d3753c"},
+        "drift": [],
+        "summary": {"total_skills": 1, "total_packs": 1, "drift_count": 0, "exit": 0}
+      }
+    },
+    {"name": "pricing", "status": "fail", "payload": null}
   ],
-  "summary": { "pass": N, "fail": N, "skip": N, "info_drift": N, "exit": 0 }
+  "summary": {"pass": 1, "fail": 0, "skip": 0, "info_drift": 1, "exit": 0}
 }
 ```
 
 ## `jq` recipes for composed envelopes
 
+Run from the source checkout. Save the pipeline exit separately when checks must block delivery.
+
 ```bash
-# Did any sub-envelope drift?
-... | jq '.summary.info_drift'
-
-# Drill into one sub-envelope's payload
-... | jq '.info[] | select(.name=="pack-frontmatter") | .payload.drift'
-
-# Treat parent + sub-envelopes as a single flat array
-... | jq '[.gates[], (.info[] | {name, status})]'
+set -o pipefail
+bash bin/lint-all.sh --json | jq '.summary.info_drift'
+bash bin/lint-all.sh --json | jq '.info[] | select(.name=="skill-pack-claim") | .payload.drift'
+bash bin/lint-all.sh --json | jq '[.gates[], (.info[] | {name, status})]'
 ```
 
 ## `emit-json.sh` usage
 
 ```bash
-SKILLS_ROOT="${SKILLS_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-# shellcheck source=lib/emit-json.sh
+SKILLS_ROOT="$(pwd)"
+# shellcheck source=bin/lib/emit-json.sh
 . "$SKILLS_ROOT/bin/lib/emit-json.sh"
 META_BLOCK=$(emit_meta_block "$PWD" "$(emit_iso_ts)" "$(emit_git_sha)" "default")
-printf '{%s,"entries":[…]}\n' "$META_BLOCK"
+printf '{%s,"entries":[],"total":0}\n' "$META_BLOCK"
 ```

@@ -84,6 +84,13 @@ for (const {dir, name, path, referencePaths} of discoverSkills(ROOT)) {
 if (claudeSkillDirectories.size) {
   throw new Error(`Unknown Claude skill directories: ${[...claudeSkillDirectories].join(", ")}`);
 }
+const validationFiles = [
+  'rules/uniform-json-output.md', 'reference/uniform-json-output.md',
+  'rules/data-residency-by-default.md', 'reference/data-residency-by-default.md',
+  'bin/lint-all.sh', 'bin/lib/emit-json.sh', 'bin/lib/lint_report.py',
+  'bin/validate-data-residency.mjs', 'bin/validate-ttfr.mjs',
+];
+for (const file of validationFiles) required.add(file);
 const packCheck = 'scripts/validate-packs.mjs';
 for (const file of [packCheck, 'bin/lib/pack_contract.py', '.validate-packs-ignore']) required.add(file);
 const packFiles = JSON.parse(execFileSync(process.execPath, [join(ROOT, packCheck), '--files'], { encoding: 'utf8' }));
@@ -125,6 +132,11 @@ try {
   checkInstalledHydration(destination, join(destination, archive.filename));
   execFileSync('tar', ['-xzf', join(destination, archive.filename), '-C', destination]);
   const unpacked = join(destination, 'package');
+  for (const file of validationFiles) {
+    if (!readFileSync(join(unpacked, file)).equals(readFileSync(join(ROOT, file)))) {
+      throw new Error('Validator archive mismatch: ' + file);
+    }
+  }
   const project = join(destination, 'fresh-project');
   execFileSync(process.execPath, [join(unpacked, 'bin/sync-run-the-loop.mjs'), '--init', project, '--apply'],
     { cwd: destination, stdio: 'pipe' });

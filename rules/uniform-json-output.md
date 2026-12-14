@@ -12,7 +12,7 @@ triggers:
 
 # Uniform JSON Output
 
-Every `--json`-emitting helper in `~/.agentskills/bin/` SHOULD produce the same envelope: `{meta, <payload>, <summary?>}`.
+Use a top-level object containing `meta`, named payload arrays and an optional `summary` for every new `--json` helper.
 
 ## The contract
 
@@ -28,9 +28,9 @@ Every `--json`-emitting helper in `~/.agentskills/bin/` SHOULD produce the same 
 - **`skills_root`** — agentskills absolute path for script resolution.
 - **`project`** — when distinct from `repo`.
 
-**Payload** — helper-specific top-level field (e.g. `entries`, `checks`, `proposals`). Always an array of objects, even if single-item.
+Use arrays of objects for named payloads such as `entries`, `checks` and `proposals`, including single-item results.
 
-**Summary (optional)** — `{pass, fail, skip, exit}` for checks; `{total}` for entries.
+Include `pass`, `fail`, `skip` and `exit` in gate summaries. Session recap exposes `total` alongside `entries`.
 
 ## Canonical examples
 
@@ -42,7 +42,7 @@ See `reference/uniform-json-output.md` § Canonical examples for the full `secur
 - **Validate before declaring**: `... --json | python3 -m json.tool >/dev/null` must succeed.
 - **No bare strings in payload arrays** — always wrap in `{}` so future fields don't break consumers.
 - **Use snake_case for keys** consistent with `bin/`'s shell convention.
-- **JSON-escape** strings via `gsub` (awk) or `json.dumps` (python).
+- Use a JSON encoder or the shared shell escape function for quotes, backslashes and control characters.
 
 ## Anti-patterns
 
@@ -57,9 +57,9 @@ When one helper orchestrates others, aggregate sub-envelopes into an `info[]` ar
 
 ### Rules for composed envelopes
 
-- **Sub-envelope is verbatim** — capture `bash <sub-script> --json` output as string, embed raw via `"payload":<sub-json>`. Don't re-marshal.
-- **Status field is parent-derived** — parent classifies each sub-envelope into `clean` / `drift` / `fail` by inspecting sub-payload's `summary.exit`.
-- **Summary aggregates** — parent's `summary` MUST include `info_drift` count so consumers can filter on parent alone (`jq '.summary.info_drift > 0'`).
+- **Preserve valid output.** Validate the UTF-8 JSON object, metadata, payload and integer exit field before embedding. Use `null` for unusable evidence.
+- **Check both exits.** For lint advisories, matching process and summary exits of 0 mean `clean` and 1 means `drift`. Report malformed, contradictory or unexpected outcomes as `fail`.
+- **Count affected sections.** Include both `drift` and `fail` in `summary.info_drift`. Advisory outcomes leave the blocking exit unchanged.
 - **No nesting beyond depth 2** — orchestrator → sub-scripts. Sub-scripts don't re-orchestrate.
 
 ### `jq` recipes for composed envelopes

@@ -8,7 +8,9 @@
  *
  * @module
  */
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,16 +38,17 @@ function fixture(files: Record<string, string>): string {
 
 /** Poll until `predicate` is true or the deadline passes. */
 async function waitFor(predicate: () => boolean, timeoutMs = 4_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
     if (predicate()) return;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
+  assert.ok(predicate(), `watch condition timed out after ${timeoutMs}ms`);
 }
 
 // ── Path classification ─────────────────────────────────────────────────────
 
-test('kindForPath maps only numbered skills and the three fixed trees', () => {
+test('kindForPath identifies numbered skills and the three fixed trees', () => {
   assert.equal(kindForPath('05-architecture-and-stack/SKILL.md'), 'skill');
   assert.equal(kindForPath('05-architecture-and-stack/references/x.md'), 'skill');
   assert.equal(kindForPath('rules/code-style.md'), 'rule');
@@ -188,7 +191,7 @@ test('watcher re-indexes an added skill file and publishes it', async () => {
       '---\nname: build-and-slice-loop\ndescription: slice a feature into vertical increments\n---\n# Build\n',
     );
 
-    await waitFor(() => watcher.pending().length > 0);
+    await waitFor(() => events.length > 0 || watcher.pending().length > 0);
     watcher.flush();
 
     assert.ok(events.length >= 1, 'watcher never published an index');
@@ -292,7 +295,7 @@ test('a renamed rule drops its old name and answers under the new one', async ()
     await waitForRulesWatch(root, () => index);
     assert.ok(view.names.get('alpha'), 'precondition: alpha is indexed');
 
-    // A rename is `mv` plus an edit: the platform reports the new path, never a
+    // A rename is `mv` plus an edit: the platform may report the new path without a
     // delete for the old one, so the drop has to come from the index sweep.
     renameSync(join(root, 'rules/alpha.md'), join(root, 'rules/omega.md'));
     writeFileSync(join(root, 'rules/omega.md'), '---\nname: omega\ndescription: renamed wording\n---\n# Omega\n');
@@ -421,6 +424,130 @@ test('removing a package marker drops nested references but preserves a same-nam
     assert.deepEqual(after.entries.map((e) => e.path), ['rules/tool.md']);
     assert.equal(after.digest, buildIndex(root).digest);
   } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Simulate platform-specific notifications while keeping the index and files real.
+function simulateWatch(t: TestContext, recursiveAvailable: boolean) {
+  const handles = new Map<string, EventEmitter>();
+  t.mock.method(fs, 'watch', (dir: string, options: { recursive: boolean }, listener: () => void) => {
+    if (!recursiveAvailable && options.recursive) throw new Error('recursive watch unavailable');
+    const handle = Object.assign(new EventEmitter(), {
+      close: () => {
+        if (handles.get(dir) === handle) handles.delete(dir);
+      },
+    });
+    handles.set(dir, handle);
+    return handle.on('change', listener);
+  });
+  return handles;
+}
+
+test('unnamed changes coalesce into a full scan and close cancels the next one', (t) => {
+  const handles = simulateWatch(t, true);
+  const root = fixture({ 'rules/a.md': '# Before' });
+  let index = buildIndex(root);
+  const modes: string[] = [];
+  const watcher = startIndexWatcher({
+    root, index: () => index,
+    onIndex: (next, event) => { index = next; modes.push(event.mode); },
+  });
+  try {
+    const handle = handles.get(root)!;
+    writeFileSync(join(root, 'rules/b.md'), '# After');
+    handle.emit('change', 'rename', null);
+    handle.emit('change', 'change', undefined);
+    assert.equal(watcher.flush(), true);
+    assert.equal(index.digest, buildIndex(root).digest);
+    assert.deepEqual(modes, ['full']);
+    handle.emit('change', 'change', null);
+    watcher.close();
+    handle.emit('change', 'rename', 'rules/b.md');
+    assert.equal(watcher.flush(), false);
+    assert.deepEqual(watcher.pending(), []);
+    assert.equal(handles.size, 0);
+  } finally {
+    watcher.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('fallback follows package creation, nested edits and removal', (t) => {
+  const handles = simulateWatch(t, false);
+  const root = fixture({ 'rules/a.md': '# A' });
+  const pkg = join(root, 'skills', 'demo.v2');
+  const refs = join(pkg, 'references');
+  const errors: unknown[] = [];
+  let index = buildIndex(root);
+  const watcher = startIndexWatcher({
+    root, index: () => index, onIndex: (next) => { index = next; },
+    onError: (error) => errors.push(error),
+  });
+  try {
+    assert.equal(errors.length, 1);
+    mkdirSync(refs, { recursive: true });
+    mkdirSync(join(pkg, 'node_modules'));
+    writeFileSync(join(pkg, 'SKILL.md'), '# Package');
+    handles.get(root)!.emit('change', 'rename', 'skills');
+    assert.equal(watcher.flush(), true);
+    assert.ok(handles.has(refs));
+    assert.equal(handles.has(join(pkg, 'node_modules')), false);
+    writeFileSync(join(refs, 'a.md'), '# Nested');
+    handles.get(refs)!.emit('change', 'rename', 'a.md');
+    assert.equal(watcher.flush(), true);
+    assert.equal(index.entries.length, 3);
+    rmSync(pkg, { recursive: true });
+    handles.get(join(root, 'skills'))!.emit('change', 'rename', 'demo.v2');
+    assert.equal(watcher.flush(), true);
+    assert.equal(index.entries.length, 1);
+    assert.equal(handles.has(refs), false);
+    assert.equal(errors.length, 1);
+  } finally {
+    watcher.close();
+    rmSync(root, { recursive: true, force: true });
+    assert.equal(handles.size, 0);
+  }
+});
+
+test('a vanished root reports startup failure and remains closeable', () => {
+  const root = fixture({});
+  const index = buildIndex(root);
+  rmSync(root, { recursive: true });
+  const errors: unknown[] = [];
+  const watcher = startIndexWatcher({
+    root, index: () => index, onIndex: () => assert.fail('unexpected index'),
+    onError: (error) => errors.push(error),
+  });
+  watcher.close();
+  watcher.close();
+  assert.ok(errors.length > 0);
+});
+
+test('an asynchronous recursive error retires the handle and restores local watches', (t) => {
+  const handles = simulateWatch(t, true);
+  const root = fixture({ 'rules/a.md': '# Before' });
+  let index = buildIndex(root);
+  const errors: unknown[] = [];
+  const watcher = startIndexWatcher({
+    root, index: () => index, onIndex: (next) => { index = next; },
+    onError: (error) => errors.push(error),
+  });
+  try {
+    const old = handles.get(root)!;
+    const failure = new Error('watch interrupted');
+    old.emit('error', failure);
+    assert.deepEqual(errors, [failure]);
+    assert.equal(watcher.flush(), true);
+    assert.notEqual(handles.get(root), old);
+    old.emit('change', 'rename', 'rules/ghost.md');
+    assert.deepEqual(watcher.pending(), []);
+    writeFileSync(join(root, 'rules/b.md'), '# New rule');
+    handles.get(join(root, 'rules'))!.emit('change', 'rename', 'b.md');
+    assert.equal(watcher.flush(), true);
+    assert.equal(index.entries.length, 2);
+  } finally {
+    watcher.close();
     rmSync(root, { recursive: true, force: true });
   }
 });

@@ -4,18 +4,19 @@
  * The gateway rebuilds its index at startup. Without a watcher, a skill edited
  * mid-session (or a skill added by `git pull`) stays invisible until the server
  * restarts. This module closes that gap with debounced `fs.watch` events folded
- * through {@link reindexPaths}: only the changed markdown file is re-read.
+ * through {@link reindexPaths}: ordinary file edits re-read one file.
+ * Unnamed notifications and structural changes request a full scan.
  *
  * Guarantees
- *  - Never throws into the server. Watch failures surface through `onError`.
+ *  - Reports filesystem errors through `onError`. Callbacks must not throw.
  *  - Debounced, so a branch switch that rewrites 40 files costs one rebuild.
  *  - Falls back to non-recursive watches when the platform refuses recursive
- *    watching (Node < 19.1, some network mounts).
+ *    watching. Neither mode can recover events the OS never delivers.
  *  - `close()` is idempotent; a closed watcher never calls `onIndex` again.
  *
  * @module
  */
-import { readdirSync, watch, type FSWatcher } from 'node:fs';
+import fs, { lstatSync, readdirSync, type FSWatcher } from 'node:fs';
 import { join, relative } from 'node:path';
 import { reindexPaths, type IndexFile } from './index-builder.js';
 
@@ -49,35 +50,41 @@ export interface IndexWatcher {
   close: () => void;
 }
 
-/** Filter one raw watch path down to a rebuild-relevant relative path. */
-export function watchablePath(rawPath: string | null | undefined): string | null {
+/** Normalize a notification before distinguishing files from directories. */
+function visiblePath(rawPath: string | null | undefined): string | null {
   if (!rawPath) return null;
   const rel = String(rawPath).split('\\').join('/').replace(/^\.\//, '');
   if (!rel) return null;
   const segments = rel.split('/');
   if (segments.some((s) => !s || s.startsWith('.') || IGNORED_SEGMENTS.has(s))) return null;
-  // Markdown is the corpus. A dotless path is a directory event (new `NN-slug/`
-  // tree) and must reach `reindexPaths` so it can trigger a full walk.
-  if (!/\.md$/i.test(rel) && rel.includes('.')) return null;
   return rel;
 }
 
-/** Directories to watch when recursive watching is unavailable. */
+/** Filter routine notifications without touching the filesystem. */
+export function watchablePath(rawPath: string | null | undefined): string | null {
+  const rel = visiblePath(rawPath);
+  if (!rel) return null;
+  const name = rel.slice(rel.lastIndexOf('/') + 1);
+  if (!/\.md$/i.test(name) && name.includes('.')) return null;
+  return rel;
+}
+
+/** Watch candidate package roots before their markers appear, plus empty subtrees. */
 export function fallbackTargets(root: string, index: IndexFile): string[] {
-  const dirs = new Set([root]);
-  for (const entry of index.entries) {
-    let dir = root;
-    for (const part of entry.path.split('/').slice(0, -1)) {
-      dir = join(dir, part);
-      dirs.add(dir);
+  const trees = new Set(['rules', 'agents', 'commands', 'skills']);
+  for (const entry of index.entries) trees.add(entry.path.split('/')[0]);
+  const dirs = [root];
+  function visit(parent: string): void {
+    for (const child of readdirSync(parent, { withFileTypes: true })) {
+      const name = child.name;
+      if (!child.isDirectory() || name.startsWith('.') || IGNORED_SEGMENTS.has(name)) continue;
+      const dir = join(parent, name);
+      dirs.push(dir);
+      if (parent !== root || trees.has(name) || /^\d\d-/.test(name)) visit(dir);
     }
   }
-  for (const dir of readdirSync(root, { withFileTypes: true })) {
-    if (dir.isDirectory() && (/^\d\d-/.test(dir.name) || ['skills', 'rules', 'agents', 'commands'].includes(dir.name))) {
-      dirs.add(join(root, dir.name));
-    }
-  }
-  return [...dirs];
+  visit(root);
+  return dirs;
 }
 
 /**
@@ -91,7 +98,8 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
   const debounceMs = options.debounceMs ?? 200;
   const persistent = options.persistent ?? false;
   const pendingPaths = new Set<string>();
-  const watchers: FSWatcher[] = [];
+  const watchers = new Map<string, FSWatcher>();
+  let fallback = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let closed = false;
 
@@ -110,6 +118,8 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
     try {
       const result = reindexPaths(options.root, options.index(), changed);
       if (result.mode === 'noop') return false;
+      if (fallback && result.mode === 'full') refresh(result.index);
+      if (closed) return false;
       options.onIndex(result.index, { mode: result.mode, changed });
       return true;
     } catch (error) {
@@ -118,9 +128,10 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
     }
   };
 
-  const onEvent = (rawPath: string | null | undefined): void => {
+  const onEvent = (rawPath: string | null): void => {
     if (closed) return;
-    const rel = watchablePath(rawPath);
+    // A root event has no file identity. The builder treats '.' as structural.
+    const rel = rawPath === null ? '.' : watchablePath(rawPath);
     if (!rel) return;
     pendingPaths.add(rel);
     clearTimer();
@@ -129,16 +140,49 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
       flush();
     }, debounceMs);
     // Never keep the event loop alive just for a pending debounce.
-    (timer as unknown as { unref?: () => void }).unref?.();
+    timer.unref();
+  };
+
+  const release = (dir: string, watcher: FSWatcher): void => {
+    watchers.delete(dir);
+    try {
+      watcher.close();
+    } catch (error) {
+      options.onError?.(error);
+    }
   };
 
   const attach = (dir: string, recursive: boolean): boolean => {
     try {
-      const watcher = watch(dir, { recursive, persistent }, (_event, filename) => {
-        if (filename) onEvent(join(relative(options.root, dir), filename));
+      const watcher = fs.watch(dir, { recursive, persistent }, (event, filename) => {
+        if (closed || watchers.get(dir) !== watcher) return;
+        if (!filename) return onEvent(null);
+        const path = join(relative(options.root, dir), filename);
+        // An editor's temporary file is noise. A dotted directory may contain skills.
+        if (event === 'rename' && filename.includes('.') && !watchablePath(path)) {
+          const rel = visiblePath(path);
+          if (!rel) return;
+          try {
+            if (lstatSync(join(dir, filename), { throwIfNoEntry: false })?.isDirectory() ||
+                options.index().entries.some(entry => entry.path.startsWith(rel + '/'))) onEvent(null);
+          } catch (error) {
+            options.onError?.(error);
+          }
+          return;
+        }
+        onEvent(path);
       });
-      watcher.on('error', (error) => options.onError?.(error));
-      watchers.push(watcher);
+      watcher.on('error', (error) => {
+        if (closed || watchers.get(dir) !== watcher) return;
+        release(dir, watcher);
+        options.onError?.(error);
+        // An errored handle is unusable. Degrade once and rebuild coverage on flush.
+        if (recursive) {
+          fallback = true;
+          onEvent(null);
+        }
+      });
+      watchers.set(dir, watcher);
       return true;
     } catch (error) {
       options.onError?.(error);
@@ -146,10 +190,27 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
     }
   };
 
-  const recursive = attach(options.root, true);
-  if (!recursive) {
-    for (const dir of fallbackTargets(options.root, options.index())) {
-      attach(dir, false);
+  const refresh = (index: IndexFile): void => {
+    try {
+      const targets = fallbackTargets(options.root, index);
+      // Directory replacement can leave an old inode behind at the same path.
+      for (const [dir, watcher] of watchers) {
+        if (dir !== options.root) release(dir, watcher);
+      }
+      for (const dir of targets) {
+        if (!closed && !watchers.has(dir)) attach(dir, false);
+      }
+    } catch (error) {
+      options.onError?.(error);
+    }
+  };
+
+  fallback = !attach(options.root, true);
+  if (fallback) {
+    try {
+      refresh(options.index());
+    } catch (error) {
+      options.onError?.(error);
     }
   }
 
@@ -161,14 +222,7 @@ export function startIndexWatcher(options: WatchOptions): IndexWatcher {
       closed = true;
       clearTimer();
       pendingPaths.clear();
-      for (const watcher of watchers) {
-        try {
-          watcher.close();
-        } catch {
-          /* already closed */
-        }
-      }
-      watchers.length = 0;
+      for (const [dir, watcher] of watchers) release(dir, watcher);
     },
   };
 }
