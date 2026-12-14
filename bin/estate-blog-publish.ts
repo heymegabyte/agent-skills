@@ -633,7 +633,7 @@ function httpsUrl(value: unknown) {
 function validDate(value: unknown): value is string {
   return (
     present(value) &&
-    /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value) &&
+    /^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d))?$/.test(value) &&
     Number.isFinite(Date.parse(value)) &&
     new Date(value.slice(0, 10)).toISOString().slice(0, 10) === value.slice(0, 10)
   );
@@ -682,6 +682,12 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function validGeometry(value: Record<string, unknown>): boolean {
+  return [value.width, value.height].every(
+    dimension => dimension === undefined || (Number.isSafeInteger(dimension) && Number(dimension) > 0),
+  );
+}
+
 function checkDocument(value: unknown, scope: EditorialScope): asserts value is CanonicalBlogPostDocument {
   if (
     !record(value) ||
@@ -708,6 +714,7 @@ function checkDocument(value: unknown, scope: EditorialScope): asserts value is 
     !Array.isArray(value.platforms) ||
     !value.platforms.every(present) ||
     !record(value.heroImage) ||
+    !validGeometry(value.heroImage) ||
     !present(value.heroImage.src) ||
     !(/^\/(?![\/\\])/.test(value.heroImage.src) || httpsUrl(value.heroImage.src)) ||
     !present(value.heroImage.alt) ||
@@ -718,7 +725,7 @@ function checkDocument(value: unknown, scope: EditorialScope): asserts value is 
       present,
     ) ||
     !Array.isArray(value.figures) ||
-    !value.figures.every((f) => record(f) && [f.id, f.svg, f.alt, f.caption].every(present)) ||
+    !value.figures.every((f) => record(f) && validGeometry(f) && [f.id, f.svg, f.alt, f.caption].every(present)) ||
     !Array.isArray(value.widgets) ||
     !value.widgets.every((w) => record(w) && present(w.id) && present(w.type) && 'data' in w) ||
     !Array.isArray(value.faq) ||
@@ -738,6 +745,7 @@ function checkDocument(value: unknown, scope: EditorialScope): asserts value is 
   if (
     value.bibliography !== undefined &&
     (!Array.isArray(value.bibliography) ||
+      new Set(value.bibliography.map(item => item?.number)).size !== value.bibliography.length ||
       !value.bibliography.every(
         (item) =>
           record(item) &&
@@ -1012,6 +1020,8 @@ export function renderCanonicalLayout(
     ogType?: string;
     ogImage?: string;
     ogImageAlt?: string;
+    ogImageWidth?: number;
+    ogImageHeight?: number;
     publishedTime?: string;
     modifiedTime?: string;
     author?: string;
@@ -1022,13 +1032,18 @@ export function renderCanonicalLayout(
 ): string {
   const { blogCms, blogMedia, blogSite, blogWidgets } = theme();
   const esc = blogSite.escapeHtml;
+  const dimensions = [
+    ['width', opts.ogImageWidth],
+    ['height', opts.ogImageHeight],
+  ].map(([key, pixels]) => typeof pixels === 'number' && Number.isSafeInteger(pixels) && pixels > 0
+    ? `<meta property="og:image:${key}" content="${pixels}">\n`
+    : '').join('');
   const nav = blogSite.renderSiteNav({
     brand: opts.host,
     brandHref: '/',
     themeToggle: true,
     links: [
       { label: 'Articles', href: '/blog' },
-      { label: 'New Post', href: '/blog/new', cta: true },
       { label: 'RSS', href: '/blog/feed.xml' },
     ],
   });
@@ -1037,7 +1052,6 @@ export function renderCanonicalLayout(
     links: [
       { label: 'Home', href: '/' },
       { label: 'Articles', href: '/blog' },
-      { label: 'New Post (PlateJS)', href: '/blog/new' },
       { label: 'RSS Feed', href: '/blog/feed.xml' },
       { label: 'JSON Feed', href: '/blog/feed.json' },
       { label: 'Post Index JSON', href: '/blog/index.json' },
@@ -1066,7 +1080,7 @@ ${opts.author ? `<meta name="author" content="${esc(opts.author)}">` : ''}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(opts.title)}">
 <meta name="twitter:description" content="${esc(opts.description)}">
-${opts.ogImage ? `<meta property="og:image" content="${esc(opts.ogImage)}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="${esc(opts.ogImageAlt ?? opts.title)}">\n<meta name="twitter:image" content="${esc(opts.ogImage)}">\n<meta name="twitter:image:alt" content="${esc(opts.ogImageAlt ?? opts.title)}">` : ''}
+${opts.ogImage ? `<meta property="og:image" content="${esc(opts.ogImage)}">\n${dimensions}<meta property="og:image:alt" content="${esc(opts.ogImageAlt ?? opts.title)}">\n<meta name="twitter:image" content="${esc(opts.ogImage)}">\n<meta name="twitter:image:alt" content="${esc(opts.ogImageAlt ?? opts.title)}">` : ''}
 ${opts.publishedTime ? `<meta property="article:published_time" content="${esc(opts.publishedTime)}">` : ''}
 ${opts.modifiedTime ? `<meta property="article:modified_time" content="${esc(opts.modifiedTime)}">` : ''}
 <style>${blogSite.SITE_CSS}
@@ -1109,7 +1123,7 @@ export function renderCanonicalBlogIndexPage(posts: readonly CanonicalBlogPostDo
       title: p.title,
       description: p.description,
       href: `/blog/${p.slug}`,
-      tag: p.tags[0] ?? 'architecture',
+      tag: p.tags[0] ?? p.desk,
       meta: `${p.date} · ${blogMarkdown.readingMinutes(p.body)} min read`,
       image: p.heroImage,
     })),
@@ -1154,7 +1168,7 @@ export function renderCanonicalBlogPostPage(
   for (const fig of post.figures) {
     bodyHtml = bodyHtml.replace(
       `<p>{{figure:${fig.id}}}</p>`,
-      () => `<figure class="fig" data-figure-id="${esc(fig.id)}" data-application-code="${esc(fig.applicationCode ?? 'E03')}">${fig.svg}<figcaption>${esc(fig.caption)}</figcaption></figure>`,
+      () => `<figure class="fig" data-figure-id="${esc(fig.id)}" data-application-code="${esc(fig.applicationCode ?? 'E03')}"><span role="img" aria-label="${esc(fig.alt)}">${fig.svg}</span><figcaption>${esc(fig.caption)}</figcaption></figure>`,
     );
   }
   for (const w of post.widgets) {
@@ -1173,7 +1187,7 @@ export function renderCanonicalBlogPostPage(
   ];
   const toc = blogSite.renderTableOfContents({ headings });
   if (toc) {
-    bodyHtml = bodyHtml.replace('<h2 ', `${toc}\n<h2 `);
+    bodyHtml = `${toc}\n${bodyHtml}`;
   }
 
   const faqHtml =
@@ -1192,15 +1206,15 @@ export function renderCanonicalBlogPostPage(
   const canonicalUrl = `https://${host}/blog/${post.slug}`;
   const share = blogSite.renderShareRow({ url: canonicalUrl, title: post.title });
   const related = blogRelated.renderRelatedPosts({
-    posts: allPosts.map((p) => ({
+    posts: allPosts.filter(p => p.slug !== post.slug && p.desk === post.desk).map((p) => ({
       slug: p.slug,
       title: p.title,
       href: `/blog/${p.slug}`,
-      coverSrc: p.heroImage.src,
+      cover: p.heroImage,
       readingTimeMinutes: blogMarkdown.readingMinutes(p.body),
     })),
     currentSlug: post.slug,
-    desk: 'Architecture & Engineering',
+    desk: post.desk,
     limit: 3,
   });
 
@@ -1230,11 +1244,14 @@ ${bibliographyHtml}</div><!-- article-body:end -->
     ${share}
     <p style="margin-top:36px"><a class="tt-back" href="/blog">← Back to all articles</a></p>`;
 
+  const heroUrl = new URL(post.heroImage.src, canonicalUrl).href;
   const schemaGraph = blogSchema.buildUnifiedBlogGraphSchema({
     headline: post.title,
     description: post.description,
     canonicalUrl,
-    heroImageUrl: new URL(post.heroImage.src, `https://${host}/`).href,
+    heroImageUrl: heroUrl,
+    keywords: post.tags,
+    citations: post.bibliography?.map(source => source.canonicalUrl),
     datePublished: post.date,
     dateModified: post.dateModified,
     author: { name: post.author },
@@ -1248,6 +1265,19 @@ ${bibliographyHtml}</div><!-- article-body:end -->
     ],
     faqs: post.faq.map((f) => ({ question: f.q, answer: f.a })),
   });
+  // Older @theme.tools/blog releases hardcode 1200 × 630 on the article image.
+  // Do not alter images associated with the author or publisher.
+  if (record(schemaGraph) && Array.isArray(schemaGraph['@graph'])) {
+    for (const node of schemaGraph['@graph']) {
+      if (!record(node) || node['@type'] !== 'BlogPosting' ||
+          !record(node.image) || node.image.url !== heroUrl) continue;
+      for (const field of ['width', 'height'] as const) {
+        const pixels = post.heroImage[field];
+        if (pixels === undefined) delete node.image[field];
+        else node.image[field] = pixels;
+      }
+    }
+  }
   const jsonLdHtml = blogSchema.renderBlogJsonLd(schemaGraph);
 
   return renderCanonicalLayout(
@@ -1257,7 +1287,9 @@ ${bibliographyHtml}</div><!-- article-body:end -->
       description: post.description,
       canonical: canonicalUrl,
       ogType: 'article',
-      ogImage: new URL(post.heroImage.src, `https://${host}/`).href,
+      ogImage: heroUrl,
+      ogImageWidth: post.heroImage.width,
+      ogImageHeight: post.heroImage.height,
       ogImageAlt: post.heroImage.alt,
       publishedTime: post.date,
       modifiedTime: post.dateModified,
@@ -1277,9 +1309,9 @@ export function renderCanonicalPlateEditorShellPage(opts: {
   const { blogSite } = theme();
   const esc = blogSite.escapeHtml;
   const heading = opts.isNew ? 'New blog post' : `Edit in PlateJS: ${esc(opts.title)}`;
-  const body = `<section class="dm-ed" data-owner="hey@megabyte.space">
+  const body = `<section class="dm-ed">
   <style>${PLATE_EDITOR_SHELL_CSS}</style>
-  <a class="dm-ed__back" href="/blog/${esc(opts.slug)}">← Back to article</a>
+  <a class="dm-ed__back" href="${opts.isNew ? '/blog' : '/blog/' + esc(opts.slug)}">← Back to ${opts.isNew ? 'articles' : 'article'}</a>
   <h1>${heading}</h1>
   <div id="dm-editor" data-slug="${esc(opts.slug)}" data-new="${opts.isNew ? '1' : ''}" data-api="/blog/api"></div>
   <p id="dm-status" role="status" aria-live="polite" class="dm-ed__status">Loading PlateJS editor…</p>
@@ -1292,7 +1324,7 @@ export function renderCanonicalPlateEditorShellPage(opts: {
       host: opts.host,
       title: `${opts.isNew ? 'New post' : 'Edit · ' + opts.title} — ${opts.host}`,
       description: `PlateJS block editor for ${opts.title} on ${opts.host}.`,
-      canonical: `https://${opts.host}/blog/${opts.slug}/edit`,
+      canonical: `https://${opts.host}/blog/${opts.isNew ? 'new' : opts.slug + '/edit'}`,
       noindex: true,
     },
     body,

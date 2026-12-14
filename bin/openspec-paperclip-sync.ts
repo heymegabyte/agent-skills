@@ -2,14 +2,16 @@
 /**
  * @file bin/openspec-paperclip-sync.ts
  * @description Validates OpenSpec changes across the canonical triad (`agent-skills`, `install.doctor`,
- * `theme.tools`) and any other repository, enforces the Frontier Architect rule (`claude`, `codex`,
- * or `antigravity` ONLY — never `opencode`), and creates or updates the linked Paperclip issue with
+ * `theme.tools`) and any other repository, checks declared architect labels (`claude`, `codex`,
+ * `gemini` or `antigravity`), and creates or updates the linked Paperclip issue with
  * direct GitHub deep links to the OpenSpec files.
  */
 
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { parseArgs } from 'node:util';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 export interface OpenSpecValidationResult {
   repoName: string;
@@ -347,19 +349,19 @@ export const CANONICAL_PROJECT_MAP: Record<string, PaperclipProjectMapping> = {
 
 export function resolveSpecialistAssigneeAgentId(result: OpenSpecValidationResult): string {
   const haystack = `${result.changeId} ${result.title}`.toLowerCase();
-  if (/(publish|registry|nexus|release|changeset|semver)/.test(haystack)) {
+  if (/\b(publish|registry|nexus|release|changeset|semver)\b/.test(haystack)) {
     return PAPERCLIP_SPECIALIST_AGENTS.releaseManager;
   }
-  if (/(finops|quota|billing|wallet|spend|cost|runway)/.test(haystack)) {
+  if (/\b(finops|quota|billing|wallet|spend|cost|runway)\b/.test(haystack)) {
     return PAPERCLIP_SPECIALIST_AGENTS.finOps;
   }
-  if (/(security|cve|secret|trivy|semgrep|authz)/.test(haystack)) {
+  if (/\b(security|cve|secret|trivy|semgrep|authz)\b/.test(haystack)) {
     return PAPERCLIP_SPECIALIST_AGENTS.appSec;
   }
-  if (/(proxmox|coolify|systemd|workstation|ubuntu|omen|zen|legion|grafana)/.test(haystack)) {
+  if (/\b(proxmox|coolify|systemd|workstation|ubuntu|omen|zen|legion|grafana)\b/.test(haystack)) {
     return PAPERCLIP_SPECIALIST_AGENTS.devSecOps;
   }
-  if (/(widget|oklch|16-state|micro-loop|storybook|spartan|shadcn|ui)/.test(haystack)) {
+  if (/\b(widget|oklch|16-state|micro-loop|storybook|spartan|shadcn|ui)\b/.test(haystack)) {
     return PAPERCLIP_SPECIALIST_AGENTS.fullStackEngineer;
   }
   return (
@@ -376,12 +378,25 @@ const ALLOWED_FRONTIER_ARCHITECTS = new Set([
   'gemini',
 ]);
 
-const FORBIDDEN_ARCHITECTS = new Set(['opencode', 'deepseek', 'deepseek-chat', 'deepseek-v4']);
+// Ignore fenced examples, including longer fences containing shorter ones.
+function prose(text: string): string {
+  let fence = '';
+  return text
+    .split(/\r?\n/)
+    .filter((line) => {
+      const match = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+      if (fence) {
+        if (match && match[1].startsWith(fence) && !match[2].trim()) fence = '';
+        return false;
+      }
+      if (!match) return true;
+      fence = match[1];
+      return false;
+    })
+    .join('\n');
+}
 
-/**
- * Validates a single `openspec/changes/<change-id>` directory and enforces the
- * Frontier Architect rule (never `opencode`).
- */
+// This validates the registration inputs only. Authority checks belong to the assignment validator.
 export function validateOpenSpecChange(
   repoPath: string,
   changeId: string,
@@ -392,82 +407,61 @@ export function validateOpenSpecChange(
     rawBaseName === 'heymegabyte-agent-skills' || rawBaseName === '.agentskills'
       ? 'agent-skills'
       : rawBaseName;
-  const mapping = CANONICAL_PROJECT_MAP[repoName] ?? {
-    projectId: '',
-    githubRepo: `heymegabyte/${repoName}`,
-    defaultBranch: 'main',
-  };
+  const mapping = Object.hasOwn(CANONICAL_PROJECT_MAP, repoName)
+    ? CANONICAL_PROJECT_MAP[repoName]!
+    : {
+        projectId: '',
+        githubRepo: `heymegabyte/${repoName}`,
+        defaultBranch: 'main',
+      };
   const changeDir = path.join(repoPath, 'openspec', 'changes', changeId);
   const errors: string[] = [];
 
-  const proposalPath = path.join(changeDir, 'proposal.md');
-  const designPath = path.join(changeDir, 'design.md');
-  const tasksPath = path.join(changeDir, 'tasks.md');
-
-  for (const [label, filePath] of [
-    ['proposal.md', proposalPath],
-    ['design.md', designPath],
-    ['tasks.md', tasksPath],
-  ] as const) {
-    if (!fs.existsSync(filePath)) {
-      errors.push(`Missing required OpenSpec artifact: ${label}`);
+  const safeName = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+  const validPath = safeName.test(changeId) && safeName.test(repoName);
+  if (!validPath) errors.push('Expected repository and change names without path components');
+  function artifact(file: string): string {
+    if (!validPath) return '';
+    const filename = path.join(changeDir, file);
+    try {
+      if (fs.statSync(filename).isFile()) {
+        const body = prose(fs.readFileSync(filename, 'utf8'));
+        if (body.trim()) return body;
+      }
+    } catch {
+      // Record the failed artifact without exposing its contents.
+    }
+    errors.push(`Missing or empty OpenSpec artifact: ${file}`);
+    return '';
+  }
+  const proposal = artifact('proposal.md');
+  const design = artifact('design.md');
+  const tasks = artifact('tasks.md');
+  const title = proposal.match(/^#[ \t]+(.+)$/m)?.[1]?.trim() || `${repoName}: ${changeId}`;
+  const declarations = new Set<string>();
+  for (const source of [proposal, design]) {
+    for (const match of source.matchAll(/^[ \t]*(?:>[ \t]*)?\*\*Architect:\*\*[ \t]*(.*)$/gim)) {
+      const label = match[1]
+        .trim()
+        .toLowerCase()
+        .replace(/\s+\(hydrated frontier context — non-opencode spec\)$/, '');
+      if (/\b(opencode|deepseek)\b/.test(label)) {
+        errors.push('Forbidden OpenSpec Architect. NEVER opencode or DeepSeek.');
+      } else if (
+        !label ||
+        !label.split(/[\s,/|]+/).every((token) => ALLOWED_FRONTIER_ARCHITECTS.has(token))
+      ) {
+        errors.push('Unrecognized OpenSpec Architect declaration');
+      } else {
+        declarations.add(label);
+      }
     }
   }
-
-  let title = `${repoName}: ${changeId}`;
-  let architect = 'claude';
-  let completedTasks = 0;
-  let totalTasks = 0;
-
-  if (fs.existsSync(proposalPath)) {
-    const proposalText = fs.readFileSync(proposalPath, 'utf8');
-    const headingMatch = proposalText.match(/^#\s+(.+)$/m);
-    if (headingMatch?.[1]) {
-      title = headingMatch[1].trim();
-    }
-    const archMatch = proposalText.match(/\*\*Architect:\*\*\s*([^\n\r]+)/i);
-    if (archMatch?.[1]) {
-      architect = archMatch[1].trim().toLowerCase();
-    }
-  }
-
-  if (fs.existsSync(designPath)) {
-    const designText = fs.readFileSync(designPath, 'utf8');
-    const archMatch = designText.match(/\*\*Architect:\*\*\s*([^\n\r]+)/i);
-    if (archMatch?.[1]) {
-      architect = archMatch[1].trim().toLowerCase();
-    }
-  }
-
-  // Enforce Frontier Architect Gate: NEVER allow opencode to author OpenSpec details
-  const normalizedArchitectTokens = architect
-    .split(/[\s,/|]+/)
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (normalizedArchitectTokens.some((token) => FORBIDDEN_ARCHITECTS.has(token))) {
-    errors.push(
-      `Forbidden OpenSpec Architect "${architect}": OpenSpec details MUST be authored by claude (with full hydrated context), codex, or antigravity — NEVER opencode.`,
-    );
-  } else if (
-    normalizedArchitectTokens.length > 0 &&
-    !normalizedArchitectTokens.some((token) => ALLOWED_FRONTIER_ARCHITECTS.has(token))
-  ) {
-    errors.push(
-      `Unrecognized OpenSpec Architect "${architect}": must be one of claude, codex, or antigravity.`,
-    );
-  }
-
-  if (fs.existsSync(tasksPath)) {
-    const tasksText = fs.readFileSync(tasksPath, 'utf8');
-    const checked = tasksText.match(/^\s*-\s*\[[xX]\]\s+/gm) ?? [];
-    const unchecked = tasksText.match(/^\s*-\s*\[\s\]\s+/gm) ?? [];
-    completedTasks = checked.length;
-    totalTasks = checked.length + unchecked.length;
-    if (totalTasks === 0) {
-      errors.push('tasks.md must contain at least one actionable task checkbox (- [ ] or - [x])');
-    }
-  }
+  const architect = [...declarations].join(' / ') || 'undeclared';
+  const boxes = [...tasks.matchAll(/^[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]+\[([xX ])\][ \t]+\S/gm)];
+  const totalTasks = boxes.length;
+  const completedTasks = boxes.filter((match) => match[1] !== ' ').length;
+  if (!totalTasks) errors.push('tasks.md must contain at least one actionable task checkbox');
 
   const baseBlobUrl = `https://github.com/${mapping.githubRepo}/blob/${mapping.defaultBranch}/openspec/changes/${changeId}`;
   const baseTreeUrl = `https://github.com/${mapping.githubRepo}/tree/${mapping.defaultBranch}/openspec/changes/${changeId}`;
@@ -499,7 +493,7 @@ export function buildPaperclipIssuePayload(result: OpenSpecValidationResult): {
   marker: string;
   title: string;
   description: string;
-  status: 'todo' | 'in_progress' | 'done';
+  status: 'todo';
   assigneeAgentId: string;
   reviewPolicy: 'not_creator';
   reviewerAgentIds: readonly string[];
@@ -509,10 +503,6 @@ export function buildPaperclipIssuePayload(result: OpenSpecValidationResult): {
   const marker = `[openspec:${result.repoName}:${result.changeId}]`;
   const cleanHeading = result.title.replace(/^Proposal:\s*/i, '').trim();
   const title = `${marker} ${cleanHeading}`;
-  const status: 'todo' | 'done' =
-    result.totalTasks > 0 && result.completedTasks === result.totalTasks
-      ? 'done'
-      : 'todo';
   const assigneeAgentId = resolveSpecialistAssigneeAgentId(result);
   const reviewerAgentIds = [
     PAPERCLIP_SPECIALIST_AGENTS.qaVerification,
@@ -533,32 +523,29 @@ export function buildPaperclipIssuePayload(result: OpenSpecValidationResult): {
     `## OpenSpec Convergence Task — \`${result.repoName}\``,
     '',
     `- **Change ID:** \`${result.changeId}\``,
-    `- **Frontier Architect:** \`${result.architect}\` (verified non-OpenCode spec authorship)`,
-    `- **Assigned Specialist Agent:** \`${assigneeAgentId}\``,
-    `- **Reviewers (\`review_policy = not_creator\`):** \`${reviewerAgentIds.join('`, `')}\``,
-    `- **Approvers:** \`${approverAgentIds.join('`, `')}\``,
-    `- **Watchdog:** \`${watchdogAgentId}\``,
-    `- **Task Progress:** **${result.completedTasks} / ${result.totalTasks}** tasks completed`,
+    `- **Declared Architect:** \`${result.architect}\` (metadata only, assignment unverified)`,
+    `- **Suggested Specialist Agent:** \`${assigneeAgentId}\``,
+    `- **Suggested Reviewers (\`review_policy = not_creator\`):** \`${reviewerAgentIds.join('`, `')}\``,
+    `- **Suggested Approvers:** \`${approverAgentIds.join('`, `')}\``,
+    `- **Suggested Watchdog:** \`${watchdogAgentId}\``,
+    `- **Checklist:** **${result.completedTasks} / ${result.totalTasks}** items checked`,
     `- **OpenSpec Directory:** [${result.repoName}/openspec/changes/${result.changeId}](${result.deepLinks.folderUrl})`,
     `- **Proposal:** [proposal.md](${result.deepLinks.proposalUrl})`,
     `- **Architecture Design:** [design.md](${result.deepLinks.designUrl})`,
     `- **Implementation Tasks:** [tasks.md](${result.deepLinks.tasksUrl})`,
     '',
-    '### Convergence, Sub-Tasks, Governance Fields & Trunk-Based Production Deployment Contract',
-    '1. Every UI widget and sub-feature must converge through the Micro Loop (`CREATE → RENDER → EXPERIENCE → CRITIQUE → MODIFY → COMPARE`) across all 16 visual states and `0.333s` OKLCH transitions.',
-    '2. Langfuse observability must remain enabled with graceful timeout fallback (`LANGFUSE_TIMEOUT_MS=2500`).',
-    '3. Reconcile reusable patterns in parallel across `agent-skills`, `install.doctor`, and `theme.tools`.',
-    '4. **Sub-Tasks (`parent_id`) & Graph Relations (`Parent`, `Blocking`, `Blocked by`):** Decompose multi-part or cross-specialist deliverables into child sub-tasks (`parentId`) whenever appropriate, and wire prerequisite dependencies via `blockedByIssueIds` (`issue_relations` `type = blocks`) so downstream tasks auto-wake on completion.',
-    '5. **Reviewers, Approvers, Monitor & Watchdog:** Maintain populated **Reviewers** (`QA-Verification`, `AppSec`, `A11y-Auditor`), **Approvers** (`Architect`, `Release-Manager`, `CEO`), **Monitor** (`monitor_next_check_at`, `monitor_notes`, `monitor_scheduled_by = assignee` while `in_progress`/`in_review`), and **Watchdog** (`issue_watchdogs` active `SRE`/`Swarm-Dispatcher`).',
-    '6. **Decisions (`/MEG/decisions`) — Clarifying Questions, Recommendations & Scope Expansions Only:** Use Paperclip Decisions (`issue_thread_interactions` `kind = ask_user_questions`) strictly to ask the user genuine questions to clarify instructions or provide high-leverage recommendations and scope expansions (with a `(Recommended)` option). Never create non-question status blurbs or bureaucratic handoffs in Decisions.',
-    '7. **Autonomous Trunk-Based Execution (`main`) & Production Rollout:** Always work toward `main` (`shared_workspace`), create AND **merge** the PR into `main` (`gh pr create` + `gh pr merge --merge --delete-branch`), deploy to production (Cloudflare Workers / Nexus registry / Coolify / systemd + CDN cache purge), respond on-thread to all messages, and post empirical verification on this Paperclip issue.',
+    '### Scope and verification',
+    '',
+    '- Follow the linked scope, current repository policy and explicit authorization. Use the default branch unless directed otherwise.',
+    '- Registration grants no new authority to merge, publish, deploy or send messages.',
+    '- Require delivery evidence for the requested outcome before closing this issue. Checked tasks alone record progress.',
   ].join('\n');
 
   return {
     marker,
     title,
     description,
-    status,
+    status: 'todo',
     assigneeAgentId,
     reviewPolicy: 'not_creator',
     reviewerAgentIds,
@@ -570,7 +557,7 @@ export function buildPaperclipIssuePayload(result: OpenSpecValidationResult): {
 export interface ExistingPaperclipIssueItem {
   readonly id: string;
   readonly title: string;
-  readonly description?: string;
+  readonly description?: string | null;
   readonly status?: string;
   readonly createdAt?: string;
 }
@@ -590,7 +577,7 @@ export function deduplicatePaperclipIssuesByMarker(
   readonly mergedDescription: string;
 } {
   const matches = items.filter(
-    (item) => typeof item.title === 'string' && item.title.includes(marker) && typeof item.id === 'string',
+    (item) => item.title === marker || item.title.startsWith(marker + ' '),
   );
   if (matches.length === 0) {
     return {
@@ -600,20 +587,26 @@ export function deduplicatePaperclipIssuesByMarker(
     };
   }
   const sorted = [...matches].sort((a, b) => {
-    const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
-    const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+    const rank = (value?: string) => {
+      const time = Date.parse(value ?? '');
+      return Number.isFinite(time) ? time : Infinity;
+    };
+    const aTime = rank(a.createdAt);
+    const bTime = rank(b.createdAt);
     if (aTime !== bTime) return aTime - bTime;
-    return a.id.localeCompare(b.id);
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
   const canonical = sorted[0]!;
-  const duplicateIssueIds = sorted.slice(1).map((d) => d.id);
+  const duplicateIssueIds = [...new Set(sorted.map((d) => d.id))].filter(
+    (id) => id !== canonical.id,
+  );
 
   let mergedDescription = generatedDescription;
   if (typeof canonical.description === 'string') {
     const humanMarker = '<!-- HUMAN_NOTES_START -->';
     const idx = canonical.description.indexOf(humanMarker);
     if (idx !== -1) {
-      const preservedHumanNotes = canonical.description.slice(idx).trim();
+      const preservedHumanNotes = canonical.description.slice(idx);
       mergedDescription = `${generatedDescription}\n\n${preservedHumanNotes}`;
     }
   }
@@ -624,10 +617,113 @@ export function deduplicatePaperclipIssuesByMarker(
     mergedDescription,
   };
 }
+
+interface ReconciliationInput {
+  companyId: string;
+  projectId: string;
+  payload: ReturnType<typeof buildPaperclipIssuePayload>;
+}
+
+// This function and its selector run together in one remote Node process under flock.
+// Keep these functions self-contained. Only the receipt crosses back to the caller.
+function reconcileIssue(
+  { companyId, projectId, payload }: ReconciliationInput,
+  select: typeof deduplicatePaperclipIssuesByMarker,
+  invoke: (args: string[]) => unknown,
+) {
+  function issue(value: unknown): ExistingPaperclipIssueItem {
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      !('id' in value) ||
+      typeof value.id !== 'string' ||
+      !/^[a-z0-9][\w-]*$/i.test(value.id) ||
+      !('title' in value) ||
+      typeof value.title !== 'string' ||
+      ('companyId' in value && value.companyId !== companyId) ||
+      ('projectId' in value && value.projectId !== projectId) ||
+      ('createdAt' in value && typeof value.createdAt !== 'string')
+    ) {
+      throw new Error('Invalid issue');
+    }
+    return value as ExistingPaperclipIssueItem;
+  }
+  const scope = ['--company-id', companyId, '--project-id', projectId];
+  const list = invoke(['list', ...scope]);
+  // The CLI does not expose the API pagination headers. A full page cannot prove absence.
+  if (!Array.isArray(list) || list.length >= 500) throw new Error('Incomplete list');
+  const { canonicalIssue, duplicateIssueIds } = select(
+    list.map(issue),
+    payload.marker,
+    payload.description,
+  );
+  let description = payload.description;
+  const fields = ['--title', payload.title];
+  if (canonicalIssue) {
+    const current = issue(invoke(['get', canonicalIssue.id]));
+    const matched = select([current], payload.marker, payload.description);
+    if (
+      current.id !== canonicalIssue.id ||
+      !('projectId' in current) ||
+      !('companyId' in current) ||
+      !matched.canonicalIssue ||
+      !(current.description === null || typeof current.description === 'string')
+    )
+      throw new Error('Unverified canonical issue');
+    description = matched.mergedDescription;
+    if (
+      current.description &&
+      !current.description.includes('<!-- HUMAN_NOTES_START -->') &&
+      !current.description.startsWith('## OpenSpec Convergence Task — ')
+    ) {
+      description += '\n\n<!-- HUMAN_NOTES_START -->\n' + current.description;
+    }
+    if (current.title === payload.title && current.description === description) {
+      return { action: 'unchanged', issueId: current.id, duplicateIssueIds };
+    }
+  }
+  fields.push('--description', description);
+  // Existing ownership, lifecycle and priority belong to the issue tracker.
+  const written = issue(
+    invoke(
+      canonicalIssue
+        ? ['update', canonicalIssue.id, ...fields]
+        : [
+            'create',
+            ...scope,
+            ...fields,
+            '--status',
+            payload.status,
+            '--priority',
+            'high',
+            '--assignee-agent-id',
+            payload.assigneeAgentId,
+          ],
+    ),
+  );
+  if (canonicalIssue && written.id !== canonicalIssue.id) throw new Error('Unexpected issue ID');
+  const observed = issue(invoke(['get', written.id]));
+  if (
+    observed.id !== written.id ||
+    observed.title !== payload.title ||
+    observed.description !== description ||
+    !('projectId' in observed) ||
+    !('companyId' in observed)
+  )
+    throw new Error('Unconfirmed issue');
+  return { action: canonicalIssue ? 'updated' : 'created', issueId: written.id, duplicateIssueIds };
+}
+
 export function syncChangeToPaperclip(
   result: OpenSpecValidationResult,
   options: { dryRun?: boolean; paperclipHost?: string } = {},
-): { synced: boolean; issueId?: string; action: 'created' | 'updated' | 'dry-run' | 'failed'; output?: string } {
+): {
+  synced: boolean;
+  issueId?: string;
+  duplicateIssueIds?: string[];
+  action: 'created' | 'updated' | 'unchanged' | 'dry-run' | 'failed';
+  output?: string;
+} {
   if (!result.valid) {
     return {
       synced: false,
@@ -635,102 +731,95 @@ export function syncChangeToPaperclip(
       output: `Validation failed: ${result.errors.join('; ')}`,
     };
   }
-
   const mapping = CANONICAL_PROJECT_MAP[result.repoName];
-  if (!mapping?.projectId) {
+  if (!Object.hasOwn(CANONICAL_PROJECT_MAP, result.repoName) || !mapping?.projectId) {
     return {
       synced: false,
       action: 'failed',
       output: `No Paperclip project mapping found for repository "${result.repoName}"`,
     };
   }
-
   const payload = buildPaperclipIssuePayload(result);
   if (options.dryRun) {
     return {
-      synced: true,
+      synced: false,
       action: 'dry-run',
       output: JSON.stringify({ projectId: mapping.projectId, ...payload }, null, 2),
     };
   }
-
   const host = options.paperclipHost ?? process.env.PAPERCLIP_SSH_HOST ?? 'ubuntu.megabyte.space';
-  const titleB64 = Buffer.from(payload.title, 'utf8').toString('base64');
-  const descB64 = Buffer.from(payload.description, 'utf8').toString('base64');
-  const markerB64 = Buffer.from(payload.marker, 'utf8').toString('base64');
-
-  const remoteScript = `
-export PATH="$HOME/.local/bin:$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node 2>/dev/null | tail -n 1)/bin:/usr/local/bin:$PATH"
-(
-  flock -x -w 20 200 || exit 1
-  TITLE=$(printf '%s' '${titleB64}' | base64 -d)
-  DESC=$(printf '%s' '${descB64}' | base64 -d)
-  MARKER=$(printf '%s' '${markerB64}' | base64 -d)
-  EXISTING_ID=$(paperclipai issue list --company-id '${PAPERCLIP_COMPANY_ID}' --project-id '${mapping.projectId}' --json 2>/dev/null | node -e '
-    const fs = require("fs");
-    const marker = process.argv[1];
-    try {
-      const data = JSON.parse(fs.readFileSync(0, "utf8"));
-      const items = Array.isArray(data) ? data : (data.issues || data.items || []);
-      const found = items.find(i => typeof i.title === "string" && i.title.includes(marker));
-      if (found && found.id) process.stdout.write(found.id);
-    } catch {}
-  ' "$MARKER")
-
-  if [ -n "$EXISTING_ID" ]; then
-    paperclipai issue update "$EXISTING_ID" --title "$TITLE" --description "$DESC" --status '${payload.status}' --priority high --assignee-agent-id '${payload.assigneeAgentId}' --json
-  else
-    paperclipai issue create --company-id '${PAPERCLIP_COMPANY_ID}' --project-id '${mapping.projectId}' --title "$TITLE" --description "$DESC" --status '${payload.status}' --priority high --assignee-agent-id '${payload.assigneeAgentId}' --json
-  fi
-) 200>/tmp/paperclip-openspec-sync.lock
+  const command =
+    'export PATH="$HOME/.local/bin:$HOME/.nvm/versions/node/$(ls "$HOME/.nvm/versions/node" 2>/dev/null | tail -n 1)/bin:/usr/local/bin:$PATH"; exec flock -x -w 20 /tmp/paperclip-openspec-sync.lock node --input-type=commonjs -';
+  const input: ReconciliationInput = {
+    companyId: PAPERCLIP_COMPANY_ID,
+    projectId: mapping.projectId,
+    payload,
+  };
+  const script = `
+const {execFileSync}=require('node:child_process');
+const run=args=>JSON.parse(execFileSync('paperclipai',['issue',...args,'--json'],{
+  encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:10000,maxBuffer:16777216
+}));
+const receipt=(${reconcileIssue.toString()})(${JSON.stringify(input)},${deduplicatePaperclipIssuesByMarker.toString()},run);
+process.stdout.write(JSON.stringify(receipt));
 `;
-
   try {
-    const stdout = execFileSync('ssh', ['-o', 'ConnectTimeout=8', host, remoteScript], {
+    const stdout = execFileSync('ssh', ['-o', 'ConnectTimeout=8', '--', host, command], {
+      input: script,
       encoding: 'utf8',
-      timeout: 25_000,
+      timeout: 75000,
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
-    const idMatch = stdout.match(/"id"\s*:\s*"([^"]+)"/);
+    const receipt: unknown = JSON.parse(stdout);
+    if (
+      !receipt ||
+      typeof receipt !== 'object' ||
+      !('action' in receipt) ||
+      !(
+        receipt.action === 'updated' ||
+        receipt.action === 'created' ||
+        receipt.action === 'unchanged'
+      ) ||
+      !('issueId' in receipt) ||
+      typeof receipt.issueId !== 'string' ||
+      !receipt.issueId.trim() ||
+      !('duplicateIssueIds' in receipt) ||
+      !Array.isArray(receipt.duplicateIssueIds) ||
+      !receipt.duplicateIssueIds.every((x) => typeof x === 'string')
+    )
+      throw new Error('Invalid receipt');
     return {
       synced: true,
-      issueId: idMatch?.[1],
-      action: stdout.includes('"updatedAt"') ? 'created' : 'updated',
+      action: receipt.action,
+      issueId: receipt.issueId,
+      duplicateIssueIds: receipt.duplicateIssueIds,
       output: stdout.trim(),
     };
-  } catch (err) {
+  } catch {
     return {
       synced: false,
       action: 'failed',
-      output: err instanceof Error ? err.message : String(err),
+      output: 'Paperclip sync unconfirmed. Inspect issue state before retrying.',
     };
   }
 }
 
-const isDirectExecution = (() => {
-  if (!process.argv[1]) return false;
+if (isCliEntrypoint(import.meta.url)) {
   try {
-    return fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url));
+    const { values } = parseArgs({
+      options: {
+        repo: { type: 'string' },
+        change: { type: 'string' },
+        'dry-run': { type: 'boolean' },
+      },
+    });
+    if (!values.repo || !values.change) throw new Error('Missing arguments');
+    const validation = validateOpenSpecChange(values.repo, values.change);
+    const sync = syncChangeToPaperclip(validation, { dryRun: values['dry-run'] });
+    console.log(JSON.stringify({ validation, sync }, null, 2));
+    if (sync.action === 'failed') process.exitCode = 1;
   } catch {
-    return import.meta.url === `file://${process.argv[1]}`;
-  }
-})();
-
-if (isDirectExecution) {
-  const args = process.argv.slice(2);
-  const dryRun = args.includes('--dry-run');
-  const repoArgIdx = args.indexOf('--repo');
-  const changeArgIdx = args.indexOf('--change');
-
-  if (repoArgIdx !== -1 && changeArgIdx !== -1) {
-    const repoPath = args[repoArgIdx + 1]!;
-    const changeId = args[changeArgIdx + 1]!;
-    const validation = validateOpenSpecChange(repoPath, changeId);
-    if (!validation.valid) {
-      console.error(JSON.stringify({ valid: false, errors: validation.errors }, null, 2));
-      process.exit(1);
-    }
-    const syncRes = syncChangeToPaperclip(validation, { dryRun });
-    console.log(JSON.stringify({ validation, sync: syncRes }, null, 2));
-    process.exit(syncRes.synced ? 0 : 1);
+    console.error('Usage: openspec-paperclip-sync.ts --repo PATH --change ID [--dry-run]');
+    process.exitCode = 2;
   }
 }

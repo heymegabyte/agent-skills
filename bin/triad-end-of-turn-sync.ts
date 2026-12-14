@@ -1,25 +1,8 @@
 #!/usr/bin/env node
 /**
- * @file bin/triad-end-of-turn-sync.ts
- * @description Parallel End-of-Round Meaning & Preference Triad Extractor and Synchronizer.
- *
- * Runs at the end of EVERY prompt round in parallel with final verification/reporting:
- * 1. Extracts every durable meaning, preference, architectural lesson, reusable component,
- *    and system configuration from the current agent window.
- * 2. Routes and stores extracted value concurrently (`Promise.all`) into:
- *    - `heymegabyte/agent-skills` (AI skills/rules/prompts — written under the Minimum-Prompt
- *      Ecosystem Completeness Assumption: skills must be authored as if they should have already
- *      enabled finishing an entire product or multi-repo ecosystem in as few prompts as possible
- *      via massive parallel Claude/Codex/Gemini + OpenCode DeepSeek swarms).
- *    - `heymegabyte/theme.tools` (Site/app code, 16-state OKLCH UI components, themes, calculators,
- *      workflows, hooks, and the 28 canonical `@theme.tools/*` libraries).
- *    - `heymegabyte/install.doctor` (System/host code, dotfiles, shell env defaults, lazy CLI shims
- *      `cnf-build-shims`, systemd/LaunchAgent units, and workstation/server provisioning).
- * 3. Validates OpenSpec changes across all triad repositories in parallel and syncs linked
- *    Paperclip issues (`ubuntu.megabyte.space`).
+ * Prepare a routing summary for supplied candidates and validate each requested change.
+ * Issue reconciliation defaults to preview. The summary does not persist extracted content.
  */
-
-import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -89,7 +72,8 @@ export async function extractAndRouteEndOfRoundMeaning(
   return {
     executedInParallel: false,
     extractedAt: new Date().toISOString(),
-    minimumPromptAssumption: 'Capture evidence-backed reuse so future requests need less repeated context.',
+    minimumPromptAssumption:
+      'Capture evidence-backed reuse so future requests need less repeated context.',
     destinations: {
       agentSkills: {
         repo: 'heymegabyte/agent-skills',
@@ -99,7 +83,8 @@ export async function extractAndRouteEndOfRoundMeaning(
       },
       themeTools: {
         repo: 'heymegabyte/theme.tools',
-        domain: 'Site & app code across 28 canonical @theme.tools/* libraries (thin-shell consumers)',
+        domain:
+          'Site & app code across 28 canonical @theme.tools/* libraries (thin-shell consumers)',
         extractedComponentsAndEngines: [...(input.siteCodeCandidates ?? [])],
       },
       installDoctor: {
@@ -115,6 +100,7 @@ export async function runParallelTriadSync(
   targets: TriadSyncTarget[] = DEFAULT_TRIAD_TARGETS,
   options: { dryRun?: boolean; prompt?: string } = {},
 ): Promise<{
+  ok: boolean;
   extraction: TriadMeaningExtractionReceipt;
   syncResults: Array<{
     target: TriadSyncTarget;
@@ -122,13 +108,12 @@ export async function runParallelTriadSync(
     sync: ReturnType<typeof syncChangeToPaperclip>;
   }>;
 }> {
-  const activeTargets = targets.filter((t) => existsSync(t.repoPath));
   const [extraction, syncResults] = await Promise.all([
     extractAndRouteEndOfRoundMeaning({
       prompt: options.prompt ?? 'End-of-round parallel triad meaning & preference extraction',
     }),
     Promise.all(
-      activeTargets.map(async (target) => {
+      targets.map(async (target) => {
         const validation = validateOpenSpecChange(
           target.repoPath,
           target.changeId,
@@ -140,7 +125,12 @@ export async function runParallelTriadSync(
     ),
   ]);
 
-  return { extraction, syncResults };
+  const ok =
+    syncResults.length > 0 &&
+    syncResults.every(({ sync }) =>
+      options.dryRun === false ? sync.synced : sync.action === 'dry-run',
+    );
+  return { ok, extraction, syncResults };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -152,6 +142,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   runParallelTriadSync(DEFAULT_TRIAD_TARGETS, { dryRun, prompt: promptArg })
     .then((results) => {
       console.log(JSON.stringify(results, null, 2));
+      if (!results.ok) process.exitCode = 1;
     })
     .catch((err) => {
       console.error(err);

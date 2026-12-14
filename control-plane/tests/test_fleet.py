@@ -878,10 +878,13 @@ if os.environ.get('FLEET_TEST_OUTER_TIMEOUT'):
  time.sleep(60)
  raise SystemExit(1)
 if os.environ.get('FLEET_TEST_NOOP'):
- pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions':[],'tests':[],'warnings':[],'nextActions':[]}))
+ if os.environ['FLEET_TEST_NOOP']=='empty-commit':
+  subprocess.run(['git','-c','user.name=FleetTest','-c','user.email=test@example.invalid','commit','--allow-empty','-m','Empty fixture'],cwd=p,check=True,stdout=subprocess.DEVNULL)
+ pathlib.Path(os.environ['AI_FLEET_REPORT']).write_text(json.dumps({'majorActions':['  '] if os.environ['FLEET_TEST_NOOP']=='empty-commit' else [],'tests':[],'warnings':[],'nextActions':[]}))
  (log/'test-agent-interval.json').write_text(json.dumps([start,time.time()]))
  raise SystemExit(0)
-(p/'agent-change.txt').write_text(os.environ['AI_RUN_ID'])
+filename=os.environ.get('FLEET_TEST_FILENAME','agent-change.txt')
+(p/filename).write_text(os.environ['AI_RUN_ID'])
 if os.environ.get('FLEET_TEST_FAIL'):
  receipt=log/'rtk-open-code-controlled'
  receipt.mkdir(mode=0o700)
@@ -899,7 +902,7 @@ if os.environ.get('FLEET_TEST_FAIL'):
  }))
  raise SystemExit(17)
 time.sleep(.7)
-subprocess.run(['git','add','agent-change.txt'],cwd=p,check=True,stdout=subprocess.DEVNULL)
+subprocess.run(['git','add','--',filename],cwd=p,check=True,stdout=subprocess.DEVNULL)
 subprocess.run(['git','-c','user.name=FleetTest','-c','user.email=test@example.invalid','commit','-m','test: verified slice'],cwd=p,check=True,stdout=subprocess.DEVNULL)
 if os.environ.get('FLEET_TEST_ORPHAN'):
  subprocess.run(['git','checkout','--orphan','unrelated'],cwd=p,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -1115,6 +1118,119 @@ export function callGatewayFromCli(method, options, params) {
         run_ids = {json.loads((root / folder / 'run.json').read_text())['runId']
                    for folder in ('unverified', 'denied', 'result', 'claude-result')}
         self.assertEqual(len(run_ids), 4)
+
+    def run_publication(self, intercept=None):
+        repo = self.projects[0]
+        local = fleet.AI / 'repos' / repo.split('/')[-1]
+        command = fleet.command
+        def remote():
+            return command(['git', 'ls-remote', 'origin', 'refs/heads/main'], local).split()[0]
+        before = remote()
+        with patch.object(fleet, 'command', side_effect=intercept or command), contextlib.redirect_stdout(io.StringIO()):
+            code = fleet.run(repo, timeout=15)
+        record = json.loads(next((fleet.AI / 'logs').glob('*/run.json')).read_text())
+        return code, record, before, remote()
+
+    def test_empty_commit_with_blank_action_does_not_publish(self):
+        with patch.dict(os.environ, {'FLEET_TEST_NOOP': 'empty-commit'}):
+            code, record, before, after = self.run_publication()
+        self.assertNotEqual(record['resultCommit'], before)
+        self.assertEqual(after, before)
+        self.assertEqual(code, 1)
+        self.assertEqual(record['failureCategory'], 'no-op')
+
+    def test_whitespace_and_cancellation_block_publication(self):
+        checks = [{'command': 'unit', 'status': '  Canceled  '}]
+        with patch.dict(os.environ, {'FLEET_TEST_CHECKS': json.dumps(checks)}):
+            code, record, before, after = self.run_publication()
+        self.assertEqual((code, after), (1, before))
+        self.assertEqual(record['failureCategory'], 'completion-evidence')
+
+    def test_missing_tracking_ref_uses_fetched_main(self):
+        local = fleet.AI / 'repos' / self.projects[0].split('/')[-1]
+        fleet.command(['git', 'config', '--unset-all', 'remote.origin.fetch'], local)
+        fleet.command(['git', 'update-ref', '-d', 'refs/remotes/origin/main'], local)
+        code, record, before, after = self.run_publication()
+        self.assertEqual(code, 0, record['failures'])
+        self.assertEqual(record['baseCommit'], before)
+        self.assertEqual(record['resultCommit'], after)
+        self.assertEqual(record['observedMain'], after)
+
+    def test_changing_head_does_not_publish_unreviewed_commit(self):
+        command = fleet.command
+        def move_head(args, cwd=None, **kwargs):
+            if args[:2] == ['git', 'push']:
+                command(['git', '-c', 'user.name=FleetTest', '-c', 'user.email=test@example.invalid',
+                         'commit', '--allow-empty', '-m', 'Concurrent change'], cwd)
+            return command(args, cwd, **kwargs)
+        code, record, _, after = self.run_publication(move_head)
+        self.assertEqual(after, record['resultCommit'])
+        self.assertEqual(record['publication'], 'verified')
+        self.assertEqual(code, 1)
+        self.assertTrue(any((fleet.AI / 'worktrees').glob('*/*/.git')))
+
+    def test_publication_readback_must_match(self):
+        command = fleet.command
+        def wrong_tip(args, cwd=None, **kwargs):
+            if args[:2] == ['git', 'ls-remote']:
+                return 'a' * 40 + '\trefs/heads/main'
+            return command(args, cwd, **kwargs)
+        code, record, _, after = self.run_publication(wrong_tip)
+        self.assertEqual(after, record['resultCommit'])
+        self.assertEqual(code, 1)
+        self.assertEqual(record['publication'], 'unverified')
+        self.assertEqual(record['observedMain'], 'a' * 40)
+        self.assertTrue(any((fleet.AI / 'worktrees').glob('*/*/.git')))
+        self.assertNotIn('[Result commit]', fleet.markdown(record))
+
+    def test_publication_survives_cleanup_failure(self):
+        command = fleet.command
+        def busy(args, cwd=None, **kwargs):
+            if args[:3] == ['git', 'worktree', 'remove']:
+                raise RuntimeError('busy fixture')
+            return command(args, cwd, **kwargs)
+        code, record, before, after = self.run_publication(busy)
+        self.assertNotEqual(before, after)
+        self.assertEqual(code, 0, record['failures'])
+        self.assertEqual(record['publication'], 'verified')
+        self.assertEqual(record['observedMain'], after)
+        self.assertTrue(any('cleanup' in item.lower() for item in record['warnings']))
+
+    def test_post_push_changes_are_retained(self):
+        command = fleet.command
+        def edit(args, cwd=None, **kwargs):
+            result = command(args, cwd, **kwargs)
+            if args[:2] == ['git', 'push']:
+                (cwd / 'later.txt').write_text('later work')
+            return result
+        code, record, _, after = self.run_publication(edit)
+        self.assertEqual(after, record['resultCommit'])
+        self.assertEqual(record['publication'], 'verified')
+        self.assertEqual(code, 1)
+        self.assertEqual(record['failureCategory'], 'uncommitted-work')
+        self.assertEqual(next((fleet.AI / 'worktrees').glob('*/*/later.txt')).read_text(), 'later work')
+
+    def test_uncertain_push_is_never_retried(self):
+        command = fleet.command
+        pushes = []
+        def interrupt(args, cwd=None, **kwargs):
+            result = command(args, cwd, **kwargs)
+            if args[:2] == ['git', 'push']:
+                pushes.append(args[-1])
+                raise subprocess.TimeoutExpired('git', 180)
+            return result
+        code, record, _, after = self.run_publication(interrupt)
+        self.assertEqual(pushes, [after + ':refs/heads/main'])
+        self.assertEqual(record['publication'], 'unverified')
+        self.assertEqual(code, 1)
+        self.assertTrue(any((fleet.AI / 'worktrees').glob('*/*/.git')))
+
+    def test_unusual_paths_are_one_entry_each(self):
+        with patch.dict(os.environ, {'FLEET_TEST_FILENAME': ' café\nreport.txt '}):
+            code, record, _, after = self.run_publication()
+        self.assertEqual(code, 0, record['failures'])
+        self.assertEqual(after, record['resultCommit'])
+        self.assertEqual(record['files'], [' café\nreport.txt '])
 
     def test_publication_does_not_touch_dirty_canonical_checkout(self):
         local = fleet.AI / 'repos' / self.projects[0].split('/')[-1]

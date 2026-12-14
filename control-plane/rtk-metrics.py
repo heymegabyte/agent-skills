@@ -420,7 +420,8 @@ def validated_opencode_usage(entry):
     if entry.get("runtime") != "opencode":
         return None
     values = counters_from(entry.get("rtkProviderUsage"), OPENCODE_USAGE_FIELDS)
-    if values is None or values[0] == 0 or values[1] > values[0]:
+    # collect_events counts complete and missing steps in disjoint buckets.
+    if values is None or values[0] == 0:
         return None
     return dict(zip(OPENCODE_USAGE_FIELDS, values))
 
@@ -585,28 +586,34 @@ def summarize_fleet_records(paths):
                 ))
             count = counters_from(adapter, ("bash_tool_events",))
             claude = receipt.get("harness") == "claude"
-            if claude:
-                claude_failures += observed_claude_failures(adapter)
-                if count is None:
-                    count = counters_from(adapter, ("observed_completed_bash_payloads",))
+            if claude and count is None:
+                count = counters_from(adapter, ("observed_completed_bash_payloads",))
+            observed = adapter.get("classifications")
+            valid_classes = (*CLASSES, "native_persisted") if claude else CLASSES
+            counters = {
+                name: number for name, number in observed.items()
+                if name in valid_classes and type(number) is int and 0 <= number <= 2**53 - 1
+            } if isinstance(observed, dict) else {}
+            missing_receipts = counters_from(adapter, ("missing_receipts",))
+            missing_count = missing_receipts[0] if missing_receipts is not None else 0
+            errors = counters_from(adapter, ("native_bash_errors_without_receipt",))
+            error_count = errors[0] if errors is not None and count is not None and errors[0] <= count[0] else None
+            failures = observed_claude_failures(adapter) if claude else 0
+            # Classified, missing and failed events are disjoint. Truncation and
+            # persistence are attributes of those events, not additional events.
+            accounted = sum(counters.values()) + missing_count + (error_count or 0) + failures
+            if count is not None and accounted > count[0]:
+                bash_counts.append(None)
+                continue
             bash_counts.append(count[0] if count is not None else None)
+            claude_failures += failures
             truncated = counters_from(adapter, ("native_truncated_bash_events",))
             if truncated is not None and count is not None and truncated[0] <= count[0]:
                 native_truncated += truncated[0]
-            errors = counters_from(adapter, ("native_bash_errors_without_receipt",))
-            missing_receipts = counters_from(adapter, ("missing_receipts",))
-            if (errors is not None and count is not None
-                    and errors[0] + (missing_receipts or (0,))[0] <= count[0]):
-                native_errors += errors[0]
+            if error_count is not None:
+                native_errors += error_count
                 runs_with_native_error_counts.add(run)
-            if missing_receipts is not None:
-                missing += missing_receipts[0]
-            observed = adapter.get("classifications")
-            if not isinstance(observed, dict):
-                continue
-            valid_classes = (*CLASSES, "native_persisted") if claude else CLASSES
-            counters = {name: number for name, number in observed.items()
-                        if name in valid_classes and type(number) is int and 0 <= number <= 2**53 - 1}
+            missing += missing_count
             if claude:
                 persisted = counters_from(adapter, ("persisted_filtered_payloads",))
                 if persisted is not None and persisted[0] <= counters.get("filtered", 0):
@@ -617,11 +624,15 @@ def summarize_fleet_records(paths):
             uncovered = adapter.get("unqualified_by_raw_bytes")
             if not isinstance(uncovered, list):
                 continue
+            breakdown = []
             for row in uncovered:
                 values = counters_from(row, ("commands", "raw_bytes"))
-                if values is not None and row.get("family") in (*DISCOVERY_FAMILIES, "other"):
-                    families[row["family"]] += values[0]
-                    family_bytes[row["family"]] += values[1]
+                if values is not None and values[0] > 0 and row.get("family") in (*DISCOVERY_FAMILIES, "other"):
+                    breakdown.append((row["family"], *values))
+            if sum(commands for _, commands, _ in breakdown) <= counters.get("unqualified", 0):
+                for family, commands, size in breakdown:
+                    families[family] += commands
+                    family_bytes[family] += size
         if run not in received and len(matching_compute) == 1:
             backend = matching_compute[0].get("rtkObservations")
             counts = counters_from(backend, ("observed_completed_bash_payloads", "confirmed_eligible_commands"))
@@ -714,7 +725,7 @@ def summarize_telemetry_journal(path):
     byte_fields = ("raw_bytes_observed", "presented_bytes_observed")
     with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
         rows = db.execute(
-            "SELECT stream, CASE WHEN length(payload) <= 1048576 THEN payload END "
+            "SELECT stream, CASE WHEN length(CAST(payload AS BLOB)) <= 1048576 THEN payload END "
             "FROM receipts ORDER BY sequence LIMIT 501"
         )
         for retained, (stream, body) in enumerate(rows, 1):
@@ -722,7 +733,7 @@ def summarize_telemetry_journal(path):
                 raise ValueError("telemetry journal exceeds a retained row or size bound")
             row = json.loads(body)
             trace = row.get("traceId") if isinstance(row, dict) else None
-            if not isinstance(trace, str) or not re.fullmatch(r"[a-f0-9]{32}", trace):
+            if not isinstance(trace, str) or not re.fullmatch(r"[a-f0-9]{32}", trace) or trace == "0" * 32:
                 continue
             streams.setdefault(trace, Counter())[stream] += 1
             adapter_hash = row.get("adapterSha256")

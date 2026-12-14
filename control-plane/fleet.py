@@ -200,7 +200,9 @@ def markdown(report):
         exit_code = report.get('workerExitCode')
         detail = f' · Worker exit `{exit_code}`' if exit_code is not None else ''
         lines += [f'Graph worker outcome `{outcome}` · Coordinator exit `{report["runtimeExitCode"]}`{detail}', '']
-    lines += ['## Work delivered', '']
+    if 'publication' in report:
+        lines += [f'Main publication **{esc(report["publication"])}**', '']
+    lines += ['## Reported work', '']
     actions = report.get('majorActions', [])
     lines.extend([f'- {esc(a)}' for a in actions] or ['- No completed actions reported.'])
     lines += ['', '<details><summary>Files and components affected</summary>', '']
@@ -297,7 +299,7 @@ def markdown(report):
               f'- [Actions history](https://github.com/{repo}/actions/workflows/run-the-loop.yml)']
     if report.get('actionsUrl'):
         lines.append(f'- [This run]({report["actionsUrl"]})')
-    if report.get('resultCommit'):
+    if report.get('publication') == 'verified' and report.get('resultCommit'):
         lines.append(f'- [Result commit](https://github.com/{repo}/commit/{report["resultCommit"]})')
     lines += ['', '<details><summary>Structured execution details</summary>', '', '```json',
               scrub(json.dumps({k: report.get(k) for k in ['runId', 'runtimeExitCode', 'compute', 'rtkReceipts']}, indent=2)),
@@ -388,6 +390,7 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None, graph
     def event(text):
         report['timeline'].append({'at': now(), 'event': text})
         atomic_json(logdir / 'run.json', report)
+    report['publication'] = 'not-attempted'
     work = AI / 'worktrees' / repository.split('/')[-1] / run_id
     repo = AI / 'repos' / repository.split('/')[-1]
     lockdir = AI / 'state/locks'
@@ -409,8 +412,8 @@ def run(repository, output=None, message=None, timeout=3600, runtime=None, graph
             event('Repository lease acquired; other repositories remain concurrent')
             if not repo.exists():
                 command(['gh', 'repo', 'clone', repository, str(repo)], timeout=300)
-            command(['git', 'fetch', 'origin', 'main'], repo, timeout=120)
-            base = command(['git', 'rev-parse', 'origin/main'], repo)
+            command(['git', 'fetch', '--no-tags', 'origin', 'refs/heads/main'], repo, timeout=120)
+            base = command(['git', 'rev-parse', '--verify', 'FETCH_HEAD^{commit}'], repo)
             report['baseCommit'] = base
             work.parent.mkdir(parents=True, exist_ok=True)
             command(['git', 'worktree', 'add', '--detach', str(work), base], repo)
@@ -562,9 +565,14 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
                         raise RuntimeError('Graph bundle candidate changed during verification')
                     report['bundleVerification'] = {'testedCommit': tested, 'checks': graph_plan['checks']}
                     event('Verified graph worker bundle in a separate clean worktree')
-            report['resultCommit'] = command(['git', 'rev-parse', 'HEAD'], work)
-            report['files'] = command(['git', 'diff', '--name-only', base, 'HEAD'], work).splitlines()
-            dirty = command(['git', 'status', '--porcelain'], work)
+            result = command(['git', 'rev-parse', '--verify', 'HEAD^{commit}'], work)
+            report['resultCommit'] = result
+            if report.get('bundleVerification', {}).get('testedCommit', result) != result:
+                raise RuntimeError('Graph bundle candidate changed after verification')
+            paths = subprocess.run(['git', 'diff', '--name-only', '-z', base, result, '--'], cwd=work,
+                                   capture_output=True, check=True, timeout=60).stdout
+            report['files'] = [name.decode('utf-8', errors='backslashreplace') for name in paths.split(b'\0') if name]
+            dirty = command(['git', 'status', '--porcelain', '--untracked-files=all'], work)
             if code:
                 matching_compute = [item for item in report['compute']
                                     if isinstance(item, dict) and item.get('runId') == run_id]
@@ -579,38 +587,61 @@ Before sending the final reply, write a non-secret JSON report to {result_file} 
             if dirty:
                 raise RuntimeError('Agent left uncommitted changes; retained worktree, no automatic git add/reset')
             if any(
-                test['status'].lower() in ('fail', 'failed', 'failure', 'error', 'timed_out', 'cancelled')
+                re.sub(r'[\s-]+', '_', test['status'].strip().casefold()) in
+                ('fail', 'failed', 'failure', 'error', 'timed_out', 'timeout', 'canceled', 'cancelled')
                 or ('exit_code' in test and test['exit_code'] != test.get('expected_exit_code', 0))
                 for test in report['tests']
             ):
                 raise RuntimeError('Completion evidence reports failing checks; no publication')
-            if report['resultCommit'] != base:
-                if subprocess.run(['git','merge-base','--is-ancestor',base,'HEAD'],cwd=work,capture_output=True).returncode:
+            if not report['files'] and not any(item.strip() for item in report['majorActions']):
+                report['failureCategory'] = 'no-op'
+                raise RuntimeError('No-op: no changed paths or meaningful action recorded; no publication')
+            if result != base:
+                if subprocess.run(['git', 'merge-base', '--is-ancestor', base, result], cwd=work,
+                                  capture_output=True, timeout=60).returncode:
                     raise RuntimeError('Commit lineage violation: result does not descend from base')
-                command(['git', 'push', 'origin', 'HEAD:main'], work, timeout=180)
-                event('Verified agent commits published to main using a normal fast-forward push')
+                if command(['git', 'rev-parse', 'HEAD'], work) != result:
+                    raise RuntimeError('Candidate changed before publication')
+                report['publication'] = 'unverified'
+                event('Attempting a fast-forward push of the recorded candidate')
+                command(['git', 'push', 'origin', f'{result}:refs/heads/main'], work, timeout=180)
+                observed = command(['git', 'ls-remote', '--exit-code', '--refs', 'origin', 'refs/heads/main'],
+                                   work, timeout=60)
+                match = re.fullmatch(r'([0-9a-f]{40}|[0-9a-f]{64})\trefs/heads/main', observed)
+                if match:
+                    report['observedMain'] = match[1]
+                if report.get('observedMain') != result:
+                    raise RuntimeError('Push outcome uncertain: remote main did not confirm the recorded candidate')
+                report['publication'] = 'verified'
+                event('Remote main confirmed the recorded candidate')
+            else:
+                report['publication'] = 'unchanged'
+            if command(['git', 'rev-parse', 'HEAD'], work) != result:
+                raise RuntimeError('Worktree HEAD changed during publication; retained for review')
+            if command(['git', 'status', '--porcelain', '--untracked-files=all'], work):
+                raise RuntimeError('Uncommitted changes appeared during publication; retained for review')
             if (work / '.gitmodules').exists():
                 report['warnings'].append('Clean submodule worktree retained: inspect submodule state before manual cleanup.')
+                event('Worktree retained for submodule inspection')
             else:
-                command(['git', 'worktree', 'remove', str(work)], repo)
+                try:
+                    command(['git', 'worktree', 'remove', str(work)], repo)
+                except (RuntimeError, OSError, subprocess.SubprocessError):
+                    report['warnings'].append('Worktree cleanup could not be confirmed. Inspect local state before removal.')
+                    event('Worktree cleanup unconfirmed')
+                else:
+                    event('Worktree cleaned; repository state remains in Git')
             report['status'] = 'success'
-            event('Verified worktree retained for submodule inspection' if (work / '.gitmodules').exists() else 'Worktree cleaned; repository state remains canonical')
-            # No-op guard: a run that completed WITHOUT committing any file change AND without recording
-            # any major action is a hollow no-op (ran, shipped nothing, claimed nothing). Fail RED so it
-            # cannot report green. Precise + non-starving: a real fire commits files; a deliberate
-            # convergence fire still records what it verified in majorActions; only a true no-op has neither.
-            if not report.get('files') and not report.get('majorActions'):
-                report['status'] = 'failure'
-                report['failureCategory'] = 'no-op'
-                report['failures'].append('No-op: the run committed no file change and recorded no major action. A productive loop fire must ship a real improvement, or record the verification it performed in majorActions. Failing RED so a hollow run does not report success.')
-                report['nextActions'].append('Advance real repository-owned work next fire, or record what was verified in majorActions; never emit an empty run as success.')
-                event('No-op guard: flipped hollow success to failure (no committed files, no major actions)')
     except Exception as error:
         report['status'] = 'failure'
-        report['failureCategory'] = category(error)
+        report.setdefault('failureCategory', category(error))
         report['failureFingerprint'] = hashlib.sha256((report['failureCategory'] + ':' + re.sub(r'\d+', '#', scrub(error))).encode()).hexdigest()[:16]
         report['failures'].append(scrub(error))
-        if report.get('workerOutcome') == 'indeterminate':
+        if report['publication'] == 'unverified':
+            report['nextActions'].append('Compare the recorded commit with remote main and its history before retrying.')
+        elif report['publication'] == 'verified':
+            report['nextActions'].append('Main was verified. Inspect the retained worktree separately before any further push.')
+        elif report.get('workerOutcome') == 'indeterminate':
             report['nextActions'].append('Reconcile the original graph admission and worker outcome before authorizing another dispatch.')
         else:
             report['nextActions'].append('Inspect actual git/worktree state and this run before continuing; no queued execution state is required.')
