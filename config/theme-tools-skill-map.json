@@ -143,6 +143,11 @@
       "consumerOwns": ["server selection", "local access policy"],
       "contributeWhen": ["multiple consumers need the same connector interface"]
     },
+    "paperclip-operations": {
+      "packages": ["@theme.tools/workflows", "@theme.tools/integrations", "@theme.tools/telemetry"],
+      "consumerOwns": ["company assignments", "approval authority", "campaign leases"],
+      "contributeWhen": ["another workflow needs the same wake or sync evidence"]
+    },
     "paperclip-stage-verdict": {
       "packages": ["@theme.tools/workflows", "@theme.tools/agent-ui"],
       "consumerOwns": ["review authority", "stage decisions"],

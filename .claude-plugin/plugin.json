@@ -51,6 +51,7 @@
     "./28-cf-integrations-reference",
     "./mcp-estate-control-plane",
     "./openclaw-integration",
+    "./paperclip-operations",
     "./paperclip-stage-verdict"
   ],
   "outputStyles": ["./output-styles/emdash-concise.md"]

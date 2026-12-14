@@ -32,6 +32,9 @@ test('every Claude entry has a portable directory and a source link', () => {
     assert.match(text, /^metadata:\n  source:/m);
   }
   assert.ok(plugin.skills.includes('./paperclip-stage-verdict'));
+  assert.ok(plugin.skills.includes('./paperclip-operations'));
+  assert.ok(!plugin.skills.includes('./paperclip'));
+  assert.match(read(join(root, 'skills/paperclip/SKILL.md')), /\.\.\/\.\.\/paperclip-operations\/SKILL\.md/);
   assert.ok(plugin.skills.includes('./mcp-estate-control-plane'));
 });
 

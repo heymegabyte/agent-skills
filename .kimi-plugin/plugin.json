@@ -112,6 +112,10 @@
       "id": "openclaw-integration"
     },
     {
+      "path": "../paperclip-operations/SKILL.md",
+      "id": "paperclip-operations"
+    },
+    {
       "path": "../paperclip-stage-verdict/SKILL.md",
       "id": "paperclip-stage-verdict"
     }

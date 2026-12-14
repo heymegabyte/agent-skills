@@ -9,7 +9,7 @@ export function discoverSkills(root) {
   const dirs = readdirSync(root, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && /^\d\d-/.test(entry.name))
     .map(entry => entry.name);
-  dirs.push('openclaw-integration', 'mcp-estate-control-plane', 'paperclip-stage-verdict');
+  dirs.push('openclaw-integration', 'mcp-estate-control-plane', 'paperclip-operations', 'paperclip-stage-verdict');
   const paths = dirs.sort().map(dir => dir + '/SKILL.md');
   const entries = JSON.parse(execFileSync('python3', ['-B', parser, ...paths], {
     cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,

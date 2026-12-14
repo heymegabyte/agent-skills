@@ -1,0 +1,4 @@
+- [x] Reproduce missing registration, routing and fresh-home discovery.
+- [x] Register the procedure and preserve existing skill owners and the old entrypoint.
+- [x] Verify generated catalogs, package, routing, compatibility, preservation and installation in isolated homes.
+- [ ] Record host adoption separately after observing the actual approved rollout.

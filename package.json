@@ -162,6 +162,7 @@
     "skills/stripe/**",
     "skills/twilio/**",
     "skills/paperclip/**",
+    "paperclip-operations/**",
     "paperclip-stage-verdict/**",
     "skills/tdd-and-verification/**",
     "output-styles/**",

@@ -1,6 +1,7 @@
 """Verify explicit operations requests against the real, offline skill catalog."""
 
 import importlib.util
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -12,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MCP = "mcp-estate-control-plane"
 FLEET = "openclaw-integration"
 VERDICT = "paperclip-stage-verdict"
-SKILLS = {MCP, FLEET, VERDICT}
+OPS = "paperclip-operations"
+SKILLS = {MCP, FLEET, VERDICT, OPS}
 
 
 class OperationsRouting(unittest.TestCase):
@@ -36,6 +38,10 @@ class OperationsRouting(unittest.TestCase):
         for skill, prompt in [
             (MCP, "Audit the Cloudflare MCP portal."),
             (MCP, "Review our MCP inventory."),
+            (OPS, "Run the existing Paperclip CEO autonomously for 24 hours."),
+            (OPS, "Resume a CEO campaign in Paperclip."),
+            (OPS, "Verify Paperclip company routing."),
+            (OPS, "Reconcile Paperclip issue sync."),
             (FLEET, "Diagnose the OPENCLAW fleet."),
             (FLEET, "Check OpenClaw skill loading."),
             (VERDICT, "Submit a Paperclip stage verdict."),
@@ -49,6 +55,33 @@ class OperationsRouting(unittest.TestCase):
                                if entry["reason"] == "trigger-match"}
                     self.assertEqual(matches & SKILLS, {skill})
                     self.assertIn(skill, result["shortlist"])
+
+    def test_vendor_skill_survives_repeated_refresh(self):
+        spec = importlib.util.spec_from_file_location("links", ROOT / "control-plane/skill_links.py")
+        links = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(links)
+        home = Path(self.project)
+        roots = [home / path / "skills" for path in
+                 (".codex", ".agents", ".claude", ".config/opencode", ".openclaw")]
+        for target in roots:
+            (target / "paperclip").mkdir(parents=True)
+            (target / "paperclip/SKILL.md").write_text("vendor")
+        account = home / "alternate-claude"
+        alternate = account / "skills"
+        alternate.mkdir(parents=True)
+        (alternate / "paperclip").symlink_to(roots[0] / "paperclip")
+        (alternate / OPS).symlink_to(home / "owner-override")
+        (home / ".claw-router").mkdir()
+        (home / ".claw-router/config.json").write_text(json.dumps({
+            "accounts": [{"provider": "claude", "configDir": str(account)}]
+        }))
+        links.synchronize(ROOT, home)
+        self.assertEqual((alternate / "paperclip").readlink(), roots[0] / "paperclip")
+        self.assertEqual((alternate / OPS).readlink(), home / "owner-override")
+        self.assertEqual(links.synchronize(ROOT, home)["linksAdded"], 0)
+        for target in roots:
+            self.assertEqual((target / "paperclip/SKILL.md").read_text(), "vendor")
+            self.assertEqual((target / OPS).resolve(), ROOT / OPS)
 
     def test_adjacent_requests(self):
         for prompt in [

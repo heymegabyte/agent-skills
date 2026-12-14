@@ -29,7 +29,7 @@ pace:
 
 ---
 
-For Paperclip coordination, consult `skills/paperclip/SKILL.md` from the shared repository when available. Report any unavailable integration before requesting a dispatch.
+For Paperclip coordination, consult `paperclip-operations/SKILL.md` from the shared repository when available. Report any unavailable integration before requesting a dispatch.
 
 ## 1. Commander's Intent (Auftragstaktik) & Sovereign Mandate
 
