@@ -25,13 +25,13 @@
       "required": ["applicability", "basis"],
       "properties": {
         "applicability": { "enum": ["applicable", "inapplicable"] },
-        "basis": { "type": "string", "minLength": 1 }
+        "basis": { "$ref": "#/$defs/text" }
       }
     },
     "operationalQualities": {
       "type": "array",
       "uniqueItems": true,
-      "items": { "type": "string", "minLength": 1 }
+      "items": { "$ref": "#/$defs/text" }
     },
     "requirements": {
       "type": "array",
@@ -44,7 +44,84 @@
       "items": { "$ref": "#/$defs/selectionRecord" }
     }
   },
+  "if": { "properties": { "applicability": { "const": "not-applicable" } } },
+  "then": {
+    "properties": {
+      "accountsAndIntegrations": { "properties": { "applicability": { "const": "inapplicable" } } },
+      "capabilities": { "maxItems": 0 },
+      "operationalQualities": { "maxItems": 0 },
+      "requirements": { "maxItems": 0 },
+      "records": { "maxItems": 0 }
+    }
+  },
+  "else": {
+    "properties": {
+      "operationalQualities": {
+        "allOf": [
+          { "contains": { "const": "accessibility" } },
+          { "contains": { "const": "performance" } },
+          { "contains": { "const": "security" } },
+          { "contains": { "const": "reliability" } },
+          { "contains": { "const": "data-freshness" } },
+          { "contains": { "const": "observability" } },
+          { "contains": { "const": "moderation-auditability" } },
+          { "contains": { "const": "maintenance" } },
+          { "contains": { "const": "cost" } }
+        ]
+      },
+      "requirements": {
+        "allOf": [
+          { "contains": { "properties": { "capability": { "const": "discovery" } } } },
+          { "contains": { "properties": { "capability": { "const": "categories" } } } },
+          { "contains": { "properties": { "capability": { "const": "search-filter" } } } },
+          { "contains": { "properties": { "capability": { "const": "detail-pages" } } } },
+          { "contains": { "properties": { "capability": { "const": "ingestion" } } } },
+          { "contains": { "properties": { "capability": { "const": "deduplication" } } } },
+          { "contains": { "properties": { "capability": { "const": "updates" } } } },
+          { "contains": { "properties": { "capability": { "const": "submissions" } } } },
+          { "contains": { "properties": { "capability": { "const": "moderation" } } } },
+          { "contains": { "properties": { "capability": { "const": "administration" } } } },
+          { "contains": { "properties": { "capability": { "const": "installation-guidance" } } } },
+          { "contains": { "properties": { "capability": { "const": "operational-qualities" } } } }
+        ]
+      },
+      "records": { "minItems": 1, "maxItems": 1 }
+    },
+    "if": {
+      "properties": {
+        "accountsAndIntegrations": { "properties": { "applicability": { "const": "applicable" } } }
+      }
+    },
+    "then": {
+      "properties": {
+        "capabilities": { "minItems": 13, "maxItems": 13 },
+        "requirements": {
+          "maxItems": 13,
+          "contains": { "properties": { "capability": { "const": "accounts-integrations" } } }
+        },
+        "records": {
+          "items": { "properties": { "scopeRequirementIds": { "minItems": 13, "maxItems": 13 } } }
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "capabilities": {
+          "minItems": 12,
+          "maxItems": 12,
+          "contains": { "const": "accounts-integrations" },
+          "minContains": 0,
+          "maxContains": 0
+        },
+        "requirements": { "maxItems": 12 },
+        "records": {
+          "items": { "properties": { "scopeRequirementIds": { "minItems": 12, "maxItems": 12 } } }
+        }
+      }
+    }
+  },
   "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
     "capability": {
       "enum": [
         "discovery",
@@ -77,16 +154,18 @@
         "capability": { "$ref": "#/$defs/capability" },
         "requirementId": { "type": "string", "pattern": "^REQ-MCP-[a-f0-9]{12}$" },
         "taskId": { "type": "string", "pattern": "^TASK-MCP-[a-f0-9]{12}$" },
-        "observableBehavior": { "type": "string", "minLength": 1 },
+        "observableBehavior": { "$ref": "#/$defs/text" },
         "acceptanceCriteria": {
           "type": "array",
-          "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/text" }
         },
         "evidenceIds": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/text" }
         }
       }
     },

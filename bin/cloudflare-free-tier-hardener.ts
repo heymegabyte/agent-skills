@@ -1,29 +1,10 @@
 #!/usr/bin/env -S node --experimental-strip-types
 /**
- * Cloudflare Free-Tier Maximum Leverage Hardener (`cloudflare-free-tier-hardener.ts`)
- *
- * Audits and enforces every high-value FREE Cloudflare feature across all active zones:
- *   1. 5 Free WAF Custom Firewall Rules (`http_request_firewall_custom` phase):
- *      - [Free-WAF-1] Block Sensitive Dotfiles, VCS, Env & Backup Leaks (/.env, /.git/, /.aws/, /.ssh/, wp-config.php, .sql, .bak)
- *      - [Free-WAF-2] Block CMS, PHP, CGI & Path Traversal Exploit Probes (/wp-admin, /wp-login.php, /xmlrpc.php, /vendor/phpunit, /cgi-bin/, ../, /actuator/)
- *      - [Free-WAF-3] Block Known Vulnerability Scanner & Exploit User-Agents (sqlmap, nikto, nuclei, masscan, zgrab, acunetix, nessus, dirbuster, gobuster)
- *      - [Free-WAF-4] Enforce Standard HTTP Methods & Block TRACE/TRACK Abuse
- *      - [Free-WAF-5] Managed Challenge on Empty-UA Automated Auth & Admin Probes (/admin*, /api/auth/sign-in*, /login)
- *   2. 1 Free HTTP Rate Limiting Rule (`http_ratelimit` phase):
- *      - [Free-RateLimit-1] Protect Auth & Login POST Endpoints Against Brute-Force Floods (25 req / 10s per IP+colo)
- *   3. Free Edge Security Response Headers Transform Rule (`http_response_headers_transform` phase):
- *      - X-Content-Type-Options: nosniff
- *      - Referrer-Policy: strict-origin-when-cross-origin
- *      - X-Permitted-Cross-Domain-Policies: none
- *      - Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
- *   4. Free Smart Tiered Cache (`tiered_cache_smart_topology_enable = "on"`)
- *   5. 14 Free Zone Security & Speed Settings:
- *      - 0rtt: "on", early_hints: "on", hotlink_protection: "on", always_use_https: "on",
- *        automatic_https_rewrites: "on", brotli: "on", browser_check: "on", email_obfuscation: "on",
- *        http3: "on", min_tls_version: "1.2", opportunistic_encryption: "on", security_level: "medium",
- *        tls_1_3: "zrt"
+ * Apply the declared zone policy or print a local manifest with --dry-run.
+ * Named runs never touch account gateways. Plan availability varies by zone.
+ * Counts reflect API results only, without proving live edge behavior.
  */
-
+import { parseArgs } from "node:util";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -49,7 +30,7 @@ const cfApiToken = readSecretFile("CLOUDFLARE_API_TOKEN");
 const cfAccountId = readSecretFile("CLOUDFLARE_ACCOUNT_ID");
 
 function buildAuthHeaders(): Record<string, string> {
-  if (cfEmail && cfGlobalKey) {
+  if (!cfApiToken && cfEmail && cfGlobalKey) {
     return {
       "X-Auth-Email": cfEmail,
       "X-Auth-Key": cfGlobalKey,
@@ -271,299 +252,239 @@ export const FREE_ZONE_SETTINGS_ITEMS = [
   { id: "websockets", value: "on" },
 ] as const;
 
-interface CfZone {
-  readonly id: string;
-  readonly name: string;
-  readonly status: string;
+interface ApiObject { [key: string]: unknown }
+interface Resource extends ApiObject { id: string }
+function object(value: unknown): value is ApiObject {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-async function cfRequest<T = unknown>(
-  path: string,
-  init: RequestInit = {},
-): Promise<{ readonly success: boolean; readonly result?: T; readonly errors?: unknown[] }> {
-  const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
-    ...init,
-    headers: {
-      ...buildAuthHeaders(),
-      ...(init.headers ?? {}),
-    },
-    signal: AbortSignal.timeout(15_000),
-  });
-  return (await res.json()) as { readonly success: boolean; readonly result?: T; readonly errors?: unknown[] };
+function matches(actual: unknown, expected: unknown): boolean {
+  if (Array.isArray(expected)) return Array.isArray(actual) && expected.length === actual.length &&
+    expected.every((value, i) => matches(actual[i], value));
+  if (object(expected)) return object(actual) && Object.entries(expected).every(([key, value]) => matches(actual[key], value));
+  return actual === expected;
 }
 
-async function listAllZones(): Promise<CfZone[]> {
-  const zones: CfZone[] = [];
-  for (let page = 1; page <= 3; page++) {
-    const resp = await cfRequest<CfZone[]>(`/zones?per_page=50&page=${page}&status=active`);
-    if (!resp.success || !Array.isArray(resp.result) || resp.result.length === 0) break;
-    zones.push(...resp.result);
-    if (resp.result.length < 50) break;
+// Leave headroom below the shared Cloudflare API ceiling. Other processes may share the quota.
+const windowMs = 300_000;
+const windowBudget = 1_100;
+const sent: number[] = [];
+let limited = false;
+async function reserveRequest() {
+  while (!limited) {
+    const now = performance.now();
+    while (sent.length && sent[0] <= now - windowMs) sent.shift();
+    if (sent.length < windowBudget) {
+      sent.push(now);
+      return;
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.ceil(sent[0] + windowMs - now)));
   }
-  return zones;
+  throw new Error("Rate limited");
 }
 
-async function hardenZone(zone: CfZone): Promise<{
-  readonly zoneId: string;
-  readonly zoneName: string;
-  readonly settingsApplied: boolean;
-  readonly speedBrainEnabled: boolean;
-  readonly tieredCacheEnabled: boolean;
-  readonly botFightModeEnabled: boolean;
-  readonly leakedCredsEnabled: boolean;
-  readonly pageShieldEnabled: boolean;
-  readonly dnssecEnabled: boolean;
-  readonly urlNormalizationEnabled: boolean;
-  readonly wafRulesCount: number;
-  readonly rateLimitRulesCount: number;
-  readonly securityHeaderRulesCount: number;
-  readonly cacheRulesCount: number;
-  readonly compressionRulesCount: number;
-  readonly configRulesCount: number;
-}> {
-  const existingCfgRes = await cfRequest<{ rules?: Array<Record<string, unknown>> }>(
-    `/zones/${zone.id}/rulesets/phases/http_config_settings/entrypoint`,
-  );
-  const zoneConfigRules = buildZoneConfigRules(
-    zone.name,
-    Array.isArray(existingCfgRes.result?.rules) ? existingCfgRes.result.rules : [],
-  );
+async function request(path: string, method = "GET", body?: unknown, allowMissing = false) {
+  await reserveRequest();
+  const res = await fetch("https://api.cloudflare.com/client/v4" + path, {
+    method, headers: buildAuthHeaders(), signal: AbortSignal.timeout(15_000),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 429) limited = true;
+  const data: unknown = await res.json();
+  if (allowMissing && res.status === 404 && object(data) && data.success === false) return null;
+  if (!res.ok || !object(data) || data.success !== true || data.result == null ||
+      (data.errors !== undefined && (!Array.isArray(data.errors) || data.errors.length))) {
+    throw new Error("Unconfirmed Cloudflare response");
+  }
+  return data;
+}
 
-  const [
-    settingsRes,
-    speedBrainRes,
-    tieredRes,
-    botRes,
-    leakedRes,
-    shieldRes,
-    dnssecRes,
-    urlNormRes,
-    wafRes,
-    rlRes,
-    hdrRes,
-    cacheRes,
-    compressRes,
-    cfgRes,
-  ] = await Promise.all([
-    cfRequest(`/zones/${zone.id}/settings`, {
-      method: "PATCH",
-      body: JSON.stringify({ items: FREE_ZONE_SETTINGS_ITEMS }),
-    }),
-    cfRequest(`/zones/${zone.id}/settings/speed_brain`, {
-      method: "PATCH",
-      body: JSON.stringify({ value: "on" }),
-    }),
-    cfRequest(`/zones/${zone.id}/cache/tiered_cache_smart_topology_enable`, {
-      method: "PATCH",
-      body: JSON.stringify({ value: "on" }),
-    }),
-    cfRequest(`/zones/${zone.id}/bot_management`, {
-      method: "PUT",
-      body: JSON.stringify({
-        enable_js: true,
-        fight_mode: true,
-        ai_bots_protection: "block",
-      }),
-    }),
-    cfRequest(`/zones/${zone.id}/leaked-credential-checks`, {
-      method: "POST",
-      body: JSON.stringify({ enabled: true }),
-    }),
-    cfRequest(`/zones/${zone.id}/page_shield`, {
-      method: "PUT",
-      body: JSON.stringify({
-        enabled: true,
-        use_cloudflare_reporting_endpoint: true,
-        use_connection_url_path: false,
-      }),
-    }),
-    cfRequest(`/zones/${zone.id}/dnssec`, {
-      method: "PATCH",
-      body: JSON.stringify({ status: "active" }),
-    }),
-    cfRequest(`/zones/${zone.id}/url_normalization`, {
-      method: "PUT",
-      body: JSON.stringify({ type: "cloudflare", scope: "both" }),
-    }),
-    cfRequest<{ rules?: unknown[] }>(
-      `/zones/${zone.id}/rulesets/phases/http_request_firewall_custom/entrypoint`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          name: "default",
-          description: "Sovereign Free-Tier 5-Rule WAF Custom Firewall",
-          rules: FREE_WAF_CUSTOM_RULES,
-        }),
-      },
-    ),
-    cfRequest<{ rules?: unknown[] }>(`/zones/${zone.id}/rulesets/phases/http_ratelimit/entrypoint`, {
-      method: "PUT",
-      body: JSON.stringify({
-        name: "default",
-        description: "Sovereign Free-Tier Auth & Login Rate Limit Rule",
-        rules: FREE_RATELIMIT_RULES,
-      }),
-    }),
-    cfRequest<{ rules?: unknown[] }>(
-      `/zones/${zone.id}/rulesets/phases/http_response_headers_transform/entrypoint`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          name: "default",
-          description: "Sovereign Free-Tier Edge Security Response Headers",
-          rules: FREE_SECURITY_HEADER_RULES,
-        }),
-      },
-    ),
-    cfRequest<{ rules?: unknown[] }>(
-      `/zones/${zone.id}/rulesets/phases/http_request_cache_settings/entrypoint`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          name: "default",
-          description: "Sovereign Free-Tier Edge Cache Rules",
-          rules: FREE_CACHE_RULES,
-        }),
-      },
-    ),
-    cfRequest<{ rules?: unknown[] }>(
-      `/zones/${zone.id}/rulesets/phases/http_response_compression/entrypoint`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          name: "default",
-          description: "Sovereign Free-Tier Zstd + Brotli + Gzip Compression Rule",
-          rules: FREE_COMPRESSION_RULES,
-        }),
-      },
-    ),
-    cfRequest<{ rules?: unknown[] }>(
-      `/zones/${zone.id}/rulesets/phases/http_config_settings/entrypoint`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          name: "default",
-          description: "Sovereign Free-Tier Edge Config Rules",
-          rules: zoneConfigRules,
-        }),
-      },
-    ),
-  ]);
+async function inventory(path: string): Promise<Resource[]> {
+  const seen = new Set<string>();
+  const rows: Resource[] = [];
+  let pages: number | undefined;
+  for (let page = 1; ; page++) {
+    const url = path + (path.includes("?") ? "&" : "?") + "per_page=50&page=" + page;
+    const data = await request(url);
+    if (!Array.isArray(data?.result)) throw new Error("Invalid inventory");
+    const info = data.result_info;
+    if (info !== undefined) {
+      if (!object(info) || info.page !== page) throw new Error("Invalid page");
+      if (info.total_pages !== undefined) {
+        const total = info.total_pages;
+        if (typeof total !== "number" || !Number.isSafeInteger(total) || total < 0 ||
+            (pages !== undefined && pages !== total) || (total < page && data.result.length)) throw new Error("Invalid page count");
+        pages = total;
+      }
+    }
+    for (const row of data.result) {
+      if (!object(row) || typeof row.id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(row.id) || seen.has(row.id)) {
+        throw new Error("Invalid or repeated inventory ID");
+      }
+      seen.add(row.id);
+      rows.push({ ...row, id: row.id });
+    }
+    if (pages !== undefined && !data.result.length && pages > 0) throw new Error("Incomplete inventory");
+    if (pages !== undefined ? page >= pages : data.result.length < 50) {
+      if (object(info) && info.total_count !== undefined && rows.length !== info.total_count) throw new Error("Incomplete inventory");
+      return rows;
+    }
+  }
+}
 
-  return {
-    zoneId: zone.id,
-    zoneName: zone.name,
-    settingsApplied: Boolean(settingsRes.success),
-    speedBrainEnabled: Boolean(speedBrainRes.success),
-    tieredCacheEnabled: Boolean(tieredRes.success),
-    botFightModeEnabled: Boolean(botRes.success),
-    leakedCredsEnabled: Boolean(leakedRes.success),
-    pageShieldEnabled: Boolean(shieldRes.success),
-    dnssecEnabled: Boolean(dnssecRes.success),
-    urlNormalizationEnabled: Boolean(urlNormRes.success),
-    wafRulesCount: wafRes.success ? (wafRes.result?.rules?.length ?? 5) : 0,
-    rateLimitRulesCount: rlRes.success ? (rlRes.result?.rules?.length ?? 1) : 0,
-    securityHeaderRulesCount: hdrRes.success ? (hdrRes.result?.rules?.length ?? 1) : 0,
-    cacheRulesCount: cacheRes.success ? (cacheRes.result?.rules?.length ?? 2) : 0,
-    compressionRulesCount: compressRes.success ? (compressRes.result?.rules?.length ?? 1) : 0,
-    configRulesCount: cfgRes.success ? (cfgRes.result?.rules?.length ?? 1) : 0,
+async function confirmed(path: string, method: string, body: ApiObject, expected: ApiObject = body) {
+  try {
+    return matches((await request(path, method, body))?.result, expected);
+  } catch {
+    return false;
+  }
+}
+
+interface Rule {
+  readonly description: string;
+  readonly expression: string;
+}
+
+// Create missing phases or add individual rules. A whole-phase PUT deletes omitted rules.
+async function reconcilePhase(zone: string, phase: string, desired: readonly Rule[]) {
+  const base = zone + "/rulesets";
+  const read = await request(base + "/phases/" + phase + "/entrypoint", "GET", undefined, true);
+  let result = read?.result;
+  if (read === null) {
+    result = (await request(base, "POST", { name: "default", kind: "zone", phase, rules: desired }))?.result;
+  } else {
+    if (!object(result) || typeof result.id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(result.id) ||
+        !Array.isArray(result.rules) || !result.rules.every(object)) throw new Error("Invalid phase");
+    const path = base + "/" + result.id + "/rules";
+    const existing = result.rules;
+    const missing = desired.filter(rule => !existing.some(row => matches(row, rule)));
+    if (missing.some(rule => existing.some(row => row.description === rule.description || row.expression === rule.expression))) {
+      throw new Error("Existing rule requires review");
+    }
+    for (const rule of missing) {
+      result = (await request(path, "POST", rule))?.result;
+      if (!object(result) || !Array.isArray(result.rules) || !result.rules.some(item => matches(item, rule))) {
+        throw new Error("Unconfirmed rule addition");
+      }
+    }
+  }
+  const rules = object(result) ? result.rules : undefined;
+  return Array.isArray(rules) && desired.every(rule => rules.some(item => matches(item, rule))) ? desired.length : 0;
+}
+
+async function hardenZone(resource: Resource) {
+  const zone = "/zones/" + resource.id;
+  const failures: string[] = [];
+  const apply = async (path: string, method: string, body: ApiObject, expected = body) => {
+    const ok = await confirmed(zone + "/" + path, method, body, expected);
+    if (!ok) failures.push(path);
+    return ok;
   };
+  const phase = async (name: string, rules: readonly Rule[]) => {
+    const count = await reconcilePhase(zone, name, rules).catch(() => 0);
+    if (!count) failures.push(name);
+    return count;
+  };
+  const settings = [];
+  for (const item of FREE_ZONE_SETTINGS_ITEMS) {
+    settings.push(await apply("settings/" + item.id, "PATCH", { value: item.value }, item));
+  }
+  const result = {
+    zoneId: resource.id, zoneName: resource.name,
+    settingsApplied: settings.every(Boolean),
+    speedBrainEnabled: await apply("settings/speed_brain", "PATCH", { value: "on" }),
+    tieredCacheEnabled: await apply("cache/tiered_cache_smart_topology_enable", "PATCH", { value: "on" }),
+    botFightModeEnabled: await apply("bot_management", "PUT", { enable_js: true, fight_mode: true, ai_bots_protection: "block" }),
+    leakedCredsEnabled: await apply("leaked-credential-checks", "POST", { enabled: true }),
+    pageShieldEnabled: await apply("page_shield", "PUT", {
+      enabled: true, use_cloudflare_reporting_endpoint: true, use_connection_url_path: false,
+    }),
+    dnssecEnabled: await apply("dnssec", "PATCH", { status: "active" }),
+    urlNormalizationEnabled: await apply("url_normalization", "PUT", { type: "cloudflare", scope: "both" }),
+    wafRulesCount: await phase("http_request_firewall_custom", FREE_WAF_CUSTOM_RULES),
+    rateLimitRulesCount: await phase("http_ratelimit", FREE_RATELIMIT_RULES),
+    securityHeaderRulesCount: await phase("http_response_headers_transform", FREE_SECURITY_HEADER_RULES),
+    cacheRulesCount: await phase("http_request_cache_settings", FREE_CACHE_RULES),
+    compressionRulesCount: await phase("http_response_compression", FREE_COMPRESSION_RULES),
+    configRulesCount: await phase("http_config_settings", buildZoneConfigRules(String(resource.name))),
+  };
+  return { ...result, ok: failures.length === 0, failures };
 }
 
 async function main(): Promise<void> {
-  if (!cfGlobalKey && !cfApiToken) {
-    console.log(
-      JSON.stringify({
-        ok: true,
-        mode: "manifest-only",
-        reason: "No local CLOUDFLARE_API_KEY on this host; run on ubuntu.megabyte.space for live 59-zone enforcement",
-        wafRulesPerZone: FREE_WAF_CUSTOM_RULES.length,
-        rateLimitRulesPerZone: FREE_RATELIMIT_RULES.length,
-        securityHeadersPerZone: 4,
-        zoneSettingsPerZone: FREE_ZONE_SETTINGS_ITEMS.length,
-      }),
-    );
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { "dry-run": { type: "boolean" } } });
+  if (values["dry-run"] || (!cfApiToken && !(cfGlobalKey && cfEmail))) {
+    console.log(JSON.stringify({
+      ok: true, mode: "manifest-only", applied: false, totalZonesHardened: 0,
+      reason: values["dry-run"] ? "Dry run" : "No complete local Cloudflare configuration",
+      wafRulesPerZone: FREE_WAF_CUSTOM_RULES.length, rateLimitRulesPerZone: FREE_RATELIMIT_RULES.length,
+      securityHeadersPerZone: Object.keys(FREE_SECURITY_HEADER_RULES[0].action_parameters.headers).length,
+      zoneSettingsPerZone: FREE_ZONE_SETTINGS_ITEMS.length,
+    }));
     return;
   }
 
-  const filterNames = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-  const allZones = await listAllZones();
-  const targets =
-    filterNames.length > 0 ? allZones.filter((z) => filterNames.includes(z.name)) : allZones;
-
+  const names = new Set(positionals.map(name => name.toLowerCase()));
+  const all = await inventory("/zones?status=active");
+  const unique = new Set<string>();
+  const targets = all.filter(row => {
+    if (row.status !== "active" || typeof row.name !== "string" || !row.name.trim() || unique.has(row.name.toLowerCase())) {
+      throw new Error("Invalid active zone");
+    }
+    unique.add(row.name.toLowerCase());
+    return !names.size || names.has(row.name.toLowerCase());
+  });
+  if (!targets.length || (names.size && targets.length !== names.size)) throw new Error("Incomplete target selection");
+  const gatewayPath = "/accounts/" + encodeURIComponent(cfAccountId) + "/ai-gateway/gateways";
+  const gateways = cfAccountId && !names.size ? await inventory(gatewayPath) : [];
   const results = [];
-  // Process in batches of 6 concurrent zones so we finish all 59 zones in ~10 seconds without hitting CF API rate limits
-  const batchSize = 6;
-  for (let i = 0; i < targets.length; i += batchSize) {
-    const slice = targets.slice(i, i + batchSize);
-    const batchOut = await Promise.all(slice.map((z) => hardenZone(z)));
-    results.push(...batchOut);
+  for (let i = 0; i < targets.length; i += 6) {
+    results.push(...await Promise.all(targets.slice(i, i + 6).map(hardenZone)));
   }
 
   let aiGatewaysHardened = 0;
-  if (cfAccountId) {
-    try {
-      const gwList = await cfRequest<Array<Record<string, unknown>>>(
-        `/accounts/${cfAccountId}/ai-gateway/gateways`,
-      );
-      if (gwList.success && Array.isArray(gwList.result)) {
-        for (const gw of gwList.result) {
-          const gwId = String(gw.id ?? "");
-          if (!gwId) continue;
-          const upd = await cfRequest(`/accounts/${cfAccountId}/ai-gateway/gateways/${gwId}`, {
-            method: "PUT",
-            body: JSON.stringify({
-              ...gw,
-              collect_logs: true,
-              log_classification: true,
-              retry_max_attempts: 3,
-              retry_delay: 1000,
-              retry_backoff: "exponential",
-            }),
-          });
-          if (upd.success) aiGatewaysHardened++;
-        }
-      }
-    } catch {
-      // ignore AI Gateway update errors
+  const policy = { collect_logs: true, log_classification: true, retry_max_attempts: 3, retry_delay: 1000, retry_backoff: "exponential" };
+  for (const gateway of gateways) {
+    if (await confirmed(gatewayPath + "/" + gateway.id, "PUT", { ...gateway, ...policy }, { id: gateway.id, ...policy })) {
+      aiGatewaysHardened++;
     }
   }
 
   const summary = {
-    ok: true,
-    timestamp: new Date().toISOString(),
-    totalZonesHardened: results.length,
-    wafConfiguredZones: results.filter((r) => r.wafRulesCount === 5).length,
-    rateLimitConfiguredZones: results.filter((r) => r.rateLimitRulesCount === 1).length,
-    securityHeadersConfiguredZones: results.filter((r) => r.securityHeaderRulesCount === 1).length,
-    cacheRulesConfiguredZones: results.filter((r) => r.cacheRulesCount === 2).length,
-    compressionRulesConfiguredZones: results.filter((r) => r.compressionRulesCount === 1).length,
-    configRulesConfiguredZones: results.filter((r) => r.configRulesCount >= 1).length,
-    tieredCacheConfiguredZones: results.filter((r) => r.tieredCacheEnabled).length,
-    botFightModeConfiguredZones: results.filter((r) => r.botFightModeEnabled).length,
-    leakedCredsConfiguredZones: results.filter((r) => r.leakedCredsEnabled).length,
-    pageShieldConfiguredZones: results.filter((r) => r.pageShieldEnabled).length,
-    dnssecConfiguredZones: results.filter((r) => r.dnssecEnabled).length,
-    urlNormalizationConfiguredZones: results.filter((r) => r.urlNormalizationEnabled).length,
-    settingsConfiguredZones: results.filter((r) => r.settingsApplied).length,
-    aiGatewaysHardened,
-    zones: results,
+    ok: results.every(row => row.ok) && aiGatewaysHardened === gateways.length,
+    timestamp: new Date().toISOString(), mode: "api-results", limited,
+    totalZonesTargeted: targets.length,
+    totalZonesHardened: results.filter(row => row.ok).length,
+    wafConfiguredZones: results.filter(row => row.wafRulesCount).length,
+    rateLimitConfiguredZones: results.filter(row => row.rateLimitRulesCount).length,
+    securityHeadersConfiguredZones: results.filter(row => row.securityHeaderRulesCount).length,
+    cacheRulesConfiguredZones: results.filter(row => row.cacheRulesCount).length,
+    compressionRulesConfiguredZones: results.filter(row => row.compressionRulesCount).length,
+    configRulesConfiguredZones: results.filter(row => row.configRulesCount).length,
+    tieredCacheConfiguredZones: results.filter(row => row.tieredCacheEnabled).length,
+    botFightModeConfiguredZones: results.filter(row => row.botFightModeEnabled).length,
+    leakedCredsConfiguredZones: results.filter(row => row.leakedCredsEnabled).length,
+    pageShieldConfiguredZones: results.filter(row => row.pageShieldEnabled).length,
+    dnssecConfiguredZones: results.filter(row => row.dnssecEnabled).length,
+    urlNormalizationConfiguredZones: results.filter(row => row.urlNormalizationEnabled).length,
+    settingsConfiguredZones: results.filter(row => row.settingsApplied).length,
+    speedBrainConfiguredZones: results.filter(row => row.speedBrainEnabled).length,
+    aiGatewaysTargeted: gateways.length, aiGatewaysHardened, zones: results,
   };
-
-  try {
-    writeFileSync("/tmp/cloudflare-free-tier-hardening-report.json", JSON.stringify(summary, null, 2) + "\n", "utf8");
-    const ocReportPath = join(home, ".openclaw", "cloudflare-free-tier-hardening-report.json");
-    if (existsSync(join(home, ".openclaw"))) {
-      writeFileSync(ocReportPath, JSON.stringify(summary, null, 2) + "\n", "utf8");
-    }
-  } catch {}
-
-  console.log(JSON.stringify(summary, null, 2));
+  const output = JSON.stringify(summary, null, 2) + "\n";
+  const paths = ["/tmp/cloudflare-free-tier-hardening-report.json"];
+  if (existsSync(join(home, ".openclaw"))) paths.push(join(home, ".openclaw", "cloudflare-free-tier-hardening-report.json"));
+  for (const path of paths) {
+    try { writeFileSync(path, output, "utf8"); }
+    catch { console.error("Could not persist Cloudflare report"); process.exitCode = 1; }
+  }
+  process.stdout.write(output);
+  if (!summary.ok) process.exitCode = 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((err) => {
-    console.error(err);
-    process.exit(1);
+if (import.meta.main) {
+  main().catch(() => {
+    console.log(JSON.stringify({ ok: false, mode: "preflight", totalZonesHardened: 0, limited }));
+    process.exitCode = 1;
   });
 }

@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const repo = resolve(import.meta.dirname, '..');
+const fleet = join(repo, 'control-plane/fleet-control.ts');
 const companyId = '72408921-0094-4ffb-b4f4-f24db9026191';
 const agent = {
   id: '48b44790-8e8a-44ca-8989-e871d41b51e5',
@@ -12,6 +16,7 @@ const agent = {
   name: 'private-marker',
 };
 const assertFailure = (result) => {
+  assert.ifError(result.error);
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
   assert.equal(
@@ -28,14 +33,14 @@ const run = (t, cmd, response, fail = false) => {
   writeFileSync(
     join(dir, 'paperclipai'),
     `#!/bin/sh
-test "$*" = "agent list -C ${companyId} --json" || exit 13
+printf '%s\\000' "$@" >> "$HOME/invocation"
 printf '%s' 'private-marker' >&2
 printf '%s' "$FIXTURE"
 exit ${fail ? 1 : 0}
 `,
     { mode: 0o700 },
   );
-  const p = spawnSync(process.execPath, ['control-plane/fleet-control.ts', ...(cmd ? [cmd] : [])], {
+  const p = spawnSync(process.execPath, [fleet, ...(cmd ? [cmd] : [])], {
     encoding: 'utf8',
     timeout: 5000,
     env: {
@@ -45,13 +50,15 @@ exit ${fail ? 1 : 0}
       FIXTURE: response,
     },
   });
+  assert.ifError(p.error);
+  assert.equal(readFileSync(join(dir, 'invocation'), 'utf8'), ['agent', 'list', '-C', companyId, '--json', ''].join('\0'));
   assert.doesNotMatch(p.stdout + p.stderr, /private-marker/);
   if (p.status === 0) assert.equal(p.stderr, '');
   else assertFailure(p);
   return p;
 };
 for (const cmd of ['status', 'health', ''])
-  test(cmd + ' roster', (t) => {
+  test((cmd || 'default') + ' roster', (t) => {
     const p = run(
       t,
       cmd,
@@ -68,11 +75,25 @@ for (const cmd of ['status', 'health', ''])
       delivery: 'unverified',
     });
   });
+test('the complete roster preserves every supported state', (t) => {
+  const states = ['idle', 'running', 'active', 'paused', 'pending_approval', 'error', 'terminated'];
+  const rows = states.map((status, index) => ({ ...agent, id: agent.id.slice(0, -1) + index, status }));
+  const result = run(t, 'status', JSON.stringify(rows));
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    companyId,
+    registered: states.length,
+    byStatus: Object.fromEntries(states.map(status => [status, 1])),
+    delivery: 'unverified',
+  });
+});
 for (const [label, raw] of Object.entries({
   empty: [],
   foreign: [{ ...agent, companyId: 'foreign' }],
   mixed: [agent, { ...agent, id: companyId, companyId: agent.id }],
   duplicate: [agent, agent],
+  conflictingDuplicate: [agent, { ...agent, status: 'paused' }],
+  malformedTail: [agent, { ...agent, id: companyId, status: 'unknown' }],
   bad: [{ ...agent, id: null }],
   invalidId: [{ ...agent, id: 'not-an-id' }],
   missingId: [{ ...agent, id: undefined }],
@@ -93,7 +114,7 @@ test('malformed', (t) => assert.equal(run(t, 'status', 'private-marker').status,
 test('missing CLI', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'roster-absent-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const result = spawnSync(process.execPath, ['control-plane/fleet-control.ts', 'status'], {
+  const result = spawnSync(process.execPath, [fleet, 'status'], {
     encoding: 'utf8',
     timeout: 5000,
     env: { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE, PATH: dir, HOME: dir },
@@ -103,13 +124,22 @@ test('missing CLI', (t) => {
 test('controller timeout', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'roster-timeout-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  writeFileSync(join(dir, 'paperclipai'), '#!/bin/sh\nexec /bin/sleep 30\n', { mode: 0o700 });
-  const result = spawnSync(process.execPath, ['control-plane/fleet-control.ts', 'health'], {
+  const stub = join(dir, 'slow.mjs');
+  writeFileSync(stub, `
+    import { appendFileSync } from 'node:fs';
+    const log = process.env.HOME + '/lifecycle';
+    process.once('SIGTERM', () => { appendFileSync(log, 'terminated'); process.exit(1); });
+    appendFileSync(log, 'started ');
+    setTimeout(() => process.exit(2), 30000);
+  `);
+  writeFileSync(join(dir, 'paperclipai'), '#!/bin/sh\nexec "$NODE" "$HOME/slow.mjs"\n', { mode: 0o700 });
+  const result = spawnSync(process.execPath, [fleet, 'health'], {
     encoding: 'utf8',
     timeout: 22000,
-    env: { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE, PATH: dir, HOME: dir },
+    env: { NODE: process.execPath, NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE, PATH: dir, HOME: dir },
   });
   assertFailure(result);
+  assert.equal(readFileSync(join(dir, 'lifecycle'), 'utf8'), 'started terminated');
 });
 test('two agents sharing a status are both counted', (t) => {
   const result = run(t, 'status', JSON.stringify([agent, { ...agent, id: companyId }]));
@@ -121,7 +151,7 @@ test('two agents sharing a status are both counted', (t) => {
     delivery: 'unverified',
   });
 });
-test('neighbor commands stay on the correct adapter', (t) => {
+test('neighbor commands stay on the correct adapter', async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'roster-fixtures-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const root = join(home, '.agentskills');
@@ -132,23 +162,29 @@ test('neighbor commands stay on the correct adapter', (t) => {
     'bin/lib/telemetry-privacy.ts',
   ]) {
     mkdirSync(join(root, path, '..'), { recursive: true });
-    copyFileSync(path, join(root, path));
+    copyFileSync(join(repo, path), join(root, path));
   }
+  const preload = join(home, 'local-only.mjs');
+  writeFileSync(preload, `
+    import fs from 'node:fs';
+    const exists = fs.existsSync;
+    fs.existsSync = path => path !== '/home/professormanhattan/ai/repos/agent-skills' && exists(path);
+  `);
   const call = (...args) => {
     const result = spawnSync(
       process.execPath,
-      [args[0] === 'sync' ? controller : 'control-plane/fleet-control.ts', ...args],
+      ['--import', pathToFileURL(preload).href, args[0] === 'sync' ? controller : fleet, ...args],
       {
         encoding: 'utf8',
         timeout: 9000,
         env: { HOME: home, PATH: home, NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE },
       },
     );
-    assert.equal(result.status, 0);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
     return result.stdout;
   };
-  if (JSON.parse(call('usage')).skillsRoot !== root)
-    return t.skip('controller has a fixed production adapter directory');
+  assert.equal(JSON.parse(call('usage')).skillsRoot, root);
   for (const dir of ['bin', 'mcp-servers', 'logs']) mkdirSync(join(root, dir), { recursive: true });
   writeFileSync(join(root, 'bin', 'serene-convergence-loop.ts'), 'throw Error("stale adapter")');
   assert.equal(JSON.parse(call('converge'))[0].action, 'HISTORICAL_UNVERIFIED');
@@ -163,7 +199,7 @@ test('neighbor commands stay on the correct adapter', (t) => {
     );
     assert.deepEqual(JSON.parse(call(cmd, 'sample')), [cmd, 'sample']);
   }
-  const source = readFileSync('mcp-servers/paperclip-mcp-stdio-runner.mjs', 'utf8');
+  const source = readFileSync(join(repo, 'mcp-servers/paperclip-mcp-stdio-runner.mjs'), 'utf8');
   const start = source.indexOf('function runPaperclipSql(');
   const end = source.indexOf('function runPaperclipControlPlaneMcpServer(');
   assert.ok(start > 0 && end > start);
@@ -184,11 +220,34 @@ test('neighbor commands stay on the correct adapter', (t) => {
     replies.map((reply) => reply.id),
     [1, 2],
   );
+  for (const reply of replies) {
+    assert.equal(reply.jsonrpc, '2.0');
+    assert.ok(!Object.hasOwn(reply, 'error'));
+  }
+  assert.equal(replies[0].result.serverInfo.name, 'paperclip-control-plane-mcp');
   const receipt = JSON.parse(replies[1].result.content[0].text);
   assert.equal(receipt.issuesSynced, 1);
-  assert.match(readFileSync(receipt.wikiPath, 'utf8'), /Review - /);
-  assert.equal(JSON.parse(call('promptfoo-eval')).passed, true);
-  assert.ok(call('cloudflare-telemetry-worker').length > 100);
+  assert.equal(receipt.wikiPath, join(home, '.openclaw/wiki/PAPERCLIP-BACKLOG.md'));
+  const entries = readFileSync(receipt.wikiPath, 'utf8').split('\n').filter(line => line.startsWith('- '));
+  assert.equal(entries.length, 1);
+  assert.match(entries[0], /TEST-1.*Review - /);
+  for (const method of ['promptfoo-eval', 'telemetry-check']) {
+    const report = JSON.parse(call(method));
+    assert.equal(report.passed, true);
+    assert.equal(report.scope, 'offline-fixtures');
+    assert.equal(report.liveFleetVerified, false);
+    assert.equal(report.promptfooExecuted, false);
+    assert.ok(report.checks.length > 0);
+    assert.equal(report.totalChecks, report.checks.length);
+    assert.equal(report.passedChecks, report.totalChecks);
+    assert.ok(report.checks.every(check => check.passed === true));
+  }
+  const worker = join(home, 'generated.mts');
+  writeFileSync(worker, call('cloudflare-telemetry-worker'));
+  const { default: handler } = await import(pathToFileURL(worker).href);
+  const url = 'https://example.invalid/api/telemetry/langfuse';
+  assert.equal((await handler.fetch(new Request(url), {})).status, 405);
+  assert.equal((await handler.fetch(new Request(url, { method: 'POST' }), {})).status, 503);
   const statusReport = JSON.parse(call('voicekit-status'));
   assert.equal(statusReport.ok, true);
   assert.equal(statusReport.voicekit.balanceVerified, false);
@@ -197,5 +256,8 @@ test('neighbor commands stay on the correct adapter', (t) => {
   const status = JSON.parse(call('telemetry-status'));
   assert.equal(status.langfuseSpooledTraces, 0);
   writeFileSync(join(root, 'logs', 'langfuse-spool.jsonl'), '{}\n\n{}\n');
-  assert.equal(JSON.parse(call('telemetry-status')).langfuseSpooledTraces, 2);
+  writeFileSync(join(root, 'logs', 'telemetry-8pillar-spool.jsonl'), '{}\n');
+  const updated = JSON.parse(call('telemetry-status'));
+  assert.equal(updated.langfuseSpooledTraces, 2);
+  assert.equal(updated.eightPillarSpooledEvents, 1);
 });

@@ -184,7 +184,7 @@ function classifyRepoArchetype(repoName: string): RepoArchetype {
   return "commercial-field-service-and-client-sites";
 }
 
-function buildThemeToolsJsonV2(repoName: string): string {
+export function buildThemeToolsJsonV2(repoName: string): string {
   const archetype = classifyRepoArchetype(repoName);
   const primaryDomain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
   const tier1 = [

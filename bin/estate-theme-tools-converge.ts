@@ -1,14 +1,15 @@
 #!/usr/bin/env -S node --experimental-strip-types
 /**
  * @file estate-theme-tools-converge.ts
- * @description Estate-wide @theme.tools Thin-Shell Migration & Upstream Shared-Logic Extraction Engine.
- * Moves all 52 Paperclip projects (55 repositories) onto the @theme.tools system and merges sharable logic
- * from swarml.ink and consumer properties into theme.tools (@theme.tools/telemetry, @theme.tools/workflows,
- * @theme.tools/media-video, @theme.tools/agent-ui, @theme.tools/dataplane, @theme.tools/blog).
+ * @description Install local theme manifests and report verified bindings.
+ * Project registration, runtime integration and upstream merges are separate operations.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { randomUUID } from "node:crypto";
+import { buildThemeToolsJsonV2 } from "./fleet-55-repo-multi-axis-converger.ts";
 
 export interface SharedModuleContribution {
   packageName: string;
@@ -24,7 +25,8 @@ export interface ProjectThemeToolsBinding {
   consumerMode: "canonical-upstream" | "thin-shell";
   manifestPath: string;
   boundPackages: string[];
-  blogIntegrated: boolean;
+  blogIntegrated: boolean | null;
+  blogIndexPresent: boolean;
   contributedModules: string[];
 }
 
@@ -34,6 +36,9 @@ export interface EstateThemeToolsConvergenceReceipt {
   reposRoot: string;
   themeToolsRoot: string;
   repositoriesConverged: number;
+  failedRepositories: string[];
+  proposedModules: readonly SharedModuleContribution[];
+  snapshotFailed: boolean;
   paperclipProjectsConverged: number;
   canonicalLibrariesCount: number;
   sharedModulesMergedCount: number;
@@ -186,7 +191,7 @@ function inferProjectThemeToolsPackages(repoName: string): string[] {
   if (lower.includes("doc") || lower.includes("wiki") || lower.includes("kb") || lower.includes("guide") || lower.includes("learn") || lower.includes("install")) {
     base.push("@theme.tools/kb", "@theme.tools/catalog", "@theme.tools/status");
   }
-  if (lower.includes("auth") || lower.includes("verify") || lower.includes(" trust") || lower.includes("crypt") || lower.includes("guard")) {
+  if (lower.includes("auth") || lower.includes("verify") || lower.includes("trust") || lower.includes("crypt") || lower.includes("guard")) {
     base.push("@theme.tools/auth", "@theme.tools/keys", "@theme.tools/signing");
   }
   if (lower === "theme.tools") {
@@ -195,87 +200,105 @@ function inferProjectThemeToolsPackages(repoName: string): string[] {
   return Array.from(new Set(base));
 }
 
-export function convergeEstateToThemeTools(): EstateThemeToolsConvergenceReceipt {
-  const reposRoot = resolveReposRoot();
-  const themeToolsRoot = join(reposRoot, "theme.tools");
-  const dirEntries = readdirSync(reposRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && !d.name.startsWith("."))
-    .map((d) => d.name)
-    .sort();
+function readManifest(file: string, project: string): Record<string, unknown> | undefined {
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (!stat) return undefined;
+  if (!stat.isFile()) throw new Error("Expected a regular manifest");
+  const value = JSON.parse(readFileSync(file, "utf8"));
+  if (value?.project !== project || ![1, 2].includes(value.schemaVersion)) throw new Error("Unknown manifest");
+  return value;
+}
 
-  const projects: ProjectThemeToolsBinding[] = [];
+function saveJson(file: string, value: unknown) {
+  const temporary = file + "." + randomUUID();
+  try {
+    writeFileSync(temporary, JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
+    renameSync(temporary, file);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+}
 
-  for (const repoName of dirEntries) {
-    const repoPath = join(reposRoot, repoName);
-    const boundPackages = inferProjectThemeToolsPackages(repoName);
-    const consumerMode: "canonical-upstream" | "thin-shell" =
-      repoName === "theme.tools" ? "canonical-upstream" : "thin-shell";
-    const blogIndexExists = existsSync(join(repoPath, "content/posts/index.json"));
-    const contributedForRepo = SHARED_MODULE_CONTRIBUTIONS
-      .filter((m) => m.sourceRepository === repoName)
-      .map((m) => `${m.packageName} -> ${m.targetPathInThemeTools}`);
+function packages(value: unknown): string[] {
+  if (!Array.isArray(value) || !value.every(item => typeof item === "string" && item.trim())) {
+    throw new Error("Invalid package list");
+  }
+  return value;
+}
 
-    const manifestPath = join(repoPath, "theme.tools.json");
-    const manifestObj = {
-      schemaVersion: 1,
-      project: repoName,
-      consumerMode,
-      canonicalUpstream: "https://github.com/heymegabyte/theme.tools",
-      themeTokens: {
-        background: "#060610",
-        accent: "#00E5FF",
-        colorSpace: "oklch",
-        transitionDuration: "0.333s",
-        interactionStates: 16,
-      },
-      boundPackages,
-      blogSystem: {
-        package: "@theme.tools/blog",
-        editor: "platejs/react",
-        postIndex: "content/posts/index.json",
-        routes: ["/blog", "/blog/:slug", "/blog/:slug/edit", "/blog/api/:slug"],
-      },
-      contributedSharedModules: contributedForRepo,
-    };
-
-    const nextManifestRaw = `${JSON.stringify(manifestObj, null, 2)}\n`;
-    const prevManifestRaw = existsSync(manifestPath) ? readFileSync(manifestPath, "utf8") : "";
-    if (prevManifestRaw !== nextManifestRaw) {
-      writeFileSync(manifestPath, nextManifestRaw, "utf8");
-    }
-
-    projects.push({
-      project: repoName,
-      consumerMode,
-      manifestPath: "theme.tools.json",
-      boundPackages,
-      blogIntegrated: blogIndexExists,
-      contributedModules: contributedForRepo,
+function bindProject(repoPath: string, project: string): ProjectThemeToolsBinding {
+  const file = join(repoPath, "theme.tools.json");
+  const prior = readManifest(file, project);
+  const consumerMode = project === "theme.tools" ? "canonical-upstream" : "thin-shell";
+  if (prior?.schemaVersion !== 2) {
+    const defaults = JSON.parse(buildThemeToolsJsonV2(project));
+    const custom = prior?.boundPackages === undefined ? [] : packages(prior.boundPackages);
+    const boundPackages = [...new Set([...defaults.boundPackages, ...inferProjectThemeToolsPackages(project), ...custom])];
+    saveJson(file, {
+      ...defaults, ...prior, schemaVersion: 2, consumerMode, boundPackages,
+      runtimeAdapterPath: defaults.runtimeAdapterPath,
+      contributedSharedModules: prior?.contributedSharedModules ?? [],
     });
   }
-
-  const receipt: EstateThemeToolsConvergenceReceipt = {
-    ok: true,
-    generatedAt: new Date().toISOString(),
-    reposRoot,
-    themeToolsRoot,
-    repositoriesConverged: projects.length,
-    paperclipProjectsConverged: 52,
-    canonicalLibrariesCount: CANONICAL_28_THEME_TOOLS_LIBRARIES.length,
-    sharedModulesMergedCount: SHARED_MODULE_CONTRIBUTIONS.length,
-    sharedModulesMerged: [...SHARED_MODULE_CONTRIBUTIONS],
-    projects,
+  const actual = readManifest(file, project);
+  if (actual?.schemaVersion !== 2 || actual.runtimeAdapterPath !== "src/theme-tools-thin-shell.ts" ||
+      actual.consumerMode !== consumerMode) throw new Error("Unexpected binding");
+  const boundPackages = packages(actual.boundPackages);
+  if (!boundPackages.includes("@theme.tools/ui")) throw new Error("Missing UI package");
+  const index = join(repoPath, "content/posts/index.json");
+  const blogIndexPresent = lstatSync(index, { throwIfNoEntry: false })?.isFile() ?? false;
+  return {
+    project, consumerMode, manifestPath: "theme.tools.json", boundPackages, blogIndexPresent,
+    blogIntegrated: boundPackages.includes("@theme.tools/blog") && blogIndexPresent ? null : false,
+    contributedModules: [],
   };
+}
 
-  const swarmlinkSnapPath = join(reposRoot, "swarml.ink/snapshots/theme-tools-estate-convergence.json");
-  if (existsSync(dirname(swarmlinkSnapPath))) {
-    writeFileSync(swarmlinkSnapPath, `${JSON.stringify(receipt, null, 2)}\n`, "utf8");
+export function convergeEstateToThemeTools(reposRoot = resolveReposRoot()): EstateThemeToolsConvergenceReceipt {
+  if (!reposRoot.trim()) throw new Error("Expected repository root");
+  const names = readdirSync(reposRoot, { withFileTypes: true })
+    .filter(d => d.isDirectory() && !d.name.startsWith("."))
+    .map(d => d.name).sort();
+  const projects: ProjectThemeToolsBinding[] = [];
+  const failedRepositories: string[] = [];
+  const proposedModules: SharedModuleContribution[] = [];
+  for (const project of names) {
+    const repoPath = join(reposRoot, project);
+    try {
+      const marker = lstatSync(join(repoPath, ".git"), { throwIfNoEntry: false });
+      if (!marker?.isDirectory() && !marker?.isFile()) continue;
+      projects.push(bindProject(repoPath, project));
+      proposedModules.push(...SHARED_MODULE_CONTRIBUTIONS.filter(m => m.sourceRepository === project));
+    } catch {
+      failedRepositories.push(project);
+    }
   }
-
+  const receipt: EstateThemeToolsConvergenceReceipt = {
+    ok: projects.length > 0 && failedRepositories.length === 0,
+    generatedAt: new Date().toISOString(),
+    reposRoot, themeToolsRoot: join(reposRoot, "theme.tools"),
+    repositoriesConverged: projects.length, failedRepositories, proposedModules, snapshotFailed: false,
+    paperclipProjectsConverged: 0,
+    canonicalLibrariesCount: CANONICAL_28_THEME_TOOLS_LIBRARIES.length,
+    sharedModulesMergedCount: 0, sharedModulesMerged: [], projects,
+  };
+  if (projects.some(p => p.project === "swarml.ink") || failedRepositories.includes("swarml.ink")) {
+    const snapshots = join(reposRoot, "swarml.ink/snapshots");
+    try {
+      const directory = lstatSync(snapshots, { throwIfNoEntry: false });
+      if (directory && !directory.isDirectory()) throw new Error("Expected snapshots directory");
+      if (directory) saveJson(join(snapshots, "theme-tools-estate-convergence.json"), receipt);
+    } catch {
+      receipt.ok = false;
+      receipt.snapshotFailed = true;
+    }
+  }
   return receipt;
 }
 
-if (process.argv[1] && process.argv[1].endsWith("estate-theme-tools-converge.ts")) {
-  const receipt = convergeEstateToThemeTools();
+if (import.meta.main) {
+  const { values } = parseArgs({ options: { root: { type: "string" } } });
+  const receipt = convergeEstateToThemeTools(values.root);
   console.log(JSON.stringify(receipt));
+  if (!receipt.ok) process.exitCode = 1;
 }
