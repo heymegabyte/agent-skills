@@ -81,3 +81,10 @@ RETROSPECTIVE_DONE session=bootstrap timestamp=2026-06-30T05:14:00Z
 - The repository-wide review found inconsistent provider catalogs and broken archive links. The 26 release skills now use a common inventory. The gateway also indexes local packages.
 - Check `npm run check:catalog` before release. This builds a temporary archive without lifecycle hooks and validates the extracted content. Keep entry-file checks separate from live client permissions and tool access.
 - [Review scope and evidence](openspec/changes/reconcile-portable-skill-catalog/verification.md) records the pinned inventory, external sources, negative controls and remaining research gaps.
+
+## 2026-12-14 — Pin the runtime before isolating HOME
+
+- An isolated home changed how a Node shim resolved the runtime. A minimal PATH starting with the runtime directory still selected the wrong program for a versioned executable.
+- Use the parent executable directly or link its exact path under the command name a shell needs. Reproduce lookup errors with a harmless stand-in.
+- [Regression checks and rollback](openspec/changes/pin-node-in-isolated-lint-hooks/tasks.md) cover macOS and Ubuntu.
+- RETROSPECTIVE_DONE session=pin-node-in-isolated-lint-hooks timestamp=2026-12-14T14:16:44Z

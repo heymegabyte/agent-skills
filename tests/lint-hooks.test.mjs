@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +20,9 @@ const modules = process.env.LINT_HOOK_NODE_MODULES;
 function fixture(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'lint hooks '));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const bin = join(cwd, 'bin');
+  mkdirSync(bin);
+  symlinkSync(process.execPath, join(bin, 'node'));
   mkdirSync(join(cwd, '.lint-stack'));
   for (const file of ['commitlint.config.cjs', 'lefthook.yml', '.czrc']) {
     copyFileSync(join(stack, file), join(cwd, file));
@@ -32,13 +35,35 @@ function fixture(t) {
       encoding: 'utf8',
       input,
       timeout: 15000,
-      env: { PATH: process.env.PATH, HOME: cwd, FORCE_COLOR: '1', npm_config_offline: 'true' },
+      env: {
+        PATH: [bin, '/usr/bin', '/bin'].join(delimiter),
+        HOME: cwd,
+        FORCE_COLOR: '1',
+        npm_config_offline: 'true',
+      },
     });
     assert.ifError(result.error);
     return result;
   };
   return { cwd, run };
 }
+
+test('isolated shell hooks use the parent Node runtime even with a shim first', (t) => {
+  const shim = mkdtempSync(join(tmpdir(), 'node shim '));
+  t.after(() => rmSync(shim, { recursive: true, force: true }));
+  writeFileSync(join(shim, 'node'), '#!/bin/sh\necho "unexpected node shim" >&2\nexit 73\n', { mode: 0o700 });
+  const original = process.env.PATH;
+  try {
+    process.env.PATH = [shim, '/usr/bin', '/bin'].join(delimiter);
+    const { cwd, run } = fixture(t);
+    const child = run('bash', ['-c', 'node -p "JSON.stringify([process.execPath, process.env.HOME])"']);
+    assert.equal(child.status, 0, child.stderr);
+    assert.deepEqual(JSON.parse(child.stdout), [process.execPath, cwd]);
+  } finally {
+    if (original === undefined) delete process.env.PATH;
+    else process.env.PATH = original;
+  }
+});
 
 test('serialize staged writers and reserve push arguments for outgoing workflows', () => {
   const config = readFileSync(join(stack, 'lefthook.yml'), 'utf8');

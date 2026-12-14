@@ -18,6 +18,8 @@ paths:
 - Repeat every 15 minutes during active work, at phase changes and at closeout, including failures, retries, cancellations and handoffs.
 - Close finished Browser MCP tabs, windows and temporary browser sessions by verified ID. Preserve user tabs, drafts, sign-in prompts and pending approvals. Restore focus when appropriate.
 - Quit a task-launched program only after verifying all its windows are idle and owned by the task. Never quit a shared browser to close one tab.
+- Before changing HOME for a fixture, resolve the runtime in the original environment. For Node, use `process.execPath` directly. If a shell needs `node`, link that name to the exact executable in a private directory first on a minimal PATH without version-manager shims.
+- Bound fixture runtime and child process counts where supported. On timeout, verify the whole task-owned process group has exited before retrying. Test launcher failures with a stand-in that exits immediately.
 - Gracefully stop unused task-owned child processes, temporary servers and services. Recheck the process identity and active dependents first. Verify exit or release afterward.
 - Preserve user-owned, shared, supervised, persistent and production resources. Age, a name, port, PID or current focus alone cannot prove ownership or inactivity.
 - Coordinate cleanup across agents. Keep active work and handoffs intact. On uncertain ownership, leave the resource running and note what remains and why.
