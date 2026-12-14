@@ -21,7 +21,7 @@
       "task": {
         "id": "TASK-001",
         "owner": "integration writer",
-        "dependencies": ["TASK-000"],
+        "dependencies": [],
         "affectedPaths": ["packages/ui/src/index.ts", "fixtures/consumer/package.json"],
         "packages": ["@theme.tools/ui"],
         "acceptanceCriteria": [
@@ -119,7 +119,7 @@
           "edge": "release",
           "reason": "Registry propagation was pending during the first observation",
           "owner": "release verifier",
-          "nextAction": "No action; published version is now observed",
+          "nextAction": "Published version observed. No further action required.",
           "status": "resolved",
           "evidenceIds": ["EVIDENCE:registry-001"]
         }

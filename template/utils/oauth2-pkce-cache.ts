@@ -43,7 +43,10 @@
 // Error
 // ---------------------------------------------------------------------------
 
-/** Thrown on any PKCE OAuth2 failure (network, token error, invalid response). */
+/** Thrown on a PKCE OAuth2 failure.
+ * @example
+ *   if (error instanceof Oauth2PkceError) return error.status ?? 500;
+ */
 export class Oauth2PkceError extends Error {
   readonly status?: number;
   readonly body?: string;

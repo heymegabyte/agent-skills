@@ -27,6 +27,13 @@ export function checkInstalledHydration(destination, archive) {
   const modules = join(consumer, 'node_modules');
   const cli = join(modules, '.bin', 'emdash-hydrate-prompt');
   const bin = join(modules, '@heymegabyte', 'agent-skills', 'bin');
+  const starter = join(bin, '..', 'templates', 'qa-report.json');
+  const qa = spawnSync(process.execPath, [join(bin, 'check-qa-report.mjs'), starter, starter], opts);
+  assert.equal(qa.status, 2, qa.stderr);
+  const draft = JSON.parse(qa.stdout);
+  assert.equal(draft.status, 'invalid');
+  assert.match(draft.error, /release/);
+  assert.match(execFileSync(process.execPath, [join(bin, 'check-theme-tools-skill-integration.mjs')], opts), /PASS/);
   const brand = join(bin, '..', '15-site-generation', 'validate-brand-colors.mjs');
   writeFileSync(join(project, 'index.html'), '<head><meta name="theme-color" content="#123456"></head>');
   writeFileSync(join(project, '_brand.json'), JSON.stringify({

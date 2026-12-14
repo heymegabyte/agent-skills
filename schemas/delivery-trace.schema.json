@@ -19,7 +19,7 @@
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._:-]{2,127}$" },
-    "text": { "type": "string", "minLength": 1 },
+    "text": { "type": "string", "pattern": "\\S" },
     "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" },
     "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
     "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },

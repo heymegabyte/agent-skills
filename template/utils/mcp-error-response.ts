@@ -1,5 +1,6 @@
 /** JSON tool results. Protocol-level errors remain the SDK's responsibility.
  * See reference/mcp-error-semantics.md for integration and failure cases.
+ * @module mcp-error-response
  */
 
 /** A single MCP content block. */
@@ -32,7 +33,8 @@ export interface McpErrorPayload {
  * operation). An empty list / null result is still a SUCCESS — the operation
  * worked, it just found nothing.
  *
- * @param data — Any serialisable value to return to Claude.
+ * @param data - A JSON-serializable value.
+ * @example mcpOk({ items: [] })
  */
 export function mcpOk(data: unknown): McpToolResult {
   try {
@@ -48,11 +50,16 @@ function failure(payload: McpErrorPayload): McpToolResult {
   return { isError: true, content: [{ type: "text", text: JSON.stringify(payload) }] };
 }
 
-// Accept legacy parameters without forwarding untrusted response bodies or exception text.
+/** Report an HTTP failure without forwarding the response body.
+ * @example mcpHttpError(404)
+ */
 export function mcpHttpError(status: number, _body?: unknown): McpToolResult {
   return failure({ code: "HTTP_ERROR", status, message: `HTTP ${status}` });
 }
 
+/** Report a failed request without forwarding exception details.
+ * @example mcpCaughtError(new TypeError("offline"))
+ */
 export function mcpCaughtError(_err: unknown, code = "FETCH_ERROR"): McpToolResult {
   return failure({ code, message: "The upstream request could not be completed." });
 }
@@ -60,7 +67,8 @@ export function mcpCaughtError(_err: unknown, code = "FETCH_ERROR"): McpToolResu
 /**
  * Return an error MCP tool result for a Zod / input validation failure.
  *
- * @param message — Human-readable description of what was invalid.
+ * @param message - Public description of what was invalid.
+ * @example mcpValidationError("Page must be positive")
  */
 export function mcpValidationError(message: string): McpToolResult {
   const payload: McpErrorPayload = { code: "VALIDATION_ERROR", message };
@@ -75,6 +83,7 @@ export function mcpValidationError(message: string): McpToolResult {
  *
  * @param what    — What exceeded the limit (e.g. "Input", "Response").
  * @param limit   — The limit that was exceeded (e.g. "64KB", "1MB").
+ * @example mcpSizeLimitError("Response", "1024 bytes")
  */
 export function mcpSizeLimitError(what: string, limit: string): McpToolResult {
   const payload: McpErrorPayload = {
@@ -91,7 +100,9 @@ export function mcpSizeLimitError(what: string, limit: string): McpToolResult {
 // JSON endpoint handling
 // ---------------------------------------------------------------------------
 
-/** Read a bounded response before decoding. A missing body is valid only for 204/205. */
+/** Read a bounded response before decoding. A missing body is valid only for 204/205.
+ * @example await mcpFetch(async () => Response.json({ items: [] }))
+ */
 export async function mcpFetch(
   fetcher: () => Promise<Response>,
   maxBytes = 1_048_576,

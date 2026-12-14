@@ -282,7 +282,7 @@ Canonical stack table + version pins: [CONVENTIONS.md](CONVENTIONS.md) § Stack.
 | `brief.md` | Product brief from domain name |
 | `launch-checklist.md` | Pre-launch verification checklist |
 | `product-intent.yaml` | Machine-readable product definition |
-| `qa-report.json` | Structured QA output format |
+| `qa-report.json` | [Six-width visual QA draft and evidence checks](07-quality-and-verification/completeness-verification.md#record-the-review) |
 | `repo-map.md` | Codebase architecture map |
 | `saas-feature-manifest.md` | Complete SaaS feature matrix |
 | `session-learning.md` | Post-session knowledge extraction |

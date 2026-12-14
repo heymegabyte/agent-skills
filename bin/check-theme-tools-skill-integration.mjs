@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { visit } from "jsonc-parser";
 import { discoverSkills } from "./lib/skill-catalog.mjs";
-import { validateSchemaInstance } from "./validate-schema-instance.ts";
+import { validateSchemaInstance } from "./lib/schema-instance.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const mapPath = "config/theme-tools-skill-map.json";

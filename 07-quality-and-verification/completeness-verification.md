@@ -1,7 +1,7 @@
 ---
 name: "Completeness Verification"
-version: "2.0.0"
-updated: "2026-04-23"
+version: "3.0.0"
+updated: "2026-12-14"
 description: "AI-powered visual inspection loop across every page/breakpoint/state until all required reviewers have verified the fixes. Done detector that prevents premature completion. 5-pass protocol."
 related: visual-inspection-loop.md (3-round per-page), ui-completeness-sweep.md (pre-done placeholder detection)
 ---
@@ -16,6 +16,36 @@ related: visual-inspection-loop.md (3-round per-page), ui-completeness-sweep.md 
 2. Capture all six breakpoints. Follow the [visual inspection loop](visual-inspection-loop.md) for primary and independent reviews.
 3. Resolve findings, then repeat checks on the affected routes. Verify the final build in full.
 4. After three unsuccessful rounds, record unresolved findings and leave the gate incomplete.
+
+## Record the review
+
+Before capture, save an independent `scope.json` from the approved route and state inventory. Include every required reviewer and at least two distinct identities. This abbreviated example covers one state.
+
+```json
+{
+  "url": "https://example.invalid/",
+  "release": "build-42",
+  "started_at": "2026-12-14T09:00:00Z",
+  "pages": [{ "path": "/", "state": "default", "reviewers": ["primary", "independent"] }]
+}
+```
+
+1. Copy `templates/qa-report.json` into a fresh run directory. The v2 draft is intentionally incomplete. Replace the old example and sign-off fields with new observations.
+2. Record the same origin and release, browser version, theme and iteration. Duplicate the page block for each route and state. Give every file a distinct relative path under the report directory.
+3. Capture viewport and full-page PNGs using Playwright `scale: 'css'`. Preserve one CSS pixel per image pixel. Use the dimensions below and keep each capture within 32 MiB and 16,777,216 pixels.
+4. Store an axe-core JSON result per width and a full Lighthouse navigation JSON result per surface. Use the final canonical URL. Report unresolved axe checks and violations to the reviewer.
+5. Record each file’s lowercase SHA-256 digest. Each review names the reviewer, both screenshot digests, a score out of ten and concrete notes. Preserve unresolved defects in `issues`.
+6. Record interaction and manual accessibility results and the UTC completion time. Keep previous iterations separately. See `schemas/qa-report.schema.json` for the submission and scope fields.
+
+From the checkout root, run the following command with Node 24 and locked dependencies installed.
+
+```bash
+node bin/check-qa-report.mjs "$RUN/report.json" "$RUN/scope.json"
+```
+
+- Exit 0 means the supplied local evidence passed. Exit 1 means findings remain. Exit 2 means evidence is incomplete or inconsistent.
+- Verify release provenance, scope completeness, reviewer independence and the actual rendered experience separately. The checker trusts the declared identities and browser observations.
+- Preserve unchanged evidence from each run. Never edit a failed artifact to produce a pass. Rerun the affected checks on the fixed release.
 
 ## Vision Analysis Prompt
 
@@ -54,11 +84,11 @@ const BREAKPOINTS = [
 
 ### Pass 1: Functional
 
-Every route 200, forms submit correctly, interactive elements respond, API returns valid Zod shape, E2E green.
+Verify each route’s expected status, including redirects and deliberate error states. Submit forms, check outcomes and validate API results. Run the full E2E suite.
 
 ### Pass 2: Visual
 
-AI screenshot critique at all six viewport sizes finds zero layout issues, no overflow/overlap, typography hierarchy clear, brand consistent. Passes "agency test."
+Check each capture at all six sizes for overflow, overlap, typography hierarchy, brand consistency and missing media. Compare the viewport with the full page.
 
 ### Pass 3: Content
 
@@ -66,10 +96,10 @@ Zero placeholder text (Lorem / TBD / TODO / "coming soon" / sample data), copy s
 
 ### Pass 4: Technical
 
-- Lighthouse Perf ≥90
-- LCP <2.5s, INP <200ms, CLS <0.1
+- Lighthouse performance ≥90, accessibility, best practices and SEO each ≥95.
+- Apply the [paint and interaction budgets](../rules/ttfr-north-star.md) separately. Check field results where available.
 - SEO (title + meta + H1 + canonical + JSON-LD + OG)
-- a11y (skip link, ARIA, focus rings, 4.5:1, axe-core clean)
+- Test keyboard navigation, accessible names and focus indicators manually. Require clean axe results and contrast of 4.5:1 for normal text or 3:1 for qualifying large text.
 - Security (CSP, Zod, no `eval` / `innerHTML`)
 
 ### Pass 5: Business & Psychology

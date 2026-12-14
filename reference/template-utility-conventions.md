@@ -1,98 +1,57 @@
-# Template Utility Conventions — implementation reference
+# Template utility conventions
 
-Sourced on demand by rules/template-utility-conventions.md.
+Run `node bin/validate-template-utils.mjs --ci` from the source checkout with the locked dependencies installed. The validator parses TypeScript without running the source. Run each test suite separately.
 
----
+## Test presence
 
-## Co-located Vitest pattern
-
-Tests live in the same `.ts` file, guarded by `if (import.meta.vitest)`. No separate spec siblings.
-
-```ts
-if (import.meta.vitest) {
-  const { describe, it, expect } = import.meta.vitest;
-  describe('scrubPii', () => {
-    it('redacts email', () => expect(scrubPii('a@b.com')).not.toContain('@'));
-  });
-}
-```
-
----
-
-## Workers-compatible env pattern
-
-Never read `process.env.FOO` in a utility — accept env as a typed parameter from the caller.
-
-```ts
-export function buildSignedUrl(path: string, env: Pick<Env, 'SIGNING_SECRET'>): string { ... }
-```
-
----
-
-## JSDoc with `@example` — full pattern
-
-Every exported function, constant, class, and type alias requires JSDoc with summary, `@param`, `@returns`, `@example`, and `@throws` (when applicable).
-
-```ts
-/**
- * Redact PII tokens from an arbitrary string.
- *
- * @param raw - Unsanitised user-supplied text.
- * @returns The input with email, phone, and SSN patterns replaced by `[REDACTED]`.
- * @throws {PiiScrubError} When `raw` is not a string.
- * @example
- * scrubPii('call me at 555-867-5309')
- * // → 'call me at [REDACTED]'
- */
-export function scrubPii(raw: string): string { ... }
-```
-
----
-
-## Typed Error subclass pattern
-
-Declare the subclass in the same file, above the function that uses it.
-
-```ts
-export class PiiScrubError extends Error {
-  constructor(message: string, public readonly input: unknown) {
-    super(message);
-    this.name = 'PiiScrubError';
-  }
-}
-```
-
----
-
-## `bin/validate-template-utils.mjs` — full compliance script
-
-Create/maintain at repo root. Run in CI and pre-commit via lefthook.
+- V1 accepts a top-level `if (import.meta.vitest)` block containing an `it` or `test` call. A direct local alias of the Vitest property is supported.
+- For [Vitest in-source tests](https://vitest.dev/guide/in-source.html), configure `includeSource` and the Vitest import metadata types. Keep test code outside production builds.
+- Alternatively, use `tests/*.test.mjs`, `tests/*.test.js` or `tests/*.test.ts` with a direct named utility import and a top-level [Node test](https://nodejs.org/api/test.html).
+- The callback must call an imported utility or construct an imported class. Run the suite to verify assertions, dependency resolution and actual execution.
 
 ```js
-#!/usr/bin/env node
-// Validates template/utils/ against authoring conventions.
-// Exit 1 on any violation.
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mcpOk } from '../template/utils/mcp-error-response.ts';
 
-const ROOT = new URL('../template/utils/', import.meta.url).pathname;
-const files = (await readdir(ROOT)).filter(f => f.endsWith('.ts'));
-let violations = 0;
-
-for (const file of files) {
-  const src = await readFile(join(ROOT, file), 'utf8');
-  const fail = (msg) => { console.error(`FAIL ${file}: ${msg}`); violations++; };
-
-  if (!src.includes('import.meta.vitest'))       fail('missing co-located vitest block');
-  if (/^import .* from "[^node"']/.test(src))    fail('external dep import detected');
-  if (/process\.env\.[A-Z]/.test(src))           fail('direct process.env access');
-  if (/export (function|const|class)/.test(src) &&
-      !src.includes('@example'))                  fail('exported symbol missing @example JSDoc');
-  if (/throw new Error\(/.test(src))              fail('bare Error throw — use typed subclass');
-  if (/^export default/.test(src))                fail('default export — use named exports only');
-  if (/require\(/.test(src))                      fail('require() call — ESM only');
-}
-
-if (violations) { console.error(`\n${violations} violation(s). Fix before committing.`); process.exit(1); }
-console.log(`✓ ${files.length} utility file(s) passed all conventions.`);
+test('empty results succeed', () => {
+  assert.equal(mcpOk([]).isError, false);
+});
 ```
+
+## Dependencies and environment
+
+- V2 accepts relative paths, `node:` and `cloudflare:` imports. Zod is an allowed warning. Consumers of Zod helpers must install a compatible version.
+- V5 requires explicit bindings. Avoid direct `process.env` access and pass the smallest environment interface the function needs.
+- V6 requires ESM imports. V8 requires named exports. Keep the barrel in `template/utils/index.ts` aligned with the public API.
+
+## Documentation and errors
+
+- V3 requires a file-level JSDoc `@module` tag. V4 requires an adjacent `@example` on exported function, variable and class declarations.
+- Add parameters, return values and failure conditions where they clarify the contract. Keep examples executable with synthetic data.
+- V7 requires a typed error for explicit failures. Use erasable TypeScript syntax for modules loaded directly by Node.
+
+```ts
+/** @module limits */
+
+/** An out-of-range batch size.
+ * @example new LimitError("Batch size must be positive")
+ */
+export class LimitError extends Error {}
+
+/** Validate the configured batch size.
+ * @example batchSize({ BATCH_SIZE: "10" })
+ * @throws {LimitError} If the binding is not a positive integer.
+ */
+export function batchSize(env: { BATCH_SIZE: string }): number {
+  const size = Number(env.BATCH_SIZE);
+  if (!Number.isSafeInteger(size) || size < 1) throw new LimitError("Invalid batch size");
+  return size;
+}
+```
+
+## Scope and exits
+
+- Scan direct `.ts` utility files. Exclude the barrel, declaration files and test or spec siblings.
+- Missing or empty inputs, syntax failures and unsupported flags fail the command. Report mode lists convention findings. CI exits 1 for errors and accepts warnings.
+- Static checks recognize common syntax. They do not prove execution, semantic coverage, type safety or Worker compatibility.

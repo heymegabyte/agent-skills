@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "release",
+    "url",
+    "generated_at",
+    "browser",
+    "theme",
+    "iteration",
+    "pages"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "release": {
+      "$ref": "#/$defs/text"
+    },
+    "url": {
+      "$ref": "#/$defs/text"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "browser": {
+      "$ref": "#/$defs/text"
+    },
+    "theme": {
+      "$ref": "#/$defs/text"
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["release", "url", "started_at", "pages"],
+      "properties": {
+        "release": {
+          "$ref": "#/$defs/text"
+        },
+        "url": {
+          "$ref": "#/$defs/text"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "state", "reviewers"],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/text"
+              },
+              "state": {
+                "$ref": "#/$defs/text"
+              },
+              "reviewers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text"
+                },
+                "minItems": 2,
+                "uniqueItems": true
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "state", "lighthouse", "results"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/text"
+        },
+        "state": {
+          "$ref": "#/$defs/text"
+        },
+        "lighthouse": {
+          "$ref": "#/$defs/artifact"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/result"
+          },
+          "minItems": 6,
+          "maxItems": 6
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "breakpoint",
+        "viewport",
+        "full_page",
+        "axe",
+        "interaction_passed",
+        "manual_accessibility_passed",
+        "reviews",
+        "issues"
+      ],
+      "properties": {
+        "breakpoint": {
+          "enum": [375, 390, 768, 1024, 1280, 1920]
+        },
+        "viewport": {
+          "$ref": "#/$defs/artifact"
+        },
+        "full_page": {
+          "$ref": "#/$defs/artifact"
+        },
+        "axe": {
+          "$ref": "#/$defs/artifact"
+        },
+        "interaction_passed": {
+          "type": "boolean"
+        },
+        "manual_accessibility_passed": {
+          "type": "boolean"
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review"
+          },
+          "minItems": 2
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewer", "score", "notes", "viewport_sha256", "full_page_sha256"],
+      "properties": {
+        "reviewer": {
+          "$ref": "#/$defs/text"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "notes": {
+          "$ref": "#/$defs/text"
+        },
+        "viewport_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "full_page_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "severity",
+        "category",
+        "element",
+        "description",
+        "expected",
+        "actual",
+        "fix_suggestion"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "severity": {
+          "enum": ["critical", "major", "minor", "cosmetic"]
+        },
+        "category": {
+          "$ref": "#/$defs/text"
+        },
+        "element": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "expected": {
+          "$ref": "#/$defs/text"
+        },
+        "actual": {
+          "$ref": "#/$defs/text"
+        },
+        "fix_suggestion": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

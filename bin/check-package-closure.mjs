@@ -85,6 +85,10 @@ if (claudeSkillDirectories.size) {
   throw new Error(`Unknown Claude skill directories: ${[...claudeSkillDirectories].join(", ")}`);
 }
 const validationFiles = [
+  'templates/qa-report.json', 'schemas/qa-report.schema.json', 'bin/check-qa-report.mjs',
+  'bin/lib/schema-instance.mjs', 'bin/check-theme-tools-skill-integration.mjs',
+  'template/utils/zod-validate.ts', 'template/utils/idempotency.ts',
+  'reference/template-utility-conventions.md',
   'rules/uniform-json-output.md', 'reference/uniform-json-output.md',
   'rules/data-residency-by-default.md', 'reference/data-residency-by-default.md',
   'bin/lint-all.sh', 'bin/lib/emit-json.sh', 'bin/lib/lint_report.py',

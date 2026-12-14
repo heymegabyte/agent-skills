@@ -1,138 +1,260 @@
 {
   "schemaVersion": 1,
   "mutations": [
-    { "id": "missing-requirement-id", "path": "records.0.requirement.id", "operation": "delete" },
+    {
+      "id": "missing-requirement-id",
+      "path": "records.0.requirement.id",
+      "operation": "delete",
+      "expected": ["$.records[0].requirement.id: required"]
+    },
     {
       "id": "empty-observable-behavior",
       "path": "records.0.requirement.observableBehavior",
       "operation": "replace",
-      "value": ""
+      "value": "",
+      "expected": ["$.records[0].requirement.observableBehavior: pattern"]
     },
     {
       "id": "missing-scenarios",
       "path": "records.0.requirement.scenarios",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].requirement.scenarios: minItems"]
     },
-    { "id": "missing-task-owner", "path": "records.0.task.owner", "operation": "delete" },
+    {
+      "id": "missing-task-owner",
+      "path": "records.0.task.owner",
+      "operation": "delete",
+      "expected": ["$.records[0].task.owner: required"]
+    },
     {
       "id": "ambiguous-dependency",
       "path": "records.0.task.dependencies",
       "operation": "replace",
-      "value": ["?"]
+      "value": ["?"],
+      "expected": ["$.records[0].task.dependencies[0]: pattern"]
     },
     {
       "id": "missing-affected-paths",
       "path": "records.0.task.affectedPaths",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].task.affectedPaths: minItems"]
     },
     {
       "id": "missing-packages",
       "path": "records.0.task.packages",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].task.packages: minItems"]
     },
     {
       "id": "missing-acceptance",
       "path": "records.0.task.acceptanceCriteria",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].task.acceptanceCriteria: minItems"]
     },
     {
       "id": "missing-expected-evidence",
       "path": "records.0.task.expectedEvidence",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].task.expectedEvidence: minItems"]
     },
     {
       "id": "missing-code-paths",
       "path": "records.0.implementation.codePaths",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].implementation.codePaths: implemented state requires code paths"]
     },
     {
       "id": "missing-verification-receipts",
       "path": "records.0.verification.receipts",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": [
+        "$.records[0].verification.receipts: pass requires receipts",
+        "$.records[0].delivery.consumers[0].verificationReceiptIds: missing passing receipt VERIFY:package-consumer"
+      ]
     },
     {
       "id": "invalid-integrated-commit",
       "path": "records.0.integration.integratedCommit",
       "operation": "replace",
-      "value": "local-only"
+      "value": "local-only",
+      "expected": ["$.records[0].integration.integratedCommit: pattern"]
     },
     {
       "id": "ambiguous-remote-result",
       "path": "records.0.integration.remote.status",
       "operation": "replace",
-      "value": "maybe"
+      "value": "maybe",
+      "expected": ["$.records[0].integration.remote.status: enum"]
     },
     {
       "id": "missing-release-evidence",
       "path": "records.0.delivery.release.evidenceIds",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].delivery.release.evidenceIds: minItems"]
     },
     {
       "id": "missing-consumers",
       "path": "records.0.delivery.consumers",
       "operation": "replace",
-      "value": []
+      "value": [],
+      "expected": ["$.records[0].delivery.consumers: minItems"]
     },
     {
       "id": "ambiguous-production",
       "path": "records.0.delivery.production.status",
       "operation": "replace",
-      "value": "unknown"
+      "value": "unknown",
+      "expected": ["$.records[0].delivery.production.status: enum"]
     },
     {
       "id": "incomplete-blocker",
       "path": "records.0.blockers.0.nextAction",
-      "operation": "delete"
+      "operation": "delete",
+      "expected": ["$.records[0].blockers[0].nextAction: required"]
     },
     {
       "id": "unknown-trace-edge",
       "path": "records.0.untrackedClaim",
-      "operation": "replace",
-      "value": true
+      "operation": "add",
+      "value": true,
+      "expected": ["$.records[0].untrackedClaim: additional property"]
     },
     {
       "id": "unknown-scenario-reference",
       "path": "records.0.scenarioIds",
       "operation": "replace",
-      "value": ["SCN-999"]
+      "value": ["SCN-999"],
+      "expected": ["$.records[0].scenarioIds: unknown scenario SCN-999"]
     },
     {
       "id": "self-dependency",
       "path": "records.0.task.dependencies",
       "operation": "replace",
-      "value": ["TASK-001"]
+      "value": ["TASK-001"],
+      "expected": ["$.records[0].task.dependencies: task cannot depend on itself"]
     },
     {
       "id": "verification-aggregate-conflict",
       "path": "records.0.verification.receipts.0.status",
       "operation": "replace",
-      "value": "fail"
+      "value": "fail",
+      "expected": [
+        "$.records[0].verification: aggregate pass conflicts with receipt status",
+        "$.records[0].delivery.consumers[0].verificationReceiptIds: missing passing receipt VERIFY:package-consumer"
+      ]
     },
     {
       "id": "tested-tree-mismatch",
       "path": "records.0.integration.testedTree",
       "operation": "replace",
-      "value": "4444444444444444444444444444444444444444"
+      "value": "4444444444444444444444444444444444444444",
+      "expected": ["$.records[0].integration: integrated commit differs from tested tree"]
     },
     {
       "id": "remote-sha-mismatch",
       "path": "records.0.integration.remote.observedSha",
       "operation": "replace",
-      "value": "5555555555555555555555555555555555555555"
+      "value": "5555555555555555555555555555555555555555",
+      "expected": [
+        "$.records[0].integration.remote: remote main does not contain integrated commit"
+      ]
     },
     {
       "id": "consumer-version-mismatch",
       "path": "records.0.delivery.consumers.0.resolvedVersion",
       "operation": "replace",
-      "value": "7.9.9"
+      "value": "7.9.9",
+      "expected": [
+        "$.records[0].delivery.consumers[0]: adopted version differs from published release"
+      ]
+    },
+    {
+      "id": "orphan-dependency",
+      "path": "records.0.task.dependencies",
+      "operation": "replace",
+      "value": ["TASK-999"],
+      "expected": ["$.records[0].task.dependencies: unknown dependency TASK-999"]
+    },
+    {
+      "id": "blank-owner",
+      "path": "records.0.task.owner",
+      "operation": "replace",
+      "value": "  ",
+      "expected": ["$.records[0].task.owner: pattern"]
+    },
+    {
+      "id": "invalid-instant",
+      "path": "records.0.verification.receipts.0.observedAt",
+      "operation": "replace",
+      "value": "2026-02-30T00:00:00Z",
+      "expected": ["$.records[0].verification.receipts[0].observedAt: date-time"]
+    },
+    {
+      "id": "wrong-branch",
+      "path": "records.0.integration.remote.branch",
+      "operation": "replace",
+      "value": "draft",
+      "expected": ["$.records[0].integration.remote: observed main requires main and a revision"]
+    },
+    {
+      "id": "pending-artifact",
+      "path": "records.0.delivery.release.artifactDigest",
+      "operation": "replace",
+      "value": "pending",
+      "expected": [
+        "$.records[0].delivery.release: publication requires an applicable release, version and digest"
+      ]
+    },
+    {
+      "id": "inapplicable-release",
+      "path": "records.0.delivery.release.applicability",
+      "operation": "replace",
+      "value": "not-applicable",
+      "expected": [
+        "$.records[0].delivery.release: publication requires an applicable release, version and digest"
+      ]
+    },
+    {
+      "id": "unknown-receipt",
+      "path": "records.0.delivery.consumers.0.verificationReceiptIds",
+      "operation": "replace",
+      "value": ["VERIFY:missing"],
+      "expected": [
+        "$.records[0].delivery.consumers[0].verificationReceiptIds: missing passing receipt VERIFY:missing"
+      ]
+    },
+    {
+      "id": "pending-consumer",
+      "path": "records.0.delivery.consumers.0.integratedCommit",
+      "operation": "replace",
+      "value": "pending",
+      "expected": [
+        "$.records[0].delivery.consumers[0]: adoption requires a published version and revision"
+      ]
+    },
+    {
+      "id": "inapplicable-production",
+      "path": "records.0.delivery.production.applicability",
+      "operation": "replace",
+      "value": "not-applicable",
+      "expected": [
+        "$.records[0].delivery.production: observed production requires an applicable deployment"
+      ]
+    },
+    {
+      "id": "unbound-record",
+      "path": "records.0.recordId",
+      "operation": "replace",
+      "value": "TRACE:REQ-001:TASK-999",
+      "expected": ["$.records[0].recordId: expected TRACE:REQ-001:TASK-001"]
     }
   ]
 }
