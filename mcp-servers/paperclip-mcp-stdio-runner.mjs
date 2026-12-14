@@ -364,7 +364,7 @@ function cfHeaders() {
   const apiKey = process.env.CLOUDFLARE_API_KEY ?? "";
   const email = process.env.CLOUDFLARE_EMAIL ?? "";
   const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? "";
-  if (apiToken && !apiKey) {
+  if (apiToken) {
     return {
       Authorization: `Bearer ${apiToken}`,
       "Content-Type": "application/json",
@@ -378,30 +378,69 @@ function cfHeaders() {
 }
 
 async function cfRequest(endpoint, init = {}) {
-  const url = endpoint.startsWith("http")
-    ? endpoint
-    : `https://api.cloudflare.com/client/v4${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
+  if (!endpoint.startsWith("/") || endpoint.startsWith("//")) throw new Error("Expected a Cloudflare API path");
+  const url = new URL("https://api.cloudflare.com/client/v4" + endpoint);
+  if (!url.pathname.startsWith("/client/v4/") || url.hash) throw new Error("Invalid Cloudflare API path");
   const res = await fetch(url, {
-    ...init,
-    headers: { ...cfHeaders(), ...(init.headers ?? {}) },
-    signal: AbortSignal.timeout(25_000),
+    ...init, headers: cfHeaders(), redirect: "error", signal: AbortSignal.timeout(25_000),
   });
+  if (!res.ok) throw new Error("Cloudflare request failed");
   const data = await res.json();
+  if (!record(data) || data.success !== true || !Object.hasOwn(data, "result") ||
+      (data.errors !== undefined && (!Array.isArray(data.errors) || data.errors.length))) {
+    throw new Error("Unconfirmed Cloudflare response");
+  }
   return data;
+}
+
+async function cloudflareHardening(args) {
+  const zones = args.zone_names;
+  if (zones !== undefined && (!zones.length || zones.some(name =>
+      name.length > 253 || !name.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))))) {
+    return localToolError("Supply valid zone names or omit zone_names for all active zones.");
+  }
+  const script = path.resolve(import.meta.dirname, "../bin/cloudflare-free-tier-hardener.ts");
+  const argv = [script, ...(args.dry_run ? ["--dry-run"] : []), "--", ...(zones ?? [])];
+  let output;
+  let failed = false;
+  try {
+    const child = await promisify(execFile)(process.execPath, argv, {
+      encoding: "utf8", timeout: 900_000, maxBuffer: 4 * 1024 * 1024,
+    });
+    output = child.stdout;
+  } catch (error) {
+    if (error.killed || error.signal || error.code !== 1) return localToolError("Hardening interrupted. Check state before retrying.");
+    output = error.stdout;
+    failed = true;
+  }
+  const report = JSON.parse(output);
+  if (!record(report)) return localToolError("Missing hardening report.");
+  const preview = args.dry_run === true && report.mode === "manifest-only" && report.applied === false;
+  const applied = !args.dry_run && report.mode === "api-results" && Number.isSafeInteger(report.totalZonesTargeted) &&
+    report.totalZonesTargeted > 0 && report.totalZonesHardened === report.totalZonesTargeted &&
+    Array.isArray(report.zones) && report.zones.length === report.totalZonesTargeted &&
+    report.zones.every(row => row?.ok === true && typeof row.zoneName === "string" && row.zoneName.trim()) &&
+    new Set(report.zones.map(row => row.zoneName.toLowerCase())).size === report.totalZonesTargeted &&
+    (!zones || (new Set(zones.map(zone => zone.toLowerCase())).size === report.totalZonesTargeted &&
+      zones.every(zone => report.zones.some(row => row.zoneName.toLowerCase() === zone.toLowerCase()))));
+  const isError = failed || report.ok !== true || !(preview || applied);
+  return { ...localToolText({ ...report, ok: !isError }), isError };
 }
 
 function runCloudflareMcpServer() {
   const defaultAccountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? "";
+  const page = { type: "integer", minimum: 1, description: "Page number, starting at 1" };
   const tools = [
     {
       name: "cloudflare_list_zones",
       title: "List Cloudflare DNS Zones",
       description: "List Cloudflare DNS zones in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           name: { type: "string", description: "Optional domain name filter" },
-          per_page: { type: "number", description: "Results per page (default 50)" },
+          page,
+          per_page: { type: "integer", minimum: 1, description: "Results per page (1 to 50, default 50)" },
         },
       },
       annotations: { readOnlyHint: true },
@@ -411,7 +450,7 @@ function runCloudflareMcpServer() {
       title: "List Cloudflare Workers Scripts",
       description: "List all Cloudflare Workers scripts in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           account_id: { type: "string", description: "Cloudflare Account ID (optional, defaults to org account)" },
         },
@@ -421,10 +460,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_d1_databases",
       title: "List Cloudflare D1 Databases",
-      description: "List all D1 serverless SQLite databases in the organization account.",
+      description: "List one page of D1 serverless SQLite databases in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -435,7 +475,7 @@ function runCloudflareMcpServer() {
       title: "Query Cloudflare D1 Database",
       description: "Execute a parameterized SQL query against a Cloudflare D1 database.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           database_id: { type: "string", description: "Target D1 database UUID" },
           sql: { type: "string", description: "SQL statement to execute" },
@@ -448,10 +488,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_kv_namespaces",
       title: "List Cloudflare KV Namespaces",
-      description: "List Workers KV namespaces in the organization account.",
+      description: "List one page of Workers KV namespaces in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -460,9 +501,9 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_purge_cache",
       title: "Purge Cloudflare CDN Cache",
-      description: "Purge Cloudflare CDN cache for a zone (purge_everything or specific URLs).",
+      description: "Supply either purge_everything=true or a nonempty list of absolute HTTP(S) files.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           zone_id: { type: "string", description: "Target Cloudflare Zone ID" },
           purge_everything: { type: "boolean", description: "Set true to purge all cached assets" },
@@ -474,9 +515,9 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_api_request",
       title: "Cloudflare v4 API Request",
-      description: "Make a direct authenticated request to any Cloudflare v4 API path.",
+      description: "Call a relative Cloudflare v4 API path that returns a JSON response envelope.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           path: { type: "string", description: "API path under /client/v4, e.g. /accounts/{id}/pages/projects" },
           method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"], description: "HTTP method" },
@@ -488,10 +529,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_r2_buckets",
       title: "List Cloudflare R2 Object Storage Buckets",
-      description: "List all Cloudflare R2 buckets in the organization account.",
+      description: "List one page of Cloudflare R2 buckets in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          cursor: { type: "string", description: "Continuation cursor from result_info" },
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -500,10 +542,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_pages_projects",
       title: "List Cloudflare Pages Projects",
-      description: "List all Cloudflare Pages projects in the organization account.",
+      description: "List one page of Cloudflare Pages projects in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -512,10 +555,11 @@ function runCloudflareMcpServer() {
     {
       name: "cloudflare_list_ai_gateways",
       title: "List Cloudflare AI Gateways",
-      description: "List all Cloudflare AI Gateways in the organization account.",
+      description: "List one page of Cloudflare AI Gateways in the organization account.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -523,11 +567,12 @@ function runCloudflareMcpServer() {
     },
     {
       name: "cloudflare_list_access_apps",
-      title: "List Cloudflare Zero Trust Access Applications",
-      description: "List Cloudflare Zero Trust Access applications protecting fleet domains.",
+      title: "List one page of Cloudflare Zero Trust Access Applications",
+      description: "List one page of Cloudflare Zero Trust Access applications protecting fleet domains.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
+          page,
           account_id: { type: "string", description: "Cloudflare Account ID (optional)" },
         },
       },
@@ -542,11 +587,13 @@ function runCloudflareMcpServer() {
     },
     {
       name: "cloudflare_audit_and_harden_free_tier",
-      title: "Audit & Enforce Cloudflare Free-Tier 5-WAF + RateLimit + Edge Security Headers + Smart Tiered Cache",
-      description: "Execute bin/cloudflare-free-tier-hardener.ts to enforce 5 Free WAF Custom Rules, 1 Auth Rate Limit Rule, 4 Edge Security Headers, Smart Tiered Cache, and 13 Free Zone Settings across active Cloudflare zones.",
+      title: "Apply Cloudflare zone policy or preview the local manifest",
+      description: "Apply the local policy to named zones. Omitting zone_names selects all active zones and configured account gateways. Use dry_run for an offline preview.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
+          dry_run: { type: "boolean", description: "Only describe the local policy without contacting Cloudflare" },
           zone_names: {
             type: "array",
             items: { type: "string" },
@@ -557,135 +604,103 @@ function runCloudflareMcpServer() {
     },
     {
       name: "cloudflare_zone_security_posture",
-      title: "Get Cloudflare Free-Tier Security & Performance Ruleset Manifest",
-      description: "Return the canonical 5 Free WAF Custom Rules, 1 Rate Limit Rule, 4 Edge Security Headers, Smart Tiered Cache, and 13 Zone Settings enforced across all 59 active zones.",
+      title: "Describe local Cloudflare zone policy",
+      description: "Show the declared rules and settings without inspecting live zones or gateway state.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
   ];
 
   runBuiltInMcpServer("cloudflare-mcp", tools, async (name, args) => {
-    const accountId = args.account_id || defaultAccountId;
-    if (name === "cloudflare_list_zones") {
-      const qs = new URLSearchParams();
-      if (args.name) qs.set("name", String(args.name));
-      qs.set("per_page", String(args.per_page ?? 50));
-      const data = await cfRequest(`/zones?${qs.toString()}`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_workers") {
-      const data = await cfRequest(`/accounts/${accountId}/workers/scripts`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_d1_databases") {
-      const data = await cfRequest(`/accounts/${accountId}/d1/database`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    const accountId = args.account_id ?? defaultAccountId;
+    const accountLists = {
+      cloudflare_list_workers: "workers/scripts",
+      cloudflare_list_d1_databases: "d1/database",
+      cloudflare_list_kv_namespaces: "storage/kv/namespaces",
+      cloudflare_list_r2_buckets: "r2/buckets",
+      cloudflare_list_pages_projects: "pages/projects",
+      cloudflare_list_ai_gateways: "ai-gateway/gateways",
+      cloudflare_list_access_apps: "access/apps",
+    };
+    const validId = id => typeof id === "string" && /^[a-z0-9_-]+$/i.test(id);
+    const listPath = accountLists[name];
+    if ((listPath || name === "cloudflare_d1_query") && !validId(accountId)) return localToolError("Expected an account ID.");
+    if (listPath || name === "cloudflare_list_zones") {
+      const query = new URLSearchParams();
+      if (args.page !== undefined) {
+        if (!Number.isSafeInteger(args.page) || args.page < 1) return localToolError("Invalid page.");
+        query.set("page", String(args.page));
+      }
+      if (name === "cloudflare_list_zones") {
+        if (args.per_page > 50) return localToolError("At most 50 zones per page.");
+        if (args.name !== undefined) {
+          if (!args.name.trim()) return localToolError("Expected a zone name.");
+          query.set("name", args.name);
+        }
+        query.set("per_page", String(args.per_page ?? 50));
+      }
+      if (args.cursor !== undefined) {
+        if (typeof args.cursor !== "string" || !args.cursor.trim()) return localToolError("Invalid cursor.");
+        query.set("cursor", args.cursor);
+      }
+      const endpoint = listPath ? `/accounts/${accountId}/${listPath}` : "/zones";
+      const data = await cfRequest(endpoint + (query.size ? "?" + query : ""));
+      const rows = name === "cloudflare_list_r2_buckets" ? data.result?.buckets : data.result;
+      if (!Array.isArray(rows)) return localToolError("Missing list result.");
+      return localToolText(data);
     }
     if (name === "cloudflare_d1_query") {
+      if (!validId(args.database_id) || !args.sql.trim()) return localToolError("Expected a database ID and SQL.");
       const data = await cfRequest(`/accounts/${accountId}/d1/database/${args.database_id}/query`, {
-        method: "POST",
-        body: JSON.stringify({ sql: args.sql, params: args.params ?? [] }),
+        method: "POST", body: JSON.stringify({ sql: args.sql, params: args.params ?? [] }),
       });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_kv_namespaces") {
-      const data = await cfRequest(`/accounts/${accountId}/storage/kv/namespaces`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      if (!Array.isArray(data.result) || !data.result.length || data.result.some(row => row?.success !== true)) {
+        return localToolError("D1 did not confirm every statement.");
+      }
+      return localToolText(data);
     }
     if (name === "cloudflare_purge_cache") {
-      const payload = args.files?.length ? { files: args.files } : { purge_everything: true };
+      const all = args.purge_everything === true;
+      if (!validId(args.zone_id) || (all ? args.files !== undefined : !args.files?.length)) {
+        return localToolError("Select one purge scope and a zone.");
+      }
+      if (args.files?.some(file => {
+        const url = URL.parse(file);
+        return !url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash;
+      })) return localToolError("Expected absolute HTTP(S) file URLs.");
       const data = await cfRequest(`/zones/${args.zone_id}/purge_cache`, {
-        method: "POST",
-        body: JSON.stringify(payload),
+        method: "POST", body: JSON.stringify(all ? { purge_everything: true } : { files: args.files }),
       });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      if (!record(data.result) || !validId(data.result.id)) return localToolError("Unconfirmed cache purge.");
+      return localToolText(data);
     }
     if (name === "cloudflare_api_request") {
-      const method = (args.method ?? "GET").toUpperCase();
-      const data = await cfRequest(String(args.path), {
-        method,
-        body: args.body ? JSON.stringify(args.body) : undefined,
-      });
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_r2_buckets") {
-      const data = await cfRequest(`/accounts/${accountId}/r2/buckets`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_pages_projects") {
-      const data = await cfRequest(`/accounts/${accountId}/pages/projects`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_ai_gateways") {
-      const data = await cfRequest(`/accounts/${accountId}/ai-gateway/gateways`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "cloudflare_list_access_apps") {
-      const data = await cfRequest(`/accounts/${accountId}/access/apps`);
-      return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+      const method = args.method ?? "GET";
+      if (method === "GET" && args.body) return localToolError("GET requests cannot include a body.");
+      return localToolText(await cfRequest(args.path, { method, body: args.body ? JSON.stringify(args.body) : undefined }));
     }
     if (name === "cloudflare_generate_first_party_telemetry_worker") {
-      const modPath = path.join(path.dirname(MCP_BASE), "bin", "lib", "sovereign-8-pillar-agent-telemetry.ts");
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              routes: ["/ph/*", "/g/collect", "/gtm/*", "/api/telemetry/sentry", "/api/telemetry/langfuse"],
-              modulePath: modPath,
-            }),
-          },
-        ],
-      };
+      const mod = await import("../bin/lib/sovereign-8-pillar-agent-telemetry.ts");
+      const source = mod.generateCloudflareFirstPartyTelemetryWorkerSource();
+      return localToolText({ ok: true, deployed: false, source });
     }
     if (name === "cloudflare_zone_security_posture") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              totalActiveZones: 59,
-              wafCustomRulesCount: 5,
-              rateLimitRulesCount: 1,
-              securityHeaderRulesCount: 1,
-              cacheRulesCount: 2,
-              compressionRulesCount: 1,
-              compressionAlgorithms: ["zstd", "brotli", "gzip"],
-              configRulesCount: 1,
-              smartTieredCache: "on",
-              botFightModeZones: 59,
-              leakedCredentialChecksZones: 59,
-              pageShieldZones: 59,
-              dnssecZones: 59,
-              urlNormalizationZones: 59,
-              urlNormalizationScope: "both",
-              speedBrainZones: 59,
-              hstsPreloadZones: 59,
-              zoneSettingsCount: 25,
-              aiGatewaysHardened: 4,
-              wafRules: [
-                "[Free-WAF-1] Block Sensitive Dotfiles, VCS, Env & Backup Leaks",
-                "[Free-WAF-2] Block CMS, PHP, CGI & Path Traversal Exploit Probes",
-                "[Free-WAF-3] Block Known Vulnerability Scanner & Exploit User-Agents",
-                "[Free-WAF-4] Enforce Standard HTTP Methods & Block TRACE/TRACK Abuse",
-                "[Free-WAF-5] Managed Challenge on Empty-UA Automated Auth & Admin Probes",
-              ],
-            }),
-          },
-        ],
-      };
+      const policy = await import("../bin/cloudflare-free-tier-hardener.ts");
+      return localToolText({
+        ok: true, mode: "manifest-only", verified: false,
+        wafCustomRulesCount: policy.FREE_WAF_CUSTOM_RULES.length,
+        rateLimitRulesCount: policy.FREE_RATELIMIT_RULES.length,
+        securityHeaderRulesCount: policy.FREE_SECURITY_HEADER_RULES.length,
+        securityHeadersCount: Object.keys(policy.FREE_SECURITY_HEADER_RULES[0].action_parameters.headers).length,
+        cacheRulesCount: policy.FREE_CACHE_RULES.length,
+        compressionRulesCount: policy.FREE_COMPRESSION_RULES.length,
+        compressionAlgorithms: policy.FREE_COMPRESSION_RULES[0].action_parameters.algorithms.map(item => item.name),
+        configRulesCount: policy.FREE_CONFIG_RULES.length,
+        zoneSettingsCount: policy.FREE_ZONE_SETTINGS_ITEMS.length,
+        wafRules: policy.FREE_WAF_CUSTOM_RULES.map(rule => rule.description),
+      });
     }
-    if (name === "cloudflare_audit_and_harden_free_tier") {
-      const scriptPath = path.join(path.dirname(MCP_BASE), "bin", "cloudflare-free-tier-hardener.ts");
-      const zoneArgs = Array.isArray(args.zone_names) ? args.zone_names.map(String) : [];
-      const out = execSync(
-        `${JSON.stringify(process.execPath)} --experimental-strip-types ${JSON.stringify(scriptPath)} ${zoneArgs.map((z) => JSON.stringify(z)).join(" ")}`,
-        { encoding: "utf8", timeout: 45_000 },
-      );
-      return { content: [{ type: "text", text: out }] };
-    }
+    if (name === "cloudflare_audit_and_harden_free_tier") return cloudflareHardening(args);
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
 }

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { materializeLocalOpenSpec } from '../bin/local-openspec-materializer.ts';
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { createHash } from 'node:crypto';
 import { createModelOpenSpecCompiler } from '../bin/model-openspec-compiler.ts';
 import { issueArchitectAssignment } from '../bin/swarm-execution-kernel.ts';
@@ -34,6 +34,14 @@ test('assigned architect proposes independent changes before host materializatio
   };
   const changes = [change, { ...change, changeId: 'second', ownedPaths: ['src/second.ts'], tasks: change.tasks.replace('[first]', '[second]') }];
   let output = JSON.stringify({ changes: changes.map((draft) => ({ ...draft, provider: 'unapproved', acceptance: ['unapproved'] })) });
+  for (const session of [
+    { launcher: 'unapproved:fixture', sessionId: 'fixture' },
+    { launcher: 'approved:fixture', sessionId: '  ' },
+    { launcher: 'approved:fixture' },
+  ]) {
+    const unauthorized = createModelOpenSpecPlanner(async () => ({ ...session, output }));
+    await assert.rejects(unauthorized(input), /approved architect session/);
+  }
   const plan = createModelOpenSpecPlanner(async (assignment, prompt) => {
     assert.equal(assignment, input.assignment);
     assert.ok(!prompt.includes(input.checkout));
@@ -42,7 +50,10 @@ test('assigned architect proposes independent changes before host materializatio
     assert.ok(prompt.includes('Every requirement needs at least one nested scenario'));
     return { launcher: 'approved:fixture', sessionId: 'fixture', output };
   });
-  assert.deepEqual((await plan(input)).changes, changes.map((draft) => ({
+  const planned = await plan(input);
+  assert.equal(planned.launcher, 'approved:fixture');
+  assert.equal(planned.sessionId, 'fixture');
+  assert.deepEqual(planned.changes, changes.map((draft) => ({
     ...draft, requirements: ['Normalize input'], scenarios: ['Padded input'], traceabilityIds: [draft.changeId],
   })));
   let approved = false;
@@ -58,9 +69,21 @@ test('assigned architect proposes independent changes before host materializatio
       assert.equal(checkout, input.checkout);
       assert.equal(sessionId, 'fixture');
       assert.equal(artifacts.length, 8);
-      const emittedSpec = artifacts.find(({ path }) => path === 'openspec/changes/second/specs/second/spec.md');
-      assert.match(emittedSpec?.content ?? '', /^## ADDED Requirements\n\n### Requirement:/);
+      for (const draft of changes) {
+        const root = `openspec/changes/${draft.changeId}`;
+        for (const kind of ['proposal', 'design', 'spec', 'tasks'] as const) {
+          const path = kind === 'spec' ? `${root}/specs/${draft.changeId}/spec.md` : `${root}/${kind}.md`;
+          const artifact = artifacts.find(entry => entry.path === path);
+          assert.ok(artifact, path);
+          assert.equal(artifact.kind, kind);
+          assert.equal(artifact.content, kind === 'spec' ? '## ADDED Requirements\n\n' + draft.spec : draft[kind]);
+          assert.deepEqual(artifact.requirements, ['Normalize input']);
+          assert.deepEqual(artifact.scenarios, ['Padded input']);
+          assert.deepEqual(artifact.traceabilityIds, [draft.changeId]);
+        }
+      }
       writes += 1;
+      return 'a'.repeat(40);
     },
   });
   await assert.rejects(compile(input), /authorized change set/);
@@ -68,7 +91,14 @@ test('assigned architect proposes independent changes before host materializatio
   approved = true;
   const compiled = await compile(input);
   assert.equal(writes, 1);
-  assert.equal(compiled.nodes[0].provider, 'opencode-deepseek');
+  assert.equal(compiled.materializedRevision, 'a'.repeat(40));
+  assert.equal(compiled.nodes[0].id, input.assignment.changeId);
+  for (const entry of [compiled, ...(compiled.additionalChanges ?? [])]) {
+    assert.equal(entry.nodes.length, 1);
+    assert.equal(entry.nodes[0].provider, 'opencode-deepseek');
+    assert.deepEqual(entry.nodes[0].acceptance, [{ command: 'bun', args: ['test'] }]);
+    assert.equal(entry.nodes[0].id, entry.nodes[0].worktree);
+  }
   assert.equal(compiled.additionalChanges?.[0].nodes[0].id, 'second');
   output = JSON.stringify({ changes: [change, { ...changes[1], ownedPaths: ['elsewhere.ts'] }] });
   await assert.rejects(compile(input), /exceeds host file ownership/);
@@ -80,18 +110,41 @@ test('assigned architect proposes independent changes before host materializatio
   }), /Admitted improvement follow-up is missing/);
   output = JSON.stringify({ changes: [{ ...change, tasks: change.tasks + '.' }] });
   await assert.rejects(plan(input), /no semantic traceability mappings/);
+  output = JSON.stringify({ changes: [...changes].reverse() });
+  await assert.rejects(plan(input), /start with the assigned change/);
+  output = JSON.stringify({ changes: [{ ...change, dependsOn: ['absent'] }] });
+  await assert.rejects(plan(input), /unknown dependency absent/);
   output = JSON.stringify({ changes: [change, change] });
   await assert.rejects(plan(input), /duplicate change/);
   output = JSON.stringify({ changes: [{ ...changes[0], dependsOn: ['second'] }, { ...changes[1], dependsOn: ['first'] }] });
   await assert.rejects(plan(input), /Cycle detected/);
   output = JSON.stringify({ changes: [change, { ...changes[1], ownedPaths: ['src'] }] });
   await assert.rejects(plan(input), /Parallel ownership collision/);
-  output = JSON.stringify({ changes: [{ ...change, ownedPaths: ['../outside.ts'] }] });
-  await assert.rejects(plan(input), /unsafe owned path/);
+  for (const path of ['../outside.ts', '/absolute', 'src//empty', 'src/./file', 'src\\file', 'src/\0']) {
+    output = JSON.stringify({ changes: [{ ...change, ownedPaths: [path] }] });
+    await assert.rejects(plan(input), /unsafe owned path/);
+  }
+  assert.equal(writes, 1);
 });
 
 
-test('local materializer commits exactly the approved batch and preserves a dirty checkout', async () => {
+// The production adapters inherit Git's environment for their own child processes.
+function isolateGit(t: TestContext) {
+  const inherited = Object.entries(process.env).filter(([key]) => key.startsWith('GIT_') || key === 'AGENT_SKILLS_MAX_LINKED_WORKTREES');
+  for (const [key] of inherited) delete process.env[key];
+  const overrides = {
+    GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file',
+    GIT_TERMINAL_PROMPT: '0', AGENT_SKILLS_MAX_LINKED_WORKTREES: '3',
+  };
+  Object.assign(process.env, overrides);
+  t.after(() => {
+    for (const key of Object.keys(overrides)) delete process.env[key];
+    Object.assign(process.env, Object.fromEntries(inherited));
+  });
+}
+
+test('local materializer commits exactly the approved batch and preserves a dirty checkout', async (t) => {
+  isolateGit(t);
   const checkout = mkdtempSync(join(tmpdir(), 'openspec-materializer-test-'));
   try {
     const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8' }).trim();
@@ -102,10 +155,23 @@ test('local materializer commits exactly the approved batch and preserves a dirt
     const base = git('rev-parse', 'HEAD');
     const artifact = { kind: 'proposal' as const, path: 'openspec/changes/first/proposal.md',
       content: '# Fixture\n', requirements: [], scenarios: [], traceabilityIds: [] };
+    const materialize = (batch: typeof artifact[], session = 'fixture') =>
+      materializeLocalOpenSpec(checkout, batch, session);
+    for (const batch of [[], [artifact, artifact], [artifact, { ...artifact, path: 'openspec/changes/first/specs/other/spec.md' }]]) {
+      await assert.rejects(materialize(batch), /Invalid OpenSpec materialization batch/);
+    }
+    await assert.rejects(materialize([artifact], 'two\nlines'), /Invalid OpenSpec materialization batch/);
+    assert.equal(git('rev-parse', 'HEAD'), base);
+    assert.equal(git('status', '--porcelain'), '');
     writeFileSync(join(checkout, 'unrelated.txt'), 'Keep this');
     await assert.rejects(materializeLocalOpenSpec(checkout, [artifact], 'fixture'), /clean host checkout/);
     assert.equal(git('rev-parse', 'HEAD'), base);
     assert.equal(readFileSync(join(checkout, 'unrelated.txt'), 'utf8'), 'Keep this');
+    git('add', 'unrelated.txt');
+    await assert.rejects(materialize([artifact]), /clean host checkout/);
+    assert.equal(git('show', ':unrelated.txt'), 'Keep this');
+    assert.equal(git('rev-parse', 'HEAD'), base);
+    git('reset', '-q', 'HEAD', '--', 'unrelated.txt');
     unlinkSync(join(checkout, 'unrelated.txt'));
     const revision = await materializeLocalOpenSpec(checkout, [artifact], 'fixture');
     assert.equal(git('rev-parse', 'HEAD'), revision);
@@ -123,12 +189,17 @@ test('local materializer commits exactly the approved batch and preserves a dirt
     writeFileSync(join(checkout, artifact.path), 'Uncommitted replacement');
     assert.deepEqual(await readEvidence(review), { [`${revision}:${artifact.path}`]: artifact.content });
     await assert.rejects(readEvidence({ ...review, executions: [] }), /integrated Git commit/);
+    const execution = review.executions[0];
+    await assert.rejects(readEvidence({ ...review, executions: [{ ...execution, status: 'accepted' }] }), /integrated Git commit/);
+    await assert.rejects(readEvidence({ ...review, executions: [{ ...execution, changedFiles: ['acceptance.ts'] }] }), /No approved integrated/);
     const withAcceptance = createLocalDeliveryEvidence({
       checkout, approvePath: (_, path) => path === artifact.path, acceptancePaths: () => ['acceptance.ts'],
     });
     review.contract.frozenBaseRevision = base;
     review.executions[0].sourceDigestAfter = revision;
-    review.executions[0].integration!.sourceDigest = revision;
+    execution.integration!.sourceDigest = base;
+    await assert.rejects(withAcceptance(review), /bound acceptance commit/);
+    execution.integration!.sourceDigest = revision;
     writeFileSync(join(checkout, 'acceptance.ts'), 'Uncommitted replacement');
     assert.equal((await withAcceptance(review))[`acceptance:${revision}:acceptance.ts`], 'export const expected = true;');
     writeFileSync(join(checkout, 'acceptance.ts'), 'export const expected = false;');
@@ -154,9 +225,11 @@ test('local materializer commits exactly the approved batch and preserves a dirt
 });
 
 
-test('local integration preserves accepted source across divergent independent workers', async () => {
+test('local integration preserves accepted source across divergent independent workers', async (t) => {
+  isolateGit(t);
   const directory = mkdtempSync(join(tmpdir(), 'local-integration-'));
   const checkout = join(directory, 'host');
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
   mkdirSync(checkout);
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const commit = (cwd: string, label: string) => git(cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', label);
@@ -179,11 +252,17 @@ test('local integration preserves accepted source across divergent independent w
     const first = workerCommit('fixture.ts', 'export const first = true;\n');
     const second = workerCommit('second.ts', 'export const second = true;\n');
     const conflict = workerCommit('fixture.ts', 'export const different = true;\n');
+    await assert.rejects(integrate({} as never, first.worker, second.revision, base), /accepted worker HEAD/);
+    assert.equal(git(checkout, 'rev-parse', 'HEAD'), base);
     assert.equal((await integrate({} as never, first.worker, first.revision, base)).integratedRevision, first.revision);
     const merged = await integrate({} as never, second.worker, second.revision, base);
     assert.equal(git(checkout, 'rev-parse', 'HEAD^1'), first.revision);
     assert.equal(git(checkout, 'rev-parse', 'HEAD^2'), second.revision);
     assert.equal(merged.sourceDigest, second.revision);
+    assert.equal(merged.integratedRevision, git(checkout, 'rev-parse', 'HEAD'));
+    for (const [path, accepted] of [['fixture.ts', first.revision], ['second.ts', second.revision]]) {
+      assert.equal(git(checkout, 'rev-parse', `HEAD:${path}`), git(checkout, 'rev-parse', `${accepted}:${path}`));
+    }
     assert.equal((await integrate({} as never, second.worker, second.revision, base)).integratedRevision, merged.integratedRevision);
     await assert.rejects(integrate({} as never, conflict.worker, conflict.revision, base));
     const preserve = createLocalDevelopmentRecovery(checkout);
@@ -196,6 +275,5 @@ test('local integration preserves accepted source across divergent independent w
     assert.equal(git(checkout, 'status', '--porcelain'), '');
   } finally {
     for (const worker of workers) git(checkout, 'worktree', 'remove', worker);
-    rmSync(directory, { recursive: true, force: true });
   }
 });
