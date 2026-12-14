@@ -19,7 +19,7 @@ Canonical block taxonomy for `template.projectsites.dev` homepage composition. E
 10. **`accreditation-strip`** — Charity Navigator 4-star badge + GuideStar Platinum Seal + BBB Wise Giving Alliance accredited + 501(c)(3) EIN — clickable badges deep-linking to the rating page, not images.
 11. **`press-mentions-band`** — Masonry of 4-6 outlet logos with the exact pull-quote from each article, link to source, dateline. Real verbatim quotes only.
 12. **`years-in-operation-counter`** — Single oversized "Serving since 1828" with a year-by-year micro-timeline strip beneath, dots representing eras color-coded by category (founding/growth/inflection).
-13. **`google-reviews-aggregate`** — Live Google Places aggregate rating (stars + count) + 3 most-recent 5-star reviews, deep-linked to Google Maps reviews page. Refreshed daily via Worker cron.
+13. **`google-reviews-aggregate`** — Display authorized ratings and a representative review selection with [provider and author attribution](https://developers.google.com/maps/documentation/places/web-service/policies). Link to the source and omit unavailable data.
 14. **`testimonial-headline-rotator`** — Single tall pull-quote that rotates every 8-12s, "more →" link to `/testimonials`, reviewer photo + name + role.
 
 ## Tier 3 — Problem / Mission Framing (pick 1-2)

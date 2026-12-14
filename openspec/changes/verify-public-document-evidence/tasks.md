@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce false results with process-level fixtures.
+- [x] 1.2 Align the portable validators and instructions.
+- [x] 1.3 Validate source, negative controls and package coverage.

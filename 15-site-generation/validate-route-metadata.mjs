@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // validate-route-metadata.mjs — per-route SEO/OG/Twitter/JSON-LD/PWA meta gate
-// Enforces: rules/per-route-metadata.md + rules/quality-metrics.md SEO strict block.
+// Enforces: 09-brand-and-content-system/per-route-metadata.md + rules/quality-metrics.md SEO strict block.
 // Verifies (per public HTML page): title 50-60 chars, meta description 120-156 chars,
 //   canonical, robots, theme-color, application-name, apple-mobile-web-app-title (≤12),
 //   manifest link, ≥1 icon link, apple-touch-icon link, og:type/title/description/url/
@@ -12,9 +12,14 @@
 // Usage: node validate-route-metadata.mjs <dist-dir>
 // Exit 0 = pass, exit 1 = fail.
 
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-import { isOfflineFallback } from './_offline-document.mjs';
+import { readFileSync, existsSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import {
+  buildFiles,
+  checkStructuredData,
+  inspectDocument,
+  isOfflineFallback,
+} from './_offline-document.mjs';
 
 const DIST = resolve(process.argv[2] || 'dist');
 if (!existsSync(DIST)) {
@@ -22,54 +27,32 @@ if (!existsSync(DIST)) {
   process.exit(1);
 }
 
-function walkHtml(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry);
-    if (statSync(p).isDirectory()) out.push(...walkHtml(p));
-    else if (entry.toLowerCase().endsWith('.html')) out.push(p);
-  }
-  return out;
-}
-
-const REQUIRED_TAGS = [
-  { name: 'title', re: /<title[^>]*>([^<]+)<\/title>/i },
-  { name: 'description', re: /<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i },
-  { name: 'canonical', re: /<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i },
-  { name: 'robots', re: /<meta\s+name=["']robots["']\s+content=["']([^"']+)["']/i },
-  { name: 'theme-color', re: /<meta\s+name=["']theme-color["']\s+content=["']([^"']+)["']/i },
-  { name: 'application-name', re: /<meta\s+name=["']application-name["']\s+content=["']([^"']+)["']/i },
-  { name: 'apple-mobile-web-app-title', re: /<meta\s+name=["']apple-mobile-web-app-title["']\s+content=["']([^"']+)["']/i },
-  { name: 'apple-mobile-web-app-capable', re: /<meta\s+name=["']apple-mobile-web-app-capable["']\s+content=["']yes["']/i },
-  { name: 'mobile-web-app-capable', re: /<meta\s+name=["']mobile-web-app-capable["']\s+content=["']yes["']/i },
-  { name: 'manifest-link', re: /<link\s+rel=["']manifest["']\s+href=["'][^"']+["']/i },
-  { name: 'icon-link', re: /<link\s+rel=["']icon["']/i },
-  { name: 'apple-touch-icon', re: /<link\s+rel=["']apple-touch-icon["']/i },
-  { name: 'og:type', re: /<meta\s+property=["']og:type["']\s+content=["']([^"']+)["']/i },
-  { name: 'og:title', re: /<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i },
-  { name: 'og:description', re: /<meta\s+property=["']og:description["']\s+content=["']([^"']+)["']/i },
-  { name: 'og:url', re: /<meta\s+property=["']og:url["']\s+content=["']([^"']+)["']/i },
-  { name: 'og:site_name', re: /<meta\s+property=["']og:site_name["']\s+content=["']([^"']+)["']/i },
-  { name: 'og:locale', re: /<meta\s+property=["']og:locale["']\s+content=["']([^"']+)["']/i },
-  { name: 'og:image', re: /<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i },
-  { name: 'og:image:secure_url', re: /<meta\s+property=["']og:image:secure_url["']/i },
-  { name: 'og:image:width', re: /<meta\s+property=["']og:image:width["']\s+content=["']1200["']/i },
-  { name: 'og:image:height', re: /<meta\s+property=["']og:image:height["']\s+content=["']630["']/i },
-  { name: 'og:image:type', re: /<meta\s+property=["']og:image:type["']/i },
-  { name: 'og:image:alt', re: /<meta\s+property=["']og:image:alt["']\s+content=["']([^"']+)["']/i },
-  { name: 'twitter:card', re: /<meta\s+name=["']twitter:card["']\s+content=["']summary_large_image["']/i },
-  { name: 'twitter:title', re: /<meta\s+name=["']twitter:title["']\s+content=["']([^"']+)["']/i },
-  { name: 'twitter:description', re: /<meta\s+name=["']twitter:description["']\s+content=["']([^"']+)["']/i },
-  { name: 'twitter:image', re: /<meta\s+name=["']twitter:image["']\s+content=["']([^"']+)["']/i },
-  { name: 'twitter:image:alt', re: /<meta\s+name=["']twitter:image:alt["']\s+content=["']([^"']+)["']/i },
+const required = [
+  'title',
+  'link:canonical',
+  'link:manifest',
+  'link:icon',
+  'link:apple-touch-icon',
+  ...'description robots theme-color application-name apple-mobile-web-app-title apple-mobile-web-app-capable mobile-web-app-capable og:type og:title og:description og:url og:site_name og:locale og:image og:image:secure_url og:image:width og:image:height og:image:type og:image:alt twitter:card twitter:title twitter:description twitter:image twitter:image:alt'
+    .split(' ')
+    .map((key) => 'meta:' + key),
 ];
+const expected = new Map([
+  ['apple-mobile-web-app-capable', 'yes'],
+  ['mobile-web-app-capable', 'yes'],
+  ['og:image:width', '1200'],
+  ['og:image:height', '630'],
+  ['twitter:card', 'summary_large_image'],
+]);
 
 function normalize(s) {
   return s.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 const failures = [];
-const htmlFiles = walkHtml(DIST).filter((file) => !isOfflineFallback(DIST, file));
+const htmlFiles = buildFiles(DIST).filter(
+  (file) => file.toLowerCase().endsWith('.html') && !isOfflineFallback(DIST, file),
+);
 
 if (!htmlFiles.length) {
   console.error(`[validate-route-metadata] no public HTML files found under ${DIST}`);
@@ -88,42 +71,32 @@ for (const file of htmlFiles) {
   const html = readFileSync(file, 'utf8');
   const captured = {};
 
-  for (const { name, re } of REQUIRED_TAGS) {
-    const m = html.match(re);
-    if (!m) {
-      failures.push(`${rel}: missing ${name}`);
-      continue;
-    }
-    captured[name] = m[1] ?? '';
+  const { head, duplicates, blocks } = inspectDocument(html);
+  for (const key of duplicates) failures.push(rel + ': duplicate ' + key);
+  for (const key of required) {
+    const name = key.replace(/^(link|meta):/, '');
+    const value = head.get(key);
+    if (!value) failures.push(rel + ': missing ' + name);
+    else if (expected.has(name) && value.toLowerCase() !== expected.get(name))
+      failures.push(rel + ': invalid ' + name);
+    captured[name] = value;
   }
+  checkStructuredData(blocks, rel, failures);
 
   // Length checks (HARD)
   const title = captured.title?.trim() ?? '';
-  if (title && (title.length < 50 || title.length > 60)) {
-    failures.push(`${rel}: title length ${title.length} (must be 50-60): "${title}"`);
+  if (title && ([...title].length < 50 || [...title].length > 60)) {
+    failures.push(`${rel}: title length ${[...title].length} (must be 50-60): "${title}"`);
   }
   const desc = captured.description?.trim() ?? '';
-  if (desc && (desc.length < 120 || desc.length > 156)) {
-    failures.push(`${rel}: description length ${desc.length} (must be 120-156): "${desc}"`);
+  if (desc && ([...desc].length < 120 || [...desc].length > 156)) {
+    failures.push(`${rel}: description length ${[...desc].length} (must be 120-156): "${desc}"`);
   }
   const aTitle = captured['apple-mobile-web-app-title']?.trim() ?? '';
-  if (aTitle && aTitle.length > 12) {
-    failures.push(`${rel}: apple-mobile-web-app-title length ${aTitle.length} (must be ≤12): "${aTitle}"`);
-  }
-
-  // JSON-LD count (≥1)
-  const jsonLdMatches = html.match(/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]+?<\/script>/gi) ?? [];
-  if (jsonLdMatches.length < 1) {
-    failures.push(`${rel}: 0 JSON-LD blocks (need ≥1 per public page)`);
-  } else {
-    for (let i = 0; i < jsonLdMatches.length; i++) {
-      const inner = jsonLdMatches[i].replace(/<script[^>]*>|<\/script>/gi, '').trim();
-      try {
-        JSON.parse(inner);
-      } catch (err) {
-        failures.push(`${rel}: JSON-LD block ${i + 1} unparsable: ${err.message}`);
-      }
-    }
+  if (aTitle && [...aTitle].length > 12) {
+    failures.push(
+      `${rel}: apple-mobile-web-app-title length ${[...aTitle].length} (must be ≤12): "${aTitle}"`,
+    );
   }
 
   // Uniqueness tracking
@@ -147,9 +120,13 @@ for (const file of htmlFiles) {
 }
 
 if (failures.length) {
-  console.error(`\n[validate-route-metadata] ${failures.length} failures across ${htmlFiles.length} routes:`);
+  console.error(
+    `\n[validate-route-metadata] ${failures.length} failures across ${htmlFiles.length} routes:`,
+  );
   failures.forEach((f) => console.error(`  ✗ ${f}`));
   console.error('\n[validate-route-metadata] BUILD GATE FAILED');
   process.exit(1);
 }
-console.log(`[validate-route-metadata] ✓ ${htmlFiles.length} routes, all required fields present, lengths valid, copy unique.`);
+console.log(
+  `[validate-route-metadata] ✓ ${htmlFiles.length} routes, all required fields present, lengths valid, copy unique.`,
+);

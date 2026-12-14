@@ -27,7 +27,7 @@ Every rebuild/optimization prompt ships the org-type-canonical page set MINIMUM,
 - `/volunteer` — signup form + role descriptions + scheduling
 - `/we-need` — current in-kind needs list
 - `/contact` — NAP + map + form + hours
-- `/faq` — 16+ Q&A FAQPage JSON-LD
+- `/faq` — verified questions and complete answers, with matching FAQ markup when applicable
 - `/mass-schedule` (religious orgs only) OR `/events` (calendar)
 - `/privacy` — CCPA/GDPR + analytics disclosure
 - `/accessibility` — WCAG 2.2 AA statement + contact for issues
@@ -73,7 +73,7 @@ Every rebuild/optimization prompt ships the org-type-canonical page set MINIMUM,
 - `/changelog` — versioned releases + RSS + per-release pages
 - `/security` — SOC2 / GDPR / HIPAA / pen-test summary + responsible-disclosure policy
 - `/status` — uptime + incidents (link external Statuspage / self-host Uptime Kuma)
-- `/customers` — case studies + named logos + AggregateRating schema
+- `/customers` — approved case studies and licensed logos
 - `/roadmap` — public quarterly with vote/upvote
 - `/api` — OpenAPI explorer + interactive console
 - `/sdk` — per-language client lib pages (`/sdk/typescript|/sdk/python|/sdk/go|/sdk/ruby|/sdk/rust|/sdk/php|/sdk/java|/sdk/swift|/sdk/kotlin`)
@@ -335,7 +335,7 @@ And emits typed-block JSON:
 - `/changelog` ← GitHub releases API + git tags + per-release pages
 - `/security` ← SOC2/ISO/HIPAA badges + pen-test summary + `security.txt` + responsible-disclosure
 - `/status` ← Statuspage.io API embed + 90-day uptime chart + incident archive
-- `/customers` ← case study writeups + named logos + AggregateRating
+- `/customers` ← approved case study writeups and licensed logos
 - `/roadmap` ← public Github Projects board + vote/upvote integration
 - `/api` ← OpenAPI schema → interactive Swagger/Scalar UI
 - `/sdk/{lang}` ← per-language quickstarts auto-generated from `openapi.yaml`

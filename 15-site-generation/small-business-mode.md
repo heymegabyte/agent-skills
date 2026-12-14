@@ -70,7 +70,7 @@ Twelve routes minimum:
 
 - H1 = `{Service} in {City}, {State}` · 800+ words
 - 1 hero photo (skill 12 image-relevance ≥8/10 to that specific service)
-- 3-5 FAQs (FAQPage JSON-LD) · Pricing range
+- Verified answers to customer questions and published price ranges when available
 - Before/after gallery when applicable
 - "Book Now" / "Call Now" / "Get Quote" CTAs above-fold AND in body AND sticky on mobile
 
@@ -121,8 +121,8 @@ Full-width Google Maps Embed on `/contact` and footer.
 
 Required surfaces in priority order:
 
-1. **Google reviews** — embed top 3 on `/`, full sync on `/reviews`, AggregateRating + Review JSON-LD. `validate-reviews-jsonld.mjs` verifies count + ratings match Google Places source.
-2. **Years in business** — heritage timeline on `/about` when `business.founded_year ≥ current_year - 5`; "Family-owned since {year}" badge in header when applicable.
+1. **Customer reviews** — display only authorized reviews with required attribution. Keep imported ratings out of structured data. Check [Places display requirements](https://developers.google.com/maps/documentation/places/web-service/policies).
+2. **Years in business** — use a timeline only with a verified founding year. Confirm ownership claims independently.
 3. **Licenses + certifications** — visible on every service page: Medical (state license #, board cert) · Legal (bar admission, Avvo rating) · Contractor (state license #, insurance carrier, BBB rating).
 4. **Local press mentions** — `_research.json.press_mentions[]`; logos row "As featured in {publication}".
 5. **Photos of actual owner + actual staff + actual location** — never stock. `validate-photo-authenticity.mjs` blocks stock-looking images on team/about/gallery pages.
@@ -166,38 +166,38 @@ Older demographics + slower mobile networks — tighten image budgets:
 - Total page ≤350KB (vs 500KB)
 - JS ≤120KB gz (vs 200KB)
 
-Phone+address+hours visible without JS (server-rendered in HTML shell). Lighthouse Mobile Performance ≥85 (raised from default 75).
+Phone, public location and hours must be available without JavaScript when supplied. Target Lighthouse mobile performance of at least 90.
 
 ## Local SEO Stack
 
 ### Per-route metadata
 
-Every service-detail title: `{Service} in {City}, {State}` — geo-relevant H1s drive 30%+ ranking gain.
+Write a distinct service title with an accurate locality where useful. Avoid ranking promises.
 
 ### Schema.org
 
-`LocalBusiness` (or subtype: `Restaurant`, `Dentist`, `LegalService`, `HairSalon`, `MedicalClinic`, `AutoRepair`, `HomeAndConstructionBusiness`) with:
+Select the most specific applicable [LocalBusiness](https://developers.google.com/search/docs/appearance/structured-data/local-business) type on pages describing the business.
 
-- `@id` · `address` (PostalAddress) · `geo` (GeoCoordinates) · `openingHoursSpecification[]`
-- `telephone` · `priceRange` · `aggregateRating` (synced Google Places) · `review[]` top 5
+- Use a stable identifier and verified public contact details. Protect unpublished addresses and coordinates.
+- Publish verified opening hours, holiday exceptions and price ranges where relevant. Check the visible page against the graph.
 
-`validate-jsonld-schema.mjs` requires this on every page.
+validate-jsonld-schema.mjs checks typed entities per public page. Review eligibility and business facts separately.
 
 ### Other files
 
-- `humans.txt` includes owner name + nearest cross-streets (E-E-A-T humanizing signal)
-- `robots.txt` allows everything
-- `sitemap.xml` `<priority>`: home 1.0 · services index 0.9 · individual services 0.8 · contact/about 0.7 · blog 0.5
+- Publish contact details only with permission. Avoid disclosing private residences or personal information.
+- Check robots directives against intended indexability. Protect private routes with access controls.
+- Include canonical indexable URLs in the sitemap and only reliable modification dates. See [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
 
 ## Acceptance Gate (this mode only)
 
 Build cannot ship until:
 
-1. Google Places fields all populated at confidence ≥0.85
+1. Verify displayed business details against approved sources. Omit uncertain values.
 2. NAP consistency gate passes
-3. Primary CTA functional end-to-end (form lands in Resend inbox / booking opens correct calendar / `tel:` dials)
-4. Map widget renders (no API key error)
-5. Reviews JSON-LD validates against schema.org
+3. Test the primary action with approved test data and verify the intended destination.
+4. Verify maps where applicable and offer a working address or directions fallback.
+5. Check source attribution, visible review content and eligible structured data when present.
 6. Mobile sticky CTA bar visible at 375px
-7. Lighthouse Mobile ≥85
+7. Lighthouse mobile performance reaches 90 or higher.
 8. Source-fidelity loop passes when source domain exists

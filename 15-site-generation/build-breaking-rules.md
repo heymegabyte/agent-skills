@@ -554,58 +554,19 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 
 - For every `[data-card-type="person"]`, assert adjacent or parent `<script type="application/ld+json">` contains `"@type":"Person"` with non-empty `name`, `jobTitle`, `worksFor.name`.
 
-## Every testimonials section (AggregateRating + Review JSON-LD)
+## Testimonials and reviews
 
-***UNIVERSAL — BUILD-BREAKING***
+- Verify permission and attribution for each quote. Preserve the original wording and date when known. Omit missing dates, ratings and identities.
+- Keep third-party ratings out of the site's own structured data. Never infer a score or a review count from testimonial cards.
+- Check [Google review guidance](https://developers.google.com/search/docs/appearance/structured-data/review-snippet) before adding Review or AggregateRating. Self-serving business reviews cannot qualify for review stars.
+- Compare eligible first-party reviews with their visible source, reviewed entity, scale, count and calculation. Remove unsupported markup.
 
-### Trigger
+## Frequently asked questions
 
-- When a site's testimonials section exists.
-
-### Requirements
-
-**(a) `AggregateRating` JSON-LD** on `Organization` or `LocalBusiness` JSON-LD:
-
-```json
-"aggregateRating":{"@type":"AggregateRating","ratingValue":"4.8","bestRating":"5","worstRating":"1","ratingCount":"127","reviewCount":"127"}
-```
-
-- Pull values from Google Places API when available; synthesize from testimonials count when no explicit rating (use count only: `"reviewCount":"8"`).
-
-**(b) Individual `Review` JSON-LD** for each testimonial:
-
-```json
-{"@type":"Review","author":{"@type":"Person","name":"Jane D."},"reviewBody":"…","datePublished":"2024-01-15","reviewRating":{"@type":"Rating","ratingValue":"5"}}
-```
-
-- When testimonials have no date, use approximate year from source ("2024" inferred from recency).
-
-### Validator (`validate-review-jsonld.mjs`)
-
-- For every page with `[data-section="testimonials"]`, assert `<script type="application/ld+json">` contains `"@type":"AggregateRating"` nested in Organization/LocalBusiness + ≥1 `"@type":"Review"` block.
-
-## Every FAQ section (FAQPage JSON-LD validator)
-
-***UNIVERSAL — BUILD-BREAKING***
-
-### Requirements
-
-Every page rendering a FAQ section MUST:
-
-1. Use semantic markup — `<details><summary>Question?</summary><div>Answer.</div></details>` OR `<section data-faq><div data-faq-item>…</div></section>` with ARIA accordion attrs
-2. Include FAQPage JSON-LD on the same page:
-
-   ```json
-   {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Q?","acceptedAnswer":{"@type":"Answer","text":"A."}}]}
-   ```
-
-   One entry per FAQ item.
-3. Draw from real source-site FAQ content OR generated from `_research.json` most-common-questions — NEVER fabricated generic questions. FAQ count: minimum 5 items; maximum 20 per page section.
-4. Answers MUST be complete, self-contained (no "contact us for more info" as sole answer).
-
-### Validator (`validate-faq-jsonld.mjs`)
-
-- For every `[data-section="faq"]` or `<details>` parent with ≥3 children: assert `<script type="application/ld+json">` contains `"@type":"FAQPage"` with `mainEntity.length >= 3`, each entry has non-empty `name` + `acceptedAnswer.text ≥ 20 chars`.
+- Use questions from the source or verified customer inquiries. Publish complete answers and omit unsupported items. No minimum question count applies.
+- Use native details and summary elements or accessible disclosure controls. Test keyboard access and visible focus.
+- For genuine [FAQPage](https://schema.org/FAQPage) content, match each marked-up Question and acceptedAnswer to a visible item. Do not infer an FAQ from generic disclosure widgets.
+- Run validate-jsonld-schema.mjs for basic structure and inspect the rendered answers separately. Record discrepancies and remove unmatched entries.
 
 ## Every site with extractable source logo (brand colors from logo)
 

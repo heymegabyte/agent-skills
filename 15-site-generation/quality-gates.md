@@ -201,10 +201,13 @@ From the consuming application root, after building to `dist/`, run the installe
 ```bash
 set -euo pipefail
 checks="${AGENT_SKILLS_ROOT:-$HOME/.agentskills}/15-site-generation"
+if [[ -z "${AGENT_SKILLS_ROOT:-}" && -f "$HOME/.agents/skills/site-generation/validate-route-metadata.mjs" ]]; then
+  checks="$HOME/.agents/skills/site-generation"
+fi
 node "$checks/validate-assets.mjs" dist
 node "$checks/validate-internal-links.mjs" dist
 node "$checks/validate-route-metadata.mjs" dist
-node "$checks/validate-jsonld-schema.mjs" .
+node "$checks/validate-jsonld-schema.mjs" dist
 node "$checks/validate-citations.mjs" .
 node "$checks/validate-pwa-kit.mjs" .
 ```
@@ -307,3 +310,9 @@ test('homepage renders cleanly @gate', async ({ page }) => {
 ## Recommendations loop
 
 Triage findings against user impact and evidence. Fix authorized defects, rerun the affected negative and positive controls, then recheck complete journeys on the same release. Record unresolved issues, missing permissions or incomplete checks. An empty model reply or exhausted iteration budget cannot close a failed gate.
+
+## Reading the static checks
+
+- The metadata check reads active head tags and applies the local lengths. The JSON-LD check expects a typed entity in each block. Neither verifies search eligibility.
+- The link check resolves each page against its build path, using its canonical origin for absolute links when available. Supply a route manifest as the second argument for application routes.
+- Keep the companion `_offline-document.mjs` with these commands. Use browser journeys for hydration, redirects, fragments and rendered accessibility. Check the published origin separately.
