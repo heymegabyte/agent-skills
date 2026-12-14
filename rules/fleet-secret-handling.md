@@ -6,7 +6,7 @@ triggers: ["fleet secret handling", "fleet-secret-handling", "persistent agent h
 ---
 # Secrets on persistent agent hosts
 
-Applies to local OpenClaw/native CLI execution, including the primary Ubuntu VM. This host policy overrides legacy assumptions about macOS/chezmoi paths and bulk credential discovery. Cloudflare-hosted application secret bindings remain a separate deployment concern.
+Never commit secrets or host enrollment data to Git. Applies to local OpenClaw/native CLI execution, including the primary Ubuntu VM. This host policy overrides legacy assumptions about macOS/chezmoi paths and bulk credential discovery. Cloudflare-hosted application secret bindings remain a separate deployment concern.
 
 - Use the existing `get-secret` interface and machine profile. On this host, `get-secret --exists NAME` checks availability without printing; retrieval belongs inside the consuming process. Preserve an existing broker. Infisical enrollment is optional protected machine configuration, never git data.
 - Do not export retrieved secrets to GitHub Actions command files (`GITHUB_ENV`, `GITHUB_OUTPUT`, `GITHUB_STATE`, `GITHUB_STEP_SUMMARY`) or shared shell startup files. Do not print environment dumps, shell tracing, secret-returning commands, or raw provider transcripts in run artifacts.

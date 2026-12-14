@@ -1,41 +1,6 @@
 name: Control Plane Tests
 
-# Regression gate for the fleet-orchestration tooling under control-plane/:
-#   - fleet.py   no-op guard (a run with no files + no majorActions → status=failure)
-#   - cost.py    per-project token/cost rollup
-#   - preview.py Worker version-preview URL capture (stdout parse)
-#
-# Scoped DELIBERATELY to the three modules proven green on ubuntu. The broader
-# suite (test_cli_adapter, test_run_contract, ...) has pre-existing env-dependent
-# failures — 4 are a macOS /private/var tempdir-symlink artifact, 1 is a workflow
-# shell-YAML assertion — tracked for a dedicated triage pass (ESTATE-UPGRADES #14
-# follow-up). Gating the full suite would be red-on-arrival and starve this check
-# (permanently-red-gate anti-pattern), so it runs the owned, verified-green subset
-# and expands as each other module is triaged to green on Linux CI.
-
 on:
-  push:
-    paths:
-      - "control-plane/**"
-      - "bootstrap/install-rtk.py"
-      - "tests/rtk-opencode.test.mjs"
-      - "tests/rtk-telemetry-rotation.test.mjs"
-      - "bin/lib/sovereign-8-pillar-agent-telemetry.ts"
-      - "tests/opencode-deepseek-launcher.test.ts"
-      - "bin/opencode-deepseek.sh"
-      - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
-      - ".github/workflows/control-plane-tests.yml"
-  pull_request:
-    paths:
-      - "control-plane/**"
-      - "bootstrap/install-rtk.py"
-      - "tests/rtk-opencode.test.mjs"
-      - "tests/rtk-telemetry-rotation.test.mjs"
-      - "bin/lib/sovereign-8-pillar-agent-telemetry.ts"
-      - "tests/opencode-deepseek-launcher.test.ts"
-      - "bin/opencode-deepseek.sh"
-      - "mcp-servers/paperclip-mcp-stdio-runner.mjs"
-      - ".github/workflows/control-plane-tests.yml"
   workflow_dispatch:
     inputs:
       rtk_runner:
@@ -60,21 +25,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: "24"
+          package-manager-cache: false
       - name: Run authored control-plane test modules
         working-directory: control-plane
         run: python3 -m unittest tests.test_fleet tests.test_cost tests.test_preview tests.test_cli_adapter tests.test_rtk_setup -v
 
   rtk:
     name: pinned RTK command-output contract
-    runs-on: ${{ inputs.rtk_runner || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.rtk_runner == 'ubuntu-24.04-arm' && 'ubuntu-24.04-arm' || inputs.rtk_runner == 'macos-15-intel' && 'macos-15-intel' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: "24"
+          package-manager-cache: false
       - name: Ensure ripgrep is available for the output contract
         shell: bash
         run: |

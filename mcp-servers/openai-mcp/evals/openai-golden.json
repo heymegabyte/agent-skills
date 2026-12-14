@@ -1,10 +1,9 @@
 {
   "server": "openai-mcp",
-  "_comment": "Golden tests for the openai-mcp MCP server. Run via /run-mcp-evals openai-mcp [--ci] [--mock-only] [--live-only]. Scoring tiers: exact-match | exact-match-keys | exact-match-keys+id-pattern-regex | error-shape | schema-valid | llm-judge:<rubric>. See commands/run-mcp-evals.md § Step 4. Mock-mode: when mock_response is present the harness returns it instead of calling the live API (no API key needed). See rules/eval-mock-mode-discipline.md.",
+  "_comment": "Run npm run test:mcp-golden in the source checkout. All requests are intercepted locally.",
   "tests": [
     {
       "id": "list-tools-presence",
-      "_comment": "__meta_ prefix = MCP list_tools call, no tool invocation. Validates the server advertises the expected surface. Always safe to run live — no API key needed for list_tools.",
       "tool": "__meta_list_tools",
       "expected_tool_count_min": 10,
       "expected_tool_names_include": [
@@ -18,13 +17,15 @@
     },
     {
       "id": "create-chat-completion-happy-path",
-      "_comment": "Happy path: create a chat completion. mock_response returns the standard OpenAI chat completion envelope with one choice. Live run requires OPENAI_API_KEY.",
       "tool": "createChatCompletion",
       "input": {
         "body": {
           "model": "gpt-4o",
           "messages": [
-            { "role": "user", "content": "Say 'eval harness ok' and nothing else." }
+            {
+              "role": "user",
+              "content": "Say 'eval harness ok' and nothing else."
+            }
           ],
           "max_tokens": 10,
           "temperature": 0
@@ -68,11 +69,26 @@
           }
         ]
       },
-      "scoring": "exact-match-keys"
+      "scoring": "exact-match-keys",
+      "_comment": "Historical request fixture only. No model availability check.",
+      "expected_request": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "json": {
+          "model": "gpt-4o",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Say 'eval harness ok' and nothing else."
+            }
+          ],
+          "max_tokens": 10,
+          "temperature": 0
+        }
+      }
     },
     {
       "id": "list-models-happy-path",
-      "_comment": "Happy path: list available OpenAI models. mock_response returns the standard models list envelope with two entries so CI can verify the MCP server proxies the data array correctly.",
       "tool": "listModels",
       "input": {},
       "mock_response": {
@@ -98,11 +114,14 @@
       "expected": {
         "object": "list"
       },
-      "scoring": "exact-match-keys"
+      "scoring": "exact-match-keys",
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.openai.com/v1/models"
+      }
     },
     {
       "id": "create-embedding-schema-valid",
-      "_comment": "Schema validation: create an embedding. mock_response returns the standard embedding envelope so CI can verify the response shape without spending tokens or a real API key.",
       "tool": "createEmbedding",
       "input": {
         "body": {
@@ -118,7 +137,11 @@
             {
               "object": "embedding",
               "index": 0,
-              "embedding": [0.0023064255, -0.009327292, 0.015797347]
+              "embedding": [
+                0.0023064255,
+                -0.009327292,
+                0.015797347
+              ]
             }
           ],
           "model": "text-embedding-3-small",
@@ -130,37 +153,81 @@
       },
       "expected_schema": {
         "type": "object",
-        "required": ["object", "data", "model", "usage"],
+        "required": [
+          "object",
+          "data",
+          "model",
+          "usage"
+        ],
         "properties": {
-          "object": { "type": "string", "enum": ["list"] },
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["object", "index", "embedding"],
+              "required": [
+                "object",
+                "index",
+                "embedding"
+              ],
               "properties": {
-                "object":    { "type": "string", "enum": ["embedding"] },
-                "index":     { "type": "integer" },
-                "embedding": { "type": "array", "items": { "type": "number" } }
+                "object": {
+                  "type": "string",
+                  "enum": [
+                    "embedding"
+                  ]
+                },
+                "index": {
+                  "type": "integer"
+                },
+                "embedding": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1
+                }
               }
-            }
+            },
+            "minItems": 1
           },
-          "model": { "type": "string" },
+          "model": {
+            "type": "string"
+          },
           "usage": {
             "type": "object",
-            "required": ["prompt_tokens", "total_tokens"],
+            "required": [
+              "prompt_tokens",
+              "total_tokens"
+            ],
             "properties": {
-              "prompt_tokens": { "type": "integer" },
-              "total_tokens":  { "type": "integer" }
+              "prompt_tokens": {
+                "type": "integer"
+              },
+              "total_tokens": {
+                "type": "integer"
+              }
             }
           }
         }
       },
-      "scoring": "schema-valid"
+      "scoring": "schema-valid",
+      "expected_request": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "json": {
+          "model": "text-embedding-3-small",
+          "input": "MCP eval harness embedding test"
+        }
+      }
     },
     {
       "id": "delete-file-not-found-error",
-      "_comment": "Error path: delete a file ID that does not exist. OpenAI returns HTTP 404 with a standard error envelope. mock_response simulates this so CI can assert isError:true fires (post-Task #70 patch).",
       "tool": "deleteFile",
       "input": {
         "file_id": "file-nonexistent000000000000"
@@ -180,7 +247,11 @@
         "isError": true
       },
       "expected_message_contains": "No such File",
-      "scoring": "error-shape"
+      "scoring": "error-shape",
+      "expected_request": {
+        "method": "DELETE",
+        "url": "https://api.openai.com/v1/files/file-nonexistent000000000000"
+      }
     }
   ]
 }

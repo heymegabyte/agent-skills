@@ -1,5 +1,4 @@
 {
-  "$schema": "../schemas/theme-tools-skill-map.schema.json",
   "version": 1,
   "defaultContract": "rules/theme-tools-skill-integration.md",
   "skills": {
@@ -24,12 +23,12 @@
       "contributeWhen": ["shared runtime or package boundary emerges"]
     },
     "06-build-and-slice-loop": {
-      "packages": ["@theme.tools/sdk", "@theme.tools/testing", "@theme.tools/telemetry"],
+      "packages": ["@theme.tools/sdk", "@theme-tools/testing", "@theme.tools/telemetry"],
       "consumerOwns": ["feature composition"],
       "contributeWhen": ["reusable implementation slice emerges"]
     },
     "07-quality-and-verification": {
-      "packages": ["@theme.tools/testing", "@theme.tools/telemetry"],
+      "packages": ["@theme-tools/testing", "@theme.tools/telemetry"],
       "consumerOwns": ["product acceptance fixtures"],
       "contributeWhen": ["reusable harness or invariant emerges"]
     },
@@ -114,7 +113,7 @@
       "contributeWhen": ["reusable workflow, integration, or validator emerges"]
     },
     "25-quality-performance": {
-      "packages": ["@theme.tools/testing", "@theme.tools/telemetry", "@theme.tools/status"],
+      "packages": ["@theme-tools/testing", "@theme.tools/telemetry", "@theme.tools/status"],
       "consumerOwns": ["product budgets"],
       "contributeWhen": ["reusable benchmark or performance guard emerges"]
     },
@@ -179,7 +178,7 @@
       "contributeWhen": ["reusable orchestration adapter emerges"]
     },
     "tdd-and-verification": {
-      "packages": ["@theme.tools/testing", "@theme.tools/telemetry"],
+      "packages": ["@theme-tools/testing", "@theme.tools/telemetry"],
       "consumerOwns": ["product fixtures"],
       "contributeWhen": ["reusable test harness emerges"]
     },

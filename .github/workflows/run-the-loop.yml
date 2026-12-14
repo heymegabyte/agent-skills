@@ -28,11 +28,12 @@ on:
         default: false
 
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 jobs:
   loop:
+    # Reusable workflows inherit the caller's event.
+    if: github.event_name == 'workflow_dispatch'
     name: "${{ inputs.project }} · persistent loop"
     runs-on: ${{ fromJSON(inputs.runner-labels) }}
     timeout-minutes: 75

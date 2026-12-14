@@ -22,6 +22,20 @@
     "scenarios": {
       "type": "array",
       "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "prefixItems": [
+            { "properties": { "scenarioId": { "const": "interruption-resume" } } },
+            { "properties": { "scenarioId": { "const": "duplicate-dispatch" } } },
+            { "properties": { "scenarioId": { "const": "competing-writers" } } },
+            { "properties": { "scenarioId": { "const": "blocked-release" } } },
+            { "properties": { "scenarioId": { "const": "remote-main-advance" } } },
+            { "properties": { "scenarioId": { "const": "maintenance-recursion" } } }
+          ]
+        }
+      ],
       "items": { "$ref": "#/$defs/scenario" }
     },
     "summary": {
@@ -29,19 +43,24 @@
       "additionalProperties": false,
       "required": ["total", "passed", "failed", "scenarioIds"],
       "properties": {
-        "total": { "type": "integer", "minimum": 6 },
-        "passed": { "type": "integer", "minimum": 0 },
-        "failed": { "type": "integer", "minimum": 0 },
+        "total": { "const": 6 },
+        "passed": { "const": 6 },
+        "failed": { "const": 0 },
         "scenarioIds": {
-          "type": "array",
-          "minItems": 6,
-          "uniqueItems": true,
-          "items": { "type": "string" }
+          "const": [
+            "interruption-resume",
+            "duplicate-dispatch",
+            "competing-writers",
+            "blocked-release",
+            "remote-main-advance",
+            "maintenance-recursion"
+          ]
         }
       }
     }
   },
   "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
     "scenario": {
       "type": "object",
       "additionalProperties": false,
@@ -57,11 +76,12 @@
             "maintenance-recursion"
           ]
         },
-        "fault": { "type": "string", "minLength": 1 },
+        "fault": { "$ref": "#/$defs/text" },
         "status": { "const": "pass" },
         "observations": {
           "type": "array",
           "minItems": 1,
+          "maxItems": 1,
           "items": { "$ref": "#/$defs/observation" }
         }
       }
@@ -71,16 +91,20 @@
       "additionalProperties": false,
       "required": ["sequence", "state", "ownership", "evidence", "nextAction"],
       "properties": {
-        "sequence": { "type": "integer", "minimum": 1 },
+        "sequence": { "const": 1 },
         "state": {
           "type": "object",
           "additionalProperties": false,
           "required": ["disposition", "stateDigest", "checkpointRef", "blockedEdges"],
           "properties": {
-            "disposition": { "type": "string", "minLength": 1 },
+            "disposition": { "$ref": "#/$defs/text" },
             "stateDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-            "checkpointRef": { "type": "string", "minLength": 1 },
-            "blockedEdges": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+            "checkpointRef": { "$ref": "#/$defs/text" },
+            "blockedEdges": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/text" }
+            }
           }
         },
         "ownership": {
@@ -88,27 +112,32 @@
           "additionalProperties": false,
           "required": ["repository", "activeOwner", "waitingOwners", "taskOwners"],
           "properties": {
-            "repository": { "type": "string", "minLength": 1 },
-            "activeOwner": { "type": "string" },
+            "repository": { "$ref": "#/$defs/text" },
+            "activeOwner": { "$ref": "#/$defs/text" },
             "waitingOwners": {
               "type": "array",
               "uniqueItems": true,
-              "items": { "type": "string" }
+              "items": { "$ref": "#/$defs/text" }
             },
-            "taskOwners": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+            "taskOwners": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/text" }
+            }
           }
         },
         "evidence": {
           "type": "array",
           "minItems": 1,
+          "maxItems": 1,
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": ["evidenceId", "digest", "observation"],
             "properties": {
-              "evidenceId": { "type": "string", "minLength": 1 },
+              "evidenceId": { "$ref": "#/$defs/text" },
               "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-              "observation": { "type": "string", "minLength": 1 }
+              "observation": { "$ref": "#/$defs/text" }
             }
           }
         },
@@ -117,9 +146,9 @@
           "additionalProperties": false,
           "required": ["action", "target", "resumable"],
           "properties": {
-            "action": { "type": "string", "minLength": 1 },
-            "target": { "type": "string", "minLength": 1 },
-            "resumable": { "type": "boolean" }
+            "action": { "$ref": "#/$defs/text" },
+            "target": { "$ref": "#/$defs/text" },
+            "resumable": { "const": true }
           }
         }
       }

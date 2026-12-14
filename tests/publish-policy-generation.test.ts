@@ -12,10 +12,11 @@ const workflow = readFileSync(workflowPath, 'utf8');
 const canonical = readFileSync(join(root, 'policies', 'operational-prompt-hydration.md'), 'utf8');
 const revision = spawnSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 
-test('publish workflow uses canonical managed-block projection instead of destructive heredocs or cursorrules derivation', () => {
-  assert.match(workflow, /gen-harness-manifests\.mjs \\\n\s+--publish-instructions/);
+test('publish workflow checks canonical managed blocks without writing instruction files', () => {
+  assert.match(workflow, /gen-harness-manifests\.mjs \\\n\s+--check-publish-instructions/);
   assert.match(workflow, /--source-root "\$GITHUB_WORKSPACE"/);
-  assert.match(workflow, /--expected-revision "\$REVISION"/);
+  assert.match(workflow, /--expected-revision "\$\(git rev-parse HEAD\)"/);
+  assert.doesNotMatch(workflow, /--publish-instructions|push-generated-instructions\.sh/);
   assert.doesNotMatch(workflow, /cat\s+>\s+AGENTS\.md/);
   assert.doesNotMatch(workflow, /cat\s+>\s+\.cursorrules/);
   assert.doesNotMatch(workflow, /(?:sed .*|cp )\.cursorrules/);

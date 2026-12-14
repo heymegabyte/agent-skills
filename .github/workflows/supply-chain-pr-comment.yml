@@ -1,99 +1,52 @@
-name: Supply Chain Audit (PR comment)
+name: Manual supply chain report
 
+# For routine checks see openspec/changes/verify-manual-workflows/design.md.
 on:
-  pull_request:
-    branches: [master, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: "24"
+          package-manager-cache: false
 
       # Per rules/ai-agent-security.md § Supply chain — pin upstream tools to commit SHAs,
       # never curl | sh from upstream defaults (mutable + unverified).
       - name: gitleaks scan (action-only, SHA-pinned)
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        continue-on-error: true # security-supply-chain.sh handles per-check status
+        id: first
+        continue-on-error: true # Aggregate outcomes after the report
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: trufflehog scan (action-only, SHA-pinned)
         uses: trufflesecurity/trufflehog@d411fff7b8879a62509f3fa98c07f247ac089a51 # v3.95.5
+        id: second
         continue-on-error: true
         with:
           extra_args: --only-verified
 
-      - name: Run security-supply-chain audit (JSON)
-        id: audit
+      - name: Verify independent report
+        shell: bash
         run: |
-          # The script prints a JSON report AND exits non-zero when a check fails.
-          # `|| echo` on the assignment appended a second JSON document in that
-          # case ("Unexpected non-whitespace character after JSON"), so capture the
-          # report first and fall back only when stdout is not valid JSON.
-          AUDIT_JSON=$(bash bin/security-supply-chain.sh "$PWD" --json 2>/dev/null || true)
-          if ! printf '%s' "$AUDIT_JSON" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{JSON.parse(d)})' 2>/dev/null; then
-            AUDIT_JSON='{"summary":{"exit":1}}'
-          fi
-          {
-            echo "audit_json<<AUDITEOF"
-            echo "$AUDIT_JSON"
-            echo "AUDITEOF"
-          } >>"$GITHUB_OUTPUT"
+          set -euo pipefail
+          report="$RUNNER_TEMP/audit.json"
+          status=0
+          bash bin/security-supply-chain.sh "$PWD" --json > "$report" || status=$?
+          jq -e '.summary | .exit == 0 and .fail == 0' "$report"
+          exit "$status"
 
-      - name: Post results as PR comment
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
-        env:
-          AUDIT_JSON: ${{ steps.audit.outputs.audit_json }}
-        with:
-          script: |
-            const audit = JSON.parse(process.env.AUDIT_JSON);
-            const sum = audit.summary || {pass:0,fail:0,skip:0,exit:1};
-            const status = sum.exit === 0 ? '✓ CLEAN' : '✗ FAILED';
-            const rows = (audit.checks || []).map(c => {
-              const icon = c.status === 'pass' ? '✓' : c.status === 'fail' ? '✗' : '·';
-              return `| ${icon} | \`${c.name}\` | ${c.status} | ${c.details} |`;
-            }).join('\n');
-            const meta = audit.meta || {};
-            const body = [
-              `## Supply Chain Audit — ${status}`,
-              ``,
-              `**pass:** ${sum.pass} · **fail:** ${sum.fail} · **skip:** ${sum.skip}`,
-              ``,
-              `<details><summary>Per-check results</summary>`,
-              ``,
-              `| | Check | Status | Details |`,
-              `|--|--|--|--|`,
-              rows,
-              ``,
-              `Run at \`${meta.timestamp || 'unknown'}\` on \`${meta.git_sha || 'unknown'}\``,
-              `</details>`,
-              ``,
-              `_Per [\`rules/ai-agent-security.md\` § Supply chain](https://github.com/heymegabyte/agent-skills/blob/master/rules/ai-agent-security.md). Re-run via \`bash bin/security-supply-chain.sh --json\`._`,
-            ].join('\n');
-            const {data: comments} = await github.rest.issues.listComments({
-              owner: context.repo.owner, repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const prior = comments.find(c =>
-              c.user.type === 'Bot' && c.body.includes('Supply Chain Audit —'));
-            if (prior) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner, repo: context.repo.repo,
-                comment_id: prior.id, body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: context.issue.number, body,
-              });
-            }
-            if (sum.exit !== 0) core.setFailed(`Audit failed: ${sum.fail} check(s)`);
+      - name: Require successful checks
+        if: always() && (steps.first.outcome != 'success' || steps.second.outcome != 'success')
+        run: exit 1

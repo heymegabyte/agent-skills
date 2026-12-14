@@ -1,5 +1,7 @@
 #!/usr/bin/env -S node --experimental-strip-types
 
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +17,7 @@ import {
   type RunState,
 } from './orchestration-run-state.ts';
 import { recordGitIntegration } from './git-reconciliation.ts';
+import { validateSchemaInstance } from './validate-schema-instance.ts';
 import { verifyReleaseChain } from './theme-tools-release-chain.ts';
 
 const GENERATED_AT = '2026-11-25T16:00:00.000Z';
@@ -62,6 +65,11 @@ function interruptionResume() {
     blockedExternalEdges: ['release:@theme.tools/ui:published-version'],
   });
   const snapshot = { reused: result.reused, launched: result.launched, blocked: result.preservedBlocked };
+  const running = result.state.dispatchExecutions.filter(item => item.status === 'running');
+  assert.deepEqual(running.map(item => [item.taskId, item.workerId]), [['ready', 'worker-ready']]);
+  assert.deepEqual(result.reused, ['receipt:completed:pass']);
+  assert.deepEqual(result.launched, running.map(item => item.dispatchId));
+  assert.deepEqual(result.preservedBlocked, ['release:@theme.tools/ui:published-version']);
   return scenario('interruption-resume', 'coordinator stops after one completed receipt and before the next ready dispatch', {
     sequence: 1,
     state: { disposition: 'resumed-ready-only', stateDigest: result.state.stateDigest, checkpointRef: checkpointRef(result.state), blockedEdges: result.preservedBlocked },
@@ -77,6 +85,11 @@ function duplicateDispatch() {
   const first = dispatchReadyTaskInRun(state, taskInput('duplicate', taskDigest, 'worker-a', '2026-11-25T15:10:01.000Z'));
   const second = dispatchReadyTaskInRun(first.state, taskInput('duplicate', taskDigest, 'worker-a', '2026-11-25T15:10:02.000Z'));
   state = second.state;
+  assert.equal(first.launched, true);
+  assert.equal(second.launched, false);
+  assert.equal(second.disposition, 'existing-execution');
+  assert.deepEqual(second.execution, first.execution);
+  assert.deepEqual(state.dispatchExecutions, [first.execution]);
   return scenario('duplicate-dispatch', 'the same stable dispatch identity is delivered twice', {
     sequence: 1,
     state: { disposition: second.disposition, stateDigest: state.stateDigest, checkpointRef: checkpointRef(state), blockedEdges: [] },
@@ -91,6 +104,14 @@ function competingWriters() {
   const first = claimRepositoryIntegrationWriterLease(state, { repository: REPOSITORY, claimantRunId: 'run-a', now: '2026-11-25T15:20:00.000Z', ttlMs: 60_000 });
   const second = claimRepositoryIntegrationWriterLease(first.state, { repository: REPOSITORY, claimantRunId: 'run-b', now: '2026-11-25T15:20:01.000Z', ttlMs: 60_000 });
   state = second.state;
+  assert.equal(first.granted, true);
+  assert.equal(second.granted, false);
+  assert.equal(second.disposition, 'collision-waiting');
+  assert.equal(second.lease.holderRunId, 'run-a');
+  assert.deepEqual(state.integrationWriterLeases, [first.lease]);
+  assert.equal(second.receipt.kind, 'collision');
+  assert.equal(second.receipt.claimantRunId, 'run-b');
+  assert.equal(second.receipt.leaseId, first.lease.leaseId);
   return scenario('competing-writers', 'a second run claims a repository with an unexpired writer lease', {
     sequence: 1,
     state: { disposition: second.disposition, stateDigest: state.stateDigest, checkpointRef: checkpointRef(state), blockedEdges: [`writer-lease:${REPOSITORY}:held-by:run-a`] },
@@ -103,7 +124,14 @@ function competingWriters() {
 async function blockedRelease() {
   const fixture = resolve(fileURLToPath(new URL('../fixtures/theme-tools-release/controlled-registry/scenario.json', import.meta.url)));
   const result = await verifyReleaseChain({ command: 'verify', scenario: fixture, evidenceLevel: 'source-only', json: true });
-  const receipt = result.receipt as any;
+  const { receipt } = result;
+  assert.equal(result.ok, false);
+  assert.equal(receipt.state, 'blocked');
+  assert.ok('pendingExternalEdge' in receipt);
+  assert.deepEqual(receipt.pendingExternalEdge.missing, [
+    'registry-publication', 'published-version-observation', 'consumer-manifest',
+    'consumer-lockfile', 'consumer-behavior', 'consumer-commit',
+  ]);
   return scenario('blocked-release', 'source validation exists but registry and consumer evidence are unavailable', {
     sequence: 1,
     state: { disposition: receipt.state, stateDigest: digest(receipt), checkpointRef: receipt.idempotencyKey, blockedEdges: [receipt.pendingExternalEdge.id] },
@@ -117,6 +145,7 @@ function remoteMainAdvance() {
   const testedTree = 'b'.repeat(40);
   const remoteCommit = 'c'.repeat(40);
   const result = recordGitIntegration({ testedTree, localCommit: testedTree, remoteCommit });
+  assert.deepEqual(result, { complete: false, reason: 'remote-commit-mismatch' });
   return scenario('remote-main-advance', 'remote main advances after the integration tree is tested', {
     sequence: 1,
     state: { disposition: result.reason, stateDigest: digest({ testedTree, remoteCommit, result }), checkpointRef: `tested-tree:${testedTree}`, blockedEdges: [`remote-main:${remoteCommit}`] },
@@ -130,6 +159,9 @@ function maintenanceRecursion() {
   const initial = createRunState('eval-recursion', 'task-10.2');
   const first = admitMaintenanceInRun(initial, { kind: 'triad-sync', evidenceRevision: 'revision-a', triggerId: 'triad-sync:refresh', recursionDepth: 0 }, '2026-11-25T15:40:00.000Z');
   const repeated = admitMaintenanceInRun(first.state, { kind: 'triad-sync', evidenceRevision: 'revision-a', triggerId: 'triad-sync:refresh', recursionDepth: 1 }, '2026-11-25T15:40:01.000Z');
+  assert.equal(first.admitted, true);
+  assert.equal(repeated.admitted, false);
+  assert.equal(repeated.reason, 'equivalent-trigger-covered');
   return scenario('maintenance-recursion', 'maintenance emits an equivalent trigger for the same evidence revision', {
     sequence: 1,
     state: { disposition: repeated.reason, stateDigest: repeated.state.stateDigest, checkpointRef: checkpointRef(repeated.state), blockedEdges: [] },
@@ -151,6 +183,12 @@ export async function buildDurabilityEvaluationReport() {
     summary: { total: scenarios.length, passed: scenarios.length, failed: 0, scenarioIds: scenarios.map((item) => item.scenarioId) },
   };
   return { ...unsigned, evaluationId: digest(unsigned) };
+}
+
+export async function verifyDurabilityEvaluationReport(report: unknown): Promise<void> {
+  const schema = JSON.parse(readFileSync(new URL('../schemas/durability-evaluation-report.schema.json', import.meta.url), 'utf8'));
+  assert.deepEqual(validateSchemaInstance(schema, report), [], 'Invalid durability report');
+  assert.deepEqual(report, await buildDurabilityEvaluationReport(), 'Durability report differs from replay');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
