@@ -1,0 +1,242 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const file = fileURLToPath(new URL('../bin/sync-paperclip-fleet.mjs', import.meta.url));
+test('fleet catalog contains no gateway material or direct administrative writers', () => {
+  const code = readFileSync(file, 'utf8');
+  assert.equal(
+    /authToken|OPENCLAW_AUTH_TOKEN|claimed-api-key|operator\.admin|runSql\(|unlinkSync|docker exec/.test(
+      code,
+    ),
+    false,
+  );
+});
+import {
+  buildFleetPlan,
+  reconcileTarget,
+  resolveAssignments,
+  syncAgentSkills,
+  validateRoster,
+} from '../bin/sync-paperclip-fleet.mjs';
+
+const plan = buildFleetPlan();
+const ceo = plan.agents.find((a) => a.openclawId === 'ceo');
+const keyOf = (s) => (typeof s === 'string' ? s : s.key);
+const snapshot = (keys) => ({
+  supported: true,
+  mode: 'persistent',
+  warnings: [],
+  desiredSkills: keys,
+  entries: keys.map((key) => ({ key, state: 'installed', desired: true })),
+});
+
+function fixture() {
+  const catalog = [...ceo.slugs, 'owner-local'].map((slug) => ({ slug, key: 'company/' + slug }));
+  const pins = [{ key: 'company/owner-local', versionId: 'v1' }];
+  const state = {
+    companyId: plan.companyId,
+    target: 'ceo',
+    agentId: 'local-test',
+    revision: 'one',
+    status: 'idle',
+    adapterType: 'openclaw_gateway',
+    catalog,
+    pins,
+    snapshot: snapshot(pins.map(keyOf)),
+    unrelated: 'preserved',
+  };
+  const writes = [];
+  return {
+    state,
+    writes,
+    read: () => structuredClone(state),
+    authorize: (_, digest) => ({ approved: true, id: 'approval', digest }),
+    compareAndApply(change, approval) {
+      assert.equal(approval.approvalId, 'approval');
+      assert.equal(change.revision, state.revision);
+      const { desired } = change;
+      writes.push(desired);
+      Object.assign(state, {
+        runtime: desired.runtime,
+        profile: desired.profile,
+        revision: 'two',
+        snapshot: snapshot(desired.desiredSkills.map(keyOf)),
+      });
+    },
+  };
+}
+
+test('offline import and CLI are quiet and portable', () => {
+  const opts = { encoding: 'utf8', cwd: '/', timeout: 20000 };
+  const result = spawnSync(process.execPath, [file], opts);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.status, 'offline');
+  assert.equal(report.agents, 29);
+  assert.equal(report.runtimes, 35);
+  assert.equal(report.skillReferences, 52);
+  assert.equal(spawnSync(process.execPath, [file, '--apply', 'bad'], opts).status, 1);
+  assert.equal(spawnSync(process.execPath, [file, '--all'], opts).status, 1);
+  const imported = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `await import(${JSON.stringify(new URL('../bin/sync-paperclip-fleet.mjs', import.meta.url))})`,
+    ],
+    opts,
+  );
+  assert.equal(imported.status, 0, imported.stderr);
+  assert.equal(imported.stdout, '');
+});
+test('every managed profile keeps its policy, identity and skills', () => {
+  assert.deepEqual(ceo.slugs.slice(0, 5), [
+    'operating-system',
+    'goal-and-brief',
+    'architecture-and-stack',
+    'observability-and-growth',
+    'trust-compliance',
+  ]);
+  for (const agent of plan.agents) {
+    assert.equal(agent.content.split('EMDASH:POLICY:BEGIN').length, 2);
+    assert.ok(agent.slugs.includes('paperclip'));
+    assert.equal(new Set(agent.slugs).size, agent.slugs.length);
+    assert.equal(
+      plan.runtimes.find((r) => r.id === agent.openclawId).files['AGENTS.md'],
+      agent.content,
+    );
+  }
+  assert.equal(new Set(plan.runtimes.map((r) => r.workspace)).size, 35);
+});
+test('cycles and ambiguous runtime identities are rejected', () => {
+  assert.throws(() => validateRoster([{ ...ceo, supervisorRole: 'CEO' }], []), /cycle/);
+  assert.throws(() => validateRoster([ceo, ceo], []), /duplicate/);
+  assert.throws(
+    () => validateRoster([{ ...ceo, supervisorRole: 'unavailable' }], []),
+    /supervisor/,
+  );
+});
+test('scope, catalog, pins and failed snapshots stop planning before writes', async () => {
+  for (const bad of [
+    { companyId: 'other' },
+    { target: 'other' },
+    { status: 'terminated' },
+    { status: 'paused' },
+    { status: 'running' },
+    { adapterType: 'unknown' },
+    { pins: null },
+    { pins: [{ key: 'other', versionId: 'v2' }] },
+    { catalog: [] },
+    { snapshot: { ...snapshot([]), warnings: ['failed'] } },
+    { snapshot: { ...snapshot([]), mode: 'unsupported' } },
+  ]) {
+    const owner = fixture();
+    Object.assign(owner.state, bad);
+    await assert.rejects(reconcileTarget(owner, 'ceo'));
+    assert.equal(owner.writes.length, 0);
+  }
+  const { state } = fixture();
+  state.catalog.push({ slug: ceo.slugs[0], key: 'different' });
+  assert.throws(() => resolveAssignments(ceo.slugs, state), /ambiguous/);
+});
+test('only reviewed drift is applied and replay is a no-op', async () => {
+  const owner = fixture();
+  const review = await reconcileTarget(owner, 'ceo');
+  assert.equal(review.status, 'pending');
+  assert.equal(owner.writes.length, 0);
+  const result = await reconcileTarget(owner, 'ceo', review.digest);
+  assert.equal(result.status, 'verified');
+  assert.deepEqual(
+    owner.writes[0].desiredSkills.find((s) => typeof s === 'object'),
+    owner.state.pins[0],
+  );
+  assert.equal(owner.state.unrelated, 'preserved');
+  const next = await reconcileTarget(owner, 'ceo');
+  assert.equal(next.status, 'unchanged');
+  assert.equal((await reconcileTarget(owner, 'ceo', next.digest)).status, 'unchanged');
+  assert.equal(owner.writes.length, 1);
+});
+test('denial, review races, silent failures and lost pins cannot produce verification', async () => {
+  for (const scenario of ['deny', 'race', 'noop', 'pins', 'stale', 'failed']) {
+    const owner = fixture(),
+      review = await reconcileTarget(owner, 'ceo');
+    const apply = owner.compareAndApply;
+    if (scenario === 'deny') owner.authorize = () => ({ approved: false });
+    if (scenario === 'race')
+      owner.authorize = (_, digest) => {
+        owner.state.revision = 'changed';
+        return { approved: true, id: 'a', digest };
+      };
+    if (scenario === 'noop') owner.compareAndApply = () => {};
+    if (scenario === 'pins')
+      owner.compareAndApply = (...args) => {
+        apply(...args);
+        owner.state.pins = [];
+      };
+    if (scenario === 'failed')
+      owner.compareAndApply = (...args) => {
+        apply(...args);
+        owner.state.snapshot.entries[0].state = 'failed';
+      };
+    await assert.rejects(
+      reconcileTarget(owner, 'ceo', scenario === 'stale' ? 'old' : review.digest),
+    );
+    if (['deny', 'race', 'stale'].includes(scenario)) assert.equal(owner.writes.length, 0);
+  }
+});
+test('native skill transport verifies fresh installed entries after POST', async () => {
+  const calls = [],
+    input = fixture().state;
+  const desired = resolveAssignments(ceo.slugs, input);
+  const send = async (...args) => {
+    calls.push(args);
+    return calls.length === 1 ? input.snapshot : snapshot(desired.map(keyOf));
+  };
+  await syncAgentSkills(send, 'test', desired);
+  assert.deepEqual(calls, [
+    ['GET', '/api/agents/test/skills'],
+    ['POST', '/api/agents/test/skills/sync', { desiredSkills: desired }],
+    ['GET', '/api/agents/test/skills'],
+  ]);
+  await assert.rejects(
+    syncAgentSkills(async () => snapshot([]), 'test', desired),
+    /Unverified/,
+  );
+  await assert.rejects(syncAgentSkills(send, 'test', []));
+});
+
+test('a concurrent attachment is never detached and an installed set needs no post', async () => {
+  const calls = [];
+  const send = async (method) => {
+    calls.push(method);
+    return snapshot(['retained']);
+  };
+  await assert.rejects(syncAgentSkills(send, 'agent', ['different']), /Concurrent/);
+  await syncAgentSkills(send, 'agent', ['retained']);
+  assert.deepEqual(calls, ['GET', 'GET']);
+});
+test('project workspace reconciliation carries no specialist settings', async () => {
+  const state = { companyId: plan.companyId, target: 'projectsites', revision: 'one' };
+  const owner = {
+    read: () => state,
+    authorize: (_, digest) => ({ id: 'approval', approved: true, digest }),
+    compareAndApply: ({ desired }) => {
+      assert.deepEqual(Object.keys(desired), ['runtime']);
+      state.runtime = desired.runtime;
+      state.revision = 'two';
+    },
+  };
+  const review = await reconcileTarget(owner, state.target);
+  assert.equal((await reconcileTarget(owner, state.target, review.digest)).status, 'verified');
+});
+
+test('a consumer cannot change subsequent plans through shared nested arrays', () => {
+  const first = buildFleetPlan();
+  first.agents[0].fallbacks.length = 0;
+  first.runtimes[0].model.fallbacks.length = 0;
+  assert.deepEqual(buildFleetPlan(), plan);
+  assert.ok(plan.agents[0].fallbacks.length > 0);
+});

@@ -1,0 +1,49 @@
+# Review a fleet change
+
+Use Node 24, Python 3 and PyYAML 6. Running `node bin/sync-paperclip-fleet.mjs` validates the
+packaged profiles, skill references, fallback order and reporting structure without service access.
+Add `--plan` to inspect the full local definitions. Keep the plan on the authorized host.
+
+## Migration
+
+- The former no-argument sync wrote SQL, copied shared credentials and replaced gateway settings.
+  It now reports offline counts. Replace unattended calls with an explicit target and owner integration.
+- Have the gateway owner revoke the old embedded credential and provision managed access.
+  Avoid historical source packages that contain the old value.
+- Use native hiring and skill import to resolve missing profiles or ambiguous slugs first. Bind each
+  existing specialist by immutable company and agent IDs. Name and legacy labels are descriptive.
+- Existing projects, company policies, gateway access, budgets, heartbeat settings, permissions,
+  shared user preferences, tools and unrelated workspace files remain under host ownership.
+
+## Native integration
+
+A host administrator supplies a trusted local ES module. Only use a reviewed module from that host.
+Its three exports must enforce the site's native authorization and conditional update semantics.
+
+1. `read({companyId,target})` returns those identifiers, an opaque revision and the current managed
+   `runtime` projection in the same shape as the target from `--plan`. Resolve relative workspace
+   names against the authorized host home. Preserve all other files and configuration keys.
+2. For a specialist include `agentId`, `status`, `adapterType` and `profile` with name, title, capabilities,
+   supervisor runtime ID or null, and exact instructions. Require an idle OpenClaw gateway agent.
+   Supply the company catalog as slug and key pairs, the native skill snapshot and an authoritative
+   `pins` array of key and versionId pairs. An empty array asserts that no versions are pinned.
+3. `authorize(change,digest)` must check the native approval for the exact target and proposed
+   change. Return its id, matching digest and approved boolean. A digest alone grants no authority.
+4. `compareAndApply(change,{digest,approvalId})` must recheck scope, approval and revision while
+   holding the target lock. Apply only the managed fields in `change.desired` through the host.
+   Use native instruction history, validate workspace ownership and reject unsupported operations.
+   The exported `syncAgentSkills(request,agentId,desiredSkills)` accepts a bound JSON transport
+   with method, API path and optional body. It checks current assignments and reads back installation.
+   Verify version pins from native persisted state. Return a new revision on the next read.
+
+## Operator sequence
+
+- Run `node bin/sync-paperclip-fleet.mjs --owner "$OWNER_MODULE" --target "$TARGET"` with an
+  absolute module path. Review the plan and current target before approving its digest.
+- Repeat with `--apply "$REVIEWED_DIGEST"` for that single target. A fresh read must match
+  the expected identity, profile, runtime, attachments and pins. Unchanged targets need no write.
+- If interrupted, inspect the target and obtain a fresh review. Never assume rollback across services.
+  A verified target says nothing about the health of other agents or an end-to-end production task.
+
+See [Paperclip skill sync](https://docs.paperclip.ing/reference/skills/) and
+[OpenClaw workspace boundaries](https://docs.openclaw.ai/concepts/agent-workspace).

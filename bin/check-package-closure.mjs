@@ -11,7 +11,7 @@ import { hydrationModules } from './lib/hydration-modules.mjs';
 import { discoverSkills } from './lib/skill-catalog.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
-for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'forge-templates/mcp-fields.ts.tpl', 'forge-templates/mcp-multipart.ts.tpl', 'template/utils/mcp-error-response.ts', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs', 'bin/verify-square-snapshot.mjs', 'bin/lib/forge-model-docs.mjs']) required.add(file);
+for (const file of ['reference/fleet-sync.md', 'bin/lib/fleet_profiles.py', 'bin/sync-paperclip-fleet.mjs', 'reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'forge-templates/mcp-fields.ts.tpl', 'forge-templates/mcp-multipart.ts.tpl', 'template/utils/mcp-error-response.ts', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs', 'bin/verify-square-snapshot.mjs', 'bin/lib/forge-model-docs.mjs']) required.add(file);
 const probe = 'fixtures/theme-tools-release/controlled-registry/';
 for (const path of ['scenario.json', 'registry-metadata.json', 'probe/package.json', 'probe/index.mjs',
   'consumer/package.json', 'consumer/package-lock.json', 'consumer/verify.mjs', 'theme.tools-prompt-hydration-probe-1.0.1.tgz']) required.add(probe + path);
@@ -117,6 +117,8 @@ try {
   execFileSync(process.execPath, [join(unpacked, packCheck)], { stdio: 'inherit' });
   execFileSync(process.execPath, ['--test', join(unpacked, 'bin/forge-skill-from-openapi.test.mjs')], { cwd: unpacked, stdio: 'inherit' });
   execFileSync('bash', [join(unpacked, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { stdio: 'inherit' });
+  const fleet = JSON.parse(execFileSync(process.execPath, [join(unpacked, 'bin/sync-paperclip-fleet.mjs')], { cwd: unpacked, encoding: 'utf8' }));
+  if (fleet.status !== 'offline' || !fleet.agents || fleet.runtimes < fleet.agents) throw new Error('Unverified fleet package');
   console.log(`✓ package closure: ${required.size} required files in the verified npm archive`);
 } finally {
   rmSync(destination, { recursive: true, force: true });
