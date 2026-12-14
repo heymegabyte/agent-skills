@@ -8,3 +8,7 @@
 ## Verification
 
 Use generated PNG fixtures, synthetic HTML, a local CLI double, negative controls for missing inputs and malformed reviews, catalog checks and package replay. No paid provider calls.
+
+## Offline package installation
+
+The first catalog check failed because the empty npm cache could not resolve the two new runtime libraries. Bundle the pinned dependencies and run a clean install before packing. The root lock uses [npm registry URL omission](https://docs.npmjs.com/cli/v11/using-npm/config/#omit-lockfile-registry-resolved) to avoid embedding the build machine's registry. Verify SHA-512 pins and installation against a fresh cache.
