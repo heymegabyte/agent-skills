@@ -734,14 +734,40 @@ def probe_typecheck(binary, root, tsc, pnpm=None):
                 command, result.stdout, exit_code=result.returncode,
                 truncated=False, binary=binary, retain=store.retain,
             )
+            if succeeds:
+                evidence = state in ("raw", "unqualified") and not re.search(rb"error TS\d+:", result.stdout)
+            else:
+                evidence = state == "raw" and bool(re.search(
+                    rb"(?:^|[\s/\\])fixture\.ts\(1,\d+\): error TS2322:", result.stdout,
+                ))
             results.append({
                 "command": command, "exit": result.returncode, "presentation": state,
                 "passed": result.returncode == (0 if succeeds else 1)
                 and presented == result.stdout
-                and (succeeds or b"TS2322" in result.stdout),
+                and not source.with_suffix(".js").exists()
+                and evidence,
             })
     return {"case": "real-typescript", "runs": results,
             "passed": all(result["passed"] for result in results)}
+
+
+def _eslint_warning(payload, fixture):
+    try:
+        reports = json.loads(payload)
+    except (ValueError, RecursionError):
+        return False
+    if not isinstance(reports, list) or len(reports) != 1:
+        return False
+    report = reports[0]
+    if not _fixture_counts(report, warningCount=1, errorCount=0, fatalErrorCount=0):
+        return False
+    messages = report.get("messages")
+    return (
+        report.get("filePath") in (str(fixture.absolute()), str(fixture.resolve()))
+        and isinstance(messages, list) and len(messages) == 1
+        and _fixture_counts(messages[0], severity=1)
+        and messages[0].get("ruleId") == "no-unused-vars"
+    )
 
 
 def probe_eslint(binary, root, eslint):
@@ -767,10 +793,8 @@ def probe_eslint(binary, root, eslint):
             binary=binary, retain=retained.append,
         )
         diagnostic = b"no-unused-vars" in result.stdout
-        if name == "json" and diagnostic:
-            messages = json.loads(presented)[0]["messages"]
-            diagnostic = any(row["ruleId"] == "no-unused-vars" and row["severity"] == 1
-                             for row in messages)
+        if name == "json":
+            diagnostic = _eslint_warning(presented, workspace / "fixture.js")
         if name == "warning-budget":
             diagnostic = diagnostic and b"maximum" in result.stderr.lower()
         results.append({"scenario": name, "exit": result.returncode, "presentation": state,

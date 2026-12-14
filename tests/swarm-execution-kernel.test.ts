@@ -24,8 +24,11 @@ import {
 
 const processReceipt = (exitCode = 0): ProcessReceipt => ({ exitCode, stdout: '', stderr: '', startedAt: '2026-11-22T00:00:00Z', finishedAt: '2026-11-22T00:00:01Z' });
 
+const fixtureRoot = mkdtempSync(join(tmpdir(), 'swarm-tests-'));
+test.after(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+
 function fixture() {
-  const checkout = mkdtempSync(join(tmpdir(), 'swarm-kernel-'));
+  const checkout = mkdtempSync(join(fixtureRoot, 'swarm-kernel-'));
   const paths = ['proposal.md', 'design.md', 'specs/capability/spec.md', 'tasks.md'];
   const contents = [
     '# Proposal\n\n## Why\n\nDeliver a verified execution pipeline.\n\n## What Changes\n\nCompile and execute bounded work safely.\n',
@@ -95,7 +98,7 @@ test('compiler rejects caller-metadata spoofing when artifact semantics or mappi
   assert.throws(() => compileAndFreezeContract({ checkout: spoof.checkout, changeId: 'change', assignment: spoof.assignment, trustedAuthoritySourceDigest: spoof.assignment.authoritySourceDigest, evidenceDigest: 'e', fixedPointDigest: 'f', unresolvedMaterialDeltas: [], artifacts: spoof.artifacts, nodes: spoof.nodes }), /unknown requirement: INVENTED/);
 
   const escaped = fixture();
-  const outside = mkdtempSync(join(tmpdir(), 'hostile-artifact-'));
+  const outside = mkdtempSync(join(fixtureRoot, 'hostile-artifact-'));
   const outsideSpec = join(outside, 'spec.md');
   const spec = escaped.artifacts.find((artifact) => artifact.kind === 'spec')!;
   writeFileSync(outsideSpec, spec.content);
@@ -114,7 +117,7 @@ test('hostile graphs fail before launch', () => {
 });
 
 test('local development worktree starts at the frozen commit and preserves local edits', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'development-worktree-test-'));
+  const root = mkdtempSync(join(fixtureRoot, 'development-worktree-test-'));
   const checkout = join(root, 'source');
   mkdirSync(checkout);
   const git = (directory: string, ...args: string[]) =>
@@ -297,7 +300,7 @@ test('scheduler bounds independent ready work to the configured wave size', asyn
   const runner = adapter();
 
   await assert.rejects(executeFrozenContract(contract, runner, { concurrency: 0 }), /positive integer/);
-  assert.deepEqual(runner.calls, []);
+  assert.equal(runner.calls.length, 0);
   const receipts = await executeFrozenContract(contract, runner, { concurrency: 1 });
 
   assert.deepEqual(receipts.map(({ status }) => status), ['integrated', 'integrated']);
@@ -681,7 +684,7 @@ test('process adapter rejects hostile acceptance arguments beyond executable all
 
 test('process adapter rejects worktrees outside safe roots and symlink swaps before commands', async () => {
   const { checkout, nodes } = fixture();
-  const outside = mkdtempSync(join(tmpdir(), 'hostile-worktree-'));
+  const outside = mkdtempSync(join(fixtureRoot, 'hostile-worktree-'));
   const link = join(checkout, 'worktree-link');
   symlinkSync(outside, link);
   const hostile = createApprovedProcessAdapter({
@@ -833,3 +836,57 @@ test('readiness shares a provider probe and respects the reported cooldown', asy
   assert.deepEqual(await readiness('opencode-deepseek'), { ok: true });
   assert.equal(observations, 2);
 });
+
+test('graph rejects invalid attempt counts, branch leases and non-bounded OpenCode fallbacks', (t) => {
+  const { checkout, nodes } = fixture();
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  for (const maxAttempts of [0, -1, 1.5, Infinity, NaN, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => validateTaskGraph([{ ...nodes[0], maxAttempts }]), /maxAttempts/);
+  }
+  for (const branch of ['-option', 'swarm//task', 'swarm/', 'HEAD']) {
+    assert.throws(() => validateTaskGraph([{ ...nodes[0], branch }]), /branch lease/);
+  }
+  for (const classification of ['sensitive', 'architecture'] as const) {
+    assert.throws(() => validateTaskGraph([nodes[0], {
+      ...nodes[1], classification, maxAttempts: 2, fallbackProviders: ['opencode-deepseek'],
+    }]), /OpenCode cannot own/);
+  }
+});
+
+for (const phase of ['preflight', 'launch', 'final digest'] as const) {
+  for (const mode of ['signal', 'callback'] as const) {
+    test(`cancel by ${mode} during ${phase} prevents later phases and retries`, async (t) => {
+      const { checkout, artifacts, assignment, nodes } = fixture();
+      t.after(() => rmSync(checkout, { recursive: true, force: true }));
+      const contract = compileAndFreezeContract({
+        checkout, changeId: 'change', assignment, trustedAuthoritySourceDigest: assignment.authoritySourceDigest,
+        evidenceDigest: 'e', fixedPointDigest: 'f', unresolvedMaterialDeltas: [], artifacts, nodes,
+      });
+      const controller = new AbortController();
+      let probes = 0;
+      let reads = 0;
+      const runner = adapter({
+        async preflight() {
+          probes += 1;
+          if (phase !== 'preflight') return { ok: true };
+          controller.abort();
+          return { ok: false, throttled: true };
+        },
+        async launch() {
+          if (phase === 'launch') controller.abort();
+          return processReceipt();
+        },
+        async sourceDigest() {
+          if (++reads === 2) controller.abort();
+          return 'accepted-source';
+        },
+      });
+      const receipts = await executeFrozenContract(contract, runner, mode === 'signal'
+        ? { signal: controller.signal } : { cancelled: () => controller.signal.aborted });
+      assert.equal(probes, 1);
+      assert(!runner.calls.includes('integrate:bounded'));
+      if (phase !== 'final digest') assert(!runner.calls.includes('changed:bounded'));
+      assert.deepEqual(receipts.map(({ status }) => status), ['cancelled', 'cancelled']);
+    });
+  }
+}

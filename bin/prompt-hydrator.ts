@@ -666,10 +666,16 @@ export function classifyResearchNeed(prompt: string, route: HydrationRoute, rele
   const highRisk = SENSITIVE_DECISION.test(prompt);
   const unstable = /\b(latest|current|today|price|pricing|limit|quota|availability|status|release|version|changelog|provider|cloudflare|license|licensing|recommend|best|compare|competitor)\b/i.test(prompt);
   const architecture = /\b(architect|architecture|migration|platform|distributed|durable|integration|provider|runtime|database|storage)\b/i.test(prompt);
+  const request = prompt.trim().replace(/\s+/g, ' ');
+  const searchRequest = /(?:^|[.!?] |\b(?:and|then|please) )(?:search|browse) the web\b/i;
+  const researchRequest = /\b(?:after|with|do|perform|conduct) (?:doing )?(?:heavy |deep |extensive )?web research\b/i;
+  const declinedResearch = /\b(?:no|never|without|avoid|not|don't|don’t) (?:(?:do|doing|perform|conduct|heavy|deep|extensive) )*(?:web research|(?:search|browse) the web)\b/i;
+  const explicitWebResearch = (searchRequest.test(request) || researchRequest.test(request)) && !declinedResearch.test(request);
   const tinyLocal = route === 'focused-change'
     && /\b(fix|rename|typo|format|copy|label|test)\b/i.test(prompt)
-    && !material(prompt, route) && !unstable && !architecture
+    && !material(prompt, route) && !unstable && !architecture && !explicitWebResearch
     && relevantFiles.length > 0;
+  if (explicitWebResearch) reasons.push('explicit-web-research');
   if (highRisk) reasons.push('high-stakes-or-sensitive-decision');
   if (unstable) reasons.push('time-sensitive-or-provider-evidence');
   if (architecture) reasons.push('architectural-or-runtime-decision');
@@ -678,7 +684,7 @@ export function classifyResearchNeed(prompt: string, route: HydrationRoute, rele
   if (tinyLocal) reasons.push('bounded-stable-repository-evidence');
   const mode: ResearchRoutingDecision['mode'] = tinyLocal
     ? 'none'
-    : material(prompt, route) || architecture
+    : material(prompt, route) || architecture || explicitWebResearch
       ? 'required'
       : unstable
         ? 'refresh'
@@ -1498,15 +1504,33 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
   };
 }
 
+function researchSummary(hydrated: HydratedPrompt): string[] {
+  return [
+    '## Research routing',
+    '',
+    `- Research mode: **${hydrated.researchDecision.mode}**`,
+    `- Routing reasons: ${hydrated.researchDecision.reasons.join(', ')}`,
+    `- Accepted research receipts: ${hydrated.researchReceipts.length}`,
+    '',
+  ];
+}
+
+function literalRequest(request: string): string {
+  let length = 3;
+  for (const run of request.matchAll(/`+/g)) length = Math.max(length, run[0].length + 1);
+  const fence = '`'.repeat(length);
+  return [fence, request, fence].join('\n');
+}
+
 export function formatHydratedBrief(hydrated: HydratedPrompt): string {
   const lines = [
     '# Hydrated Product Brief',
     '',
     `## Stage ${hydrated.stageOrder}: ${hydrated.stage}`,
     '',
-    '## Original request (verbatim)',
+    hydrated.originalRequest === hydrated.diagnosticRequest ? '## Original request (verbatim)' : '## Original request (verbatim) — sensitive values redacted',
     '',
-    hydrated.originalRequest,
+    literalRequest(hydrated.diagnosticRequest),
     '',
     `- Route: **${hydrated.route}**`,
     `- Execution mode: **${hydrated.executionMode}**`,
@@ -1516,8 +1540,11 @@ export function formatHydratedBrief(hydrated: HydratedPrompt): string {
     '',
     '## Explicit requirements',
     '',
-    ...hydrated.explicitRequirements.map((item) => `- [${item.id}] ${item.text}`),
+    ...hydrated.explicitRequirements.map((item) => item.text === hydrated.originalRequest
+      ? `- [${item.id}] See the original request above.`
+      : `- [${item.id}] ${item.text}`),
     '',
+    ...researchSummary(hydrated),
     '## Decision-readiness gate',
     '',
     `- Material decision: **${hydrated.decisionReadiness.materialDecision}**`,
@@ -1590,6 +1617,7 @@ export function formatHydrationExplanation(hydrated: HydratedPrompt): string {
     '',
     `Hydration: ${hydrated.hydrationId}`,
     '',
+    ...researchSummary(hydrated),
     '## Included evidence',
     '',
     ...included,
@@ -1872,12 +1900,13 @@ function parseCli(argv: string[]): CliOptions {
     else if (arg === '--broker-research') brokerResearch = value();
     else if (arg === '--openspec-out') openspecOut = value();
     else if (arg === '--help' || arg === '-h') {
-      console.log('Usage: emdash-hydrate-prompt (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade] [--openspec-out PATH] [--broker-research PATH] [--decision-evidence PATH]');
+      console.log('Usage: emdash-hydrate-prompt (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade [--openspec-out PATH]] [--broker-research PATH] [--decision-evidence PATH]');
       process.exit(0);
     } else throw new Error('Unknown option: ' + arg);
   }
   if (!prompt?.trim()) throw new Error('Missing --prompt');
   if (!['json', 'brief', 'explain'].includes(format)) throw new Error(`Unsupported format: ${format}`);
+  if (openspecOut && !cascade) throw new Error('--openspec-out requires --cascade');
   return { prompt, checkout, format, cascade, openspecOut, brokerResearch, decisionEvidence };
 }
 
@@ -1932,7 +1961,10 @@ export async function main(): Promise<void> {
       scenarioCount: cascade?.scenarios.length ?? 0,
     },
   });
-  if (cascade && options.openspecOut) writeOpenSpecFixture(cascade, options.openspecOut);
+  if (options.openspecOut) {
+    if (!cascade) throw new Error('--openspec-out requires a greenfield request, explicit architect assignment and verified decision readiness');
+    writeOpenSpecFixture(cascade, options.openspecOut);
+  }
   if (options.format === 'json') console.log(JSON.stringify(cascade ? { hydrated, cascade } : hydrated, null, 2));
   else if (options.format === 'explain') process.stdout.write(formatHydrationExplanation(hydrated));
   else process.stdout.write(`${formatHydratedBrief(hydrated)}${cascade ? `\n## Cascade summary\n\n- ${cascade.capabilities.length} capabilities\n- ${cascade.workflows.length} workflows\n- ${cascade.researchPrompts.length} research prompts\n- ${cascade.scenarios.length} executable scenarios\n- ${cascade.gapReview.queued.length} queued gap(s)\n` : ''}`);

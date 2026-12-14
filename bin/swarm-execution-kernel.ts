@@ -214,12 +214,16 @@ export function validateTaskGraph(nodes: ExecutionNode[]): void {
       throw new Error(`Invalid worker prompt in task ${node.id}`);
     }
     if (!node.acceptance.length) throw new Error(`Task ${node.id} has no acceptance command`);
+    if (node.maxAttempts !== undefined && (!Number.isSafeInteger(node.maxAttempts) || node.maxAttempts < 1)) {
+      throw new Error(`Task ${node.id} maxAttempts must be a positive safe integer`);
+    }
     if (worktrees.has(node.worktree)) throw new Error(`Duplicate worktree lease: ${node.worktree}`);
-    if (!/^[-a-zA-Z0-9/_]+$/.test(node.branch) || node.branch.startsWith('/') || node.branch.includes('..')) throw new Error(`Unsafe branch lease: ${node.branch}`);
+    if (!/^[-a-zA-Z0-9/_]+$/.test(node.branch) || node.branch.startsWith('-')
+      || node.branch === 'HEAD' || node.branch.split('/').includes('')) throw new Error(`Unsafe branch lease: ${node.branch}`);
     if (branches.has(node.branch)) throw new Error(`Duplicate branch lease: ${node.branch}`);
     if (ports.has(node.port)) throw new Error(`Duplicate port lease: ${node.port}`);
     worktrees.add(node.worktree); branches.add(node.branch); ports.add(node.port);
-    if (node.provider === 'opencode-deepseek' && node.classification !== 'bounded') throw new Error(`OpenCode cannot own ${node.classification} task ${node.id}`);
+    if (node.classification !== 'bounded' && (node.provider === 'opencode-deepseek' || node.fallbackProviders?.includes('opencode-deepseek'))) throw new Error(`OpenCode cannot own ${node.classification} task ${node.id}`);
     if (node.classification === 'bounded' && node.provider !== 'opencode-deepseek' && !node.providerExceptionReason?.trim()) {
       throw new Error(`Bounded task ${node.id} requires OpenCode or a concrete exception receipt`);
     }
@@ -638,8 +642,15 @@ async function executeNodes(
   const runId = randomUUID(); const receipts: NodeExecutionReceipt[] = []; const integrated = new Set<string>();
   const integratedRevisions = new Map<string, string>();
   const controller = new AbortController();
-  if (options.signal?.aborted) controller.abort(options.signal.reason);
-  else options.signal?.addEventListener('abort', () => controller.abort(options.signal?.reason), { once: true });
+  const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+  const isCancelled = () => {
+    if (!signal.aborted && options.cancelled?.()) controller.abort('Run cancelled');
+    return signal.aborted;
+  };
+  const checkCancellation = () => {
+    isCancelled();
+    signal.throwIfAborted();
+  };
   let integrationFence = Promise.resolve();
   const withIntegrationLock = async <T>(operation: () => Promise<T>): Promise<T> => {
     const prior = integrationFence; let release!: () => void;
@@ -655,7 +666,7 @@ async function executeNodes(
     if (slots.active < limit) slots.active += 1;
     else await new Promise<void>((resolve) => slots.waiting.push(resolve));
     try {
-      controller.signal.throwIfAborted();
+      checkCancellation();
       return await operation();
     } finally {
       const next = slots.waiting.shift();
@@ -666,12 +677,14 @@ async function executeNodes(
   const runNode = async (node: ExecutionNode) => {
     let provider = node.provider; let terminal: NodeExecutionReceipt | undefined;
     const providers = [provider, ...(node.fallbackProviders ?? [])];
-    const maxAttempts = Math.max(1, node.maxAttempts ?? 1);
+    const maxAttempts = node.maxAttempts ?? 1;
     for (let attempt = 1; attempt <= maxAttempts && !terminal; attempt += 1) {
       provider = providers[Math.min(attempt - 1, providers.length - 1)];
       const receipt: NodeExecutionReceipt = { runId, nodeId: node.id, provider, attempt, status: 'running', worktree: node.worktree, sourceDigestBefore: '', changedFiles: [], acceptance: [] };
       try {
+        checkCancellation();
         const preflight = await adapter.preflight(provider, node);
+        checkCancellation();
         if (!preflight.ok) {
           const recoveryAction = preflight.throttled
             ? `Resume after provider cooldown${preflight.retryAt ? ` at ${preflight.retryAt}` : ''}`
@@ -686,8 +699,6 @@ async function executeNodes(
           terminal = rejected;
           break;
         }
-        if (options.cancelled?.()) controller.abort('Run cancelled');
-        controller.signal.throwIfAborted();
         const prerequisiteRevisions = bindPrerequisites && node.dependsOn.length
           ? Object.fromEntries(node.dependsOn.map((id) => {
             const revision = integratedRevisions.get(id);
@@ -697,18 +708,23 @@ async function executeNodes(
           : undefined;
         const created = await adapter.createWorktree(node, frozenBaseRevision, prerequisiteRevisions);
         receipt.sourceDigestBefore = created.sourceDigest;
-        controller.signal.throwIfAborted();
+        checkCancellation();
         receipt.launcher = await withProviderSlot(provider, () =>
-          adapter.launch(provider, node, `${runId}:${node.id}:${attempt}`, controller.signal));
+          adapter.launch(provider, node, `${runId}:${node.id}:${attempt}`, signal));
+        checkCancellation();
         if (receipt.launcher.exitCode !== 0) throw new Error(`Launcher exited ${receipt.launcher.exitCode}`);
         receipt.changedFiles = await adapter.changedFiles(node);
+        checkCancellation();
         if (!pathsAreOwned(receipt.changedFiles, node.ownedPaths)) throw new Error('Worker changed files outside its ownership contract');
         const preparedSource = await adapter.prepareAcceptance?.(node, receipt.changedFiles);
         for (const check of node.acceptance) {
-          const result = await adapter.runAcceptance(node, check, controller.signal); receipt.acceptance.push(result);
+          checkCancellation();
+          const result = await adapter.runAcceptance(node, check, signal); receipt.acceptance.push(result);
           if (result.exitCode !== 0) throw new Error(`Acceptance failed: ${check.command} ${check.args.join(' ')}`);
         }
+        checkCancellation();
         receipt.sourceDigestAfter = await adapter.sourceDigest(node);
+        checkCancellation();
         if (preparedSource && preparedSource !== receipt.sourceDigestAfter) throw new Error('Source changed during acceptance');
         if (preparedSource && receipt.acceptance.length) receipt.acceptanceSourceDigest = preparedSource;
         receipt.status = 'accepted';
@@ -716,22 +732,23 @@ async function executeNodes(
           if (!receipt.changedFiles.length || !receipt.acceptance.length) {
             throw new Error('Independent review requires an owned diff and executed acceptance');
           }
-          controller.signal.throwIfAborted();
-          const review = await options.reviewBeforeIntegration(structuredClone(node), structuredClone(receipt), controller.signal);
+          checkCancellation();
+          const review = await options.reviewBeforeIntegration(structuredClone(node), structuredClone(receipt), signal);
           receipt.review = review;
           if (!review.approved || !review.reviewer.trim() || review.sourceDigest !== receipt.sourceDigestAfter) {
             throw new Error('Independent review did not approve the accepted source');
           }
         }
         if (options.observeAcceptedSource) {
-          controller.signal.throwIfAborted();
-          await options.observeAcceptedSource(structuredClone(node), structuredClone(receipt), controller.signal);
+          checkCancellation();
+          await options.observeAcceptedSource(structuredClone(node), structuredClone(receipt), signal);
         }
         // Dependent worktrees start at a verified descendant of the original base.
         const integrationBase = prerequisiteRevisions ? created.sourceDigest : frozenBaseRevision;
         const integration = await withIntegrationLock(async () => {
-          controller.signal.throwIfAborted();
+          checkCancellation();
           const sourceImmediatelyBeforeMerge = await adapter.sourceDigest(node);
+          checkCancellation();
           if (sourceImmediatelyBeforeMerge !== receipt.sourceDigestAfter) throw new Error('Accepted source changed before integration');
           return adapter.integrate(node, receipt.sourceDigestAfter!, integrationBase);
         });
@@ -748,8 +765,8 @@ async function executeNodes(
         } catch (recoveryError) {
           receipt.recoveryAction = `Recovery also failed: ${String(recoveryError)}`;
         }
-        if (controller.signal.aborted) receipt.status = 'cancelled';
-        if (attempt === maxAttempts || controller.signal.aborted) terminal = receipt;
+        if (isCancelled()) receipt.status = 'cancelled';
+        if (attempt === maxAttempts || signal.aborted) terminal = receipt;
         else receipts.push(receipt);
       }
     }
@@ -765,7 +782,7 @@ async function executeNodes(
     wakeScheduler?.();
   };
   while (remaining.size || active.size) {
-    const cancelled = options.cancelled?.() || controller.signal.aborted;
+    const cancelled = isCancelled();
     if (cancelled || schedulerFailure) {
       controller.abort('Run cancelled');
       for (const node of remaining.values()) receipts.push({ runId, nodeId: node.id, provider: node.provider, attempt: 0, status: 'cancelled', worktree: node.worktree, sourceDigestBefore: '', changedFiles: [], acceptance: [], failure: 'Run cancelled before launch' });
@@ -774,7 +791,7 @@ async function executeNodes(
       const admitted = new Map<ExecutionProvider, number>();
       for (const provider of active.values()) admitted.set(provider, (admitted.get(provider) ?? 0) + 1);
       for (const node of remaining.values()) {
-        if (active.size === concurrency) break;
+        if (active.size === concurrency || isCancelled()) break;
         if (!node.dependsOn.every((dep) => integrated.has(dep))) continue;
         const providerCount = admitted.get(node.provider) ?? 0;
         if (providerCount >= (providerConcurrency[node.provider] ?? concurrency)) continue;
@@ -795,7 +812,7 @@ async function executeNodes(
       // Promise.race handlers while other slots cycle through a backlog.
       await new Promise<void>((resolve) => { wakeScheduler = resolve; });
       wakeScheduler = undefined;
-    } else if (remaining.size) {
+    } else if (remaining.size && !signal.aborted) {
       for (const node of remaining.values()) receipts.push({ runId, nodeId: node.id, provider: node.provider, attempt: 0, status: 'blocked', worktree: node.worktree, sourceDigestBefore: '', changedFiles: [], acceptance: [], failure: 'Dependency did not integrate' });
       break;
     }
