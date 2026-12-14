@@ -235,13 +235,17 @@
     "culori",
     "parse5",
     "pngjs",
-    "saxes"
+    "saxes",
+    "jsonc-parser",
+    "smol-toml"
   ],
   "dependencies": {
     "@babel/parser": "7.29.7",
     "culori": "4.0.2",
+    "jsonc-parser": "3.3.1",
     "parse5": "8.1.1",
     "pngjs": "7.0.0",
-    "saxes": "6.0.0"
+    "saxes": "6.0.0",
+    "smol-toml": "1.9.1"
   }
 }

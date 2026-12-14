@@ -7,7 +7,7 @@
  * Replaces legacy Nov 12 Python helper scripts with zero-dependency Node 24 TypeScript.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -63,11 +63,11 @@ if (cmd === "status" || cmd === "health") {
   const { runConvergenceCli } = await import("../bin/serene-convergence-loop.ts");
   process.exitCode = runConvergenceCli(process.argv.slice(3));
 } else if (cmd === "sync") {
-  const syncPath = path.join(skillsRoot, "bin", "fleet-cr-sync.ts");
-  const out = execFileSync(process.execPath, ["--experimental-strip-types", syncPath], {
-    encoding: "utf8",
+  const syncPath = path.resolve(import.meta.dirname, "..", "bin", "fleet-cr-sync.ts");
+  const result = spawnSync(process.execPath, ["--experimental-strip-types", syncPath, ...process.argv.slice(3)], {
+    stdio: "inherit",
   });
-  process.stdout.write(out);
+  process.exitCode = result.status ?? 1;
 } else if (cmd === "telemetry-status") {
   const logsDir = path.join(home, ".agentskills", "logs");
   const lfSpool = path.join(logsDir, "langfuse-spool.jsonl");

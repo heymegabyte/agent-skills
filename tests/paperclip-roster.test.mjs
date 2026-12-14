@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const companyId = '72408921-0094-4ffb-b4f4-f24db9026191';
@@ -125,12 +125,25 @@ test('neighbor commands stay on the correct adapter', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'roster-fixtures-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const root = join(home, '.agentskills');
+  const controller = join(root, 'control-plane/fleet-control.ts');
+  for (const path of [
+    'control-plane/fleet-control.ts',
+    'bin/lib/sovereign-8-pillar-agent-telemetry.ts',
+    'bin/lib/telemetry-privacy.ts',
+  ]) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    copyFileSync(path, join(root, path));
+  }
   const call = (...args) => {
-    const result = spawnSync(process.execPath, ['control-plane/fleet-control.ts', ...args], {
-      encoding: 'utf8',
-      timeout: 9000,
-      env: { HOME: home, PATH: home, NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE },
-    });
+    const result = spawnSync(
+      process.execPath,
+      [args[0] === 'sync' ? controller : 'control-plane/fleet-control.ts', ...args],
+      {
+        encoding: 'utf8',
+        timeout: 9000,
+        env: { HOME: home, PATH: home, NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE },
+      },
+    );
     assert.equal(result.status, 0);
     return result.stdout;
   };
@@ -148,10 +161,7 @@ test('neighbor commands stay on the correct adapter', (t) => {
       join(root, 'bin', entry + '.ts'),
       `process.stdout.write(JSON.stringify(['${cmd}',...process.argv.slice(2)]))`,
     );
-    assert.deepEqual(
-      JSON.parse(call(cmd, 'sample')),
-      cmd === 'cloudflare-harden' ? [cmd, 'sample'] : [cmd],
-    );
+    assert.deepEqual(JSON.parse(call(cmd, 'sample')), [cmd, 'sample']);
   }
   const source = readFileSync('mcp-servers/paperclip-mcp-stdio-runner.mjs', 'utf8');
   const start = source.indexOf('function runPaperclipSql(');

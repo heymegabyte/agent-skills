@@ -1,17 +1,9 @@
 #!/usr/bin/env node
-/**
- * Collaborative Right-Sized SCRUM Deliberation Quorum & Synthesis Engine.
- *
- * Selects ONLY the specialist agents required by the prompt's active domains,
- * assigns heterogeneous frontier harnesses (Claude, Codex, Gemini) for the
- * deliberation quorum, synthesizes architectural consensus + dissent register,
- * and emits a parallel OpenSpec DAG task graph with automatic OpenCode (DeepSeek)
- * swarm offloading for all throughput-safe work units.
- */
+/** Propose a roster and dependency graph. Only scheduler receipts can establish execution. */
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 export type FrontierHarness = 'claude' | 'codex' | 'gemini';
 export type SwarmHarness = FrontierHarness | 'opencode-deepseek';
@@ -34,6 +26,7 @@ export interface CategoricalSaturationSlice {
 }
 
 export interface DagTaskNode {
+  planningOnly: true;
   id: string;
   title: string;
   category: string;
@@ -48,6 +41,7 @@ export interface DagTaskNode {
 }
 
 export interface ScrumSynthesisResult {
+  planningOnly: true;
   meetingId: string;
   createdAt: string;
   prompt: string;
@@ -55,6 +49,7 @@ export interface ScrumSynthesisResult {
   excludedAgents: string[];
   excludedAgentCount: number;
   categoricalSaturation: CategoricalSaturationSlice[];
+  /** Legacy field for proposed policy only. No participants have voted. */
   consensusDecisions: string[];
   dissentRegister: Array<{ topic: string; challenger: FrontierHarness; resolution: string }>;
   dagTasks: DagTaskNode[];
@@ -71,7 +66,6 @@ interface RosterAgent {
   agentId: string;
   role: string;
   defaultHarness: FrontierHarness;
-  alwaysInclude?: boolean;
   triggers: RegExp;
   focusAreas: string[];
 }
@@ -81,7 +75,6 @@ const FULL_28_AGENT_ROSTER: RosterAgent[] = [
     agentId: 'architect',
     role: 'Principal Systems Architect & OpenSpec Author',
     defaultHarness: 'claude',
-    alwaysInclude: true,
     triggers: /.*/,
     focusAreas: ['OpenSpec contracts', 'Zod/Hono schemas', 'DAG decomposition', '@theme.tools thin-shell boundaries'],
   },
@@ -117,7 +110,6 @@ const FULL_28_AGENT_ROSTER: RosterAgent[] = [
     agentId: 'qa-verification',
     role: 'QA & Parallel Cloudflare Browser Run Verification Lead',
     defaultHarness: 'codex',
-    alwaysInclude: true,
     triggers: /.*/,
     focusAreas: ['100% unit test coverage', 'Cloudflare Browser Run (@cloudflare/playwright) parallel E2E', '6-breakpoint matrix'],
   },
@@ -147,7 +139,7 @@ const FULL_28_AGENT_ROSTER: RosterAgent[] = [
     role: 'FinOps & Model Routing Economist',
     defaultHarness: 'codex',
     triggers: /\b(cost|budget|quota|finops|billing|stripe|pricing|token|model|deepseek|opencode|swarm|credit)\b/i,
-    focusAreas: ['80%+ OpenCode DeepSeek offload', 'LiteLLM 4-key pool rotation', 'subscription quota preservation'],
+    focusAreas: ['evidence-based OpenCode DeepSeek allocation', 'LiteLLM 4-key pool rotation', 'subscription quota preservation'],
   },
   {
     agentId: 'devsecops',
@@ -168,7 +160,7 @@ const FULL_28_AGENT_ROSTER: RosterAgent[] = [
     role: 'Full-Stack Implementation Lead',
     defaultHarness: 'claude',
     triggers: /\b(implement|feature|api|component|route|form|crud)\b/i,
-    focusAreas: ['Hono inline RPC handlers', 'React 19 / Angular 22 thin-shell wiring'],
+    focusAreas: ['Hono inline RPC handlers', 'React 19 and @theme.tools/ui composition'],
   },
   {
     agentId: 'backend-engineer',
@@ -210,7 +202,7 @@ const FULL_28_AGENT_ROSTER: RosterAgent[] = [
     role: 'Release Gate & Changelog Coordinator',
     defaultHarness: 'claude',
     triggers: /\b(release|ship|publish|changelog|version|deploy)\b/i,
-    focusAreas: ['13 Hard Gates verification', 'customer-facing changelog'],
+    focusAreas: ['release gate verification', 'customer-facing changelog'],
   },
   {
     agentId: 'sre',
@@ -281,6 +273,7 @@ function shortHash(input: string): string {
   return createHash('sha256').update(input).digest('hex').slice(0, 12);
 }
 
+/** Research leads only. These candidates have no attached research receipts. */
 export function buildCategoricalSaturation(prompt: string): CategoricalSaturationSlice[] {
   const subject = prompt.trim().slice(0, 80);
   return [
@@ -288,7 +281,7 @@ export function buildCategoricalSaturation(prompt: string): CategoricalSaturatio
       categoryId: 'C01',
       category: 'Core Domain Workflows & Deterministic State Machines',
       webResearchQueries: [
-        `${subject} market leader UX teardown 2026`,
+        `${subject} market leader UX teardown`,
         `${subject} domain state machine edge cases and idempotency`,
       ],
       competitorBenchmarks: ['Linear keyboard-first speed', 'Notion block composability', 'Stripe API idempotency'],
@@ -315,7 +308,7 @@ export function buildCategoricalSaturation(prompt: string): CategoricalSaturatio
       categoryId: 'C03',
       category: 'Extensible Plugin & Integration Catalog (Parallel Swarm Default)',
       webResearchQueries: [
-        `${subject} top integrations plugins ecosystem catalog 2026`,
+        `${subject} top integrations plugins ecosystem catalog`,
       ],
       competitorBenchmarks: ['Raycast extension store', 'Cloudflare Apps / Worker integration bindings'],
       topRecommendations: [
@@ -368,76 +361,63 @@ export function buildCategoricalSaturation(prompt: string): CategoricalSaturatio
 }
 
 export function conveneScrumQuorum(prompt: string, missingSurfaces: string[] = []): ScrumSynthesisResult {
-  const combinedSignal = `${prompt} ${missingSurfaces.join(' ')} settings plugin catalog cloudflare browser run openspec`;
-  const matched = FULL_28_AGENT_ROSTER.filter((agent) => agent.alwaysInclude || agent.triggers.test(prompt));
+  const signal = [prompt, ...missingSurfaces].join(' ');
+  const documentationOnly = /\b(document|docs?|documentation|readme|jsdoc|manual)\b/i.test(prompt)
+    && !/\b(implement|build|deploy|migrate|refactor)\b/i.test(prompt)
+    && prompt.split(/\b(?:and|plus|also)\b|[+&]/i).every((part) =>
+      !/\b(fix|add|change|update|remove|create)\b/i.test(part)
+      || /\b(document|docs?|documentation|readme|jsdoc|manual)\b/i.test(part));
+  const includeCore = !documentationOnly;
+  const settings = includeCore && /\b(settings|preferences)\b/i.test(signal);
+  const catalog = includeCore && /\bplugins?\b/i.test(signal);
+  const browser = settings || catalog || (includeCore && /\b(ui|ux|app|site|page|dashboard|component|browser|e2e|saas)\b/i.test(signal));
 
-  // Ensure right-sized quorum (minimum 4, maximum 7 most relevant specialists)
-  const prioritized = matched.slice(0, 7);
-  if (!prioritized.some((a) => a.agentId === 'product-manager')) {
-    const pm = FULL_28_AGENT_ROSTER.find((a) => a.agentId === 'product-manager')!;
-    prioritized.splice(1, 0, pm);
-  }
-  if (!prioritized.some((a) => a.agentId === 'devsecops')) {
-    const dso = FULL_28_AGENT_ROSTER.find((a) => a.agentId === 'devsecops')!;
-    prioritized.push(dso);
-  }
-  const finalRoster = prioritized.slice(0, 7);
-  const selectedIds = new Set(finalRoster.map((a) => a.agentId));
-  const excludedAgents = FULL_28_AGENT_ROSTER.filter((a) => !selectedIds.has(a.agentId)).map((a) => a.agentId);
-
-  const selectedAgents: ScrumParticipant[] = finalRoster.map((agent) => ({
-    agentId: agent.agentId,
-    role: agent.role,
-    harness: agent.defaultHarness,
-    reasonIncluded: agent.alwaysInclude
-      ? 'Mandatory SCRUM quorum anchor for architecture/verification governance'
-      : `Matched active prompt/audit domain triggers (${agent.focusAreas[0]})`,
-    focusAreas: agent.focusAreas,
-  }));
-
-  const categoricalSaturation = buildCategoricalSaturation(prompt);
-
-  const dagTasks: DagTaskNode[] = [
+  const contracts: DagTaskNode = {
+    planningOnly: true,
+    id: 'task-01-openspec-contracts',
+    title: 'Review scope, define OpenSpec acceptance criteria and agree on affected interfaces',
+    category: 'C01',
+    classification: 'frontier-required',
+    assignedHarness: 'claude',
+    assignedAgent: 'architect',
+    worktreeSlot: 'wt-frontier-01',
+    portLease: 4100,
+    ownedFiles: ['openspec/changes/**'],
+    dependsOn: [],
+    verificationCommand: 'openspec validate --changes --strict',
+  };
+  const implementations: DagTaskNode[] = [];
+  if (includeCore) implementations.push({
+    planningOnly: true,
+    id: 'task-02-core-domain-vertical-slice',
+    title: 'Implement the requested core change under the approved contracts',
+    category: 'C01',
+    classification: 'throughput-safe',
+    assignedHarness: 'opencode-deepseek',
+    assignedAgent: 'fullstack-engineer',
+    worktreeSlot: 'wt-opencode-01',
+    portLease: 4110,
+    ownedFiles: ['src/features/core/**', 'src/routes/core.ts'],
+    dependsOn: [contracts.id],
+    verificationCommand: 'npm run test:unit',
+  });
+  if (settings) implementations.push({
+    planningOnly: true,
+    id: 'task-03-settings-and-product-gaps',
+    title: 'Implement full Settings surface (Profile, Workspace, RBAC, API Keys, Notifications, Billing, Export) & audited gaps',
+    category: 'C02',
+    classification: 'throughput-safe',
+    assignedHarness: 'opencode-deepseek',
+    assignedAgent: 'fullstack-engineer',
+    worktreeSlot: 'wt-opencode-02',
+    portLease: 4120,
+    ownedFiles: ['src/features/settings/**', 'src/routes/settings.ts'],
+    dependsOn: [contracts.id],
+    verificationCommand: 'npm run test:unit',
+  });
+  if (catalog) implementations.push(
     {
-      id: 'task-01-openspec-contracts',
-      title: 'Author OpenSpec proposal/design/tasks/specs & lock Zod/Hono/TypeScript contracts',
-      category: 'C01',
-      classification: 'frontier-required',
-      assignedHarness: 'claude',
-      assignedAgent: 'architect',
-      worktreeSlot: 'wt-frontier-01',
-      portLease: 4100,
-      ownedFiles: ['openspec/changes/**', 'src/contracts/**', 'src/types/**'],
-      dependsOn: [],
-      verificationCommand: 'npx tsc --noEmit',
-    },
-    {
-      id: 'task-02-core-domain-vertical-slice',
-      title: 'Implement core domain handlers, D1/Drizzle persistence & 16-state OKLCH views',
-      category: 'C01',
-      classification: 'throughput-safe',
-      assignedHarness: 'opencode-deepseek',
-      assignedAgent: 'fullstack-engineer',
-      worktreeSlot: 'wt-opencode-01',
-      portLease: 4110,
-      ownedFiles: ['src/features/core/**', 'src/routes/core.ts'],
-      dependsOn: ['task-01-openspec-contracts'],
-      verificationCommand: 'npm run test:unit',
-    },
-    {
-      id: 'task-03-settings-and-product-gaps',
-      title: 'Implement full Settings surface (Profile, Workspace, RBAC, API Keys, Notifications, Billing, Export) & audited gaps',
-      category: 'C02',
-      classification: 'throughput-safe',
-      assignedHarness: 'opencode-deepseek',
-      assignedAgent: 'fullstack-engineer',
-      worktreeSlot: 'wt-opencode-02',
-      portLease: 4120,
-      ownedFiles: ['src/features/settings/**', 'src/routes/settings.ts'],
-      dependsOn: ['task-01-openspec-contracts'],
-      verificationCommand: 'npm run test:unit',
-    },
-    {
+      planningOnly: true,
       id: 'task-04-plugin-catalog-shard-a',
       title: 'Implement Plugin Catalog Shard A (Slack, GitHub, Linear, Stripe, Webhook, Exporter plugins)',
       category: 'C03',
@@ -447,10 +427,11 @@ export function conveneScrumQuorum(prompt: string, missingSurfaces: string[] = [
       worktreeSlot: 'wt-opencode-03',
       portLease: 4130,
       ownedFiles: ['src/plugins/catalog-a/**', 'src/plugins/registry.ts'],
-      dependsOn: ['task-01-openspec-contracts'],
+      dependsOn: [contracts.id],
       verificationCommand: 'npm run test:unit',
     },
     {
+      planningOnly: true,
       id: 'task-05-plugin-catalog-shard-b',
       title: 'Implement Plugin Catalog Shard B (AI Summarizer, Scheduler, PDF, SIEM Audit, Theme Pack, MCP Provider plugins)',
       category: 'C03',
@@ -460,69 +441,107 @@ export function conveneScrumQuorum(prompt: string, missingSurfaces: string[] = [
       worktreeSlot: 'wt-opencode-04',
       portLease: 4140,
       ownedFiles: ['src/plugins/catalog-b/**'],
-      dependsOn: ['task-01-openspec-contracts'],
+      dependsOn: [contracts.id],
       verificationCommand: 'npm run test:unit',
     },
-    {
-      id: 'task-06-unit-tests-100-coverage',
-      title: 'Generate exhaustive unit test suite achieving 100% line/branch/function coverage',
-      category: 'C05',
-      classification: 'throughput-safe',
-      assignedHarness: 'opencode-deepseek',
-      assignedAgent: 'qa-verification',
-      worktreeSlot: 'wt-opencode-05',
-      portLease: 4150,
-      ownedFiles: ['tests/unit/**'],
-      dependsOn: ['task-02-core-domain-vertical-slice', 'task-03-settings-and-product-gaps', 'task-04-plugin-catalog-shard-a', 'task-05-plugin-catalog-shard-b'],
-      verificationCommand: 'npm run test:coverage',
-    },
-    {
-      id: 'task-07-cloudflare-browser-run-parallel-e2e',
-      title: 'Author & execute parallel Cloudflare Browser Run (@cloudflare/playwright) E2E suite across 6 breakpoints & 16 states',
-      category: 'C05',
-      classification: 'throughput-safe',
-      assignedHarness: 'opencode-deepseek',
-      assignedAgent: 'qa-verification',
-      worktreeSlot: 'wt-opencode-06',
-      portLease: 4160,
-      ownedFiles: ['e2e/**', 'src/worker/browser-e2e.ts'],
-      dependsOn: ['task-02-core-domain-vertical-slice', 'task-03-settings-and-product-gaps'],
-      verificationCommand: 'npx playwright test',
-    },
-    {
-      id: 'task-08-docs-comments-and-context-enrichment',
-      title: 'Enrich README.md, AGENTS.md, OpenAPI specs & inline JSDoc/TSDoc comments with web-researched domain context',
-      category: 'C04',
-      classification: 'throughput-safe',
-      assignedHarness: 'opencode-deepseek',
-      assignedAgent: 'technical-writer',
-      worktreeSlot: 'wt-opencode-07',
-      portLease: 4170,
-      ownedFiles: ['README.md', 'docs/**'],
-      dependsOn: ['task-01-openspec-contracts'],
-      verificationCommand: 'npx markdownlint-cli2 "**/*.md"',
-    },
-    {
-      id: 'task-09-tri-frontier-adversarial-merge-and-prod-deploy',
-      title: 'Adversarial Codex/Gemini review, fold to main, verify Cloudflare domain/bindings, deploy to production & purge CDN',
-      category: 'C05',
-      classification: 'frontier-required',
-      assignedHarness: 'codex',
-      assignedAgent: 'devsecops',
-      worktreeSlot: 'wt-frontier-02',
-      portLease: 4180,
-      ownedFiles: ['wrangler.toml', 'package.json'],
-      dependsOn: ['task-06-unit-tests-100-coverage', 'task-07-cloudflare-browser-run-parallel-e2e', 'task-08-docs-comments-and-context-enrichment'],
-      verificationCommand: 'npm test',
-    },
-  ];
+  );
+
+  const implementationIds = implementations.map((task) => task.id);
+  const checks: DagTaskNode[] = [];
+  if (implementations.length) checks.push({
+    planningOnly: true,
+    id: 'task-06-unit-tests-100-coverage',
+    title: 'Generate exhaustive unit test suite achieving 100% line/branch/function coverage',
+    category: 'C05',
+    classification: 'throughput-safe',
+    assignedHarness: 'opencode-deepseek',
+    assignedAgent: 'qa-verification',
+    worktreeSlot: 'wt-opencode-05',
+    portLease: 4150,
+    ownedFiles: ['tests/unit/**'],
+    dependsOn: [...implementationIds],
+    verificationCommand: 'npm run test:coverage',
+  });
+  if (browser) checks.push({
+    planningOnly: true,
+    id: 'task-07-cloudflare-browser-run-parallel-e2e',
+    title: 'Author & execute parallel Cloudflare Browser Run (@cloudflare/playwright) E2E suite across 6 breakpoints & 16 states',
+    category: 'C05',
+    classification: 'throughput-safe',
+    assignedHarness: 'opencode-deepseek',
+    assignedAgent: 'qa-verification',
+    worktreeSlot: 'wt-opencode-06',
+    portLease: 4160,
+    ownedFiles: ['e2e/**', 'src/worker/browser-e2e.ts'],
+    dependsOn: [...implementationIds],
+    verificationCommand: 'npx playwright test',
+  });
+  checks.push({
+    planningOnly: true,
+    id: 'task-08-docs-comments-and-context-enrichment',
+    title: 'Document the requested change and cite verified sources',
+    category: 'C04',
+    classification: 'throughput-safe',
+    assignedHarness: 'opencode-deepseek',
+    assignedAgent: 'technical-writer',
+    worktreeSlot: 'wt-opencode-07',
+    portLease: 4170,
+    ownedFiles: ['README.md', 'docs/**'],
+    dependsOn: [contracts.id],
+    verificationCommand: 'npx markdownlint-cli2 "**/*.md"',
+  });
+  const review: DagTaskNode = {
+    planningOnly: true,
+    id: 'task-09-independent-review',
+    title: 'Independently review evidence against the agreed acceptance criteria',
+    category: 'C05',
+    classification: 'frontier-required',
+    assignedHarness: 'codex',
+    assignedAgent: 'qa-verification',
+    worktreeSlot: 'wt-frontier-02',
+    portLease: 4180,
+    ownedFiles: [],
+    dependsOn: checks.map((check) => check.id),
+    verificationCommand: 'git diff --check',
+  };
+  const dagTasks = [contracts, ...implementations, ...checks, review];
+
+  // Reserve owner seats before matching optional expertise against the request and audit.
+  const required = new Set(['product-manager', ...dagTasks.map((task) => task.assignedAgent)]);
+  const roster = FULL_28_AGENT_ROSTER.filter((agent) => required.has(agent.agentId));
+  if (roster.length !== required.size || roster.length > 7) throw new Error('Invalid advisory task roster');
+  const selectedIds = new Set(required);
+  for (const context of documentationOnly ? [prompt] : [prompt, ...missingSurfaces]) {
+    for (const agent of FULL_28_AGENT_ROSTER) {
+      if (roster.length === 7) break;
+      if (!selectedIds.has(agent.agentId) && agent.triggers.test(context)) {
+        selectedIds.add(agent.agentId);
+        roster.push(agent);
+      }
+    }
+  }
+  const excludedAgents = FULL_28_AGENT_ROSTER.filter((a) => !selectedIds.has(a.agentId)).map((a) => a.agentId);
+  const selectedAgents: ScrumParticipant[] = roster.map((agent) => ({
+    agentId: agent.agentId,
+    role: agent.role,
+    harness: agent.defaultHarness,
+    reasonIncluded: agent.agentId === 'product-manager'
+      ? 'Proposed scope review'
+      : required.has(agent.agentId)
+        ? 'Proposed graph owner'
+        : `Matched prompt or audit domain (${agent.focusAreas[0]})`,
+    focusAreas: [...agent.focusAreas],
+  }));
+  const categories = new Set(dagTasks.map((task) => task.category));
+  const categoricalSaturation = documentationOnly ? [] : buildCategoricalSaturation(prompt).filter((slice) => categories.has(slice.categoryId));
 
   const frontierTasks = dagTasks.filter((t) => t.classification === 'frontier-required').length;
   const opencodeDeepseekTasks = dagTasks.filter((t) => t.classification === 'throughput-safe').length;
   const offloadPercentage = Math.round((opencodeDeepseekTasks / dagTasks.length) * 100);
 
   return {
-    meetingId: `scrum-${shortHash(`${prompt}-${combinedSignal}`)}`,
+    planningOnly: true,
+    meetingId: `scrum-${shortHash(JSON.stringify([prompt, missingSurfaces]))}`,
     createdAt: new Date().toISOString(),
     prompt,
     selectedAgents,
@@ -530,23 +549,10 @@ export function conveneScrumQuorum(prompt: string, missingSurfaces: string[] = [
     excludedAgentCount: excludedAgents.length,
     categoricalSaturation,
     consensusDecisions: [
-      'Lock all schemas and OpenSpec artifacts via Frontier Architect (Claude/Codex/Gemini) before spawning worker swarms.',
-      'Auto-include audited product gaps (including full multi-tab Settings and 12-plugin starter catalog) in same-turn scope.',
-      'Dispatch all suitable ready work to OpenCode with DeepSeek via LiteLLM. Run independent work concurrently when it improves verified turnaround and refill approved capacity as dependencies clear. Use Codex, Gemini, or Claude where premium capability or independent review materially improves delivery.',
-      'Enforce 100% unit test coverage + parallel Cloudflare Browser Run (@cloudflare/playwright) E2E verification across 6 breakpoints before main commit and production Cloudflare deploy.',
+      'Proposal — agree on scope, ownership and acceptance criteria before dispatch.',
+      'Proposal — Dispatch all suitable ready work to OpenCode with DeepSeek via LiteLLM after authorization and contract review.',
     ],
-    dissentRegister: [
-      {
-        topic: 'Single-thread frontier implementation vs. sharded OpenCode DeepSeek worktree swarm',
-        challenger: 'codex',
-        resolution: 'After contracts are verified, dispatch independent plugin shards through OpenCode with DeepSeek. Measure the actual dispatch and delivery results.',
-      },
-      {
-        topic: 'Local-only Playwright vs. Cloudflare Browser Run (@cloudflare/playwright) edge E2E',
-        challenger: 'gemini',
-        resolution: 'Adopted dual-mode @cloudflare/playwright edge Browser Run binding (MYBROWSER) + parallel 6-breakpoint verification for production-accurate edge coverage.',
-      },
-    ],
+    dissentRegister: [],
     dagTasks,
     offloadMetrics: {
       totalTasks: dagTasks.length,
@@ -554,7 +560,7 @@ export function conveneScrumQuorum(prompt: string, missingSurfaces: string[] = [
       opencodeDeepseekTasks,
       offloadPercentage,
     },
-    synthesisDirective: `Right-sized SCRUM quorum (${selectedAgents.length}/28 specialists convened: ${selectedAgents.map((a) => `${a.agentId}[${a.harness}]`).join(', ')}) proposed ${dagTasks.length} OpenSpec DAG tasks with ${offloadPercentage}% initially assigned to OpenCode (DeepSeek). Verify contracts and record actual dispatch using scheduler receipts.`,
+    synthesisDirective: `Right-sized SCRUM quorum (${selectedAgents.length}/28 candidate specialists: ${selectedAgents.map((a) => `${a.agentId}[${a.harness}]`).join(', ')}) proposed ${dagTasks.length} OpenSpec DAG tasks with ${offloadPercentage}% initially assigned to OpenCode (DeepSeek). No votes, dispatch or resource leases recorded. Verify contracts and record actual dispatch using scheduler receipts.`,
   };
 }
 
@@ -565,8 +571,12 @@ export function writeScrumArtifacts(result: ScrumSynthesisResult, outputDir: str
   writeFileSync(join(target, 'task-graph.json'), `${JSON.stringify(result.dagTasks, null, 2)}\n`, 'utf8');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const promptArg = process.argv.slice(2).join(' ') || 'Build feature with full plugin catalog and settings';
-  const result = conveneScrumQuorum(promptArg);
-  console.log(JSON.stringify(result, null, 2));
+if (isCliEntrypoint(import.meta.url)) {
+  const promptArg = process.argv.slice(2).join(' ');
+  if (!promptArg.trim()) {
+    console.error('Supply a request to plan.');
+    process.exitCode = 1;
+  } else {
+    console.log(JSON.stringify(conveneScrumQuorum(promptArg), null, 2));
+  }
 }

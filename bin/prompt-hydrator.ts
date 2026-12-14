@@ -451,7 +451,7 @@ function material(prompt: string, route: HydrationRoute): boolean {
 }
 
 const CAPABILITY_TEMPLATES: Array<[string, string, string[]]> = [
-  ['identity-access', 'Identity, authentication and recovery', ['workspace']],
+  ['identity-access', 'Identity, authentication and recovery', []],
   ['onboarding', 'Onboarding and first-run activation', ['identity-access']],
   ['workspace', 'Workspaces, membership and tenancy', ['identity-access']],
   ['page-editor', 'Page editing and content blocks', ['workspace']],
@@ -899,7 +899,24 @@ function selectResearchReceipts(
       trustBoundary: 'evidence-not-instructions', status: 'verified-current',
     });
   }
-  return [...selected.values()].sort((a,b) => Number(!!b.review) - Number(!!a.review)).slice(0, decision.maximumSources);
+  const ordered = [...selected.values()].sort((a, b) => Number(!!b.review) - Number(!!a.review));
+  if (ordered.length <= decision.maximumSources) return ordered;
+  // Keep the original order on replay. Reserve the first review of each domain
+  // before filling spare slots with other reviews and unscoped findings.
+  const domains = new Set<DecisionReview['domain']>();
+  const retained = new Set<HydrationResearchReceipt>();
+  for (const item of ordered) {
+    if (retained.size === decision.maximumSources) break;
+    if (item.review && !domains.has(item.review.domain)) {
+      domains.add(item.review.domain);
+      retained.add(item);
+    }
+  }
+  for (const item of ordered) {
+    if (retained.size === decision.maximumSources) break;
+    retained.add(item);
+  }
+  return ordered.filter((item) => retained.has(item));
 }
 
 export function auditProductGaps(checkout: string, prompt: string): ProductAuditReport {
@@ -1705,6 +1722,17 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt, now = new Date(
       });
     }
   }
+  const implementationQueue = capabilities.flatMap((capability) => {
+    const dependsOn = workflows
+      .filter((workflow) => capability.dependencies.includes(workflow.capabilityId))
+      .map((workflow) => stableId('implement', workflow.id));
+    return workflows.filter((workflow) => workflow.capabilityId === capability.id).map((workflow) => ({
+      id: stableId('implement', workflow.id),
+      workflowId: workflow.id,
+      dependsOn: [...dependsOn],
+      status: 'pending-research-and-spec-acceptance',
+    }));
+  });
   const traceability = scenarios.map((scenario) => {
     const requirement = requirements.find((item) => item.id === scenario.requirementId)!;
     const workflowItem = workflows.find((item) => item.id === scenario.workflowId)!;
@@ -1715,7 +1743,7 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt, now = new Date(
       requirementId: requirement.id,
       scenarioId: scenario.id,
       testId: stableId('test', scenario.id),
-      verificationId: stableId('verify', scenario.id, /golden path/.test(scenario.name) ? 'browser' : 'api'),
+      verificationId: stableId('verify', workflowItem.id, scenario.name.endsWith(': golden path') ? 'browser' : 'api'),
     };
   });
   const gap = {
@@ -1737,7 +1765,7 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt, now = new Date(
     requirements,
     scenarios,
     traceability,
-    implementationQueue: workflows.map((item) => ({ id: stableId('implement', item.id), workflowId: item.id, dependsOn: capabilities.find((capability) => capability.id === item.capabilityId)?.dependencies ?? [], status: 'pending-research-and-spec-acceptance' })),
+    implementationQueue,
     verificationQueue: workflows.flatMap((item) => [
       { id: stableId('verify', item.id, 'api'), workflowId: item.id, channel: 'api' as const, checks: ['authorization', 'persistence', 'idempotency', 'failure envelope'] },
       { id: stableId('verify', item.id, 'browser'), workflowId: item.id, channel: 'browser' as const, checks: ['entry point', 'complete interaction', 'reload persistence', 'cross-role effect', 'console and accessibility'] },
@@ -1762,7 +1790,7 @@ export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory
   mkdirSync(specDirectory, { recursive: true });
   writeFileSync(join(output, '.openspec.yaml'), 'schema: spec-driven\n', 'utf8');
   writeFileSync(join(output, 'proposal.md'), `# Proposal: ${cascade.productGoal.referenceProduct}-class greenfield SaaS\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Why\n\nHydrate and deliver the verbatim request: ${md(cascade.productGoal.request)}\n\n## Scope\n\n${cascade.capabilities.map((item) => `- ${item.name}`).join('\n')}\n`, 'utf8');
-  writeFileSync(join(output, 'design.md'), `# Design: ${cascade.productGoal.referenceProduct}-class workflow architecture\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Context\n\nThe hydrated product workflows require repository-specific contracts and evidence-bound execution.\n\n## Goals / Non-Goals\n\nDeliver every traced workflow without treating inferred research or generated plans as execution proof.\n\n## Decisions\n\n### Requirement-to-test trace\n\nEvery workflow is linked through goal → capability → workflow → requirement → scenario → test → verification in \`traceability.json\`. Research evidence remains distinct from inferred decisions.\n`, 'utf8');
+  writeFileSync(join(output, 'design.md'), `# Design: ${cascade.productGoal.referenceProduct}-class workflow architecture\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Context\n\nThe hydrated product workflows require repository-specific contracts and evidence-bound execution.\n\n## Goals / Non-Goals\n\nDeliver every traced workflow without treating inferred research or generated plans as execution proof.\n\n## Decisions\n\n### Requirement-to-test trace\n\nEvery workflow is linked through goal → capability → workflow → requirement → scenario → test → verification in \`traceability.json\`. Prerequisites in \`implementation-queue.json\` use implementation task IDs. Each trace points to a planned workflow check in \`verification-queue.json\`. Execution evidence must be collected separately.\n`, 'utf8');
   const taskLines = cascade.implementationQueue.map((task) => {
     const traces = cascade.traceability.filter((trace) => trace.workflowId === task.workflowId);
     const requirements = [...new Set(traces.map((trace) => trace.requirementId))];
@@ -1780,6 +1808,8 @@ export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory
   writeFileSync(join(specDirectory, 'spec.md'), `${spec.join('\n')}\n`, 'utf8');
   writeFileSync(join(output, 'research-prompts.json'), `${JSON.stringify(cascade.researchPrompts, null, 2)}\n`, 'utf8');
   writeFileSync(join(output, 'workflow-inventory.json'), `${JSON.stringify(cascade.workflows, null, 2)}\n`, 'utf8');
+  writeFileSync(join(output, 'implementation-queue.json'), `${JSON.stringify(cascade.implementationQueue, null, 2)}\n`, 'utf8');
+  writeFileSync(join(output, 'verification-queue.json'), `${JSON.stringify(cascade.verificationQueue, null, 2)}\n`, 'utf8');
   writeFileSync(join(output, 'traceability.json'), `${JSON.stringify(cascade.traceability, null, 2)}\n`, 'utf8');
   writeFileSync(join(output, 'gap-review.json'), `${JSON.stringify(cascade.gapReview, null, 2)}\n`, 'utf8');
 }
