@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce inaccessible skill tails and verify the page boundary.
+- [x] 1.2 Test full reconstruction and stale input rejection with an MCP client.
+- [x] 1.3 Verify the package, catalog and documentation.

@@ -33,6 +33,7 @@ const SearchSkillsInputSchema = z
 const LoadSkillInputSchema = z
   .object({
     name: z.string().min(1).describe('Exact indexed path or entry name from a search_skills result.'),
+    cursor: z.string().min(1).max(64).optional(),
     sections: z
       .array(z.string().min(1))
       .max(20)
@@ -87,6 +88,7 @@ export const TOOL_DEFINITIONS = [
       type: 'object',
       properties: {
         name: { type: 'string', description: 'Exact indexed path or entry name from search_skills.' },
+        cursor: { type: 'string', description: 'Continue with nextCursor or next_cursor and the same inputs.' },
         sections: { type: 'array', items: { type: 'string' }, description: 'Optional headings to return.' },
       },
       required: ['name'],

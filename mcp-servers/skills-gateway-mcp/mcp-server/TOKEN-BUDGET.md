@@ -13,13 +13,13 @@ npm install && npm run build && npm run measure:json
 
 | Scenario | Bytes | Estimated tokens |
 | --- | ---: | ---: |
-| Frontmatter plus rule bodies | 1,449,185 | 362,297 |
-| All indexed Markdown | 4,527,446 | 1,131,862 |
-| Three tool definitions | 1,495 | 374 |
-| Typical turn including search | — | 844 |
+| Frontmatter plus rule bodies | 1,452,557 | 363,140 |
+| All indexed Markdown | 4,533,793 | 1,133,449 |
+| Three tool definitions | 1,599 | 400 |
+| Typical turn including search | — | 864 |
 | Sample find_rule result | 11,918 | 2,980 |
 | Sample load_skill for architecture-and-stack | 8,807 | 2,202 |
-| Server-side index | 920,493 | 230,124 |
+| Server-side index | 920,610 | 230,153 |
 
 The earlier 43-byte load probe used a directory alias where the benchmark expected
 a frontmatter name. It measured a lookup miss. The current probe loads the canonical skill.

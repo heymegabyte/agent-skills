@@ -6,7 +6,7 @@
  * agent, and command behind 3 meta-tools (the mcpzip pattern):
  *
  *   search_skills(query, kind?, max_results?)  — ranked full-text search
- *   load_skill(name, sections?)                — one skill's full body on demand
+ *   load_skill(name, sections?, cursor?)                — one skill's full body on demand
  *   find_rule(topic, max_results?)             — authoritative rule text for a topic
  *
  * Design notes
@@ -29,6 +29,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -164,7 +165,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
       case 'load_skill': {
         const parsed = LoadSkillInputSchema.safeParse(args ?? {});
         if (!parsed.success) return toolError(`Invalid arguments for load_skill: ${parsed.error.message}`);
-        const { name: requested, sections } = parsed.data;
+        const { name: requested, sections, cursor } = parsed.data;
         const candidates = liveNames.get(requested);
         if (!candidates || candidates.length === 0) {
           const near = searchEntries(liveIndex.entries, requested, { limit: 3 });
@@ -199,7 +200,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
           content = parts.join('\n\n');
           if (missing.length) content += `\n\n_(sections not found: ${missing.join(', ')})_`;
         }
-        return toolText(`# ${entry.name} (${entry.kind})\npath: ${entry.path}\n\n${content}`);
+        return loadPage(`# ${entry.name} (${entry.kind})\npath: ${entry.path}\n\n${content}`, cursor);
       }
 
       case 'find_rule': {
@@ -234,6 +235,27 @@ export function extractSection(markdown: string, title: string): string | null {
   if (!start) return null;
   const end = headings.find(h => h.line > start.line && h.level <= start.level);
   return lines.slice(start.line, end?.line).join('\n').trimEnd();
+}
+
+/** Keep short responses unchanged. Bind continuation positions to the exact rendered document. */
+function loadPage(text: string, cursor?: string) {
+  if (!cursor && text.length <= 60_000) return toolText(text);
+  const digest = createHash('sha256').update(text).digest('hex');
+  const token = (offset: number) =>
+    offset + '.' + createHash('sha256').update(digest + ':' + offset).digest('hex').slice(0, 32);
+  const start = cursor ? Number(cursor.split('.')[0]) : 0;
+  if (cursor && (!Number.isSafeInteger(start) || start <= 0 || start >= text.length || token(start) !== cursor ||
+      /[\uDC00-\uDFFF]/.test(text[start]))) {
+    return toolError('Invalid or stale cursor. Restart load_skill without a cursor.');
+  }
+  if (text.length - start <= 60_000) return toolText(text.slice(start));
+  let end = start + 59_900;
+  if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+  const nextCursor = token(end);
+  return {
+    ...toolText(text.slice(start, end) + '\n\n<!-- next_cursor=' + nextCursor + ' -->'),
+    structuredContent: { nextCursor },
+  };
 }
 
 /** Successful result. The audit's isError heuristic expects no isError on success. */

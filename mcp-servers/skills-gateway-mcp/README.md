@@ -13,16 +13,22 @@ into a few meta-tools.
 | Tool | Purpose |
 | --- | --- |
 | `search_skills(query, kind?, max_results?)` | Ranked full-text search across skills, rules, agents, and commands. Returns short summaries plus the exact `name` to pass to `load_skill`. |
-| `load_skill(name, sections?)` | Load by name or indexed path. Results are capped at 60,000 characters. Use `sections` for individual ATX headings (levels 1–6) and their subsections. Unknown names fail with `isError: true` and a "did you mean" hint. |
+| `load_skill(name, sections?, cursor?)` | Load by name or indexed path. Results are capped at 60,000 characters. Use `sections` for individual ATX headings (levels 1–6) and their subsections. Unknown names fail with `isError: true` and a "did you mean" hint. |
 | `find_rule(topic, max_results?)` | Authoritative rule text for a topic. Returns rule files only, so a doctrine question never yields a skill. |
 
 Inputs are Zod `.strict()` schemas: an unknown key or an out-of-range
 `max_results` is an error, not a silent clamp.
 
+### Continue a long result
+
+- Each response stays within 60,000 UTF-16 code units. Short results retain their existing format.
+- Repeat the same name and sections with `cursor` set to `structuredContent.nextCursor`. Text clients can read the final `<!-- next_cursor=… -->` marker.
+- Strip that marker and its two preceding newlines before concatenating pages. Stop when the cursor is absent. Restart if the selected content changes.
+
 ## Token budget
 
 The reviewed catalog contains 534 documents. The three tool definitions cost about
-374 tokens, and a sample turn with one five-hit search costs about 844. These
+400 tokens, and a sample turn with one five-hit search costs about 864. These
 estimates use four bytes per token. See the [benchmark](./mcp-server/TOKEN-BUDGET.md)
 for assumptions and the cost of loading actual content.
 
