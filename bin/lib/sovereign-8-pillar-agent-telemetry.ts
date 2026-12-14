@@ -2,16 +2,8 @@
 /**
  * @file bin/lib/sovereign-8-pillar-agent-telemetry.ts
  * @description Unified Sovereign 8-Pillar Telemetry Engine for Paperclip (swarml.ink),
- * OpenClaw (openclaw.swarml.ink), Claw Router (cr), and agent-skills, bridged directly
- * to the canonical @theme.tools/telemetry 8-Pillar specification:
- *   1. PostHog ($ai_generation, $feature_flag_called, privacy-masked config)
- *   2. Sentry (Envelope v7 exception & turn-failure serializer with FNV-1a fingerprinting)
- *   3. Google Analytics 4 (GA4 Measurement Protocol /mp/collect with session & trace_id)
- *   4. Google Tag Manager (GTM Consent Mode v2 5-flag state machine & typed dataLayer)
- *   5. Langfuse Cloud v4 (OTLP GenAI + /api/public/ingestion with 2500ms timeout, 3-strike breaker & JSONL spool)
- *   6. Cloudflare RUM & First-Party Edge Telemetry Proxy Worker Generator (/ph/*, /g/collect, /gtm/*, /api/telemetry/*)
- *   7. OpenTelemetry W3C traceparent & tracestate single-correlation-ID propagation
- *   8. Promptfoo Synthetic AI Schema, PII Redaction, OKLCH Contrast & Red-Team Gate
+ * Local builders for analytics, tracing and error reporting.
+ * Contract checks run offline. Delivery is handled by separate clients.
  */
 
 import { SENSITIVE_KEY_RE, scrubTelemetryPayload, scrubTelemetryText } from "./telemetry-privacy.ts";
@@ -71,19 +63,34 @@ export function newSpanId(): string {
   return randomBytes(8).toString("hex");
 }
 
+function traceHex(value: string, size: 16 | 32): string {
+  if (value.length === size && /^[0-9a-f]+$/i.test(value) && !/^0+$/.test(value)) return value.toLowerCase();
+  return size === 32 ? newTraceId() : newSpanId();
+}
+
 export function formatTraceparent(traceId = newTraceId(), spanId = newSpanId(), sampled = true): string {
-  const cleanTrace = /^[0-9a-f]{32}$/i.test(traceId) ? traceId.toLowerCase() : newTraceId();
-  const cleanSpan = /^[0-9a-f]{16}$/i.test(spanId) ? spanId.toLowerCase() : newSpanId();
+  const cleanTrace = traceHex(traceId, 32);
+  const cleanSpan = traceHex(spanId, 16);
   return `00-${cleanTrace}-${cleanSpan}-${sampled ? "01" : "00"}`;
 }
 
 export function formatW3cBaggage(entries: Readonly<Record<string, string | number | boolean | null | undefined>>): string {
   const pairs: string[] = [];
+  const keys = new Set<string>();
+  let bytes = 0;
   for (const [k, v] of Object.entries(entries)) {
-    if (v === undefined || v === null || String(v).trim() === "") continue;
-    const safeKey = k.replace(/[^A-Za-z0-9._-]/g, "_");
-    const safeVal = encodeURIComponent(scrubTelemetryText(String(v).trim()));
-    pairs.push(`${safeKey}=${safeVal}`);
+    if (pairs.length >= 64) break;
+    if (v == null || !String(v).trim() || /[\r\n]/.test(k + v) || scrubTelemetryText(k) !== k) continue;
+    const key = k.trim().replace(/[^A-Za-z0-9._-]/g, "_");
+    if (!key || SENSITIVE_KEY_RE.test(key) || keys.has(key)) continue;
+    const value = scrubTelemetryText(String(v).trim());
+    if (/[\uD800-\uDFFF]/u.test(value)) continue;
+    const pair = key + "=" + encodeURIComponent(value);
+    const size = pair.length + Number(pairs.length > 0);
+    if (bytes + size > 8192) continue;
+    bytes += size;
+    keys.add(key);
+    pairs.push(pair);
   }
   return pairs.join(",");
 }
@@ -154,8 +161,8 @@ export function buildGtmConsentModeV2State(opts?: {
   readonly analytics?: boolean;
   readonly marketing?: boolean;
 }): ConsentModeV2State {
-  const analytics = opts?.analytics ?? true;
-  const marketing = opts?.marketing ?? false;
+  const analytics = opts?.analytics === true;
+  const marketing = opts?.marketing === true;
   return {
     ad_storage: marketing ? "granted" : "denied",
     analytics_storage: analytics ? "granted" : "denied",
@@ -214,14 +221,8 @@ export function buildGa4ServerPurchaseEvent(input: {
   };
 }
 
-export function evaluateDeepSeekOffPeakWindow(referenceMs: number = Date.now()): {
-  readonly timestampIso: string;
-  readonly isOffPeakUtc: boolean;
-  readonly windowScheduleLabel: "16:30–00:30 UTC";
-  readonly standardChatDiscountPct: number;
-  readonly reasonerDiscountPct: number;
-  readonly secondsUntilTransition: number;
-} {
+// Internal scheduling preference only. Provider pricing depends on model and calendar.
+export function evaluateDeepSeekOffPeakWindow(referenceMs: number = Date.now()) {
   const d = new Date(referenceMs);
   const utcMinutes = d.getUTCHours() * 60 + d.getUTCMinutes();
   const utcSeconds = utcMinutes * 60 + d.getUTCSeconds();
@@ -238,8 +239,7 @@ export function evaluateDeepSeekOffPeakWindow(referenceMs: number = Date.now()):
     timestampIso: d.toISOString(),
     isOffPeakUtc,
     windowScheduleLabel: "16:30–00:30 UTC",
-    standardChatDiscountPct: isOffPeakUtc ? 50 : 0,
-    reasonerDiscountPct: isOffPeakUtc ? 75 : 0,
+    scope: "internal-schedule" as const,
     secondsUntilTransition: Math.max(0, secondsUntilTransition),
   };
 }
@@ -534,13 +534,21 @@ export function buildLangfuseScoreEvent(input: {
   readonly dataType?: "NUMERIC" | "CATEGORICAL" | "BOOLEAN";
   readonly comment?: string;
 }): Record<string, unknown> {
+  const { value } = input;
+  const dataType = input.dataType ?? (typeof value === "number" ? "NUMERIC" : "CATEGORICAL");
+  const valid = dataType === "NUMERIC" ? Number.isFinite(value)
+    : dataType === "BOOLEAN" ? value === 0 || value === 1
+    : dataType === "CATEGORICAL" && typeof value === "string" && value.trim().length > 0;
+  if (!valid || !input.name.trim() || !input.traceId.trim() || input.observationId?.trim() === "")
+    throw new TypeError("Invalid score identity, data type or value");
+  const identity = JSON.stringify([input.traceId, input.observationId ?? null, input.name]);
   return {
-    id: `score_${input.traceId.slice(0, 12)}_${input.name}`,
+    id: "score_" + createHash("sha256").update(identity).digest("hex"),
     traceId: input.traceId,
     observationId: input.observationId ?? null,
-    name: input.name,
-    value: input.value,
-    dataType: input.dataType ?? (typeof input.value === "number" ? "NUMERIC" : "CATEGORICAL"),
+    name: scrubTelemetryText(input.name),
+    value: typeof value === "string" ? scrubTelemetryText(value) : value,
+    dataType,
     comment: input.comment ? scrubTelemetryText(input.comment) : null,
     timestamp: new Date().toISOString(),
   };
@@ -559,63 +567,81 @@ export function buildGtmServerSideTaggingHeaders(input: {
   return headers;
 }
 
-export function evaluatePaperclipGovernanceAndWorkspaceParity(): {
-  readonly activeAgentsCount: 29;
-  readonly agentsWithPermissionGrants: 29;
-  readonly agentsWithoutPermissions: 0;
-  readonly defaultAgentPermissions: readonly ["tasks:assign", "tools:use"];
-  readonly openclawWorkspacesCount: 35;
-  readonly workspacesWithToolsMd: 35;
-  readonly workspacesWithHeartbeatMd: 35;
-  readonly workspacesWithFourHarnessSoulMd: 35;
-  readonly staleClaimedApiKeyFiles: 0;
-} {
+interface Observation { readonly id: string }
+
+function observations<T extends Observation>(rows?: readonly T[]) {
+  const ids = new Set<string>();
+  for (const row of rows ?? []) {
+    const id = row.id.trim();
+    if (!id || ids.has(id)) throw new TypeError("Expected unique observation IDs");
+    ids.add(id);
+  }
   return {
-    activeAgentsCount: 29,
-    agentsWithPermissionGrants: 29,
-    agentsWithoutPermissions: 0,
-    defaultAgentPermissions: ["tasks:assign", "tools:use"],
-    openclawWorkspacesCount: 35,
-    workspacesWithToolsMd: 35,
-    workspacesWithHeartbeatMd: 35,
-    workspacesWithFourHarnessSoulMd: 35,
-    staleClaimedApiKeyFiles: 0,
+    total: rows?.length ?? null,
+    count(key: keyof T) {
+      if (!rows || rows.some(row => typeof row[key] !== "boolean")) return null;
+      return rows.filter(row => row[key] === true).length;
+    },
   };
 }
 
-export function evaluateFleet55RepositoryMultiAxisConvergence(): {
-  readonly totalRemoteRepositories: 55;
-  readonly reposWithAgentsMd: 55;
-  readonly reposWithClaudeMd: 55;
-  readonly reposWithOpenSpecProjectMd: 55;
-  readonly reposWithRfc9116SecurityTxt: 55;
-  readonly reposWithGeoLlmsTxt: 55;
-  readonly reposWithAiRobotsTxt: 55;
-  readonly reposWithThemeToolsJsonV2: 55;
-  readonly reposWithThinShellRuntimeAdapter: 55;
-  readonly reposWithOpenSpecThemeToolsProposal: 55;
-  readonly installDoctorExecutablesUpstreamed: 3;
-  readonly webReposWithSpeculationRules: 13;
-  readonly webReposWithDarkThemeColorMeta: 13;
-  readonly webReposWithGtmConsentModeV2DefaultDeny: 13;
-  readonly consumerReposMigratedToVoiceKit17k: true;
-} {
+interface Workspace extends Observation {
+  toolsMd?: boolean;
+  heartbeatMd?: boolean;
+  fourHarnessSoulMd?: boolean;
+}
+
+export function evaluatePaperclipGovernanceAndWorkspaceParity(input: {
+  activeAgents?: readonly (Observation & { granted?: boolean })[];
+  workspaces?: readonly Workspace[];
+} = {}) {
+  const agents = observations(input.activeAgents);
+  const granted = agents.count("granted");
+  const workspaces = observations(input.workspaces);
   return {
-    totalRemoteRepositories: 55,
-    reposWithAgentsMd: 55,
-    reposWithClaudeMd: 55,
-    reposWithOpenSpecProjectMd: 55,
-    reposWithRfc9116SecurityTxt: 55,
-    reposWithGeoLlmsTxt: 55,
-    reposWithAiRobotsTxt: 55,
-    reposWithThemeToolsJsonV2: 55,
-    reposWithThinShellRuntimeAdapter: 55,
-    reposWithOpenSpecThemeToolsProposal: 55,
-    installDoctorExecutablesUpstreamed: 3,
-    webReposWithSpeculationRules: 13,
-    webReposWithDarkThemeColorMeta: 13,
-    webReposWithGtmConsentModeV2DefaultDeny: 13,
-    consumerReposMigratedToVoiceKit17k: true,
+    activeAgentsCount: agents.total,
+    agentsWithPermissionGrants: granted,
+    agentsWithoutPermissions: agents.total === null || granted === null ? null : agents.total - granted,
+    openclawWorkspacesCount: workspaces.total,
+    workspacesWithToolsMd: workspaces.count("toolsMd"),
+    workspacesWithHeartbeatMd: workspaces.count("heartbeatMd"),
+    workspacesWithFourHarnessSoulMd: workspaces.count("fourHarnessSoulMd"),
+  };
+}
+
+interface RepositoryObservation extends Observation {
+  agentsMd?: boolean;
+  claudeMd?: boolean;
+  openSpecProjectMd?: boolean;
+  securityTxt?: boolean;
+  llmsTxt?: boolean;
+  robotsTxt?: boolean;
+  themeToolsV2?: boolean;
+  thinShell?: boolean;
+  themeProposal?: boolean;
+  web?: boolean;
+  speculationRules?: boolean;
+  darkTheme?: boolean;
+  consentDefaultDeny?: boolean;
+}
+
+export function evaluateFleet55RepositoryMultiAxisConvergence(rows?: readonly RepositoryObservation[]) {
+  const repos = observations(rows);
+  const web = observations(rows?.every(row => typeof row.web === "boolean") ? rows.filter(row => row.web) : undefined);
+  return {
+    totalRemoteRepositories: repos.total,
+    reposWithAgentsMd: repos.count("agentsMd"),
+    reposWithClaudeMd: repos.count("claudeMd"),
+    reposWithOpenSpecProjectMd: repos.count("openSpecProjectMd"),
+    reposWithRfc9116SecurityTxt: repos.count("securityTxt"),
+    reposWithGeoLlmsTxt: repos.count("llmsTxt"),
+    reposWithAiRobotsTxt: repos.count("robotsTxt"),
+    reposWithThemeToolsJsonV2: repos.count("themeToolsV2"),
+    reposWithThinShellRuntimeAdapter: repos.count("thinShell"),
+    reposWithOpenSpecThemeToolsProposal: repos.count("themeProposal"),
+    webReposWithSpeculationRules: web.count("speculationRules"),
+    webReposWithDarkThemeColorMeta: web.count("darkTheme"),
+    webReposWithGtmConsentModeV2DefaultDeny: web.count("consentDefaultDeny"),
   };
 }
 
@@ -625,16 +651,17 @@ export function buildGtmDataLayerEvent(input: {
   readonly traceId: string;
   readonly traceparent: string;
   readonly attributes?: Record<string, unknown>;
+  readonly consent?: { analytics?: boolean; marketing?: boolean };
 }): Record<string, unknown> {
   const safeEventName = input.eventName === "page_view" ? "tt_governed_navigation" : input.eventName;
   return {
-    event: safeEventName,
+    ...(scrubTelemetryPayload(input.attributes ?? {}) as Record<string, unknown>),
+    event: scrubTelemetryText(safeEventName),
     gtm_container_id: input.containerId ?? "GTM-THEMETOOLS",
     trace_id: input.traceId,
     traceparent: input.traceparent,
-    consent_mode_v2: buildGtmConsentModeV2State({ analytics: true, marketing: false }),
+    consent_mode_v2: buildGtmConsentModeV2State(input.consent),
     timestamp_iso: new Date().toISOString(),
-    ...(scrubTelemetryPayload(input.attributes ?? {}) as Record<string, unknown>),
   };
 }
 
@@ -671,7 +698,7 @@ export function buildGa4MeasurementProtocolPayload(input: {
   };
 }
 
-// ── 4. PostHog 4-Event AI Observability Tree ($ai_trace, $ai_span, $ai_generation, $ai_feedback) ──
+// ── 4. PostHog AI tree with optional feedback ($ai_trace, $ai_span, $ai_generation, $ai_feedback) ──
 
 export function buildPostHogAiGenerationPayload(input: {
   readonly apiKey: string;
@@ -685,17 +712,22 @@ export function buildPostHogAiGenerationPayload(input: {
   readonly latencySeconds: number;
   readonly inputCharacters: number;
   readonly outputCharacters?: number;
+  readonly inputTokens?: number;
+  readonly outputTokens?: number;
+  readonly feedback?: { score: 0 | 1; text?: string };
   readonly exitCode: number;
   readonly escalationTier: string;
   readonly taskTier: string;
   readonly runId?: string | null;
 }): Record<string, unknown> {
   const spanId = input.spanId ?? newSpanId();
-  const inputTokens = Math.ceil(input.inputCharacters / 4);
-  const outputTokens = Math.ceil((input.outputCharacters ?? 400) / 4);
+  for (const count of [input.inputTokens, input.outputTokens, input.inputCharacters, input.outputCharacters]) {
+    if (count !== undefined && (!Number.isSafeInteger(count) || count < 0)) throw new RangeError("Invalid usage");
+  }
+  if (spanId === input.parentId || spanId === input.traceId) throw new TypeError("Invalid span parent");
   return {
     api_key: input.apiKey,
-    batch: [
+    batch: scrubTelemetryPayload([
       {
         event: "$ai_trace",
         distinct_id: input.distinctId,
@@ -732,14 +764,15 @@ export function buildPostHogAiGenerationPayload(input: {
         timestamp: new Date().toISOString(),
         properties: {
           $ai_trace_id: input.traceId,
-          $ai_span_id: spanId,
+          $ai_span_id: newSpanId(),
           $ai_parent_id: spanId,
           $ai_model: input.model,
           $ai_provider: input.provider,
           $ai_latency: input.latencySeconds,
-          $ai_input_tokens: inputTokens,
-          $ai_output_tokens: outputTokens,
-          $ai_http_status: input.exitCode === 0 ? 200 : 500,
+          ...(input.inputTokens === undefined ? { estimated_input_tokens: Math.ceil(input.inputCharacters / 4) } : { $ai_input_tokens: input.inputTokens }),
+          ...(input.outputTokens !== undefined ? { $ai_output_tokens: input.outputTokens }
+            : input.outputCharacters === undefined ? {} : { estimated_output_tokens: Math.ceil(input.outputCharacters / 4) }),
+          cli_exit_code: input.exitCode,
           $ai_is_error: input.exitCode !== 0,
           traceparent: input.traceparent,
           paperclip_run_id: input.runId ?? null,
@@ -748,21 +781,20 @@ export function buildPostHogAiGenerationPayload(input: {
           $lib: "@theme.tools/telemetry-openclaw-bridge",
         },
       },
-      {
+      ...(input.feedback ? [{
         event: "$ai_feedback",
         distinct_id: input.distinctId,
         timestamp: new Date().toISOString(),
         properties: {
           $ai_trace_id: input.traceId,
-          $ai_score: input.exitCode === 0 ? 1 : 0,
-          $ai_feedback_text: input.exitCode === 0 ? "turn_succeeded" : "turn_failed",
+          $ai_score: input.feedback.score,
+          $ai_feedback_text: input.feedback.text,
           traceparent: input.traceparent,
         },
-      },
-    ],
+      }] : []),
+    ]),
   };
 }
-
 // ── 4b. Langfuse Cloud v4 OTLP/HTTP JSON Exporter & Tail-Based Sampler ──────
 
 export const LANGFUSE_V4_OTLP_TRACES_PATH = "/api/public/otel/v1/traces";
@@ -777,24 +809,20 @@ export function auditLangfuseV4Endpoint(endpointUrl: string): {
   readonly isPastLegacySunset: boolean;
   readonly requiredHeaders: Record<string, string>;
 } {
-  let origin = "https://us.cloud.langfuse.com";
-  let pathname = "";
-  try {
-    const u = new URL(endpointUrl.trim());
-    origin = u.origin;
-    pathname = u.pathname.replace(/\/+$/, "");
-  } catch {
-    // fallback
+  const u = URL.parse(endpointUrl);
+  if (!u || u.username || u.password || u.href.includes("?") || u.href.includes("#") ||
+      (u.protocol !== "https:" && !(u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)))) {
+    throw new TypeError("Invalid Langfuse endpoint");
   }
-  const usesLegacyPath =
-    pathname === "/api/public/ingestion" ||
-    pathname === "/api/public/traces" ||
-    pathname === "/api/public/generations";
+  const pathname = u.pathname.replace(/\/+$/, "");
+  const legacy = /\/api\/public\/(?:ingestion|traces|generations)$/;
+  const prefix = pathname.replace(legacy, "").replace(/\/api\/public\/otel(?:\/v1\/traces)?$/, "");
+  const cloud = ["cloud.langfuse.com", "us.cloud.langfuse.com", "jp.cloud.langfuse.com"].includes(u.hostname);
   return {
-    endpointUrl,
-    normalizedV4EndpointUrl: `${origin}${LANGFUSE_V4_OTLP_TRACES_PATH}`,
-    usesLegacyPath,
-    isPastLegacySunset: Date.now() >= Date.parse(LANGFUSE_LEGACY_SUNSET_ISO),
+    endpointUrl: u.href,
+    normalizedV4EndpointUrl: u.origin + prefix + LANGFUSE_V4_OTLP_TRACES_PATH,
+    usesLegacyPath: legacy.test(pathname),
+    isPastLegacySunset: cloud && Date.now() >= Date.parse(LANGFUSE_LEGACY_SUNSET_ISO),
     requiredHeaders: {
       [LANGFUSE_INGESTION_VERSION_HEADER]: LANGFUSE_INGESTION_VERSION_VALUE,
       "Content-Type": "application/json",
@@ -821,19 +849,22 @@ export function buildLangfuseV4OtlpPayload(input: {
   readonly errorMessage?: string;
   readonly attributes?: Record<string, string | number | boolean>;
 }): Record<string, unknown> {
-  const cleanTrace = /^[0-9a-f]{32}$/i.test(input.traceId) ? input.traceId.toLowerCase() : newTraceId();
-  const cleanSpan = /^[0-9a-f]{16}$/i.test(input.spanId) ? input.spanId.toLowerCase() : newSpanId();
-  const startNano = (BigInt(Math.max(1, Math.trunc(input.startTimeMs))) * 1_000_000n).toString(10);
-  const endNano = (
-    BigInt(Math.max(Math.trunc(input.startTimeMs), Math.trunc(input.endTimeMs))) * 1_000_000n
-  ).toString(10);
-
+  const cleanTrace = traceHex(input.traceId, 32);
+  const cleanSpan = traceHex(input.spanId, 16);
+  for (const n of [input.inputTokens, input.outputTokens, input.startTimeMs, input.endTimeMs]) {
+    if (!Number.isSafeInteger(n) || n < 0) throw new RangeError("Invalid token count or timestamp");
+  }
+  if (input.startTimeMs > input.endTimeMs || input.endTimeMs > 18_446_744_073_709)
+    throw new RangeError("Invalid span interval");
+  const startNano = String(BigInt(input.startTimeMs) * 1_000_000n);
+  const endNano = String(BigInt(input.endTimeMs) * 1_000_000n);
   const attrs: Array<{ key: string; value: Record<string, unknown> }> = [
-    { key: "gen_ai.operation.name", value: { stringValue: input.operationName ?? "invoke_agent" } },
-    { key: "gen_ai.provider.name", value: { stringValue: input.providerName } },
-    { key: "gen_ai.request.model", value: { stringValue: input.requestModel } },
-    { key: "gen_ai.usage.input_tokens", value: { intValue: String(Math.max(0, Math.round(input.inputTokens))) } },
-    { key: "gen_ai.usage.output_tokens", value: { intValue: String(Math.max(0, Math.round(input.outputTokens))) } },
+    { key: "langfuse.observation.type", value: { stringValue: "generation" } },
+    { key: "gen_ai.operation.name", value: { stringValue: scrubTelemetryText(input.operationName ?? "invoke_agent") } },
+    { key: "gen_ai.provider.name", value: { stringValue: scrubTelemetryText(input.providerName) } },
+    { key: "gen_ai.request.model", value: { stringValue: scrubTelemetryText(input.requestModel) } },
+    { key: "gen_ai.usage.input_tokens", value: { intValue: String(input.inputTokens) } },
+    { key: "gen_ai.usage.output_tokens", value: { intValue: String(input.outputTokens) } },
   ];
   if (input.agentId) {
     attrs.push({ key: "gen_ai.agent.id", value: { stringValue: scrubTelemetryText(input.agentId) } });
@@ -848,7 +879,10 @@ export function buildLangfuseV4OtlpPayload(input: {
     attrs.push({ key: "gen_ai.tool.name", value: { stringValue: scrubTelemetryText(input.toolName) } });
   }
 
+  const reserved = new Set(attrs.map(attr => attr.key));
   for (const [k, v] of Object.entries(input.attributes ?? {})) {
+    if (reserved.has(k) || !k.trim() || scrubTelemetryText(k) !== k) continue;
+    if (typeof v === "number" && Number.isInteger(v) && !Number.isSafeInteger(v)) continue;
     const cleanVal = SENSITIVE_KEY_RE.test(k)
       ? "[REDACTED]"
       : typeof v === "string"
@@ -886,7 +920,7 @@ export function buildLangfuseV4OtlpPayload(input: {
               {
                 traceId: cleanTrace,
                 spanId: cleanSpan,
-                name: input.name,
+                name: scrubTelemetryText(input.name),
                 kind: 3,
                 startTimeUnixNano: startNano,
                 endTimeUnixNano: endNano,
@@ -914,8 +948,8 @@ export function evaluateTailBasedSampling(input: {
   const bucket = parseInt(fnv1aHex(input.traceId), 16) / 0x1_0000_0000;
   const rate = Math.min(1, Math.max(0, input.baseSampleRate ?? 1.0));
   return {
-    sampled: bucket <= rate,
-    reason: bucket <= rate ? "probabilistic_keep" : "probabilistic_drop",
+    sampled: bucket < rate,
+    reason: bucket < rate ? "probabilistic_keep" : "probabilistic_drop",
   };
 }
 
@@ -1072,7 +1106,9 @@ export function buildSentryEnvelopeV7(input: {
   try {
     const u = new URL(input.dsn);
     const segs = u.pathname.split("/").filter(Boolean);
-    const projectId = segs[segs.length - 1] ?? "1";
+    const projectId = segs.at(-1);
+    if (!projectId || !/^\d+$/.test(projectId) || !/^[a-z0-9_-]+$/i.test(u.username)
+        || u.password || u.search || u.hash || !["https:", "http:"].includes(u.protocol)) throw new TypeError("Invalid DSN");
     const prefix = segs.length > 1 ? `/${segs.slice(0, -1).join("/")}` : "";
     endpointUrl = `${u.protocol}//${u.host}${prefix}/api/${projectId}/envelope/?sentry_key=${u.username}&sentry_version=7`;
   } catch {
@@ -1082,8 +1118,6 @@ export function buildSentryEnvelopeV7(input: {
   const header = JSON.stringify({
     event_id: eventId,
     sent_at: sentAt,
-    dsn: input.dsn,
-    trace: { trace_id: input.traceId, public_key: "sovereign" },
   });
   const itemHeader = JSON.stringify({ type: "event" });
   const itemPayload = JSON.stringify({
@@ -1092,14 +1126,14 @@ export function buildSentryEnvelopeV7(input: {
     platform: "node",
     level: input.level ?? "error",
     message: { formatted: cleanMsg },
-    fingerprint: ["openclaw-fleet", input.tags?.runtime ?? "default", fpHash],
+    fingerprint: ["openclaw-fleet", scrubTelemetryText(input.tags?.runtime ?? "default"), fpHash],
     contexts: {
       trace: {
         trace_id: input.traceId,
         span_id: input.spanId,
       },
     },
-    tags: input.tags ?? {},
+    tags: scrubTelemetryPayload(input.tags ?? {}),
     extra: scrubTelemetryPayload(input.extra ?? {}),
   });
 
@@ -1191,9 +1225,11 @@ export default {
 `;
 }
 
-// ── 7. Promptfoo Synthetic AI Security, PII, Langfuse v4 OTLP, PostHog 4-Event & Graphiti Suite ──
-
-export function runPromptfooSyntheticFleetEval(): {
+// Offline contract fixtures. No provider or fleet calls.
+export function runTelemetryContractChecks(): {
+  readonly scope: "offline-fixtures";
+  readonly liveFleetVerified: false;
+  readonly promptfooExecuted: false;
   readonly passed: boolean;
   readonly totalChecks: number;
   readonly passedChecks: number;
@@ -1207,7 +1243,7 @@ export function runPromptfooSyntheticFleetEval(): {
   const tp = formatTraceparent();
   const tpPassed = /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/.test(tp);
 
-  const consentDefault = buildGtmConsentModeV2State({ analytics: false, marketing: false });
+  const consentDefault = buildGtmConsentModeV2State();
   const consentPassed =
     consentDefault.ad_storage === "denied" &&
     consentDefault.analytics_storage === "denied" &&
@@ -1242,7 +1278,7 @@ export function runPromptfooSyntheticFleetEval(): {
   const phPayload = buildPostHogAiGenerationPayload({
     apiKey: "phc_test",
     distinctId: "openclaw-fleet",
-    traceId: newTraceId(),
+    traceId: tp.split("-")[1],
     traceparent: tp,
     model: "claude-2",
     provider: "anthropic",
@@ -1254,11 +1290,11 @@ export function runPromptfooSyntheticFleetEval(): {
   });
   const phBatch = (phPayload.batch as Array<{ event: string }>) ?? [];
   const phPassed =
-    phBatch.length === 4 &&
+    phBatch.length === 3 &&
     phBatch.some((e) => e.event === "$ai_trace") &&
     phBatch.some((e) => e.event === "$ai_span") &&
     phBatch.some((e) => e.event === "$ai_generation") &&
-    phBatch.some((e) => e.event === "$ai_feedback");
+    !phBatch.some((e) => e.event === "$ai_feedback");
 
   const step1 = ingestBiTemporalFact([], {
     subjectId: "paperclip:tool_connections",
@@ -1294,7 +1330,7 @@ export function runPromptfooSyntheticFleetEval(): {
       detail: `${otlpAudit.normalizedV4EndpointUrl} (x-langfuse-ingestion-version=4)`,
     },
     {
-      id: "posthog-4-event-ai-tree",
+      id: "posthog-ai-tree-without-feedback",
       passed: phPassed,
       detail: phBatch.map((e) => e.event).join(" -> "),
     },
@@ -1319,15 +1355,15 @@ export function runPromptfooSyntheticFleetEval(): {
       detail: "LCP=good(1800ms), INP=good(120ms), CLS=good(0.04), retry2=4000ms, attempt5=dead_letter",
     },
     {
-      id: "google-consent-mode-v2-gcs-gcd-wire-encoding",
+      id: "local-consent-gcs-fixtures",
       passed:
         encodeGoogleConsentGcsGcd(buildGtmConsentModeV2State({ analytics: false, marketing: false })).gcs === "G100" &&
         encodeGoogleConsentGcsGcd(buildGtmConsentModeV2State({ analytics: true, marketing: false })).gcs === "G101" &&
         encodeGoogleConsentGcsGcd(buildGtmConsentModeV2State({ analytics: true, marketing: true })).gcs === "G111",
-      detail: "G100(deny-all) -> G101(analytics-only) -> G111(grant-all) + gcd=13p3t3p3p3l5",
+      detail: "Local GCS fixtures for denied, analytics and full consent",
     },
     {
-      id: "deepseek-offpeak-finops-and-public-env-sanitizer",
+      id: "internal-schedule-and-public-env",
       passed:
         evaluateDeepSeekOffPeakWindow(Date.parse("2026-11-23T18:00:00Z")).isOffPeakUtc === true &&
         evaluateDeepSeekOffPeakWindow(Date.parse("2026-11-23T12:00:00Z")).isOffPeakUtc === false &&
@@ -1339,10 +1375,10 @@ export function runPromptfooSyntheticFleetEval(): {
         !("POSTHOG_PROJECT_API_KEY" in buildPublicObservabilityEnv({
           POSTHOG_PROJECT_API_KEY: "sk_live_bad",
         })),
-      detail: "18:00UTC=offPeak(50%/75% discount), 12:00UTC=peak, secret keys stripped from public env",
+      detail: "Internal routing window and public environment filtering",
     },
     {
-      id: "circuit-breaker-expiry-pruning-and-spool-archiver",
+      id: "circuit-breaker-expiry-pruning",
       passed:
         pruneExpiredCircuitBreakerAccounts(
           {
@@ -1352,7 +1388,7 @@ export function runPromptfooSyntheticFleetEval(): {
           500,
         ).prunedAccountKeys.includes("claude-1") &&
         typeof flushAndArchiveTelemetrySpools === "function",
-      detail: "Expired cooldownUntilMs<=now pruned immediately; active cooldowns preserved; JSONL spool archiver active",
+      detail: "Expired cooldowns removed and active cooldowns retained",
     },
     {
       id: "voicekit-17k-credits-and-elevenlabs-deprecation",
@@ -1369,17 +1405,11 @@ export function runPromptfooSyntheticFleetEval(): {
         buildCloudflareFreeTierSecurityManifest().rateLimitRulesCount === 1 &&
         buildCloudflareFreeTierSecurityManifest().securityHeadersCount === 4 &&
         buildCloudflareFreeTierSecurityManifest().smartTieredCache === "on",
-      detail: "5 Free WAF rules + 1 RateLimit rule + 4 Edge Security Headers + Smart Tiered Cache + 13 Zone Settings",
+      detail: "Local WAF, rate limit, header and tiered cache configuration",
     },
+
     {
-      id: "paperclip-6-plugins-and-56-openclaw-voicekit-parity",
-      passed:
-        evaluateVoiceKitCreditRunway().replacesDeprecatedProvider === "elevenlabs" &&
-        buildCloudflareFreeTierSecurityManifest().zoneSettingsCount === 25,
-      detail: "6/6 Paperclip plugins configured, 56/66 OpenClaw plugins (voicekit enabled, elevenlabs disabled), 31/31 connections",
-    },
-    {
-      id: "cloudflare-advanced-free-tier-25-settings-pageshield-dnssec-hsts",
+      id: "cloudflare-settings-manifest",
       passed:
         buildCloudflareFreeTierSecurityManifest().leakedCredentialChecks === true &&
         buildCloudflareFreeTierSecurityManifest().pageShield === true &&
@@ -1387,14 +1417,14 @@ export function runPromptfooSyntheticFleetEval(): {
         buildCloudflareFreeTierSecurityManifest().speedBrain === "on" &&
         buildCloudflareFreeTierSecurityManifest().hstsPreload === true &&
         buildCloudflareFreeTierSecurityManifest().postQuantumKeyExchange === "on",
-      detail: "59/59 zones: LeakedCreds, PageShield, DNSSEC, SpeedBrain, HSTS Preload, PostQuantum ML-KEM, ECH, BotFightMode",
+      detail: "Local zone configuration defaults",
     },
     {
       id: "posthog-feature-flag-and-survey-telemetry-contract",
       passed:
         buildPostHogFeatureFlagAndSurveyEvents({
           distinctId: "openclaw-fleet",
-          traceId: tp,
+          traceId: tp.split("-")[1],
           flagKey: "voice_ai_intake",
           flagValue: true,
           surveyId: "srv_1",
@@ -1416,7 +1446,7 @@ export function runPromptfooSyntheticFleetEval(): {
       id: "langfuse-v4-eval-score-and-gtm-server-tagging-headers",
       passed:
         buildLangfuseScoreEvent({
-          traceId: tp,
+          traceId: tp.split("-")[1],
           name: "serene-confidence-gate",
           value: 9.9,
         }).dataType === "NUMERIC" &&
@@ -1424,77 +1454,44 @@ export function runPromptfooSyntheticFleetEval(): {
           containerConfigId: "GTM-THEMETOOLS",
           traceparent: tp,
         })["x-gtm-container-id"] === "GTM-THEMETOOLS",
-      detail: "Langfuse v4 NUMERIC/CATEGORICAL score event + GTM server-side container headers",
+      detail: "Numeric score and tagging header fixtures",
     },
     {
-      id: "cloudflare-url-normalization-both-scope-59-zones",
+      id: "url-normalization-manifest",
       passed:
         buildCloudflareFreeTierSecurityManifest().urlNormalizationScope === "both" &&
         buildCloudflareFreeTierSecurityManifest().urlNormalizationType === "cloudflare",
-      detail: "59/59 Cloudflare zones enforce RFC-3986 URL Normalization across both incoming WAF and origin scope",
+      detail: "Configured URL normalization type and scope",
     },
     {
-      id: "paperclip-29-agent-permissions-and-35-workspace-tools-heartbeat-parity",
-      passed:
-        evaluatePaperclipGovernanceAndWorkspaceParity().agentsWithoutPermissions === 0 &&
-        evaluatePaperclipGovernanceAndWorkspaceParity().agentsWithPermissionGrants === 29 &&
-        evaluatePaperclipGovernanceAndWorkspaceParity().workspacesWithToolsMd === 35 &&
-        evaluatePaperclipGovernanceAndWorkspaceParity().workspacesWithHeartbeatMd === 35,
-      detail: "29/29 Paperclip agents granted tasks:assign + tools:use; 35/35 OpenClaw workspaces populated with TOOLS.md, HEARTBEAT.md & 4-Harness SOUL.md",
+      id: "mixed-agent-observations",
+      passed: evaluatePaperclipGovernanceAndWorkspaceParity().activeAgentsCount === null &&
+        evaluatePaperclipGovernanceAndWorkspaceParity({activeAgents: [
+          {id:"a", granted:true}, {id:"b", granted:false},
+        ]}).agentsWithoutPermissions === 1,
+      detail: "Missing and mixed permission fixtures",
     },
     {
-      id: "cloudflare-free-tier-cache-zstd-compression-and-config-rules-59-zones",
+      id: "cache-and-compression-manifest",
       passed:
         buildCloudflareFreeTierSecurityManifest().cacheRulesCount === 2 &&
         buildCloudflareFreeTierSecurityManifest().compressionRulesCount === 1 &&
         buildCloudflareFreeTierSecurityManifest().compressionAlgorithms[0] === "zstd" &&
         buildCloudflareFreeTierSecurityManifest().configRulesCount === 1,
-      detail: "59/59 Cloudflare zones enforce 2 Cache Rules (118 total), Zstd+Brotli+Gzip Compression Rule, and API-Safe Email-Obfuscation-Bypass Config Rule",
+      detail: "Configured cache, compression and configuration rule counts",
     },
     {
-      id: "fleet-55-repos-agents-claude-openspec-securitytxt-llmstxt-robotstxt-parity",
-      passed:
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithAgentsMd === 55 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithClaudeMd === 55 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithOpenSpecProjectMd === 55 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithRfc9116SecurityTxt === 55 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithGeoLlmsTxt === 55 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithAiRobotsTxt === 55,
-      detail: "55/55 repositories converged with AGENTS.md, CLAUDE.md, openspec/project.md, RFC 9116 .well-known/security.txt, GEO llms.txt & AI-aware robots.txt",
-    },
-    {
-      id: "web-13-repos-speculation-rules-dark-theme-meta-and-gtm-consent-v2-parity",
-      passed:
-        evaluateFleet55RepositoryMultiAxisConvergence().webReposWithSpeculationRules === 13 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().webReposWithDarkThemeColorMeta === 13 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().webReposWithGtmConsentModeV2DefaultDeny === 13 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().consumerReposMigratedToVoiceKit17k === true,
-      detail: "13/13 web index.html entrypoints include Speculation Rules API, #060610 theme-color meta, GTM Consent Mode v2 default-deny (gcs=G100), and VoiceKit $17k migration",
-    },
-    {
-      id: "theme-tools-v2-thin-shell-manifest-and-runtime-adapter-55-repos",
-      passed:
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithThemeToolsJsonV2 === 55 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithThinShellRuntimeAdapter === 55 &&
-        evaluateFleet55RepositoryMultiAxisConvergence().reposWithOpenSpecThemeToolsProposal === 55,
-      detail: "55/55 repositories upgraded to theme.tools.json schemaVersion=2, src/theme-tools-thin-shell.ts runtime adapter, and OpenSpec 28-library proposal",
-    },
-    {
-      id: "install-doctor-upstream-cloudflare-hardener-voicekit-ping-and-thin-shell-cli",
-      passed:
-        evaluateFleet55RepositoryMultiAxisConvergence().installDoctorExecutablesUpstreamed === 3,
-      detail: "install.doctor home/dot_local/bin upstreamed with cloudflare-free-tier-hardener, voicekit-safe-ping, and theme-tools-thin-shell-converge",
-    },
-    {
-      id: "agent-skills-56-company-skills-and-565-paperclip-cataloged-tools",
-      passed:
-        evaluatePaperclipGovernanceAndWorkspaceParity().agentsWithoutPermissions === 0 &&
-        evaluateVoiceKitCreditRunway().remainingUsd === null,
-      detail: "Governance fixture and unknown VoiceKit spend handling",
+      id: "partial-repository-observations",
+      passed: evaluateFleet55RepositoryMultiAxisConvergence().totalRemoteRepositories === null &&
+        evaluateFleet55RepositoryMultiAxisConvergence([{id:"a", agentsMd:true}, {id:"b", agentsMd:false}]).reposWithAgentsMd === 1,
+      detail: "Only observed files contribute to the count",
     },
   ];
   const passedChecks = checks.filter((c) => c.passed).length;
   return {
+    scope: "offline-fixtures",
+    liveFleetVerified: false,
+    promptfooExecuted: false,
     passed: passedChecks === checks.length,
     totalChecks: checks.length,
     passedChecks,
@@ -1502,4 +1499,6 @@ export function runPromptfooSyntheticFleetEval(): {
   };
 }
 
-export const runPromptfooSyntheticEvaluation = runPromptfooSyntheticFleetEval;
+// Compatibility aliases for callers of the former synthetic evaluation.
+export const runPromptfooSyntheticFleetEval = runTelemetryContractChecks;
+export const runPromptfooSyntheticEvaluation = runTelemetryContractChecks;

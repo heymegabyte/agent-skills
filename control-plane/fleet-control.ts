@@ -16,7 +16,7 @@ import {
   CANONICAL_28_THEME_TOOLS_LIBRARIES,
   evaluateVoiceKitCreditRunway,
   generateCloudflareFirstPartyTelemetryWorkerSource,
-  runPromptfooSyntheticFleetEval,
+  runTelemetryContractChecks,
 } from "../bin/lib/sovereign-8-pillar-agent-telemetry.ts";
 
 const cmd = process.argv[2] ?? "status";
@@ -87,14 +87,14 @@ if (cmd === "status" || cmd === "health") {
         telemetryJournal: telemetryJournalStatus(logsDir),
         themeToolsCanonicalPackages: 28,
         libraries: CANONICAL_28_THEME_TOOLS_LIBRARIES,
-        promptfooEval: runPromptfooSyntheticFleetEval(),
+        contractChecks: runTelemetryContractChecks(),
       },
       null,
       2,
     ) + "\n",
   );
-} else if (cmd === "promptfoo-eval") {
-  const report = runPromptfooSyntheticFleetEval();
+} else if (cmd === "telemetry-check" || cmd === "promptfoo-eval") {
+  const report = runTelemetryContractChecks();
   process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   if (!report.passed) process.exit(1);
 } else if (cmd === "cloudflare-telemetry-worker") {
@@ -121,7 +121,7 @@ if (cmd === "status" || cmd === "health") {
   process.stdout.write(
     JSON.stringify({
       usage:
-        "fleet-control.ts <status|wiki-sync|converge|sync|telemetry-status|promptfoo-eval|cloudflare-telemetry-worker|cloudflare-harden|voicekit-status>",
+        "fleet-control.ts <status|wiki-sync|converge|sync|telemetry-status|telemetry-check|promptfoo-eval|cloudflare-telemetry-worker|cloudflare-harden|voicekit-status>",
       skillsRoot,
     }) + "\n",
   );

@@ -54,7 +54,7 @@
     "check:mcp-builds": "node bin/check-mcp-builds.mjs",
     "check:mcp-catalog": "node bin/check-mcp-builds.mjs --check-only && node bin/validate-mcp-tools.mjs --ci && node bin/gen-mcp-registry.mjs --check && node --test tests/mcp-builds.test.mjs tests/mcp-tool-surface.test.mjs tests/mcp-requests.test.mjs tests/paperclip-stdio.test.mjs tests/paperclip-roster.test.mjs",
     "test:forge": "node --test bin/forge-skill-from-openapi.test.mjs",
-    "check:catalog": "node bin/gen-codex-skills.mjs --check && node bin/gen-harness-manifests.mjs --check && node bin/check-package-closure.mjs && node --test tests/skill-catalog.test.mjs tests/pack-contract.test.mjs tests/plugin-doctor.test.mjs tests/editorial-readback.test.mjs tests/ceo-handoff.test.mjs tests/fleet-sync.test.mjs tests/hydration-evidence.test.ts tests/telemetry-delivery.test.ts",
+    "check:catalog": "node bin/gen-codex-skills.mjs --check && node bin/gen-harness-manifests.mjs --check && node bin/check-package-closure.mjs && node --test tests/skill-catalog.test.mjs tests/pack-contract.test.mjs tests/plugin-doctor.test.mjs tests/editorial-readback.test.mjs tests/ceo-handoff.test.mjs tests/fleet-sync.test.mjs tests/hydration-evidence.test.ts tests/telemetry-delivery.test.ts tests/telemetry-contract.test.ts",
     "check:doc-counts": "bash bin/check-doc-counts.sh",
     "check:doc-counts:json": "bash bin/check-doc-counts.sh --json",
     "health": "bash bin/lint-all.sh && bash bin/check-ci-status.sh",
