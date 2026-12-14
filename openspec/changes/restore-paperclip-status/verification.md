@@ -1,0 +1,9 @@
+# Roster verification
+
+The old status path called a retired tool and returned exit code zero with an error envelope. An isolated caller with a fake CLI failed both valid roster cases before repair. The approved profile on Ubuntu returned 47 distinct agents on December 14 UTC, including 29 idle, 5 running and 13 paused at readback. A separate read counted 47 nonterminated agents. The operator CLI omits terminated rows. The numbers are a single observation and should change as work moves.
+
+Run `node --test tests/paperclip-roster.test.mjs` for the offline controls. On Legion, all 23 checks passed including a missing executable, a 15-second timeout, malformed output, a wrong company and duplicate IDs. Run `node control-plane/fleet-control.ts status` in the controller profile for a fresh read. No credentials or files need to move between hosts. The command marks delivery unverified, even on a successful roster read. The operator retains existing profile selection and task boundaries. No remote fallback occurs.
+
+The isolated controller copy passed the live roster probe. In a clean temporary directory on Legion, Node 24.22.2 reported 100% lines and functions and 87.50% branches. All changed lines were covered. A second run merged 32 child script measurements through v8-to-istanbul, with 143 of 143 statements and lines, 1 of 1 functions and 45 of 47 branches covered for the affected CLI. Both runs had no skips. The test for neighboring commands skips on the controller to avoid invoking its installed adapters.
+
+A targeted mutation run caught 12 of 12 injected faults, including partial output on failure, mixed company IDs, duplicates and misleading delivery. The repository-wide mutation score and installation across hosts remain unverified. Do not overwrite local operator changes during rollout.

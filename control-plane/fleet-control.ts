@@ -26,26 +26,30 @@ const skillsRoot = fs.existsSync("/home/professormanhattan/ai/repos/agent-skills
   : path.join(home, ".agentskills");
 
 if (cmd === "status" || cmd === "health") {
-  const runner = path.join(skillsRoot, "mcp-servers", "paperclip-mcp-stdio-runner.mjs");
-  const req = [
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "initialize",
-      params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "fleet-control", version: "1.0.0" } },
-    }),
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 2,
-      method: "tools/call",
-      params: { name: "paperclip_fleet_status", arguments: {} },
-    }),
-  ].join("\n") + "\n";
-  const out = execFileSync(process.execPath, [runner, "paperclip-control-plane-mcp"], {
-    input: req,
-    encoding: "utf8",
-  });
-  process.stdout.write(out);
+  const companyId = "72408921-0094-4ffb-b4f4-f24db9026191";
+  const unavailable = { error: "Paperclip roster unavailable", delivery: "unverified" };
+  try {
+    const body = execFileSync("paperclipai", [
+      "agent", "list", "-C", companyId, "--json",
+    ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15_000, maxBuffer: 16 * 1024 * 1024 });
+    const rows: unknown = JSON.parse(body);
+    if (!Array.isArray(rows) || !rows.length) throw new Error();
+    const ids = new Set<string>();
+    const byStatus: Record<string, number> = Object.create(null);
+    const states = new Set(["idle", "running", "active", "paused", "pending_approval", "error", "terminated"]);
+    for (const row of rows as unknown[]) {
+      if (!row || typeof row !== "object" || !("companyId" in row) || row.companyId !== companyId ||
+          !("id" in row) || typeof row.id !== "string" ||
+          !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(row.id) || ids.has(row.id) ||
+          !("status" in row) || typeof row.status !== "string" || !states.has(row.status)) throw new Error();
+      ids.add(row.id);
+      byStatus[row.status] = (byStatus[row.status] ?? 0) + 1;
+    }
+    process.stdout.write(JSON.stringify({ companyId, registered: ids.size, byStatus, delivery: "unverified" }) + "\n");
+  } catch {
+    process.stderr.write(JSON.stringify(unavailable) + "\n");
+    process.exitCode = 1;
+  }
 } else if (cmd === "wiki-sync") {
   const runner = path.join(skillsRoot, "mcp-servers", "paperclip-mcp-stdio-runner.mjs");
   const req = [
