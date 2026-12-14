@@ -4,10 +4,41 @@
 
 import type * as T from './types.js';
 
-function appendQuery(url: string, query?: Record<string, string>): string {
-  if (!query || Object.keys(query).length === 0) return url;
-  const qs = new URLSearchParams(query).toString();
-  return url.includes('?') ? `${url}&${qs}` : `${url}?${qs}`;
+type QueryValue = string | number | boolean;
+type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
+type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
+
+function fields(input: unknown, indexed = false): URLSearchParams {
+  const values = new URLSearchParams();
+  function add(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      value.forEach((entry, i) => add(indexed ? key + '[' + i + ']' : key, entry));
+    } else if (value !== null && typeof value === 'object') {
+      if (!indexed) values.append(key, JSON.stringify(value));
+      else for (const [child, entry] of Object.entries(value)) add(key + '[' + child + ']', entry);
+    } else values.append(key, value === null ? '' : String(value));
+  }
+  for (const [key, value] of Object.entries(input ?? {})) add(key, value);
+  return values;
+}
+
+function appendQuery(url: string, query?: object, indexed = false): string {
+  const qs = fields(query, indexed).toString();
+  return qs ? url + (url.includes('?') ? '&' : '?') + qs : url;
+}
+
+function multipart(input: unknown): FormData {
+  if (input instanceof FormData) return input;
+  const data = new FormData();
+  for (const [key, raw] of Object.entries(input ?? {})) {
+    for (const value of Array.isArray(raw) ? raw : [raw]) {
+      if (value === undefined) continue;
+      if (value instanceof Blob) data.append(key, value);
+      else data.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+  }
+  return data;
 }
 
 export class OpenaiClient {
@@ -15,33 +46,47 @@ export class OpenaiClient {
     private readonly apiToken: string,
     private readonly baseUrl: string = "https://api.openai.com/v1",
   ) {
+    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
-  private async request<T>(method: string, url: string, body?: string): Promise<T> {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body,
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`${method} ${url} → ${res.status}: ${text}`);
+  private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
+    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    let body: BodyInit | undefined;
+    if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
+      if (encoding === 'multipart') body = multipart(input);
+      else if (encoding === 'form' || encoding === 'stripe') body = fields(input, encoding === 'stripe');
+      else {
+        headers.set('Content-Type', 'application/json');
+        body = JSON.stringify(input);
+      }
     }
-    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
-    return res.json() as T;
+    const response = await fetch(url, { method, headers, body });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(method + ' failed with HTTP ' + response.status);
+    }
+    if (method === 'HEAD' || response.status === 204 || response.status === 205) return undefined as Result;
+    const media = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (binary || /^(audio|image|video)\//.test(media) || media === 'application/octet-stream') {
+      return await response.arrayBuffer() as Result;
+    }
+    const text = await response.text();
+    if (!text.length) return undefined as Result;
+    if (media && media !== 'application/json' && !media.endsWith('+json')) return text as Result;
+    try {
+      return JSON.parse(text) as Result;
+    } catch {
+      throw new SyntaxError('Invalid JSON response for ' + method);
+    }
   }
 
-  async listAssistants(query?: Record<string, string>): Promise<T.listAssistantsResponse> {
+  async listAssistants(query?: Query): Promise<T.listAssistantsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/assistants", query));
   }
 
   async createAssistant(body?: T.createAssistantBody): Promise<T.createAssistantResponse> {
-    return this.request('POST', this.baseUrl + "/assistants", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/assistants", body, 'json');
   }
 
   async getAssistant(assistant_id: string): Promise<T.getAssistantResponse> {
@@ -49,7 +94,7 @@ export class OpenaiClient {
   }
 
   async modifyAssistant(assistant_id: string, body?: T.modifyAssistantBody): Promise<T.modifyAssistantResponse> {
-    return this.request('POST', this.baseUrl + "/assistants/" + encodeURIComponent(assistant_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/assistants/" + encodeURIComponent(assistant_id), body, 'json');
   }
 
   async deleteAssistant(assistant_id: string): Promise<T.deleteAssistantResponse> {
@@ -57,23 +102,23 @@ export class OpenaiClient {
   }
 
   async createSpeech(body?: T.createSpeechBody): Promise<T.createSpeechResponse> {
-    return this.request('POST', this.baseUrl + "/audio/speech", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/audio/speech", body, 'json', true);
   }
 
-  async createTranscription(body?: T.createTranscriptionBody): Promise<T.createTranscriptionResponse> {
-    return this.request('POST', this.baseUrl + "/audio/transcriptions", JSON.stringify(body));
+  async createTranscription(body: T.createTranscriptionBody | FormData): Promise<T.createTranscriptionResponse> {
+    return this.request('POST', this.baseUrl + "/audio/transcriptions", body, 'multipart');
   }
 
-  async createTranslation(body?: T.createTranslationBody): Promise<T.createTranslationResponse> {
-    return this.request('POST', this.baseUrl + "/audio/translations", JSON.stringify(body));
+  async createTranslation(body: T.createTranslationBody | FormData): Promise<T.createTranslationResponse> {
+    return this.request('POST', this.baseUrl + "/audio/translations", body, 'multipart');
   }
 
-  async listVoiceConsents(query?: Record<string, string>): Promise<T.listVoiceConsentsResponse> {
+  async listVoiceConsents(query?: Query): Promise<T.listVoiceConsentsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/audio/voice_consents", query));
   }
 
   async createVoiceConsent(body?: T.createVoiceConsentBody): Promise<T.createVoiceConsentResponse> {
-    return this.request('POST', this.baseUrl + "/audio/voice_consents", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/audio/voice_consents", body, 'json');
   }
 
   async getVoiceConsent(consent_id: string): Promise<T.getVoiceConsentResponse> {
@@ -81,7 +126,7 @@ export class OpenaiClient {
   }
 
   async updateVoiceConsent(consent_id: string, body?: T.updateVoiceConsentBody): Promise<T.updateVoiceConsentResponse> {
-    return this.request('POST', this.baseUrl + "/audio/voice_consents/" + encodeURIComponent(consent_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/audio/voice_consents/" + encodeURIComponent(consent_id), body, 'json');
   }
 
   async deleteVoiceConsent(consent_id: string): Promise<T.deleteVoiceConsentResponse> {
@@ -89,15 +134,15 @@ export class OpenaiClient {
   }
 
   async createVoice(body?: T.createVoiceBody): Promise<T.createVoiceResponse> {
-    return this.request('POST', this.baseUrl + "/audio/voices", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/audio/voices", body, 'json');
   }
 
-  async listBatches(query?: Record<string, string>): Promise<T.listBatchesResponse> {
+  async listBatches(query?: Query): Promise<T.listBatchesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/batches", query));
   }
 
   async createBatch(body?: T.createBatchBody): Promise<T.createBatchResponse> {
-    return this.request('POST', this.baseUrl + "/batches", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/batches", body, 'json');
   }
 
   async retrieveBatch(batch_id: string): Promise<T.retrieveBatchResponse> {
@@ -105,15 +150,15 @@ export class OpenaiClient {
   }
 
   async cancelBatch(batch_id: string, body?: Record<string, unknown>): Promise<T.cancelBatchResponse> {
-    return this.request('POST', this.baseUrl + "/batches/" + encodeURIComponent(batch_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/batches/" + encodeURIComponent(batch_id) + "/cancel", body, 'json');
   }
 
-  async listChatCompletions(query?: Record<string, string>): Promise<T.listChatCompletionsResponse> {
+  async listChatCompletions(query?: Query): Promise<T.listChatCompletionsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/chat/completions", query));
   }
 
   async createChatCompletion(body?: T.createChatCompletionBody): Promise<T.createChatCompletionResponse> {
-    return this.request('POST', this.baseUrl + "/chat/completions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/chat/completions", body, 'json');
   }
 
   async getChatCompletion(completion_id: string): Promise<T.getChatCompletionResponse> {
@@ -121,27 +166,27 @@ export class OpenaiClient {
   }
 
   async updateChatCompletion(completion_id: string, body?: T.updateChatCompletionBody): Promise<T.updateChatCompletionResponse> {
-    return this.request('POST', this.baseUrl + "/chat/completions/" + encodeURIComponent(completion_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/chat/completions/" + encodeURIComponent(completion_id), body, 'json');
   }
 
   async deleteChatCompletion(completion_id: string): Promise<T.deleteChatCompletionResponse> {
     return this.request('DELETE', this.baseUrl + "/chat/completions/" + encodeURIComponent(completion_id));
   }
 
-  async getChatCompletionMessages(completion_id: string, query?: Record<string, string>): Promise<T.getChatCompletionMessagesResponse> {
+  async getChatCompletionMessages(completion_id: string, query?: Query): Promise<T.getChatCompletionMessagesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/chat/completions/" + encodeURIComponent(completion_id) + "/messages", query));
   }
 
   async createCompletion(body?: T.createCompletionBody): Promise<T.createCompletionResponse> {
-    return this.request('POST', this.baseUrl + "/completions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/completions", body, 'json');
   }
 
-  async ListContainers(query?: Record<string, string>): Promise<T.ListContainersResponse> {
+  async ListContainers(query?: Query): Promise<T.ListContainersResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/containers", query));
   }
 
   async CreateContainer(body?: T.CreateContainerBody): Promise<T.CreateContainerResponse> {
-    return this.request('POST', this.baseUrl + "/containers", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/containers", body, 'json');
   }
 
   async RetrieveContainer(container_id: string): Promise<T.RetrieveContainerResponse> {
@@ -152,12 +197,12 @@ export class OpenaiClient {
     return this.request('DELETE', this.baseUrl + "/containers/" + encodeURIComponent(container_id));
   }
 
-  async ListContainerFiles(container_id: string, query?: Record<string, string>): Promise<T.ListContainerFilesResponse> {
+  async ListContainerFiles(container_id: string, query?: Query): Promise<T.ListContainerFilesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/containers/" + encodeURIComponent(container_id) + "/files", query));
   }
 
-  async CreateContainerFile(container_id: string, body?: T.CreateContainerFileBody): Promise<T.CreateContainerFileResponse> {
-    return this.request('POST', this.baseUrl + "/containers/" + encodeURIComponent(container_id) + "/files", JSON.stringify(body));
+  async CreateContainerFile(container_id: string, body: T.CreateContainerFileBody | FormData): Promise<T.CreateContainerFileResponse> {
+    return this.request('POST', this.baseUrl + "/containers/" + encodeURIComponent(container_id) + "/files", body, 'multipart');
   }
 
   async RetrieveContainerFile(container_id: string, file_id: string): Promise<T.RetrieveContainerFileResponse> {
@@ -168,19 +213,19 @@ export class OpenaiClient {
     return this.request('DELETE', this.baseUrl + "/containers/" + encodeURIComponent(container_id) + "/files/" + encodeURIComponent(file_id));
   }
 
-  async RetrieveContainerFileContent(container_id: string, file_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/containers/" + encodeURIComponent(container_id) + "/files/" + encodeURIComponent(file_id) + "/content");
+  async RetrieveContainerFileContent(container_id: string, file_id: string): Promise<ArrayBuffer> {
+    return this.request('GET', this.baseUrl + "/containers/" + encodeURIComponent(container_id) + "/files/" + encodeURIComponent(file_id) + "/content", undefined, 'json', true);
   }
 
-  async listConversationItems(conversation_id: string, query?: Record<string, string>): Promise<T.listConversationItemsResponse> {
+  async listConversationItems(conversation_id: string, query?: Query): Promise<T.listConversationItemsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/conversations/" + encodeURIComponent(conversation_id) + "/items", query));
   }
 
-  async createConversationItems(conversation_id: string, query?: Record<string, string>, body?: T.createConversationItemsBody): Promise<T.createConversationItemsResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/conversations/" + encodeURIComponent(conversation_id) + "/items", query), JSON.stringify(body));
+  async createConversationItems(conversation_id: string, query?: Query, body?: T.createConversationItemsBody): Promise<T.createConversationItemsResponse> {
+    return this.request('POST', appendQuery(this.baseUrl + "/conversations/" + encodeURIComponent(conversation_id) + "/items", query), body, 'json');
   }
 
-  async getConversationItem(conversation_id: string, item_id: string, query?: Record<string, string>): Promise<T.getConversationItemResponse> {
+  async getConversationItem(conversation_id: string, item_id: string, query?: Query): Promise<T.getConversationItemResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/conversations/" + encodeURIComponent(conversation_id) + "/items/" + encodeURIComponent(item_id), query));
   }
 
@@ -189,15 +234,15 @@ export class OpenaiClient {
   }
 
   async createEmbedding(body?: T.createEmbeddingBody): Promise<T.createEmbeddingResponse> {
-    return this.request('POST', this.baseUrl + "/embeddings", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/embeddings", body, 'json');
   }
 
-  async listEvals(query?: Record<string, string>): Promise<T.listEvalsResponse> {
+  async listEvals(query?: Query): Promise<T.listEvalsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/evals", query));
   }
 
   async createEval(body?: T.createEvalBody): Promise<T.createEvalResponse> {
-    return this.request('POST', this.baseUrl + "/evals", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/evals", body, 'json');
   }
 
   async getEval(eval_id: string): Promise<T.getEvalResponse> {
@@ -205,19 +250,19 @@ export class OpenaiClient {
   }
 
   async updateEval(eval_id: string, body?: T.updateEvalBody): Promise<T.updateEvalResponse> {
-    return this.request('POST', this.baseUrl + "/evals/" + encodeURIComponent(eval_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/evals/" + encodeURIComponent(eval_id), body, 'json');
   }
 
   async deleteEval(eval_id: string): Promise<T.deleteEvalResponse> {
     return this.request('DELETE', this.baseUrl + "/evals/" + encodeURIComponent(eval_id));
   }
 
-  async getEvalRuns(eval_id: string, query?: Record<string, string>): Promise<T.getEvalRunsResponse> {
+  async getEvalRuns(eval_id: string, query?: Query): Promise<T.getEvalRunsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs", query));
   }
 
   async createEvalRun(eval_id: string, body?: T.createEvalRunBody): Promise<T.createEvalRunResponse> {
-    return this.request('POST', this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs", body, 'json');
   }
 
   async getEvalRun(eval_id: string, run_id: string): Promise<T.getEvalRunResponse> {
@@ -225,14 +270,14 @@ export class OpenaiClient {
   }
 
   async cancelEvalRun(eval_id: string, run_id: string, body?: Record<string, unknown>): Promise<T.cancelEvalRunResponse> {
-    return this.request('POST', this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs/" + encodeURIComponent(run_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs/" + encodeURIComponent(run_id), body, 'json');
   }
 
   async deleteEvalRun(eval_id: string, run_id: string): Promise<T.deleteEvalRunResponse> {
     return this.request('DELETE', this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs/" + encodeURIComponent(run_id));
   }
 
-  async getEvalRunOutputItems(eval_id: string, run_id: string, query?: Record<string, string>): Promise<T.getEvalRunOutputItemsResponse> {
+  async getEvalRunOutputItems(eval_id: string, run_id: string, query?: Query): Promise<T.getEvalRunOutputItemsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs/" + encodeURIComponent(run_id) + "/output_items", query));
   }
 
@@ -240,12 +285,12 @@ export class OpenaiClient {
     return this.request('GET', this.baseUrl + "/evals/" + encodeURIComponent(eval_id) + "/runs/" + encodeURIComponent(run_id) + "/output_items/" + encodeURIComponent(output_item_id));
   }
 
-  async listFiles(query?: Record<string, string>): Promise<T.listFilesResponse> {
+  async listFiles(query?: Query): Promise<T.listFilesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/files", query));
   }
 
-  async createFile(body?: T.createFileBody): Promise<T.createFileResponse> {
-    return this.request('POST', this.baseUrl + "/files", JSON.stringify(body));
+  async createFile(body: T.createFileBody | FormData): Promise<T.createFileResponse> {
+    return this.request('POST', this.baseUrl + "/files", body, 'multipart');
   }
 
   async retrieveFile(file_id: string): Promise<T.retrieveFileResponse> {
@@ -257,35 +302,35 @@ export class OpenaiClient {
   }
 
   async downloadFile(file_id: string): Promise<T.downloadFileResponse> {
-    return this.request('GET', this.baseUrl + "/files/" + encodeURIComponent(file_id) + "/content");
+    return this.request('GET', this.baseUrl + "/files/" + encodeURIComponent(file_id) + "/content", undefined, 'json', true);
   }
 
   async runGrader(body?: T.runGraderBody): Promise<T.runGraderResponse> {
-    return this.request('POST', this.baseUrl + "/fine_tuning/alpha/graders/run", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/fine_tuning/alpha/graders/run", body, 'json');
   }
 
   async validateGrader(body?: T.validateGraderBody): Promise<T.validateGraderResponse> {
-    return this.request('POST', this.baseUrl + "/fine_tuning/alpha/graders/validate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/fine_tuning/alpha/graders/validate", body, 'json');
   }
 
-  async listFineTuningCheckpointPermissions(fine_tuned_model_checkpoint: string, query?: Record<string, string>): Promise<T.listFineTuningCheckpointPermissionsResponse> {
+  async listFineTuningCheckpointPermissions(fine_tuned_model_checkpoint: string, query?: Query): Promise<T.listFineTuningCheckpointPermissionsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/fine_tuning/checkpoints/" + encodeURIComponent(fine_tuned_model_checkpoint) + "/permissions", query));
   }
 
   async createFineTuningCheckpointPermission(fine_tuned_model_checkpoint: string, body?: T.createFineTuningCheckpointPermissionBody): Promise<T.createFineTuningCheckpointPermissionResponse> {
-    return this.request('POST', this.baseUrl + "/fine_tuning/checkpoints/" + encodeURIComponent(fine_tuned_model_checkpoint) + "/permissions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/fine_tuning/checkpoints/" + encodeURIComponent(fine_tuned_model_checkpoint) + "/permissions", body, 'json');
   }
 
   async deleteFineTuningCheckpointPermission(fine_tuned_model_checkpoint: string, permission_id: string): Promise<T.deleteFineTuningCheckpointPermissionResponse> {
     return this.request('DELETE', this.baseUrl + "/fine_tuning/checkpoints/" + encodeURIComponent(fine_tuned_model_checkpoint) + "/permissions/" + encodeURIComponent(permission_id));
   }
 
-  async listPaginatedFineTuningJobs(query?: Record<string, string>): Promise<T.listPaginatedFineTuningJobsResponse> {
+  async listPaginatedFineTuningJobs(query?: Query): Promise<T.listPaginatedFineTuningJobsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/fine_tuning/jobs", query));
   }
 
   async createFineTuningJob(body?: T.createFineTuningJobBody): Promise<T.createFineTuningJobResponse> {
-    return this.request('POST', this.baseUrl + "/fine_tuning/jobs", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/fine_tuning/jobs", body, 'json');
   }
 
   async retrieveFineTuningJob(fine_tuning_job_id: string): Promise<T.retrieveFineTuningJobResponse> {
@@ -293,35 +338,35 @@ export class OpenaiClient {
   }
 
   async cancelFineTuningJob(fine_tuning_job_id: string, body?: Record<string, unknown>): Promise<T.cancelFineTuningJobResponse> {
-    return this.request('POST', this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/cancel", body, 'json');
   }
 
-  async listFineTuningJobCheckpoints(fine_tuning_job_id: string, query?: Record<string, string>): Promise<T.listFineTuningJobCheckpointsResponse> {
+  async listFineTuningJobCheckpoints(fine_tuning_job_id: string, query?: Query): Promise<T.listFineTuningJobCheckpointsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/checkpoints", query));
   }
 
-  async listFineTuningEvents(fine_tuning_job_id: string, query?: Record<string, string>): Promise<T.listFineTuningEventsResponse> {
+  async listFineTuningEvents(fine_tuning_job_id: string, query?: Query): Promise<T.listFineTuningEventsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/events", query));
   }
 
   async pauseFineTuningJob(fine_tuning_job_id: string, body?: Record<string, unknown>): Promise<T.pauseFineTuningJobResponse> {
-    return this.request('POST', this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/pause", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/pause", body, 'json');
   }
 
   async resumeFineTuningJob(fine_tuning_job_id: string, body?: Record<string, unknown>): Promise<T.resumeFineTuningJobResponse> {
-    return this.request('POST', this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/resume", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/fine_tuning/jobs/" + encodeURIComponent(fine_tuning_job_id) + "/resume", body, 'json');
   }
 
-  async createImageEdit(body?: T.createImageEditBody): Promise<T.createImageEditResponse> {
-    return this.request('POST', this.baseUrl + "/images/edits", JSON.stringify(body));
+  async createImageEdit(body: T.createImageEditBody | FormData): Promise<T.createImageEditResponse> {
+    return this.request('POST', this.baseUrl + "/images/edits", body, 'multipart');
   }
 
   async createImage(body?: T.createImageBody): Promise<T.createImageResponse> {
-    return this.request('POST', this.baseUrl + "/images/generations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/images/generations", body, 'json');
   }
 
-  async createImageVariation(body?: T.createImageVariationBody): Promise<T.createImageVariationResponse> {
-    return this.request('POST', this.baseUrl + "/images/variations", JSON.stringify(body));
+  async createImageVariation(body: T.createImageVariationBody | FormData): Promise<T.createImageVariationResponse> {
+    return this.request('POST', this.baseUrl + "/images/variations", body, 'multipart');
   }
 
   async listModels(): Promise<T.listModelsResponse> {
@@ -337,15 +382,15 @@ export class OpenaiClient {
   }
 
   async createModeration(body?: T.createModerationBody): Promise<T.createModerationResponse> {
-    return this.request('POST', this.baseUrl + "/moderations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/moderations", body, 'json');
   }
 
-  async admin_api_keys_list(query?: Record<string, string>): Promise<T.admin_api_keys_listResponse> {
+  async admin_api_keys_list(query?: Query): Promise<T.admin_api_keys_listResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/admin_api_keys", query));
   }
 
   async admin_api_keys_create(body?: T.admin_api_keys_createBody): Promise<T.admin_api_keys_createResponse> {
-    return this.request('POST', this.baseUrl + "/organization/admin_api_keys", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/admin_api_keys", body, 'json');
   }
 
   async admin_api_keys_get(key_id: string): Promise<T.admin_api_keys_getResponse> {
@@ -356,88 +401,88 @@ export class OpenaiClient {
     return this.request('DELETE', this.baseUrl + "/organization/admin_api_keys/" + encodeURIComponent(key_id));
   }
 
-  async list_audit_logs(query?: Record<string, string>): Promise<T.list_audit_logsResponse> {
+  async list_audit_logs(query?: Query): Promise<T.list_audit_logsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/audit_logs", query));
   }
 
-  async listOrganizationCertificates(query?: Record<string, string>): Promise<T.listOrganizationCertificatesResponse> {
+  async listOrganizationCertificates(query?: Query): Promise<T.listOrganizationCertificatesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/certificates", query));
   }
 
   async uploadCertificate(body?: T.uploadCertificateBody): Promise<T.uploadCertificateResponse> {
-    return this.request('POST', this.baseUrl + "/organization/certificates", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/certificates", body, 'json');
   }
 
   async activateOrganizationCertificates(body?: T.activateOrganizationCertificatesBody): Promise<T.activateOrganizationCertificatesResponse> {
-    return this.request('POST', this.baseUrl + "/organization/certificates/activate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/certificates/activate", body, 'json');
   }
 
   async deactivateOrganizationCertificates(body?: T.deactivateOrganizationCertificatesBody): Promise<T.deactivateOrganizationCertificatesResponse> {
-    return this.request('POST', this.baseUrl + "/organization/certificates/deactivate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/certificates/deactivate", body, 'json');
   }
 
-  async getCertificate(certificate_id: string, query?: Record<string, string>): Promise<T.getCertificateResponse> {
+  async getCertificate(certificate_id: string, query?: Query): Promise<T.getCertificateResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/certificates/" + encodeURIComponent(certificate_id), query));
   }
 
   async modifyCertificate(certificate_id: string, body?: T.modifyCertificateBody): Promise<T.modifyCertificateResponse> {
-    return this.request('POST', this.baseUrl + "/organization/certificates/" + encodeURIComponent(certificate_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/certificates/" + encodeURIComponent(certificate_id), body, 'json');
   }
 
   async deleteCertificate(certificate_id: string): Promise<T.deleteCertificateResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/certificates/" + encodeURIComponent(certificate_id));
   }
 
-  async usage_costs(query?: Record<string, string>): Promise<T.usage_costsResponse> {
+  async usage_costs(query?: Query): Promise<T.usage_costsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/costs", query));
   }
 
-  async list_groups(query?: Record<string, string>): Promise<T.list_groupsResponse> {
+  async list_groups(query?: Query): Promise<T.list_groupsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/groups", query));
   }
 
   async create_group(body?: T.create_groupBody): Promise<T.create_groupResponse> {
-    return this.request('POST', this.baseUrl + "/organization/groups", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/groups", body, 'json');
   }
 
   async update_group(group_id: string, body?: T.update_groupBody): Promise<T.update_groupResponse> {
-    return this.request('POST', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id), body, 'json');
   }
 
   async delete_group(group_id: string): Promise<T.delete_groupResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id));
   }
 
-  async list_group_role_assignments(group_id: string, query?: Record<string, string>): Promise<T.list_group_role_assignmentsResponse> {
+  async list_group_role_assignments(group_id: string, query?: Query): Promise<T.list_group_role_assignmentsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/roles", query));
   }
 
   async assign_group_role(group_id: string, body?: T.assign_group_roleBody): Promise<T.assign_group_roleResponse> {
-    return this.request('POST', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/roles", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/roles", body, 'json');
   }
 
   async unassign_group_role(group_id: string, role_id: string): Promise<T.unassign_group_roleResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/roles/" + encodeURIComponent(role_id));
   }
 
-  async list_group_users(group_id: string, query?: Record<string, string>): Promise<T.list_group_usersResponse> {
+  async list_group_users(group_id: string, query?: Query): Promise<T.list_group_usersResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/users", query));
   }
 
   async add_group_user(group_id: string, body?: T.add_group_userBody): Promise<T.add_group_userResponse> {
-    return this.request('POST', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/users", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/users", body, 'json');
   }
 
   async remove_group_user(group_id: string, user_id: string): Promise<T.remove_group_userResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/groups/" + encodeURIComponent(group_id) + "/users/" + encodeURIComponent(user_id));
   }
 
-  async list_invites(query?: Record<string, string>): Promise<T.list_invitesResponse> {
+  async list_invites(query?: Query): Promise<T.list_invitesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/invites", query));
   }
 
   async inviteUser(body?: T.inviteUserBody): Promise<T.inviteUserResponse> {
-    return this.request('POST', this.baseUrl + "/organization/invites", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/invites", body, 'json');
   }
 
   async retrieve_invite(invite_id: string): Promise<T.retrieve_inviteResponse> {
@@ -448,12 +493,12 @@ export class OpenaiClient {
     return this.request('DELETE', this.baseUrl + "/organization/invites/" + encodeURIComponent(invite_id));
   }
 
-  async list_projects(query?: Record<string, string>): Promise<T.list_projectsResponse> {
+  async list_projects(query?: Query): Promise<T.list_projectsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/projects", query));
   }
 
   async create_project(body?: T.create_projectBody): Promise<T.create_projectResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects", body, 'json');
   }
 
   async retrieve_project(project_id: string): Promise<T.retrieve_projectResponse> {
@@ -461,10 +506,10 @@ export class OpenaiClient {
   }
 
   async modify_project(project_id: string, body?: T.modify_projectBody): Promise<T.modify_projectResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id), body, 'json');
   }
 
-  async list_project_api_keys(project_id: string, query?: Record<string, string>): Promise<T.list_project_api_keysResponse> {
+  async list_project_api_keys(project_id: string, query?: Query): Promise<T.list_project_api_keysResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/api_keys", query));
   }
 
@@ -477,47 +522,47 @@ export class OpenaiClient {
   }
 
   async archive_project(project_id: string, body?: Record<string, unknown>): Promise<T.archive_projectResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/archive", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/archive", body, 'json');
   }
 
-  async listProjectCertificates(project_id: string, query?: Record<string, string>): Promise<T.listProjectCertificatesResponse> {
+  async listProjectCertificates(project_id: string, query?: Query): Promise<T.listProjectCertificatesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/certificates", query));
   }
 
   async activateProjectCertificates(project_id: string, body?: T.activateProjectCertificatesBody): Promise<T.activateProjectCertificatesResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/certificates/activate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/certificates/activate", body, 'json');
   }
 
   async deactivateProjectCertificates(project_id: string, body?: T.deactivateProjectCertificatesBody): Promise<T.deactivateProjectCertificatesResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/certificates/deactivate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/certificates/deactivate", body, 'json');
   }
 
-  async list_project_groups(project_id: string, query?: Record<string, string>): Promise<T.list_project_groupsResponse> {
+  async list_project_groups(project_id: string, query?: Query): Promise<T.list_project_groupsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/groups", query));
   }
 
   async add_project_group(project_id: string, body?: T.add_project_groupBody): Promise<T.add_project_groupResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/groups", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/groups", body, 'json');
   }
 
   async remove_project_group(project_id: string, group_id: string): Promise<T.remove_project_groupResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/groups/" + encodeURIComponent(group_id));
   }
 
-  async list_project_rate_limits(project_id: string, query?: Record<string, string>): Promise<T.list_project_rate_limitsResponse> {
+  async list_project_rate_limits(project_id: string, query?: Query): Promise<T.list_project_rate_limitsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/rate_limits", query));
   }
 
   async update_project_rate_limits(project_id: string, rate_limit_id: string, body?: T.update_project_rate_limitsBody): Promise<T.update_project_rate_limitsResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/rate_limits/" + encodeURIComponent(rate_limit_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/rate_limits/" + encodeURIComponent(rate_limit_id), body, 'json');
   }
 
-  async list_project_service_accounts(project_id: string, query?: Record<string, string>): Promise<T.list_project_service_accountsResponse> {
+  async list_project_service_accounts(project_id: string, query?: Query): Promise<T.list_project_service_accountsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/service_accounts", query));
   }
 
   async create_project_service_account(project_id: string, body?: T.create_project_service_accountBody): Promise<T.create_project_service_accountResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/service_accounts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/service_accounts", body, 'json');
   }
 
   async retrieve_project_service_account(project_id: string, service_account_id: string): Promise<T.retrieve_project_service_accountResponse> {
@@ -528,12 +573,12 @@ export class OpenaiClient {
     return this.request('DELETE', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/service_accounts/" + encodeURIComponent(service_account_id));
   }
 
-  async list_project_users(project_id: string, query?: Record<string, string>): Promise<T.list_project_usersResponse> {
+  async list_project_users(project_id: string, query?: Query): Promise<T.list_project_usersResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/users", query));
   }
 
   async create_project_user(project_id: string, body?: T.create_project_userBody): Promise<T.create_project_userResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/users", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/users", body, 'json');
   }
 
   async retrieve_project_user(project_id: string, user_id: string): Promise<T.retrieve_project_userResponse> {
@@ -541,62 +586,62 @@ export class OpenaiClient {
   }
 
   async modify_project_user(project_id: string, user_id: string, body?: T.modify_project_userBody): Promise<T.modify_project_userResponse> {
-    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/users/" + encodeURIComponent(user_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/users/" + encodeURIComponent(user_id), body, 'json');
   }
 
   async delete_project_user(project_id: string, user_id: string): Promise<T.delete_project_userResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/projects/" + encodeURIComponent(project_id) + "/users/" + encodeURIComponent(user_id));
   }
 
-  async list_roles(query?: Record<string, string>): Promise<T.list_rolesResponse> {
+  async list_roles(query?: Query): Promise<T.list_rolesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/roles", query));
   }
 
   async create_role(body?: T.create_roleBody): Promise<T.create_roleResponse> {
-    return this.request('POST', this.baseUrl + "/organization/roles", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/roles", body, 'json');
   }
 
   async update_role(role_id: string, body?: T.update_roleBody): Promise<T.update_roleResponse> {
-    return this.request('POST', this.baseUrl + "/organization/roles/" + encodeURIComponent(role_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/roles/" + encodeURIComponent(role_id), body, 'json');
   }
 
   async delete_role(role_id: string): Promise<T.delete_roleResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/roles/" + encodeURIComponent(role_id));
   }
 
-  async usage_audio_speeches(query?: Record<string, string>): Promise<T.usage_audio_speechesResponse> {
+  async usage_audio_speeches(query?: Query): Promise<T.usage_audio_speechesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/audio_speeches", query));
   }
 
-  async usage_audio_transcriptions(query?: Record<string, string>): Promise<T.usage_audio_transcriptionsResponse> {
+  async usage_audio_transcriptions(query?: Query): Promise<T.usage_audio_transcriptionsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/audio_transcriptions", query));
   }
 
-  async usage_code_interpreter_sessions(query?: Record<string, string>): Promise<T.usage_code_interpreter_sessionsResponse> {
+  async usage_code_interpreter_sessions(query?: Query): Promise<T.usage_code_interpreter_sessionsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/code_interpreter_sessions", query));
   }
 
-  async usage_completions(query?: Record<string, string>): Promise<T.usage_completionsResponse> {
+  async usage_completions(query?: Query): Promise<T.usage_completionsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/completions", query));
   }
 
-  async usage_embeddings(query?: Record<string, string>): Promise<T.usage_embeddingsResponse> {
+  async usage_embeddings(query?: Query): Promise<T.usage_embeddingsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/embeddings", query));
   }
 
-  async usage_images(query?: Record<string, string>): Promise<T.usage_imagesResponse> {
+  async usage_images(query?: Query): Promise<T.usage_imagesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/images", query));
   }
 
-  async usage_moderations(query?: Record<string, string>): Promise<T.usage_moderationsResponse> {
+  async usage_moderations(query?: Query): Promise<T.usage_moderationsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/moderations", query));
   }
 
-  async usage_vector_stores(query?: Record<string, string>): Promise<T.usage_vector_storesResponse> {
+  async usage_vector_stores(query?: Query): Promise<T.usage_vector_storesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/usage/vector_stores", query));
   }
 
-  async list_users(query?: Record<string, string>): Promise<T.list_usersResponse> {
+  async list_users(query?: Query): Promise<T.list_usersResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/users", query));
   }
 
@@ -605,59 +650,59 @@ export class OpenaiClient {
   }
 
   async modify_user(user_id: string, body?: T.modify_userBody): Promise<T.modify_userResponse> {
-    return this.request('POST', this.baseUrl + "/organization/users/" + encodeURIComponent(user_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/users/" + encodeURIComponent(user_id), body, 'json');
   }
 
   async delete_user(user_id: string): Promise<T.delete_userResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/users/" + encodeURIComponent(user_id));
   }
 
-  async list_user_role_assignments(user_id: string, query?: Record<string, string>): Promise<T.list_user_role_assignmentsResponse> {
+  async list_user_role_assignments(user_id: string, query?: Query): Promise<T.list_user_role_assignmentsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/organization/users/" + encodeURIComponent(user_id) + "/roles", query));
   }
 
   async assign_user_role(user_id: string, body?: T.assign_user_roleBody): Promise<T.assign_user_roleResponse> {
-    return this.request('POST', this.baseUrl + "/organization/users/" + encodeURIComponent(user_id) + "/roles", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/organization/users/" + encodeURIComponent(user_id) + "/roles", body, 'json');
   }
 
   async unassign_user_role(user_id: string, role_id: string): Promise<T.unassign_user_roleResponse> {
     return this.request('DELETE', this.baseUrl + "/organization/users/" + encodeURIComponent(user_id) + "/roles/" + encodeURIComponent(role_id));
   }
 
-  async list_project_group_role_assignments(project_id: string, group_id: string, query?: Record<string, string>): Promise<T.list_project_group_role_assignmentsResponse> {
+  async list_project_group_role_assignments(project_id: string, group_id: string, query?: Query): Promise<T.list_project_group_role_assignmentsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/groups/" + encodeURIComponent(group_id) + "/roles", query));
   }
 
   async assign_project_group_role(project_id: string, group_id: string, body?: T.assign_project_group_roleBody): Promise<T.assign_project_group_roleResponse> {
-    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/groups/" + encodeURIComponent(group_id) + "/roles", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/groups/" + encodeURIComponent(group_id) + "/roles", body, 'json');
   }
 
   async unassign_project_group_role(project_id: string, group_id: string, role_id: string): Promise<T.unassign_project_group_roleResponse> {
     return this.request('DELETE', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/groups/" + encodeURIComponent(group_id) + "/roles/" + encodeURIComponent(role_id));
   }
 
-  async list_project_roles(project_id: string, query?: Record<string, string>): Promise<T.list_project_rolesResponse> {
+  async list_project_roles(project_id: string, query?: Query): Promise<T.list_project_rolesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/roles", query));
   }
 
   async create_project_role(project_id: string, body?: T.create_project_roleBody): Promise<T.create_project_roleResponse> {
-    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/roles", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/roles", body, 'json');
   }
 
   async update_project_role(project_id: string, role_id: string, body?: T.update_project_roleBody): Promise<T.update_project_roleResponse> {
-    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/roles/" + encodeURIComponent(role_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/roles/" + encodeURIComponent(role_id), body, 'json');
   }
 
   async delete_project_role(project_id: string, role_id: string): Promise<T.delete_project_roleResponse> {
     return this.request('DELETE', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/roles/" + encodeURIComponent(role_id));
   }
 
-  async list_project_user_role_assignments(project_id: string, user_id: string, query?: Record<string, string>): Promise<T.list_project_user_role_assignmentsResponse> {
+  async list_project_user_role_assignments(project_id: string, user_id: string, query?: Query): Promise<T.list_project_user_role_assignmentsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/users/" + encodeURIComponent(user_id) + "/roles", query));
   }
 
   async assign_project_user_role(project_id: string, user_id: string, body?: T.assign_project_user_roleBody): Promise<T.assign_project_user_roleResponse> {
-    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/users/" + encodeURIComponent(user_id) + "/roles", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/projects/" + encodeURIComponent(project_id) + "/users/" + encodeURIComponent(user_id) + "/roles", body, 'json');
   }
 
   async unassign_project_user_role(project_id: string, user_id: string, role_id: string): Promise<T.unassign_project_user_roleResponse> {
@@ -665,46 +710,46 @@ export class OpenaiClient {
   }
 
   async create_realtime_call(body?: T.create_realtime_callBody): Promise<T.create_realtime_callResponse> {
-    return this.request('POST', this.baseUrl + "/realtime/calls", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/calls", body, 'json');
   }
 
   async accept_realtime_call(call_id: string, body?: T.accept_realtime_callBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/accept", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/accept", body, 'json');
   }
 
   async hangup_realtime_call(call_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/hangup", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/hangup", body, 'json');
   }
 
   async refer_realtime_call(call_id: string, body?: T.refer_realtime_callBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/refer", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/refer", body, 'json');
   }
 
   async reject_realtime_call(call_id: string, body?: T.reject_realtime_callBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/reject", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/calls/" + encodeURIComponent(call_id) + "/reject", body, 'json');
   }
 
   async create_realtime_client_secret(body?: T.create_realtime_client_secretBody): Promise<T.create_realtime_client_secretResponse> {
-    return this.request('POST', this.baseUrl + "/realtime/client_secrets", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/client_secrets", body, 'json');
   }
 
   async create_realtime_session(body?: T.create_realtime_sessionBody): Promise<T.create_realtime_sessionResponse> {
-    return this.request('POST', this.baseUrl + "/realtime/sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/sessions", body, 'json');
   }
 
   async create_realtime_transcription_session(body?: T.create_realtime_transcription_sessionBody): Promise<T.create_realtime_transcription_sessionResponse> {
-    return this.request('POST', this.baseUrl + "/realtime/transcription_sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/transcription_sessions", body, 'json');
   }
 
   async create_realtime_translation_client_secret(body?: T.create_realtime_translation_client_secretBody): Promise<T.create_realtime_translation_client_secretResponse> {
-    return this.request('POST', this.baseUrl + "/realtime/translations/client_secrets", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/realtime/translations/client_secrets", body, 'json');
   }
 
   async createResponse(body?: T.createResponseBody): Promise<T.createResponseResponse> {
-    return this.request('POST', this.baseUrl + "/responses", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/responses", body, 'json');
   }
 
-  async getResponse(response_id: string, query?: Record<string, string>): Promise<T.getResponseResponse> {
+  async getResponse(response_id: string, query?: Query): Promise<T.getResponseResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/responses/" + encodeURIComponent(response_id), query));
   }
 
@@ -713,19 +758,19 @@ export class OpenaiClient {
   }
 
   async cancelResponse(response_id: string, body?: Record<string, unknown>): Promise<T.cancelResponseResponse> {
-    return this.request('POST', this.baseUrl + "/responses/" + encodeURIComponent(response_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/responses/" + encodeURIComponent(response_id) + "/cancel", body, 'json');
   }
 
-  async listInputItems(response_id: string, query?: Record<string, string>): Promise<T.listInputItemsResponse> {
+  async listInputItems(response_id: string, query?: Query): Promise<T.listInputItemsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/responses/" + encodeURIComponent(response_id) + "/input_items", query));
   }
 
   async createThread(body?: T.createThreadBody): Promise<T.createThreadResponse> {
-    return this.request('POST', this.baseUrl + "/threads", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads", body, 'json');
   }
 
   async createThreadAndRun(body?: T.createThreadAndRunBody): Promise<T.createThreadAndRunResponse> {
-    return this.request('POST', this.baseUrl + "/threads/runs", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads/runs", body, 'json');
   }
 
   async getThread(thread_id: string): Promise<T.getThreadResponse> {
@@ -733,19 +778,19 @@ export class OpenaiClient {
   }
 
   async modifyThread(thread_id: string, body?: T.modifyThreadBody): Promise<T.modifyThreadResponse> {
-    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id), body, 'json');
   }
 
   async deleteThread(thread_id: string): Promise<T.deleteThreadResponse> {
     return this.request('DELETE', this.baseUrl + "/threads/" + encodeURIComponent(thread_id));
   }
 
-  async listMessages(thread_id: string, query?: Record<string, string>): Promise<T.listMessagesResponse> {
+  async listMessages(thread_id: string, query?: Query): Promise<T.listMessagesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/messages", query));
   }
 
   async createMessage(thread_id: string, body?: T.createMessageBody): Promise<T.createMessageResponse> {
-    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/messages", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/messages", body, 'json');
   }
 
   async getMessage(thread_id: string, message_id: string): Promise<T.getMessageResponse> {
@@ -753,19 +798,19 @@ export class OpenaiClient {
   }
 
   async modifyMessage(thread_id: string, message_id: string, body?: T.modifyMessageBody): Promise<T.modifyMessageResponse> {
-    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/messages/" + encodeURIComponent(message_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/messages/" + encodeURIComponent(message_id), body, 'json');
   }
 
   async deleteMessage(thread_id: string, message_id: string): Promise<T.deleteMessageResponse> {
     return this.request('DELETE', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/messages/" + encodeURIComponent(message_id));
   }
 
-  async listRuns(thread_id: string, query?: Record<string, string>): Promise<T.listRunsResponse> {
+  async listRuns(thread_id: string, query?: Query): Promise<T.listRunsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs", query));
   }
 
-  async createRun(thread_id: string, query?: Record<string, string>, body?: T.createRunBody): Promise<T.createRunResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs", query), JSON.stringify(body));
+  async createRun(thread_id: string, query?: Query, body?: T.createRunBody): Promise<T.createRunResponse> {
+    return this.request('POST', appendQuery(this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs", query), body, 'json');
   }
 
   async getRun(thread_id: string, run_id: string): Promise<T.getRunResponse> {
@@ -773,47 +818,47 @@ export class OpenaiClient {
   }
 
   async modifyRun(thread_id: string, run_id: string, body?: T.modifyRunBody): Promise<T.modifyRunResponse> {
-    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id), body, 'json');
   }
 
   async cancelRun(thread_id: string, run_id: string, body?: Record<string, unknown>): Promise<T.cancelRunResponse> {
-    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id) + "/cancel", body, 'json');
   }
 
-  async listRunSteps(thread_id: string, run_id: string, query?: Record<string, string>): Promise<T.listRunStepsResponse> {
+  async listRunSteps(thread_id: string, run_id: string, query?: Query): Promise<T.listRunStepsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id) + "/steps", query));
   }
 
-  async getRunStep(thread_id: string, run_id: string, step_id: string, query?: Record<string, string>): Promise<T.getRunStepResponse> {
+  async getRunStep(thread_id: string, run_id: string, step_id: string, query?: Query): Promise<T.getRunStepResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id) + "/steps/" + encodeURIComponent(step_id), query));
   }
 
   async submitToolOuputsToRun(thread_id: string, run_id: string, body?: T.submitToolOuputsToRunBody): Promise<T.submitToolOuputsToRunResponse> {
-    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id) + "/submit_tool_outputs", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/threads/" + encodeURIComponent(thread_id) + "/runs/" + encodeURIComponent(run_id) + "/submit_tool_outputs", body, 'json');
   }
 
   async createUpload(body?: T.createUploadBody): Promise<T.createUploadResponse> {
-    return this.request('POST', this.baseUrl + "/uploads", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/uploads", body, 'json');
   }
 
   async cancelUpload(upload_id: string, body?: Record<string, unknown>): Promise<T.cancelUploadResponse> {
-    return this.request('POST', this.baseUrl + "/uploads/" + encodeURIComponent(upload_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/uploads/" + encodeURIComponent(upload_id) + "/cancel", body, 'json');
   }
 
   async completeUpload(upload_id: string, body?: T.completeUploadBody): Promise<T.completeUploadResponse> {
-    return this.request('POST', this.baseUrl + "/uploads/" + encodeURIComponent(upload_id) + "/complete", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/uploads/" + encodeURIComponent(upload_id) + "/complete", body, 'json');
   }
 
-  async addUploadPart(upload_id: string, body?: T.addUploadPartBody): Promise<T.addUploadPartResponse> {
-    return this.request('POST', this.baseUrl + "/uploads/" + encodeURIComponent(upload_id) + "/parts", JSON.stringify(body));
+  async addUploadPart(upload_id: string, body: T.addUploadPartBody | FormData): Promise<T.addUploadPartResponse> {
+    return this.request('POST', this.baseUrl + "/uploads/" + encodeURIComponent(upload_id) + "/parts", body, 'multipart');
   }
 
-  async listVectorStores(query?: Record<string, string>): Promise<T.listVectorStoresResponse> {
+  async listVectorStores(query?: Query): Promise<T.listVectorStoresResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/vector_stores", query));
   }
 
   async createVectorStore(body?: T.createVectorStoreBody): Promise<T.createVectorStoreResponse> {
-    return this.request('POST', this.baseUrl + "/vector_stores", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/vector_stores", body, 'json');
   }
 
   async getVectorStore(vector_store_id: string): Promise<T.getVectorStoreResponse> {
@@ -821,7 +866,7 @@ export class OpenaiClient {
   }
 
   async modifyVectorStore(vector_store_id: string, body?: T.modifyVectorStoreBody): Promise<T.modifyVectorStoreResponse> {
-    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id), body, 'json');
   }
 
   async deleteVectorStore(vector_store_id: string): Promise<T.deleteVectorStoreResponse> {
@@ -829,7 +874,7 @@ export class OpenaiClient {
   }
 
   async createVectorStoreFileBatch(vector_store_id: string, body?: T.createVectorStoreFileBatchBody): Promise<T.createVectorStoreFileBatchResponse> {
-    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/file_batches", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/file_batches", body, 'json');
   }
 
   async getVectorStoreFileBatch(vector_store_id: string, batch_id: string): Promise<T.getVectorStoreFileBatchResponse> {
@@ -837,19 +882,19 @@ export class OpenaiClient {
   }
 
   async cancelVectorStoreFileBatch(vector_store_id: string, batch_id: string, body?: Record<string, unknown>): Promise<T.cancelVectorStoreFileBatchResponse> {
-    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/file_batches/" + encodeURIComponent(batch_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/file_batches/" + encodeURIComponent(batch_id) + "/cancel", body, 'json');
   }
 
-  async listFilesInVectorStoreBatch(vector_store_id: string, batch_id: string, query?: Record<string, string>): Promise<T.listFilesInVectorStoreBatchResponse> {
+  async listFilesInVectorStoreBatch(vector_store_id: string, batch_id: string, query?: Query): Promise<T.listFilesInVectorStoreBatchResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/file_batches/" + encodeURIComponent(batch_id) + "/files", query));
   }
 
-  async listVectorStoreFiles(vector_store_id: string, query?: Record<string, string>): Promise<T.listVectorStoreFilesResponse> {
+  async listVectorStoreFiles(vector_store_id: string, query?: Query): Promise<T.listVectorStoreFilesResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/files", query));
   }
 
   async createVectorStoreFile(vector_store_id: string, body?: T.createVectorStoreFileBody): Promise<T.createVectorStoreFileResponse> {
-    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/files", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/files", body, 'json');
   }
 
   async getVectorStoreFile(vector_store_id: string, file_id: string): Promise<T.getVectorStoreFileResponse> {
@@ -857,7 +902,7 @@ export class OpenaiClient {
   }
 
   async updateVectorStoreFileAttributes(vector_store_id: string, file_id: string, body?: T.updateVectorStoreFileAttributesBody): Promise<T.updateVectorStoreFileAttributesResponse> {
-    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/files/" + encodeURIComponent(file_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/files/" + encodeURIComponent(file_id), body, 'json');
   }
 
   async deleteVectorStoreFile(vector_store_id: string, file_id: string): Promise<T.deleteVectorStoreFileResponse> {
@@ -869,11 +914,11 @@ export class OpenaiClient {
   }
 
   async searchVectorStore(vector_store_id: string, body?: T.searchVectorStoreBody): Promise<T.searchVectorStoreResponse> {
-    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/search", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/vector_stores/" + encodeURIComponent(vector_store_id) + "/search", body, 'json');
   }
 
   async createConversation(body?: T.createConversationBody): Promise<T.createConversationResponse> {
-    return this.request('POST', this.baseUrl + "/conversations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/conversations", body, 'json');
   }
 
   async getConversation(conversation_id: string): Promise<T.getConversationResponse> {
@@ -881,23 +926,23 @@ export class OpenaiClient {
   }
 
   async updateConversation(conversation_id: string, body?: T.updateConversationBody): Promise<T.updateConversationResponse> {
-    return this.request('POST', this.baseUrl + "/conversations/" + encodeURIComponent(conversation_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/conversations/" + encodeURIComponent(conversation_id), body, 'json');
   }
 
   async deleteConversation(conversation_id: string): Promise<T.deleteConversationResponse> {
     return this.request('DELETE', this.baseUrl + "/conversations/" + encodeURIComponent(conversation_id));
   }
 
-  async ListVideos(query?: Record<string, string>): Promise<T.ListVideosResponse> {
+  async ListVideos(query?: Query): Promise<T.ListVideosResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/videos", query));
   }
 
-  async createVideo(body?: T.createVideoBody): Promise<T.createVideoResponse> {
-    return this.request('POST', this.baseUrl + "/videos", JSON.stringify(body));
+  async createVideo(body: T.createVideoBody | FormData): Promise<T.createVideoResponse> {
+    return this.request('POST', this.baseUrl + "/videos", body, 'multipart');
   }
 
   async CreateVideoCharacter(body?: T.CreateVideoCharacterBody): Promise<T.CreateVideoCharacterResponse> {
-    return this.request('POST', this.baseUrl + "/videos/characters", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/videos/characters", body, 'json');
   }
 
   async GetVideoCharacter(character_id: string): Promise<T.GetVideoCharacterResponse> {
@@ -905,11 +950,11 @@ export class OpenaiClient {
   }
 
   async CreateVideoEdit(body?: T.CreateVideoEditBody): Promise<T.CreateVideoEditResponse> {
-    return this.request('POST', this.baseUrl + "/videos/edits", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/videos/edits", body, 'json');
   }
 
   async CreateVideoExtend(body?: T.CreateVideoExtendBody): Promise<T.CreateVideoExtendResponse> {
-    return this.request('POST', this.baseUrl + "/videos/extensions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/videos/extensions", body, 'json');
   }
 
   async GetVideo(video_id: string): Promise<T.GetVideoResponse> {
@@ -920,28 +965,28 @@ export class OpenaiClient {
     return this.request('DELETE', this.baseUrl + "/videos/" + encodeURIComponent(video_id));
   }
 
-  async RetrieveVideoContent(video_id: string, query?: Record<string, string>): Promise<T.RetrieveVideoContentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/videos/" + encodeURIComponent(video_id) + "/content", query));
+  async RetrieveVideoContent(video_id: string, query?: Query): Promise<T.RetrieveVideoContentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/videos/" + encodeURIComponent(video_id) + "/content", query), undefined, 'json', true);
   }
 
   async CreateVideoRemix(video_id: string, body?: T.CreateVideoRemixBody): Promise<T.CreateVideoRemixResponse> {
-    return this.request('POST', this.baseUrl + "/videos/" + encodeURIComponent(video_id) + "/remix", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/videos/" + encodeURIComponent(video_id) + "/remix", body, 'json');
   }
 
   async Getinputtokencounts(body?: T.GetinputtokencountsBody): Promise<T.GetinputtokencountsResponse> {
-    return this.request('POST', this.baseUrl + "/responses/input_tokens", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/responses/input_tokens", body, 'json');
   }
 
   async Compactconversation(body?: T.CompactconversationBody): Promise<T.CompactconversationResponse> {
-    return this.request('POST', this.baseUrl + "/responses/compact", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/responses/compact", body, 'json');
   }
 
-  async ListSkills(query?: Record<string, string>): Promise<T.ListSkillsResponse> {
+  async ListSkills(query?: Query): Promise<T.ListSkillsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/skills", query));
   }
 
-  async CreateSkill(body?: T.CreateSkillBody): Promise<T.CreateSkillResponse> {
-    return this.request('POST', this.baseUrl + "/skills", JSON.stringify(body));
+  async CreateSkill(body: T.CreateSkillBody | FormData): Promise<T.CreateSkillResponse> {
+    return this.request('POST', this.baseUrl + "/skills", body, 'multipart');
   }
 
   async GetSkill(skill_id: string): Promise<T.GetSkillResponse> {
@@ -949,7 +994,7 @@ export class OpenaiClient {
   }
 
   async UpdateSkillDefaultVersion(skill_id: string, body?: T.UpdateSkillDefaultVersionBody): Promise<T.UpdateSkillDefaultVersionResponse> {
-    return this.request('POST', this.baseUrl + "/skills/" + encodeURIComponent(skill_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/skills/" + encodeURIComponent(skill_id), body, 'json');
   }
 
   async DeleteSkill(skill_id: string): Promise<T.DeleteSkillResponse> {
@@ -957,15 +1002,15 @@ export class OpenaiClient {
   }
 
   async GetSkillContent(skill_id: string): Promise<T.GetSkillContentResponse> {
-    return this.request('GET', this.baseUrl + "/skills/" + encodeURIComponent(skill_id) + "/content");
+    return this.request('GET', this.baseUrl + "/skills/" + encodeURIComponent(skill_id) + "/content", undefined, 'json', true);
   }
 
-  async ListSkillVersions(skill_id: string, query?: Record<string, string>): Promise<T.ListSkillVersionsResponse> {
+  async ListSkillVersions(skill_id: string, query?: Query): Promise<T.ListSkillVersionsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/skills/" + encodeURIComponent(skill_id) + "/versions", query));
   }
 
-  async CreateSkillVersion(skill_id: string, body?: T.CreateSkillVersionBody): Promise<T.CreateSkillVersionResponse> {
-    return this.request('POST', this.baseUrl + "/skills/" + encodeURIComponent(skill_id) + "/versions", JSON.stringify(body));
+  async CreateSkillVersion(skill_id: string, body: T.CreateSkillVersionBody | FormData): Promise<T.CreateSkillVersionResponse> {
+    return this.request('POST', this.baseUrl + "/skills/" + encodeURIComponent(skill_id) + "/versions", body, 'multipart');
   }
 
   async GetSkillVersion(skill_id: string, version: string): Promise<T.GetSkillVersionResponse> {
@@ -977,18 +1022,18 @@ export class OpenaiClient {
   }
 
   async GetSkillVersionContent(skill_id: string, version: string): Promise<T.GetSkillVersionContentResponse> {
-    return this.request('GET', this.baseUrl + "/skills/" + encodeURIComponent(skill_id) + "/versions/" + encodeURIComponent(version) + "/content");
+    return this.request('GET', this.baseUrl + "/skills/" + encodeURIComponent(skill_id) + "/versions/" + encodeURIComponent(version) + "/content", undefined, 'json', true);
   }
 
   async CancelChatSessionMethod(session_id: string, body?: Record<string, unknown>): Promise<T.CancelChatSessionMethodResponse> {
-    return this.request('POST', this.baseUrl + "/chatkit/sessions/" + encodeURIComponent(session_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/chatkit/sessions/" + encodeURIComponent(session_id) + "/cancel", body, 'json');
   }
 
   async CreateChatSessionMethod(body?: T.CreateChatSessionMethodBody): Promise<T.CreateChatSessionMethodResponse> {
-    return this.request('POST', this.baseUrl + "/chatkit/sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/chatkit/sessions", body, 'json');
   }
 
-  async ListThreadItemsMethod(thread_id: string, query?: Record<string, string>): Promise<T.ListThreadItemsMethodResponse> {
+  async ListThreadItemsMethod(thread_id: string, query?: Query): Promise<T.ListThreadItemsMethodResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/chatkit/threads/" + encodeURIComponent(thread_id) + "/items", query));
   }
 
@@ -1000,7 +1045,7 @@ export class OpenaiClient {
     return this.request('DELETE', this.baseUrl + "/chatkit/threads/" + encodeURIComponent(thread_id));
   }
 
-  async ListThreadsMethod(query?: Record<string, string>): Promise<T.ListThreadsMethodResponse> {
+  async ListThreadsMethod(query?: Query): Promise<T.ListThreadsMethodResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/chatkit/threads", query));
   }
 

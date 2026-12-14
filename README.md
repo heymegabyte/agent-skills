@@ -310,6 +310,16 @@ Quote metadata values such as dates and booleans to keep them strings. Routing e
 Declare local Markdown guides as a YAML list under `submodules`. Use `[]` or omit the field when there are no guides.
 Run `node bin/gen-codex-skills.mjs` to refresh both mirror layouts and `npm run check:catalog` to verify release contents.
 
+## Generated API clients
+
+Run `npm run test:forge` with TypeScript and PyYAML installed. The suite compiles the eight standalone client snapshots, checks each exported model alias, and sends every method through a local Fetch mock.
+Each service guide links to a searchable operation index. The index matches the local snapshot. Compare the relevant entry with the current vendor documentation before integrating.
+
+- To regenerate, run `node bin/forge-skill-from-openapi.mjs <openapi-3-file> <empty-directory> --name <service>`. Review differences before replacing existing files.
+- The common template lives in `forge-templates/client.ts.tpl`. Each client ships independently with its adjacent types. Supply an absolute base URL when the spec lacks one, including for PostHog.
+- The inventory in `fixtures/forge-client-inventory.json` records the method count, SHA-256 of ordered method names, verbs, path parameters and URL expressions, then the alias count and SHA-256 of ordered alias names. Review changes to these contracts against a versioned source.
+- The original vendor schemas are absent. Offline checks cover local declarations, serialization and decoding. Authentication, streaming, custom parameter styles and live service availability require separate verification.
+
 ## Plugin diagnostics
 
 Run `node bin/doctor.mjs` from the plugin checkout. Use `--json` for one report with seven checks or `--quiet` for exit status alone.

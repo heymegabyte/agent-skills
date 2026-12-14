@@ -4,7 +4,7 @@
 // DO NOT EDIT — re-run forge to regenerate
 
 export type AddUploadPartRequest = {
-  "data": string;
+  "data": Blob;
 };
 
 /** Represents an individual Admin API key in an org. */
@@ -1091,7 +1091,7 @@ export type CreateContainerBody = {
 
 export type CreateContainerFileBody = {
   "file_id"?: string;
-  "file"?: string;
+  "file"?: Blob;
 };
 
 export type CreateEmbeddingRequest = {
@@ -1212,7 +1212,7 @@ export type CreateEvalStoredCompletionsDataSourceConfig = {
 };
 
 export type CreateFileRequest = {
-  "file": string;
+  "file": Blob;
   "purpose": "assistants" | "batch" | "fine-tune" | "vision" | "user_data" | "evals";
   "expires_after"?: FileExpirationAfter;
 };
@@ -1256,9 +1256,9 @@ export type CreateGroupUserBody = {
 };
 
 export type CreateImageEditRequest = {
-  "image": Record<string, unknown>;
+  "image": Blob | Blob[];
   "prompt": string;
-  "mask"?: string;
+  "mask"?: Blob;
   "background"?: "transparent" | "opaque" | "auto";
   "model"?: Record<string, unknown>;
   "n"?: number;
@@ -1291,7 +1291,7 @@ export type CreateImageRequest = {
 };
 
 export type CreateImageVariationRequest = {
-  "image": string;
+  "image": Blob;
   "model"?: Record<string, unknown>;
   "n"?: number;
   "response_format"?: "url" | "b64_json";
@@ -1390,7 +1390,7 @@ export type CreateRunRequest = {
 };
 
 export type CreateSpeechRequest = {
-  "model": Record<string, unknown>;
+  "model": string;
   "input": string;
   "instructions"?: string;
   "voice": VoiceIdsOrCustomVoice;
@@ -1437,8 +1437,8 @@ export type CreateThreadRequest = {
 };
 
 export type CreateTranscriptionRequest = {
-  "file": string;
-  "model": Record<string, unknown>;
+  "file": Blob;
+  "model": string;
   "language"?: string;
   "prompt"?: string;
   "response_format"?: AudioResponseFormat;
@@ -1485,8 +1485,8 @@ export type CreateTranscriptionResponseVerboseJson = {
 };
 
 export type CreateTranslationRequest = {
-  "file": string;
-  "model": Record<string, unknown>;
+  "file": Blob;
+  "model": string;
   "prompt"?: string;
   "response_format"?: "json" | "text" | "srt" | "verbose_json" | "vtt";
   "temperature"?: number;
@@ -7049,7 +7049,7 @@ export type VoiceConsentResource = {
 
 /** A built-in voice name or a custom voice reference.
  */
-export type VoiceIdsOrCustomVoice = Record<string, unknown>;
+export type VoiceIdsOrCustomVoice = string | { id: string };
 
 export type VoiceIdsShared = Record<string, unknown>;
 
@@ -8201,7 +8201,7 @@ export type VideoSeconds = "4" | "8" | "12";
 export type CreateVideoMultipartBody = {
   "model"?: VideoModel;
   "prompt": string;
-  "input_reference"?: Record<string, unknown>;
+  "input_reference"?: Blob;
   "seconds"?: VideoSeconds;
   "size"?: VideoSize;
 };
@@ -8338,7 +8338,7 @@ export type SkillListResource = {
 
 /** Uploads a skill either as a directory (multipart `files[]`) or as a single zip file. */
 export type CreateSkillBody = {
-  "files": Record<string, unknown>;
+  "files": Blob[];
 };
 
 /** Updates the default version pointer for a skill. */
@@ -8372,7 +8372,7 @@ export type SkillVersionListResource = {
 
 /** Uploads a new immutable version of a skill. */
 export type CreateSkillVersionBody = {
-  "files": Record<string, unknown>;
+  "files": Blob[];
   "default"?: boolean;
 };
 
@@ -8720,15 +8720,15 @@ export type deleteAssistantResponse = DeleteAssistantResponse;
 
 export type createSpeechBody = CreateSpeechRequest;
 
-export type createSpeechResponse = string;
+export type createSpeechResponse = ArrayBuffer;
 
 export type createTranscriptionBody = CreateTranscriptionRequest;
 
-export type createTranscriptionResponse = Record<string, unknown>;
+export type createTranscriptionResponse = Record<string, unknown> | string;
 
 export type createTranslationBody = CreateTranslationRequest;
 
-export type createTranslationResponse = Record<string, unknown>;
+export type createTranslationResponse = Record<string, unknown> | string;
 
 export type listVoiceConsentsResponse = VoiceConsentListResource;
 
@@ -8865,7 +8865,7 @@ export type retrieveFileResponse = OpenAIFile;
 
 export type deleteFileResponse = DeleteFileResponse;
 
-export type downloadFileResponse = string;
+export type downloadFileResponse = ArrayBuffer;
 
 export type runGraderBody = RunGraderRequest;
 
@@ -9325,7 +9325,7 @@ export type GetVideoResponse = VideoResource;
 
 export type DeleteVideoResponse = DeletedVideoResource;
 
-export type RetrieveVideoContentResponse = string;
+export type RetrieveVideoContentResponse = ArrayBuffer;
 
 export type CreateVideoRemixResponse = VideoResource;
 
@@ -9349,7 +9349,7 @@ export type UpdateSkillDefaultVersionResponse = SkillResource;
 
 export type DeleteSkillResponse = DeletedSkillResource;
 
-export type GetSkillContentResponse = string;
+export type GetSkillContentResponse = ArrayBuffer;
 
 export type ListSkillVersionsResponse = SkillVersionListResource;
 
@@ -9359,7 +9359,7 @@ export type GetSkillVersionResponse = SkillVersionResource;
 
 export type DeleteSkillVersionResponse = DeletedSkillVersionResource;
 
-export type GetSkillVersionContentResponse = string;
+export type GetSkillVersionContentResponse = ArrayBuffer;
 
 export type CancelChatSessionMethodResponse = ChatSessionResource;
 

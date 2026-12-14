@@ -1,0 +1,87 @@
+# Resend operations
+
+This index matches the local TypeScript snapshot. Check the [current API documentation](https://resend.com/docs/api-reference/introduction) for live availability.
+
+- `getemails` · `GET /emails` — Retrieve a list of emails
+- `postemails` · `POST /emails` — Send an email
+- `getemailsEmailId` · `GET /emails/{email_id}` — Retrieve a single email
+- `patchemailsEmailId` · `PATCH /emails/{email_id}` — Update a single email
+- `postemailsEmailIdCancel` · `POST /emails/{email_id}/cancel` — Cancel the schedule of the e-mail.
+- `postemailsBatch` · `POST /emails/batch` — Trigger up to 100 batch emails at once.
+- `getemailsEmailIdAttachments` · `GET /emails/{email_id}/attachments` — Retrieve a list of attachments for a sent email
+- `getemailsEmailIdAttachmentsAttachmentId` · `GET /emails/{email_id}/attachments/{attachment_id}` — Retrieve a single attachment for a sent email
+- `getemailsReceiving` · `GET /emails/receiving` — Retrieve a list of received emails
+- `getemailsReceivingEmailId` · `GET /emails/receiving/{email_id}` — Retrieve a single received email
+- `getemailsReceivingEmailIdAttachments` · `GET /emails/receiving/{email_id}/attachments` — Retrieve a list of attachments for a received email
+- `getemailsReceivingEmailIdAttachmentsAttachmentId` · `GET /emails/receiving/{email_id}/attachments/{attachment_id}` — Retrieve a single attachment for a received email
+- `getdomains` · `GET /domains` — Retrieve a list of domains
+- `postdomains` · `POST /domains` — Create a new domain
+- `getdomainsDomainId` · `GET /domains/{domain_id}` — Retrieve a single domain
+- `patchdomainsDomainId` · `PATCH /domains/{domain_id}` — Update an existing domain
+- `deletedomainsDomainId` · `DELETE /domains/{domain_id}` — Remove an existing domain
+- `postdomainsDomainIdVerify` · `POST /domains/{domain_id}/verify` — Verify an existing domain
+- `getapiKeys` · `GET /api-keys` — Retrieve a list of API keys
+- `postapiKeys` · `POST /api-keys` — Create a new API key
+- `deleteapiKeysApiKeyId` · `DELETE /api-keys/{api_key_id}` — Remove an existing API key
+- `gettemplates` · `GET /templates` — Retrieve a list of templates
+- `posttemplates` · `POST /templates` — Create a template
+- `gettemplatesId` · `GET /templates/{id}` — Retrieve a single template
+- `patchtemplatesId` · `PATCH /templates/{id}` — Update an existing template
+- `deletetemplatesId` · `DELETE /templates/{id}` — Remove an existing template
+- `posttemplatesIdPublish` · `POST /templates/{id}/publish` — Publish a template
+- `posttemplatesIdDuplicate` · `POST /templates/{id}/duplicate` — Duplicate a template
+- `getaudiences` · `GET /audiences` — Retrieve a list of audiences
+- `postaudiences` · `POST /audiences` — Create a list of contacts
+- `getaudiencesId` · `GET /audiences/{id}` — Retrieve a single audience
+- `deleteaudiencesId` · `DELETE /audiences/{id}` — Remove an existing audience
+- `getcontacts` · `GET /contacts` — Retrieve a list of contacts
+- `postcontacts` · `POST /contacts` — Create a new contact
+- `getcontactsId` · `GET /contacts/{id}` — Retrieve a single contact by ID or email
+- `patchcontactsId` · `PATCH /contacts/{id}` — Update a single contact by ID or email
+- `deletecontactsId` · `DELETE /contacts/{id}` — Remove an existing contact by ID or email
+- `getbroadcasts` · `GET /broadcasts` — Retrieve a list of broadcasts
+- `postbroadcasts` · `POST /broadcasts` — Create a broadcast
+- `getbroadcastsId` · `GET /broadcasts/{id}` — Retrieve a single broadcast
+- `patchbroadcastsId` · `PATCH /broadcasts/{id}` — Update an existing broadcast
+- `deletebroadcastsId` · `DELETE /broadcasts/{id}` — Remove an existing broadcast that is in the draft status
+- `postbroadcastsIdSend` · `POST /broadcasts/{id}/send` — Send or schedule a broadcast
+- `getwebhooks` · `GET /webhooks` — Retrieve a list of webhooks
+- `postwebhooks` · `POST /webhooks` — Create a new webhook
+- `getwebhooksWebhookId` · `GET /webhooks/{webhook_id}` — Retrieve a single webhook
+- `patchwebhooksWebhookId` · `PATCH /webhooks/{webhook_id}` — Update an existing webhook
+- `deletewebhooksWebhookId` · `DELETE /webhooks/{webhook_id}` — Remove an existing webhook
+- `getsegments` · `GET /segments` — Retrieve a list of segments
+- `postsegments` · `POST /segments` — Create a new segment
+- `getsegmentsId` · `GET /segments/{id}` — Retrieve a single segment
+- `deletesegmentsId` · `DELETE /segments/{id}` — Remove an existing segment
+- `gettopics` · `GET /topics` — Retrieve a list of topics
+- `posttopics` · `POST /topics` — Create a new topic
+- `gettopicsId` · `GET /topics/{id}` — Retrieve a single topic
+- `patchtopicsId` · `PATCH /topics/{id}` — Update an existing topic
+- `deletetopicsId` · `DELETE /topics/{id}` — Remove an existing topic
+- `getcontactProperties` · `GET /contact-properties` — Retrieve a list of contact properties
+- `postcontactProperties` · `POST /contact-properties` — Create a new contact property
+- `getcontactPropertiesId` · `GET /contact-properties/{id}` — Retrieve a single contact property
+- `patchcontactPropertiesId` · `PATCH /contact-properties/{id}` — Update an existing contact property
+- `deletecontactPropertiesId` · `DELETE /contact-properties/{id}` — Remove an existing contact property
+- `getcontactsContactIdSegments` · `GET /contacts/{contact_id}/segments` — Retrieve a list of segments for a contact
+- `postcontactsContactIdSegmentsSegmentId` · `POST /contacts/{contact_id}/segments/{segment_id}` — Add a contact to a segment
+- `deletecontactsContactIdSegmentsSegmentId` · `DELETE /contacts/{contact_id}/segments/{segment_id}` — Remove a contact from a segment
+- `getcontactsContactIdTopics` · `GET /contacts/{contact_id}/topics` — Retrieve topics for a contact
+- `patchcontactsContactIdTopics` · `PATCH /contacts/{contact_id}/topics` — Update topics for a contact
+- `getlogs` · `GET /logs` — Retrieve a list of logs
+- `getlogsLogId` · `GET /logs/{log_id}` — Retrieve a single log
+- `getautomations` · `GET /automations` — Retrieve a list of automations
+- `postautomations` · `POST /automations` — Create an automation
+- `getautomationsAutomationId` · `GET /automations/{automation_id}` — Retrieve a single automation
+- `patchautomationsAutomationId` · `PATCH /automations/{automation_id}` — Update an automation
+- `deleteautomationsAutomationId` · `DELETE /automations/{automation_id}` — Delete an automation
+- `postautomationsAutomationIdStop` · `POST /automations/{automation_id}/stop` — Stop an automation
+- `getautomationsAutomationIdRuns` · `GET /automations/{automation_id}/runs` — Retrieve a list of automation runs
+- `getautomationsAutomationIdRunsRunId` · `GET /automations/{automation_id}/runs/{run_id}` — Retrieve a single automation run
+- `getevents` · `GET /events` — Retrieve a list of events
+- `postevents` · `POST /events` — Create an event
+- `posteventsSend` · `POST /events/send` — Send an event
+- `geteventsIdentifier` · `GET /events/{identifier}` — Retrieve a single event
+- `patcheventsIdentifier` · `PATCH /events/{identifier}` — Update an event
+- `deleteeventsIdentifier` · `DELETE /events/{identifier}` — Delete an event

@@ -4,10 +4,41 @@
 
 import type * as T from './types.js';
 
-function appendQuery(url: string, query?: Record<string, string>): string {
-  if (!query || Object.keys(query).length === 0) return url;
-  const qs = new URLSearchParams(query).toString();
-  return url.includes('?') ? `${url}&${qs}` : `${url}?${qs}`;
+type QueryValue = string | number | boolean;
+type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
+type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
+
+function fields(input: unknown, indexed = false): URLSearchParams {
+  const values = new URLSearchParams();
+  function add(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      value.forEach((entry, i) => add(indexed ? key + '[' + i + ']' : key, entry));
+    } else if (value !== null && typeof value === 'object') {
+      if (!indexed) values.append(key, JSON.stringify(value));
+      else for (const [child, entry] of Object.entries(value)) add(key + '[' + child + ']', entry);
+    } else values.append(key, value === null ? '' : String(value));
+  }
+  for (const [key, value] of Object.entries(input ?? {})) add(key, value);
+  return values;
+}
+
+function appendQuery(url: string, query?: object, indexed = false): string {
+  const qs = fields(query, indexed).toString();
+  return qs ? url + (url.includes('?') ? '&' : '?') + qs : url;
+}
+
+function multipart(input: unknown): FormData {
+  if (input instanceof FormData) return input;
+  const data = new FormData();
+  for (const [key, raw] of Object.entries(input ?? {})) {
+    for (const value of Array.isArray(raw) ? raw : [raw]) {
+      if (value === undefined) continue;
+      if (value instanceof Blob) data.append(key, value);
+      else data.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+  }
+  return data;
 }
 
 export class StripeClient {
@@ -15,2373 +46,2387 @@ export class StripeClient {
     private readonly apiToken: string,
     private readonly baseUrl: string = "https://api.stripe.com/",
   ) {
+    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
-  private async request<T>(method: string, url: string, body?: string): Promise<T> {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body,
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`${method} ${url} → ${res.status}: ${text}`);
+  private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
+    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    let body: BodyInit | undefined;
+    if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
+      if (encoding === 'multipart') body = multipart(input);
+      else if (encoding === 'form' || encoding === 'stripe') body = fields(input, encoding === 'stripe');
+      else {
+        headers.set('Content-Type', 'application/json');
+        body = JSON.stringify(input);
+      }
     }
-    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
-    return res.json() as T;
+    const response = await fetch(url, { method, headers, body });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(method + ' failed with HTTP ' + response.status);
+    }
+    if (method === 'HEAD' || response.status === 204 || response.status === 205) return undefined as Result;
+    const media = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (binary || /^(audio|image|video)\//.test(media) || media === 'application/octet-stream') {
+      return await response.arrayBuffer() as Result;
+    }
+    const text = await response.text();
+    if (!text.length) return undefined as Result;
+    if (media && media !== 'application/json' && !media.endsWith('+json')) return text as Result;
+    try {
+      return JSON.parse(text) as Result;
+    } catch {
+      throw new SyntaxError('Invalid JSON response for ' + method);
+    }
   }
 
-  async GetAccount(query?: Record<string, string>): Promise<T.GetAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/account", query));
+  async GetAccount(query?: Query & T.GetAccountBody): Promise<T.GetAccountResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/account", query, true));
   }
 
   async PostAccountLinks(body?: T.PostAccountLinksBody): Promise<T.PostAccountLinksResponse> {
-    return this.request('POST', this.baseUrl + "/v1/account_links", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/account_links", body, 'stripe');
   }
 
   async PostAccountSessions(body?: T.PostAccountSessionsBody): Promise<T.PostAccountSessionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/account_sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/account_sessions", body, 'stripe');
   }
 
-  async GetAccounts(query?: Record<string, string>): Promise<T.GetAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts", query));
+  async GetAccounts(query?: Query & T.GetAccountsBody): Promise<T.GetAccountsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts", query, true));
   }
 
   async PostAccounts(body?: T.PostAccountsBody): Promise<T.PostAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts", body, 'stripe');
   }
 
-  async GetAccountsAccount(account: string, query?: Record<string, string>): Promise<T.GetAccountsAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), query));
+  async GetAccountsAccount(account: string, query?: Query & T.GetAccountsAccountBody): Promise<T.GetAccountsAccountResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), query, true));
   }
 
   async PostAccountsAccount(account: string, body?: T.PostAccountsAccountBody): Promise<T.PostAccountsAccountResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), body, 'stripe');
   }
 
-  async DeleteAccountsAccount(account: string): Promise<T.DeleteAccountsAccountResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account));
+  async DeleteAccountsAccount(account: string, query?: Query & T.DeleteAccountsAccountBody): Promise<T.DeleteAccountsAccountResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), query, true));
   }
 
   async PostAccountsAccountBankAccounts(account: string, body?: T.PostAccountsAccountBankAccountsBody): Promise<T.PostAccountsAccountBankAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts", body, 'stripe');
   }
 
-  async GetAccountsAccountBankAccountsId(account: string, id: string, query?: Record<string, string>): Promise<T.GetAccountsAccountBankAccountsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), query));
+  async GetAccountsAccountBankAccountsId(account: string, id: string, query?: Query & T.GetAccountsAccountBankAccountsIdBody): Promise<T.GetAccountsAccountBankAccountsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), query, true));
   }
 
   async PostAccountsAccountBankAccountsId(account: string, id: string, body?: T.PostAccountsAccountBankAccountsIdBody): Promise<T.PostAccountsAccountBankAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async DeleteAccountsAccountBankAccountsId(account: string, id: string): Promise<T.DeleteAccountsAccountBankAccountsIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id));
+  async DeleteAccountsAccountBankAccountsId(account: string, id: string, query?: Query & T.DeleteAccountsAccountBankAccountsIdBody): Promise<T.DeleteAccountsAccountBankAccountsIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), query, true));
   }
 
-  async GetAccountsAccountCapabilities(account: string, query?: Record<string, string>): Promise<T.GetAccountsAccountCapabilitiesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities", query));
+  async GetAccountsAccountCapabilities(account: string, query?: Query & T.GetAccountsAccountCapabilitiesBody): Promise<T.GetAccountsAccountCapabilitiesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities", query, true));
   }
 
-  async GetAccountsAccountCapabilitiesCapability(account: string, capability: string, query?: Record<string, string>): Promise<T.GetAccountsAccountCapabilitiesCapabilityResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities/" + encodeURIComponent(capability), query));
+  async GetAccountsAccountCapabilitiesCapability(account: string, capability: string, query?: Query & T.GetAccountsAccountCapabilitiesCapabilityBody): Promise<T.GetAccountsAccountCapabilitiesCapabilityResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities/" + encodeURIComponent(capability), query, true));
   }
 
   async PostAccountsAccountCapabilitiesCapability(account: string, capability: string, body?: T.PostAccountsAccountCapabilitiesCapabilityBody): Promise<T.PostAccountsAccountCapabilitiesCapabilityResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities/" + encodeURIComponent(capability), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities/" + encodeURIComponent(capability), body, 'stripe');
   }
 
-  async GetAccountsAccountExternalAccounts(account: string, query?: Record<string, string>): Promise<T.GetAccountsAccountExternalAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts", query));
+  async GetAccountsAccountExternalAccounts(account: string, query?: Query & T.GetAccountsAccountExternalAccountsBody): Promise<T.GetAccountsAccountExternalAccountsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts", query, true));
   }
 
   async PostAccountsAccountExternalAccounts(account: string, body?: T.PostAccountsAccountExternalAccountsBody): Promise<T.PostAccountsAccountExternalAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts", body, 'stripe');
   }
 
-  async GetAccountsAccountExternalAccountsId(account: string, id: string, query?: Record<string, string>): Promise<T.GetAccountsAccountExternalAccountsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), query));
+  async GetAccountsAccountExternalAccountsId(account: string, id: string, query?: Query & T.GetAccountsAccountExternalAccountsIdBody): Promise<T.GetAccountsAccountExternalAccountsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), query, true));
   }
 
   async PostAccountsAccountExternalAccountsId(account: string, id: string, body?: T.PostAccountsAccountExternalAccountsIdBody): Promise<T.PostAccountsAccountExternalAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async DeleteAccountsAccountExternalAccountsId(account: string, id: string): Promise<T.DeleteAccountsAccountExternalAccountsIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id));
+  async DeleteAccountsAccountExternalAccountsId(account: string, id: string, query?: Query & T.DeleteAccountsAccountExternalAccountsIdBody): Promise<T.DeleteAccountsAccountExternalAccountsIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), query, true));
   }
 
   async PostAccountsAccountLoginLinks(account: string, body?: T.PostAccountsAccountLoginLinksBody): Promise<T.PostAccountsAccountLoginLinksResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/login_links", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/login_links", body, 'stripe');
   }
 
-  async GetAccountsAccountPeople(account: string, query?: Record<string, string>): Promise<T.GetAccountsAccountPeopleResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people", query));
+  async GetAccountsAccountPeople(account: string, query?: Query & T.GetAccountsAccountPeopleBody): Promise<T.GetAccountsAccountPeopleResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people", query, true));
   }
 
   async PostAccountsAccountPeople(account: string, body?: T.PostAccountsAccountPeopleBody): Promise<T.PostAccountsAccountPeopleResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people", body, 'stripe');
   }
 
-  async GetAccountsAccountPeoplePerson(account: string, person: string, query?: Record<string, string>): Promise<T.GetAccountsAccountPeoplePersonResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), query));
+  async GetAccountsAccountPeoplePerson(account: string, person: string, query?: Query & T.GetAccountsAccountPeoplePersonBody): Promise<T.GetAccountsAccountPeoplePersonResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), query, true));
   }
 
   async PostAccountsAccountPeoplePerson(account: string, person: string, body?: T.PostAccountsAccountPeoplePersonBody): Promise<T.PostAccountsAccountPeoplePersonResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), body, 'stripe');
   }
 
-  async DeleteAccountsAccountPeoplePerson(account: string, person: string): Promise<T.DeleteAccountsAccountPeoplePersonResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person));
+  async DeleteAccountsAccountPeoplePerson(account: string, person: string, query?: Query & T.DeleteAccountsAccountPeoplePersonBody): Promise<T.DeleteAccountsAccountPeoplePersonResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), query, true));
   }
 
-  async GetAccountsAccountPersons(account: string, query?: Record<string, string>): Promise<T.GetAccountsAccountPersonsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons", query));
+  async GetAccountsAccountPersons(account: string, query?: Query & T.GetAccountsAccountPersonsBody): Promise<T.GetAccountsAccountPersonsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons", query, true));
   }
 
   async PostAccountsAccountPersons(account: string, body?: T.PostAccountsAccountPersonsBody): Promise<T.PostAccountsAccountPersonsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons", body, 'stripe');
   }
 
-  async GetAccountsAccountPersonsPerson(account: string, person: string, query?: Record<string, string>): Promise<T.GetAccountsAccountPersonsPersonResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), query));
+  async GetAccountsAccountPersonsPerson(account: string, person: string, query?: Query & T.GetAccountsAccountPersonsPersonBody): Promise<T.GetAccountsAccountPersonsPersonResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), query, true));
   }
 
   async PostAccountsAccountPersonsPerson(account: string, person: string, body?: T.PostAccountsAccountPersonsPersonBody): Promise<T.PostAccountsAccountPersonsPersonResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), body, 'stripe');
   }
 
-  async DeleteAccountsAccountPersonsPerson(account: string, person: string): Promise<T.DeleteAccountsAccountPersonsPersonResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person));
+  async DeleteAccountsAccountPersonsPerson(account: string, person: string, query?: Query & T.DeleteAccountsAccountPersonsPersonBody): Promise<T.DeleteAccountsAccountPersonsPersonResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), query, true));
   }
 
   async PostAccountsAccountReject(account: string, body?: T.PostAccountsAccountRejectBody): Promise<T.PostAccountsAccountRejectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/reject", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/reject", body, 'stripe');
   }
 
-  async GetApplePayDomains(query?: Record<string, string>): Promise<T.GetApplePayDomainsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/apple_pay/domains", query));
+  async GetApplePayDomains(query?: Query & T.GetApplePayDomainsBody): Promise<T.GetApplePayDomainsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/apple_pay/domains", query, true));
   }
 
   async PostApplePayDomains(body?: T.PostApplePayDomainsBody): Promise<T.PostApplePayDomainsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/apple_pay/domains", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/apple_pay/domains", body, 'stripe');
   }
 
-  async GetApplePayDomainsDomain(domain: string, query?: Record<string, string>): Promise<T.GetApplePayDomainsDomainResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/apple_pay/domains/" + encodeURIComponent(domain), query));
+  async GetApplePayDomainsDomain(domain: string, query?: Query & T.GetApplePayDomainsDomainBody): Promise<T.GetApplePayDomainsDomainResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/apple_pay/domains/" + encodeURIComponent(domain), query, true));
   }
 
-  async DeleteApplePayDomainsDomain(domain: string): Promise<T.DeleteApplePayDomainsDomainResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/apple_pay/domains/" + encodeURIComponent(domain));
+  async DeleteApplePayDomainsDomain(domain: string, query?: Query & T.DeleteApplePayDomainsDomainBody): Promise<T.DeleteApplePayDomainsDomainResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/apple_pay/domains/" + encodeURIComponent(domain), query, true));
   }
 
-  async GetApplicationFees(query?: Record<string, string>): Promise<T.GetApplicationFeesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees", query));
+  async GetApplicationFees(query?: Query & T.GetApplicationFeesBody): Promise<T.GetApplicationFeesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees", query, true));
   }
 
-  async GetApplicationFeesFeeRefundsId(fee: string, id: string, query?: Record<string, string>): Promise<T.GetApplicationFeesFeeRefundsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(fee) + "/refunds/" + encodeURIComponent(id), query));
+  async GetApplicationFeesFeeRefundsId(fee: string, id: string, query?: Query & T.GetApplicationFeesFeeRefundsIdBody): Promise<T.GetApplicationFeesFeeRefundsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(fee) + "/refunds/" + encodeURIComponent(id), query, true));
   }
 
   async PostApplicationFeesFeeRefundsId(fee: string, id: string, body?: T.PostApplicationFeesFeeRefundsIdBody): Promise<T.PostApplicationFeesFeeRefundsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(fee) + "/refunds/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(fee) + "/refunds/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async GetApplicationFeesId(id: string, query?: Record<string, string>): Promise<T.GetApplicationFeesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id), query));
+  async GetApplicationFeesId(id: string, query?: Query & T.GetApplicationFeesIdBody): Promise<T.GetApplicationFeesIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id), query, true));
   }
 
   async PostApplicationFeesIdRefund(id: string, body?: T.PostApplicationFeesIdRefundBody): Promise<T.PostApplicationFeesIdRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refund", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refund", body, 'stripe');
   }
 
-  async GetApplicationFeesIdRefunds(id: string, query?: Record<string, string>): Promise<T.GetApplicationFeesIdRefundsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refunds", query));
+  async GetApplicationFeesIdRefunds(id: string, query?: Query & T.GetApplicationFeesIdRefundsBody): Promise<T.GetApplicationFeesIdRefundsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refunds", query, true));
   }
 
   async PostApplicationFeesIdRefunds(id: string, body?: T.PostApplicationFeesIdRefundsBody): Promise<T.PostApplicationFeesIdRefundsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refunds", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refunds", body, 'stripe');
   }
 
-  async GetAppsSecrets(query?: Record<string, string>): Promise<T.GetAppsSecretsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/apps/secrets", query));
+  async GetAppsSecrets(query?: Query & T.GetAppsSecretsBody): Promise<T.GetAppsSecretsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/apps/secrets", query, true));
   }
 
   async PostAppsSecrets(body?: T.PostAppsSecretsBody): Promise<T.PostAppsSecretsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/apps/secrets", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/apps/secrets", body, 'stripe');
   }
 
   async PostAppsSecretsDelete(body?: T.PostAppsSecretsDeleteBody): Promise<T.PostAppsSecretsDeleteResponse> {
-    return this.request('POST', this.baseUrl + "/v1/apps/secrets/delete", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/apps/secrets/delete", body, 'stripe');
   }
 
-  async GetAppsSecretsFind(query?: Record<string, string>): Promise<T.GetAppsSecretsFindResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/apps/secrets/find", query));
+  async GetAppsSecretsFind(query?: Query & T.GetAppsSecretsFindBody): Promise<T.GetAppsSecretsFindResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/apps/secrets/find", query, true));
   }
 
-  async GetBalance(query?: Record<string, string>): Promise<T.GetBalanceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance", query));
+  async GetBalance(query?: Query & T.GetBalanceBody): Promise<T.GetBalanceResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance", query, true));
   }
 
-  async GetBalanceHistory(query?: Record<string, string>): Promise<T.GetBalanceHistoryResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance/history", query));
+  async GetBalanceHistory(query?: Query & T.GetBalanceHistoryBody): Promise<T.GetBalanceHistoryResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance/history", query, true));
   }
 
-  async GetBalanceHistoryId(id: string, query?: Record<string, string>): Promise<T.GetBalanceHistoryIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance/history/" + encodeURIComponent(id), query));
+  async GetBalanceHistoryId(id: string, query?: Query & T.GetBalanceHistoryIdBody): Promise<T.GetBalanceHistoryIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance/history/" + encodeURIComponent(id), query, true));
   }
 
-  async GetBalanceSettings(query?: Record<string, string>): Promise<T.GetBalanceSettingsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_settings", query));
+  async GetBalanceSettings(query?: Query & T.GetBalanceSettingsBody): Promise<T.GetBalanceSettingsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_settings", query, true));
   }
 
   async PostBalanceSettings(body?: T.PostBalanceSettingsBody): Promise<T.PostBalanceSettingsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/balance_settings", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/balance_settings", body, 'stripe');
   }
 
-  async GetBalanceTransactions(query?: Record<string, string>): Promise<T.GetBalanceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_transactions", query));
+  async GetBalanceTransactions(query?: Query & T.GetBalanceTransactionsBody): Promise<T.GetBalanceTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_transactions", query, true));
   }
 
-  async GetBalanceTransactionsId(id: string, query?: Record<string, string>): Promise<T.GetBalanceTransactionsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_transactions/" + encodeURIComponent(id), query));
+  async GetBalanceTransactionsId(id: string, query?: Query & T.GetBalanceTransactionsIdBody): Promise<T.GetBalanceTransactionsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_transactions/" + encodeURIComponent(id), query, true));
   }
 
-  async GetBillingAlerts(query?: Record<string, string>): Promise<T.GetBillingAlertsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/alerts", query));
+  async GetBillingAlerts(query?: Query & T.GetBillingAlertsBody): Promise<T.GetBillingAlertsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/alerts", query, true));
   }
 
   async PostBillingAlerts(body?: T.PostBillingAlertsBody): Promise<T.PostBillingAlertsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/alerts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/alerts", body, 'stripe');
   }
 
-  async GetBillingAlertsId(id: string, query?: Record<string, string>): Promise<T.GetBillingAlertsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id), query));
+  async GetBillingAlertsId(id: string, query?: Query & T.GetBillingAlertsIdBody): Promise<T.GetBillingAlertsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id), query, true));
   }
 
   async PostBillingAlertsIdActivate(id: string, body?: T.PostBillingAlertsIdActivateBody): Promise<T.PostBillingAlertsIdActivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/activate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/activate", body, 'stripe');
   }
 
   async PostBillingAlertsIdArchive(id: string, body?: T.PostBillingAlertsIdArchiveBody): Promise<T.PostBillingAlertsIdArchiveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/archive", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/archive", body, 'stripe');
   }
 
   async PostBillingAlertsIdDeactivate(id: string, body?: T.PostBillingAlertsIdDeactivateBody): Promise<T.PostBillingAlertsIdDeactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/deactivate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/deactivate", body, 'stripe');
   }
 
-  async GetBillingCreditBalanceSummary(query?: Record<string, string>): Promise<T.GetBillingCreditBalanceSummaryResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_summary", query));
+  async GetBillingCreditBalanceSummary(query?: Query & T.GetBillingCreditBalanceSummaryBody): Promise<T.GetBillingCreditBalanceSummaryResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_summary", query, true));
   }
 
-  async GetBillingCreditBalanceTransactions(query?: Record<string, string>): Promise<T.GetBillingCreditBalanceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_transactions", query));
+  async GetBillingCreditBalanceTransactions(query?: Query & T.GetBillingCreditBalanceTransactionsBody): Promise<T.GetBillingCreditBalanceTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_transactions", query, true));
   }
 
-  async GetBillingCreditBalanceTransactionsId(id: string, query?: Record<string, string>): Promise<T.GetBillingCreditBalanceTransactionsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_transactions/" + encodeURIComponent(id), query));
+  async GetBillingCreditBalanceTransactionsId(id: string, query?: Query & T.GetBillingCreditBalanceTransactionsIdBody): Promise<T.GetBillingCreditBalanceTransactionsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_transactions/" + encodeURIComponent(id), query, true));
   }
 
-  async GetBillingCreditGrants(query?: Record<string, string>): Promise<T.GetBillingCreditGrantsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_grants", query));
+  async GetBillingCreditGrants(query?: Query & T.GetBillingCreditGrantsBody): Promise<T.GetBillingCreditGrantsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_grants", query, true));
   }
 
   async PostBillingCreditGrants(body?: T.PostBillingCreditGrantsBody): Promise<T.PostBillingCreditGrantsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants", body, 'stripe');
   }
 
-  async GetBillingCreditGrantsId(id: string, query?: Record<string, string>): Promise<T.GetBillingCreditGrantsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id), query));
+  async GetBillingCreditGrantsId(id: string, query?: Query & T.GetBillingCreditGrantsIdBody): Promise<T.GetBillingCreditGrantsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id), query, true));
   }
 
   async PostBillingCreditGrantsId(id: string, body?: T.PostBillingCreditGrantsIdBody): Promise<T.PostBillingCreditGrantsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id), body, 'stripe');
   }
 
   async PostBillingCreditGrantsIdExpire(id: string, body?: T.PostBillingCreditGrantsIdExpireBody): Promise<T.PostBillingCreditGrantsIdExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id) + "/expire", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id) + "/expire", body, 'stripe');
   }
 
   async PostBillingCreditGrantsIdVoid(id: string, body?: T.PostBillingCreditGrantsIdVoidBody): Promise<T.PostBillingCreditGrantsIdVoidResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id) + "/void", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id) + "/void", body, 'stripe');
   }
 
   async PostBillingMeterEventAdjustments(body?: T.PostBillingMeterEventAdjustmentsBody): Promise<T.PostBillingMeterEventAdjustmentsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meter_event_adjustments", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/meter_event_adjustments", body, 'stripe');
   }
 
   async PostBillingMeterEvents(body?: T.PostBillingMeterEventsBody): Promise<T.PostBillingMeterEventsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meter_events", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/meter_events", body, 'stripe');
   }
 
-  async GetBillingMeters(query?: Record<string, string>): Promise<T.GetBillingMetersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters", query));
+  async GetBillingMeters(query?: Query & T.GetBillingMetersBody): Promise<T.GetBillingMetersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters", query, true));
   }
 
   async PostBillingMeters(body?: T.PostBillingMetersBody): Promise<T.PostBillingMetersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meters", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/meters", body, 'stripe');
   }
 
-  async GetBillingMetersId(id: string, query?: Record<string, string>): Promise<T.GetBillingMetersIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id), query));
+  async GetBillingMetersId(id: string, query?: Query & T.GetBillingMetersIdBody): Promise<T.GetBillingMetersIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id), query, true));
   }
 
   async PostBillingMetersId(id: string, body?: T.PostBillingMetersIdBody): Promise<T.PostBillingMetersIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id), body, 'stripe');
   }
 
   async PostBillingMetersIdDeactivate(id: string, body?: T.PostBillingMetersIdDeactivateBody): Promise<T.PostBillingMetersIdDeactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/deactivate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/deactivate", body, 'stripe');
   }
 
-  async GetBillingMetersIdEventSummaries(id: string, query?: Record<string, string>): Promise<T.GetBillingMetersIdEventSummariesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/event_summaries", query));
+  async GetBillingMetersIdEventSummaries(id: string, query?: Query & T.GetBillingMetersIdEventSummariesBody): Promise<T.GetBillingMetersIdEventSummariesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/event_summaries", query, true));
   }
 
   async PostBillingMetersIdReactivate(id: string, body?: T.PostBillingMetersIdReactivateBody): Promise<T.PostBillingMetersIdReactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/reactivate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/reactivate", body, 'stripe');
   }
 
-  async GetBillingPortalConfigurations(query?: Record<string, string>): Promise<T.GetBillingPortalConfigurationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing_portal/configurations", query));
+  async GetBillingPortalConfigurations(query?: Query & T.GetBillingPortalConfigurationsBody): Promise<T.GetBillingPortalConfigurationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing_portal/configurations", query, true));
   }
 
   async PostBillingPortalConfigurations(body?: T.PostBillingPortalConfigurationsBody): Promise<T.PostBillingPortalConfigurationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing_portal/configurations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing_portal/configurations", body, 'stripe');
   }
 
-  async GetBillingPortalConfigurationsConfiguration(configuration: string, query?: Record<string, string>): Promise<T.GetBillingPortalConfigurationsConfigurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing_portal/configurations/" + encodeURIComponent(configuration), query));
+  async GetBillingPortalConfigurationsConfiguration(configuration: string, query?: Query & T.GetBillingPortalConfigurationsConfigurationBody): Promise<T.GetBillingPortalConfigurationsConfigurationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing_portal/configurations/" + encodeURIComponent(configuration), query, true));
   }
 
   async PostBillingPortalConfigurationsConfiguration(configuration: string, body?: T.PostBillingPortalConfigurationsConfigurationBody): Promise<T.PostBillingPortalConfigurationsConfigurationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing_portal/configurations/" + encodeURIComponent(configuration), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing_portal/configurations/" + encodeURIComponent(configuration), body, 'stripe');
   }
 
   async PostBillingPortalSessions(body?: T.PostBillingPortalSessionsBody): Promise<T.PostBillingPortalSessionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing_portal/sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/billing_portal/sessions", body, 'stripe');
   }
 
-  async GetCharges(query?: Record<string, string>): Promise<T.GetChargesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges", query));
+  async GetCharges(query?: Query & T.GetChargesBody): Promise<T.GetChargesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges", query, true));
   }
 
   async PostCharges(body?: T.PostChargesBody): Promise<T.PostChargesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges", body, 'stripe');
   }
 
-  async GetChargesSearch(query?: Record<string, string>): Promise<T.GetChargesSearchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/search", query));
+  async GetChargesSearch(query?: Query & T.GetChargesSearchBody): Promise<T.GetChargesSearchResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/search", query, true));
   }
 
-  async GetChargesCharge(charge: string, query?: Record<string, string>): Promise<T.GetChargesChargeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge), query));
+  async GetChargesCharge(charge: string, query?: Query & T.GetChargesChargeBody): Promise<T.GetChargesChargeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge), query, true));
   }
 
   async PostChargesCharge(charge: string, body?: T.PostChargesChargeBody): Promise<T.PostChargesChargeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge), body, 'stripe');
   }
 
   async PostChargesChargeCapture(charge: string, body?: T.PostChargesChargeCaptureBody): Promise<T.PostChargesChargeCaptureResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/capture", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/capture", body, 'stripe');
   }
 
-  async GetChargesChargeDispute(charge: string, query?: Record<string, string>): Promise<T.GetChargesChargeDisputeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute", query));
+  async GetChargesChargeDispute(charge: string, query?: Query & T.GetChargesChargeDisputeBody): Promise<T.GetChargesChargeDisputeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute", query, true));
   }
 
   async PostChargesChargeDispute(charge: string, body?: T.PostChargesChargeDisputeBody): Promise<T.PostChargesChargeDisputeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute", body, 'stripe');
   }
 
   async PostChargesChargeDisputeClose(charge: string, body?: T.PostChargesChargeDisputeCloseBody): Promise<T.PostChargesChargeDisputeCloseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute/close", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute/close", body, 'stripe');
   }
 
   async PostChargesChargeRefund(charge: string, body?: T.PostChargesChargeRefundBody): Promise<T.PostChargesChargeRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refund", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refund", body, 'stripe');
   }
 
-  async GetChargesChargeRefunds(charge: string, query?: Record<string, string>): Promise<T.GetChargesChargeRefundsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds", query));
+  async GetChargesChargeRefunds(charge: string, query?: Query & T.GetChargesChargeRefundsBody): Promise<T.GetChargesChargeRefundsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds", query, true));
   }
 
   async PostChargesChargeRefunds(charge: string, body?: T.PostChargesChargeRefundsBody): Promise<T.PostChargesChargeRefundsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds", body, 'stripe');
   }
 
-  async GetChargesChargeRefundsRefund(charge: string, refund: string, query?: Record<string, string>): Promise<T.GetChargesChargeRefundsRefundResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds/" + encodeURIComponent(refund), query));
+  async GetChargesChargeRefundsRefund(charge: string, refund: string, query?: Query & T.GetChargesChargeRefundsRefundBody): Promise<T.GetChargesChargeRefundsRefundResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds/" + encodeURIComponent(refund), query, true));
   }
 
   async PostChargesChargeRefundsRefund(charge: string, refund: string, body?: T.PostChargesChargeRefundsRefundBody): Promise<T.PostChargesChargeRefundsRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds/" + encodeURIComponent(refund), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds/" + encodeURIComponent(refund), body, 'stripe');
   }
 
-  async GetCheckoutSessions(query?: Record<string, string>): Promise<T.GetCheckoutSessionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions", query));
+  async GetCheckoutSessions(query?: Query & T.GetCheckoutSessionsBody): Promise<T.GetCheckoutSessionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions", query, true));
   }
 
   async PostCheckoutSessions(body?: T.PostCheckoutSessionsBody): Promise<T.PostCheckoutSessionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/checkout/sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/checkout/sessions", body, 'stripe');
   }
 
-  async GetCheckoutSessionsSession(session: string, query?: Record<string, string>): Promise<T.GetCheckoutSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session), query));
+  async GetCheckoutSessionsSession(session: string, query?: Query & T.GetCheckoutSessionsSessionBody): Promise<T.GetCheckoutSessionsSessionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session), query, true));
   }
 
   async PostCheckoutSessionsSession(session: string, body?: T.PostCheckoutSessionsSessionBody): Promise<T.PostCheckoutSessionsSessionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session), body, 'stripe');
   }
 
   async PostCheckoutSessionsSessionExpire(session: string, body?: T.PostCheckoutSessionsSessionExpireBody): Promise<T.PostCheckoutSessionsSessionExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session) + "/expire", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session) + "/expire", body, 'stripe');
   }
 
-  async GetCheckoutSessionsSessionLineItems(session: string, query?: Record<string, string>): Promise<T.GetCheckoutSessionsSessionLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session) + "/line_items", query));
+  async GetCheckoutSessionsSessionLineItems(session: string, query?: Query & T.GetCheckoutSessionsSessionLineItemsBody): Promise<T.GetCheckoutSessionsSessionLineItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session) + "/line_items", query, true));
   }
 
-  async GetClimateOrders(query?: Record<string, string>): Promise<T.GetClimateOrdersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/orders", query));
+  async GetClimateOrders(query?: Query & T.GetClimateOrdersBody): Promise<T.GetClimateOrdersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/orders", query, true));
   }
 
   async PostClimateOrders(body?: T.PostClimateOrdersBody): Promise<T.PostClimateOrdersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/climate/orders", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/climate/orders", body, 'stripe');
   }
 
-  async GetClimateOrdersOrder(order: string, query?: Record<string, string>): Promise<T.GetClimateOrdersOrderResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order), query));
+  async GetClimateOrdersOrder(order: string, query?: Query & T.GetClimateOrdersOrderBody): Promise<T.GetClimateOrdersOrderResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order), query, true));
   }
 
   async PostClimateOrdersOrder(order: string, body?: T.PostClimateOrdersOrderBody): Promise<T.PostClimateOrdersOrderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order), body, 'stripe');
   }
 
   async PostClimateOrdersOrderCancel(order: string, body?: T.PostClimateOrdersOrderCancelBody): Promise<T.PostClimateOrdersOrderCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order) + "/cancel", body, 'stripe');
   }
 
-  async GetClimateProducts(query?: Record<string, string>): Promise<T.GetClimateProductsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/products", query));
+  async GetClimateProducts(query?: Query & T.GetClimateProductsBody): Promise<T.GetClimateProductsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/products", query, true));
   }
 
-  async GetClimateProductsProduct(product: string, query?: Record<string, string>): Promise<T.GetClimateProductsProductResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/products/" + encodeURIComponent(product), query));
+  async GetClimateProductsProduct(product: string, query?: Query & T.GetClimateProductsProductBody): Promise<T.GetClimateProductsProductResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/products/" + encodeURIComponent(product), query, true));
   }
 
-  async GetClimateSuppliers(query?: Record<string, string>): Promise<T.GetClimateSuppliersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/suppliers", query));
+  async GetClimateSuppliers(query?: Query & T.GetClimateSuppliersBody): Promise<T.GetClimateSuppliersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/suppliers", query, true));
   }
 
-  async GetClimateSuppliersSupplier(supplier: string, query?: Record<string, string>): Promise<T.GetClimateSuppliersSupplierResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/suppliers/" + encodeURIComponent(supplier), query));
+  async GetClimateSuppliersSupplier(supplier: string, query?: Query & T.GetClimateSuppliersSupplierBody): Promise<T.GetClimateSuppliersSupplierResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/suppliers/" + encodeURIComponent(supplier), query, true));
   }
 
-  async GetConfirmationTokensConfirmationToken(confirmation_token: string, query?: Record<string, string>): Promise<T.GetConfirmationTokensConfirmationTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/confirmation_tokens/" + encodeURIComponent(confirmation_token), query));
+  async GetConfirmationTokensConfirmationToken(confirmation_token: string, query?: Query & T.GetConfirmationTokensConfirmationTokenBody): Promise<T.GetConfirmationTokensConfirmationTokenResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/confirmation_tokens/" + encodeURIComponent(confirmation_token), query, true));
   }
 
-  async GetCountrySpecs(query?: Record<string, string>): Promise<T.GetCountrySpecsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/country_specs", query));
+  async GetCountrySpecs(query?: Query & T.GetCountrySpecsBody): Promise<T.GetCountrySpecsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/country_specs", query, true));
   }
 
-  async GetCountrySpecsCountry(country: string, query?: Record<string, string>): Promise<T.GetCountrySpecsCountryResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/country_specs/" + encodeURIComponent(country), query));
+  async GetCountrySpecsCountry(country: string, query?: Query & T.GetCountrySpecsCountryBody): Promise<T.GetCountrySpecsCountryResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/country_specs/" + encodeURIComponent(country), query, true));
   }
 
-  async GetCoupons(query?: Record<string, string>): Promise<T.GetCouponsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/coupons", query));
+  async GetCoupons(query?: Query & T.GetCouponsBody): Promise<T.GetCouponsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/coupons", query, true));
   }
 
   async PostCoupons(body?: T.PostCouponsBody): Promise<T.PostCouponsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/coupons", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/coupons", body, 'stripe');
   }
 
-  async GetCouponsCoupon(coupon: string, query?: Record<string, string>): Promise<T.GetCouponsCouponResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), query));
+  async GetCouponsCoupon(coupon: string, query?: Query & T.GetCouponsCouponBody): Promise<T.GetCouponsCouponResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), query, true));
   }
 
   async PostCouponsCoupon(coupon: string, body?: T.PostCouponsCouponBody): Promise<T.PostCouponsCouponResponse> {
-    return this.request('POST', this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), body, 'stripe');
   }
 
-  async DeleteCouponsCoupon(coupon: string): Promise<T.DeleteCouponsCouponResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon));
+  async DeleteCouponsCoupon(coupon: string, query?: Query & T.DeleteCouponsCouponBody): Promise<T.DeleteCouponsCouponResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), query, true));
   }
 
-  async GetCreditNotes(query?: Record<string, string>): Promise<T.GetCreditNotesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes", query));
+  async GetCreditNotes(query?: Query & T.GetCreditNotesBody): Promise<T.GetCreditNotesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes", query, true));
   }
 
   async PostCreditNotes(body?: T.PostCreditNotesBody): Promise<T.PostCreditNotesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/credit_notes", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/credit_notes", body, 'stripe');
   }
 
-  async GetCreditNotesPreview(query?: Record<string, string>): Promise<T.GetCreditNotesPreviewResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/preview", query));
+  async GetCreditNotesPreview(query?: Query & T.GetCreditNotesPreviewBody): Promise<T.GetCreditNotesPreviewResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/preview", query, true));
   }
 
-  async GetCreditNotesPreviewLines(query?: Record<string, string>): Promise<T.GetCreditNotesPreviewLinesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/preview/lines", query));
+  async GetCreditNotesPreviewLines(query?: Query & T.GetCreditNotesPreviewLinesBody): Promise<T.GetCreditNotesPreviewLinesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/preview/lines", query, true));
   }
 
-  async GetCreditNotesCreditNoteLines(credit_note: string, query?: Record<string, string>): Promise<T.GetCreditNotesCreditNoteLinesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(credit_note) + "/lines", query));
+  async GetCreditNotesCreditNoteLines(credit_note: string, query?: Query & T.GetCreditNotesCreditNoteLinesBody): Promise<T.GetCreditNotesCreditNoteLinesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(credit_note) + "/lines", query, true));
   }
 
-  async GetCreditNotesId(id: string, query?: Record<string, string>): Promise<T.GetCreditNotesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id), query));
+  async GetCreditNotesId(id: string, query?: Query & T.GetCreditNotesIdBody): Promise<T.GetCreditNotesIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id), query, true));
   }
 
   async PostCreditNotesId(id: string, body?: T.PostCreditNotesIdBody): Promise<T.PostCreditNotesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id), body, 'stripe');
   }
 
   async PostCreditNotesIdVoid(id: string, body?: T.PostCreditNotesIdVoidBody): Promise<T.PostCreditNotesIdVoidResponse> {
-    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id) + "/void", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id) + "/void", body, 'stripe');
   }
 
   async PostCustomerSessions(body?: T.PostCustomerSessionsBody): Promise<T.PostCustomerSessionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customer_sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customer_sessions", body, 'stripe');
   }
 
-  async GetCustomers(query?: Record<string, string>): Promise<T.GetCustomersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers", query));
+  async GetCustomers(query?: Query & T.GetCustomersBody): Promise<T.GetCustomersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers", query, true));
   }
 
   async PostCustomers(body?: T.PostCustomersBody): Promise<T.PostCustomersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers", body, 'stripe');
   }
 
-  async GetCustomersSearch(query?: Record<string, string>): Promise<T.GetCustomersSearchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/search", query));
+  async GetCustomersSearch(query?: Query & T.GetCustomersSearchBody): Promise<T.GetCustomersSearchResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/search", query, true));
   }
 
-  async GetCustomersCustomer(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), query));
+  async GetCustomersCustomer(customer: string, query?: Query & T.GetCustomersCustomerBody): Promise<T.GetCustomersCustomerResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), query, true));
   }
 
   async PostCustomersCustomer(customer: string, body?: T.PostCustomersCustomerBody): Promise<T.PostCustomersCustomerResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), body, 'stripe');
   }
 
-  async DeleteCustomersCustomer(customer: string): Promise<T.DeleteCustomersCustomerResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer));
+  async DeleteCustomersCustomer(customer: string, query?: Query & T.DeleteCustomersCustomerBody): Promise<T.DeleteCustomersCustomerResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), query, true));
   }
 
-  async GetCustomersCustomerBalanceTransactions(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerBalanceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions", query));
+  async GetCustomersCustomerBalanceTransactions(customer: string, query?: Query & T.GetCustomersCustomerBalanceTransactionsBody): Promise<T.GetCustomersCustomerBalanceTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions", query, true));
   }
 
   async PostCustomersCustomerBalanceTransactions(customer: string, body?: T.PostCustomersCustomerBalanceTransactionsBody): Promise<T.PostCustomersCustomerBalanceTransactionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions", body, 'stripe');
   }
 
-  async GetCustomersCustomerBalanceTransactionsTransaction(customer: string, transaction: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerBalanceTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions/" + encodeURIComponent(transaction), query));
+  async GetCustomersCustomerBalanceTransactionsTransaction(customer: string, transaction: string, query?: Query & T.GetCustomersCustomerBalanceTransactionsTransactionBody): Promise<T.GetCustomersCustomerBalanceTransactionsTransactionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions/" + encodeURIComponent(transaction), query, true));
   }
 
   async PostCustomersCustomerBalanceTransactionsTransaction(customer: string, transaction: string, body?: T.PostCustomersCustomerBalanceTransactionsTransactionBody): Promise<T.PostCustomersCustomerBalanceTransactionsTransactionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions/" + encodeURIComponent(transaction), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions/" + encodeURIComponent(transaction), body, 'stripe');
   }
 
-  async GetCustomersCustomerBankAccounts(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerBankAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts", query));
+  async GetCustomersCustomerBankAccounts(customer: string, query?: Query & T.GetCustomersCustomerBankAccountsBody): Promise<T.GetCustomersCustomerBankAccountsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts", query, true));
   }
 
   async PostCustomersCustomerBankAccounts(customer: string, body?: T.PostCustomersCustomerBankAccountsBody): Promise<T.PostCustomersCustomerBankAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts", body, 'stripe');
   }
 
-  async GetCustomersCustomerBankAccountsId(customer: string, id: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerBankAccountsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), query));
+  async GetCustomersCustomerBankAccountsId(customer: string, id: string, query?: Query & T.GetCustomersCustomerBankAccountsIdBody): Promise<T.GetCustomersCustomerBankAccountsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), query, true));
   }
 
   async PostCustomersCustomerBankAccountsId(customer: string, id: string, body?: T.PostCustomersCustomerBankAccountsIdBody): Promise<T.PostCustomersCustomerBankAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async DeleteCustomersCustomerBankAccountsId(customer: string, id: string): Promise<T.DeleteCustomersCustomerBankAccountsIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id));
+  async DeleteCustomersCustomerBankAccountsId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerBankAccountsIdBody): Promise<T.DeleteCustomersCustomerBankAccountsIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), query, true));
   }
 
   async PostCustomersCustomerBankAccountsIdVerify(customer: string, id: string, body?: T.PostCustomersCustomerBankAccountsIdVerifyBody): Promise<T.PostCustomersCustomerBankAccountsIdVerifyResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id) + "/verify", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id) + "/verify", body, 'stripe');
   }
 
-  async GetCustomersCustomerCards(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerCardsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards", query));
+  async GetCustomersCustomerCards(customer: string, query?: Query & T.GetCustomersCustomerCardsBody): Promise<T.GetCustomersCustomerCardsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards", query, true));
   }
 
   async PostCustomersCustomerCards(customer: string, body?: T.PostCustomersCustomerCardsBody): Promise<T.PostCustomersCustomerCardsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards", body, 'stripe');
   }
 
-  async GetCustomersCustomerCardsId(customer: string, id: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerCardsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), query));
+  async GetCustomersCustomerCardsId(customer: string, id: string, query?: Query & T.GetCustomersCustomerCardsIdBody): Promise<T.GetCustomersCustomerCardsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), query, true));
   }
 
   async PostCustomersCustomerCardsId(customer: string, id: string, body?: T.PostCustomersCustomerCardsIdBody): Promise<T.PostCustomersCustomerCardsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async DeleteCustomersCustomerCardsId(customer: string, id: string): Promise<T.DeleteCustomersCustomerCardsIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id));
+  async DeleteCustomersCustomerCardsId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerCardsIdBody): Promise<T.DeleteCustomersCustomerCardsIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), query, true));
   }
 
-  async GetCustomersCustomerCashBalance(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerCashBalanceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance", query));
+  async GetCustomersCustomerCashBalance(customer: string, query?: Query & T.GetCustomersCustomerCashBalanceBody): Promise<T.GetCustomersCustomerCashBalanceResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance", query, true));
   }
 
   async PostCustomersCustomerCashBalance(customer: string, body?: T.PostCustomersCustomerCashBalanceBody): Promise<T.PostCustomersCustomerCashBalanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance", body, 'stripe');
   }
 
-  async GetCustomersCustomerCashBalanceTransactions(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerCashBalanceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance_transactions", query));
+  async GetCustomersCustomerCashBalanceTransactions(customer: string, query?: Query & T.GetCustomersCustomerCashBalanceTransactionsBody): Promise<T.GetCustomersCustomerCashBalanceTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance_transactions", query, true));
   }
 
-  async GetCustomersCustomerCashBalanceTransactionsTransaction(customer: string, transaction: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerCashBalanceTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance_transactions/" + encodeURIComponent(transaction), query));
+  async GetCustomersCustomerCashBalanceTransactionsTransaction(customer: string, transaction: string, query?: Query & T.GetCustomersCustomerCashBalanceTransactionsTransactionBody): Promise<T.GetCustomersCustomerCashBalanceTransactionsTransactionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance_transactions/" + encodeURIComponent(transaction), query, true));
   }
 
-  async GetCustomersCustomerDiscount(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerDiscountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/discount", query));
+  async GetCustomersCustomerDiscount(customer: string, query?: Query & T.GetCustomersCustomerDiscountBody): Promise<T.GetCustomersCustomerDiscountResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/discount", query, true));
   }
 
-  async DeleteCustomersCustomerDiscount(customer: string): Promise<T.DeleteCustomersCustomerDiscountResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/discount");
+  async DeleteCustomersCustomerDiscount(customer: string, query?: Query & T.DeleteCustomersCustomerDiscountBody): Promise<T.DeleteCustomersCustomerDiscountResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/discount", query, true));
   }
 
   async PostCustomersCustomerFundingInstructions(customer: string, body?: T.PostCustomersCustomerFundingInstructionsBody): Promise<T.PostCustomersCustomerFundingInstructionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/funding_instructions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/funding_instructions", body, 'stripe');
   }
 
-  async GetCustomersCustomerPaymentMethods(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerPaymentMethodsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/payment_methods", query));
+  async GetCustomersCustomerPaymentMethods(customer: string, query?: Query & T.GetCustomersCustomerPaymentMethodsBody): Promise<T.GetCustomersCustomerPaymentMethodsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/payment_methods", query, true));
   }
 
-  async GetCustomersCustomerPaymentMethodsPaymentMethod(customer: string, payment_method: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerPaymentMethodsPaymentMethodResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/payment_methods/" + encodeURIComponent(payment_method), query));
+  async GetCustomersCustomerPaymentMethodsPaymentMethod(customer: string, payment_method: string, query?: Query & T.GetCustomersCustomerPaymentMethodsPaymentMethodBody): Promise<T.GetCustomersCustomerPaymentMethodsPaymentMethodResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/payment_methods/" + encodeURIComponent(payment_method), query, true));
   }
 
-  async GetCustomersCustomerSources(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerSourcesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources", query));
+  async GetCustomersCustomerSources(customer: string, query?: Query & T.GetCustomersCustomerSourcesBody): Promise<T.GetCustomersCustomerSourcesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources", query, true));
   }
 
   async PostCustomersCustomerSources(customer: string, body?: T.PostCustomersCustomerSourcesBody): Promise<T.PostCustomersCustomerSourcesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources", body, 'stripe');
   }
 
-  async GetCustomersCustomerSourcesId(customer: string, id: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerSourcesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), query));
+  async GetCustomersCustomerSourcesId(customer: string, id: string, query?: Query & T.GetCustomersCustomerSourcesIdBody): Promise<T.GetCustomersCustomerSourcesIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), query, true));
   }
 
   async PostCustomersCustomerSourcesId(customer: string, id: string, body?: T.PostCustomersCustomerSourcesIdBody): Promise<T.PostCustomersCustomerSourcesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async DeleteCustomersCustomerSourcesId(customer: string, id: string): Promise<T.DeleteCustomersCustomerSourcesIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id));
+  async DeleteCustomersCustomerSourcesId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerSourcesIdBody): Promise<T.DeleteCustomersCustomerSourcesIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), query, true));
   }
 
   async PostCustomersCustomerSourcesIdVerify(customer: string, id: string, body?: T.PostCustomersCustomerSourcesIdVerifyBody): Promise<T.PostCustomersCustomerSourcesIdVerifyResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id) + "/verify", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id) + "/verify", body, 'stripe');
   }
 
-  async GetCustomersCustomerSubscriptions(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerSubscriptionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions", query));
+  async GetCustomersCustomerSubscriptions(customer: string, query?: Query & T.GetCustomersCustomerSubscriptionsBody): Promise<T.GetCustomersCustomerSubscriptionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions", query, true));
   }
 
   async PostCustomersCustomerSubscriptions(customer: string, body?: T.PostCustomersCustomerSubscriptionsBody): Promise<T.PostCustomersCustomerSubscriptionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions", body, 'stripe');
   }
 
-  async GetCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), query));
+  async GetCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string, query?: Query & T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdBody): Promise<T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
   }
 
   async PostCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string, body?: T.PostCustomersCustomerSubscriptionsSubscriptionExposedIdBody): Promise<T.PostCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), body, 'stripe');
   }
 
-  async DeleteCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string): Promise<T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id));
+  async DeleteCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string, query?: Query & T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdBody): Promise<T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
   }
 
-  async GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount(customer: string, subscription_exposed_id: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount", query));
+  async GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount(customer: string, subscription_exposed_id: string, query?: Query & T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountBody): Promise<T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount", query, true));
   }
 
-  async DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount(customer: string, subscription_exposed_id: string): Promise<T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount");
+  async DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount(customer: string, subscription_exposed_id: string, query?: Query & T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountBody): Promise<T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount", query, true));
   }
 
-  async GetCustomersCustomerTaxIds(customer: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerTaxIdsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids", query));
+  async GetCustomersCustomerTaxIds(customer: string, query?: Query & T.GetCustomersCustomerTaxIdsBody): Promise<T.GetCustomersCustomerTaxIdsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids", query, true));
   }
 
   async PostCustomersCustomerTaxIds(customer: string, body?: T.PostCustomersCustomerTaxIdsBody): Promise<T.PostCustomersCustomerTaxIdsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids", body, 'stripe');
   }
 
-  async GetCustomersCustomerTaxIdsId(customer: string, id: string, query?: Record<string, string>): Promise<T.GetCustomersCustomerTaxIdsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids/" + encodeURIComponent(id), query));
+  async GetCustomersCustomerTaxIdsId(customer: string, id: string, query?: Query & T.GetCustomersCustomerTaxIdsIdBody): Promise<T.GetCustomersCustomerTaxIdsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids/" + encodeURIComponent(id), query, true));
   }
 
-  async DeleteCustomersCustomerTaxIdsId(customer: string, id: string): Promise<T.DeleteCustomersCustomerTaxIdsIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids/" + encodeURIComponent(id));
+  async DeleteCustomersCustomerTaxIdsId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerTaxIdsIdBody): Promise<T.DeleteCustomersCustomerTaxIdsIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids/" + encodeURIComponent(id), query, true));
   }
 
-  async GetDisputes(query?: Record<string, string>): Promise<T.GetDisputesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/disputes", query));
+  async GetDisputes(query?: Query & T.GetDisputesBody): Promise<T.GetDisputesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/disputes", query, true));
   }
 
-  async GetDisputesDispute(dispute: string, query?: Record<string, string>): Promise<T.GetDisputesDisputeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute), query));
+  async GetDisputesDispute(dispute: string, query?: Query & T.GetDisputesDisputeBody): Promise<T.GetDisputesDisputeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute), query, true));
   }
 
   async PostDisputesDispute(dispute: string, body?: T.PostDisputesDisputeBody): Promise<T.PostDisputesDisputeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute), body, 'stripe');
   }
 
   async PostDisputesDisputeClose(dispute: string, body?: T.PostDisputesDisputeCloseBody): Promise<T.PostDisputesDisputeCloseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute) + "/close", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute) + "/close", body, 'stripe');
   }
 
-  async GetEntitlementsActiveEntitlements(query?: Record<string, string>): Promise<T.GetEntitlementsActiveEntitlementsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/active_entitlements", query));
+  async GetEntitlementsActiveEntitlements(query?: Query & T.GetEntitlementsActiveEntitlementsBody): Promise<T.GetEntitlementsActiveEntitlementsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/active_entitlements", query, true));
   }
 
-  async GetEntitlementsActiveEntitlementsId(id: string, query?: Record<string, string>): Promise<T.GetEntitlementsActiveEntitlementsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/active_entitlements/" + encodeURIComponent(id), query));
+  async GetEntitlementsActiveEntitlementsId(id: string, query?: Query & T.GetEntitlementsActiveEntitlementsIdBody): Promise<T.GetEntitlementsActiveEntitlementsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/active_entitlements/" + encodeURIComponent(id), query, true));
   }
 
-  async GetEntitlementsFeatures(query?: Record<string, string>): Promise<T.GetEntitlementsFeaturesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/features", query));
+  async GetEntitlementsFeatures(query?: Query & T.GetEntitlementsFeaturesBody): Promise<T.GetEntitlementsFeaturesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/features", query, true));
   }
 
   async PostEntitlementsFeatures(body?: T.PostEntitlementsFeaturesBody): Promise<T.PostEntitlementsFeaturesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/entitlements/features", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/entitlements/features", body, 'stripe');
   }
 
-  async GetEntitlementsFeaturesId(id: string, query?: Record<string, string>): Promise<T.GetEntitlementsFeaturesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/features/" + encodeURIComponent(id), query));
+  async GetEntitlementsFeaturesId(id: string, query?: Query & T.GetEntitlementsFeaturesIdBody): Promise<T.GetEntitlementsFeaturesIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/features/" + encodeURIComponent(id), query, true));
   }
 
   async PostEntitlementsFeaturesId(id: string, body?: T.PostEntitlementsFeaturesIdBody): Promise<T.PostEntitlementsFeaturesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/entitlements/features/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/entitlements/features/" + encodeURIComponent(id), body, 'stripe');
   }
 
   async PostEphemeralKeys(body?: T.PostEphemeralKeysBody): Promise<T.PostEphemeralKeysResponse> {
-    return this.request('POST', this.baseUrl + "/v1/ephemeral_keys", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/ephemeral_keys", body, 'stripe');
   }
 
-  async DeleteEphemeralKeysKey(key: string): Promise<T.DeleteEphemeralKeysKeyResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/ephemeral_keys/" + encodeURIComponent(key));
+  async DeleteEphemeralKeysKey(key: string, query?: Query & T.DeleteEphemeralKeysKeyBody): Promise<T.DeleteEphemeralKeysKeyResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/ephemeral_keys/" + encodeURIComponent(key), query, true));
   }
 
-  async GetEvents(query?: Record<string, string>): Promise<T.GetEventsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/events", query));
+  async GetEvents(query?: Query & T.GetEventsBody): Promise<T.GetEventsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/events", query, true));
   }
 
-  async GetEventsId(id: string, query?: Record<string, string>): Promise<T.GetEventsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/events/" + encodeURIComponent(id), query));
+  async GetEventsId(id: string, query?: Query & T.GetEventsIdBody): Promise<T.GetEventsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/events/" + encodeURIComponent(id), query, true));
   }
 
-  async GetExchangeRates(query?: Record<string, string>): Promise<T.GetExchangeRatesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/exchange_rates", query));
+  async GetExchangeRates(query?: Query & T.GetExchangeRatesBody): Promise<T.GetExchangeRatesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/exchange_rates", query, true));
   }
 
-  async GetExchangeRatesRateId(rate_id: string, query?: Record<string, string>): Promise<T.GetExchangeRatesRateIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/exchange_rates/" + encodeURIComponent(rate_id), query));
+  async GetExchangeRatesRateId(rate_id: string, query?: Query & T.GetExchangeRatesRateIdBody): Promise<T.GetExchangeRatesRateIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/exchange_rates/" + encodeURIComponent(rate_id), query, true));
   }
 
   async PostExternalAccountsId(id: string, body?: T.PostExternalAccountsIdBody): Promise<T.PostExternalAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/external_accounts/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/external_accounts/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async GetFileLinks(query?: Record<string, string>): Promise<T.GetFileLinksResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/file_links", query));
+  async GetFileLinks(query?: Query & T.GetFileLinksBody): Promise<T.GetFileLinksResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/file_links", query, true));
   }
 
   async PostFileLinks(body?: T.PostFileLinksBody): Promise<T.PostFileLinksResponse> {
-    return this.request('POST', this.baseUrl + "/v1/file_links", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/file_links", body, 'stripe');
   }
 
-  async GetFileLinksLink(link: string, query?: Record<string, string>): Promise<T.GetFileLinksLinkResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/file_links/" + encodeURIComponent(link), query));
+  async GetFileLinksLink(link: string, query?: Query & T.GetFileLinksLinkBody): Promise<T.GetFileLinksLinkResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/file_links/" + encodeURIComponent(link), query, true));
   }
 
   async PostFileLinksLink(link: string, body?: T.PostFileLinksLinkBody): Promise<T.PostFileLinksLinkResponse> {
-    return this.request('POST', this.baseUrl + "/v1/file_links/" + encodeURIComponent(link), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/file_links/" + encodeURIComponent(link), body, 'stripe');
   }
 
-  async GetFiles(query?: Record<string, string>): Promise<T.GetFilesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/files", query));
+  async GetFiles(query?: Query & T.GetFilesBody): Promise<T.GetFilesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/files", query, true));
   }
 
   async PostFiles(body?: T.PostFilesBody): Promise<T.PostFilesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/files", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/files", body, 'stripe');
   }
 
-  async GetFilesFile(file: string, query?: Record<string, string>): Promise<T.GetFilesFileResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/files/" + encodeURIComponent(file), query));
+  async GetFilesFile(file: string, query?: Query & T.GetFilesFileBody): Promise<T.GetFilesFileResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/files/" + encodeURIComponent(file), query, true));
   }
 
-  async GetFinancialConnectionsAccounts(query?: Record<string, string>): Promise<T.GetFinancialConnectionsAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts", query));
+  async GetFinancialConnectionsAccounts(query?: Query & T.GetFinancialConnectionsAccountsBody): Promise<T.GetFinancialConnectionsAccountsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts", query, true));
   }
 
-  async GetFinancialConnectionsAccountsAccount(account: string, query?: Record<string, string>): Promise<T.GetFinancialConnectionsAccountsAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account), query));
+  async GetFinancialConnectionsAccountsAccount(account: string, query?: Query & T.GetFinancialConnectionsAccountsAccountBody): Promise<T.GetFinancialConnectionsAccountsAccountResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account), query, true));
   }
 
   async PostFinancialConnectionsAccountsAccountDisconnect(account: string, body?: T.PostFinancialConnectionsAccountsAccountDisconnectBody): Promise<T.PostFinancialConnectionsAccountsAccountDisconnectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/disconnect", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/disconnect", body, 'stripe');
   }
 
-  async GetFinancialConnectionsAccountsAccountOwners(account: string, query?: Record<string, string>): Promise<T.GetFinancialConnectionsAccountsAccountOwnersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/owners", query));
+  async GetFinancialConnectionsAccountsAccountOwners(account: string, query?: Query & T.GetFinancialConnectionsAccountsAccountOwnersBody): Promise<T.GetFinancialConnectionsAccountsAccountOwnersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/owners", query, true));
   }
 
   async PostFinancialConnectionsAccountsAccountRefresh(account: string, body?: T.PostFinancialConnectionsAccountsAccountRefreshBody): Promise<T.PostFinancialConnectionsAccountsAccountRefreshResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/refresh", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/refresh", body, 'stripe');
   }
 
   async PostFinancialConnectionsAccountsAccountSubscribe(account: string, body?: T.PostFinancialConnectionsAccountsAccountSubscribeBody): Promise<T.PostFinancialConnectionsAccountsAccountSubscribeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/subscribe", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/subscribe", body, 'stripe');
   }
 
   async PostFinancialConnectionsAccountsAccountUnsubscribe(account: string, body?: T.PostFinancialConnectionsAccountsAccountUnsubscribeBody): Promise<T.PostFinancialConnectionsAccountsAccountUnsubscribeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/unsubscribe", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/unsubscribe", body, 'stripe');
   }
 
   async PostFinancialConnectionsSessions(body?: T.PostFinancialConnectionsSessionsBody): Promise<T.PostFinancialConnectionsSessionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/sessions", body, 'stripe');
   }
 
-  async GetFinancialConnectionsSessionsSession(session: string, query?: Record<string, string>): Promise<T.GetFinancialConnectionsSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/sessions/" + encodeURIComponent(session), query));
+  async GetFinancialConnectionsSessionsSession(session: string, query?: Query & T.GetFinancialConnectionsSessionsSessionBody): Promise<T.GetFinancialConnectionsSessionsSessionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/sessions/" + encodeURIComponent(session), query, true));
   }
 
-  async GetFinancialConnectionsTransactions(query?: Record<string, string>): Promise<T.GetFinancialConnectionsTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/transactions", query));
+  async GetFinancialConnectionsTransactions(query?: Query & T.GetFinancialConnectionsTransactionsBody): Promise<T.GetFinancialConnectionsTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/transactions", query, true));
   }
 
-  async GetFinancialConnectionsTransactionsTransaction(transaction: string, query?: Record<string, string>): Promise<T.GetFinancialConnectionsTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/transactions/" + encodeURIComponent(transaction), query));
+  async GetFinancialConnectionsTransactionsTransaction(transaction: string, query?: Query & T.GetFinancialConnectionsTransactionsTransactionBody): Promise<T.GetFinancialConnectionsTransactionsTransactionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/transactions/" + encodeURIComponent(transaction), query, true));
   }
 
-  async GetForwardingRequests(query?: Record<string, string>): Promise<T.GetForwardingRequestsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/forwarding/requests", query));
+  async GetForwardingRequests(query?: Query & T.GetForwardingRequestsBody): Promise<T.GetForwardingRequestsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/forwarding/requests", query, true));
   }
 
   async PostForwardingRequests(body?: T.PostForwardingRequestsBody): Promise<T.PostForwardingRequestsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/forwarding/requests", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/forwarding/requests", body, 'stripe');
   }
 
-  async GetForwardingRequestsId(id: string, query?: Record<string, string>): Promise<T.GetForwardingRequestsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/forwarding/requests/" + encodeURIComponent(id), query));
+  async GetForwardingRequestsId(id: string, query?: Query & T.GetForwardingRequestsIdBody): Promise<T.GetForwardingRequestsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/forwarding/requests/" + encodeURIComponent(id), query, true));
   }
 
-  async GetIdentityVerificationReports(query?: Record<string, string>): Promise<T.GetIdentityVerificationReportsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_reports", query));
+  async GetIdentityVerificationReports(query?: Query & T.GetIdentityVerificationReportsBody): Promise<T.GetIdentityVerificationReportsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_reports", query, true));
   }
 
-  async GetIdentityVerificationReportsReport(report: string, query?: Record<string, string>): Promise<T.GetIdentityVerificationReportsReportResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_reports/" + encodeURIComponent(report), query));
+  async GetIdentityVerificationReportsReport(report: string, query?: Query & T.GetIdentityVerificationReportsReportBody): Promise<T.GetIdentityVerificationReportsReportResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_reports/" + encodeURIComponent(report), query, true));
   }
 
-  async GetIdentityVerificationSessions(query?: Record<string, string>): Promise<T.GetIdentityVerificationSessionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_sessions", query));
+  async GetIdentityVerificationSessions(query?: Query & T.GetIdentityVerificationSessionsBody): Promise<T.GetIdentityVerificationSessionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_sessions", query, true));
   }
 
   async PostIdentityVerificationSessions(body?: T.PostIdentityVerificationSessionsBody): Promise<T.PostIdentityVerificationSessionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions", body, 'stripe');
   }
 
-  async GetIdentityVerificationSessionsSession(session: string, query?: Record<string, string>): Promise<T.GetIdentityVerificationSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session), query));
+  async GetIdentityVerificationSessionsSession(session: string, query?: Query & T.GetIdentityVerificationSessionsSessionBody): Promise<T.GetIdentityVerificationSessionsSessionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session), query, true));
   }
 
   async PostIdentityVerificationSessionsSession(session: string, body?: T.PostIdentityVerificationSessionsSessionBody): Promise<T.PostIdentityVerificationSessionsSessionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session), body, 'stripe');
   }
 
   async PostIdentityVerificationSessionsSessionCancel(session: string, body?: T.PostIdentityVerificationSessionsSessionCancelBody): Promise<T.PostIdentityVerificationSessionsSessionCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session) + "/cancel", body, 'stripe');
   }
 
   async PostIdentityVerificationSessionsSessionRedact(session: string, body?: T.PostIdentityVerificationSessionsSessionRedactBody): Promise<T.PostIdentityVerificationSessionsSessionRedactResponse> {
-    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session) + "/redact", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session) + "/redact", body, 'stripe');
   }
 
-  async GetInvoicePayments(query?: Record<string, string>): Promise<T.GetInvoicePaymentsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_payments", query));
+  async GetInvoicePayments(query?: Query & T.GetInvoicePaymentsBody): Promise<T.GetInvoicePaymentsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_payments", query, true));
   }
 
-  async GetInvoicePaymentsInvoicePayment(invoice_payment: string, query?: Record<string, string>): Promise<T.GetInvoicePaymentsInvoicePaymentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_payments/" + encodeURIComponent(invoice_payment), query));
+  async GetInvoicePaymentsInvoicePayment(invoice_payment: string, query?: Query & T.GetInvoicePaymentsInvoicePaymentBody): Promise<T.GetInvoicePaymentsInvoicePaymentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_payments/" + encodeURIComponent(invoice_payment), query, true));
   }
 
-  async GetInvoiceRenderingTemplates(query?: Record<string, string>): Promise<T.GetInvoiceRenderingTemplatesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_rendering_templates", query));
+  async GetInvoiceRenderingTemplates(query?: Query & T.GetInvoiceRenderingTemplatesBody): Promise<T.GetInvoiceRenderingTemplatesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_rendering_templates", query, true));
   }
 
-  async GetInvoiceRenderingTemplatesTemplate(template: string, query?: Record<string, string>): Promise<T.GetInvoiceRenderingTemplatesTemplateResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template), query));
+  async GetInvoiceRenderingTemplatesTemplate(template: string, query?: Query & T.GetInvoiceRenderingTemplatesTemplateBody): Promise<T.GetInvoiceRenderingTemplatesTemplateResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template), query, true));
   }
 
   async PostInvoiceRenderingTemplatesTemplateArchive(template: string, body?: T.PostInvoiceRenderingTemplatesTemplateArchiveBody): Promise<T.PostInvoiceRenderingTemplatesTemplateArchiveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template) + "/archive", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template) + "/archive", body, 'stripe');
   }
 
   async PostInvoiceRenderingTemplatesTemplateUnarchive(template: string, body?: T.PostInvoiceRenderingTemplatesTemplateUnarchiveBody): Promise<T.PostInvoiceRenderingTemplatesTemplateUnarchiveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template) + "/unarchive", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template) + "/unarchive", body, 'stripe');
   }
 
-  async GetInvoiceitems(query?: Record<string, string>): Promise<T.GetInvoiceitemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoiceitems", query));
+  async GetInvoiceitems(query?: Query & T.GetInvoiceitemsBody): Promise<T.GetInvoiceitemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoiceitems", query, true));
   }
 
   async PostInvoiceitems(body?: T.PostInvoiceitemsBody): Promise<T.PostInvoiceitemsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoiceitems", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoiceitems", body, 'stripe');
   }
 
-  async GetInvoiceitemsInvoiceitem(invoiceitem: string, query?: Record<string, string>): Promise<T.GetInvoiceitemsInvoiceitemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), query));
+  async GetInvoiceitemsInvoiceitem(invoiceitem: string, query?: Query & T.GetInvoiceitemsInvoiceitemBody): Promise<T.GetInvoiceitemsInvoiceitemResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), query, true));
   }
 
   async PostInvoiceitemsInvoiceitem(invoiceitem: string, body?: T.PostInvoiceitemsInvoiceitemBody): Promise<T.PostInvoiceitemsInvoiceitemResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), body, 'stripe');
   }
 
-  async DeleteInvoiceitemsInvoiceitem(invoiceitem: string): Promise<T.DeleteInvoiceitemsInvoiceitemResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem));
+  async DeleteInvoiceitemsInvoiceitem(invoiceitem: string, query?: Query & T.DeleteInvoiceitemsInvoiceitemBody): Promise<T.DeleteInvoiceitemsInvoiceitemResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), query, true));
   }
 
-  async GetInvoices(query?: Record<string, string>): Promise<T.GetInvoicesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices", query));
+  async GetInvoices(query?: Query & T.GetInvoicesBody): Promise<T.GetInvoicesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices", query, true));
   }
 
   async PostInvoices(body?: T.PostInvoicesBody): Promise<T.PostInvoicesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices", body, 'stripe');
   }
 
   async PostInvoicesCreatePreview(body?: T.PostInvoicesCreatePreviewBody): Promise<T.PostInvoicesCreatePreviewResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/create_preview", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/create_preview", body, 'stripe');
   }
 
-  async GetInvoicesSearch(query?: Record<string, string>): Promise<T.GetInvoicesSearchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/search", query));
+  async GetInvoicesSearch(query?: Query & T.GetInvoicesSearchBody): Promise<T.GetInvoicesSearchResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/search", query, true));
   }
 
-  async GetInvoicesInvoice(invoice: string, query?: Record<string, string>): Promise<T.GetInvoicesInvoiceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), query));
+  async GetInvoicesInvoice(invoice: string, query?: Query & T.GetInvoicesInvoiceBody): Promise<T.GetInvoicesInvoiceResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), query, true));
   }
 
   async PostInvoicesInvoice(invoice: string, body?: T.PostInvoicesInvoiceBody): Promise<T.PostInvoicesInvoiceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), body, 'stripe');
   }
 
-  async DeleteInvoicesInvoice(invoice: string): Promise<T.DeleteInvoicesInvoiceResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice));
+  async DeleteInvoicesInvoice(invoice: string, query?: Query & T.DeleteInvoicesInvoiceBody): Promise<T.DeleteInvoicesInvoiceResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), query, true));
   }
 
   async PostInvoicesInvoiceAddLines(invoice: string, body?: T.PostInvoicesInvoiceAddLinesBody): Promise<T.PostInvoicesInvoiceAddLinesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/add_lines", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/add_lines", body, 'stripe');
   }
 
   async PostInvoicesInvoiceAttachPayment(invoice: string, body?: T.PostInvoicesInvoiceAttachPaymentBody): Promise<T.PostInvoicesInvoiceAttachPaymentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/attach_payment", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/attach_payment", body, 'stripe');
   }
 
   async PostInvoicesInvoiceFinalize(invoice: string, body?: T.PostInvoicesInvoiceFinalizeBody): Promise<T.PostInvoicesInvoiceFinalizeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/finalize", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/finalize", body, 'stripe');
   }
 
-  async GetInvoicesInvoiceLines(invoice: string, query?: Record<string, string>): Promise<T.GetInvoicesInvoiceLinesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/lines", query));
+  async GetInvoicesInvoiceLines(invoice: string, query?: Query & T.GetInvoicesInvoiceLinesBody): Promise<T.GetInvoicesInvoiceLinesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/lines", query, true));
   }
 
   async PostInvoicesInvoiceLinesLineItemId(invoice: string, line_item_id: string, body?: T.PostInvoicesInvoiceLinesLineItemIdBody): Promise<T.PostInvoicesInvoiceLinesLineItemIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/lines/" + encodeURIComponent(line_item_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/lines/" + encodeURIComponent(line_item_id), body, 'stripe');
   }
 
   async PostInvoicesInvoiceMarkUncollectible(invoice: string, body?: T.PostInvoicesInvoiceMarkUncollectibleBody): Promise<T.PostInvoicesInvoiceMarkUncollectibleResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/mark_uncollectible", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/mark_uncollectible", body, 'stripe');
   }
 
   async PostInvoicesInvoicePay(invoice: string, body?: T.PostInvoicesInvoicePayBody): Promise<T.PostInvoicesInvoicePayResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/pay", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/pay", body, 'stripe');
   }
 
   async PostInvoicesInvoiceRemoveLines(invoice: string, body?: T.PostInvoicesInvoiceRemoveLinesBody): Promise<T.PostInvoicesInvoiceRemoveLinesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/remove_lines", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/remove_lines", body, 'stripe');
   }
 
   async PostInvoicesInvoiceSend(invoice: string, body?: T.PostInvoicesInvoiceSendBody): Promise<T.PostInvoicesInvoiceSendResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/send", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/send", body, 'stripe');
   }
 
   async PostInvoicesInvoiceUpdateLines(invoice: string, body?: T.PostInvoicesInvoiceUpdateLinesBody): Promise<T.PostInvoicesInvoiceUpdateLinesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/update_lines", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/update_lines", body, 'stripe');
   }
 
   async PostInvoicesInvoiceVoid(invoice: string, body?: T.PostInvoicesInvoiceVoidBody): Promise<T.PostInvoicesInvoiceVoidResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/void", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/void", body, 'stripe');
   }
 
-  async GetIssuingAuthorizations(query?: Record<string, string>): Promise<T.GetIssuingAuthorizationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/authorizations", query));
+  async GetIssuingAuthorizations(query?: Query & T.GetIssuingAuthorizationsBody): Promise<T.GetIssuingAuthorizationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/authorizations", query, true));
   }
 
-  async GetIssuingAuthorizationsAuthorization(authorization: string, query?: Record<string, string>): Promise<T.GetIssuingAuthorizationsAuthorizationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization), query));
+  async GetIssuingAuthorizationsAuthorization(authorization: string, query?: Query & T.GetIssuingAuthorizationsAuthorizationBody): Promise<T.GetIssuingAuthorizationsAuthorizationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization), query, true));
   }
 
   async PostIssuingAuthorizationsAuthorization(authorization: string, body?: T.PostIssuingAuthorizationsAuthorizationBody): Promise<T.PostIssuingAuthorizationsAuthorizationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization), body, 'stripe');
   }
 
   async PostIssuingAuthorizationsAuthorizationApprove(authorization: string, body?: T.PostIssuingAuthorizationsAuthorizationApproveBody): Promise<T.PostIssuingAuthorizationsAuthorizationApproveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization) + "/approve", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization) + "/approve", body, 'stripe');
   }
 
   async PostIssuingAuthorizationsAuthorizationDecline(authorization: string, body?: T.PostIssuingAuthorizationsAuthorizationDeclineBody): Promise<T.PostIssuingAuthorizationsAuthorizationDeclineResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization) + "/decline", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization) + "/decline", body, 'stripe');
   }
 
-  async GetIssuingCardholders(query?: Record<string, string>): Promise<T.GetIssuingCardholdersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cardholders", query));
+  async GetIssuingCardholders(query?: Query & T.GetIssuingCardholdersBody): Promise<T.GetIssuingCardholdersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cardholders", query, true));
   }
 
   async PostIssuingCardholders(body?: T.PostIssuingCardholdersBody): Promise<T.PostIssuingCardholdersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/cardholders", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/cardholders", body, 'stripe');
   }
 
-  async GetIssuingCardholdersCardholder(cardholder: string, query?: Record<string, string>): Promise<T.GetIssuingCardholdersCardholderResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cardholders/" + encodeURIComponent(cardholder), query));
+  async GetIssuingCardholdersCardholder(cardholder: string, query?: Query & T.GetIssuingCardholdersCardholderBody): Promise<T.GetIssuingCardholdersCardholderResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cardholders/" + encodeURIComponent(cardholder), query, true));
   }
 
   async PostIssuingCardholdersCardholder(cardholder: string, body?: T.PostIssuingCardholdersCardholderBody): Promise<T.PostIssuingCardholdersCardholderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/cardholders/" + encodeURIComponent(cardholder), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/cardholders/" + encodeURIComponent(cardholder), body, 'stripe');
   }
 
-  async GetIssuingCards(query?: Record<string, string>): Promise<T.GetIssuingCardsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cards", query));
+  async GetIssuingCards(query?: Query & T.GetIssuingCardsBody): Promise<T.GetIssuingCardsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cards", query, true));
   }
 
   async PostIssuingCards(body?: T.PostIssuingCardsBody): Promise<T.PostIssuingCardsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/cards", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/cards", body, 'stripe');
   }
 
-  async GetIssuingCardsCard(card: string, query?: Record<string, string>): Promise<T.GetIssuingCardsCardResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cards/" + encodeURIComponent(card), query));
+  async GetIssuingCardsCard(card: string, query?: Query & T.GetIssuingCardsCardBody): Promise<T.GetIssuingCardsCardResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cards/" + encodeURIComponent(card), query, true));
   }
 
   async PostIssuingCardsCard(card: string, body?: T.PostIssuingCardsCardBody): Promise<T.PostIssuingCardsCardResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/cards/" + encodeURIComponent(card), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/cards/" + encodeURIComponent(card), body, 'stripe');
   }
 
-  async GetIssuingDisputes(query?: Record<string, string>): Promise<T.GetIssuingDisputesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/disputes", query));
+  async GetIssuingDisputes(query?: Query & T.GetIssuingDisputesBody): Promise<T.GetIssuingDisputesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/disputes", query, true));
   }
 
   async PostIssuingDisputes(body?: T.PostIssuingDisputesBody): Promise<T.PostIssuingDisputesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/disputes", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/disputes", body, 'stripe');
   }
 
-  async GetIssuingDisputesDispute(dispute: string, query?: Record<string, string>): Promise<T.GetIssuingDisputesDisputeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute), query));
+  async GetIssuingDisputesDispute(dispute: string, query?: Query & T.GetIssuingDisputesDisputeBody): Promise<T.GetIssuingDisputesDisputeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute), query, true));
   }
 
   async PostIssuingDisputesDispute(dispute: string, body?: T.PostIssuingDisputesDisputeBody): Promise<T.PostIssuingDisputesDisputeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute), body, 'stripe');
   }
 
   async PostIssuingDisputesDisputeSubmit(dispute: string, body?: T.PostIssuingDisputesDisputeSubmitBody): Promise<T.PostIssuingDisputesDisputeSubmitResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute) + "/submit", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute) + "/submit", body, 'stripe');
   }
 
-  async GetIssuingPersonalizationDesigns(query?: Record<string, string>): Promise<T.GetIssuingPersonalizationDesignsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/personalization_designs", query));
+  async GetIssuingPersonalizationDesigns(query?: Query & T.GetIssuingPersonalizationDesignsBody): Promise<T.GetIssuingPersonalizationDesignsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/personalization_designs", query, true));
   }
 
   async PostIssuingPersonalizationDesigns(body?: T.PostIssuingPersonalizationDesignsBody): Promise<T.PostIssuingPersonalizationDesignsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/personalization_designs", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/personalization_designs", body, 'stripe');
   }
 
-  async GetIssuingPersonalizationDesignsPersonalizationDesign(personalization_design: string, query?: Record<string, string>): Promise<T.GetIssuingPersonalizationDesignsPersonalizationDesignResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/personalization_designs/" + encodeURIComponent(personalization_design), query));
+  async GetIssuingPersonalizationDesignsPersonalizationDesign(personalization_design: string, query?: Query & T.GetIssuingPersonalizationDesignsPersonalizationDesignBody): Promise<T.GetIssuingPersonalizationDesignsPersonalizationDesignResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/personalization_designs/" + encodeURIComponent(personalization_design), query, true));
   }
 
   async PostIssuingPersonalizationDesignsPersonalizationDesign(personalization_design: string, body?: T.PostIssuingPersonalizationDesignsPersonalizationDesignBody): Promise<T.PostIssuingPersonalizationDesignsPersonalizationDesignResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/personalization_designs/" + encodeURIComponent(personalization_design), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/personalization_designs/" + encodeURIComponent(personalization_design), body, 'stripe');
   }
 
-  async GetIssuingPhysicalBundles(query?: Record<string, string>): Promise<T.GetIssuingPhysicalBundlesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/physical_bundles", query));
+  async GetIssuingPhysicalBundles(query?: Query & T.GetIssuingPhysicalBundlesBody): Promise<T.GetIssuingPhysicalBundlesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/physical_bundles", query, true));
   }
 
-  async GetIssuingPhysicalBundlesPhysicalBundle(physical_bundle: string, query?: Record<string, string>): Promise<T.GetIssuingPhysicalBundlesPhysicalBundleResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/physical_bundles/" + encodeURIComponent(physical_bundle), query));
+  async GetIssuingPhysicalBundlesPhysicalBundle(physical_bundle: string, query?: Query & T.GetIssuingPhysicalBundlesPhysicalBundleBody): Promise<T.GetIssuingPhysicalBundlesPhysicalBundleResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/physical_bundles/" + encodeURIComponent(physical_bundle), query, true));
   }
 
-  async GetIssuingSettlementsSettlement(settlement: string, query?: Record<string, string>): Promise<T.GetIssuingSettlementsSettlementResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/settlements/" + encodeURIComponent(settlement), query));
+  async GetIssuingSettlementsSettlement(settlement: string, query?: Query & T.GetIssuingSettlementsSettlementBody): Promise<T.GetIssuingSettlementsSettlementResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/settlements/" + encodeURIComponent(settlement), query, true));
   }
 
   async PostIssuingSettlementsSettlement(settlement: string, body?: T.PostIssuingSettlementsSettlementBody): Promise<T.PostIssuingSettlementsSettlementResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/settlements/" + encodeURIComponent(settlement), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/settlements/" + encodeURIComponent(settlement), body, 'stripe');
   }
 
-  async GetIssuingTokens(query?: Record<string, string>): Promise<T.GetIssuingTokensResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/tokens", query));
+  async GetIssuingTokens(query?: Query & T.GetIssuingTokensBody): Promise<T.GetIssuingTokensResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/tokens", query, true));
   }
 
-  async GetIssuingTokensToken(token: string, query?: Record<string, string>): Promise<T.GetIssuingTokensTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/tokens/" + encodeURIComponent(token), query));
+  async GetIssuingTokensToken(token: string, query?: Query & T.GetIssuingTokensTokenBody): Promise<T.GetIssuingTokensTokenResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/tokens/" + encodeURIComponent(token), query, true));
   }
 
   async PostIssuingTokensToken(token: string, body?: T.PostIssuingTokensTokenBody): Promise<T.PostIssuingTokensTokenResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/tokens/" + encodeURIComponent(token), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/tokens/" + encodeURIComponent(token), body, 'stripe');
   }
 
-  async GetIssuingTransactions(query?: Record<string, string>): Promise<T.GetIssuingTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/transactions", query));
+  async GetIssuingTransactions(query?: Query & T.GetIssuingTransactionsBody): Promise<T.GetIssuingTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/transactions", query, true));
   }
 
-  async GetIssuingTransactionsTransaction(transaction: string, query?: Record<string, string>): Promise<T.GetIssuingTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/transactions/" + encodeURIComponent(transaction), query));
+  async GetIssuingTransactionsTransaction(transaction: string, query?: Query & T.GetIssuingTransactionsTransactionBody): Promise<T.GetIssuingTransactionsTransactionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/transactions/" + encodeURIComponent(transaction), query, true));
   }
 
   async PostIssuingTransactionsTransaction(transaction: string, body?: T.PostIssuingTransactionsTransactionBody): Promise<T.PostIssuingTransactionsTransactionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/transactions/" + encodeURIComponent(transaction), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/issuing/transactions/" + encodeURIComponent(transaction), body, 'stripe');
   }
 
   async PostLinkAccountSessions(body?: T.PostLinkAccountSessionsBody): Promise<T.PostLinkAccountSessionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/link_account_sessions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/link_account_sessions", body, 'stripe');
   }
 
-  async GetLinkAccountSessionsSession(session: string, query?: Record<string, string>): Promise<T.GetLinkAccountSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/link_account_sessions/" + encodeURIComponent(session), query));
+  async GetLinkAccountSessionsSession(session: string, query?: Query & T.GetLinkAccountSessionsSessionBody): Promise<T.GetLinkAccountSessionsSessionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/link_account_sessions/" + encodeURIComponent(session), query, true));
   }
 
-  async GetLinkedAccounts(query?: Record<string, string>): Promise<T.GetLinkedAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts", query));
+  async GetLinkedAccounts(query?: Query & T.GetLinkedAccountsBody): Promise<T.GetLinkedAccountsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts", query, true));
   }
 
-  async GetLinkedAccountsAccount(account: string, query?: Record<string, string>): Promise<T.GetLinkedAccountsAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account), query));
+  async GetLinkedAccountsAccount(account: string, query?: Query & T.GetLinkedAccountsAccountBody): Promise<T.GetLinkedAccountsAccountResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account), query, true));
   }
 
   async PostLinkedAccountsAccountDisconnect(account: string, body?: T.PostLinkedAccountsAccountDisconnectBody): Promise<T.PostLinkedAccountsAccountDisconnectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/disconnect", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/disconnect", body, 'stripe');
   }
 
-  async GetLinkedAccountsAccountOwners(account: string, query?: Record<string, string>): Promise<T.GetLinkedAccountsAccountOwnersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/owners", query));
+  async GetLinkedAccountsAccountOwners(account: string, query?: Query & T.GetLinkedAccountsAccountOwnersBody): Promise<T.GetLinkedAccountsAccountOwnersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/owners", query, true));
   }
 
   async PostLinkedAccountsAccountRefresh(account: string, body?: T.PostLinkedAccountsAccountRefreshBody): Promise<T.PostLinkedAccountsAccountRefreshResponse> {
-    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/refresh", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/refresh", body, 'stripe');
   }
 
-  async GetMandatesMandate(mandate: string, query?: Record<string, string>): Promise<T.GetMandatesMandateResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/mandates/" + encodeURIComponent(mandate), query));
+  async GetMandatesMandate(mandate: string, query?: Query & T.GetMandatesMandateBody): Promise<T.GetMandatesMandateResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/mandates/" + encodeURIComponent(mandate), query, true));
   }
 
-  async GetPaymentAttemptRecords(query?: Record<string, string>): Promise<T.GetPaymentAttemptRecordsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_attempt_records", query));
+  async GetPaymentAttemptRecords(query?: Query & T.GetPaymentAttemptRecordsBody): Promise<T.GetPaymentAttemptRecordsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_attempt_records", query, true));
   }
 
-  async GetPaymentAttemptRecordsId(id: string, query?: Record<string, string>): Promise<T.GetPaymentAttemptRecordsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_attempt_records/" + encodeURIComponent(id), query));
+  async GetPaymentAttemptRecordsId(id: string, query?: Query & T.GetPaymentAttemptRecordsIdBody): Promise<T.GetPaymentAttemptRecordsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_attempt_records/" + encodeURIComponent(id), query, true));
   }
 
-  async GetPaymentIntents(query?: Record<string, string>): Promise<T.GetPaymentIntentsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents", query));
+  async GetPaymentIntents(query?: Query & T.GetPaymentIntentsBody): Promise<T.GetPaymentIntentsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents", query, true));
   }
 
   async PostPaymentIntents(body?: T.PostPaymentIntentsBody): Promise<T.PostPaymentIntentsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents", body, 'stripe');
   }
 
-  async GetPaymentIntentsSearch(query?: Record<string, string>): Promise<T.GetPaymentIntentsSearchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/search", query));
+  async GetPaymentIntentsSearch(query?: Query & T.GetPaymentIntentsSearchBody): Promise<T.GetPaymentIntentsSearchResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/search", query, true));
   }
 
-  async GetPaymentIntentsIntent(intent: string, query?: Record<string, string>): Promise<T.GetPaymentIntentsIntentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent), query));
+  async GetPaymentIntentsIntent(intent: string, query?: Query & T.GetPaymentIntentsIntentBody): Promise<T.GetPaymentIntentsIntentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent), query, true));
   }
 
   async PostPaymentIntentsIntent(intent: string, body?: T.PostPaymentIntentsIntentBody): Promise<T.PostPaymentIntentsIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent), body, 'stripe');
   }
 
-  async GetPaymentIntentsIntentAmountDetailsLineItems(intent: string, query?: Record<string, string>): Promise<T.GetPaymentIntentsIntentAmountDetailsLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/amount_details_line_items", query));
+  async GetPaymentIntentsIntentAmountDetailsLineItems(intent: string, query?: Query & T.GetPaymentIntentsIntentAmountDetailsLineItemsBody): Promise<T.GetPaymentIntentsIntentAmountDetailsLineItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/amount_details_line_items", query, true));
   }
 
   async PostPaymentIntentsIntentApplyCustomerBalance(intent: string, body?: T.PostPaymentIntentsIntentApplyCustomerBalanceBody): Promise<T.PostPaymentIntentsIntentApplyCustomerBalanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/apply_customer_balance", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/apply_customer_balance", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentCancel(intent: string, body?: T.PostPaymentIntentsIntentCancelBody): Promise<T.PostPaymentIntentsIntentCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/cancel", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentCapture(intent: string, body?: T.PostPaymentIntentsIntentCaptureBody): Promise<T.PostPaymentIntentsIntentCaptureResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/capture", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/capture", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentConfirm(intent: string, body?: T.PostPaymentIntentsIntentConfirmBody): Promise<T.PostPaymentIntentsIntentConfirmResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/confirm", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/confirm", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentIncrementAuthorization(intent: string, body?: T.PostPaymentIntentsIntentIncrementAuthorizationBody): Promise<T.PostPaymentIntentsIntentIncrementAuthorizationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/increment_authorization", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/increment_authorization", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentVerifyMicrodeposits(intent: string, body?: T.PostPaymentIntentsIntentVerifyMicrodepositsBody): Promise<T.PostPaymentIntentsIntentVerifyMicrodepositsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/verify_microdeposits", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/verify_microdeposits", body, 'stripe');
   }
 
-  async GetPaymentLinks(query?: Record<string, string>): Promise<T.GetPaymentLinksResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links", query));
+  async GetPaymentLinks(query?: Query & T.GetPaymentLinksBody): Promise<T.GetPaymentLinksResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links", query, true));
   }
 
   async PostPaymentLinks(body?: T.PostPaymentLinksBody): Promise<T.PostPaymentLinksResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_links", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_links", body, 'stripe');
   }
 
-  async GetPaymentLinksPaymentLink(payment_link: string, query?: Record<string, string>): Promise<T.GetPaymentLinksPaymentLinkResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link), query));
+  async GetPaymentLinksPaymentLink(payment_link: string, query?: Query & T.GetPaymentLinksPaymentLinkBody): Promise<T.GetPaymentLinksPaymentLinkResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link), query, true));
   }
 
   async PostPaymentLinksPaymentLink(payment_link: string, body?: T.PostPaymentLinksPaymentLinkBody): Promise<T.PostPaymentLinksPaymentLinkResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link), body, 'stripe');
   }
 
-  async GetPaymentLinksPaymentLinkLineItems(payment_link: string, query?: Record<string, string>): Promise<T.GetPaymentLinksPaymentLinkLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link) + "/line_items", query));
+  async GetPaymentLinksPaymentLinkLineItems(payment_link: string, query?: Query & T.GetPaymentLinksPaymentLinkLineItemsBody): Promise<T.GetPaymentLinksPaymentLinkLineItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link) + "/line_items", query, true));
   }
 
-  async GetPaymentMethodConfigurations(query?: Record<string, string>): Promise<T.GetPaymentMethodConfigurationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_configurations", query));
+  async GetPaymentMethodConfigurations(query?: Query & T.GetPaymentMethodConfigurationsBody): Promise<T.GetPaymentMethodConfigurationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_configurations", query, true));
   }
 
   async PostPaymentMethodConfigurations(body?: T.PostPaymentMethodConfigurationsBody): Promise<T.PostPaymentMethodConfigurationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_configurations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_method_configurations", body, 'stripe');
   }
 
-  async GetPaymentMethodConfigurationsConfiguration(configuration: string, query?: Record<string, string>): Promise<T.GetPaymentMethodConfigurationsConfigurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_configurations/" + encodeURIComponent(configuration), query));
+  async GetPaymentMethodConfigurationsConfiguration(configuration: string, query?: Query & T.GetPaymentMethodConfigurationsConfigurationBody): Promise<T.GetPaymentMethodConfigurationsConfigurationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_configurations/" + encodeURIComponent(configuration), query, true));
   }
 
   async PostPaymentMethodConfigurationsConfiguration(configuration: string, body?: T.PostPaymentMethodConfigurationsConfigurationBody): Promise<T.PostPaymentMethodConfigurationsConfigurationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_configurations/" + encodeURIComponent(configuration), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_method_configurations/" + encodeURIComponent(configuration), body, 'stripe');
   }
 
-  async GetPaymentMethodDomains(query?: Record<string, string>): Promise<T.GetPaymentMethodDomainsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_domains", query));
+  async GetPaymentMethodDomains(query?: Query & T.GetPaymentMethodDomainsBody): Promise<T.GetPaymentMethodDomainsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_domains", query, true));
   }
 
   async PostPaymentMethodDomains(body?: T.PostPaymentMethodDomainsBody): Promise<T.PostPaymentMethodDomainsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_domains", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_method_domains", body, 'stripe');
   }
 
-  async GetPaymentMethodDomainsPaymentMethodDomain(payment_method_domain: string, query?: Record<string, string>): Promise<T.GetPaymentMethodDomainsPaymentMethodDomainResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain), query));
+  async GetPaymentMethodDomainsPaymentMethodDomain(payment_method_domain: string, query?: Query & T.GetPaymentMethodDomainsPaymentMethodDomainBody): Promise<T.GetPaymentMethodDomainsPaymentMethodDomainResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain), query, true));
   }
 
   async PostPaymentMethodDomainsPaymentMethodDomain(payment_method_domain: string, body?: T.PostPaymentMethodDomainsPaymentMethodDomainBody): Promise<T.PostPaymentMethodDomainsPaymentMethodDomainResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain), body, 'stripe');
   }
 
   async PostPaymentMethodDomainsPaymentMethodDomainValidate(payment_method_domain: string, body?: T.PostPaymentMethodDomainsPaymentMethodDomainValidateBody): Promise<T.PostPaymentMethodDomainsPaymentMethodDomainValidateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain) + "/validate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain) + "/validate", body, 'stripe');
   }
 
-  async GetPaymentMethods(query?: Record<string, string>): Promise<T.GetPaymentMethodsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_methods", query));
+  async GetPaymentMethods(query?: Query & T.GetPaymentMethodsBody): Promise<T.GetPaymentMethodsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_methods", query, true));
   }
 
   async PostPaymentMethods(body?: T.PostPaymentMethodsBody): Promise<T.PostPaymentMethodsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_methods", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_methods", body, 'stripe');
   }
 
-  async GetPaymentMethodsPaymentMethod(payment_method: string, query?: Record<string, string>): Promise<T.GetPaymentMethodsPaymentMethodResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method), query));
+  async GetPaymentMethodsPaymentMethod(payment_method: string, query?: Query & T.GetPaymentMethodsPaymentMethodBody): Promise<T.GetPaymentMethodsPaymentMethodResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method), query, true));
   }
 
   async PostPaymentMethodsPaymentMethod(payment_method: string, body?: T.PostPaymentMethodsPaymentMethodBody): Promise<T.PostPaymentMethodsPaymentMethodResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method), body, 'stripe');
   }
 
   async PostPaymentMethodsPaymentMethodAttach(payment_method: string, body?: T.PostPaymentMethodsPaymentMethodAttachBody): Promise<T.PostPaymentMethodsPaymentMethodAttachResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method) + "/attach", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method) + "/attach", body, 'stripe');
   }
 
   async PostPaymentMethodsPaymentMethodDetach(payment_method: string, body?: T.PostPaymentMethodsPaymentMethodDetachBody): Promise<T.PostPaymentMethodsPaymentMethodDetachResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method) + "/detach", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method) + "/detach", body, 'stripe');
   }
 
   async PostPaymentRecordsReportPayment(body?: T.PostPaymentRecordsReportPaymentBody): Promise<T.PostPaymentRecordsReportPaymentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/report_payment", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_records/report_payment", body, 'stripe');
   }
 
-  async GetPaymentRecordsId(id: string, query?: Record<string, string>): Promise<T.GetPaymentRecordsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id), query));
+  async GetPaymentRecordsId(id: string, query?: Query & T.GetPaymentRecordsIdBody): Promise<T.GetPaymentRecordsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id), query, true));
   }
 
   async PostPaymentRecordsIdReportPaymentAttempt(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptCanceled(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptCanceledBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptCanceledResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_canceled", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_canceled", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptFailed(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptFailedBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptFailedResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_failed", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_failed", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptGuaranteed(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptGuaranteedBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptGuaranteedResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_guaranteed", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_guaranteed", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptInformational(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptInformationalBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptInformationalResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_informational", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_informational", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportRefund(id: string, body?: T.PostPaymentRecordsIdReportRefundBody): Promise<T.PostPaymentRecordsIdReportRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_refund", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_refund", body, 'stripe');
   }
 
-  async GetPayouts(query?: Record<string, string>): Promise<T.GetPayoutsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payouts", query));
+  async GetPayouts(query?: Query & T.GetPayoutsBody): Promise<T.GetPayoutsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payouts", query, true));
   }
 
   async PostPayouts(body?: T.PostPayoutsBody): Promise<T.PostPayoutsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payouts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payouts", body, 'stripe');
   }
 
-  async GetPayoutsPayout(payout: string, query?: Record<string, string>): Promise<T.GetPayoutsPayoutResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout), query));
+  async GetPayoutsPayout(payout: string, query?: Query & T.GetPayoutsPayoutBody): Promise<T.GetPayoutsPayoutResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout), query, true));
   }
 
   async PostPayoutsPayout(payout: string, body?: T.PostPayoutsPayoutBody): Promise<T.PostPayoutsPayoutResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout), body, 'stripe');
   }
 
   async PostPayoutsPayoutCancel(payout: string, body?: T.PostPayoutsPayoutCancelBody): Promise<T.PostPayoutsPayoutCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout) + "/cancel", body, 'stripe');
   }
 
   async PostPayoutsPayoutReverse(payout: string, body?: T.PostPayoutsPayoutReverseBody): Promise<T.PostPayoutsPayoutReverseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout) + "/reverse", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout) + "/reverse", body, 'stripe');
   }
 
-  async GetPlans(query?: Record<string, string>): Promise<T.GetPlansResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/plans", query));
+  async GetPlans(query?: Query & T.GetPlansBody): Promise<T.GetPlansResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/plans", query, true));
   }
 
   async PostPlans(body?: T.PostPlansBody): Promise<T.PostPlansResponse> {
-    return this.request('POST', this.baseUrl + "/v1/plans", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/plans", body, 'stripe');
   }
 
-  async GetPlansPlan(plan: string, query?: Record<string, string>): Promise<T.GetPlansPlanResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), query));
+  async GetPlansPlan(plan: string, query?: Query & T.GetPlansPlanBody): Promise<T.GetPlansPlanResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), query, true));
   }
 
   async PostPlansPlan(plan: string, body?: T.PostPlansPlanBody): Promise<T.PostPlansPlanResponse> {
-    return this.request('POST', this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), body, 'stripe');
   }
 
-  async DeletePlansPlan(plan: string): Promise<T.DeletePlansPlanResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/plans/" + encodeURIComponent(plan));
+  async DeletePlansPlan(plan: string, query?: Query & T.DeletePlansPlanBody): Promise<T.DeletePlansPlanResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), query, true));
   }
 
-  async GetPrices(query?: Record<string, string>): Promise<T.GetPricesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices", query));
+  async GetPrices(query?: Query & T.GetPricesBody): Promise<T.GetPricesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices", query, true));
   }
 
   async PostPrices(body?: T.PostPricesBody): Promise<T.PostPricesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/prices", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/prices", body, 'stripe');
   }
 
-  async GetPricesSearch(query?: Record<string, string>): Promise<T.GetPricesSearchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices/search", query));
+  async GetPricesSearch(query?: Query & T.GetPricesSearchBody): Promise<T.GetPricesSearchResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices/search", query, true));
   }
 
-  async GetPricesPrice(price: string, query?: Record<string, string>): Promise<T.GetPricesPriceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices/" + encodeURIComponent(price), query));
+  async GetPricesPrice(price: string, query?: Query & T.GetPricesPriceBody): Promise<T.GetPricesPriceResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices/" + encodeURIComponent(price), query, true));
   }
 
   async PostPricesPrice(price: string, body?: T.PostPricesPriceBody): Promise<T.PostPricesPriceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/prices/" + encodeURIComponent(price), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/prices/" + encodeURIComponent(price), body, 'stripe');
   }
 
-  async GetProducts(query?: Record<string, string>): Promise<T.GetProductsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products", query));
+  async GetProducts(query?: Query & T.GetProductsBody): Promise<T.GetProductsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products", query, true));
   }
 
   async PostProducts(body?: T.PostProductsBody): Promise<T.PostProductsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/products", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/products", body, 'stripe');
   }
 
-  async GetProductsSearch(query?: Record<string, string>): Promise<T.GetProductsSearchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/search", query));
+  async GetProductsSearch(query?: Query & T.GetProductsSearchBody): Promise<T.GetProductsSearchResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/search", query, true));
   }
 
-  async GetProductsId(id: string, query?: Record<string, string>): Promise<T.GetProductsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(id), query));
+  async GetProductsId(id: string, query?: Query & T.GetProductsIdBody): Promise<T.GetProductsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(id), query, true));
   }
 
   async PostProductsId(id: string, body?: T.PostProductsIdBody): Promise<T.PostProductsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/products/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/products/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async DeleteProductsId(id: string): Promise<T.DeleteProductsIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/products/" + encodeURIComponent(id));
+  async DeleteProductsId(id: string, query?: Query & T.DeleteProductsIdBody): Promise<T.DeleteProductsIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(id), query, true));
   }
 
-  async GetProductsProductFeatures(product: string, query?: Record<string, string>): Promise<T.GetProductsProductFeaturesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features", query));
+  async GetProductsProductFeatures(product: string, query?: Query & T.GetProductsProductFeaturesBody): Promise<T.GetProductsProductFeaturesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features", query, true));
   }
 
   async PostProductsProductFeatures(product: string, body?: T.PostProductsProductFeaturesBody): Promise<T.PostProductsProductFeaturesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features", body, 'stripe');
   }
 
-  async GetProductsProductFeaturesId(id: string, product: string, query?: Record<string, string>): Promise<T.GetProductsProductFeaturesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features/" + encodeURIComponent(id), query));
+  async GetProductsProductFeaturesId(id: string, product: string, query?: Query & T.GetProductsProductFeaturesIdBody): Promise<T.GetProductsProductFeaturesIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features/" + encodeURIComponent(id), query, true));
   }
 
-  async DeleteProductsProductFeaturesId(id: string, product: string): Promise<T.DeleteProductsProductFeaturesIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features/" + encodeURIComponent(id));
+  async DeleteProductsProductFeaturesId(id: string, product: string, query?: Query & T.DeleteProductsProductFeaturesIdBody): Promise<T.DeleteProductsProductFeaturesIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features/" + encodeURIComponent(id), query, true));
   }
 
-  async GetPromotionCodes(query?: Record<string, string>): Promise<T.GetPromotionCodesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/promotion_codes", query));
+  async GetPromotionCodes(query?: Query & T.GetPromotionCodesBody): Promise<T.GetPromotionCodesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/promotion_codes", query, true));
   }
 
   async PostPromotionCodes(body?: T.PostPromotionCodesBody): Promise<T.PostPromotionCodesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/promotion_codes", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/promotion_codes", body, 'stripe');
   }
 
-  async GetPromotionCodesPromotionCode(promotion_code: string, query?: Record<string, string>): Promise<T.GetPromotionCodesPromotionCodeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/promotion_codes/" + encodeURIComponent(promotion_code), query));
+  async GetPromotionCodesPromotionCode(promotion_code: string, query?: Query & T.GetPromotionCodesPromotionCodeBody): Promise<T.GetPromotionCodesPromotionCodeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/promotion_codes/" + encodeURIComponent(promotion_code), query, true));
   }
 
   async PostPromotionCodesPromotionCode(promotion_code: string, body?: T.PostPromotionCodesPromotionCodeBody): Promise<T.PostPromotionCodesPromotionCodeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/promotion_codes/" + encodeURIComponent(promotion_code), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/promotion_codes/" + encodeURIComponent(promotion_code), body, 'stripe');
   }
 
-  async GetQuotes(query?: Record<string, string>): Promise<T.GetQuotesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes", query));
+  async GetQuotes(query?: Query & T.GetQuotesBody): Promise<T.GetQuotesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes", query, true));
   }
 
   async PostQuotes(body?: T.PostQuotesBody): Promise<T.PostQuotesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/quotes", body, 'stripe');
   }
 
-  async GetQuotesQuote(quote: string, query?: Record<string, string>): Promise<T.GetQuotesQuoteResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote), query));
+  async GetQuotesQuote(quote: string, query?: Query & T.GetQuotesQuoteBody): Promise<T.GetQuotesQuoteResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote), query, true));
   }
 
   async PostQuotesQuote(quote: string, body?: T.PostQuotesQuoteBody): Promise<T.PostQuotesQuoteResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote), body, 'stripe');
   }
 
   async PostQuotesQuoteAccept(quote: string, body?: T.PostQuotesQuoteAcceptBody): Promise<T.PostQuotesQuoteAcceptResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/accept", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/accept", body, 'stripe');
   }
 
   async PostQuotesQuoteCancel(quote: string, body?: T.PostQuotesQuoteCancelBody): Promise<T.PostQuotesQuoteCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/cancel", body, 'stripe');
   }
 
-  async GetQuotesQuoteComputedUpfrontLineItems(quote: string, query?: Record<string, string>): Promise<T.GetQuotesQuoteComputedUpfrontLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/computed_upfront_line_items", query));
+  async GetQuotesQuoteComputedUpfrontLineItems(quote: string, query?: Query & T.GetQuotesQuoteComputedUpfrontLineItemsBody): Promise<T.GetQuotesQuoteComputedUpfrontLineItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/computed_upfront_line_items", query, true));
   }
 
   async PostQuotesQuoteFinalize(quote: string, body?: T.PostQuotesQuoteFinalizeBody): Promise<T.PostQuotesQuoteFinalizeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/finalize", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/finalize", body, 'stripe');
   }
 
-  async GetQuotesQuoteLineItems(quote: string, query?: Record<string, string>): Promise<T.GetQuotesQuoteLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/line_items", query));
+  async GetQuotesQuoteLineItems(quote: string, query?: Query & T.GetQuotesQuoteLineItemsBody): Promise<T.GetQuotesQuoteLineItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/line_items", query, true));
   }
 
-  async GetQuotesQuotePdf(quote: string, query?: Record<string, string>): Promise<T.GetQuotesQuotePdfResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/pdf", query));
+  async GetQuotesQuotePdf(quote: string, query?: Query & T.GetQuotesQuotePdfBody): Promise<T.GetQuotesQuotePdfResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/pdf", query, true));
   }
 
-  async GetRadarEarlyFraudWarnings(query?: Record<string, string>): Promise<T.GetRadarEarlyFraudWarningsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/early_fraud_warnings", query));
+  async GetRadarEarlyFraudWarnings(query?: Query & T.GetRadarEarlyFraudWarningsBody): Promise<T.GetRadarEarlyFraudWarningsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/early_fraud_warnings", query, true));
   }
 
-  async GetRadarEarlyFraudWarningsEarlyFraudWarning(early_fraud_warning: string, query?: Record<string, string>): Promise<T.GetRadarEarlyFraudWarningsEarlyFraudWarningResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/early_fraud_warnings/" + encodeURIComponent(early_fraud_warning), query));
+  async GetRadarEarlyFraudWarningsEarlyFraudWarning(early_fraud_warning: string, query?: Query & T.GetRadarEarlyFraudWarningsEarlyFraudWarningBody): Promise<T.GetRadarEarlyFraudWarningsEarlyFraudWarningResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/early_fraud_warnings/" + encodeURIComponent(early_fraud_warning), query, true));
   }
 
   async PostRadarPaymentEvaluations(body?: T.PostRadarPaymentEvaluationsBody): Promise<T.PostRadarPaymentEvaluationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/radar/payment_evaluations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/radar/payment_evaluations", body, 'stripe');
   }
 
-  async GetRadarValueListItems(query?: Record<string, string>): Promise<T.GetRadarValueListItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_list_items", query));
+  async GetRadarValueListItems(query?: Query & T.GetRadarValueListItemsBody): Promise<T.GetRadarValueListItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_list_items", query, true));
   }
 
   async PostRadarValueListItems(body?: T.PostRadarValueListItemsBody): Promise<T.PostRadarValueListItemsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/radar/value_list_items", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/radar/value_list_items", body, 'stripe');
   }
 
-  async GetRadarValueListItemsItem(item: string, query?: Record<string, string>): Promise<T.GetRadarValueListItemsItemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_list_items/" + encodeURIComponent(item), query));
+  async GetRadarValueListItemsItem(item: string, query?: Query & T.GetRadarValueListItemsItemBody): Promise<T.GetRadarValueListItemsItemResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_list_items/" + encodeURIComponent(item), query, true));
   }
 
-  async DeleteRadarValueListItemsItem(item: string): Promise<T.DeleteRadarValueListItemsItemResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/radar/value_list_items/" + encodeURIComponent(item));
+  async DeleteRadarValueListItemsItem(item: string, query?: Query & T.DeleteRadarValueListItemsItemBody): Promise<T.DeleteRadarValueListItemsItemResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/radar/value_list_items/" + encodeURIComponent(item), query, true));
   }
 
-  async GetRadarValueLists(query?: Record<string, string>): Promise<T.GetRadarValueListsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_lists", query));
+  async GetRadarValueLists(query?: Query & T.GetRadarValueListsBody): Promise<T.GetRadarValueListsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_lists", query, true));
   }
 
   async PostRadarValueLists(body?: T.PostRadarValueListsBody): Promise<T.PostRadarValueListsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/radar/value_lists", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/radar/value_lists", body, 'stripe');
   }
 
-  async GetRadarValueListsValueList(value_list: string, query?: Record<string, string>): Promise<T.GetRadarValueListsValueListResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), query));
+  async GetRadarValueListsValueList(value_list: string, query?: Query & T.GetRadarValueListsValueListBody): Promise<T.GetRadarValueListsValueListResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), query, true));
   }
 
   async PostRadarValueListsValueList(value_list: string, body?: T.PostRadarValueListsValueListBody): Promise<T.PostRadarValueListsValueListResponse> {
-    return this.request('POST', this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), body, 'stripe');
   }
 
-  async DeleteRadarValueListsValueList(value_list: string): Promise<T.DeleteRadarValueListsValueListResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list));
+  async DeleteRadarValueListsValueList(value_list: string, query?: Query & T.DeleteRadarValueListsValueListBody): Promise<T.DeleteRadarValueListsValueListResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), query, true));
   }
 
-  async GetRefunds(query?: Record<string, string>): Promise<T.GetRefundsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/refunds", query));
+  async GetRefunds(query?: Query & T.GetRefundsBody): Promise<T.GetRefundsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/refunds", query, true));
   }
 
   async PostRefunds(body?: T.PostRefundsBody): Promise<T.PostRefundsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/refunds", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/refunds", body, 'stripe');
   }
 
-  async GetRefundsRefund(refund: string, query?: Record<string, string>): Promise<T.GetRefundsRefundResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund), query));
+  async GetRefundsRefund(refund: string, query?: Query & T.GetRefundsRefundBody): Promise<T.GetRefundsRefundResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund), query, true));
   }
 
   async PostRefundsRefund(refund: string, body?: T.PostRefundsRefundBody): Promise<T.PostRefundsRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund), body, 'stripe');
   }
 
   async PostRefundsRefundCancel(refund: string, body?: T.PostRefundsRefundCancelBody): Promise<T.PostRefundsRefundCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund) + "/cancel", body, 'stripe');
   }
 
-  async GetReportingReportRuns(query?: Record<string, string>): Promise<T.GetReportingReportRunsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_runs", query));
+  async GetReportingReportRuns(query?: Query & T.GetReportingReportRunsBody): Promise<T.GetReportingReportRunsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_runs", query, true));
   }
 
   async PostReportingReportRuns(body?: T.PostReportingReportRunsBody): Promise<T.PostReportingReportRunsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/reporting/report_runs", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/reporting/report_runs", body, 'stripe');
   }
 
-  async GetReportingReportRunsReportRun(report_run: string, query?: Record<string, string>): Promise<T.GetReportingReportRunsReportRunResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_runs/" + encodeURIComponent(report_run), query));
+  async GetReportingReportRunsReportRun(report_run: string, query?: Query & T.GetReportingReportRunsReportRunBody): Promise<T.GetReportingReportRunsReportRunResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_runs/" + encodeURIComponent(report_run), query, true));
   }
 
-  async GetReportingReportTypes(query?: Record<string, string>): Promise<T.GetReportingReportTypesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_types", query));
+  async GetReportingReportTypes(query?: Query & T.GetReportingReportTypesBody): Promise<T.GetReportingReportTypesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_types", query, true));
   }
 
-  async GetReportingReportTypesReportType(report_type: string, query?: Record<string, string>): Promise<T.GetReportingReportTypesReportTypeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_types/" + encodeURIComponent(report_type), query));
+  async GetReportingReportTypesReportType(report_type: string, query?: Query & T.GetReportingReportTypesReportTypeBody): Promise<T.GetReportingReportTypesReportTypeResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_types/" + encodeURIComponent(report_type), query, true));
   }
 
-  async GetReviews(query?: Record<string, string>): Promise<T.GetReviewsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reviews", query));
+  async GetReviews(query?: Query & T.GetReviewsBody): Promise<T.GetReviewsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reviews", query, true));
   }
 
-  async GetReviewsReview(review: string, query?: Record<string, string>): Promise<T.GetReviewsReviewResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reviews/" + encodeURIComponent(review), query));
+  async GetReviewsReview(review: string, query?: Query & T.GetReviewsReviewBody): Promise<T.GetReviewsReviewResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reviews/" + encodeURIComponent(review), query, true));
   }
 
   async PostReviewsReviewApprove(review: string, body?: T.PostReviewsReviewApproveBody): Promise<T.PostReviewsReviewApproveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/reviews/" + encodeURIComponent(review) + "/approve", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/reviews/" + encodeURIComponent(review) + "/approve", body, 'stripe');
   }
 
-  async GetSetupAttempts(query?: Record<string, string>): Promise<T.GetSetupAttemptsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_attempts", query));
+  async GetSetupAttempts(query?: Query & T.GetSetupAttemptsBody): Promise<T.GetSetupAttemptsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_attempts", query, true));
   }
 
-  async GetSetupIntents(query?: Record<string, string>): Promise<T.GetSetupIntentsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_intents", query));
+  async GetSetupIntents(query?: Query & T.GetSetupIntentsBody): Promise<T.GetSetupIntentsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_intents", query, true));
   }
 
   async PostSetupIntents(body?: T.PostSetupIntentsBody): Promise<T.PostSetupIntentsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/setup_intents", body, 'stripe');
   }
 
-  async GetSetupIntentsIntent(intent: string, query?: Record<string, string>): Promise<T.GetSetupIntentsIntentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent), query));
+  async GetSetupIntentsIntent(intent: string, query?: Query & T.GetSetupIntentsIntentBody): Promise<T.GetSetupIntentsIntentResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent), query, true));
   }
 
   async PostSetupIntentsIntent(intent: string, body?: T.PostSetupIntentsIntentBody): Promise<T.PostSetupIntentsIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent), body, 'stripe');
   }
 
   async PostSetupIntentsIntentCancel(intent: string, body?: T.PostSetupIntentsIntentCancelBody): Promise<T.PostSetupIntentsIntentCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/cancel", body, 'stripe');
   }
 
   async PostSetupIntentsIntentConfirm(intent: string, body?: T.PostSetupIntentsIntentConfirmBody): Promise<T.PostSetupIntentsIntentConfirmResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/confirm", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/confirm", body, 'stripe');
   }
 
   async PostSetupIntentsIntentVerifyMicrodeposits(intent: string, body?: T.PostSetupIntentsIntentVerifyMicrodepositsBody): Promise<T.PostSetupIntentsIntentVerifyMicrodepositsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/verify_microdeposits", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/verify_microdeposits", body, 'stripe');
   }
 
-  async GetShippingRates(query?: Record<string, string>): Promise<T.GetShippingRatesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/shipping_rates", query));
+  async GetShippingRates(query?: Query & T.GetShippingRatesBody): Promise<T.GetShippingRatesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/shipping_rates", query, true));
   }
 
   async PostShippingRates(body?: T.PostShippingRatesBody): Promise<T.PostShippingRatesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/shipping_rates", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/shipping_rates", body, 'stripe');
   }
 
-  async GetShippingRatesShippingRateToken(shipping_rate_token: string, query?: Record<string, string>): Promise<T.GetShippingRatesShippingRateTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/shipping_rates/" + encodeURIComponent(shipping_rate_token), query));
+  async GetShippingRatesShippingRateToken(shipping_rate_token: string, query?: Query & T.GetShippingRatesShippingRateTokenBody): Promise<T.GetShippingRatesShippingRateTokenResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/shipping_rates/" + encodeURIComponent(shipping_rate_token), query, true));
   }
 
   async PostShippingRatesShippingRateToken(shipping_rate_token: string, body?: T.PostShippingRatesShippingRateTokenBody): Promise<T.PostShippingRatesShippingRateTokenResponse> {
-    return this.request('POST', this.baseUrl + "/v1/shipping_rates/" + encodeURIComponent(shipping_rate_token), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/shipping_rates/" + encodeURIComponent(shipping_rate_token), body, 'stripe');
   }
 
   async PostSigmaSavedQueriesId(id: string, body?: T.PostSigmaSavedQueriesIdBody): Promise<T.PostSigmaSavedQueriesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/sigma/saved_queries/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/sigma/saved_queries/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async GetSigmaScheduledQueryRuns(query?: Record<string, string>): Promise<T.GetSigmaScheduledQueryRunsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sigma/scheduled_query_runs", query));
+  async GetSigmaScheduledQueryRuns(query?: Query & T.GetSigmaScheduledQueryRunsBody): Promise<T.GetSigmaScheduledQueryRunsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sigma/scheduled_query_runs", query, true));
   }
 
-  async GetSigmaScheduledQueryRunsScheduledQueryRun(scheduled_query_run: string, query?: Record<string, string>): Promise<T.GetSigmaScheduledQueryRunsScheduledQueryRunResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sigma/scheduled_query_runs/" + encodeURIComponent(scheduled_query_run), query));
+  async GetSigmaScheduledQueryRunsScheduledQueryRun(scheduled_query_run: string, query?: Query & T.GetSigmaScheduledQueryRunsScheduledQueryRunBody): Promise<T.GetSigmaScheduledQueryRunsScheduledQueryRunResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sigma/scheduled_query_runs/" + encodeURIComponent(scheduled_query_run), query, true));
   }
 
   async PostSources(body?: T.PostSourcesBody): Promise<T.PostSourcesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/sources", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/sources", body, 'stripe');
   }
 
-  async GetSourcesSource(source: string, query?: Record<string, string>): Promise<T.GetSourcesSourceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source), query));
+  async GetSourcesSource(source: string, query?: Query & T.GetSourcesSourceBody): Promise<T.GetSourcesSourceResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source), query, true));
   }
 
   async PostSourcesSource(source: string, body?: T.PostSourcesSourceBody): Promise<T.PostSourcesSourceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/sources/" + encodeURIComponent(source), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/sources/" + encodeURIComponent(source), body, 'stripe');
   }
 
-  async GetSourcesSourceMandateNotificationsMandateNotification(mandate_notification: string, source: string, query?: Record<string, string>): Promise<T.GetSourcesSourceMandateNotificationsMandateNotificationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/mandate_notifications/" + encodeURIComponent(mandate_notification), query));
+  async GetSourcesSourceMandateNotificationsMandateNotification(mandate_notification: string, source: string, query?: Query & T.GetSourcesSourceMandateNotificationsMandateNotificationBody): Promise<T.GetSourcesSourceMandateNotificationsMandateNotificationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/mandate_notifications/" + encodeURIComponent(mandate_notification), query, true));
   }
 
-  async GetSourcesSourceSourceTransactions(source: string, query?: Record<string, string>): Promise<T.GetSourcesSourceSourceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/source_transactions", query));
+  async GetSourcesSourceSourceTransactions(source: string, query?: Query & T.GetSourcesSourceSourceTransactionsBody): Promise<T.GetSourcesSourceSourceTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/source_transactions", query, true));
   }
 
-  async GetSourcesSourceSourceTransactionsSourceTransaction(source: string, source_transaction: string, query?: Record<string, string>): Promise<T.GetSourcesSourceSourceTransactionsSourceTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/source_transactions/" + encodeURIComponent(source_transaction), query));
+  async GetSourcesSourceSourceTransactionsSourceTransaction(source: string, source_transaction: string, query?: Query & T.GetSourcesSourceSourceTransactionsSourceTransactionBody): Promise<T.GetSourcesSourceSourceTransactionsSourceTransactionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/source_transactions/" + encodeURIComponent(source_transaction), query, true));
   }
 
   async PostSourcesSourceVerify(source: string, body?: T.PostSourcesSourceVerifyBody): Promise<T.PostSourcesSourceVerifyResponse> {
-    return this.request('POST', this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/verify", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/verify", body, 'stripe');
   }
 
-  async GetSubscriptionItems(query?: Record<string, string>): Promise<T.GetSubscriptionItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_items", query));
+  async GetSubscriptionItems(query?: Query & T.GetSubscriptionItemsBody): Promise<T.GetSubscriptionItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_items", query, true));
   }
 
   async PostSubscriptionItems(body?: T.PostSubscriptionItemsBody): Promise<T.PostSubscriptionItemsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_items", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscription_items", body, 'stripe');
   }
 
-  async GetSubscriptionItemsItem(item: string, query?: Record<string, string>): Promise<T.GetSubscriptionItemsItemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), query));
+  async GetSubscriptionItemsItem(item: string, query?: Query & T.GetSubscriptionItemsItemBody): Promise<T.GetSubscriptionItemsItemResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), query, true));
   }
 
   async PostSubscriptionItemsItem(item: string, body?: T.PostSubscriptionItemsItemBody): Promise<T.PostSubscriptionItemsItemResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), body, 'stripe');
   }
 
-  async DeleteSubscriptionItemsItem(item: string): Promise<T.DeleteSubscriptionItemsItemResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item));
+  async DeleteSubscriptionItemsItem(item: string, query?: Query & T.DeleteSubscriptionItemsItemBody): Promise<T.DeleteSubscriptionItemsItemResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), query, true));
   }
 
-  async GetSubscriptionSchedules(query?: Record<string, string>): Promise<T.GetSubscriptionSchedulesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_schedules", query));
+  async GetSubscriptionSchedules(query?: Query & T.GetSubscriptionSchedulesBody): Promise<T.GetSubscriptionSchedulesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_schedules", query, true));
   }
 
   async PostSubscriptionSchedules(body?: T.PostSubscriptionSchedulesBody): Promise<T.PostSubscriptionSchedulesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_schedules", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscription_schedules", body, 'stripe');
   }
 
-  async GetSubscriptionSchedulesSchedule(schedule: string, query?: Record<string, string>): Promise<T.GetSubscriptionSchedulesScheduleResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule), query));
+  async GetSubscriptionSchedulesSchedule(schedule: string, query?: Query & T.GetSubscriptionSchedulesScheduleBody): Promise<T.GetSubscriptionSchedulesScheduleResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule), query, true));
   }
 
   async PostSubscriptionSchedulesSchedule(schedule: string, body?: T.PostSubscriptionSchedulesScheduleBody): Promise<T.PostSubscriptionSchedulesScheduleResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule), body, 'stripe');
   }
 
   async PostSubscriptionSchedulesScheduleCancel(schedule: string, body?: T.PostSubscriptionSchedulesScheduleCancelBody): Promise<T.PostSubscriptionSchedulesScheduleCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule) + "/cancel", body, 'stripe');
   }
 
   async PostSubscriptionSchedulesScheduleRelease(schedule: string, body?: T.PostSubscriptionSchedulesScheduleReleaseBody): Promise<T.PostSubscriptionSchedulesScheduleReleaseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule) + "/release", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule) + "/release", body, 'stripe');
   }
 
-  async GetSubscriptions(query?: Record<string, string>): Promise<T.GetSubscriptionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions", query));
+  async GetSubscriptions(query?: Query & T.GetSubscriptionsBody): Promise<T.GetSubscriptionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions", query, true));
   }
 
   async PostSubscriptions(body?: T.PostSubscriptionsBody): Promise<T.PostSubscriptionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscriptions", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscriptions", body, 'stripe');
   }
 
-  async GetSubscriptionsSearch(query?: Record<string, string>): Promise<T.GetSubscriptionsSearchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions/search", query));
+  async GetSubscriptionsSearch(query?: Query & T.GetSubscriptionsSearchBody): Promise<T.GetSubscriptionsSearchResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions/search", query, true));
   }
 
-  async GetSubscriptionsSubscriptionExposedId(subscription_exposed_id: string, query?: Record<string, string>): Promise<T.GetSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), query));
+  async GetSubscriptionsSubscriptionExposedId(subscription_exposed_id: string, query?: Query & T.GetSubscriptionsSubscriptionExposedIdBody): Promise<T.GetSubscriptionsSubscriptionExposedIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
   }
 
   async PostSubscriptionsSubscriptionExposedId(subscription_exposed_id: string, body?: T.PostSubscriptionsSubscriptionExposedIdBody): Promise<T.PostSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), body, 'stripe');
   }
 
-  async DeleteSubscriptionsSubscriptionExposedId(subscription_exposed_id: string): Promise<T.DeleteSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id));
+  async DeleteSubscriptionsSubscriptionExposedId(subscription_exposed_id: string, query?: Query & T.DeleteSubscriptionsSubscriptionExposedIdBody): Promise<T.DeleteSubscriptionsSubscriptionExposedIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
   }
 
-  async DeleteSubscriptionsSubscriptionExposedIdDiscount(subscription_exposed_id: string): Promise<T.DeleteSubscriptionsSubscriptionExposedIdDiscountResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount");
+  async DeleteSubscriptionsSubscriptionExposedIdDiscount(subscription_exposed_id: string, query?: Query & T.DeleteSubscriptionsSubscriptionExposedIdDiscountBody): Promise<T.DeleteSubscriptionsSubscriptionExposedIdDiscountResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount", query, true));
   }
 
   async PostSubscriptionsSubscriptionMigrate(subscription: string, body?: T.PostSubscriptionsSubscriptionMigrateBody): Promise<T.PostSubscriptionsSubscriptionMigrateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription) + "/migrate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription) + "/migrate", body, 'stripe');
   }
 
   async PostSubscriptionsSubscriptionResume(subscription: string, body?: T.PostSubscriptionsSubscriptionResumeBody): Promise<T.PostSubscriptionsSubscriptionResumeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription) + "/resume", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription) + "/resume", body, 'stripe');
   }
 
-  async GetTaxAssociationsFind(query?: Record<string, string>): Promise<T.GetTaxAssociationsFindResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/associations/find", query));
+  async GetTaxAssociationsFind(query?: Query & T.GetTaxAssociationsFindBody): Promise<T.GetTaxAssociationsFindResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/associations/find", query, true));
   }
 
   async PostTaxCalculations(body?: T.PostTaxCalculationsBody): Promise<T.PostTaxCalculationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax/calculations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax/calculations", body, 'stripe');
   }
 
-  async GetTaxCalculationsCalculation(calculation: string, query?: Record<string, string>): Promise<T.GetTaxCalculationsCalculationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodeURIComponent(calculation), query));
+  async GetTaxCalculationsCalculation(calculation: string, query?: Query & T.GetTaxCalculationsCalculationBody): Promise<T.GetTaxCalculationsCalculationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodeURIComponent(calculation), query, true));
   }
 
-  async GetTaxCalculationsCalculationLineItems(calculation: string, query?: Record<string, string>): Promise<T.GetTaxCalculationsCalculationLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodeURIComponent(calculation) + "/line_items", query));
+  async GetTaxCalculationsCalculationLineItems(calculation: string, query?: Query & T.GetTaxCalculationsCalculationLineItemsBody): Promise<T.GetTaxCalculationsCalculationLineItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodeURIComponent(calculation) + "/line_items", query, true));
   }
 
-  async GetTaxRegistrations(query?: Record<string, string>): Promise<T.GetTaxRegistrationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/registrations", query));
+  async GetTaxRegistrations(query?: Query & T.GetTaxRegistrationsBody): Promise<T.GetTaxRegistrationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/registrations", query, true));
   }
 
   async PostTaxRegistrations(body?: T.PostTaxRegistrationsBody): Promise<T.PostTaxRegistrationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax/registrations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax/registrations", body, 'stripe');
   }
 
-  async GetTaxRegistrationsId(id: string, query?: Record<string, string>): Promise<T.GetTaxRegistrationsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/registrations/" + encodeURIComponent(id), query));
+  async GetTaxRegistrationsId(id: string, query?: Query & T.GetTaxRegistrationsIdBody): Promise<T.GetTaxRegistrationsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/registrations/" + encodeURIComponent(id), query, true));
   }
 
   async PostTaxRegistrationsId(id: string, body?: T.PostTaxRegistrationsIdBody): Promise<T.PostTaxRegistrationsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax/registrations/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax/registrations/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async GetTaxSettings(query?: Record<string, string>): Promise<T.GetTaxSettingsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/settings", query));
+  async GetTaxSettings(query?: Query & T.GetTaxSettingsBody): Promise<T.GetTaxSettingsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/settings", query, true));
   }
 
   async PostTaxSettings(body?: T.PostTaxSettingsBody): Promise<T.PostTaxSettingsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax/settings", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax/settings", body, 'stripe');
   }
 
   async PostTaxTransactionsCreateFromCalculation(body?: T.PostTaxTransactionsCreateFromCalculationBody): Promise<T.PostTaxTransactionsCreateFromCalculationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax/transactions/create_from_calculation", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax/transactions/create_from_calculation", body, 'stripe');
   }
 
   async PostTaxTransactionsCreateReversal(body?: T.PostTaxTransactionsCreateReversalBody): Promise<T.PostTaxTransactionsCreateReversalResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax/transactions/create_reversal", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax/transactions/create_reversal", body, 'stripe');
   }
 
-  async GetTaxTransactionsTransaction(transaction: string, query?: Record<string, string>): Promise<T.GetTaxTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodeURIComponent(transaction), query));
+  async GetTaxTransactionsTransaction(transaction: string, query?: Query & T.GetTaxTransactionsTransactionBody): Promise<T.GetTaxTransactionsTransactionResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodeURIComponent(transaction), query, true));
   }
 
-  async GetTaxTransactionsTransactionLineItems(transaction: string, query?: Record<string, string>): Promise<T.GetTaxTransactionsTransactionLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodeURIComponent(transaction) + "/line_items", query));
+  async GetTaxTransactionsTransactionLineItems(transaction: string, query?: Query & T.GetTaxTransactionsTransactionLineItemsBody): Promise<T.GetTaxTransactionsTransactionLineItemsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodeURIComponent(transaction) + "/line_items", query, true));
   }
 
-  async GetTaxCodes(query?: Record<string, string>): Promise<T.GetTaxCodesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_codes", query));
+  async GetTaxCodes(query?: Query & T.GetTaxCodesBody): Promise<T.GetTaxCodesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_codes", query, true));
   }
 
-  async GetTaxCodesId(id: string, query?: Record<string, string>): Promise<T.GetTaxCodesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_codes/" + encodeURIComponent(id), query));
+  async GetTaxCodesId(id: string, query?: Query & T.GetTaxCodesIdBody): Promise<T.GetTaxCodesIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_codes/" + encodeURIComponent(id), query, true));
   }
 
-  async GetTaxIds(query?: Record<string, string>): Promise<T.GetTaxIdsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_ids", query));
+  async GetTaxIds(query?: Query & T.GetTaxIdsBody): Promise<T.GetTaxIdsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_ids", query, true));
   }
 
   async PostTaxIds(body?: T.PostTaxIdsBody): Promise<T.PostTaxIdsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax_ids", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax_ids", body, 'stripe');
   }
 
-  async GetTaxIdsId(id: string, query?: Record<string, string>): Promise<T.GetTaxIdsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_ids/" + encodeURIComponent(id), query));
+  async GetTaxIdsId(id: string, query?: Query & T.GetTaxIdsIdBody): Promise<T.GetTaxIdsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_ids/" + encodeURIComponent(id), query, true));
   }
 
-  async DeleteTaxIdsId(id: string): Promise<T.DeleteTaxIdsIdResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/tax_ids/" + encodeURIComponent(id));
+  async DeleteTaxIdsId(id: string, query?: Query & T.DeleteTaxIdsIdBody): Promise<T.DeleteTaxIdsIdResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/tax_ids/" + encodeURIComponent(id), query, true));
   }
 
-  async GetTaxRates(query?: Record<string, string>): Promise<T.GetTaxRatesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_rates", query));
+  async GetTaxRates(query?: Query & T.GetTaxRatesBody): Promise<T.GetTaxRatesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_rates", query, true));
   }
 
   async PostTaxRates(body?: T.PostTaxRatesBody): Promise<T.PostTaxRatesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax_rates", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax_rates", body, 'stripe');
   }
 
-  async GetTaxRatesTaxRate(tax_rate: string, query?: Record<string, string>): Promise<T.GetTaxRatesTaxRateResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_rates/" + encodeURIComponent(tax_rate), query));
+  async GetTaxRatesTaxRate(tax_rate: string, query?: Query & T.GetTaxRatesTaxRateBody): Promise<T.GetTaxRatesTaxRateResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_rates/" + encodeURIComponent(tax_rate), query, true));
   }
 
   async PostTaxRatesTaxRate(tax_rate: string, body?: T.PostTaxRatesTaxRateBody): Promise<T.PostTaxRatesTaxRateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax_rates/" + encodeURIComponent(tax_rate), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tax_rates/" + encodeURIComponent(tax_rate), body, 'stripe');
   }
 
-  async GetTerminalConfigurations(query?: Record<string, string>): Promise<T.GetTerminalConfigurationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/configurations", query));
+  async GetTerminalConfigurations(query?: Query & T.GetTerminalConfigurationsBody): Promise<T.GetTerminalConfigurationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/configurations", query, true));
   }
 
   async PostTerminalConfigurations(body?: T.PostTerminalConfigurationsBody): Promise<T.PostTerminalConfigurationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/configurations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/configurations", body, 'stripe');
   }
 
-  async GetTerminalConfigurationsConfiguration(configuration: string, query?: Record<string, string>): Promise<T.GetTerminalConfigurationsConfigurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), query));
+  async GetTerminalConfigurationsConfiguration(configuration: string, query?: Query & T.GetTerminalConfigurationsConfigurationBody): Promise<T.GetTerminalConfigurationsConfigurationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), query, true));
   }
 
   async PostTerminalConfigurationsConfiguration(configuration: string, body?: T.PostTerminalConfigurationsConfigurationBody): Promise<T.PostTerminalConfigurationsConfigurationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), body, 'stripe');
   }
 
-  async DeleteTerminalConfigurationsConfiguration(configuration: string): Promise<T.DeleteTerminalConfigurationsConfigurationResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration));
+  async DeleteTerminalConfigurationsConfiguration(configuration: string, query?: Query & T.DeleteTerminalConfigurationsConfigurationBody): Promise<T.DeleteTerminalConfigurationsConfigurationResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), query, true));
   }
 
   async PostTerminalConnectionTokens(body?: T.PostTerminalConnectionTokensBody): Promise<T.PostTerminalConnectionTokensResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/connection_tokens", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/connection_tokens", body, 'stripe');
   }
 
-  async GetTerminalLocations(query?: Record<string, string>): Promise<T.GetTerminalLocationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/locations", query));
+  async GetTerminalLocations(query?: Query & T.GetTerminalLocationsBody): Promise<T.GetTerminalLocationsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/locations", query, true));
   }
 
   async PostTerminalLocations(body?: T.PostTerminalLocationsBody): Promise<T.PostTerminalLocationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/locations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/locations", body, 'stripe');
   }
 
-  async GetTerminalLocationsLocation(location: string, query?: Record<string, string>): Promise<T.GetTerminalLocationsLocationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), query));
+  async GetTerminalLocationsLocation(location: string, query?: Query & T.GetTerminalLocationsLocationBody): Promise<T.GetTerminalLocationsLocationResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), query, true));
   }
 
   async PostTerminalLocationsLocation(location: string, body?: T.PostTerminalLocationsLocationBody): Promise<T.PostTerminalLocationsLocationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), body, 'stripe');
   }
 
-  async DeleteTerminalLocationsLocation(location: string): Promise<T.DeleteTerminalLocationsLocationResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location));
+  async DeleteTerminalLocationsLocation(location: string, query?: Query & T.DeleteTerminalLocationsLocationBody): Promise<T.DeleteTerminalLocationsLocationResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), query, true));
   }
 
   async PostTerminalOnboardingLinks(body?: T.PostTerminalOnboardingLinksBody): Promise<T.PostTerminalOnboardingLinksResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/onboarding_links", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/onboarding_links", body, 'stripe');
   }
 
-  async GetTerminalReaders(query?: Record<string, string>): Promise<T.GetTerminalReadersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/readers", query));
+  async GetTerminalReaders(query?: Query & T.GetTerminalReadersBody): Promise<T.GetTerminalReadersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/readers", query, true));
   }
 
   async PostTerminalReaders(body?: T.PostTerminalReadersBody): Promise<T.PostTerminalReadersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers", body, 'stripe');
   }
 
-  async GetTerminalReadersReader(reader: string, query?: Record<string, string>): Promise<T.GetTerminalReadersReaderResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), query));
+  async GetTerminalReadersReader(reader: string, query?: Query & T.GetTerminalReadersReaderBody): Promise<T.GetTerminalReadersReaderResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), query, true));
   }
 
   async PostTerminalReadersReader(reader: string, body?: T.PostTerminalReadersReaderBody): Promise<T.PostTerminalReadersReaderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), body, 'stripe');
   }
 
-  async DeleteTerminalReadersReader(reader: string): Promise<T.DeleteTerminalReadersReaderResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader));
+  async DeleteTerminalReadersReader(reader: string, query?: Query & T.DeleteTerminalReadersReaderBody): Promise<T.DeleteTerminalReadersReaderResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), query, true));
   }
 
   async PostTerminalReadersReaderCancelAction(reader: string, body?: T.PostTerminalReadersReaderCancelActionBody): Promise<T.PostTerminalReadersReaderCancelActionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/cancel_action", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/cancel_action", body, 'stripe');
   }
 
   async PostTerminalReadersReaderCollectInputs(reader: string, body?: T.PostTerminalReadersReaderCollectInputsBody): Promise<T.PostTerminalReadersReaderCollectInputsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/collect_inputs", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/collect_inputs", body, 'stripe');
   }
 
   async PostTerminalReadersReaderCollectPaymentMethod(reader: string, body?: T.PostTerminalReadersReaderCollectPaymentMethodBody): Promise<T.PostTerminalReadersReaderCollectPaymentMethodResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/collect_payment_method", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/collect_payment_method", body, 'stripe');
   }
 
   async PostTerminalReadersReaderConfirmPaymentIntent(reader: string, body?: T.PostTerminalReadersReaderConfirmPaymentIntentBody): Promise<T.PostTerminalReadersReaderConfirmPaymentIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/confirm_payment_intent", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/confirm_payment_intent", body, 'stripe');
   }
 
   async PostTerminalReadersReaderProcessPaymentIntent(reader: string, body?: T.PostTerminalReadersReaderProcessPaymentIntentBody): Promise<T.PostTerminalReadersReaderProcessPaymentIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/process_payment_intent", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/process_payment_intent", body, 'stripe');
   }
 
   async PostTerminalReadersReaderProcessSetupIntent(reader: string, body?: T.PostTerminalReadersReaderProcessSetupIntentBody): Promise<T.PostTerminalReadersReaderProcessSetupIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/process_setup_intent", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/process_setup_intent", body, 'stripe');
   }
 
   async PostTerminalReadersReaderRefundPayment(reader: string, body?: T.PostTerminalReadersReaderRefundPaymentBody): Promise<T.PostTerminalReadersReaderRefundPaymentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/refund_payment", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/refund_payment", body, 'stripe');
   }
 
   async PostTerminalReadersReaderSetReaderDisplay(reader: string, body?: T.PostTerminalReadersReaderSetReaderDisplayBody): Promise<T.PostTerminalReadersReaderSetReaderDisplayResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/set_reader_display", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/set_reader_display", body, 'stripe');
   }
 
   async PostTerminalRefunds(body?: T.PostTerminalRefundsBody): Promise<T.PostTerminalRefundsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/refunds", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/terminal/refunds", body, 'stripe');
   }
 
   async PostTestHelpersConfirmationTokens(body?: T.PostTestHelpersConfirmationTokensBody): Promise<T.PostTestHelpersConfirmationTokensResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/confirmation_tokens", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/confirmation_tokens", body, 'stripe');
   }
 
   async PostTestHelpersCustomersCustomerFundCashBalance(customer: string, body?: T.PostTestHelpersCustomersCustomerFundCashBalanceBody): Promise<T.PostTestHelpersCustomersCustomerFundCashBalanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/customers/" + encodeURIComponent(customer) + "/fund_cash_balance", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/customers/" + encodeURIComponent(customer) + "/fund_cash_balance", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizations(body?: T.PostTestHelpersIssuingAuthorizationsBody): Promise<T.PostTestHelpersIssuingAuthorizationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationCapture(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationCaptureBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationCaptureResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/capture", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/capture", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationExpire(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationExpireBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/expire", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/expire", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmount(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/finalize_amount", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/finalize_amount", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespond(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/fraud_challenges/respond", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/fraud_challenges/respond", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationIncrement(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationIncrementBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationIncrementResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/increment", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/increment", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationReverse(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationReverseBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationReverseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/reverse", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/reverse", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingDeliver(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingDeliverBody): Promise<T.PostTestHelpersIssuingCardsCardShippingDeliverResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/deliver", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/deliver", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingFail(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingFailBody): Promise<T.PostTestHelpersIssuingCardsCardShippingFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/fail", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/fail", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingReturn(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingReturnBody): Promise<T.PostTestHelpersIssuingCardsCardShippingReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/return", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/return", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingShip(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingShipBody): Promise<T.PostTestHelpersIssuingCardsCardShippingShipResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/ship", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/ship", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingSubmit(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingSubmitBody): Promise<T.PostTestHelpersIssuingCardsCardShippingSubmitResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/submit", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/submit", body, 'stripe');
   }
 
   async PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivate(personalization_design: string, body?: T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateBody): Promise<T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/activate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/activate", body, 'stripe');
   }
 
   async PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivate(personalization_design: string, body?: T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateBody): Promise<T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/deactivate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/deactivate", body, 'stripe');
   }
 
   async PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignReject(personalization_design: string, body?: T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectBody): Promise<T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/reject", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/reject", body, 'stripe');
   }
 
   async PostTestHelpersIssuingSettlements(body?: T.PostTestHelpersIssuingSettlementsBody): Promise<T.PostTestHelpersIssuingSettlementsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/settlements", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/settlements", body, 'stripe');
   }
 
   async PostTestHelpersIssuingSettlementsSettlementComplete(settlement: string, body?: T.PostTestHelpersIssuingSettlementsSettlementCompleteBody): Promise<T.PostTestHelpersIssuingSettlementsSettlementCompleteResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/settlements/" + encodeURIComponent(settlement) + "/complete", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/settlements/" + encodeURIComponent(settlement) + "/complete", body, 'stripe');
   }
 
   async PostTestHelpersIssuingTransactionsCreateForceCapture(body?: T.PostTestHelpersIssuingTransactionsCreateForceCaptureBody): Promise<T.PostTestHelpersIssuingTransactionsCreateForceCaptureResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/create_force_capture", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/create_force_capture", body, 'stripe');
   }
 
   async PostTestHelpersIssuingTransactionsCreateUnlinkedRefund(body?: T.PostTestHelpersIssuingTransactionsCreateUnlinkedRefundBody): Promise<T.PostTestHelpersIssuingTransactionsCreateUnlinkedRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/create_unlinked_refund", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/create_unlinked_refund", body, 'stripe');
   }
 
   async PostTestHelpersIssuingTransactionsTransactionRefund(transaction: string, body?: T.PostTestHelpersIssuingTransactionsTransactionRefundBody): Promise<T.PostTestHelpersIssuingTransactionsTransactionRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/" + encodeURIComponent(transaction) + "/refund", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/" + encodeURIComponent(transaction) + "/refund", body, 'stripe');
   }
 
   async PostTestHelpersRefundsRefundExpire(refund: string, body?: T.PostTestHelpersRefundsRefundExpireBody): Promise<T.PostTestHelpersRefundsRefundExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/refunds/" + encodeURIComponent(refund) + "/expire", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/refunds/" + encodeURIComponent(refund) + "/expire", body, 'stripe');
   }
 
   async PostTestHelpersTerminalReadersReaderPresentPaymentMethod(reader: string, body?: T.PostTestHelpersTerminalReadersReaderPresentPaymentMethodBody): Promise<T.PostTestHelpersTerminalReadersReaderPresentPaymentMethodResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/present_payment_method", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/present_payment_method", body, 'stripe');
   }
 
   async PostTestHelpersTerminalReadersReaderSucceedInputCollection(reader: string, body?: T.PostTestHelpersTerminalReadersReaderSucceedInputCollectionBody): Promise<T.PostTestHelpersTerminalReadersReaderSucceedInputCollectionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/succeed_input_collection", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/succeed_input_collection", body, 'stripe');
   }
 
   async PostTestHelpersTerminalReadersReaderTimeoutInputCollection(reader: string, body?: T.PostTestHelpersTerminalReadersReaderTimeoutInputCollectionBody): Promise<T.PostTestHelpersTerminalReadersReaderTimeoutInputCollectionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/timeout_input_collection", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/timeout_input_collection", body, 'stripe');
   }
 
-  async GetTestHelpersTestClocks(query?: Record<string, string>): Promise<T.GetTestHelpersTestClocksResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks", query));
+  async GetTestHelpersTestClocks(query?: Query & T.GetTestHelpersTestClocksBody): Promise<T.GetTestHelpersTestClocksResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks", query, true));
   }
 
   async PostTestHelpersTestClocks(body?: T.PostTestHelpersTestClocksBody): Promise<T.PostTestHelpersTestClocksResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/test_clocks", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/test_clocks", body, 'stripe');
   }
 
-  async GetTestHelpersTestClocksTestClock(test_clock: string, query?: Record<string, string>): Promise<T.GetTestHelpersTestClocksTestClockResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock), query));
+  async GetTestHelpersTestClocksTestClock(test_clock: string, query?: Query & T.GetTestHelpersTestClocksTestClockBody): Promise<T.GetTestHelpersTestClocksTestClockResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock), query, true));
   }
 
-  async DeleteTestHelpersTestClocksTestClock(test_clock: string): Promise<T.DeleteTestHelpersTestClocksTestClockResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock));
+  async DeleteTestHelpersTestClocksTestClock(test_clock: string, query?: Query & T.DeleteTestHelpersTestClocksTestClockBody): Promise<T.DeleteTestHelpersTestClocksTestClockResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock), query, true));
   }
 
   async PostTestHelpersTestClocksTestClockAdvance(test_clock: string, body?: T.PostTestHelpersTestClocksTestClockAdvanceBody): Promise<T.PostTestHelpersTestClocksTestClockAdvanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock) + "/advance", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock) + "/advance", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryInboundTransfersIdFail(id: string, body?: T.PostTestHelpersTreasuryInboundTransfersIdFailBody): Promise<T.PostTestHelpersTreasuryInboundTransfersIdFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/fail", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/fail", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryInboundTransfersIdReturn(id: string, body?: T.PostTestHelpersTreasuryInboundTransfersIdReturnBody): Promise<T.PostTestHelpersTreasuryInboundTransfersIdReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/return", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/return", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryInboundTransfersIdSucceed(id: string, body?: T.PostTestHelpersTreasuryInboundTransfersIdSucceedBody): Promise<T.PostTestHelpersTreasuryInboundTransfersIdSucceedResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/succeed", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/succeed", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsId(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id), body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsIdFail(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdFailBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/fail", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/fail", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsIdPost(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdPostBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdPostResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/post", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/post", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsIdReturn(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdReturnBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/return", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/return", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransfer(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer), body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransferFail(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/fail", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/fail", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransferPost(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/post", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/post", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturn(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/return", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/return", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryReceivedCredits(body?: T.PostTestHelpersTreasuryReceivedCreditsBody): Promise<T.PostTestHelpersTreasuryReceivedCreditsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/received_credits", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/received_credits", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryReceivedDebits(body?: T.PostTestHelpersTreasuryReceivedDebitsBody): Promise<T.PostTestHelpersTreasuryReceivedDebitsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/received_debits", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/received_debits", body, 'stripe');
   }
 
   async PostTokens(body?: T.PostTokensBody): Promise<T.PostTokensResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tokens", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/tokens", body, 'stripe');
   }
 
-  async GetTokensToken(token: string, query?: Record<string, string>): Promise<T.GetTokensTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tokens/" + encodeURIComponent(token), query));
+  async GetTokensToken(token: string, query?: Query & T.GetTokensTokenBody): Promise<T.GetTokensTokenResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tokens/" + encodeURIComponent(token), query, true));
   }
 
-  async GetTopups(query?: Record<string, string>): Promise<T.GetTopupsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/topups", query));
+  async GetTopups(query?: Query & T.GetTopupsBody): Promise<T.GetTopupsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/topups", query, true));
   }
 
   async PostTopups(body?: T.PostTopupsBody): Promise<T.PostTopupsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/topups", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/topups", body, 'stripe');
   }
 
-  async GetTopupsTopup(topup: string, query?: Record<string, string>): Promise<T.GetTopupsTopupResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/topups/" + encodeURIComponent(topup), query));
+  async GetTopupsTopup(topup: string, query?: Query & T.GetTopupsTopupBody): Promise<T.GetTopupsTopupResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/topups/" + encodeURIComponent(topup), query, true));
   }
 
   async PostTopupsTopup(topup: string, body?: T.PostTopupsTopupBody): Promise<T.PostTopupsTopupResponse> {
-    return this.request('POST', this.baseUrl + "/v1/topups/" + encodeURIComponent(topup), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/topups/" + encodeURIComponent(topup), body, 'stripe');
   }
 
   async PostTopupsTopupCancel(topup: string, body?: T.PostTopupsTopupCancelBody): Promise<T.PostTopupsTopupCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/topups/" + encodeURIComponent(topup) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/topups/" + encodeURIComponent(topup) + "/cancel", body, 'stripe');
   }
 
-  async GetTransfers(query?: Record<string, string>): Promise<T.GetTransfersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers", query));
+  async GetTransfers(query?: Query & T.GetTransfersBody): Promise<T.GetTransfersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers", query, true));
   }
 
   async PostTransfers(body?: T.PostTransfersBody): Promise<T.PostTransfersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/transfers", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/transfers", body, 'stripe');
   }
 
-  async GetTransfersIdReversals(id: string, query?: Record<string, string>): Promise<T.GetTransfersIdReversalsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(id) + "/reversals", query));
+  async GetTransfersIdReversals(id: string, query?: Query & T.GetTransfersIdReversalsBody): Promise<T.GetTransfersIdReversalsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(id) + "/reversals", query, true));
   }
 
   async PostTransfersIdReversals(id: string, body?: T.PostTransfersIdReversalsBody): Promise<T.PostTransfersIdReversalsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(id) + "/reversals", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(id) + "/reversals", body, 'stripe');
   }
 
-  async GetTransfersTransfer(transfer: string, query?: Record<string, string>): Promise<T.GetTransfersTransferResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer), query));
+  async GetTransfersTransfer(transfer: string, query?: Query & T.GetTransfersTransferBody): Promise<T.GetTransfersTransferResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer), query, true));
   }
 
   async PostTransfersTransfer(transfer: string, body?: T.PostTransfersTransferBody): Promise<T.PostTransfersTransferResponse> {
-    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer), body, 'stripe');
   }
 
-  async GetTransfersTransferReversalsId(id: string, transfer: string, query?: Record<string, string>): Promise<T.GetTransfersTransferReversalsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer) + "/reversals/" + encodeURIComponent(id), query));
+  async GetTransfersTransferReversalsId(id: string, transfer: string, query?: Query & T.GetTransfersTransferReversalsIdBody): Promise<T.GetTransfersTransferReversalsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer) + "/reversals/" + encodeURIComponent(id), query, true));
   }
 
   async PostTransfersTransferReversalsId(id: string, transfer: string, body?: T.PostTransfersTransferReversalsIdBody): Promise<T.PostTransfersTransferReversalsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer) + "/reversals/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer) + "/reversals/" + encodeURIComponent(id), body, 'stripe');
   }
 
-  async GetTreasuryCreditReversals(query?: Record<string, string>): Promise<T.GetTreasuryCreditReversalsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/credit_reversals", query));
+  async GetTreasuryCreditReversals(query?: Query & T.GetTreasuryCreditReversalsBody): Promise<T.GetTreasuryCreditReversalsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/credit_reversals", query, true));
   }
 
   async PostTreasuryCreditReversals(body?: T.PostTreasuryCreditReversalsBody): Promise<T.PostTreasuryCreditReversalsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/credit_reversals", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/credit_reversals", body, 'stripe');
   }
 
-  async GetTreasuryCreditReversalsCreditReversal(credit_reversal: string, query?: Record<string, string>): Promise<T.GetTreasuryCreditReversalsCreditReversalResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/credit_reversals/" + encodeURIComponent(credit_reversal), query));
+  async GetTreasuryCreditReversalsCreditReversal(credit_reversal: string, query?: Query & T.GetTreasuryCreditReversalsCreditReversalBody): Promise<T.GetTreasuryCreditReversalsCreditReversalResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/credit_reversals/" + encodeURIComponent(credit_reversal), query, true));
   }
 
-  async GetTreasuryDebitReversals(query?: Record<string, string>): Promise<T.GetTreasuryDebitReversalsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/debit_reversals", query));
+  async GetTreasuryDebitReversals(query?: Query & T.GetTreasuryDebitReversalsBody): Promise<T.GetTreasuryDebitReversalsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/debit_reversals", query, true));
   }
 
   async PostTreasuryDebitReversals(body?: T.PostTreasuryDebitReversalsBody): Promise<T.PostTreasuryDebitReversalsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/debit_reversals", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/debit_reversals", body, 'stripe');
   }
 
-  async GetTreasuryDebitReversalsDebitReversal(debit_reversal: string, query?: Record<string, string>): Promise<T.GetTreasuryDebitReversalsDebitReversalResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/debit_reversals/" + encodeURIComponent(debit_reversal), query));
+  async GetTreasuryDebitReversalsDebitReversal(debit_reversal: string, query?: Query & T.GetTreasuryDebitReversalsDebitReversalBody): Promise<T.GetTreasuryDebitReversalsDebitReversalResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/debit_reversals/" + encodeURIComponent(debit_reversal), query, true));
   }
 
-  async GetTreasuryFinancialAccounts(query?: Record<string, string>): Promise<T.GetTreasuryFinancialAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts", query));
+  async GetTreasuryFinancialAccounts(query?: Query & T.GetTreasuryFinancialAccountsBody): Promise<T.GetTreasuryFinancialAccountsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts", query, true));
   }
 
   async PostTreasuryFinancialAccounts(body?: T.PostTreasuryFinancialAccountsBody): Promise<T.PostTreasuryFinancialAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts", body, 'stripe');
   }
 
-  async GetTreasuryFinancialAccountsFinancialAccount(financial_account: string, query?: Record<string, string>): Promise<T.GetTreasuryFinancialAccountsFinancialAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account), query));
+  async GetTreasuryFinancialAccountsFinancialAccount(financial_account: string, query?: Query & T.GetTreasuryFinancialAccountsFinancialAccountBody): Promise<T.GetTreasuryFinancialAccountsFinancialAccountResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account), query, true));
   }
 
   async PostTreasuryFinancialAccountsFinancialAccount(financial_account: string, body?: T.PostTreasuryFinancialAccountsFinancialAccountBody): Promise<T.PostTreasuryFinancialAccountsFinancialAccountResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account), body, 'stripe');
   }
 
   async PostTreasuryFinancialAccountsFinancialAccountClose(financial_account: string, body?: T.PostTreasuryFinancialAccountsFinancialAccountCloseBody): Promise<T.PostTreasuryFinancialAccountsFinancialAccountCloseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/close", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/close", body, 'stripe');
   }
 
-  async GetTreasuryFinancialAccountsFinancialAccountFeatures(financial_account: string, query?: Record<string, string>): Promise<T.GetTreasuryFinancialAccountsFinancialAccountFeaturesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/features", query));
+  async GetTreasuryFinancialAccountsFinancialAccountFeatures(financial_account: string, query?: Query & T.GetTreasuryFinancialAccountsFinancialAccountFeaturesBody): Promise<T.GetTreasuryFinancialAccountsFinancialAccountFeaturesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/features", query, true));
   }
 
   async PostTreasuryFinancialAccountsFinancialAccountFeatures(financial_account: string, body?: T.PostTreasuryFinancialAccountsFinancialAccountFeaturesBody): Promise<T.PostTreasuryFinancialAccountsFinancialAccountFeaturesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/features", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/features", body, 'stripe');
   }
 
-  async GetTreasuryInboundTransfers(query?: Record<string, string>): Promise<T.GetTreasuryInboundTransfersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/inbound_transfers", query));
+  async GetTreasuryInboundTransfers(query?: Query & T.GetTreasuryInboundTransfersBody): Promise<T.GetTreasuryInboundTransfersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/inbound_transfers", query, true));
   }
 
   async PostTreasuryInboundTransfers(body?: T.PostTreasuryInboundTransfersBody): Promise<T.PostTreasuryInboundTransfersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/inbound_transfers", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/inbound_transfers", body, 'stripe');
   }
 
-  async GetTreasuryInboundTransfersId(id: string, query?: Record<string, string>): Promise<T.GetTreasuryInboundTransfersIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/inbound_transfers/" + encodeURIComponent(id), query));
+  async GetTreasuryInboundTransfersId(id: string, query?: Query & T.GetTreasuryInboundTransfersIdBody): Promise<T.GetTreasuryInboundTransfersIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/inbound_transfers/" + encodeURIComponent(id), query, true));
   }
 
   async PostTreasuryInboundTransfersInboundTransferCancel(inbound_transfer: string, body?: T.PostTreasuryInboundTransfersInboundTransferCancelBody): Promise<T.PostTreasuryInboundTransfersInboundTransferCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/inbound_transfers/" + encodeURIComponent(inbound_transfer) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/inbound_transfers/" + encodeURIComponent(inbound_transfer) + "/cancel", body, 'stripe');
   }
 
-  async GetTreasuryOutboundPayments(query?: Record<string, string>): Promise<T.GetTreasuryOutboundPaymentsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_payments", query));
+  async GetTreasuryOutboundPayments(query?: Query & T.GetTreasuryOutboundPaymentsBody): Promise<T.GetTreasuryOutboundPaymentsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_payments", query, true));
   }
 
   async PostTreasuryOutboundPayments(body?: T.PostTreasuryOutboundPaymentsBody): Promise<T.PostTreasuryOutboundPaymentsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_payments", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_payments", body, 'stripe');
   }
 
-  async GetTreasuryOutboundPaymentsId(id: string, query?: Record<string, string>): Promise<T.GetTreasuryOutboundPaymentsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_payments/" + encodeURIComponent(id), query));
+  async GetTreasuryOutboundPaymentsId(id: string, query?: Query & T.GetTreasuryOutboundPaymentsIdBody): Promise<T.GetTreasuryOutboundPaymentsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_payments/" + encodeURIComponent(id), query, true));
   }
 
   async PostTreasuryOutboundPaymentsIdCancel(id: string, body?: T.PostTreasuryOutboundPaymentsIdCancelBody): Promise<T.PostTreasuryOutboundPaymentsIdCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_payments/" + encodeURIComponent(id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_payments/" + encodeURIComponent(id) + "/cancel", body, 'stripe');
   }
 
-  async GetTreasuryOutboundTransfers(query?: Record<string, string>): Promise<T.GetTreasuryOutboundTransfersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_transfers", query));
+  async GetTreasuryOutboundTransfers(query?: Query & T.GetTreasuryOutboundTransfersBody): Promise<T.GetTreasuryOutboundTransfersResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_transfers", query, true));
   }
 
   async PostTreasuryOutboundTransfers(body?: T.PostTreasuryOutboundTransfersBody): Promise<T.PostTreasuryOutboundTransfersResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_transfers", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_transfers", body, 'stripe');
   }
 
-  async GetTreasuryOutboundTransfersOutboundTransfer(outbound_transfer: string, query?: Record<string, string>): Promise<T.GetTreasuryOutboundTransfersOutboundTransferResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer), query));
+  async GetTreasuryOutboundTransfersOutboundTransfer(outbound_transfer: string, query?: Query & T.GetTreasuryOutboundTransfersOutboundTransferBody): Promise<T.GetTreasuryOutboundTransfersOutboundTransferResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer), query, true));
   }
 
   async PostTreasuryOutboundTransfersOutboundTransferCancel(outbound_transfer: string, body?: T.PostTreasuryOutboundTransfersOutboundTransferCancelBody): Promise<T.PostTreasuryOutboundTransfersOutboundTransferCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/cancel", body, 'stripe');
   }
 
-  async GetTreasuryReceivedCredits(query?: Record<string, string>): Promise<T.GetTreasuryReceivedCreditsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_credits", query));
+  async GetTreasuryReceivedCredits(query?: Query & T.GetTreasuryReceivedCreditsBody): Promise<T.GetTreasuryReceivedCreditsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_credits", query, true));
   }
 
-  async GetTreasuryReceivedCreditsId(id: string, query?: Record<string, string>): Promise<T.GetTreasuryReceivedCreditsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_credits/" + encodeURIComponent(id), query));
+  async GetTreasuryReceivedCreditsId(id: string, query?: Query & T.GetTreasuryReceivedCreditsIdBody): Promise<T.GetTreasuryReceivedCreditsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_credits/" + encodeURIComponent(id), query, true));
   }
 
-  async GetTreasuryReceivedDebits(query?: Record<string, string>): Promise<T.GetTreasuryReceivedDebitsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_debits", query));
+  async GetTreasuryReceivedDebits(query?: Query & T.GetTreasuryReceivedDebitsBody): Promise<T.GetTreasuryReceivedDebitsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_debits", query, true));
   }
 
-  async GetTreasuryReceivedDebitsId(id: string, query?: Record<string, string>): Promise<T.GetTreasuryReceivedDebitsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_debits/" + encodeURIComponent(id), query));
+  async GetTreasuryReceivedDebitsId(id: string, query?: Query & T.GetTreasuryReceivedDebitsIdBody): Promise<T.GetTreasuryReceivedDebitsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_debits/" + encodeURIComponent(id), query, true));
   }
 
-  async GetTreasuryTransactionEntries(query?: Record<string, string>): Promise<T.GetTreasuryTransactionEntriesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transaction_entries", query));
+  async GetTreasuryTransactionEntries(query?: Query & T.GetTreasuryTransactionEntriesBody): Promise<T.GetTreasuryTransactionEntriesResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transaction_entries", query, true));
   }
 
-  async GetTreasuryTransactionEntriesId(id: string, query?: Record<string, string>): Promise<T.GetTreasuryTransactionEntriesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transaction_entries/" + encodeURIComponent(id), query));
+  async GetTreasuryTransactionEntriesId(id: string, query?: Query & T.GetTreasuryTransactionEntriesIdBody): Promise<T.GetTreasuryTransactionEntriesIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transaction_entries/" + encodeURIComponent(id), query, true));
   }
 
-  async GetTreasuryTransactions(query?: Record<string, string>): Promise<T.GetTreasuryTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transactions", query));
+  async GetTreasuryTransactions(query?: Query & T.GetTreasuryTransactionsBody): Promise<T.GetTreasuryTransactionsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transactions", query, true));
   }
 
-  async GetTreasuryTransactionsId(id: string, query?: Record<string, string>): Promise<T.GetTreasuryTransactionsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transactions/" + encodeURIComponent(id), query));
+  async GetTreasuryTransactionsId(id: string, query?: Query & T.GetTreasuryTransactionsIdBody): Promise<T.GetTreasuryTransactionsIdResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transactions/" + encodeURIComponent(id), query, true));
   }
 
-  async GetWebhookEndpoints(query?: Record<string, string>): Promise<T.GetWebhookEndpointsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/webhook_endpoints", query));
+  async GetWebhookEndpoints(query?: Query & T.GetWebhookEndpointsBody): Promise<T.GetWebhookEndpointsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/webhook_endpoints", query, true));
   }
 
   async PostWebhookEndpoints(body?: T.PostWebhookEndpointsBody): Promise<T.PostWebhookEndpointsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/webhook_endpoints", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/webhook_endpoints", body, 'stripe');
   }
 
-  async GetWebhookEndpointsWebhookEndpoint(webhook_endpoint: string, query?: Record<string, string>): Promise<T.GetWebhookEndpointsWebhookEndpointResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), query));
+  async GetWebhookEndpointsWebhookEndpoint(webhook_endpoint: string, query?: Query & T.GetWebhookEndpointsWebhookEndpointBody): Promise<T.GetWebhookEndpointsWebhookEndpointResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), query, true));
   }
 
   async PostWebhookEndpointsWebhookEndpoint(webhook_endpoint: string, body?: T.PostWebhookEndpointsWebhookEndpointBody): Promise<T.PostWebhookEndpointsWebhookEndpointResponse> {
-    return this.request('POST', this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), body, 'stripe');
   }
 
-  async DeleteWebhookEndpointsWebhookEndpoint(webhook_endpoint: string): Promise<T.DeleteWebhookEndpointsWebhookEndpointResponse> {
-    return this.request('DELETE', this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint));
+  async DeleteWebhookEndpointsWebhookEndpoint(webhook_endpoint: string, query?: Query & T.DeleteWebhookEndpointsWebhookEndpointBody): Promise<T.DeleteWebhookEndpointsWebhookEndpointResponse> {
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), query, true));
   }
 
 }

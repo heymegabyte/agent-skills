@@ -12,7 +12,7 @@
  */
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -151,7 +151,7 @@ async function loadSpec(source) {
 // ── schema → TypeScript type ──────────────────────────────────────────────────
 
 // Keep wire names separate from TypeScript symbols. Each scope gets its own allocator.
-const reserved = new Set(('arguments eval await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield any boolean bigint never number object string symbol undefined unknown Array Record Promise JSON encodeURIComponent').split(' '));
+const reserved = new Set(('arguments eval await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield any boolean bigint never number object string symbol undefined unknown Array Record Promise JSON encodeURIComponent Blob ArrayBuffer FormData Headers appendQuery fields multipart').split(' '));
 
 function identifier(raw) {
   const name = String(raw).replace(/[^a-zA-Z0-9_$]/g, '_') || '_';
@@ -172,7 +172,9 @@ function allocator(initial = []) {
 function refKey(ref, group) {
   const prefix = '#/components/' + group + '/';
   if (!ref.startsWith(prefix)) return undefined;
-  return ref.slice(prefix.length).replace(/~1/g, '/').replace(/~0/g, '~');
+  try {
+    return decodeURIComponent(ref.slice(prefix.length)).replace(/~1/g, '/').replace(/~0/g, '~');
+  } catch { return undefined; }
 }
 
 function component(spec, group, value) {
@@ -191,7 +193,12 @@ function schemaToTs(schema, names, depth = 0) {
   if (!schema || schema === true) return 'unknown';
   const child = s => schemaToTs(s, names, depth);
   if (schema.nullable) return `(${child({ ...schema, nullable: false })}) | null`;
-  if (schema.$ref) return names.get(refKey(schema.$ref, 'schemas')) ?? 'unknown';
+  if (schema.$ref) {
+    const { $ref, ...siblings } = schema;
+    const symbol = names.get(refKey($ref, 'schemas')) ?? 'unknown';
+    const constraint = child(siblings);
+    return constraint === 'unknown' ? symbol : '(' + symbol + ') & (' + constraint + ')';
+  }
   if (schema.const !== undefined) return JSON.stringify(schema.const);
   if (schema.enum?.length) return schema.enum.map(e => JSON.stringify(e)).join(' | ');
   if (Array.isArray(schema.type)) return schema.type.map(type => child({ ...schema, type })).join(' | ') || 'never';
@@ -205,12 +212,13 @@ function schemaToTs(schema, names, depth = 0) {
       ? `(${composed}) & (${child(rest)})` : composed;
   }
   switch (schema.type) {
-    case 'string': case 'boolean': case 'null': return schema.type;
+    case 'string': return schema.format === 'binary' ? 'Blob' : 'string';
+    case 'boolean': case 'null': return schema.type;
     case 'number': case 'integer': return 'number';
     case 'array': return `Array<${child(schema.items)}>`;
     case 'object':
     case undefined: {
-      if (schema.properties) {
+      if (schema.properties && Object.keys(schema.properties).length) {
         const indent = '  '.repeat(depth);
         const required = new Set(schema.required ?? []);
         const props = Object.entries(schema.properties).map(([k, v]) =>
@@ -218,6 +226,7 @@ function schemaToTs(schema, names, depth = 0) {
         ).join('\n');
         return `{\n${props}\n${indent}}`;
       }
+      if (schema.additionalProperties === false) return 'Record<string, never>';
       if (schema.additionalProperties) return `Record<string, ${child(schema.additionalProperties)}>`;
       return schema.type === 'object' ? 'Record<string, unknown>' : 'unknown';
     }
@@ -225,9 +234,30 @@ function schemaToTs(schema, names, depth = 0) {
   }
 }
 
+function mediaEntry(value) {
+  const entries = Object.entries(value?.content ?? {});
+  const [media, data] = entries.find(([key]) => /^application\/(?:[^;]+\+)?json(?:;|$)/i.test(key)) ?? entries[0] ?? [];
+  return { media: media?.toLowerCase().split(';')[0].trim(), schema: data?.schema ?? null };
+}
+
 function contentSchema(value) {
-  const content = value?.content ?? {};
-  return (content['application/json'] ?? Object.values(content)[0])?.schema ?? null;
+  return mediaEntry(value).schema;
+}
+
+function responseShape(operation, spec, method, names) {
+  if (method === 'head') return { type: 'undefined', binary: false };
+  const types = new Set();
+  for (const [code, value] of Object.entries(operation.responses ?? {})) {
+    if (!/^2(?:\d\d|XX)$/.test(code)) continue;
+    const response = component(spec, 'responses', value);
+    const { media, schema } = mediaEntry(response);
+    if (!response) types.add('unknown');
+    else if (code === '204' || code === '205' || !media) types.add('undefined');
+    else if (schema?.format === 'binary' || /^(audio|video|image)\//.test(media) || media === 'application/octet-stream') types.add('ArrayBuffer');
+    else if (media.startsWith('text/')) types.add('string');
+    else types.add(schemaToTs(schema, names));
+  }
+  return { type: [...types].join(' | ') || 'unknown', binary: types.has('ArrayBuffer') && [...types].every(t => t === 'ArrayBuffer' || t === 'undefined') };
 }
 
 function extractBodySchema(operation, spec = {}) {
@@ -326,8 +356,8 @@ function buildCommandMd(method, path, operation, params, bodySchema, responseSch
         '\n';
 
   return `---
-description: "${summary.replace(/"/g, "'")}"
-argument-hint: ${argumentHint || '<args>'}
+description: ${JSON.stringify(summary)}
+argument-hint: ${JSON.stringify(argumentHint || '<args>')}
 allowed-tools: Bash
 ---
 
@@ -436,21 +466,29 @@ function buildTypesTs(spec, apiName) {
       if (!op) continue;
       const name = allocateMethod(op.operationId ?? `${method}${slugify(path).replace(/-./g, m => m[1].toUpperCase())}`);
       const params = extractParams(op, pathItem, spec);
-      const alias = (suffix, schema) => {
-        if (schema === null) return null;
-        const type = schemaToTs(schema, names);
+      const alias = (suffix, type) => {
+        if (!type) return null;
         const preferred = name + suffix;
-        if (type === preferred && names.has(refKey(schema.$ref ?? '', 'schemas'))) return type;
+        if (type === preferred) return type;
         const symbol = allocateType(preferred);
-        lines.push(`export type ${symbol} = ${type};`, '');
+        lines.push('export type ' + symbol + ' = ' + type + ';', '');
         return symbol;
       };
+      const request = ['get', 'head'].includes(method) ? null : component(spec, 'requestBodies', op.requestBody);
+      const { media, schema } = mediaEntry(request);
+      const response = responseShape(op, spec, method, names);
+      const query = params.filter(p => p.in === 'query');
+      const required = query.filter(p => p.required).map(p => JSON.stringify(p.name) + ': ' +
+        (p.schema ? schemaToTs(p.schema, new Map()) : 'string'));
+      const encoding = media === 'multipart/form-data' ? 'multipart'
+        : media === 'application/x-www-form-urlencoded' ? 'form' : 'json';
       methods.push({
-        name, path, method,
+        name, path, method, encoding, binary: response.binary,
         pathNames: params.filter(p => p.in === 'path').map(p => p.name),
-        query: params.some(p => p.in === 'query'),
-        body: alias('Body', extractBodySchema(op, spec)),
-        response: alias('Response', extractResponseSchema(op, spec)),
+        query: query.length > 0, required,
+        bodyRequired: request?.required === true,
+        body: alias('Body', request ? schemaToTs(schema, names) : null),
+        response: alias('Response', response.type),
       });
     }
   }
@@ -458,15 +496,18 @@ function buildTypesTs(spec, apiName) {
   return { types: lines.join('\n'), methods };
 }
 
-function renderMethod({ name, path, method, pathNames, query, body, response }) {
+function renderMethod({ name, path, method, pathNames, query, required, body, bodyRequired, response, encoding, binary }) {
   const allocate = allocator(['query', 'body']);
   const placeholders = [...path.matchAll(/\{([^{}]+)\}/g)].map(m => m[1]);
   const order = new Set([...pathNames.filter(k => placeholders.includes(k)), ...placeholders]);
   const args = new Map([...order].map(key => [key, allocate(key)]));
   const parts = [...args.values()].map(arg => arg + ': string');
-  if (query) parts.push('query?: Record<string, string>');
-  const hasBody = body || ['post', 'put', 'patch'].includes(method);
-  if (hasBody) parts.push('body?: ' + (body ? 'T.' + body : 'Record<string, unknown>'));
+  if (query) {
+    if (required.length) parts.push('query: Query & { ' + required.join('; ') + ' }');
+    else parts.push(bodyRequired ? 'query: Query | undefined' : 'query?: Query');
+  }
+  if (body) parts.push((bodyRequired ? 'body: T.' : 'body?: T.') + body);
+  const extra = body || binary ? ', ' + (body ? 'body' : 'undefined') + ", '" + encoding + "'" + (binary ? ', true' : '') : '';
   const segments = path.split(/\{([^{}]+)\}/g).map((s, i) =>
     i % 2 ? `encodeURIComponent(${args.get(s)})` : JSON.stringify(s));
   const url = 'this.baseUrl + ' + segments.filter(segment => segment !== '""').join(' + ');
@@ -474,59 +515,24 @@ function renderMethod({ name, path, method, pathNames, query, body, response }) 
   const result = response ? 'T.' + response : 'unknown';
   return [
     `  async ${name}(${parts.join(', ')}): Promise<${result}> {`,
-    `    return this.request('${method.toUpperCase()}', ${endpoint}${hasBody ? ', JSON.stringify(body)' : ''});`,
+    `    return this.request('${method.toUpperCase()}', ${endpoint}${extra});`,
     '  }', '',
   ];
 }
 
 function buildClientTs(methods, apiName, baseUrl) {
-  const clientMethods = methods.flatMap(renderMethod);
-  return `// Auto-generated by forge-skill-from-openapi
-// API: ${slugify(apiName)}
-// DO NOT EDIT — re-run forge to regenerate
-
-import type * as T from './types.js';
-
-function appendQuery(url: string, query?: Record<string, string>): string {
-  if (!query || Object.keys(query).length === 0) return url;
-  const qs = new URLSearchParams(query).toString();
-  return url.includes('?') ? \`\${url}&\${qs}\` : \`\${url}?\${qs}\`;
-}
-
-export class ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client {
-  constructor(
-    private readonly apiToken: string,
-    private readonly baseUrl: string = ${JSON.stringify(baseUrl)},
-  ) {
-    this.baseUrl = baseUrl.replace(/\\/+$/, '');
-  }
-
-  private async request<T>(method: string, url: string, body?: string): Promise<T> {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Authorization': \`Bearer \${this.apiToken}\`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body,
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(\`\${method} \${url} → \${res.status}: \${text}\`);
-    }
-    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
-    return res.json() as T;
-  }
-
-${clientMethods.join('\n')}
-}
-`;
+  const template = readFileSync(new URL('../forge-templates/client.ts.tpl', import.meta.url), 'utf8');
+  return tpl(template, {
+    api: slugify(apiName),
+    className: identifier(titlify(apiName).replace(/\s+/g, '')) + 'Client',
+    defaultBase: /^https?:\/\//i.test(baseUrl) ? ' = ' + JSON.stringify(baseUrl) : '',
+    methods: methods.flatMap(renderMethod).join('\n'),
+  });
 }
 
 // ── generate SKILL.md ─────────────────────────────────────────────────────────
 
-function buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir) {
+function buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir, baseUrl) {
   const title = spec.info?.title ?? titlify(apiName);
   const version = spec.info?.version ?? 'unknown';
   const description = spec.info?.description ?? `Typed client and slash commands for ${title}.`;
@@ -534,13 +540,13 @@ function buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir) {
   const commandList = commands.map((c) => `- \`/${c.slug}\` — ${c.summary}`).join('\n');
 
   return `---
-name: ${skillName}
-description: "${title} API skill — auto-forged from OpenAPI ${version}. ${description.slice(0, 120)}"
-triggers: [${triggerList.split(',').map((t) => `"${t.trim()}"`).join(', ')}]
+name: ${JSON.stringify(skillName)}
+description: ${JSON.stringify(title + " API skill. " + description.slice(0, 120))}
+triggers: ${JSON.stringify(triggerList.split(',').map(t => t.trim()))}
 version: 1.0.0
 forged-from: openapi
-api-title: ${title}
-api-version: ${version}
+api-title: ${JSON.stringify(title)}
+api-version: ${JSON.stringify(String(version))}
 ---
 
 # ${title} API Skill
@@ -562,7 +568,7 @@ ${commandList || '_No commands generated — spec had no paths._'}
 \`\`\`ts
 import { ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client } from './${skillName}/client.js';
 
-const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!);
+const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!${/^https?:\/\//i.test(baseUrl) ? '' : ", process.env.API_BASE_URL!"});
 \`\`\`
 
 ## Auth pattern
@@ -1426,6 +1432,7 @@ async function main() {
 
   // Generate per-operation command files
   const commands = [];
+  const slugs = new Set();
   let opCount = 0;
 
   for (const [path, pathItem] of Object.entries(paths)) {
@@ -1434,10 +1441,13 @@ async function main() {
       if (!op) continue;
 
       opCount++;
-      const slug = `${method}-${slugify(path)}`;
+      const baseSlug = method + '-' + (slugify(path) || 'root');
+      let slug = baseSlug;
+      for (let suffix = 2; slugs.has(slug); suffix++) slug = baseSlug + '-' + suffix;
+      slugs.add(slug);
       const summary = op.summary ?? op.description ?? `${method.toUpperCase()} ${path}`;
       const params = extractParams(op, pathItem, spec);
-      const bodySchema = extractBodySchema(op, spec);
+      const bodySchema = ['get', 'head'].includes(method) ? null : extractBodySchema(op, spec);
       const responseSchema = extractResponseSchema(op, spec);
 
       const mdContent = buildCommandMd(method, path, op, params, bodySchema, responseSchema, baseUrl, allSchemas);
@@ -1462,7 +1472,7 @@ async function main() {
   console.log(`   client.ts — ${opCount} methods`);
 
   // Generate SKILL.md
-  const skillMd = buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir);
+  const skillMd = buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir, baseUrl);
   await writeFile(join(absOutput, 'SKILL.md'), skillMd, 'utf8');
   console.log(`   SKILL.md — master skill file`);
 

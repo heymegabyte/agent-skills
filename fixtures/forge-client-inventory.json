@@ -1,0 +1,50 @@
+{
+  "bitwarden": [
+    28,
+    "1a1788e937f728affd5279f7475602a2859674aa9dcbe7091fae96841c139405",
+    43,
+    "2764837422ee9a4c322daf574df158acde9c466152842928e12bdfa444a6ce1d"
+  ],
+  "github": [
+    1191,
+    "fa651e4bd9feaa4f631e82c2f4289bc9a5174c4aeec0b04654e0e76e83f7fb60",
+    2133,
+    "f47cb155d5dff29490c3cf800309f3b355d18f2abc81d98b57b1f4316ff02a0e"
+  ],
+  "openai": [
+    242,
+    "305dbc96430ba4018ada7f37c66fd39040324985d8ebf61f2c3d21f91ae4d079",
+    1281,
+    "54375af0c85c544b3b305b496530d8f3386ae2b87c59b2563dd6c26dce38abb4"
+  ],
+  "posthog": [
+    1715,
+    "10a57614d12ef56e2d5612bdce5c0c64409db161c94a8fba2c44edc40c2c1d4a",
+    3879,
+    "b2a856b7a2af0bd8b93a8d6af61fff558768d68d25ed4bb01fc3cd44a55cf3de"
+  ],
+  "resend": [
+    83,
+    "0c4e718111dc9ad69fa76d777de55679ef1a3781c5fddabdbbf8f5887e262f02",
+    123,
+    "67578c66074eb7e786e234788b795c4ae7423a2adcb8eceb0709873f182e668c"
+  ],
+  "square": [
+    328,
+    "d516a5e48c4a6b810cc3ac5ec0c322662f86890d89c8e7b7e447664dec714d2b",
+    1624,
+    "d1f5e35b063134a3ce96dac03897851dff7d7e5ad4fecb3b2d7efe39ef5c2260"
+  ],
+  "stripe": [
+    587,
+    "1c09671fae7cd92a538fc18679f30af3c6fb95bf98d4a7eb6f3cba92ebc6f877",
+    2596,
+    "e2328fefcf5da9f44022b10f67516fd4f07a51186f986c9329e4ca3757105cea"
+  ],
+  "twilio": [
+    58,
+    "8666a235f30ab545cf69debf8256c62c657323941dd82e13ba12e8a3e365c55c",
+    103,
+    "39f99452511aa583b3f1dba09cc521a6221edc4800be2fe00c98c83ff282f3aa"
+  ]
+}

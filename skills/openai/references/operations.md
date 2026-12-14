@@ -1,0 +1,246 @@
+# OpenAI API operations
+
+This index matches the local TypeScript snapshot. Check the [current API documentation](https://platform.openai.com/docs/api-reference/introduction) for live availability.
+
+- `listAssistants` · `GET /assistants` — Returns a list of assistants.
+- `createAssistant` · `POST /assistants` — Create an assistant with a model and instructions.
+- `getAssistant` · `GET /assistants/{assistant_id}` — Retrieves an assistant.
+- `modifyAssistant` · `POST /assistants/{assistant_id}` — Modifies an assistant.
+- `deleteAssistant` · `DELETE /assistants/{assistant_id}` — Delete an assistant.
+- `createSpeech` · `POST /audio/speech` — Generates audio from the input text. Returns the audio file content, or a stream of audio events.
+- `createTranscription` · `POST /audio/transcriptions` — Transcribes audio into the input language. Returns a transcription object in `json`, `diarized_json`, or `verbose_json` format, or a stream of transcript events.
+- `createTranslation` · `POST /audio/translations` — Translates audio into English.
+- `listVoiceConsents` · `GET /audio/voice_consents` — Returns a list of voice consent recordings.
+- `createVoiceConsent` · `POST /audio/voice_consents` — Upload a voice consent recording.
+- `getVoiceConsent` · `GET /audio/voice_consents/{consent_id}` — Retrieves a voice consent recording.
+- `updateVoiceConsent` · `POST /audio/voice_consents/{consent_id}` — Updates a voice consent recording (metadata only).
+- `deleteVoiceConsent` · `DELETE /audio/voice_consents/{consent_id}` — Deletes a voice consent recording.
+- `createVoice` · `POST /audio/voices` — Creates a custom voice.
+- `listBatches` · `GET /batches` — List your organization's batches.
+- `createBatch` · `POST /batches` — Creates and executes a batch from an uploaded file of requests
+- `retrieveBatch` · `GET /batches/{batch_id}` — Retrieves a batch.
+- `cancelBatch` · `POST /batches/{batch_id}/cancel` — Cancels an in-progress batch. The batch will be in status `cancelling` for up to 10 minutes, before changing to `cancelled`, where it will have partial results (if any) available in the output file.
+- `listChatCompletions` · `GET /chat/completions` — List stored Chat Completions. Only Chat Completions that have been stored with the `store` parameter set to `true` will be returned.
+- `createChatCompletion` · `POST /chat/completions` — **Starting a new project?** We recommend trying Responses to take advantage of the latest OpenAI platform features. Compare Chat Completions with Responses. --- Creates a model response for the given chat conversation. Learn more in the text generation, vision, and audio guides. Parameter support can differ depending on the model used to generate the response, particularly for newer reasoning models. Parameters that are only supported for reasoning models are noted below. For the current state of unsupported parameters in reasoning models, refer to the reasoning guide. Returns a chat completion object, or a streamed sequence of chat completion chunk objects if the request is streamed.
+- `getChatCompletion` · `GET /chat/completions/{completion_id}` — Get a stored chat completion. Only Chat Completions that have been created with the `store` parameter set to `true` will be returned.
+- `updateChatCompletion` · `POST /chat/completions/{completion_id}` — Modify a stored chat completion. Only Chat Completions that have been created with the `store` parameter set to `true` can be modified. Currently, the only supported modification is to update the `metadata` field.
+- `deleteChatCompletion` · `DELETE /chat/completions/{completion_id}` — Delete a stored chat completion. Only Chat Completions that have been created with the `store` parameter set to `true` can be deleted.
+- `getChatCompletionMessages` · `GET /chat/completions/{completion_id}/messages` — Get the messages in a stored chat completion. Only Chat Completions that have been created with the `store` parameter set to `true` will be returned.
+- `createCompletion` · `POST /completions` — Creates a completion for the provided prompt and parameters. Returns a completion object, or a sequence of completion objects if the request is streamed.
+- `ListContainers` · `GET /containers` — List Containers
+- `CreateContainer` · `POST /containers` — Create Container
+- `RetrieveContainer` · `GET /containers/{container_id}` — Retrieve Container
+- `DeleteContainer` · `DELETE /containers/{container_id}` — Delete Container
+- `ListContainerFiles` · `GET /containers/{container_id}/files` — List Container files
+- `CreateContainerFile` · `POST /containers/{container_id}/files` — Create a Container File You can send either a multipart/form-data request with the raw file content, or a JSON request with a file ID.
+- `RetrieveContainerFile` · `GET /containers/{container_id}/files/{file_id}` — Retrieve Container File
+- `DeleteContainerFile` · `DELETE /containers/{container_id}/files/{file_id}` — Delete Container File
+- `RetrieveContainerFileContent` · `GET /containers/{container_id}/files/{file_id}/content` — Retrieve Container File Content
+- `listConversationItems` · `GET /conversations/{conversation_id}/items` — List all items for a conversation with the given ID.
+- `createConversationItems` · `POST /conversations/{conversation_id}/items` — Create items in a conversation with the given ID.
+- `getConversationItem` · `GET /conversations/{conversation_id}/items/{item_id}` — Get a single item from a conversation with the given IDs.
+- `deleteConversationItem` · `DELETE /conversations/{conversation_id}/items/{item_id}` — Delete an item from a conversation with the given IDs.
+- `createEmbedding` · `POST /embeddings` — Creates an embedding vector representing the input text.
+- `listEvals` · `GET /evals` — List evaluations for a project.
+- `createEval` · `POST /evals` — Create the structure of an evaluation that can be used to test a model's performance. An evaluation is a set of testing criteria and the config for a data source, which dictates the schema of the data used in the evaluation. After creating an evaluation, you can run it on different models and model parameters. We support several types of graders and datasources. For more information, see the Evals guide.
+- `getEval` · `GET /evals/{eval_id}` — Get an evaluation by ID.
+- `updateEval` · `POST /evals/{eval_id}` — Update certain properties of an evaluation.
+- `deleteEval` · `DELETE /evals/{eval_id}` — Delete an evaluation.
+- `getEvalRuns` · `GET /evals/{eval_id}/runs` — Get a list of runs for an evaluation.
+- `createEvalRun` · `POST /evals/{eval_id}/runs` — Kicks off a new run for a given evaluation, specifying the data source, and what model configuration to use to test. The datasource will be validated against the schema specified in the config of the evaluation.
+- `getEvalRun` · `GET /evals/{eval_id}/runs/{run_id}` — Get an evaluation run by ID.
+- `cancelEvalRun` · `POST /evals/{eval_id}/runs/{run_id}` — Cancel an ongoing evaluation run.
+- `deleteEvalRun` · `DELETE /evals/{eval_id}/runs/{run_id}` — Delete an eval run.
+- `getEvalRunOutputItems` · `GET /evals/{eval_id}/runs/{run_id}/output_items` — Get a list of output items for an evaluation run.
+- `getEvalRunOutputItem` · `GET /evals/{eval_id}/runs/{run_id}/output_items/{output_item_id}` — Get an evaluation run output item by ID.
+- `listFiles` · `GET /files` — Returns a list of files.
+- `createFile` · `POST /files` — Upload a file that can be used across various endpoints. Individual files can be up to 512 MB, and each project can store up to 2.5 TB of files in total. There is no organization-wide storage limit. Uploads to this endpoint are rate-limited to 1,000 requests per minute per authenticated user. - The Assistants API supports files up to 2 million tokens and of specific file types. See the Assistants Tools guide for details. - The Fine-tuning API only supports `.jsonl` files. The input also has certain required formats for fine-tuning chat or completions models. - The Batch API only supports `.jsonl` files up to 200 MB in size. The input also has a specific required format. - For Retrieval or `file_search` ingestion, upload files here first. If you need to attach multiple uploaded files to the same vector store, use `/vector_stores/{vector_store_id}/file_batches` instead of attaching them one by one. Vector store attachment has separate limits from file upload, including 2,000 attached files per minute per organization. Please [contact us](https://help.openai.com/) if you need to increase these storage limits.
+- `retrieveFile` · `GET /files/{file_id}` — Returns information about a specific file.
+- `deleteFile` · `DELETE /files/{file_id}` — Delete a file and remove it from all vector stores.
+- `downloadFile` · `GET /files/{file_id}/content` — Returns the contents of the specified file.
+- `runGrader` · `POST /fine_tuning/alpha/graders/run` — Run a grader.
+- `validateGrader` · `POST /fine_tuning/alpha/graders/validate` — Validate a grader.
+- `listFineTuningCheckpointPermissions` · `GET /fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions` — **NOTE:** This endpoint requires an [admin API key](https://platform.openai.com/settings/organization/admin-keys). Organization owners can use this endpoint to view all permissions for a fine-tuned model checkpoint.
+- `createFineTuningCheckpointPermission` · `POST /fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions` — **NOTE:** Calling this endpoint requires an [admin API key](https://platform.openai.com/settings/organization/admin-keys). This enables organization owners to share fine-tuned models with other projects in their organization.
+- `deleteFineTuningCheckpointPermission` · `DELETE /fine_tuning/checkpoints/{fine_tuned_model_checkpoint}/permissions/{permission_id}` — **NOTE:** This endpoint requires an [admin API key](https://platform.openai.com/settings/organization/admin-keys). Organization owners can use this endpoint to delete a permission for a fine-tuned model checkpoint.
+- `listPaginatedFineTuningJobs` · `GET /fine_tuning/jobs` — List your organization's fine-tuning jobs
+- `createFineTuningJob` · `POST /fine_tuning/jobs` — Creates a fine-tuning job which begins the process of creating a new model from a given dataset. Response includes details of the enqueued job including job status and the name of the fine-tuned models once complete. Learn more about fine-tuning
+- `retrieveFineTuningJob` · `GET /fine_tuning/jobs/{fine_tuning_job_id}` — Get info about a fine-tuning job. Learn more about fine-tuning
+- `cancelFineTuningJob` · `POST /fine_tuning/jobs/{fine_tuning_job_id}/cancel` — Immediately cancel a fine-tune job.
+- `listFineTuningJobCheckpoints` · `GET /fine_tuning/jobs/{fine_tuning_job_id}/checkpoints` — List checkpoints for a fine-tuning job.
+- `listFineTuningEvents` · `GET /fine_tuning/jobs/{fine_tuning_job_id}/events` — Get status updates for a fine-tuning job.
+- `pauseFineTuningJob` · `POST /fine_tuning/jobs/{fine_tuning_job_id}/pause` — Pause a fine-tune job.
+- `resumeFineTuningJob` · `POST /fine_tuning/jobs/{fine_tuning_job_id}/resume` — Resume a fine-tune job.
+- `createImageEdit` · `POST /images/edits` — Creates an edited or extended image given one or more source images and a prompt. This endpoint supports GPT Image models (`gpt-image-1.5`, `gpt-image-1`, `gpt-image-1-mini`, and `chatgpt-image-latest`) and `dall-e-2`.
+- `createImage` · `POST /images/generations` — Creates an image given a prompt. Learn more.
+- `createImageVariation` · `POST /images/variations` — Creates a variation of a given image. This endpoint only supports `dall-e-2`.
+- `listModels` · `GET /models` — Lists the currently available models, and provides basic information about each one such as the owner and availability.
+- `retrieveModel` · `GET /models/{model}` — Retrieves a model instance, providing basic information about the model such as the owner and permissioning.
+- `deleteModel` · `DELETE /models/{model}` — Delete a fine-tuned model. You must have the Owner role in your organization to delete a model.
+- `createModeration` · `POST /moderations` — Classifies if text and/or image inputs are potentially harmful. Learn more in the moderation guide.
+- `admin_api_keys_list` · `GET /organization/admin_api_keys` — List organization API keys
+- `admin_api_keys_create` · `POST /organization/admin_api_keys` — Create an organization admin API key
+- `admin_api_keys_get` · `GET /organization/admin_api_keys/{key_id}` — Retrieve a single organization API key
+- `admin_api_keys_delete` · `DELETE /organization/admin_api_keys/{key_id}` — Delete an organization admin API key
+- `list_audit_logs` · `GET /organization/audit_logs` — List user actions and configuration changes within this organization.
+- `listOrganizationCertificates` · `GET /organization/certificates` — List uploaded certificates for this organization.
+- `uploadCertificate` · `POST /organization/certificates` — Upload a certificate to the organization. This does **not** automatically activate the certificate. Organizations can upload up to 50 certificates.
+- `activateOrganizationCertificates` · `POST /organization/certificates/activate` — Activate certificates at the organization level. You can atomically and idempotently activate up to 10 certificates at a time.
+- `deactivateOrganizationCertificates` · `POST /organization/certificates/deactivate` — Deactivate certificates at the organization level. You can atomically and idempotently deactivate up to 10 certificates at a time.
+- `getCertificate` · `GET /organization/certificates/{certificate_id}` — Get a certificate that has been uploaded to the organization. You can get a certificate regardless of whether it is active or not.
+- `modifyCertificate` · `POST /organization/certificates/{certificate_id}` — Modify a certificate. Note that only the name can be modified.
+- `deleteCertificate` · `DELETE /organization/certificates/{certificate_id}` — Delete a certificate from the organization. The certificate must be inactive for the organization and all projects.
+- `usage_costs` · `GET /organization/costs` — Get costs details for the organization.
+- `list_groups` · `GET /organization/groups` — Lists all groups in the organization.
+- `create_group` · `POST /organization/groups` — Creates a new group in the organization.
+- `update_group` · `POST /organization/groups/{group_id}` — Updates a group's information.
+- `delete_group` · `DELETE /organization/groups/{group_id}` — Deletes a group from the organization.
+- `list_group_role_assignments` · `GET /organization/groups/{group_id}/roles` — Lists the organization roles assigned to a group within the organization.
+- `assign_group_role` · `POST /organization/groups/{group_id}/roles` — Assigns an organization role to a group within the organization.
+- `unassign_group_role` · `DELETE /organization/groups/{group_id}/roles/{role_id}` — Unassigns an organization role from a group within the organization.
+- `list_group_users` · `GET /organization/groups/{group_id}/users` — Lists the users assigned to a group.
+- `add_group_user` · `POST /organization/groups/{group_id}/users` — Adds a user to a group.
+- `remove_group_user` · `DELETE /organization/groups/{group_id}/users/{user_id}` — Removes a user from a group.
+- `list_invites` · `GET /organization/invites` — Returns a list of invites in the organization.
+- `inviteUser` · `POST /organization/invites` — Create an invite for a user to the organization. The invite must be accepted by the user before they have access to the organization.
+- `retrieve_invite` · `GET /organization/invites/{invite_id}` — Retrieves an invite.
+- `delete_invite` · `DELETE /organization/invites/{invite_id}` — Delete an invite. If the invite has already been accepted, it cannot be deleted.
+- `list_projects` · `GET /organization/projects` — Returns a list of projects.
+- `create_project` · `POST /organization/projects` — Create a new project in the organization. Projects can be created and archived, but cannot be deleted.
+- `retrieve_project` · `GET /organization/projects/{project_id}` — Retrieves a project.
+- `modify_project` · `POST /organization/projects/{project_id}` — Modifies a project in the organization.
+- `list_project_api_keys` · `GET /organization/projects/{project_id}/api_keys` — Returns a list of API keys in the project.
+- `retrieve_project_api_key` · `GET /organization/projects/{project_id}/api_keys/{api_key_id}` — Retrieves an API key in the project.
+- `delete_project_api_key` · `DELETE /organization/projects/{project_id}/api_keys/{api_key_id}` — Deletes an API key from the project. Returns confirmation of the key deletion, or an error if the key belonged to a service account.
+- `archive_project` · `POST /organization/projects/{project_id}/archive` — Archives a project in the organization. Archived projects cannot be used or updated.
+- `listProjectCertificates` · `GET /organization/projects/{project_id}/certificates` — List certificates for this project.
+- `activateProjectCertificates` · `POST /organization/projects/{project_id}/certificates/activate` — Activate certificates at the project level. You can atomically and idempotently activate up to 10 certificates at a time.
+- `deactivateProjectCertificates` · `POST /organization/projects/{project_id}/certificates/deactivate` — Deactivate certificates at the project level. You can atomically and idempotently deactivate up to 10 certificates at a time.
+- `list_project_groups` · `GET /organization/projects/{project_id}/groups` — Lists the groups that have access to a project.
+- `add_project_group` · `POST /organization/projects/{project_id}/groups` — Grants a group access to a project.
+- `remove_project_group` · `DELETE /organization/projects/{project_id}/groups/{group_id}` — Revokes a group's access to a project.
+- `list_project_rate_limits` · `GET /organization/projects/{project_id}/rate_limits` — Returns the rate limits per model for a project.
+- `update_project_rate_limits` · `POST /organization/projects/{project_id}/rate_limits/{rate_limit_id}` — Updates a project rate limit.
+- `list_project_service_accounts` · `GET /organization/projects/{project_id}/service_accounts` — Returns a list of service accounts in the project.
+- `create_project_service_account` · `POST /organization/projects/{project_id}/service_accounts` — Creates a new service account in the project. This also returns an unredacted API key for the service account.
+- `retrieve_project_service_account` · `GET /organization/projects/{project_id}/service_accounts/{service_account_id}` — Retrieves a service account in the project.
+- `delete_project_service_account` · `DELETE /organization/projects/{project_id}/service_accounts/{service_account_id}` — Deletes a service account from the project. Returns confirmation of service account deletion, or an error if the project is archived (archived projects have no service accounts).
+- `list_project_users` · `GET /organization/projects/{project_id}/users` — Returns a list of users in the project.
+- `create_project_user` · `POST /organization/projects/{project_id}/users` — Adds a user to the project. Users must already be members of the organization to be added to a project.
+- `retrieve_project_user` · `GET /organization/projects/{project_id}/users/{user_id}` — Retrieves a user in the project.
+- `modify_project_user` · `POST /organization/projects/{project_id}/users/{user_id}` — Modifies a user's role in the project.
+- `delete_project_user` · `DELETE /organization/projects/{project_id}/users/{user_id}` — Deletes a user from the project. Returns confirmation of project user deletion, or an error if the project is archived (archived projects have no users).
+- `list_roles` · `GET /organization/roles` — Lists the roles configured for the organization.
+- `create_role` · `POST /organization/roles` — Creates a custom role for the organization.
+- `update_role` · `POST /organization/roles/{role_id}` — Updates an existing organization role.
+- `delete_role` · `DELETE /organization/roles/{role_id}` — Deletes a custom role from the organization.
+- `usage_audio_speeches` · `GET /organization/usage/audio_speeches` — Get audio speeches usage details for the organization.
+- `usage_audio_transcriptions` · `GET /organization/usage/audio_transcriptions` — Get audio transcriptions usage details for the organization.
+- `usage_code_interpreter_sessions` · `GET /organization/usage/code_interpreter_sessions` — Get code interpreter sessions usage details for the organization.
+- `usage_completions` · `GET /organization/usage/completions` — Get completions usage details for the organization.
+- `usage_embeddings` · `GET /organization/usage/embeddings` — Get embeddings usage details for the organization.
+- `usage_images` · `GET /organization/usage/images` — Get images usage details for the organization.
+- `usage_moderations` · `GET /organization/usage/moderations` — Get moderations usage details for the organization.
+- `usage_vector_stores` · `GET /organization/usage/vector_stores` — Get vector stores usage details for the organization.
+- `list_users` · `GET /organization/users` — Lists all of the users in the organization.
+- `retrieve_user` · `GET /organization/users/{user_id}` — Retrieves a user by their identifier.
+- `modify_user` · `POST /organization/users/{user_id}` — Modifies a user's role in the organization.
+- `delete_user` · `DELETE /organization/users/{user_id}` — Deletes a user from the organization.
+- `list_user_role_assignments` · `GET /organization/users/{user_id}/roles` — Lists the organization roles assigned to a user within the organization.
+- `assign_user_role` · `POST /organization/users/{user_id}/roles` — Assigns an organization role to a user within the organization.
+- `unassign_user_role` · `DELETE /organization/users/{user_id}/roles/{role_id}` — Unassigns an organization role from a user within the organization.
+- `list_project_group_role_assignments` · `GET /projects/{project_id}/groups/{group_id}/roles` — Lists the project roles assigned to a group within a project.
+- `assign_project_group_role` · `POST /projects/{project_id}/groups/{group_id}/roles` — Assigns a project role to a group within a project.
+- `unassign_project_group_role` · `DELETE /projects/{project_id}/groups/{group_id}/roles/{role_id}` — Unassigns a project role from a group within a project.
+- `list_project_roles` · `GET /projects/{project_id}/roles` — Lists the roles configured for a project.
+- `create_project_role` · `POST /projects/{project_id}/roles` — Creates a custom role for a project.
+- `update_project_role` · `POST /projects/{project_id}/roles/{role_id}` — Updates an existing project role.
+- `delete_project_role` · `DELETE /projects/{project_id}/roles/{role_id}` — Deletes a custom role from a project.
+- `list_project_user_role_assignments` · `GET /projects/{project_id}/users/{user_id}/roles` — Lists the project roles assigned to a user within a project.
+- `assign_project_user_role` · `POST /projects/{project_id}/users/{user_id}/roles` — Assigns a project role to a user within a project.
+- `unassign_project_user_role` · `DELETE /projects/{project_id}/users/{user_id}/roles/{role_id}` — Unassigns a project role from a user within a project.
+- `create_realtime_call` · `POST /realtime/calls` — Create a new Realtime API call over WebRTC and receive the SDP answer needed to complete the peer connection.
+- `accept_realtime_call` · `POST /realtime/calls/{call_id}/accept` — Accept an incoming SIP call and configure the realtime session that will handle it.
+- `hangup_realtime_call` · `POST /realtime/calls/{call_id}/hangup` — End an active Realtime API call, whether it was initiated over SIP or WebRTC.
+- `refer_realtime_call` · `POST /realtime/calls/{call_id}/refer` — Transfer an active SIP call to a new destination using the SIP REFER verb.
+- `reject_realtime_call` · `POST /realtime/calls/{call_id}/reject` — Decline an incoming SIP call by returning a SIP status code to the caller.
+- `create_realtime_client_secret` · `POST /realtime/client_secrets` — Create a Realtime client secret with an associated session configuration. Client secrets are short-lived tokens that can be passed to a client app, such as a web frontend or mobile client, which grants access to the Realtime API without leaking your main API key. You can configure a custom TTL for each client secret. You can also attach session configuration options to the client secret, which will be applied to any sessions created using that client secret, but these can also be overridden by the client connection. Learn more about authentication with client secrets over WebRTC. Returns the created client secret and the effective session object. The client secret is a string that looks like `ek_1234`.
+- `create_realtime_session` · `POST /realtime/sessions` — Create an ephemeral API token for use in client-side applications with the Realtime API. Can be configured with the same session parameters as the `session.update` client event. It responds with a session object, plus a `client_secret` key which contains a usable ephemeral API token that can be used to authenticate browser clients for the Realtime API. Returns the created Realtime session object, plus an ephemeral key.
+- `create_realtime_transcription_session` · `POST /realtime/transcription_sessions` — Create an ephemeral API token for use in client-side applications with the Realtime API specifically for realtime transcriptions. Can be configured with the same session parameters as the `transcription_session.update` client event. It responds with a session object, plus a `client_secret` key which contains a usable ephemeral API token that can be used to authenticate browser clients for the Realtime API. Returns the created Realtime transcription session object, plus an ephemeral key.
+- `create_realtime_translation_client_secret` · `POST /realtime/translations/client_secrets` — Create a Realtime translation client secret with an associated translation session configuration. Client secrets are short-lived tokens that can be passed to a client app, such as a web frontend or mobile client, which grants access to the Realtime Translation API without leaking your main API key. You can configure a custom TTL for each client secret. Returns the created client secret and the effective translation session object. The client secret is a string that looks like `ek_1234`.
+- `createResponse` · `POST /responses` — Creates a model response. Provide text or image inputs to generate text or JSON outputs. Have the model call your own custom code or use built-in tools like web search or file search to use your own data as input for the model's response.
+- `getResponse` · `GET /responses/{response_id}` — Retrieves a model response with the given ID.
+- `deleteResponse` · `DELETE /responses/{response_id}` — Deletes a model response with the given ID.
+- `cancelResponse` · `POST /responses/{response_id}/cancel` — Cancels a model response with the given ID. Only responses created with the `background` parameter set to `true` can be cancelled. Learn more.
+- `listInputItems` · `GET /responses/{response_id}/input_items` — Returns a list of input items for a given response.
+- `createThread` · `POST /threads` — Create a thread.
+- `createThreadAndRun` · `POST /threads/runs` — Create a thread and run it in one request.
+- `getThread` · `GET /threads/{thread_id}` — Retrieves a thread.
+- `modifyThread` · `POST /threads/{thread_id}` — Modifies a thread.
+- `deleteThread` · `DELETE /threads/{thread_id}` — Delete a thread.
+- `listMessages` · `GET /threads/{thread_id}/messages` — Returns a list of messages for a given thread.
+- `createMessage` · `POST /threads/{thread_id}/messages` — Create a message.
+- `getMessage` · `GET /threads/{thread_id}/messages/{message_id}` — Retrieve a message.
+- `modifyMessage` · `POST /threads/{thread_id}/messages/{message_id}` — Modifies a message.
+- `deleteMessage` · `DELETE /threads/{thread_id}/messages/{message_id}` — Deletes a message.
+- `listRuns` · `GET /threads/{thread_id}/runs` — Returns a list of runs belonging to a thread.
+- `createRun` · `POST /threads/{thread_id}/runs` — Create a run.
+- `getRun` · `GET /threads/{thread_id}/runs/{run_id}` — Retrieves a run.
+- `modifyRun` · `POST /threads/{thread_id}/runs/{run_id}` — Modifies a run.
+- `cancelRun` · `POST /threads/{thread_id}/runs/{run_id}/cancel` — Cancels a run that is `in_progress`.
+- `listRunSteps` · `GET /threads/{thread_id}/runs/{run_id}/steps` — Returns a list of run steps belonging to a run.
+- `getRunStep` · `GET /threads/{thread_id}/runs/{run_id}/steps/{step_id}` — Retrieves a run step.
+- `submitToolOuputsToRun` · `POST /threads/{thread_id}/runs/{run_id}/submit_tool_outputs` — When a run has the `status: "requires_action"` and `required_action.type` is `submit_tool_outputs`, this endpoint can be used to submit the outputs from the tool calls once they're all completed. All outputs must be submitted in a single request.
+- `createUpload` · `POST /uploads` — Creates an intermediate Upload object that you can add Parts to. Currently, an Upload can accept at most 8 GB in total and expires after an hour after you create it. Once you complete the Upload, we will create a File object that contains all the parts you uploaded. This File is usable in the rest of our platform as a regular File object. For certain `purpose` values, the correct `mime_type` must be specified. Please refer to documentation for the supported MIME types for your use case. For guidance on the proper filename extensions for each purpose, please follow the documentation on creating a File. Returns the Upload object with status `pending`.
+- `cancelUpload` · `POST /uploads/{upload_id}/cancel` — Cancels the Upload. No Parts may be added after an Upload is cancelled. Returns the Upload object with status `cancelled`.
+- `completeUpload` · `POST /uploads/{upload_id}/complete` — Completes the Upload. Within the returned Upload object, there is a nested File object that is ready to use in the rest of the platform. You can specify the order of the Parts by passing in an ordered list of the Part IDs. The number of bytes uploaded upon completion must match the number of bytes initially specified when creating the Upload object. No Parts may be added after an Upload is completed. Returns the Upload object with status `completed`, including an additional `file` property containing the created usable File object.
+- `addUploadPart` · `POST /uploads/{upload_id}/parts` — Adds a Part to an Upload object. A Part represents a chunk of bytes from the file you are trying to upload. Each Part can be at most 64 MB, and you can add Parts until you hit the Upload maximum of 8 GB. It is possible to add multiple Parts in parallel. You can decide the intended order of the Parts when you complete the Upload.
+- `listVectorStores` · `GET /vector_stores` — Returns a list of vector stores.
+- `createVectorStore` · `POST /vector_stores` — Create a vector store.
+- `getVectorStore` · `GET /vector_stores/{vector_store_id}` — Retrieves a vector store.
+- `modifyVectorStore` · `POST /vector_stores/{vector_store_id}` — Modifies a vector store.
+- `deleteVectorStore` · `DELETE /vector_stores/{vector_store_id}` — Delete a vector store.
+- `createVectorStoreFileBatch` · `POST /vector_stores/{vector_store_id}/file_batches` — Create a vector store file batch.
+- `getVectorStoreFileBatch` · `GET /vector_stores/{vector_store_id}/file_batches/{batch_id}` — Retrieves a vector store file batch.
+- `cancelVectorStoreFileBatch` · `POST /vector_stores/{vector_store_id}/file_batches/{batch_id}/cancel` — Cancel a vector store file batch. This attempts to cancel the processing of files in this batch as soon as possible.
+- `listFilesInVectorStoreBatch` · `GET /vector_stores/{vector_store_id}/file_batches/{batch_id}/files` — Returns a list of vector store files in a batch.
+- `listVectorStoreFiles` · `GET /vector_stores/{vector_store_id}/files` — Returns a list of vector store files.
+- `createVectorStoreFile` · `POST /vector_stores/{vector_store_id}/files` — Create a vector store file by attaching a File to a vector store.
+- `getVectorStoreFile` · `GET /vector_stores/{vector_store_id}/files/{file_id}` — Retrieves a vector store file.
+- `updateVectorStoreFileAttributes` · `POST /vector_stores/{vector_store_id}/files/{file_id}` — Update attributes on a vector store file.
+- `deleteVectorStoreFile` · `DELETE /vector_stores/{vector_store_id}/files/{file_id}` — Delete a vector store file. This will remove the file from the vector store but the file itself will not be deleted. To delete the file, use the delete file endpoint.
+- `retrieveVectorStoreFileContent` · `GET /vector_stores/{vector_store_id}/files/{file_id}/content` — Retrieve the parsed contents of a vector store file.
+- `searchVectorStore` · `POST /vector_stores/{vector_store_id}/search` — Search a vector store for relevant chunks based on a query and file attributes filter.
+- `createConversation` · `POST /conversations` — Create a conversation.
+- `getConversation` · `GET /conversations/{conversation_id}` — Get a conversation
+- `updateConversation` · `POST /conversations/{conversation_id}` — Update a conversation
+- `deleteConversation` · `DELETE /conversations/{conversation_id}` — Delete a conversation. Items in the conversation will not be deleted.
+- `ListVideos` · `GET /videos` — List recently generated videos for the current project.
+- `createVideo` · `POST /videos` — Create a new video generation job from a prompt and optional reference assets.
+- `CreateVideoCharacter` · `POST /videos/characters` — Create a character from an uploaded video.
+- `GetVideoCharacter` · `GET /videos/characters/{character_id}` — Fetch a character.
+- `CreateVideoEdit` · `POST /videos/edits` — Create a new video generation job by editing a source video or existing generated video.
+- `CreateVideoExtend` · `POST /videos/extensions` — Create an extension of a completed video.
+- `GetVideo` · `GET /videos/{video_id}` — Fetch the latest metadata for a generated video.
+- `DeleteVideo` · `DELETE /videos/{video_id}` — Permanently delete a completed or failed video and its stored assets.
+- `RetrieveVideoContent` · `GET /videos/{video_id}/content` — Download the generated video bytes or a derived preview asset. Streams the rendered video content for the specified video job.
+- `CreateVideoRemix` · `POST /videos/{video_id}/remix` — Create a remix of a completed video using a refreshed prompt.
+- `Getinputtokencounts` · `POST /responses/input_tokens` — Returns input token counts of the request. Returns an object with `object` set to `response.input_tokens` and an `input_tokens` count.
+- `Compactconversation` · `POST /responses/compact` — Compact a conversation. Returns a compacted response object. Learn when and how to compact long-running conversations in the conversation state guide. For ZDR-compatible compaction details, see Compaction (advanced).
+- `ListSkills` · `GET /skills` — List all skills for the current project.
+- `CreateSkill` · `POST /skills` — Create a new skill.
+- `GetSkill` · `GET /skills/{skill_id}` — Get a skill by its ID.
+- `UpdateSkillDefaultVersion` · `POST /skills/{skill_id}` — Update the default version pointer for a skill.
+- `DeleteSkill` · `DELETE /skills/{skill_id}` — Delete a skill by its ID.
+- `GetSkillContent` · `GET /skills/{skill_id}/content` — Download a skill zip bundle by its ID.
+- `ListSkillVersions` · `GET /skills/{skill_id}/versions` — List skill versions for a skill.
+- `CreateSkillVersion` · `POST /skills/{skill_id}/versions` — Create a new immutable skill version.
+- `GetSkillVersion` · `GET /skills/{skill_id}/versions/{version}` — Get a specific skill version.
+- `DeleteSkillVersion` · `DELETE /skills/{skill_id}/versions/{version}` — Delete a skill version.
+- `GetSkillVersionContent` · `GET /skills/{skill_id}/versions/{version}/content` — Download a skill version zip bundle.
+- `CancelChatSessionMethod` · `POST /chatkit/sessions/{session_id}/cancel` — Cancel an active ChatKit session and return its most recent metadata. Cancelling prevents new requests from using the issued client secret.
+- `CreateChatSessionMethod` · `POST /chatkit/sessions` — Create a ChatKit session.
+- `ListThreadItemsMethod` · `GET /chatkit/threads/{thread_id}/items` — List items that belong to a ChatKit thread.
+- `GetThreadMethod` · `GET /chatkit/threads/{thread_id}` — Retrieve a ChatKit thread by its identifier.
+- `DeleteThreadMethod` · `DELETE /chatkit/threads/{thread_id}` — Delete a ChatKit thread along with its items and stored attachments.
+- `ListThreadsMethod` · `GET /chatkit/threads` — List ChatKit threads with optional pagination and user filters.

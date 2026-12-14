@@ -11,7 +11,7 @@ import { hydrationModules } from './lib/hydration-modules.mjs';
 import { discoverSkills } from './lib/skill-catalog.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
-for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl']) required.add(file);
+for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs']) required.add(file);
 const manifestBins = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).bin;
 for (const file of Object.values(manifestBins)) required.add(file);
 for (const path of [...hydrationModules, 'lib/hydration-modules.mjs', 'lib/check-installed-hydration.mjs', 'prompt-hydration-entry.mjs', 'maintenance-recursion.mjs']) {
@@ -94,6 +94,10 @@ try {
     encoding: 'utf8',
     maxBuffer: 8 * 1024 * 1024,
   }));
+  const clients = JSON.parse(readFileSync(join(ROOT, 'fixtures/forge-client-inventory.json'), 'utf8'));
+  for (const service of Object.keys(clients)) {
+    for (const file of ['SKILL.md', 'client.ts', 'types.ts', 'references/operations.md']) required.add('skills/' + service + '/' + file);
+  }
   const archivePaths = new Set(archive.files.map(({ path }) => path));
   const excluded = [...required].filter(path => !archivePaths.has(path));
   if (missing.length || excluded.length) {
@@ -104,6 +108,7 @@ try {
   const unpacked = join(destination, 'package');
   execFileSync(process.execPath, [join(unpacked, routeHealth), '--ci'], { stdio: 'inherit' });
   execFileSync(process.execPath, [join(unpacked, packCheck)], { stdio: 'inherit' });
+  execFileSync(process.execPath, ['--test', join(unpacked, 'bin/forge-skill-from-openapi.test.mjs')], { cwd: unpacked, stdio: 'inherit' });
   execFileSync('bash', [join(unpacked, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { stdio: 'inherit' });
   console.log(`✓ package closure: ${required.size} required files in the verified npm archive`);
 } finally {

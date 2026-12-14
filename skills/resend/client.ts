@@ -4,10 +4,41 @@
 
 import type * as T from './types.js';
 
-function appendQuery(url: string, query?: Record<string, string>): string {
-  if (!query || Object.keys(query).length === 0) return url;
-  const qs = new URLSearchParams(query).toString();
-  return url.includes('?') ? `${url}&${qs}` : `${url}?${qs}`;
+type QueryValue = string | number | boolean;
+type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
+type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
+
+function fields(input: unknown, indexed = false): URLSearchParams {
+  const values = new URLSearchParams();
+  function add(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      value.forEach((entry, i) => add(indexed ? key + '[' + i + ']' : key, entry));
+    } else if (value !== null && typeof value === 'object') {
+      if (!indexed) values.append(key, JSON.stringify(value));
+      else for (const [child, entry] of Object.entries(value)) add(key + '[' + child + ']', entry);
+    } else values.append(key, value === null ? '' : String(value));
+  }
+  for (const [key, value] of Object.entries(input ?? {})) add(key, value);
+  return values;
+}
+
+function appendQuery(url: string, query?: object, indexed = false): string {
+  const qs = fields(query, indexed).toString();
+  return qs ? url + (url.includes('?') ? '&' : '?') + qs : url;
+}
+
+function multipart(input: unknown): FormData {
+  if (input instanceof FormData) return input;
+  const data = new FormData();
+  for (const [key, raw] of Object.entries(input ?? {})) {
+    for (const value of Array.isArray(raw) ? raw : [raw]) {
+      if (value === undefined) continue;
+      if (value instanceof Blob) data.append(key, value);
+      else data.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+  }
+  return data;
 }
 
 export class ResendClient {
@@ -15,52 +46,66 @@ export class ResendClient {
     private readonly apiToken: string,
     private readonly baseUrl: string = "https://api.resend.com",
   ) {
+    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
-  private async request<T>(method: string, url: string, body?: string): Promise<T> {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body,
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`${method} ${url} → ${res.status}: ${text}`);
+  private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
+    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    let body: BodyInit | undefined;
+    if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
+      if (encoding === 'multipart') body = multipart(input);
+      else if (encoding === 'form' || encoding === 'stripe') body = fields(input, encoding === 'stripe');
+      else {
+        headers.set('Content-Type', 'application/json');
+        body = JSON.stringify(input);
+      }
     }
-    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
-    return res.json() as T;
+    const response = await fetch(url, { method, headers, body });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(method + ' failed with HTTP ' + response.status);
+    }
+    if (method === 'HEAD' || response.status === 204 || response.status === 205) return undefined as Result;
+    const media = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (binary || /^(audio|image|video)\//.test(media) || media === 'application/octet-stream') {
+      return await response.arrayBuffer() as Result;
+    }
+    const text = await response.text();
+    if (!text.length) return undefined as Result;
+    if (media && media !== 'application/json' && !media.endsWith('+json')) return text as Result;
+    try {
+      return JSON.parse(text) as Result;
+    } catch {
+      throw new SyntaxError('Invalid JSON response for ' + method);
+    }
   }
 
-  async getemails(): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/emails");
+  async getemails(query?: Query): Promise<T.ListEmailsResponse> {
+    return this.request('GET', appendQuery(this.baseUrl + "/emails", query));
   }
 
-  async postemails(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/emails", JSON.stringify(body));
+  async postemails(body: T.SendEmailRequest): Promise<T.SendEmailResponse> {
+    return this.request('POST', this.baseUrl + "/emails", body, 'json');
   }
 
-  async getemailsEmailId(email_id: string): Promise<unknown> {
+  async getemailsEmailId(email_id: string): Promise<T.Email> {
     return this.request('GET', this.baseUrl + "/emails/" + encodeURIComponent(email_id));
   }
 
-  async patchemailsEmailId(email_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/emails/" + encodeURIComponent(email_id), JSON.stringify(body));
+  async patchemailsEmailId(email_id: string, body: T.UpdateEmailOptions): Promise<unknown> {
+    return this.request('PATCH', this.baseUrl + "/emails/" + encodeURIComponent(email_id), body, 'json');
   }
 
   async postemailsEmailIdCancel(email_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/cancel", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/cancel", body, 'json');
   }
 
   async postemailsBatch(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/emails/batch", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/emails/batch", body, 'json');
   }
 
-  async getemailsEmailIdAttachments(email_id: string, query?: Record<string, string>): Promise<unknown> {
+  async getemailsEmailIdAttachments(email_id: string, query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/attachments", query));
   }
 
@@ -68,7 +113,7 @@ export class ResendClient {
     return this.request('GET', this.baseUrl + "/emails/" + encodeURIComponent(email_id) + "/attachments/" + encodeURIComponent(attachment_id));
   }
 
-  async getemailsReceiving(query?: Record<string, string>): Promise<unknown> {
+  async getemailsReceiving(query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/emails/receiving", query));
   }
 
@@ -76,7 +121,7 @@ export class ResendClient {
     return this.request('GET', this.baseUrl + "/emails/receiving/" + encodeURIComponent(email_id));
   }
 
-  async getemailsReceivingEmailIdAttachments(email_id: string, query?: Record<string, string>): Promise<unknown> {
+  async getemailsReceivingEmailIdAttachments(email_id: string, query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/emails/receiving/" + encodeURIComponent(email_id) + "/attachments", query));
   }
 
@@ -89,7 +134,7 @@ export class ResendClient {
   }
 
   async postdomains(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/domains", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/domains", body, 'json');
   }
 
   async getdomainsDomainId(domain_id: string): Promise<unknown> {
@@ -97,7 +142,7 @@ export class ResendClient {
   }
 
   async patchdomainsDomainId(domain_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/domains/" + encodeURIComponent(domain_id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/domains/" + encodeURIComponent(domain_id), body, 'json');
   }
 
   async deletedomainsDomainId(domain_id: string): Promise<unknown> {
@@ -105,7 +150,7 @@ export class ResendClient {
   }
 
   async postdomainsDomainIdVerify(domain_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/domains/" + encodeURIComponent(domain_id) + "/verify", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/domains/" + encodeURIComponent(domain_id) + "/verify", body, 'json');
   }
 
   async getapiKeys(): Promise<unknown> {
@@ -113,7 +158,7 @@ export class ResendClient {
   }
 
   async postapiKeys(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api-keys", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/api-keys", body, 'json');
   }
 
   async deleteapiKeysApiKeyId(api_key_id: string): Promise<unknown> {
@@ -125,7 +170,7 @@ export class ResendClient {
   }
 
   async posttemplates(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/templates", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/templates", body, 'json');
   }
 
   async gettemplatesId(id: string): Promise<unknown> {
@@ -133,7 +178,7 @@ export class ResendClient {
   }
 
   async patchtemplatesId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/templates/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/templates/" + encodeURIComponent(id), body, 'json');
   }
 
   async deletetemplatesId(id: string): Promise<unknown> {
@@ -141,11 +186,11 @@ export class ResendClient {
   }
 
   async posttemplatesIdPublish(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/templates/" + encodeURIComponent(id) + "/publish", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/templates/" + encodeURIComponent(id) + "/publish", body, 'json');
   }
 
   async posttemplatesIdDuplicate(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/templates/" + encodeURIComponent(id) + "/duplicate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/templates/" + encodeURIComponent(id) + "/duplicate", body, 'json');
   }
 
   async getaudiences(): Promise<unknown> {
@@ -153,7 +198,7 @@ export class ResendClient {
   }
 
   async postaudiences(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/audiences", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/audiences", body, 'json');
   }
 
   async getaudiencesId(id: string): Promise<unknown> {
@@ -164,12 +209,12 @@ export class ResendClient {
     return this.request('DELETE', this.baseUrl + "/audiences/" + encodeURIComponent(id));
   }
 
-  async getcontacts(query?: Record<string, string>): Promise<unknown> {
+  async getcontacts(query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/contacts", query));
   }
 
   async postcontacts(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/contacts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/contacts", body, 'json');
   }
 
   async getcontactsId(id: string): Promise<unknown> {
@@ -177,7 +222,7 @@ export class ResendClient {
   }
 
   async patchcontactsId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/contacts/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/contacts/" + encodeURIComponent(id), body, 'json');
   }
 
   async deletecontactsId(id: string): Promise<unknown> {
@@ -189,7 +234,7 @@ export class ResendClient {
   }
 
   async postbroadcasts(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/broadcasts", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/broadcasts", body, 'json');
   }
 
   async getbroadcastsId(id: string): Promise<unknown> {
@@ -197,7 +242,7 @@ export class ResendClient {
   }
 
   async patchbroadcastsId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/broadcasts/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/broadcasts/" + encodeURIComponent(id), body, 'json');
   }
 
   async deletebroadcastsId(id: string): Promise<unknown> {
@@ -205,15 +250,15 @@ export class ResendClient {
   }
 
   async postbroadcastsIdSend(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/broadcasts/" + encodeURIComponent(id) + "/send", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/broadcasts/" + encodeURIComponent(id) + "/send", body, 'json');
   }
 
-  async getwebhooks(query?: Record<string, string>): Promise<unknown> {
+  async getwebhooks(query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/webhooks", query));
   }
 
   async postwebhooks(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/webhooks", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/webhooks", body, 'json');
   }
 
   async getwebhooksWebhookId(webhook_id: string): Promise<unknown> {
@@ -221,7 +266,7 @@ export class ResendClient {
   }
 
   async patchwebhooksWebhookId(webhook_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/webhooks/" + encodeURIComponent(webhook_id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/webhooks/" + encodeURIComponent(webhook_id), body, 'json');
   }
 
   async deletewebhooksWebhookId(webhook_id: string): Promise<unknown> {
@@ -233,7 +278,7 @@ export class ResendClient {
   }
 
   async postsegments(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/segments", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/segments", body, 'json');
   }
 
   async getsegmentsId(id: string): Promise<unknown> {
@@ -249,7 +294,7 @@ export class ResendClient {
   }
 
   async posttopics(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/topics", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/topics", body, 'json');
   }
 
   async gettopicsId(id: string): Promise<unknown> {
@@ -257,7 +302,7 @@ export class ResendClient {
   }
 
   async patchtopicsId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/topics/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/topics/" + encodeURIComponent(id), body, 'json');
   }
 
   async deletetopicsId(id: string): Promise<unknown> {
@@ -269,7 +314,7 @@ export class ResendClient {
   }
 
   async postcontactProperties(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/contact-properties", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/contact-properties", body, 'json');
   }
 
   async getcontactPropertiesId(id: string): Promise<unknown> {
@@ -277,7 +322,7 @@ export class ResendClient {
   }
 
   async patchcontactPropertiesId(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/contact-properties/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/contact-properties/" + encodeURIComponent(id), body, 'json');
   }
 
   async deletecontactPropertiesId(id: string): Promise<unknown> {
@@ -289,7 +334,7 @@ export class ResendClient {
   }
 
   async postcontactsContactIdSegmentsSegmentId(contact_id: string, segment_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/segments/" + encodeURIComponent(segment_id), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/segments/" + encodeURIComponent(segment_id), body, 'json');
   }
 
   async deletecontactsContactIdSegmentsSegmentId(contact_id: string, segment_id: string): Promise<unknown> {
@@ -301,7 +346,7 @@ export class ResendClient {
   }
 
   async patchcontactsContactIdTopics(contact_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/topics", JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/contacts/" + encodeURIComponent(contact_id) + "/topics", body, 'json');
   }
 
   async getlogs(): Promise<unknown> {
@@ -312,12 +357,12 @@ export class ResendClient {
     return this.request('GET', this.baseUrl + "/logs/" + encodeURIComponent(log_id));
   }
 
-  async getautomations(query?: Record<string, string>): Promise<unknown> {
+  async getautomations(query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/automations", query));
   }
 
   async postautomations(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/automations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/automations", body, 'json');
   }
 
   async getautomationsAutomationId(automation_id: string): Promise<unknown> {
@@ -325,7 +370,7 @@ export class ResendClient {
   }
 
   async patchautomationsAutomationId(automation_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/automations/" + encodeURIComponent(automation_id), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/automations/" + encodeURIComponent(automation_id), body, 'json');
   }
 
   async deleteautomationsAutomationId(automation_id: string): Promise<unknown> {
@@ -333,10 +378,10 @@ export class ResendClient {
   }
 
   async postautomationsAutomationIdStop(automation_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/automations/" + encodeURIComponent(automation_id) + "/stop", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/automations/" + encodeURIComponent(automation_id) + "/stop", body, 'json');
   }
 
-  async getautomationsAutomationIdRuns(automation_id: string, query?: Record<string, string>): Promise<unknown> {
+  async getautomationsAutomationIdRuns(automation_id: string, query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/automations/" + encodeURIComponent(automation_id) + "/runs", query));
   }
 
@@ -349,11 +394,11 @@ export class ResendClient {
   }
 
   async postevents(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/events", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/events", body, 'json');
   }
 
   async posteventsSend(body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/events/send", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/events/send", body, 'json');
   }
 
   async geteventsIdentifier(identifier: string): Promise<unknown> {
@@ -361,7 +406,7 @@ export class ResendClient {
   }
 
   async patcheventsIdentifier(identifier: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/events/" + encodeURIComponent(identifier), JSON.stringify(body));
+    return this.request('PATCH', this.baseUrl + "/events/" + encodeURIComponent(identifier), body, 'json');
   }
 
   async deleteeventsIdentifier(identifier: string): Promise<unknown> {

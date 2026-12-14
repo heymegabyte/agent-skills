@@ -4,10 +4,41 @@
 
 import type * as T from './types.js';
 
-function appendQuery(url: string, query?: Record<string, string>): string {
-  if (!query || Object.keys(query).length === 0) return url;
-  const qs = new URLSearchParams(query).toString();
-  return url.includes('?') ? `${url}&${qs}` : `${url}?${qs}`;
+type QueryValue = string | number | boolean;
+type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
+type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
+
+function fields(input: unknown, indexed = false): URLSearchParams {
+  const values = new URLSearchParams();
+  function add(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      value.forEach((entry, i) => add(indexed ? key + '[' + i + ']' : key, entry));
+    } else if (value !== null && typeof value === 'object') {
+      if (!indexed) values.append(key, JSON.stringify(value));
+      else for (const [child, entry] of Object.entries(value)) add(key + '[' + child + ']', entry);
+    } else values.append(key, value === null ? '' : String(value));
+  }
+  for (const [key, value] of Object.entries(input ?? {})) add(key, value);
+  return values;
+}
+
+function appendQuery(url: string, query?: object, indexed = false): string {
+  const qs = fields(query, indexed).toString();
+  return qs ? url + (url.includes('?') ? '&' : '?') + qs : url;
+}
+
+function multipart(input: unknown): FormData {
+  if (input instanceof FormData) return input;
+  const data = new FormData();
+  for (const [key, raw] of Object.entries(input ?? {})) {
+    for (const value of Array.isArray(raw) ? raw : [raw]) {
+      if (value === undefined) continue;
+      if (value instanceof Blob) data.append(key, value);
+      else data.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+  }
+  return data;
 }
 
 export class TwilioClient {
@@ -15,33 +46,47 @@ export class TwilioClient {
     private readonly apiToken: string,
     private readonly baseUrl: string = "https://messaging.twilio.com",
   ) {
+    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
-  private async request<T>(method: string, url: string, body?: string): Promise<T> {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body,
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`${method} ${url} → ${res.status}: ${text}`);
+  private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
+    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    let body: BodyInit | undefined;
+    if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
+      if (encoding === 'multipart') body = multipart(input);
+      else if (encoding === 'form' || encoding === 'stripe') body = fields(input, encoding === 'stripe');
+      else {
+        headers.set('Content-Type', 'application/json');
+        body = JSON.stringify(input);
+      }
     }
-    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
-    return res.json() as T;
+    const response = await fetch(url, { method, headers, body });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(method + ' failed with HTTP ' + response.status);
+    }
+    if (method === 'HEAD' || response.status === 204 || response.status === 205) return undefined as Result;
+    const media = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (binary || /^(audio|image|video)\//.test(media) || media === 'application/octet-stream') {
+      return await response.arrayBuffer() as Result;
+    }
+    const text = await response.text();
+    if (!text.length) return undefined as Result;
+    if (media && media !== 'application/json' && !media.endsWith('+json')) return text as Result;
+    try {
+      return JSON.parse(text) as Result;
+    } catch {
+      throw new SyntaxError('Invalid JSON response for ' + method);
+    }
   }
 
-  async ListAlphaSender(ServiceSid: string, query?: Record<string, string>): Promise<T.ListAlphaSenderResponse> {
+  async ListAlphaSender(ServiceSid: string, query?: Query): Promise<T.ListAlphaSenderResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders", query));
   }
 
-  async CreateAlphaSender(ServiceSid: string, body?: T.CreateAlphaSenderBody): Promise<T.CreateAlphaSenderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders", JSON.stringify(body));
+  async CreateAlphaSender(ServiceSid: string, body: T.CreateAlphaSenderBody): Promise<T.CreateAlphaSenderResponse> {
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders", body, 'form');
   }
 
   async FetchAlphaSender(ServiceSid: string, Sid: string): Promise<T.FetchAlphaSenderResponse> {
@@ -53,7 +98,7 @@ export class TwilioClient {
   }
 
   async CreateBrandRegistrationOtp(BrandRegistrationSid: string, body?: Record<string, unknown>): Promise<T.CreateBrandRegistrationOtpResponse> {
-    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandRegistrationSid) + "/SmsOtp", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandRegistrationSid) + "/SmsOtp", body, 'form');
   }
 
   async FetchBrandRegistrations(Sid: string): Promise<T.FetchBrandRegistrationsResponse> {
@@ -61,35 +106,35 @@ export class TwilioClient {
   }
 
   async UpdateBrandRegistrations(Sid: string, body?: Record<string, unknown>): Promise<T.UpdateBrandRegistrationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(Sid), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(Sid), body, 'form');
   }
 
-  async ListBrandRegistrations(query?: Record<string, string>): Promise<T.ListBrandRegistrationsResponse> {
+  async ListBrandRegistrations(query?: Query): Promise<T.ListBrandRegistrationsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/a2p/BrandRegistrations", query));
   }
 
   async CreateBrandRegistrations(body?: T.CreateBrandRegistrationsBody): Promise<T.CreateBrandRegistrationsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations", body, 'form');
   }
 
-  async ListBrandVetting(BrandSid: string, query?: Record<string, string>): Promise<T.ListBrandVettingResponse> {
+  async ListBrandVetting(BrandSid: string, query?: Query): Promise<T.ListBrandVettingResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings", query));
   }
 
   async CreateBrandVetting(BrandSid: string, body?: T.CreateBrandVettingBody): Promise<T.CreateBrandVettingResponse> {
-    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings", body, 'form');
   }
 
   async FetchBrandVetting(BrandSid: string, BrandVettingSid: string): Promise<T.FetchBrandVettingResponse> {
     return this.request('GET', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings/" + encodeURIComponent(BrandVettingSid));
   }
 
-  async ListChannelSender(MessagingServiceSid: string, query?: Record<string, string>): Promise<T.ListChannelSenderResponse> {
+  async ListChannelSender(MessagingServiceSid: string, query?: Query): Promise<T.ListChannelSenderResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders", query));
   }
 
   async CreateChannelSender(MessagingServiceSid: string, body?: T.CreateChannelSenderBody): Promise<T.CreateChannelSenderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders", body, 'form');
   }
 
   async FetchChannelSender(MessagingServiceSid: string, Sid: string): Promise<T.FetchChannelSenderResponse> {
@@ -100,16 +145,16 @@ export class TwilioClient {
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders/" + encodeURIComponent(Sid));
   }
 
-  async FetchDeactivation(query?: Record<string, string>): Promise<unknown> {
+  async FetchDeactivation(query?: Query): Promise<unknown> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Deactivations", query));
   }
 
-  async ListDestinationAlphaSender(ServiceSid: string, query?: Record<string, string>): Promise<T.ListDestinationAlphaSenderResponse> {
+  async ListDestinationAlphaSender(ServiceSid: string, query?: Query): Promise<T.ListDestinationAlphaSenderResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders", query));
   }
 
   async CreateDestinationAlphaSender(ServiceSid: string, body?: T.CreateDestinationAlphaSenderBody): Promise<T.CreateDestinationAlphaSenderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders", body, 'form');
   }
 
   async FetchDestinationAlphaSender(ServiceSid: string, Sid: string): Promise<T.FetchDestinationAlphaSenderResponse> {
@@ -125,7 +170,7 @@ export class TwilioClient {
   }
 
   async UpdateDomainCertV4(DomainSid: string, body?: T.UpdateDomainCertV4Body): Promise<T.UpdateDomainCertV4Response> {
-    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate", body, 'form');
   }
 
   async DeleteDomainCertV4(DomainSid: string): Promise<unknown> {
@@ -137,7 +182,7 @@ export class TwilioClient {
   }
 
   async UpdateDomainConfig(DomainSid: string, body?: T.UpdateDomainConfigBody): Promise<T.UpdateDomainConfigResponse> {
-    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Config", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Config", body, 'form');
   }
 
   async FetchDomainConfigMessagingService(MessagingServiceSid: string): Promise<T.FetchDomainConfigMessagingServiceResponse> {
@@ -149,11 +194,11 @@ export class TwilioClient {
   }
 
   async CreateExternalCampaign(body?: T.CreateExternalCampaignBody): Promise<T.CreateExternalCampaignResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/PreregisteredUsa2p", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/PreregisteredUsa2p", body, 'form');
   }
 
   async CreateLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string, body?: Record<string, unknown>): Promise<T.CreateLinkshorteningMessagingServiceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/MessagingServices/" + encodeURIComponent(MessagingServiceSid), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/MessagingServices/" + encodeURIComponent(MessagingServiceSid), body, 'form');
   }
 
   async DeleteLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string): Promise<unknown> {
@@ -164,12 +209,12 @@ export class TwilioClient {
     return this.request('GET', this.baseUrl + "/v1/LinkShortening/MessagingServices/" + encodeURIComponent(MessagingServiceSid) + "/Domain");
   }
 
-  async ListPhoneNumber(ServiceSid: string, query?: Record<string, string>): Promise<T.ListPhoneNumberResponse> {
+  async ListPhoneNumber(ServiceSid: string, query?: Query): Promise<T.ListPhoneNumberResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers", query));
   }
 
   async CreatePhoneNumber(ServiceSid: string, body?: T.CreatePhoneNumberBody): Promise<T.CreatePhoneNumberResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers", body, 'form');
   }
 
   async FetchPhoneNumber(ServiceSid: string, Sid: string): Promise<T.FetchPhoneNumberResponse> {
@@ -181,15 +226,15 @@ export class TwilioClient {
   }
 
   async UpdateRequestManagedCert(DomainSid: string, body?: Record<string, unknown>): Promise<T.UpdateRequestManagedCertResponse> {
-    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/RequestManagedCert", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/RequestManagedCert", body, 'form');
   }
 
-  async ListService(query?: Record<string, string>): Promise<T.ListServiceResponse> {
+  async ListService(query?: Query): Promise<T.ListServiceResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services", query));
   }
 
   async CreateService(body?: T.CreateServiceBody): Promise<T.CreateServiceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services", body, 'form');
   }
 
   async FetchService(Sid: string): Promise<T.FetchServiceResponse> {
@@ -197,19 +242,19 @@ export class TwilioClient {
   }
 
   async UpdateService(Sid: string, body?: T.UpdateServiceBody): Promise<T.UpdateServiceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid), body, 'form');
   }
 
   async DeleteService(Sid: string): Promise<unknown> {
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid));
   }
 
-  async ListShortCode(ServiceSid: string, query?: Record<string, string>): Promise<T.ListShortCodeResponse> {
+  async ListShortCode(ServiceSid: string, query?: Query): Promise<T.ListShortCodeResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes", query));
   }
 
   async CreateShortCode(ServiceSid: string, body?: T.CreateShortCodeBody): Promise<T.CreateShortCodeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes", body, 'form');
   }
 
   async FetchShortCode(ServiceSid: string, Sid: string): Promise<T.FetchShortCodeResponse> {
@@ -225,27 +270,27 @@ export class TwilioClient {
   }
 
   async UpdateTollfreeVerification(Sid: string, body?: T.UpdateTollfreeVerificationBody): Promise<T.UpdateTollfreeVerificationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid), body, 'form');
   }
 
   async DeleteTollfreeVerification(Sid: string): Promise<unknown> {
     return this.request('DELETE', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid));
   }
 
-  async ListTollfreeVerification(query?: Record<string, string>): Promise<T.ListTollfreeVerificationResponse> {
+  async ListTollfreeVerification(query?: Query): Promise<T.ListTollfreeVerificationResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Tollfree/Verifications", query));
   }
 
   async CreateTollfreeVerification(body?: T.CreateTollfreeVerificationBody): Promise<T.CreateTollfreeVerificationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Tollfree/Verifications", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Tollfree/Verifications", body, 'form');
   }
 
-  async ListUsAppToPerson(MessagingServiceSid: string, query?: Record<string, string>): Promise<T.ListUsAppToPersonResponse> {
+  async ListUsAppToPerson(MessagingServiceSid: string, query?: Query): Promise<T.ListUsAppToPersonResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p", query));
   }
 
   async CreateUsAppToPerson(MessagingServiceSid: string, body?: T.CreateUsAppToPersonBody): Promise<T.CreateUsAppToPersonResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p", body, 'form');
   }
 
   async FetchUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<T.FetchUsAppToPersonResponse> {
@@ -253,14 +298,14 @@ export class TwilioClient {
   }
 
   async UpdateUsAppToPerson(MessagingServiceSid: string, Sid: string, body?: T.UpdateUsAppToPersonBody): Promise<T.UpdateUsAppToPersonResponse> {
-    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid), JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid), body, 'form');
   }
 
   async DeleteUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<unknown> {
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid));
   }
 
-  async FetchUsAppToPersonUsecase(MessagingServiceSid: string, query?: Record<string, string>): Promise<T.FetchUsAppToPersonUsecaseResponse> {
+  async FetchUsAppToPersonUsecase(MessagingServiceSid: string, query?: Query): Promise<T.FetchUsAppToPersonUsecaseResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/Usecases", query));
   }
 

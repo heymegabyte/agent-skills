@@ -4,10 +4,41 @@
 
 import type * as T from './types.js';
 
-function appendQuery(url: string, query?: Record<string, string>): string {
-  if (!query || Object.keys(query).length === 0) return url;
-  const qs = new URLSearchParams(query).toString();
-  return url.includes('?') ? `${url}&${qs}` : `${url}?${qs}`;
+type QueryValue = string | number | boolean;
+type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
+type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
+
+function fields(input: unknown, indexed = false): URLSearchParams {
+  const values = new URLSearchParams();
+  function add(key: string, value: unknown): void {
+    if (value === undefined) return;
+    if (Array.isArray(value)) {
+      value.forEach((entry, i) => add(indexed ? key + '[' + i + ']' : key, entry));
+    } else if (value !== null && typeof value === 'object') {
+      if (!indexed) values.append(key, JSON.stringify(value));
+      else for (const [child, entry] of Object.entries(value)) add(key + '[' + child + ']', entry);
+    } else values.append(key, value === null ? '' : String(value));
+  }
+  for (const [key, value] of Object.entries(input ?? {})) add(key, value);
+  return values;
+}
+
+function appendQuery(url: string, query?: object, indexed = false): string {
+  const qs = fields(query, indexed).toString();
+  return qs ? url + (url.includes('?') ? '&' : '?') + qs : url;
+}
+
+function multipart(input: unknown): FormData {
+  if (input instanceof FormData) return input;
+  const data = new FormData();
+  for (const [key, raw] of Object.entries(input ?? {})) {
+    for (const value of Array.isArray(raw) ? raw : [raw]) {
+      if (value === undefined) continue;
+      if (value instanceof Blob) data.append(key, value);
+      else data.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+  }
+  return data;
 }
 
 export class BitwardenClient {
@@ -15,25 +46,39 @@ export class BitwardenClient {
     private readonly apiToken: string,
     private readonly baseUrl: string = "https://api.bitwarden.com/public",
   ) {
+    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
-  private async request<T>(method: string, url: string, body?: string): Promise<T> {
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body,
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`${method} ${url} → ${res.status}: ${text}`);
+  private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
+    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    let body: BodyInit | undefined;
+    if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
+      if (encoding === 'multipart') body = multipart(input);
+      else if (encoding === 'form' || encoding === 'stripe') body = fields(input, encoding === 'stripe');
+      else {
+        headers.set('Content-Type', 'application/json');
+        body = JSON.stringify(input);
+      }
     }
-    if (method === 'HEAD' || res.status === 204 || res.status === 205) return undefined as T;
-    return res.json() as T;
+    const response = await fetch(url, { method, headers, body });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(method + ' failed with HTTP ' + response.status);
+    }
+    if (method === 'HEAD' || response.status === 204 || response.status === 205) return undefined as Result;
+    const media = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (binary || /^(audio|image|video)\//.test(media) || media === 'application/octet-stream') {
+      return await response.arrayBuffer() as Result;
+    }
+    const text = await response.text();
+    if (!text.length) return undefined as Result;
+    if (media && media !== 'application/json' && !media.endsWith('+json')) return text as Result;
+    try {
+      return JSON.parse(text) as Result;
+    } catch {
+      throw new SyntaxError('Invalid JSON response for ' + method);
+    }
   }
 
   async list_items(): Promise<T.list_itemsResponse> {
@@ -45,7 +90,7 @@ export class BitwardenClient {
   }
 
   async edit_item(id: string, body?: T.edit_itemBody): Promise<T.edit_itemResponse> {
-    return this.request('PUT', this.baseUrl + "/ciphers/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PUT', this.baseUrl + "/ciphers/" + encodeURIComponent(id), body, 'json');
   }
 
   async delete_item(id: string): Promise<unknown> {
@@ -53,7 +98,7 @@ export class BitwardenClient {
   }
 
   async create_item(body?: T.create_itemBody): Promise<T.create_itemResponse> {
-    return this.request('POST', this.baseUrl + "/ciphers/create", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/ciphers/create", body, 'json');
   }
 
   async list_org_collections(): Promise<T.list_org_collectionsResponse> {
@@ -61,7 +106,7 @@ export class BitwardenClient {
   }
 
   async create_org_collection(body?: T.create_org_collectionBody): Promise<T.create_org_collectionResponse> {
-    return this.request('POST', this.baseUrl + "/collections", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/collections", body, 'json');
   }
 
   async get_org_collection(id: string): Promise<T.get_org_collectionResponse> {
@@ -69,7 +114,7 @@ export class BitwardenClient {
   }
 
   async edit_org_collection(id: string, body?: T.edit_org_collectionBody): Promise<T.edit_org_collectionResponse> {
-    return this.request('PUT', this.baseUrl + "/collections/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PUT', this.baseUrl + "/collections/" + encodeURIComponent(id), body, 'json');
   }
 
   async delete_org_collection(id: string): Promise<unknown> {
@@ -81,7 +126,7 @@ export class BitwardenClient {
   }
 
   async invite_org_member(body?: T.invite_org_memberBody): Promise<T.invite_org_memberResponse> {
-    return this.request('POST', this.baseUrl + "/members", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/members", body, 'json');
   }
 
   async get_org_member(id: string): Promise<T.get_org_memberResponse> {
@@ -89,7 +134,7 @@ export class BitwardenClient {
   }
 
   async update_org_member(id: string, body?: T.update_org_memberBody): Promise<T.update_org_memberResponse> {
-    return this.request('PUT', this.baseUrl + "/members/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PUT', this.baseUrl + "/members/" + encodeURIComponent(id), body, 'json');
   }
 
   async remove_org_member(id: string): Promise<unknown> {
@@ -97,11 +142,11 @@ export class BitwardenClient {
   }
 
   async reinvite_org_member(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/reinvite", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/reinvite", body, 'json');
   }
 
   async confirm_org_member(id: string, body?: T.confirm_org_memberBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/confirm", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/confirm", body, 'json');
   }
 
   async list_org_groups(): Promise<T.list_org_groupsResponse> {
@@ -109,7 +154,7 @@ export class BitwardenClient {
   }
 
   async create_org_group(body?: T.create_org_groupBody): Promise<T.create_org_groupResponse> {
-    return this.request('POST', this.baseUrl + "/groups", JSON.stringify(body));
+    return this.request('POST', this.baseUrl + "/groups", body, 'json');
   }
 
   async get_org_group(id: string): Promise<T.get_org_groupResponse> {
@@ -117,7 +162,7 @@ export class BitwardenClient {
   }
 
   async update_org_group(id: string, body?: T.update_org_groupBody): Promise<T.update_org_groupResponse> {
-    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id), JSON.stringify(body));
+    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id), body, 'json');
   }
 
   async delete_org_group(id: string): Promise<unknown> {
@@ -129,10 +174,10 @@ export class BitwardenClient {
   }
 
   async update_org_group_members(id: string, body?: T.update_org_group_membersBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id) + "/member-ids", JSON.stringify(body));
+    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id) + "/member-ids", body, 'json');
   }
 
-  async get_org_events(query?: Record<string, string>): Promise<T.get_org_eventsResponse> {
+  async get_org_events(query?: Query): Promise<T.get_org_eventsResponse> {
     return this.request('GET', appendQuery(this.baseUrl + "/events", query));
   }
 
@@ -145,7 +190,7 @@ export class BitwardenClient {
   }
 
   async update_org_policy(type: string, body?: T.update_org_policyBody): Promise<T.update_org_policyResponse> {
-    return this.request('PUT', this.baseUrl + "/policies/" + encodeURIComponent(type), JSON.stringify(body));
+    return this.request('PUT', this.baseUrl + "/policies/" + encodeURIComponent(type), body, 'json');
   }
 
 }

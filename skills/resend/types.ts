@@ -5,14 +5,14 @@
 
 export type SendEmailRequest = {
   "from": string;
-  "to": Record<string, unknown>;
+  "to": string | string[];
   "subject": string;
-  "bcc"?: Record<string, unknown>;
-  "cc"?: Record<string, unknown>;
-  "reply_to"?: Record<string, unknown>;
+  "bcc"?: string | string[];
+  "cc"?: string | string[];
+  "reply_to"?: string | string[];
   "html"?: string;
   "text"?: string;
-  "template"?: Record<string, unknown>;
+  "template"?: EmailTemplateInput;
   "headers"?: Record<string, unknown>;
   "scheduled_at"?: string;
   "attachments"?: Array<Attachment>;
@@ -35,7 +35,7 @@ export type Tag = {
 
 export type EmailTemplateInput = {
   "id": string;
-  "variables"?: Record<string, Record<string, unknown>>;
+  "variables"?: Record<string, string | number>;
 };
 
 export type SendEmailResponse = {

@@ -8,51 +8,16 @@ api-title: Bitwarden Public API
 api-version: 1.0.0
 ---
 
-# Bitwarden Public API API Skill
+# Bitwarden Public API
 
 <!-- commands-collapsed -->
-> **Per-endpoint pages collapsed.** The 28 `commands/*.md` files (one per endpoint) were removed to cut file count — they were forge-generated, unrouted, and reproduce what Context7 (live API docs) and the typed `client.ts` already provide (some integrations also expose a live MCP server). The **Slash Commands** inventory below is retained.
-> Restore full offline curl/param detail any time: `node bin/forge-skill-from-openapi.mjs <spec-url> skills/bitwarden --name bitwarden`.
 
+## Local client and operation index
 
-Auto-forged from the Bitwarden Public API OpenAPI spec (v1.0.0).
-
-## What this skill provides
-
-- **28 slash commands** — one per API endpoint, with curl examples and typed guidance
-- **`types.ts`** — TypeScript types auto-generated from OpenAPI schemas
-- **`client.ts`** — Typed fetch-based API client (zero deps, Workers-compatible)
-
-## Slash Commands
-
-- `/get-ciphers` — List all items in the organization vault
-- `/get-ciphers-id` — Retrieve a vault item
-- `/put-ciphers-id` — Update a vault item
-- `/delete-ciphers-id` — Delete a vault item
-- `/post-ciphers-create` — Create a new vault item in an existing collection
-- `/get-collections` — List all collections in the organization
-- `/post-collections` — Create a new collection
-- `/get-collections-id` — Retrieve a collection
-- `/put-collections-id` — Update a collection
-- `/delete-collections-id` — Delete a collection
-- `/get-members` — List all members of the organization
-- `/post-members` — Invite a new member to the organization
-- `/get-members-id` — Retrieve a member of the organization
-- `/put-members-id` — Update an organization member
-- `/delete-members-id` — Remove a member from the organization
-- `/post-members-id-reinvite` — Re-invite a member to the organization
-- `/post-members-id-confirm` — Confirm a member of the organization
-- `/get-groups` — List all groups in the organization
-- `/post-groups` — Create a new group
-- `/get-groups-id` — Retrieve a group
-- `/put-groups-id` — Update a group
-- `/delete-groups-id` — Delete a group
-- `/get-groups-id-member-ids` — Get member IDs for a group
-- `/put-groups-id-member-ids` — Update members of a group
-- `/get-events` — List organization event logs
-- `/get-policies` — List all policies for the organization
-- `/get-policies-type` — Retrieve a policy by type
-- `/put-policies-type` — Update a policy
+- Use the [operation index](references/operations.md) to look up 28 methods by name, HTTP verb or path. The standalone command pages were retired.
+- Read [client.ts](client.ts) for signatures and [types.ts](types.ts) for the snapshot models. These files are scaffolding for integration work.
+- The public API manages organization resources. Five historical cipher operations in the snapshot are unavailable on the public API host.
+- Check the [official documentation](https://bitwarden.com/help/public-api/) for current service requirements before connecting a live application.
 
 ## Auth — OAuth2 `client_credentials` flow (NOT a simple API key)
 
@@ -143,9 +108,8 @@ const client = new BitwardenClient(access_token);
 
 ## Maintenance
 
-- **Re-forge**: `node ~/.agentskills/bin/forge-skill-from-openapi.mjs <spec-url> skills/bitwarden --name bitwarden`
-- **Hand-edit**: add examples, tweak descriptions, add business-context to commands.
-- **Spec drift**: re-running forge overwrites generated files; custom edits in `commands/*.md` survive if you rename the file.
+- Generate updates in a new directory with `node bin/forge-skill-from-openapi.mjs <spec-path> <new-directory> --name bitwarden`.
+- Compare the new signatures and paths with the snapshot before merging. Preserve local guidance and run `npm run test:forge` in the repository.
 
 ## Source
 

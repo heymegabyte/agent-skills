@@ -1,0 +1,62 @@
+# Twilio - Messaging operations
+
+This index matches the local TypeScript snapshot. Check the [current API documentation](https://www.twilio.com/docs/messaging/api/service-resource) for live availability.
+
+- `ListAlphaSender` · `GET /v1/Services/{ServiceSid}/AlphaSenders` —
+- `CreateAlphaSender` · `POST /v1/Services/{ServiceSid}/AlphaSenders` —
+- `FetchAlphaSender` · `GET /v1/Services/{ServiceSid}/AlphaSenders/{Sid}` —
+- `DeleteAlphaSender` · `DELETE /v1/Services/{ServiceSid}/AlphaSenders/{Sid}` —
+- `CreateBrandRegistrationOtp` · `POST /v1/a2p/BrandRegistrations/{BrandRegistrationSid}/SmsOtp` —
+- `FetchBrandRegistrations` · `GET /v1/a2p/BrandRegistrations/{Sid}` —
+- `UpdateBrandRegistrations` · `POST /v1/a2p/BrandRegistrations/{Sid}` —
+- `ListBrandRegistrations` · `GET /v1/a2p/BrandRegistrations` —
+- `CreateBrandRegistrations` · `POST /v1/a2p/BrandRegistrations` —
+- `ListBrandVetting` · `GET /v1/a2p/BrandRegistrations/{BrandSid}/Vettings` —
+- `CreateBrandVetting` · `POST /v1/a2p/BrandRegistrations/{BrandSid}/Vettings` —
+- `FetchBrandVetting` · `GET /v1/a2p/BrandRegistrations/{BrandSid}/Vettings/{BrandVettingSid}` —
+- `ListChannelSender` · `GET /v1/Services/{MessagingServiceSid}/ChannelSenders` —
+- `CreateChannelSender` · `POST /v1/Services/{MessagingServiceSid}/ChannelSenders` —
+- `FetchChannelSender` · `GET /v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}` —
+- `DeleteChannelSender` · `DELETE /v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}` —
+- `FetchDeactivation` · `GET /v1/Deactivations` — Fetch a list of all United States numbers that have been deactivated on a specific date.
+- `ListDestinationAlphaSender` · `GET /v1/Services/{ServiceSid}/DestinationAlphaSenders` —
+- `CreateDestinationAlphaSender` · `POST /v1/Services/{ServiceSid}/DestinationAlphaSenders` —
+- `FetchDestinationAlphaSender` · `GET /v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}` —
+- `DeleteDestinationAlphaSender` · `DELETE /v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}` —
+- `FetchDomainCertV4` · `GET /v1/LinkShortening/Domains/{DomainSid}/Certificate` —
+- `UpdateDomainCertV4` · `POST /v1/LinkShortening/Domains/{DomainSid}/Certificate` —
+- `DeleteDomainCertV4` · `DELETE /v1/LinkShortening/Domains/{DomainSid}/Certificate` —
+- `FetchDomainConfig` · `GET /v1/LinkShortening/Domains/{DomainSid}/Config` —
+- `UpdateDomainConfig` · `POST /v1/LinkShortening/Domains/{DomainSid}/Config` —
+- `FetchDomainConfigMessagingService` · `GET /v1/LinkShortening/MessagingService/{MessagingServiceSid}/DomainConfig` —
+- `FetchDomainDnsValidation` · `GET /v1/LinkShortening/Domains/{DomainSid}/ValidateDns` —
+- `CreateExternalCampaign` · `POST /v1/Services/PreregisteredUsa2p` —
+- `CreateLinkshorteningMessagingService` · `POST /v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}` —
+- `DeleteLinkshorteningMessagingService` · `DELETE /v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}` —
+- `FetchLinkshorteningMessagingServiceDomainAssociation` · `GET /v1/LinkShortening/MessagingServices/{MessagingServiceSid}/Domain` —
+- `ListPhoneNumber` · `GET /v1/Services/{ServiceSid}/PhoneNumbers` —
+- `CreatePhoneNumber` · `POST /v1/Services/{ServiceSid}/PhoneNumbers` —
+- `FetchPhoneNumber` · `GET /v1/Services/{ServiceSid}/PhoneNumbers/{Sid}` —
+- `DeletePhoneNumber` · `DELETE /v1/Services/{ServiceSid}/PhoneNumbers/{Sid}` —
+- `UpdateRequestManagedCert` · `POST /v1/LinkShortening/Domains/{DomainSid}/RequestManagedCert` —
+- `ListService` · `GET /v1/Services` —
+- `CreateService` · `POST /v1/Services` —
+- `FetchService` · `GET /v1/Services/{Sid}` —
+- `UpdateService` · `POST /v1/Services/{Sid}` —
+- `DeleteService` · `DELETE /v1/Services/{Sid}` —
+- `ListShortCode` · `GET /v1/Services/{ServiceSid}/ShortCodes` —
+- `CreateShortCode` · `POST /v1/Services/{ServiceSid}/ShortCodes` —
+- `FetchShortCode` · `GET /v1/Services/{ServiceSid}/ShortCodes/{Sid}` —
+- `DeleteShortCode` · `DELETE /v1/Services/{ServiceSid}/ShortCodes/{Sid}` —
+- `FetchTollfreeVerification` · `GET /v1/Tollfree/Verifications/{Sid}` — Retrieve a tollfree verification
+- `UpdateTollfreeVerification` · `POST /v1/Tollfree/Verifications/{Sid}` — Edit a tollfree verification
+- `DeleteTollfreeVerification` · `DELETE /v1/Tollfree/Verifications/{Sid}` — Delete a tollfree verification
+- `ListTollfreeVerification` · `GET /v1/Tollfree/Verifications` — List tollfree verifications
+- `CreateTollfreeVerification` · `POST /v1/Tollfree/Verifications` — Create a tollfree verification
+- `ListUsAppToPerson` · `GET /v1/Services/{MessagingServiceSid}/Compliance/Usa2p` —
+- `CreateUsAppToPerson` · `POST /v1/Services/{MessagingServiceSid}/Compliance/Usa2p` —
+- `FetchUsAppToPerson` · `GET /v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}` —
+- `UpdateUsAppToPerson` · `POST /v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}` —
+- `DeleteUsAppToPerson` · `DELETE /v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}` —
+- `FetchUsAppToPersonUsecase` · `GET /v1/Services/{MessagingServiceSid}/Compliance/Usa2p/Usecases` —
+- `FetchUsecase` · `GET /v1/Services/Usecases` —
