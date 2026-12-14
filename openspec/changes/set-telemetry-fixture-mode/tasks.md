@@ -1,0 +1,2 @@
+- [x] Reproduce with 077 and compare with 022 on the same revision.
+- [x] Verify exact fixture setup and the existing refusal assertions under both masks.

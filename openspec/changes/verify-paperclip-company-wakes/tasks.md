@@ -1,0 +1,4 @@
+- [x] Compare the guidance with the live company roster, routine trace and current release workflow.
+- [x] Replace pinned recipients and automatic merge instructions with scoped reads, review, release and recovery checks.
+- [x] Exercise foreign and paused rosters, activation versus reuse, formal review and diagnostic limits.
+- [x] Verify the packaged skill, linked stage guidance and tree before publication.

@@ -2,7 +2,15 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, appendFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { LangfuseSafeClient } from '../bin/lib/langfuse-safe.ts';
 
 const event = { id: 'sample', name: 'fixture' };
@@ -90,7 +98,10 @@ test('unrelated legacy 2xx responses never count as acknowledgments', async (t) 
 });
 test('unsafe fallback files are refused without false claims', async (t) => {
   const { file, options } = fixture(t, async () => assert.fail('unconfigured'));
-  writeFileSync(file, 'existing', { mode: 0o644 });
+  writeFileSync(file, 'existing', { mode: 0o600 });
+  // Creation modes are filtered by the process umask. Set the fixture explicitly.
+  chmodSync(file, 0o644);
+  assert.equal(statSync(file).mode & 0o777, 0o644);
   const result = await new LangfuseSafeClient({
     ...options,
     publicKey: '',
