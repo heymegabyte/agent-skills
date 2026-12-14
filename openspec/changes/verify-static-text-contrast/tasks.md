@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce contrast errors.
+- [x] 1.2 Check measured and incomplete outcomes.
+- [x] 1.3 Compare supported ratios against shared theme calculations.

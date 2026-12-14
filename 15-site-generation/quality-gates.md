@@ -316,3 +316,12 @@ Triage findings against user impact and evidence. Fix authorized defects, rerun 
 - The metadata check reads active head tags and applies the local lengths. The JSON-LD check expects a typed entity in each block. Neither verifies search eligibility.
 - The link check resolves each page against its build path, using its canonical origin for absolute links when available. Supply a route manifest as the second argument for application routes.
 - Keep the companion `_offline-document.mjs` with these commands. Use browser journeys for hydration, redirects, fragments and rendered accessibility. Check the published origin separately.
+
+### Static text contrast
+
+Run `node "$checks/validate-color-contrast.mjs" dist` for a preliminary check of explicit foreground and background declaration pairs in CSS files.
+
+- Exit 0 means measured pairs meet the minimum. Exit 1 means a low ratio. Exit 2 means no measured pairs or unresolved evidence. Inspect the summary for mixed failures.
+- The command measures hex, RGB, black, white and transparent foregrounds on opaque backgrounds. It uses explicit px or pt sizes and local or unambiguous root variables.
+- Check computed styles in the rendered page for inheritance, separate utility classes, overlays, images, gradients, OKLCH and dynamic states. Include focus, disabled and hover states in the review.
+- Follow [WCAG contrast minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Record measured ratios and rendered evidence before claiming conformance.
