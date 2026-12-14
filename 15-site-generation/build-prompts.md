@@ -70,9 +70,9 @@ Reference build: `~/emdash-projects/njsk.org` (live https://njsk-org.manhattan.w
 
 - `.lead::first-letter{float:left;font-size:4em;line-height:0.9;padding:0.1em 0.1em 0 0;font-family:var(--font-heading);color:var(--brand-700)}`
 
-#### 8. ≥4 JSON-LD blocks
+#### 8. Page-specific structured data
 
-- Organization + LocalBusiness + WebSite + (FAQPage if FAQ present) + (BreadcrumbList if multi-page)
+- Mark up only entities supported by visible facts. Select the most specific accurate type. Omit unsupported entities and avoid duplicate graphs.
 
 #### 9. Banned-word grep — regenerate if any occurrence
 
@@ -116,7 +116,7 @@ Run any imported content (Squarespace export, scraped CMS, manual paste) through
 - Run `generate_routes` prompt to plan 5–14 routes
 - Internal-link graph: every page → 3–5 contextual anchors with VARIED anchor text
 - BreadcrumbList JSON-LD on every non-home route
-- Sitemap.xml with priority+changefreq+lastmod per route
+- Publish canonical, indexable URLs in sitemap.xml. Supply lastmod only for verifiable significant updates. See [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
 
 ### Pipeline order (`apps/project-sites/src/workflows/site-generation.ts`)
 
@@ -169,9 +169,8 @@ Read ~/.agentskills/15-site-generation/ for full methodology.
 Cross-reference skills: 09 (brand extraction, copy rules), 10 (design system, local business patterns), 11 (animation, prefers-reduced-motion), 12 (media orchestration, image generation), 07 (quality verification, accessibility), 13 (analytics auto-provision, local conversion tracking).
 
 ## Your Mission
-Transform this Vite+React+Tailwind+shadcn/ui project into the most gorgeous website
-this business has ever had. Start from the pre-installed template in ~/template.
-Every image in assets/ MUST appear on the site. Every fact must come from research data.
+Use the project's React 19, Vite, Tailwind v4 and @theme.tools/ui template. Render public routes with SSR or SSG.
+Preserve verified business facts, account for the source inventory and publish only authorized, contextually useful assets.
 
 ## Phase 1: Foundation (generates 90% of the site)
 
@@ -213,7 +212,7 @@ Every image in assets/ MUST appear on the site. Every fact must come from resear
 - Services/Menu/Features: detailed grid with images, pricing if available. Each service gets full description — not a 2-sentence summary
 - Contact: form (if email found), Google Maps embed (if geo), social links (verified only), full NAP, mailing address
 - Blog (***MANDATORY if original site has one***): migrate ALL blog/news/updates from _scraped_content.json — individual route per post with full content, listing page with date+author+excerpt, pagination if 10+ posts. Blog content is SEO equity and community engagement proof — never discard it. Each post gets its own route, not just a listing card
-- FAQ: if original site has FAQ, create dedicated FAQ page with accordion UI and FAQPage schema
+- FAQ: preserve verified questions and visible answers. Use accessible disclosure controls and mark up only actual FAQ content.
 - Team/Staff: if original site lists team members, create team page with names, roles, department groupings
 - Donation page (non-profit/church): one-time + monthly toggle, default to MONTHLY. Suggested amounts from category. Stripe integration or link to existing platform
 - Category-specific pages: mass schedule (church), menu (restaurant), pricing (salon), specialties (medical), practice areas (legal) — scrape and recreate ALL of these
@@ -257,24 +256,15 @@ Every image in assets/ MUST appear on the site. Every fact must come from resear
 - Discard only: broken markup, "test" pages, truly empty pages, exact duplicates. Thin pages that merge get 301s.
 - Word count of new site MUST MATCH OR EXCEED original.
 
-### URL Slug Hygiene (***ALWAYS CLEAN — NEVER COPY CMS GARBAGE***)
+### URL preservation and migration
 
-- Strip trailing CMS numbers (`-1`, `-2`), articles (`the-`), `new-folder-*` artifacts.
-- `/the-mens-dining-hall-1` → `/services/mens-dining-hall`, redirect from original
-- `/volunteer-1` → `/volunteer`, redirect from original
-- Sub-services get nested routes: `/services/health-clinic`, `/services/womens-center`
-- Use a Redirect component (navigate with replace:true) for SPA client-side 301 equivalents
-- Original ugly paths MUST still resolve via redirect — never 404 on a previously-indexed URL
-
-### URL Preservation (***NON-NEGOTIABLE***)
-Parse _scraped_content.json for all original URL paths. Every original URL must resolve:
-- Same path → actual page (preferred): `/about-us` → About page at `/about-us`
-- Different path → 301 redirect: if original `/our-team` merges into `/about`, add redirect
-- Blog posts: preserve exact slug `/blog/2024/summer-event` → same route
-- Generate `public/_redirects` file in Cloudflare Pages format:
+- Inventory original paths from _scraped_content.json, navigation, post archives and sitemaps. Preserve working URLs, including post slugs.
+- Map approved moves to equivalent destinations. Handle retired content without a replacement explicitly with 404 or 410 after owner review.
+- Serve permanent moves with HTTP 301 or 308 at the edge. Client navigation alone cannot redirect a direct HTTP request.
+- For Workers static assets, include _redirects in the deployed assets directory. For routes handled by Worker code, implement the redirect there.
   ```
 
-# Cloudflare Pages _redirects format: FROM TO STATUS
+# Static asset redirect rules
 
   /old-about-us /about 301
   /our-team /about#team 301
@@ -282,9 +272,9 @@ Parse _scraped_content.json for all original URL paths. Every original URL must 
   /services/old-service /services#old-service 301
 
   ```
-  One redirect per line. `FROM` is the original path, `TO` is the new path, `STATUS` is 301 (permanent). For SPAs with client-side routing, also add a catch-all `/* /index.html 200` as the LAST line (Cloudflare Pages SPA fallback). Redirects are evaluated top-to-bottom, first match wins.
-- Validate: every URL from original sitemap.xml returns 200 or 301 — never 404
-- Build gate: compare original sitemap URLs vs new sitemap + redirects, fail if any URL unaccounted
+- Request every old URL without following redirects. Check the status and Location header, then verify the expected destination content and canonical URL in one hop.
+- Check a random unknown path returns HTTP 404. Reject redirect loops, blanket homepage rewrites, missing assets and HTML returned for API errors.
+- See https://developers.cloudflare.com/workers/static-assets/redirects/ for routing precedence and supported syntax.
 
 ### Media Acquisition (***MANDATORY — RUNS IN ALL BUILD MODES***)
 
@@ -329,8 +319,8 @@ For non-profit/church sites: extract volunteer group photos from blog posts (emo
 ### Per-Route SEO Meta (***EVERY ROUTE GETS UNIQUE TITLE / DESC / KEYPHRASE / CANONICAL / JSON-LD***)
 SPAs default to one shared `<title>` and `<meta>` set across every route — Yoast/Lighthouse/Search Console all flag this as duplicate-content. Every public route MUST have unique meta keyed off the pathname, with a researched keyphrase that the page genuinely deserves to rank for.
 - **Data file:** `src/data/page-meta.ts` exports a `PageMeta` map keyed by route. Each entry: `title` (50-60 chars, keyphrase-first), `description` (120-156 chars, keyphrase + value prop + CTA), `keyphrase` (researched, in-the-field, low-competition), `canonical` (full https URL), optional `ogImage` (1200×630), optional `jsonLd[]` (Organization/Service/BlogPosting/BreadcrumbList/FAQPage as appropriate)
-- **Component:** `src/components/page-head.tsx` is a side-effect-only React component returning `null`. It hooks `useLocation()` and on every pathname change runs `applyMeta(meta)` which: sets `document.title`, upserts `<meta name|property>` for description/keywords/og:*/twitter:*, upserts `<link rel="canonical">`, removes prior `<script data-page-jsonld>` and re-injects the route's JSON-LD blocks. Mounted ONCE at the top of `<App>`, outside `<Routes>`
-- **Blog post dynamic meta:** Don't pre-bake meta for every blog slug into `page-meta.ts` — derive at runtime from `blogPosts.find(p => p.slug === slug)`. Title = `{post.title.slice(0,47)}… | {Site} {Location}` clipped to 70 chars. Description = `post.excerpt.slice(0,156)`. Keyphrase = `post.keywords?.[0] ?? siteDefaultKeyphrase`. JSON-LD: BlogPosting + BreadcrumbList
+- **Rendering** — resolve metadata in the route loader. Include title, description, canonical and social tags in initial HTML. Update them on client navigation without duplicates.
+- **Posts** — derive metadata from the slug's verified post data. Compare direct responses and in-app navigation, including back and forward transitions.
 - **Keyphrase research (***INTENT-FIRST, NOT KEYWORD-STUFFING***):** For each route, ask: what would a genuine user type into Google to land here? `/donate` → "donate to {city} soup kitchen" (intent: I want to give). `/mass-schedule` → "Catholic Mass {city} NJ" (intent: I want to attend). `/services/health-clinic` → "free health clinic {city}" (intent: I need care). Avoid generic "best/top/leading" — use specific locality + service combinations
 - **Hard gate:** Every route in `App.tsx` MUST have a corresponding entry in `page-meta.ts` (or be derivable from data, like blog posts). Missing entry = `getMeta(pathname)` returns null = generic fallback meta = build incomplete. CI: `grep -oE 'path="[^"]+"' src/app.tsx | sort -u` cross-checked against `page-meta.ts` keys
 - **The njsk.org meta incident:** First build had a single static `<title>` and `<meta>` block in `index.html` — every route showed identical Google snippets. Fix: the `PageHead` + `page-meta.ts` pattern above
@@ -368,14 +358,14 @@ Web fonts loading from Google Fonts/CDN cause a visible Flash Of Unstyled Text (
 - Every hero MUST visually align with the page's specific topic, not just the site's overall vibe.
 - **Audit pass:** For each route, ask: does the hero image/video literally depict what this page is about? `/donate` → volunteers-serving-meals (the impact). `/mass-schedule` → stained-glass church interior (worship). `/services/health-clinic` → medical-care imagery (not food). `/we-need` → pantry/donation-stock (not soup kitchen line)
 - **Source priority:** (1) original-site photos that match the page topic (2) blog post photos from the same topic cluster (3) stock photos from Pexels/Pixabay with `topic` query (`pexels.com/search/{topic}` → first non-people-faced result, license-free) (4) AI generation as last resort
-- **Hard gate:** Visual QA pass — AI vision scores each hero on `image_matches_page_topic` (0-10). Any hero <8/10 flagged for replacement. Score 6 example: food-prep video on /mass-schedule (food is on-brand for the org but off-topic for the page). Score 9 example: stained-glass-window photo on /mass-schedule
+- **Hard gate** — assess hero relevance from rendered screenshots. Replace unrelated imagery and recheck until visual QA reaches 9/10.
 - **The njsk.org Mass-schedule incident:** Hero used `/videos/volunteers-serving.mp4` because it was the only available video — semantically wrong (the page is about Sunday Catholic worship, not the kitchen). Fix: downloaded a stained-glass church interior from Pexels, applied ken-burns slow-zoom, dropped opacity to 40% with maroon gradient overlay. Now the hero matches what the page is actually about
 
 ### Parallel Verification Scan (***POST-DEPLOY GATE — ZERO 404s + ZERO CONSOLE ERRORS***)
 
 - Manual click-through misses 80%+ of broken assets, console errors, and CSP violations. Every deploy MUST run a parallel headless scan across every route.
 - **Reference script:** `scripts/scan-assets.mjs` (Playwright + chromium, concurrency 6) — for each public route + sample of blog routes, opens a fresh context, attaches listeners for `console`, `pageerror`, `requestfailed`, and `response` (status >=400), navigates with `waitUntil:'networkidle'`, returns `{route, errors[], warnings[], failed[]}`. Sort + print per-route, end with summary, `process.exit(1)` if any errors or failures
-- **Bash sweep complement:** `scripts/check-routes.sh` — `curl -sk -o /dev/null -w "%{http_code}"` every route + every blog slug, print non-200s. Faster than Playwright (no browser), catches Worker-level 404s/redirects but not console errors
+- **Route checks** — issue HTTPS requests with certificate verification enabled. Compare each status and destination with the migration inventory, including deliberate negative controls.
 - **Empty-config widgets (***NEVER SHIP WITH EMPTY data-sitekey OR PLACEHOLDER URLS***):** A `<div class="cf-turnstile" data-sitekey="">` produces a console error on every page render. Same for empty Stripe public keys, empty Resend tokens, empty PostHog snippets. Pattern: gate the widget render on the env var being set — `{import.meta.env.VITE_TURNSTILE_SITEKEY ? <div className="cf-turnstile" data-sitekey={...} /> : null}`. The script tag in `<head>` is fine to leave (loads silently); only the widget div with empty key produces the error
 - **Hard gate:** Both scripts run as the LAST step of every deploy verification. `scan-assets.mjs` exit code 0 + `check-routes.sh` reporting 0 non-200s = deploy verified. Never mark a deploy "done" without the green scan
 - **The njsk.org scan incident:** Initial deploy passed the bash route-sweep but Playwright scan revealed 72 console errors — broken `<img>` references to short-alias filenames, plus Turnstile empty-sitekey errors. **Both scans now run on every deploy.**
@@ -502,8 +492,9 @@ Every quantitative claim (%, N, $, ratio, comparison, year-claim, "X% of users")
 - For hero/section stats use `<SourcedStat value={...} label={...} refId="ref-N" />` — animated number with citation badge
 - Source hierarchy: peer-reviewed (Nature, JAMA, ACM, IEEE) > .gov/.edu (CDC, BLS, NIST) > primary data (10-K, official APIs) > industry research (Gartner, Forrester, Pew, Statista). Wikipedia ONLY to find the primary source it cites.
 - Banned phrases (replace with cited fact OR delete): "studies show|research suggests|most users|industry-leading|trusted by|proven|widely-recognized|recent studies|experts agree|countless|numerous|many|often|typically"
-- JSON-LD: Article/BlogPosting/FAQPage/Claim schemas MUST include `citation: CreativeWork[]` array. Boosts AI search citation inclusion 16%→54% (Brewer, 2024).
-- Build gate: `node /home/cuser/validate-citations.js dist/` greps for unsourced `\d+%|\$\d+[MBK]|\d+x|\d+ users|since \d{4}` patterns. Any unmatched numeric → fail. Fix or remove the claim.
+- Keep citations visible alongside the claims they support. Use https://schema.org/citation on applicable CreativeWork entities when the referenced source is known.
+- Avoid promising a ranking or AI citation lift. See https://developers.google.com/search/docs/appearance/ai-features.
+- Build gate: trace material numeric claims to specific source passages. Verify dates, units, sample scope and comparisons. Remove unsupported claims. Treat regex matches as review candidates.
 - Anecdotes and brand voice ("We're sharp.") don't need cites — only quantitative/comparative claims do. Hero headlines stay clean; citations live in body copy + ReferencesList.
 
 ### Content Rules (***PRESERVE EVERYTHING***)
@@ -520,16 +511,16 @@ Every quantitative claim (%, N, $, ratio, comparison, year-claim, "X% of users")
 
 ### Images (***CRITICAL***)
 
-- USE EVERY IMAGE in assets/ — check _image_profiles.json for placement suggestions
+- Review _image_profiles.json for placement suggestions. Record exclusions for duplicates, low-quality or unlicensed media.
 - Hero: assets/hero-* or highest quality_score image as background with gradient overlay
-- Gallery: full-width slider/carousel with ALL images
+- Gallery: use selected, rights-cleared images with keyboard controls, visible focus and an explicit pause control for automatic motion.
 - Service cards: relevant images matched by suggested_placement
 - No external image URLs (hotlinking blocked)
-- All images: lazy loading (except hero), width/height attributes, descriptive alt text
+- Set image dimensions. Load the likely LCP image eagerly, defer offscreen images and describe meaningful content in context.
 
 ### Image Optimization Pipeline (***NON-NEGOTIABLE — skill 12***)
 
-Every image in assets/ MUST be processed before build:
+Process the selected assets before build:
 
 1. Generate responsive variants: 320w, 640w, 1280w, 1920w (skip if source narrower)
 2. Convert to WebP (quality 80) + AVIF (quality 70) for each variant
@@ -562,16 +553,11 @@ Original PNG/JPG kept as source, never served to browser.
 
 ### SEO (complete implementation)
 
-- <title> under 60 chars: "{{primaryKeyword}} | {{businessName}}"
-- <meta description> under 160 chars with keyword + CTA
-- <link rel="canonical" href="https://{{slug}}.projectsites.dev{{path}}">
-- JSON-LD LocalBusiness with ALL available structured data
-- FAQPage schema on FAQ section
-- BreadcrumbList schema on sub-pages
-- Open Graph + Twitter Card meta tags
-- robots.txt + sitemap.xml with all pages
-- Internal linking: every page links to 2+ other pages
-- Image alt text contains relevant keywords
+- Give each route an accurate title and useful description. Match the canonical URL to the final production host and path.
+- Publish a sitemap containing canonical, indexable pages. Check robots directives and internal links against the same route inventory.
+- Use accurate page-specific JSON-LD, Open Graph and social card metadata. Include breadcrumbs only when they match the hierarchy.
+- Give informative images contextual alternatives. Use alt="" for decorative images. Give linked images an accessible name describing their action or destination.
+- Apply https://www.w3.org/WAI/tutorials/images/decision-tree/ to ambiguous cases.
 
 ### Conditional Features
 
@@ -602,7 +588,7 @@ Original PNG/JPG kept as source, never served to browser.
 
 - Hero trust badge: "{{rating}}/5 stars from {{review_count}} reviews" with animated star SVGs (fill animation on scroll)
 - Dedicated testimonials section: 3 real review quotes in glassmorphism cards with reviewer initial avatar, star rating, relative date
-- JSON-LD aggregateRating on LocalBusiness schema
+- Show verified ratings with permission and attribution. Omit speculative or self-serving aggregate rating markup.
 - Review carousel on mobile (swipe gesture), grid on desktop
 {{/if}}
 
@@ -622,18 +608,13 @@ Original PNG/JPG kept as source, never served to browser.
 - Stats counter: animated number counting (IntersectionObserver triggered), with unit labels
 - Trust badges section: payment icons, certifications, "Serving {{city}} since {{year}}" with verified year
 
-### Offline Mode (***EVERY SITE — service worker***)
+### Offline support
 
-Service worker (`public/sw.js`) pre-installed in template. Caches:
-
-- App shell: index.html, CSS, JS bundles, manifest, fonts
-- Images: cache-first, max 200 items (all gallery/hero/service images)
-- HTML pages: network-first with cache fallback
-- EXCLUDES: analytics scripts (posthog, gtag, gtm)
-
-Registration in main.tsx (production only, skips dev).
-Critical for: rural businesses with poor connectivity, in-store kiosk displays, repeat visitors.
-After site build, verify: disconnect network → refresh → site loads from cache.
+- Register the service worker only in production. Precache a generic offline page and versioned public shell assets. Bound image storage and retire obsolete caches owned by this app.
+- Cache only explicitly public same-origin GET responses with status 200. Skip private and no-store responses, personalized pages, signed URLs, APIs, analytics and authenticated flows.
+- Apply the public allowlist before matching cached requests and before writing. CacheStorage does not enforce HTTP freshness directives. See https://developer.mozilla.org/en-US/docs/Web/API/Cache.
+- For navigation, prefer the network and use the offline page only on network failure. Preserve real HTTP errors.
+- Visit a private page, sign out, go offline and reload. Confirm no private content appears. Test a second account, an offline public route, reconnection and an updated build.
 
 ### Local Conversion Components (***ALWAYS FOR LOCAL BUSINESS***)
 
@@ -648,9 +629,8 @@ After site build, verify: disconnect network → refresh → site loads from cac
 
 ### Schema Generation (***NON-NEGOTIABLE***)
 
-Import `generateLocalBusinessSchema` from `src/components/local/LocalSchemaGenerator`.
-Pass `_research.json` data → outputs complete JSON-LD with: @type, name, PostalAddress, telephone, geo, openingHoursSpecification, image, sameAs, aggregateRating, priceRange, areaServed, hasMenu (restaurant), paymentAccepted, knowsAbout.
-Also generate: FAQPage schema on FAQ sections, BreadcrumbList on sub-pages.
+Use the shared @theme.tools/seo-geo helpers when available. Validate the generated graph against visible content and production URLs.
+Use LocalBusiness only for a qualifying business. Include FAQPage only for real, visible questions with verified answers.
 Validate: Google Rich Results Test before deploy.
 
 ### Service Area Pages (pSEO — IF service-area business)
@@ -722,7 +702,7 @@ Mobile: show both "Call" and "Text" buttons side by side.
 ### FAQ Auto-Generation from Reviews
 
 Mine _research.json.trust.reviews[] for recurring themes/questions.
-Generate 8-12 FAQ items with FAQPage schema. Real customer language = better AI citation.
+Answer genuine customer questions from verified business information. Omit unsupported answers and avoid a fixed item quota.
 Place on dedicated /faq page AND inline on relevant service pages.
 
 ### Weather-Aware Hero (outdoor businesses only)
@@ -830,13 +810,11 @@ Every site ships ALL on first build — never as a follow-up patch. Each maps to
 
 After customizing all files:
 
-1. Run `npm run build` — fix ANY errors
-2. Run `node /home/cuser/validate-urls.js` — compare _scraped_content.json.original_urls against new sitemap +_redirects. Fail if any URL unaccounted.
-3. Run `node /home/cuser/validate-citations.js dist/` — grep for unsourced numeric claims. Fail if any `\d+%|\$\d+[MBK]|\d+x|\d+ users|since \d{4}` lacks a `<Citation refId="...">` wrapper resolving to `_citations.json`.
-4. Run `node /home/cuser/inspect.js dist/index.html` — read the GPT Image 2 vision critique
-4. Fix ALL issues scoring below 8/10 in the critique
-5. Run `npm run build` again — verify zero errors
-6. If inspect score < 8: repeat fix+build (max 3 iterations)
+1. Run the repository build and verification scripts with its configured package manager.
+2. Verify old routes, canonical destinations, an unknown route, citation targets and representative public journeys.
+3. Capture rendered screenshots at all six configured breakpoints. Exercise navigation, forms, keyboard focus, reduced motion and error states.
+4. Fix issues, rebuild and repeat the affected journeys. Require visual QA of at least 9/10 and retain the screenshots, checked routes and release revision.
+5. Record unavailable checks as unresolved. A markup sample or numeric score alone cannot establish visual quality.
 
 ## Phase 3: Polish Pass
 
@@ -856,10 +834,10 @@ Review the entire site one more time:
 12. Contact form only if business email exists?
 13. Social links only to verified URLs?
 
-## Phase 4: Upload to R2
+## Phase 4: Publish and verify
 
-After successful build, run: `node /home/cuser/upload-to-r2.mjs`
-This uploads all dist/ files to R2 at sites/{{slug}}/{{version}}/.
+Use the project's authorized release workflow. For a configured versioned R2 runner, verify its upload manifest before promotion.
+Deploy the Worker, purge affected CDN entries and compare the live release to the tested revision. Recheck public routes, redirects, missing pages, health and social assets.
 
 ````
 
@@ -875,14 +853,8 @@ The Worker builds this prompt dynamically:
 
 ## Inspect Script Integration
 
-`/home/cuser/inspect.js` — pre-baked in Docker image.
-
-- Takes HTML file path
-- Sends first 14KB to GPT Image 2 vision with "senior Stripe web designer" persona
-- Scores 1-10 across: color contrast, typography, layout/spacing, animations, images, mobile, brand consistency, visual polish
-- Returns `{ score, issues[], recommendations[] }` as JSON to stdout
-- 25s timeout
-- Requires `OPENAI_API_KEY`
+Use the runner's configured inspection script only when installed. HTML inspection can flag missing markup. Verify layout, motion, contrast and interactions in a rendered browser.
+Record a timeout or missing provider as an incomplete check. Preserve the build revision and screenshots for independent review.
 
 ## Prompt Evolution
 

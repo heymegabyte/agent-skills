@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce stale requirements in prompt tests.
+- [x] 1.2 Align guidance and rendered verification.
+- [x] 1.3 Verify revised template and gateway integration.
