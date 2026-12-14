@@ -249,3 +249,95 @@ test('wiki delivery rejects invalid peers and does not repeat ambiguous writes',
     else assert.equal(readFileSync(marker, 'utf8'), 'x', mode);
   }
 });
+
+import { evaluateVoiceKitCreditRunway as estimate } from '../bin/lib/sovereign-8-pillar-agent-telemetry.ts';
+test('missing usage remains unknown and thresholds precede rounding', () => {
+  assert.equal(estimate().remainingUsd, null);
+  assert.equal(estimate().alertStatus, 'unknown');
+  assert.equal(estimate({ consumedUsd: 0 }).remainingUsd, 17000);
+  assert.equal(estimate({ consumedUsd: 0 }).estimatedRemainingVoiceHours, null);
+  assert.equal(
+    estimate({ consumedUsd: 0, avgCostPerHourUsd: 2 }).estimatedRemainingVoiceHours,
+    8500,
+  );
+  assert.equal(estimate({ consumedUsd: 13599.99 }).alertStatus, 'healthy');
+  assert.equal(estimate({ consumedUsd: 13600 }).alertStatus, 'warning_80pct');
+  assert.equal(estimate({ consumedUsd: 16150 }).alertStatus, 'critical_95pct');
+  assert.equal(estimate({ consumedUsd: 18000 }).remainingUsd, 0);
+  for (const input of [
+    { totalGrantUsd: 0 },
+    { consumedUsd: -1 },
+    { consumedUsd: NaN },
+    { avgCostPerHourUsd: 0 },
+    { avgCostPerHourUsd: Infinity },
+  ]) {
+    assert.throws(() => estimate(input));
+  }
+});
+function preview(t, server, name, args = {}) {
+  const [reply] = run(
+    t,
+    [request(1, 'tools/call', { name, arguments: args, _meta: meta() })],
+    server,
+  );
+  if (reply.error || reply.result.isError) return null;
+  return JSON.parse(reply.result.content[0].text);
+}
+test('voice plans cannot certify a balance, synthesis or deployment', (t) => {
+  const balance = preview(t, 'voicekit-mcp', 'voicekit_credits_status');
+  assert.equal(balance.remainingUsd, null);
+  assert.equal(balance.balanceVerified, false);
+  for (const [tool, args] of [
+    ['voicekit_synthesize_speech', { text: 'private-text' }],
+    ['voicekit_create_podcast_conversation', { briefMarkdown: 'private-text' }],
+    ['voicekit_deploy_voice_agent', { agentName: 'fixture' }],
+  ]) {
+    const result = preview(t, 'voicekit-mcp', tool, args);
+    assert.equal(result.delivered, false);
+    assert.equal(result.modeOfOperation, 'preview');
+    assert.ok(!JSON.stringify(result).includes('private-text'));
+  }
+});
+test('GA4 previews preserve valid names, reject malformed fields and never send', (t) => {
+  const build = (args) => preview(t, 'ga4-gtm-mcp', 'ga4_send_measurement_event', args);
+  const eventName = 'test_event';
+  const result = build({ eventName, sessionId: '123' });
+  assert.equal(result.delivered, false);
+  assert.equal(result.payload.events[0].name, eventName);
+  assert.equal(result.payload.events[0].params.session_id, 123);
+  assert.ok(!('session_id' in build({ eventName }).payload.events[0].params));
+  for (const args of [
+    { eventName: '1bad' },
+    { eventName: 'bad value' },
+    { eventName: 'a'.repeat(41) },
+    { eventName, sessionId: 'bad' },
+    { eventName, params: { session_id: 'override' } },
+    { eventName, params: { a: 'a'.repeat(101) } },
+    { eventName, params: Object.fromEntries(Array.from({ length: 26 }, (_, i) => ['k' + i, i])) },
+  ])
+    assert.equal(build(args), null);
+});
+
+import { buildGa4MeasurementProtocolPayload as buildEvent } from '../bin/lib/sovereign-8-pillar-agent-telemetry.ts';
+test('the library and standalone GA4 builder agree on validated scalar events', (t) => {
+  const input = {
+    eventName: 'turn_complete',
+    clientId: 'example',
+    traceId: 'a'.repeat(32),
+    sessionId: '345',
+    params: { count: 2 },
+  };
+  const expected = preview(t, 'ga4-gtm-mcp', 'ga4_send_measurement_event', input);
+  assert.deepEqual(expected.missingFields, []);
+  assert.deepEqual(buildEvent(input), expected.payload);
+  for (const invalid of [
+    { eventName: '1bad' },
+    { traceId: '0'.repeat(32) },
+    { sessionId: '0' },
+    { params: { session_id: 25 } },
+    { params: { count: Infinity } },
+    { params: { label: 'a'.repeat(101) } },
+  ]) {
+    assert.throws(() => buildEvent({ ...input, ...invalid }));
+  }
+});

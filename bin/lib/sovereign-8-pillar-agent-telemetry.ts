@@ -391,25 +391,37 @@ export function evaluateVoiceKitCreditRunway(input: {
   readonly replacesDeprecatedProvider: "elevenlabs";
   readonly elevenlabsEnabled: false;
   readonly totalGrantUsd: number;
-  readonly consumedUsd: number;
-  readonly remainingUsd: number;
-  readonly utilizationPct: number;
-  readonly estimatedRemainingVoiceHours: number;
-  readonly alertStatus: "healthy" | "warning_80pct" | "critical_95pct";
+  readonly consumedUsd: number | null;
+  readonly remainingUsd: number | null;
+  readonly utilizationPct: number | null;
+  readonly estimatedRemainingVoiceHours: number | null;
+  readonly balanceVerified: false;
+  readonly alertStatus: "unknown" | "healthy" | "warning_80pct" | "critical_95pct";
   readonly providerChain: readonly ["voicekit", "melotts-workers-ai", "piper-local"];
 } {
+  if (input.totalGrantUsd !== undefined && (!Number.isFinite(input.totalGrantUsd) || input.totalGrantUsd <= 0))
+    throw new RangeError("Expected a positive grant");
+  if (input.consumedUsd !== undefined && (!Number.isFinite(input.consumedUsd) || input.consumedUsd < 0))
+    throw new RangeError("Expected nonnegative usage");
+  const rate = input.avgCostPerHourUsd;
+  if (rate !== undefined && (!Number.isFinite(rate) || rate <= 0))
+    throw new RangeError("Expected a positive hourly rate");
   const totalGrantUsd = input.totalGrantUsd ?? 17_000;
-  const consumedUsd = Math.max(0, input.consumedUsd ?? 0);
-  const remainingUsd = Math.max(0, totalGrantUsd - consumedUsd);
-  const utilizationPct = totalGrantUsd > 0 ? Number(((consumedUsd / totalGrantUsd) * 100).toFixed(2)) : 0;
-  const avgCostPerHourUsd = input.avgCostPerHourUsd ?? 1.8;
-  const estimatedRemainingVoiceHours = Number((remainingUsd / avgCostPerHourUsd).toFixed(1));
-  const alertStatus =
-    utilizationPct >= 95 ? "critical_95pct" : utilizationPct >= 80 ? "warning_80pct" : "healthy";
+  const consumedUsd = input.consumedUsd ?? null;
+  const remainingUsd = consumedUsd === null ? null : Math.max(0, totalGrantUsd - consumedUsd);
+  const ratio = consumedUsd === null ? null : consumedUsd / totalGrantUsd;
+  const utilizationPct = ratio === null ? null : Number((ratio * 100).toFixed(2));
+  const estimatedRemainingVoiceHours = remainingUsd === null || rate === undefined
+    ? null : Number((remainingUsd / rate).toFixed(1));
+  if ([estimatedRemainingVoiceHours, utilizationPct].some(value => value !== null && !Number.isFinite(value)))
+    throw new RangeError("Estimate exceeds numeric range");
+  const alertStatus = ratio === null ? "unknown"
+    : ratio >= 0.95 ? "critical_95pct" : ratio >= 0.8 ? "warning_80pct" : "healthy";
   return {
     provider: "voicekit",
     replacesDeprecatedProvider: "elevenlabs",
     elevenlabsEnabled: false,
+    balanceVerified: false,
     totalGrantUsd,
     consumedUsd,
     remainingUsd,
@@ -668,21 +680,29 @@ export function buildGa4MeasurementProtocolPayload(input: {
   readonly traceId: string;
   readonly params?: Record<string, unknown>;
 }): Record<string, unknown> {
-  const safeName = input.eventName.replace(/[^A-Za-z0-9_]/g, "_").slice(0, 40);
+  const validName = (name: string) => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name);
+  const session = Number(input.sessionId);
+  if (!input.clientId.trim() || !validName(input.eventName) ||
+      !/^[1-9][0-9]*$/.test(input.sessionId) || !Number.isSafeInteger(session) ||
+      !/^[0-9a-f]{32}$/.test(input.traceId) || /^0+$/.test(input.traceId)) {
+    throw new TypeError("Invalid GA4 event identity");
+  }
+  const fields = Object.entries(input.params ?? {});
+  if (fields.length > 23) throw new RangeError("GA4 allows 25 parameters including session and trace");
+  for (const [key, value] of fields) {
+    if (!validName(key) || key === "session_id" || key === "trace_id" ||
+        (typeof value === "string" ? Array.from(value).length > 100 : !Number.isFinite(value))) {
+      throw new TypeError("Invalid GA4 parameter");
+    }
+  }
+  const params = scrubTelemetryPayload(input.params ?? {}) as Record<string, unknown>;
   return {
     client_id: input.clientId,
     non_personalized_ads: true,
-    events: [
-      {
-        name: safeName,
-        params: {
-          session_id: input.sessionId,
-          engagement_time_msec: 100,
-          trace_id: input.traceId,
-          ...(scrubTelemetryPayload(input.params ?? {}) as Record<string, unknown>),
-        },
-      },
-    ],
+    events: [{
+      name: input.eventName,
+      params: { ...params, session_id: session, trace_id: input.traceId },
+    }],
   };
 }
 
@@ -1375,7 +1395,7 @@ export function runPromptfooSyntheticFleetEval(): {
         evaluateVoiceKitCreditRunway({ totalGrantUsd: 17000, consumedUsd: 0 }).remainingUsd === 17000 &&
         evaluateVoiceKitCreditRunway().elevenlabsEnabled === false &&
         evaluateVoiceKitCreditRunway().providerChain[0] === "voicekit",
-      detail: "VoiceKit $17,000 grant active (primary: voicekit -> melotts-workers-ai -> piper-local); elevenlabs disabled",
+      detail: "Synthetic zero-spend calculation and configured voice provider order",
     },
     {
       id: "cloudflare-free-tier-5-waf-ratelimit-headers-contract",
@@ -1504,8 +1524,8 @@ export function runPromptfooSyntheticFleetEval(): {
       id: "agent-skills-56-company-skills-and-565-paperclip-cataloged-tools",
       passed:
         evaluatePaperclipGovernanceAndWorkspaceParity().agentsWithoutPermissions === 0 &&
-        evaluateVoiceKitCreditRunway().remainingUsd === 17000,
-      detail: "56/56 Paperclip company_skills (including theme-tools-streamlined-migration & cloudflare-edge-hardening) and 565 cataloged tools active",
+        evaluateVoiceKitCreditRunway().remainingUsd === null,
+      detail: "Governance fixture and unknown VoiceKit spend handling",
     },
   ];
   const passedChecks = checks.filter((c) => c.passed).length;

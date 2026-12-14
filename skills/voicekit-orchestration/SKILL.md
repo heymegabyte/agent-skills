@@ -1,26 +1,26 @@
 ---
 name: voicekit-orchestration
-description: Orchestrate VoiceKit ($17,000 startup credits tier) for real-time voice agents, two-host podcast conversations, high-fidelity TTS, and phone/WebRTC intake — replacing ElevenLabs everywhere alongside Cloudflare Workers AI MeloTTS and Piper OSS fallback.
+description: Plan VoiceKit speech synthesis, podcast conversations and voice agents. Check usage evidence and distinguish local request previews from confirmed delivery.
 metadata:
   version: "1.0.0"
 ---
-# VoiceKit ($17,000 Credits Tier) Voice Agents, Podcast Studio & TTS Orchestration
+# VoiceKit voice agents, podcast conversations and synthesis
 
 ## Core Directive (Replaces ElevenLabs Everywhere)
 
-- **VoiceKit (`voicekit` / `voicekit-mcp`) is our primary hosted voice platform**, backed by **$17,000 in VoiceKit credits**.
+- Use VoiceKit as the primary hosted voice platform. The configured $17,000 grant is a planning assumption. Check current usage and expiry with the account owner.
 - **Never use ElevenLabs (`elevenlabs` is disabled in OpenClaw and deprecated across `agent-skills` and `@theme.tools`)**.
 - **Canonical Audio & Voice Provider Chain**:
-  1. **VoiceKit (`https://api.voicekit.ai/v1`, `$17,000` Credits Tier)** — Primary hosted platform for real-time phone/WebRTC voice agents (`VOICEKIT_AGENT_ID`), two-host conversational podcasts (`host_a: "sage"`, `host_b: "river"`), brand voice cloning, and high-fidelity streaming TTS (`VOICEKIT_API_KEY`).
+  1. **VoiceKit** for hosted voice agents, conversations and speech. Verify the provider contract before dispatch.
   2. **MeloTTS on Cloudflare Workers AI (`@cf/myshell-ai/melotts`, MIT)** — Zero-infrastructure edge-native OSS TTS (`env.AI.run`) cached in Cloudflare R2 for high-volume page-audio narration on Cloudflare Workers.
   3. **Piper (`rhasspy/piper`, MIT)** — Self-hosted container OSS TTS fallback for offline/local workstation synthesis.
 
 ## MCP Tools (`voicekit-mcp` via `paperclip-mcp-stdio-runner.mjs`)
 
-- `voicekit_credits_status`: Inspect the `$17,000` VoiceKit credit grant runway, active voice IDs (`sage`, `river`), provider chain, and ElevenLabs deprecation status.
-- `voicekit_synthesize_speech`: Build and dispatch a VoiceKit TTS synthesis request with R2/Cloudflare edge cache headers and MeloTTS fallback metadata.
-- `voicekit_create_podcast_conversation`: Build a two-host conversational podcast job (`mode: "conversation"`, `host_a: "sage"`, `host_b: "river"`) for the `12-media-orchestration/notebooklm-pipeline.md` workflow.
-- `voicekit_deploy_voice_agent`: Build a VoiceKit real-time phone/Twilio/WebRTC intake agent configuration (`POST /webhook/voicekit`, bearer-gated on `VOICEKIT_TOOL_BEARER`).
+- `voicekit_credits_status` reports configuration. Treat a null remaining balance as unknown.
+- `voicekit_synthesize_speech` previews voice, format, character count and fallback settings.
+- `voicekit_create_podcast_conversation` previews host settings, source length and callback destination.
+- `voicekit_deploy_voice_agent` previews webhook and tool URLs. Require a provider receipt and readback for any delivery claim.
 
 ## Environment & Secret Keys
 
@@ -38,7 +38,7 @@ metadata:
 - **`@theme.tools/workflows`** (`packages/workflows/src/field-service/worker/features/voice-ai-intake`):
   - Real-time phone/Twilio/WebRTC intake (`POST /webhook/voicekit` + legacy alias `/webhook/elevenlabs`, `VOICEKIT_AGENT_ID`, `VOICEKIT_TOOL_BEARER`).
 - **`paperclip.fleet-usage-observatory`** (`/home/professormanhattan/paperclip-plugins/fleet-usage-observatory`):
-  - Surfaces the `$17,000.00 USD` VoiceKit credit wallet (`key-voicekit-voice-brian`) and the `pathway-hyperframes-voicekit-pexels-4k` zero-out-of-pocket 4K video narration pathway.
+  - Reconcile usage with an authoritative wallet observation before budgeting work. A configured grant cannot establish the current balance.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

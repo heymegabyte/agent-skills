@@ -1793,13 +1793,14 @@ function runGa4GtmMcpServer() {
     },
     {
       name: "ga4_send_measurement_event",
-      title: "Build & Spool GA4 Measurement Protocol Event",
-      description: "Build a GA4 Measurement Protocol (/mp/collect) event payload with single-pageview deduplication and W3C trace_id correlation.",
+      title: "Preview GA4 Measurement Protocol Event",
+      description: "Preview one GA4 event with scalar parameters. No spooling, submission or provider validation.",
       inputSchema: {
         type: "object",
         properties: {
           eventName: { type: "string", description: "GA4 event name (e.g. agent_turn_completed, mcp_tool_invoked)" },
-          sessionId: { type: "string", description: "Session ID" },
+          clientId: { type: "string", description: "Optional GA4 client ID for the preview" },
+          sessionId: { type: "string", description: "Optional positive integer as a decimal string" },
           traceId: { type: "string", description: "W3C trace ID" },
           params: { type: "object", description: "Event parameters" },
         },
@@ -1847,22 +1848,37 @@ function runGa4GtmMcpServer() {
       };
     }
     if (name === "ga4_send_measurement_event") {
+      const validName = value => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(value);
+      const params = { ...args.params };
+      const invalid = () => ({
+        isError: true,
+        content: [{ type: "text", text: "Invalid GA4 preview fields" }],
+      });
+      if (!validName(args.eventName)) return invalid();
+      for (const [key, value] of Object.entries(params)) {
+        if (!validName(key) || key === "session_id" || key === "trace_id") return invalid();
+        if (typeof value === "string" ? Array.from(value).length > 100 : !Number.isFinite(value)) return invalid();
+      }
+      if (args.sessionId !== undefined) {
+        const id = Number(args.sessionId);
+        if (!/^[1-9][0-9]*$/.test(args.sessionId) || !Number.isSafeInteger(id)) return invalid();
+        params.session_id = id;
+      }
+      if (args.traceId !== undefined) {
+        if (!/^[0-9a-f]{32}$/.test(args.traceId) || /^0+$/.test(args.traceId)) return invalid();
+        params.trace_id = args.traceId;
+      }
+      if (Object.keys(params).length > 25) return invalid();
+      if (args.clientId !== undefined && !args.clientId.trim()) return invalid();
       const payload = {
-        client_id: "ga4_sovereign_fleet",
+        client_id: args.clientId,
         non_personalized_ads: true,
-        events: [
-          {
-            name: String(args.eventName).replace(/[^A-Za-z0-9_]/g, "_").slice(0, 40),
-            params: {
-              session_id: args.sessionId ?? "sess_fleet",
-              engagement_time_msec: 100,
-              trace_id: args.traceId ?? `tr_${Date.now()}`,
-              ...(args.params ?? {}),
-            },
-          },
-        ],
+        events: [{ name: args.eventName, params }],
       };
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, payload }) }] };
+      return { content: [{ type: "text", text: JSON.stringify({
+        ok: true, delivered: false, modeOfOperation: "preview", providerValidated: false,
+        missingFields: args.clientId ? [] : ["client_id"], payload,
+      }) }] };
     }
     if (name === "gtm_build_server_preview_headers") {
       return {
@@ -2270,15 +2286,15 @@ function runVoiceKitMcpServer() {
   const tools = [
     {
       name: "voicekit_credits_status",
-      title: "Get VoiceKit $17,000 Credits Runway & ElevenLabs Deprecation Status",
-      description: "Inspect the $17,000 VoiceKit startup credit grant, active voices (sage, river), provider chain (voicekit -> melotts-workers-ai -> piper-local), and ElevenLabs deprecation posture.",
+      title: "VoiceKit grant configuration",
+      description: "Show the planning grant and configured voice defaults. No live balance is available.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "voicekit_synthesize_speech",
-      title: "Synthesize Speech via VoiceKit ($17k Credits Tier) with MeloTTS Fallback",
-      description: "Build a VoiceKit high-fidelity TTS synthesis payload with Cloudflare R2 edge cache headers and Workers AI MeloTTS fallback metadata.",
+      title: "Preview VoiceKit synthesis settings",
+      description: "Preview voice, format, character count and fallback settings without synthesizing audio.",
       inputSchema: {
         type: "object",
         properties: {
@@ -2291,8 +2307,8 @@ function runVoiceKitMcpServer() {
     },
     {
       name: "voicekit_create_podcast_conversation",
-      title: "Create Two-Host Conversational Podcast via VoiceKit Studio ($17k Credits)",
-      description: "Build a two-host conversational podcast job (host_a: voicekit-sage, host_b: voicekit-river) replacing ElevenLabs Studio.",
+      title: "Preview a two-host podcast plan",
+      description: "Preview host configuration and source length without creating a podcast job.",
       inputSchema: {
         type: "object",
         properties: {
@@ -2307,7 +2323,7 @@ function runVoiceKitMcpServer() {
     {
       name: "voicekit_deploy_voice_agent",
       title: "Build VoiceKit Real-Time Phone / WebRTC Intake Voice Agent Config",
-      description: "Generate a VoiceKit conversational phone/WebRTC agent intake configuration for @theme.tools/workflows (/webhook/voicekit).",
+      description: "Preview the voice agent webhook and tool URLs without deploying.",
       inputSchema: {
         type: "object",
         properties: {
@@ -2327,10 +2343,13 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit",
-              apiBaseUrl: "https://api.voicekit.ai/v1",
               totalGrantUsd: 17000,
-              remainingUsd: 17000,
+              remainingUsd: null,
+              balanceVerified: false,
+              alertStatus: "unknown",
               replacesDeprecatedProvider: "elevenlabs",
               elevenlabsPluginEnabled: false,
               defaultVoices: { hostA: "voicekit-sage", hostB: "voicekit-river" },
@@ -2347,8 +2366,9 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit",
-              endpoint: "https://api.voicekit.ai/v1/tts/synthesize",
               voiceId: args.voiceId ?? "voicekit-sage",
               format: args.format ?? "mp3",
               charCount: String(args.text ?? "").length,
@@ -2365,8 +2385,9 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit-studio",
-              endpoint: "https://api.voicekit.ai/v1/studio/podcasts",
               modelId: "voicekit_studio_v2",
               mode: {
                 type: "conversation",
@@ -2390,6 +2411,8 @@ function runVoiceKitMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
               provider: "voicekit",
               agentName: args.agentName,
               transcriptWebhookUrl: `${base}/api/voice-ai-intake/webhook/voicekit`,

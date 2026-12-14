@@ -1163,13 +1163,13 @@ const CANONICAL_TOOLS_MD = `# TOOLS.md — Sovereign 18-Server Local Stdio MCP &
 
 ## 1. Local Stdio MCP Servers (\`paperclip-mcp-stdio-runner.mjs\`)
 - \`paperclip-control-plane-mcp\`: \`paperclip_list_issues\`, \`paperclip_get_issue\`, \`paperclip_update_issue_status\`, \`paperclip_post_comment\`, \`paperclip_fleet_status\`, \`paperclip_memory_wiki_sync\`, \`paperclip_finops_budget_status\`
-- \`voicekit-mcp\` (**$17,000 Credits Grant — Replaces ElevenLabs Everywhere**): \`voicekit_credits_status\`, \`voicekit_synthesize_speech\`, \`voicekit_create_podcast_conversation\`, \`voicekit_deploy_voice_agent\`
+- \`voicekit-mcp\` (configuration and previews only, balance unverified): \`voicekit_credits_status\`, \`voicekit_synthesize_speech\`, \`voicekit_create_podcast_conversation\`, \`voicekit_deploy_voice_agent\`
 - \`cloudflare-mcp\` (**59/59 Hardened Free-Tier Zones & 4 AI Gateways**): \`cloudflare_audit_and_harden_free_tier\`, \`cloudflare_zone_security_posture\`
 - \`theme-tools-mcp\` (**28 Canonical \`@theme.tools/*\` Packages**): \`theme_tools_list_28_canonical_packages\`, \`theme_tools_8_pillar_telemetry_snapshot\`, \`theme_tools_ai_gateway_canonicalize_prompt\`, \`theme_tools_bitemporal_memory_ingest\`, \`theme_tools_bitemporal_memory_query\`, \`theme_tools_rate_core_web_vitals\`, \`theme_tools_cloudflare_free_tier_manifest\`, \`theme_tools_voicekit_credits_runway\`, \`media_video_build_voicekit_tts_request\`, \`media_video_build_voicekit_podcast_request\`
 - \`langfuse-mcp\`: \`langfuse_health\`, \`langfuse_trace_ingest\` (2500ms fail-open), \`langfuse_spool_status\`, \`langfuse_v4_otlp_audit\`, \`langfuse_ingest_eval_score\`
 - \`posthog-mcp\` & \`posthog-hardened-mcp\`: \`posthog_capture_ai_generation\`, \`posthog_capture_feature_flag_eval\`
 - \`sentry-mcp\`: \`sentry_capture_agent_error\`, \`sentry_capture_cron_checkin\`
-- \`ga4-gtm-mcp\`: \`gtm_build_consent_mode_v2\`, \`gtm_build_server_preview_headers\`, \`ga4_send_measurement_event\`
+- \`ga4-gtm-mcp\`: \`gtm_build_consent_mode_v2\`, \`gtm_build_server_preview_headers\`, \`ga4_send_measurement_event\` (unsent preview)
 - \`skills-gateway-mcp\`, \`github-hardened-mcp\`, \`stripe-hardened-mcp\`, \`resend-hardened-mcp\`, \`projectsites-mcp\`, \`gmail-mcp\`, \`notion-mcp\`, \`executor-mcp\`, \`mem0-mcp\`, \`shopify-mcp\`, \`supabase-mcp\`, \`supermemory-mcp\`
 
 ## 2. Claw Router (\`cr\`) & Fleet Control CLI

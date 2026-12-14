@@ -179,7 +179,11 @@ test('neighbor commands stay on the correct adapter', (t) => {
   assert.match(readFileSync(receipt.wikiPath, 'utf8'), /Review - /);
   assert.equal(JSON.parse(call('promptfoo-eval')).passed, true);
   assert.ok(call('cloudflare-telemetry-worker').length > 100);
-  assert.equal(JSON.parse(call('voicekit-status')).ok, true);
+  const statusReport = JSON.parse(call('voicekit-status'));
+  assert.equal(statusReport.ok, true);
+  assert.equal(statusReport.voicekit.balanceVerified, false);
+  assert.equal(statusReport.voicekit.remainingUsd, null);
+  assert.equal(statusReport.voicekit.alertStatus, 'unknown');
   const status = JSON.parse(call('telemetry-status'));
   assert.equal(status.langfuseSpooledTraces, 0);
   writeFileSync(join(root, 'logs', 'langfuse-spool.jsonl'), '{}\n\n{}\n');
