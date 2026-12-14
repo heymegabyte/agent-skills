@@ -4,7 +4,9 @@ superseded_by: null
 name: "god-tier-engineering"
 priority: 3
 pack: "core"
-triggers: []
+triggers:
+  - "advanced engineering patterns"
+  - "review reusable engineering patterns"
 ---
 
 # God-Tier Engineering Patterns

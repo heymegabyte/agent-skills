@@ -89,3 +89,17 @@ test('usage and empty catalog errors cannot appear as clean reports', t => {
     assert.ok(result.stderr);
   }
 });
+
+test('only the historical rules index can declare an empty list on a conditional rule', t => {
+  for (const [file, header, body, status, byKind] of [
+    ['rules/CHANGELOG.md', 'triggers: []', undefined, 0, {}],
+    ['rules/CHANGELOG.md', 'triggers: []', '', 0, { 'no-summary': 1 }],
+    ['rules/CHANGELOG.md', 'priority: 3', undefined, 1, { 'no-triggers': 1 }],
+    ['rules/CHANGELOG.md', 'triggers: {}', undefined, 1, { 'invalid-frontmatter': 1 }],
+    ['rules/history.md', 'triggers: []', undefined, 1, { 'no-triggers': 1 }],
+  ]) {
+    const result = catalog(t, { [file]: doc(header, body) })('--ci', '--json');
+    assert.equal(result.status, status, result.stderr || result.stdout);
+    assert.deepEqual(JSON.parse(result.stdout).summary.byKind, byKind);
+  }
+});

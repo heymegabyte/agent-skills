@@ -4,7 +4,9 @@ last_reviewed: 2026-09-27
 superseded_by: null
 priority: 3
 pack: "website-build"
-triggers: []
+triggers:
+  - "anticipate missing user journeys"
+  - "predict missing requirements"
 ---
 
 # Predictive Completeness (Deliver the 80% from the 20% — first pass, not iterative)

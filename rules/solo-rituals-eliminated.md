@@ -4,7 +4,9 @@ superseded_by: null
 name: "solo-rituals-eliminated"
 priority: 2
 pack: "core"
-triggers: []
+triggers:
+  - "remove solo workflow overhead"
+  - "simplify the solo development workflow"
 ---
 
 # Solo Rituals Eliminated

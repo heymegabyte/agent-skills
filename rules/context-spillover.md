@@ -4,7 +4,9 @@ superseded_by: null
 name: "context-spillover"
 priority: 2
 pack: "core"
-triggers: []
+triggers:
+  - "check adjacent files for the same issue"
+  - "look for the same bug in related files"
 ---
 
 # Context Spillover

@@ -3,7 +3,9 @@ name: feature-expansion-mandate
 description: Every product/app/site goes FAR beyond the literal prompt — automatically SCAFFOLD every generally-recommendable feature (not just prompt-named screens) as a gorgeous prototype, then gate only CODING on approval. Products must become full-featured, secure, backwards-compatible, Enterprise-grade AI suites that make AI easier/smarter/safer/faster/more profitable. Use on any app/dashboard/SaaS/website build, feature planning, "what else", scaffolding, or roadmap.
 priority: 3
 pack: "core"
-triggers: []
+triggers:
+  - "expand the product feature set"
+  - "identify missing product features"
 ---
 
 # Feature Expansion Mandate

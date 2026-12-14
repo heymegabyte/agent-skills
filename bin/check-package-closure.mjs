@@ -85,6 +85,11 @@ if (claudeSkillDirectories.size) {
   throw new Error(`Unknown Claude skill directories: ${[...claudeSkillDirectories].join(", ")}`);
 }
 const validationFiles = [
+  'bin/audit-crosslinks.mjs', 'bin/audit-crosslink-graph.mjs', 'bin/lib/crosslinks.mjs',
+  'bin/audit-rule-metadata.mjs', 'bin/audit-trigger-collisions.mjs', 'bin/audit-skill-discoverability.mjs',
+  'bin/lib/audit-catalog.mjs', 'bin/skill-router.py', 'bin/provider-capability.sh',
+  'bin/lib/provider-capability.mjs', 'bin/with-subscription-cli.sh', 'rules/agent-provider-policy.md',
+  'schemas/harness-capability-matrix.schema.json', 'bin/hook-health.mjs', 'template/utils/date.ts',
   'bin/effort-escalator.py',
   'bin/lib/agent_metadata.py', 'bin/lib/skill_metadata.py', 'bin/deepseek-routing.sh', 'bin/check-agent-fallback.sh',
   'rules/model-routing.md', 'rules/website-build-doctrine.md', 'rules/vendored-skill-compression.md',

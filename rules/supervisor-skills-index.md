@@ -4,7 +4,9 @@ superseded_by: null
 name: "supervisor-skills-index"
 priority: 4
 pack: "backend"
-triggers: []
+triggers:
+  - "find the right supervisor skill"
+  - "list supervisor skills"
 ---
 
 # Supervisor Skills Index

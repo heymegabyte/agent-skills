@@ -4,7 +4,9 @@ superseded_by: null
 name: "ai-seniority"
 priority: 2
 pack: "ai"
-triggers: []
+triggers:
+  - "act as the principal engineer"
+  - "principal engineering judgment"
 ---
 
 # AI Seniority

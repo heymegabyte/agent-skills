@@ -142,13 +142,15 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 
 ## Enforcement tooling (`bin/`)
 
-- `provider-capability.sh` — read-only capability + auth + env-leak detector (JSON; never prints
-  secrets; distinguishes model discovery, native auth, config shadowing, and source-secret presence).
+- `provider-capability.sh` uses Node to report executable discovery, bounded status checks, model listing and billing overrides.
+- `--quiet` checks Claude installation, broker presence for the required DeepSeek entry and absence of the four billing overrides. It skips CLI probes.
+- OpenCode availability here means a matching model was listed. It establishes neither native authentication nor successful inference.
+- Claude, Codex and Antigravity status signals are local observations. A false signal can also mean a timeout, unsupported command or unrecognized response.
+- `agy login --status` checks Antigravity. A Gemini instruction file alone provides no login evidence for either Google client.
 - `opencode-deepseek-auth.sh status|sync` — inspect or atomically synchronize native OpenCode auth.
 - `opencode-deepseek-doctor.sh [--live]` — local checks by default; optional paid live inference.
-- `with-subscription-cli.sh claude|codex …` — env-sanitizing launcher: strips
-  `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` before `claude`, `OPENAI_API_KEY` before `codex`.
-  Use it for every internal CLI invocation.
+- Launch Claude and Codex via `with-subscription-cli.sh`. It clears `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY` for the child.
+- The launcher also permits `agy --version` and `agy login --status` only. Check the effective account separately before relying on a billing method.
 - `check-required-keys.sh` — requires `DEEPSEEK_API_KEY` + CLI presence; `ANTHROPIC_API_KEY` /
   `OPENAI_API_KEY` present in the dev ENV is a WARNING (can override subscription + bill).
 

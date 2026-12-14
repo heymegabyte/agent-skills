@@ -3,7 +3,9 @@ name: ideal-architecture-loop
 description: Context-aware whole-system improvement loop for perfect/build/audit requests spanning product, application, website, infrastructure, security, integrations, operations, and business outcomes.
 priority: 3
 pack: "core"
-triggers: []
+triggers:
+  - "review the architecture end to end"
+  - "whole system architecture review"
 ---
 
 # Ideal Architecture Loop
