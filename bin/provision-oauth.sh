@@ -87,9 +87,19 @@ putWorkerSecret() {
   }
   if printf '%s' "$value" | npx wrangler secret put "$name" >/dev/null 2>&1; then
     ok "Worker secret set: $name (${#value}-char value, not shown)"
-  else
-    die "Failed to set Worker secret $name (check CF auth + project dir)."
+    return 0
   fi
+  # The broker CLOUDFLARE_API_TOKEN is usually ZONE-scoped (no Workers Scripts:Edit) → a Worker
+  # secret put fails with "No access to the specified resource". wrangler's OWN OAuth login token
+  # (~/.wrangler/config/default.toml, from `wrangler login`) has full account scope, but the env
+  # token OVERRIDES it. Retry with the env token unset so wrangler falls back to its OAuth login.
+  if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
+    if printf '%s' "$value" | env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL npx wrangler secret put "$name" >/dev/null 2>&1; then
+      ok "Worker secret set: $name (via wrangler OAuth login — broker token was zone-scoped)"
+      return 0
+    fi
+  fi
+  die "Failed to set Worker secret $name (check CF auth + project dir; try 'npx wrangler login')."
 }
 
 # wire <dir> <domain> — map shared estate creds → the Worker secrets the apps expect.
