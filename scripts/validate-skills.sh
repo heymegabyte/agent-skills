@@ -97,13 +97,8 @@ for path in sorted(set(root.rglob("*.md")).union(aliases)):
             # Legacy root docs contain extensionless placeholder destinations.
             if not portable and "/" not in name and "." not in name:
                 continue
-            # The repository-map template illustrates ADRs supplied by the adopter.
-            if relative == Path("templates/repo-map.md") and name.startswith("docs/adr/"):
-                continue
             target = (path.parent / name).resolve()
             if layout and path.parent == loop / layout["templatesDir"]:
-                if target.parent == path.parent and target.name in layout["projectOwned"]:
-                    continue
                 if target.parent == path.parent and target.name in layout["shared"]:
                     target = loop / layout["sharedDir"] / target.name
             try:

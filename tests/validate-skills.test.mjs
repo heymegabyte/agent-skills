@@ -103,7 +103,7 @@ test('only generated entries are exempt from length checks and links still count
   assert.match(result.stderr, /api\/SKILL.md:.*api.md/);
 });
 
-test('template destinations use project ownership without masking unknown files', (t) => {
+test('template links require installed targets and allow literal project paths', (t) => {
   const { put, run } = fixture(t);
   put(
     'run-the-loop/manifest.json',
@@ -124,12 +124,38 @@ test('template destinations use project ownership without masking unknown files'
   assert.match(result.stderr, /UNKNOWN.md/);
   assert.match(result.stderr, /CONSTITUTION.md/);
   assert.match(result.stderr, /unknown.md/);
-  assert.doesNotMatch(result.stderr, /BACKLOG.md|ADR-001/);
+  assert.match(result.stderr, /BACKLOG.md/);
+  assert.match(result.stderr, /ADR-001/);
+  put('run-the-loop/_templates/README.md', '`./BACKLOG.md` [shared](./CONSTITUTION.md) [other](./UNKNOWN.md)');
+  put('templates/repo-map.md', '`docs/adr/ADR-001-example.md` [record](docs/adr/real.md) [other](unknown.md)');
+  put('templates/docs/adr/real.md');
   put('run-the-loop/_shared/CONSTITUTION.md');
   put('run-the-loop/_templates/UNKNOWN.md');
   put('templates/unknown.md');
   const fixed = run();
   assert.equal(fixed.status, 0, fixed.stderr);
+});
+
+test('fresh loop links resolve before project documents exist', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'loop-destinations-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const install = () => execFileSync(process.execPath, [
+    join(dirname(dirname(validator)), 'bin/sync-run-the-loop.mjs'), '--init', root, '--apply',
+  ], { stdio: 'pipe' });
+  install();
+  const loop = join(root, '.claude/run-the-loop');
+  const backlog = join(loop, 'BACKLOG.md');
+  assert.throws(() => readFileSync(backlog), { code: 'ENOENT' });
+  const readme = readFileSync(join(loop, 'README.md'), 'utf8');
+  assert.ok(readme.includes('(./CONSTITUTION.md)'));
+  assert.ok(readFileSync(join(loop, 'CONSTITUTION.md'), 'utf8').trim());
+  const architecture = readFileSync(join(loop, 'ARCHITECTURE.md'), 'utf8');
+  assert.ok(architecture.includes('(./README.md)'));
+  assert.ok(architecture.includes('BACKLOG.md'));
+  assert.ok(!architecture.includes('(./BACKLOG.md)'));
+  writeFileSync(backlog, 'owner content');
+  install();
+  assert.equal(readFileSync(backlog, 'utf8'), 'owner content');
 });
 
 test('catalog links every numbered skill through its portable slug', () => {

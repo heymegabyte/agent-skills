@@ -161,11 +161,8 @@ DATABASE_ID             # D1 database binding (in wrangler.toml)
 
 ## Architecture Decisions
 
-<!-- Link to relevant ADRs -->
-
-- [ADR-001: Cloudflare Workers over Vercel](docs/adr/ADR-001-cloudflare-workers.md)
-- [ADR-002: D1 over Neon for simple schema](docs/adr/ADR-002-d1-database.md)
-- [ADR-003: Server-rendered HTML over SPA](docs/adr/ADR-003-server-rendered.md)
+<!-- Link to existing architecture decision records, such as `docs/adr/ADR-001-runtime.md`.
+     Include each decision’s status and the document that supersedes it, if any. -->
 
 ## Known Limitations
 

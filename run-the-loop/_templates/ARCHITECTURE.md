@@ -2,7 +2,7 @@
 
 > Canonical system picture for the loop. Concise map, not a code dump. Detail owners:
 > root `CLAUDE.md`, `apps/project-sites/CLAUDE.md`, `apps/project-sites/frontend/CLAUDE.md`.
-> Neighbors: [`./README.md`](./README.md) · [`./BACKLOG.md`](./BACKLOG.md).
+> See the [loop overview](./README.md). Link the project’s `BACKLOG.md` once it exists.
 
 **Product:** "We don't sell websites — we deliver them." A business owner searches for their
 business → signs in → gets a professionally AI-generated site, hosted + SSL'd + live in <15min.
