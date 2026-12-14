@@ -1,0 +1,3 @@
+- [x] Compare manifests and locked package identities.
+- [x] Exercise mismatched graph and missing package controls.
+- [x] Compile 18 offline builds and verify the tracked output.

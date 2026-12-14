@@ -340,6 +340,15 @@ A separate test exercises the generated handlers with synthetic inputs and inter
 After an intentional change, run `npm run generate:mcp-catalog` and inspect the registry and paired server guides.
 The npm distribution omits the server sources. A passing inventory check does not verify provider availability or account access.
 
+Run `npm run check:mcp-builds` to compile all 18 servers in temporary directories using three locked dependency trees. Use `npm run check:mcp-builds -- --offline` with a populated npm cache.
+The 16 generated servers share the Resend lock after manifest and lock comparison. The two custom servers use their own locks.
+
+## Controlled release verification
+
+From a full Git checkout run `npm run check:release-probe`. The loopback registry test serves a pinned archive, installs it in a fresh offline consumer and exercises an exported function. The commit IDs in this simulation are fixture values.
+Set `THEME_TOOLS_CHECKOUT` to the path of a full theme.tools clone to verify all 56 historical task trees. Without it, the suite checks the 54 local records. Five records use later files documented in the historical evidence review in `openspec/changes/verify-historical-delivery-paths/verification.md`.
+The historical Nexus SDK consumer uses a project-local peer resolution setting to preserve its archived lockfile. See the release fixtures for replay instructions.
+
 ## Task Routing
 
 - Install PyYAML in the Python environment used by the hook. Run `node bin/check-route-health.mjs --ci` to exercise the checkout offline with temporary state.

@@ -1,3 +1,4 @@
+import { operationalChangeDirectory } from '../bin/compile-operational-change-trace.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +10,7 @@ import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 
 const root = join(import.meta.dirname, '..');
 const schema = JSON.parse(readFileSync(join(root, 'schemas', 'durability-evaluation-report.schema.json'), 'utf8'));
-const recorded = JSON.parse(readFileSync(join(root, 'openspec', 'changes', 'operational-prompt-hydration-workflow', 'evidence', 'task-10.2-evaluation.json'), 'utf8'));
+const recorded = JSON.parse(readFileSync(join(operationalChangeDirectory(root), 'evidence', 'task-10.2-evaluation.json'), 'utf8'));
 
 test('recorded durability evaluation is schema-valid and reproducible', async () => {
   assert.deepEqual(validateSchemaInstance(schema, recorded), []);

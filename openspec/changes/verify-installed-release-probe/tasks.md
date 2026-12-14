@@ -1,0 +1,3 @@
+- [x] Reproduce metadata-only acceptance and missing archived evidence.
+- [x] Verify archive and installed behavior with negative controls.
+- [x] Recheck historical release, durability and packaging contracts.

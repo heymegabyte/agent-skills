@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -8,10 +9,10 @@ import test from 'node:test';
 const root = join(import.meta.dirname, '..');
 const fixtureRoot = join(root, 'fixtures', 'theme-tools-release', 'controlled-registry');
 
-function runVerifier(args: string[]): Promise<{ status: number | null; stdout: string; stderr: string }> {
+function runVerifier(args: string[], cwd = root): Promise<{ status: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ['--experimental-strip-types', 'bin/theme-tools-release-chain.ts', ...args], {
-      cwd: root,
+      cwd,
       stdio: ['ignore', 'pipe', 'pipe']
     });
     let stdout = '';
@@ -31,6 +32,10 @@ test('controlled registry closes source, publication, consumer, behavior, and co
       response.end(JSON.stringify(metadata));
       return;
     }
+    if (request.url === metadata.versions['1.0.1'].dist.tarball) {
+      response.end(readFileSync(join(fixtureRoot, 'theme.tools-prompt-hydration-probe-1.0.1.tgz')));
+      return;
+    }
     response.writeHead(404).end();
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -48,6 +53,12 @@ test('controlled registry closes source, publication, consumer, behavior, and co
     assert.equal(run.status, 0, `release-chain verifier failed:\n${run.stderr || run.stdout}`);
     const receipt = JSON.parse(run.stdout);
     assert.equal(receipt.state, 'closed');
+    assert.equal(receipt.evidenceStrength, 'controlled-local-fixture');
+    assert.equal(receipt.evidence.commitEvidence, 'simulated-fixture-identifiers');
+    assert.ok(receipt.evidence.archiveBytes > 0);
+    assert.deepEqual(JSON.parse(receipt.evidence.behaviorOutput), {
+      name: '@theme.tools/prompt-hydration-probe', version: '1.0.1', consumer: 'agent-skills', behavior: 'verified',
+    });
     assert.deepEqual(receipt.observed, {
       sourceVersion: '1.0.1',
       publishedVersion: '1.0.1',
@@ -102,4 +113,55 @@ test('blocked release preserves one exact idempotent resumable edge', async () =
     'consumer-commit'
   ]);
   assert.match(firstReceipt.pendingExternalEdge.resumableCommand, /--registry <registry-url> --json$/);
+});
+
+test('release evidence fails closed at the missing stage', async t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'release-check-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  mkdirSync(join(scratch, 'bin'));
+  cpSync(join(root, 'bin/theme-tools-release-chain.ts'), join(scratch, 'bin/theme-tools-release-chain.ts'));
+  const fixture = join(scratch, 'fixtures/theme-tools-release/controlled-registry');
+  cpSync(fixtureRoot, fixture, { recursive: true, filter: path => !path.endsWith('node_modules') });
+  const scenarioFile = join(fixture, 'scenario.json');
+  const scenario = JSON.parse(readFileSync(scenarioFile, 'utf8'));
+  const metadata = JSON.parse(readFileSync(join(fixture, 'registry-metadata.json'), 'utf8'));
+  const archive = readFileSync(join(fixture, 'theme.tools-prompt-hydration-probe-1.0.1.tgz'));
+  let payload: Buffer | undefined;
+  const server = createServer((request, response) => {
+    if (request.url === scenario.release.registryPath) response.end(JSON.stringify(metadata));
+    else if (payload && request.url === metadata.versions['1.0.1'].dist.tarball) response.end(payload);
+    else response.writeHead(404).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const registry = `http://127.0.0.1:${address.port}`;
+  async function expectBlocked(stage: string) {
+    const run = await runVerifier(['verify', '--scenario', scenarioFile, '--registry',
+      registry, '--json'], scratch);
+    assert.equal(run.status, 1, run.stdout || run.stderr);
+    const receipt = JSON.parse(run.stdout);
+    assert.equal(receipt.state, 'blocked');
+    assert.deepEqual(receipt.pendingExternalEdge.missing, [stage]);
+  }
+  await expectBlocked('registry-publication');
+  payload = Buffer.from('wrong archive');
+  await expectBlocked('published-version-observation');
+  payload = archive;
+  metadata.versions['1.0.1'].name = 'wrong-package';
+  await expectBlocked('published-version-observation');
+  metadata.versions['1.0.1'].name = scenario.package;
+  writeFileSync(scenarioFile, JSON.stringify({ ...scenario, source: { ...scenario.source, version: '1.0.0' } }));
+  await expectBlocked('source-validation');
+  writeFileSync(scenarioFile, JSON.stringify(scenario));
+  const lockfile = join(fixture, 'consumer/package-lock.json');
+  const lock = JSON.parse(readFileSync(lockfile, 'utf8'));
+  lock.packages[''].dependencies[scenario.package] = '1.0.0';
+  writeFileSync(lockfile, JSON.stringify(lock));
+  await expectBlocked('consumer-lockfile');
+  cpSync(join(fixtureRoot, 'consumer/package-lock.json'), lockfile);
+  writeFileSync(join(fixture, 'consumer/verify.mjs'), 'console.log("{}");');
+  await expectBlocked('consumer-behavior');
+  assert.equal(readFileSync(join(fixture, 'consumer/verify.mjs'), 'utf8'), 'console.log("{}");');
 });

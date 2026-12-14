@@ -9,7 +9,7 @@ The names match the [local pruning policy](../.mcp-prune-rules.json).
 
 ## Build and connect
 
-In this directory run `npm install --ignore-scripts` and `npm run build`.
+In this directory run `npm ci --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 

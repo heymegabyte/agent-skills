@@ -6,8 +6,8 @@
       "name": "@theme.tools/prompt-hydration-probe",
       "version": "1.0.1",
       "dist": {
-        "integrity": "sha512-controlled-fixture",
-        "tarball": "http://127.0.0.1:0/@theme.tools/prompt-hydration-probe/-/prompt-hydration-probe-1.0.1.tgz"
+        "integrity": "sha512-odg80xLCfBNEf/ibVCx3ncWitJHmS0PZsJy5SfxTDXRU/tf4tkzM6/hNnBh9xdTYxRHMqRyhJP/eEoDAewHdog==",
+        "tarball": "/@theme.tools/prompt-hydration-probe/-/prompt-hydration-probe-1.0.1.tgz"
       }
     }
   }

@@ -1,0 +1,2 @@
+- [x] Compare all 56 task records to their named revisions.
+- [x] Verify supplemental revisions, ancestry and archived ledger reproduction.

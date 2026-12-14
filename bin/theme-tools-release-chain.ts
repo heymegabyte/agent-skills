@@ -1,11 +1,13 @@
 #!/usr/bin/env -S node --experimental-strip-types
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-type Scenario = {
+interface Scenario {
   readonly schemaVersion: string;
   readonly package: string;
   readonly source: { readonly repository: string; readonly commit: string; readonly version: string; readonly validated: boolean };
@@ -20,7 +22,7 @@ type Scenario = {
   readonly requiredEvidence: readonly string[];
 };
 
-type Args = { command: string; scenario: string; registry?: string; evidenceLevel?: string; json: boolean };
+interface Args { command: string; scenario: string; registry?: string; evidenceLevel?: string; json: boolean };
 
 function parseArgs(argv: readonly string[]): Args {
   const [command = ''] = argv;
@@ -36,16 +38,68 @@ function parseArgs(argv: readonly string[]): Args {
     else if (value === '--json') json = true;
     else throw new Error(`unknown argument: ${value}`);
   }
+  if (evidenceLevel !== undefined && evidenceLevel !== 'source-only') throw new Error('Unknown evidence level');
   if (command !== 'verify' || !scenario) throw new Error('usage: theme-tools-release-chain.ts verify --scenario PATH [--registry URL] [--evidence-level source-only] [--json]');
   return { command, scenario: resolve(scenario), registry, evidenceLevel, json };
 }
 
-function readJson(path: string): any {
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const fixture = resolve(root, 'fixtures/theme-tools-release/controlled-registry');
+const consumer = resolve(fixture, 'consumer');
+const archive = 'theme.tools-prompt-hydration-probe-1.0.1.tgz';
+const packageName = '@theme.tools/prompt-hydration-probe';
+
+interface Manifest {
+  name: string;
+  version?: string;
+  dependencies?: Record<string, string>;
+  resolved?: string;
+  integrity?: string;
+}
+interface Metadata {
+  name: string;
+  'dist-tags': { latest: string };
+  versions: Record<string, Manifest & { dist: { integrity: string; tarball: string } }>;
+}
+
+function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-function packageRecord(lockfile: any, packageName: string): any {
-  return lockfile.packages?.[`node_modules/${packageName}`];
+function integrity(data: Uint8Array): string {
+  return 'sha512-' + createHash('sha512').update(data).digest('base64');
+}
+
+// The local fixture registry serves a pinned artifact. The disposable consumer
+// uses the exact downloaded bytes and never resolves a package over the network.
+function observeConsumer(bytes: Uint8Array, version: string): string | undefined {
+  const scratch = mkdtempSync(resolve(tmpdir(), 'release-probe-'));
+  try {
+    const cwd = resolve(scratch, 'consumer');
+    mkdirSync(cwd);
+    for (const file of ['package.json', 'package-lock.json', 'verify.mjs']) {
+      copyFileSync(resolve(consumer, file), resolve(cwd, file));
+    }
+    writeFileSync(resolve(scratch, archive), bytes);
+    const options = { cwd, encoding: 'utf8' as const, timeout: 30000, maxBuffer: 262144 };
+    const install = spawnSync('npm', ['ci', '--ignore-scripts', '--offline', '--no-audit', '--no-fund',
+      '--cache', resolve(scratch, 'cache')], options);
+    if (install.status !== 0) return;
+    const installed = resolve(cwd, 'node_modules', packageName);
+    for (const file of ['package.json', 'index.mjs']) {
+      if (!readFileSync(resolve(installed, file)).equals(readFileSync(resolve(fixture, 'probe', file)))) return;
+    }
+    const behavior = spawnSync(process.execPath, ['verify.mjs'], { ...options, env: {} });
+    if (behavior.status !== 0) return;
+    const result = JSON.parse(behavior.stdout);
+    if (result?.behavior !== 'verified' || result.name !== packageName ||
+        result.version !== version || result.consumer !== 'agent-skills') return;
+    return behavior.stdout.trim();
+  } catch {
+    return;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 function blockedReceipt(scenario: Scenario, missing: readonly string[]) {
@@ -67,41 +121,64 @@ function blockedReceipt(scenario: Scenario, missing: readonly string[]) {
 }
 
 export async function verifyReleaseChain(args: Args) {
-  const scenario = readJson(args.scenario) as Scenario;
+  const scenario = readJson<Scenario>(args.scenario);
+  const blocked = (...missing: string[]) => ({ ok: false, receipt: blockedReceipt(scenario, missing) });
+  const expected = scenario.release.expectedVersion;
+  const source = readJson<Manifest>(resolve(fixture, 'probe/package.json'));
+  if (scenario.source.validated !== true || source.name !== scenario.package || scenario.package !== packageName ||
+      source.version !== scenario.source.version || expected !== scenario.source.version) return blocked('source-validation');
+  if (!/^[a-f0-9]{40}$/.test(scenario.source.commit)) return blocked('source-commit');
   if (args.evidenceLevel === 'source-only') {
-    const provided = new Set(['source-validation', 'source-commit']);
-    const missing = scenario.requiredEvidence.filter((edge) => !provided.has(edge));
-    return { ok: false, receipt: blockedReceipt(scenario, missing) };
+    return blocked('registry-publication', 'published-version-observation', 'consumer-manifest',
+      'consumer-lockfile', 'consumer-behavior', 'consumer-commit');
   }
-  if (!scenario.source.validated) return { ok: false, receipt: blockedReceipt(scenario, ['source-validation']) };
-  if (!args.registry) return { ok: false, receipt: blockedReceipt(scenario, ['registry-publication', 'published-version-observation']) };
-
-  const response = await fetch(new URL(scenario.release.registryPath, args.registry));
-  if (!response.ok) return { ok: false, receipt: blockedReceipt(scenario, ['registry-publication']) };
-  const metadata = await response.json() as any;
-  const publishedVersion = metadata['dist-tags']?.latest;
-  const published = metadata.versions?.[scenario.release.expectedVersion];
-  if (publishedVersion !== scenario.release.expectedVersion || published?.dist?.integrity !== scenario.release.expectedIntegrity) {
-    return { ok: false, receipt: blockedReceipt(scenario, ['published-version-observation']) };
+  if (!args.registry) return blocked('registry-publication', 'published-version-observation');
+  const registry = new URL(args.registry);
+  if (registry.protocol !== 'http:' || registry.hostname !== '127.0.0.1' || !registry.port ||
+      registry.href !== registry.origin + '/' || scenario.release.registryPath !== '/@theme.tools%2fprompt-hydration-probe') {
+    return blocked('registry-publication');
   }
-
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const manifest = readJson(resolve(root, scenario.consumer.manifest));
-  const lockfile = readJson(resolve(root, scenario.consumer.lockfile));
-  const locked = packageRecord(lockfile, scenario.package);
-  const consumerVersion = manifest.dependencies?.[scenario.package];
-  const missing: string[] = [];
-  if (consumerVersion !== scenario.release.expectedVersion) missing.push('consumer-manifest');
-  if (locked?.version !== scenario.release.expectedVersion || locked?.integrity !== scenario.release.expectedIntegrity) missing.push('consumer-lockfile');
-  if (missing.length) return { ok: false, receipt: blockedReceipt(scenario, missing) };
-
-  const [program, ...commandArgs] = scenario.consumer.verificationCommand.split(/\s+/);
-  const behavior = spawnSync(program, commandArgs, {
-    cwd: dirname(resolve(root, scenario.consumer.manifest)),
-    encoding: 'utf8',
-    env: { ...process.env, THEME_TOOLS_PROBE_VERSION: scenario.release.expectedVersion }
-  });
-  if (behavior.status !== 0) return { ok: false, receipt: blockedReceipt(scenario, ['consumer-behavior']) };
+  const fetchLocal = (path: string) => fetch(new URL(path, registry), { redirect: 'error', signal: AbortSignal.timeout(5000) });
+  let metadata: Metadata;
+  try {
+    const response = await fetchLocal(scenario.release.registryPath);
+    if (!response.ok) return blocked('registry-publication');
+    metadata = await response.json() as Metadata;
+  } catch {
+    return blocked('registry-publication');
+  }
+  const publishedVersion = metadata?.['dist-tags']?.latest;
+  const published = metadata?.versions?.[expected];
+  const tarball = '/@theme.tools/prompt-hydration-probe/-/prompt-hydration-probe-' + expected + '.tgz';
+  const pinned = readFileSync(resolve(fixture, archive));
+  if (metadata?.name !== packageName || publishedVersion !== expected || published?.name !== packageName ||
+      published.version !== expected || published.dist?.tarball !== tarball ||
+      published.dist.integrity !== scenario.release.expectedIntegrity || integrity(pinned) !== published.dist.integrity) {
+    return blocked('published-version-observation');
+  }
+  let bytes: Uint8Array;
+  try {
+    const response = await fetchLocal(tarball);
+    if (!response.ok) return blocked('registry-publication');
+    bytes = new Uint8Array(await response.arrayBuffer());
+    if (integrity(bytes) !== published.dist.integrity) return blocked('published-version-observation');
+  } catch {
+    return blocked('registry-publication');
+  }
+  if (resolve(root, scenario.consumer.manifest) !== resolve(consumer, 'package.json')) return blocked('consumer-manifest');
+  if (resolve(root, scenario.consumer.lockfile) !== resolve(consumer, 'package-lock.json')) return blocked('consumer-lockfile');
+  const manifest = readJson<Manifest>(resolve(consumer, 'package.json'));
+  const lock = readJson<{ name: string; lockfileVersion: number; packages: Record<string, Manifest> }>(resolve(consumer, 'package-lock.json'));
+  const locked = lock.packages?.['node_modules/' + packageName];
+  const lockRoot = lock.packages?.[''];
+  if (manifest.dependencies?.[packageName] !== expected) return blocked('consumer-manifest');
+  if (lock.lockfileVersion !== 3 || lock.name !== manifest.name || lockRoot?.name !== manifest.name ||
+      lockRoot.dependencies?.[packageName] !== expected || locked?.version !== expected ||
+      locked.integrity !== published.dist.integrity || locked.resolved !== 'file:../' + archive) return blocked('consumer-lockfile');
+  if (scenario.consumer.verificationCommand !== 'node verify.mjs') return blocked('consumer-behavior');
+  const behaviorOutput = observeConsumer(bytes, expected);
+  if (!behaviorOutput) return blocked('consumer-behavior');
+  if (!/^[a-f0-9]{40}$/.test(scenario.consumer.expectedCommit)) return blocked('consumer-commit');
 
   return {
     ok: true,
@@ -122,7 +199,9 @@ export async function verifyReleaseChain(args: Args) {
         integrity: published.dist.integrity,
         consumerRepository: scenario.consumer.repository,
         consumerCommit: scenario.consumer.expectedCommit,
-        behaviorOutput: behavior.stdout.trim()
+        archiveBytes: bytes.length,
+        commitEvidence: 'simulated-fixture-identifiers',
+        behaviorOutput
       },
       evidenceStrength: 'controlled-local-fixture',
       idempotencyKey: `${scenario.package}:${scenario.source.commit}:${scenario.consumer.expectedCommit}`
