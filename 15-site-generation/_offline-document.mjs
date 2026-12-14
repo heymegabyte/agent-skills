@@ -28,6 +28,8 @@ export function inspectDocument(html) {
   const links = [];
   const textNodes = [];
   const frames = [];
+  const images = [];
+  let picture;
   let previous = 0;
   let explicitHead = false;
   function collect(end) {
@@ -68,6 +70,7 @@ export function inspectDocument(html) {
       continue;
     }
     if (m[1]) {
+      if (!templates && name === 'picture') picture = undefined;
       if (!templates && name === 'head') inHead = false;
       continue;
     }
@@ -105,6 +108,16 @@ export function inspectDocument(html) {
       !attrs.has('src')
     )
       blocks.push(text);
+    if (name === 'picture') picture = [];
+    if (name === 'source' && picture && attrs.has('srcset')) picture.push(attrs.get('srcset'));
+    if (name === 'img') {
+      images.push({
+        src: attrs.get('src'),
+        alt: attrs.get('alt') ?? null,
+        sets: [...(picture ?? []), attrs.get('srcset')].filter(Boolean),
+      });
+      picture = undefined;
+    }
     if (name === 'iframe' && attrs.has('src')) frames.push(attrs.get('src'));
     if (name === 'a' && attrs.has('href')) {
       const end = html.indexOf('<', tag.lastIndex);
@@ -129,7 +142,7 @@ export function inspectDocument(html) {
     }
   }
   collect(html.length);
-  return { head, duplicates, blocks, links, base, textNodes, frames };
+  return { head, duplicates, blocks, links, base, textNodes, frames, images };
 }
 
 // The only exempt document is the explicitly unindexed root fallback.

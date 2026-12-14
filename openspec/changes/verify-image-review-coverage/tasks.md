@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce missing coverage by invoking both installed-style commands.
+- [x] 1.2 Bind evidence to all candidates and document migration.
+- [x] 1.3 Verify negative controls, sampling, private output and installed behavior.

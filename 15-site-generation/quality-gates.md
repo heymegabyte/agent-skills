@@ -325,3 +325,23 @@ Run `node "$checks/validate-color-contrast.mjs" dist` for a preliminary check of
 - The command measures hex, RGB, black, white and transparent foregrounds on opaque backgrounds. It uses explicit px or pt sizes and local or unambiguous root variables.
 - Check computed styles in the rendered page for inheritance, separate utility classes, overlays, images, gradients, OKLCH and dynamic states. Include focus, disabled and hover states in the review.
 - Follow [WCAG contrast minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Record measured ratios and rendered evidence before claiming conformance.
+
+## Image review evidence
+
+Use the approved visual reviewer on the current build. These local commands validate its decisions without uploading images or using ambient API keys. Replace old scoring-cache integrations with the following workflow.
+
+1. From the project root with a populated `dist/`, run `node "$checks/validate-image-relevance.mjs" . --inventory` and `node "$checks/validate-photo-authenticity.mjs" . --inventory`. Keep the outputs outside the public directory.
+2. Review the actual files, rendered page and [alternative text](https://www.w3.org/WAI/tutorials/images/decision-tree/). Compare [responsive variants](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/picture) and the browser's selected images. Include CSS backgrounds and dynamic imagery in the browser pass.
+3. Write a private `_image_reviews.json` with `version` set to 1 and a `records` array. Merge both inventories by id. Record only real decisions and retain the original evidence privately.
+4. Run both commands again without `--inventory`. Exit 1 indicates a failed decision or broken source. Exit 2 means incomplete evidence. A result of “not applicable” has no candidates and does not establish visual quality.
+
+| Record field | Required evidence |
+| --- | --- |
+| id | Copy the exact inventory identifier. Changes to page HTML, candidate bytes or research inputs invalidate prior decisions. |
+| reviewer, reason | Nonempty reviewer reference and a specific explanation for this placement. Keep sensitive details out of reports. |
+| score, semantic_match | Relevance needs a number from 0 to 10 and a boolean. Require at least 8 and a true match. |
+| source, authentic, approved | For identity pages, provide a source reference, verified authenticity and affirmative publication permission. Both flags must be boolean. |
+
+- The photo check uses the business name in private `_research.json` and covers non-SVG image candidates on team, about, gallery, staff, leadership, people, portfolio and projects routes. Its summary is `_photo_authenticity_report.json`.
+- Check creator and rights information against the original asset register. [IPTC metadata](https://www.iptc.org/std/photometadata/specification/IPTC-PhotoMetadata) can support that review. A score or inventory id alone proves neither ownership nor identity.
+- The static check requires locally verifiable asset bytes. External and embedded candidates remain incomplete. Use approved local copies where permitted. A signed URL alone cannot establish identical bytes.

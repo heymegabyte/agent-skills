@@ -114,20 +114,17 @@ Every site ships THREE auto-generated NotebookLM-style artifacts before deploy:
 
 Pipeline spec: `~/.agentskills/12-media-orchestration/notebooklm-pipeline.md`. Agent: `~/.claude/agents/notebooklm-orchestrator.md`.
 
-## Every page-rendered image (***TOPIC-RELEVANCE GATE — UNIVERSAL — BUILD-BREAKING — vision-LLM scored***)
+## Every page-rendered image
 
-- Every `<img>` on a route MUST score ≥8/10 on per-page semantic relevance via GPT Image 2 vision scoring: (a) page topic + intent, (b) image subject + composition, (c) brand-tone fit.
-- Lightbulb on `/volunteer` = fail. Mixed-gender adults on `women-and-children-services` = fail. Generic corporate handshake on soup-kitchen page = fail.
+- Assess page intent, subject, composition, context and brand fit. Require at least 8/10 relevance and a verified semantic match. Record the reviewer, input and rationale.
+- Use the approved visual review workflow. Inspect the [selected source](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/currentSrc) across breakpoints. Check loaded content, crops, alternative text and overlays.
+- Run both image evidence checks in the installed site-generation skill, `quality-gates.md` under Image review evidence. Missing evidence blocks completion. A visual impression alone cannot verify a person's identity or permission to publish.
 
-### Hero image preference order (STRICT)
+### Hero image selection
 
-1. Original-source-hero IF quality ≥7/10
-2. Pexels-video-loop matching topic
-3. Pexels-image scoring ≥8
-4. GPT Image 2 per-slot prompt naming page topic + brand palette + subject specificity
-5. Brand-gradient fallback
-
-- Validator (`validate-image-relevance.mjs`): post-build GPT Image 2 vision scores `(page_topic, image_description) → relevance 0-10` for every image on every route; FAIL any score <8.
+1. Prefer a relevant authorized original with adequate resolution and composition.
+2. Use licensed alternatives for illustrative scenes when appropriate. Never present a substitute as the actual team or premises.
+3. For approved generated illustrations, retain the brief and provenance. Use a brand treatment without a photo when reliable imagery is unavailable.
 
 ## Every blog/article post (***FEATURED IMAGE MANDATORY + GPT Image 2 FALLBACK — UNIVERSAL — BUILD-BREAKING — extends "Every page-rendered image"***)
 
