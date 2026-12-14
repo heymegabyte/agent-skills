@@ -1,92 +1,86 @@
 ---
 name: "Backup and Disaster Recovery"
-version: "1.2.0"
-updated: "2026-04-23"
-description: "Single-zip restore plan: D1 Time Travel (30-day) + D1→R2 export, KV dump, wrangler.toml + secrets list. Cron-based automated backups. Recovery runbook."
+version: "2.0.0"
+updated: "2026-12-14"
+description: "Plan consistent backups, rehearse restoration in isolation and measure recovery before routing traffic."
 ---
 
-# Backup and Disaster Recovery
+# Backup and disaster recovery
 
-## Single-Zip Restore Plan
+## Define the recovery contract
 
-```
-backup-domain-YYYY-MM-DD.zip
-├── db/database.sql            # D1 export
-├── kv/kv-dump.json            # KV pairs
-├── r2/manifest.json           # R2 object list
-├── config/wrangler.toml, secrets.txt (NAMES only), dns-records.json
-├── src/                       # Full source
-├── restore.sh                 # One-command restore
-└── README.md                  # Recovery instructions
-```
+Name the incident owner, dependency order and maximum tolerable data loss (RPO) and downtime (RTO). Inventory every durable store and external effect. Decide which caches can be rebuilt. Record a shared recovery point using a write pause or a replayable operation log.
 
-## Backup Commands
+Keep an independently protected copy with a trusted inventory. Record the release, schema, snapshot time, source resource IDs, file lengths, SHA-256 digests and tool versions. Keep private data out of logs and source control.
 
-```bash
-npx wrangler d1 export DB --output=backup/db/database.sql
-npx wrangler r2 object list BUCKET --json > backup/r2/manifest.json
-curl "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/dns_records" -H "Authorization: Bearer $CF_API_TOKEN" | jq '.result' > backup/config/dns-records.json
-```
+## Capture the recovery set
 
-## Restore Script
+- **D1**. Record a Time Travel bookmark and verify the plan window. Cloudflare documents seven days on Free and thirty on Paid. Export a portable SQL copy separately and test its schema compatibility.
+- **KV**. Follow every list cursor until `list_complete` even after an empty page. Preserve binary values, metadata and absolute expiration. Reconcile concurrent writes and propagation delays. Skip expired entries on restore.
+- **R2**. Copy object bytes with their keys, content metadata and checksums to independent storage. Follow all pages. A manifest alone cannot recreate the objects.
+- **Configuration**. Preserve the release configuration, binding names, DNS zone export, proxy settings, schedules and routing. Reference the approved provisioning process for protected settings.
+- **Source**. Archive the exact revision, lockfiles, build instructions and deployable artifact. Include migration history and a compatibility map.
+- **Additional stores**. Capture queues, workflow checkpoints, durable state and external databases as applicable. Confirm successful native backups for Coolify databases. Record how to reconcile in-flight work.
+
+For an approved D1 export, verify the configured environment and binding before using the project’s pinned Wrangler in an isolated backup directory. Use a new output path per run.
 
 ```bash
-#!/bin/bash
-set -e
-npm install && npx wrangler deploy                    # 1. Deploy Worker
-npx wrangler d1 execute DB --file=backup/db/database.sql  # 2. Restore D1
-# 3. Restore KV (iterate kv-dump.json)
-# 4. Manual: re-enter secrets from password manager
-# 5. Purge cache
+npx --no-install wrangler d1 export DB --remote --env production --output ./database.sql
 ```
 
-## Automated Backups (Worker Cron)
+## Schedule and retention
 
-```toml
-[triggers] crons = ["0 3 * * *"]  # Daily 3AM UTC
+Run the backup job on an approved scheduler. Use Cron Triggers for monitoring missed or incomplete runs under the fleet’s monitoring-only policy. Verify the completed backup and alert on age, missing components, unusual size or failed restore drills.
+
+Keep separate immutable paths per revision and capture time. Define daily, weekly and monthly retention against the agreed recovery window. Apply holds before expiration. Preserve the last verified recovery set until a replacement passes a drill.
+
+## Verify a small recovery fixture
+
+Use Node 24 with a trusted manifest stored independently of the restored bytes. This example expects five nonempty bundles, with one manifest row per bundle. Extend the required names for extra stores. Stream large files into a hash in the production verifier.
+
+```js
+import { createHash } from 'node:crypto';
+
+export function verifyCopy(manifest, restored) {
+  const required = new Set(['db', 'kv', 'objects', 'config', 'source']);
+  if (!Array.isArray(manifest) || manifest.length !== required.size ||
+      !(restored instanceof Map) || restored.size !== required.size) throw Error('Incomplete set');
+  for (const { name, bytes, sha256 } of manifest) {
+    if (!required.delete(name)) throw Error('Duplicate or unknown bundle');
+    const body = restored.get(name);
+    if (!(body instanceof Uint8Array) || !body.length || body.byteLength !== bytes ||
+        createHash('sha256').update(body).digest('hex') !== sha256) throw Error('Mismatch: ' + name);
+  }
+}
+
+export function checkSqlite(db) {
+  const rows = db.prepare('PRAGMA integrity_check').all();
+  if (rows.length !== 1 || rows[0].integrity_check !== 'ok' ||
+      db.prepare('PRAGMA foreign_key_check').get()) throw Error('Database check failed');
+}
+
+export function timing({ point, incident, verified, rpo, rto }) {
+  if (![point, incident, verified, rpo, rto].every(n => Number.isSafeInteger(n) && n >= 0)) {
+    throw Error('Invalid recovery measurement');
+  }
+  const lost = incident - point;
+  const elapsed = verified - incident;
+  if (lost < 0 || elapsed < 0 || lost > rpo || elapsed > rto) throw Error('Recovery target missed');
+  return { lost, elapsed };
+}
 ```
 
-Export D1 tables + KV dump to R2 at `backups/daily/{date}/`.
+Use epoch milliseconds for timestamps and milliseconds for durations. Measure through verified service recovery. Use the latest consistent recovered point at or before the incident. Include the effects of replay in the reported data gap.
 
-## Retention Policy
+## Rehearse before cutover
 
-- **Daily** — 7 days
-- **Weekly (Sunday)** — 12 weeks
-- **Monthly (1st)** — 12 months
+1. Preserve the incident state. Confirm the target environment and isolate all outbound effects. Keep production writers and scheduled processing under the incident owner’s control.
+2. Validate backup bytes before import. Restore into fresh isolated resources. Run the SQLite checks against a local import and separately test D1 behavior on the intended platform.
+3. Compare schema, row counts, relationships, representative records and business totals. Read back restored objects and KV metadata. Test an expired entry and a missing object.
+4. Deploy the compatible artifact to the isolated target. Check bindings, DNS, readiness and a synthetic user journey. Reconcile pending operations before enabling consumers.
+5. Record outcomes and timing. Obtain cutover authority, switch traffic under the release lease and verify serving identity and user outcomes. Keep a tested reversal path.
+6. If checks fail, stop promotion, retain evidence and escalate. Rolling back Worker code cannot reverse data changes. Time Travel on a live database is a separate incident decision.
 
-Cleanup: delete daily backups older than 7 days after each run.
+## Acceptance record
 
-## Recovery Runbook
-
-- **Worker deleted** — `npx wrangler deploy`
-- **D1 corrupted** — restore from R2 backup
-- **KV lost** — restore from R2 backup
-- **DNS lost** — re-create from `dns-records.json`
-- **Secrets lost** — re-enter from password manager
-- **Total loss** — run `restore.sh`
-
-## MCP Tools for Backups
-
-- `mcp__coolify__database_backups` — trigger Coolify DB backups
-- `mcp__coolify__diagnose_server` — check disk space
-- `mcp__claude_ai_Cloudflare_Developer_Platform__d1_database_query` — export D1
-- `mcp__claude_ai_Cloudflare_Developer_Platform__kv_namespace_get` — read KV
-- `mcp__claude_ai_Cloudflare_Developer_Platform__r2_buckets_list` — list R2
-
-## R2 Storage Structure
-
-```
-r2://backups/{daily|weekly|monthly}/{date}/{db|kv|coolify|config}/
-```
-
-## Acceptance Criteria
-
-- Daily backup runs automatically
-- D1 row count matches
-- KV key count matches
-- Coolify DBs triggered
-- Retention enforced
-- `restore.sh` works end-to-end
-- Size <100MB (alert on 10x spike)
-- Secrets list has names only
-- DNS records valid
+Store the run ID, owner, common recovery point, recovered revision, verification results, measured loss and downtime, unresolved gaps and next drill date. Confirm actual provider tool availability and output before relying on an integration. A successful export alone does not prove recoverability.

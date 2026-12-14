@@ -16,13 +16,13 @@ assert.equal(pilot.match(/^\| `F12\.\d{2}`/gm)?.length, 30);
 
 const examples = {
   "08-deploy-and-runtime-verification/ci-cd-pipeline.md": ["vitest run --coverage", "playwright test", "Lighthouse", "purge", "health", "rollback"],
-  "07-quality-and-verification/visual-regression.md": ["test:visual", "screenshots/diffs/", "seven days"],
+  "07-quality-and-verification/visual-regression.md": ["approved independent runner", "playwright test --config playwright.visual.config.mjs --update-snapshots=none", "expected, actual and diff images"],
   "07-quality-and-verification/llm-evals.md": ["pnpm evals:ci", "0.5"],
   "reference/supply-chain-integrity.md": ["git verify-commit", "npm audit --audit-level=moderate", "sbom.json", "Socket"],
   "reference/conditional-ci-gates.md": ["validate-manifests", "validate-email-auth", "0.85", "Playwright"],
   "rules/conditional-ci-gates.md": ["BLOCKED", "SKIP"],
-  "rules/principle-stability-monitoring.md": ["--gate", "LOST", "_last-diff.json"],
-  "rules/eval-mock-mode-discipline.md": ["--mock-only", "--live-only"],
+  "rules/principle-stability-monitoring.md": ["--gate", "LOST", "Save stdout with the source revision", "preserve the process status"],
+  "rules/eval-mock-mode-discipline.md": ["A missing fixture fails the test", "no live fallback", "Verify live provider behavior separately"],
   "rules/uptimeflare-per-domain-monitoring.md": ["Terraform", "wrangler pages deploy", "1-min cron"],
   "rules/drift-detection.md": ["validate-feature-drift", "predeploy"],
   "rules/feature-module-architecture.md": ["npm run validate:features"],
@@ -33,7 +33,7 @@ const examples = {
   "rules/auto-integrate-recs.md": ["local or approved independent runners"],
   "rules/file-target-disambiguation.md": ["manual-only policy"],
   "rules/frontend-stack.md": ["approved independent runner with Chromium"],
-  "rules/secret-auto-provisioning.md": ["approved runner"],
+  "rules/secret-auto-provisioning.md": ["Keep GitHub Actions disabled by default", "Avoid shared shell initialization"],
 };
 for (const [path, required] of Object.entries(examples)) {
   const body = read(path);

@@ -1,118 +1,92 @@
 ---
 name: "CI/CD Pipeline"
-version: "1.3.0"
-updated: "2026-12-13"
-description: "Run release gates locally or on approved independent runners. Rehearse migrations and verify previews, deployments and edge results."
+version: "1.4.0"
+updated: "2026-12-14"
+description: "Verify candidate reports, infrastructure plans, D1 migration history and the serving release independently of GitHub Actions."
 ---
 
-# CI/CD Pipeline
+# CI/CD pipeline
 
-Run each required check on the exact candidate before integration, including direct main changes and contributor PRs. Use local execution or an approved runner independent of GitHub Actions. The [manual-only exception](../rules/github-actions-manual-only.md) is reserved for exceptional AI-triggered parallel commands. Keep the release path functional without it.
+Keep GitHub Actions disabled by default. Run all gates locally or on an approved independent runner for direct main changes and PRs. The [manual-only exception](../rules/github-actions-manual-only.md) covers authorized, one-off AI requests for parallel commands. Routine checks and releases must work without it.
 
 ## Check a saved OpenTofu plan
 
-When the project uses OpenTofu, use its existing plan and review procedure.
-Render the full saved plan with `tofu show -json` in private temporary
-storage. Use the project's own Conftest policy and the shared
-`@theme-tools/testing/conftest/opentofu-plan-safety.rego` export where
-applicable. Keep OpenTofu policies separate from workflow-permissions
-policies when invoking Conftest. Fail the gate if rendering or policy
-evaluation fails. Capture the saved binary plan's SHA-256 with the
-review and verify it again before any authorized apply.
+- Use the project’s pinned providers and review process. Keep the saved binary and `tofu show -json` output in private temporary storage. The JSON can contain sensitive values.
+- Require successful rendering and Conftest evaluation. Run the project’s plan policy separately from workflow-permission rules. Include the shared `@theme-tools/testing/conftest/opentofu-plan-safety.rego` export where applicable.
+- For MCP Cloudflare infrastructure, confirm the repository exposes `npm run plan:check -- <saved-plan>` before use. Follow its offline runbook for the qualified package bundle, prepared lockfile and provider plugins.
+- Record the SHA-256 of the reviewed binary, scope and policy version. Compare the digest again before any authorized apply. Replan on drift.
 
-For the MCP Cloudflare infrastructure, `npm run plan:check -- <saved-plan>`
-performs the read-only check and prints the digest. The MCP runbook
-documents the offline procedure for the qualified package bundle,
-prepared lockfile, and preinstalled provider plugins.
+## Rehearse shared D1 migrations
 
-## Release shared D1 migrations on a consumer database
-
-Confirm which packaged operations the consumer actually activates. A stateless
-adapter can use the same dependency without needing its database schema. For
-stateful operations, identify the package release, archive digest, migration set,
-consumer revision, and authoritative database binding before preparing changes.
-
-Use the published package SQL and preserve its ordering and ownership. Where
-the package and consumer maintain independent sequences on one D1 database,
-use separate Wrangler migration directories and ledgers. Read the configured
-primary before applying anything. Compare the applied filenames and preserved
-baseline bytes against the pinned releases. Stop for reconciliation if a
-package table has no trusted ledger history or if the managed ledger is not
-an ordered prefix. [Wrangler migration configuration](https://developers.cloudflare.com/d1/reference/migrations/#wrangler-customizations)
-
-Rebuild the observed production baseline from its recorded files in isolated
-D1. Rehearse the intended package and consumer apply order, rerun to demonstrate
-a no-op, and verify the resulting schema and the affected runtime journey. Use
-synthetic data for the rehearsal. Keep the migration writers serialized.
-
-Before Worker activation, verify each ledger and compile a targeted read-only
-query against the required tables and columns on the configured primary. A
-zero-row query can establish column availability without reading tenant records.
-Record schema evidence separately from package publication, apply receipts,
-and edge verification. A Worker rollback preserves storage changes. Use the
-existing data recovery procedure if the schema or data requires recovery.
+1. Identify the activated operations. Stateless adapters may need no schema. For stateful use record the consumer revision, package archive digest, database identity, binding and writer.
+2. For separate package and consumer sequences configure distinct Wrangler `migrations_dir` and `migrations_table` values. Read the configured primary. Match ledger names in applied order to preserved baseline bytes and digests.
+3. Stop for missing history on existing managed tables. Reconstruct the verified baseline in isolated D1 with synthetic data. Rehearse the combined order, serialize writers, verify the runtime journey and repeat to prove a no-op.
+4. Before activation recheck both ledgers and issue a targeted read-only query selecting required columns with `LIMIT 0` on the primary. Test actual data behavior separately. Preserve a recovery point.
 
 ## Verify each candidate
 
-Use the repository's frozen package manager, toolchain, full test scripts and coverage thresholds. For an npm project with these local binaries, start with the following commands in a clean checkout. Prepare the approved browser image and start the project's isolated test server before browser tests.
+Use the repository’s frozen toolchain and full scripts. In an npm consumer with the following locked binaries, run in a clean checkout. Prepare the browser runtime and an isolated test server through the project’s configured harness.
 
 ```bash
 set -euo pipefail
 npm ci
-npm exec --offline -- tsc --noEmit
-npm exec --offline -- eslint . --max-warnings=0
-npm exec --offline -- prettier --check .
-npm exec --offline -- vitest run --coverage
+./node_modules/.bin/tsc --noEmit
+./node_modules/.bin/eslint . --max-warnings=0
+./node_modules/.bin/prettier --check .
+./node_modules/.bin/vitest run --coverage
 npm run build
-npm exec --offline -- playwright test
+./node_modules/.bin/playwright test
 ```
 
-Preserve test reports, traces, screenshots and coverage on failure as well as success. Verify every expected shard completed. Block integration on missing or failing results. Use the [conditional checks](../reference/conditional-ci-gates.md) for additional features.
+Retain reports, coverage and traces even on failure. Include [conditional checks](../reference/conditional-ci-gates.md). Define the required names, including each shard, before running. Bind results to the full source revision and SHA-256 of the candidate artifact through the trusted build record. Verify each referenced report independently.
+
+The first helper checks that record for one candidate. The second compares one migration sequence using independent digest receipts. Wrangler migration filenames alone cannot establish the bytes applied.
+
+```js
+const text = value => typeof value === 'string' && value.trim().length > 0;
+const sha = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+
+export function verify(plan, reports) {
+  if (!text(plan.revision) || !/^[a-f0-9]{40}([a-f0-9]{24})?$/.test(plan.revision) || !sha(plan.digest) ||
+      !Array.isArray(plan.required) || !plan.required.length || !plan.required.every(text) ||
+      !Array.isArray(reports)) throw Error('Invalid candidate');
+  const remaining = new Set(plan.required);
+  if (remaining.size !== plan.required.length) throw Error('Duplicate check');
+  for (const row of reports) {
+    if (!remaining.delete(row.name) || row.revision !== plan.revision ||
+        row.digest !== plan.digest || row.status !== 'passed' || !text(row.evidence)) {
+      throw Error('Unverified check');
+    }
+  }
+  if (remaining.size) throw Error('Missing checks: ' + [...remaining].join(', '));
+}
+
+export function pending(files, applied) {
+  if (!Array.isArray(files) || !Array.isArray(applied) || applied.length > files.length) {
+    throw Error('Invalid history');
+  }
+  const names = new Set();
+  for (const [i, file] of files.entries()) {
+    if (!text(file.name) || names.has(file.name) || !sha(file.digest)) throw Error('Invalid migration');
+    names.add(file.name);
+    if (i < applied.length && (applied[i].name !== file.name || applied[i].digest !== file.digest)) {
+      throw Error('Reconcile migration history');
+    }
+  }
+  return files.slice(applied.length);
+}
+```
 
 ## Preview and publish
 
-1. For an authorized preview, use the project's isolated preview target and bindings. Run the browser suite there and record the preview URL. Post a PR comment only with permission.
-2. For production, verify the tested revision matches the approved main revision, target account and deployment environment. Record the previous release for rollback. Keep PR and preview runs separate from production authority.
-3. Verify scoped deployment and cache access through the approved broker. Run the project's release command, such as `npx wrangler deploy` for a qualified Worker. Record the deployment ID and purge the authorized cache scope. Verify the purge result.
-4. If publish, purge or verification fails, retain the result, identify the active version and follow the project's authorized recovery process. A successful push alone leaves deployment unverified.
+- Keep any authorized preview isolated with its own bindings. Record its URL and results. Recheck the exact approved main revision after integration.
+- Under one per-app release lease, verify the approved origin, account, environment, candidate digest and rollback target. Run the project release command once. Record the provider deployment ID, serving version IDs and traffic allocation.
+- Purge the authorized cache scope including affected variants. Check HTTP status and the API result. Reconcile a timeout against current state before retrying.
 
-## MCP Tools Available
+## Tools and acceptance
 
-### GitHub MCP (`mcp__github-mcp__*`)
+Discover available MCP operations at runtime. Use GitHub for PR evidence, Cloudflare for configuration and deployment records, and Playwright for rendered journeys, screenshots, console and network diagnostics.
 
-- **`list_pull_requests`** — check open PRs and their CI status
-- **`pull_request_read`** — read PR details including check results
+Follow the [launch sequence](launch-day-sequence.md). Verify the serving version through fresh [health JSON](uptime-and-health.md), then check asset types, page content, synthetic user outcomes, backend telemetry and Lighthouse budgets. Use bounded retries and recheck deployment identity after the observation window.
 
-### Playwright MCP (`mcp__playwright__*`) — for E2E in CI verification
-
-- **`browser_navigate`** — navigate to preview / production URL post-deploy
-- **`browser_take_screenshot`** — screenshot pages for visual regression
-- **`browser_snapshot`** — get accessibility tree for a11y checks
-- **`browser_console_messages`** — check for JS errors on deployed pages
-- **`browser_network_requests`** — verify API calls succeed (no 4xx / 5xx)
-
-### Cloudflare MCP — for deployment verification
-
-- **`workers_get_worker`** — verify Worker deployed successfully
-- **`workers_list`** — list all Workers and their status
-
-## Deployment Verification Patterns
-
-Confirm the intended version is serving traffic. Verify the production URL, health endpoint, metadata images and favicon against the release contract. Use bounded retries for edge propagation. In this npm example supply the production origin and the project's actual health path.
-
-```bash
-set -euo pipefail
-: "${PROD_URL:?Expected production origin}" "${HEALTH_PATH:?Expected health path}"
-status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "${PROD_URL}${HEALTH_PATH}")
-test "$status" = 200
-npm exec --offline -- playwright test tests/smoke.spec.ts
-```
-
-Check the health response body and asset types as well as status codes. Verify critical user journeys, browser console and backend telemetry. Run the pinned Lighthouse audit on the released URL, enforce the project's performance budget and retain its report.
-
-## Acceptance criteria
-
-- Every main revision and PR under review has matching type, lint, format, unit, coverage, build and browser results.
-- All expected reports and any authorized preview URL are recorded against that revision.
-- Production has a verified revision, deployment and purge receipt, rollback target, healthy endpoint, smoke tests and Lighthouse results.
-- Missing authority or incomplete checks are recorded as blocked. A failed required check stops release.
+Missing checks, failed purges or ambiguous release identity block completion. Record the active version and follow authorized recovery. A Worker rollback leaves storage changes in place. Use the data recovery procedure when necessary.

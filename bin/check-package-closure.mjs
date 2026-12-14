@@ -89,6 +89,12 @@ for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/
   if (!target.startsWith('https://')) required.add(target);
 }
 const validationFiles = [
+  '08-deploy-and-runtime-verification/backup-and-disaster-recovery.md',
+  '08-deploy-and-runtime-verification/r2-lifecycle.md',
+  '08-deploy-and-runtime-verification/changelog-and-releases.md',
+  '08-deploy-and-runtime-verification/ci-cd-pipeline.md',
+  '08-deploy-and-runtime-verification/gh-fix-ci.md',
+  '06-build-and-slice-loop/file-uploads-and-storage.md',
   '07-quality-and-verification/ui-completeness-sweep.md',
   '07-quality-and-verification/e2e-accumulation.md',
   '07-quality-and-verification/chrome-and-browser-workflows.md',

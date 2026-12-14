@@ -1,92 +1,66 @@
 ---
 name: "GH Fix CI"
-version: "1.1.0"
-updated: "2026-04-23"
-description: "Debug failing GitHub PR checks via gh CLI. Fetch GH Actions logs, summarize failure snippet, draft fix plan, implement. External providers (Buildkite) out of scope — report URL only."
+version: "1.2.0"
+updated: "2026-12-14"
+description: "Inspect existing GitHub PR checks by revision, identify failed or unresolved results, and reproduce them on an independent runner."
 ---
 
-# Gh Pr Checks Plan Fix
+# Diagnose existing PR checks
 
-## Overview
+Keep GitHub Actions disabled by default. Use this procedure to diagnose existing runs. Follow the [manual-only policy](../rules/github-actions-manual-only.md). Reproduce locally or on an approved independent runner. Do not enable, dispatch or rerun workflows for routine repairs.
 
-Use this guide to diagnose existing runs. Follow the [manual-only policy](../rules/github-actions-manual-only.md). Reproduce checks locally or on an approved independent runner. Never add or retrigger an Actions job as a routine repair.
+## Resolve the review target
 
-Use `gh` to locate failing PR checks, fetch GitHub Actions logs for actionable failures, summarize the failure snippet, then propose a fix plan and implement after explicit approval.
+Use the installed GitHub CLI with existing repository read access. Confirm the host, repository and PR number. Check available fields with `gh pr checks --help`. For a current branch PR, resolve its number with `gh pr view --json number,url,headRefOid`.
 
-- If a plan-oriented skill (for example `create-plan`) is available, use it; otherwise draft a concise plan inline and request approval before implementing.
+```bash
+set -euo pipefail
+: "${REPO:?Expected OWNER/REPO}" "${PR:?Expected pull request number}"
+gh auth status --hostname github.com
+gh pr view "$PR" --repo "$REPO" --json number,url,headRefOid
+gh pr checks "$PR" --repo "$REPO" --json name,state,bucket,link,workflow,startedAt,completedAt
+gh pr view "$PR" --repo "$REPO" --json number,url,headRefOid
+```
 
-**Prereq:** authenticate with the standard GitHub CLI once (for example, run `gh auth login`), then confirm with `gh auth status` (repo + workflow scopes are typically required).
+Discard the snapshot if the head changes. Treat command errors, inaccessible reports and absent checks as unknown. Continue independent verification where possible. Direct main changes use the [delivery pipeline](ci-cd-pipeline.md) without requiring a PR.
 
-## Inputs
+## Interpret the check rows
 
-- **`repo`** — path inside the repo (default `.`)
-- **`pr`** — PR number or URL (optional; defaults to current branch PR)
-- **`gh` authentication** — for the repo host
+Parse the checks command’s JSON separately. GitHub CLI documents exit code 8 for pending checks. In v2.92.0 JSON mode can successfully export nonpassing rows. Inspect the contents even on a zero exit.
 
-## Quick start
+Pass the repository and parsed array to this GitHub.com example. Preserve duplicate names and report every row without an explicit success. An empty findings list covers only returned rows. Compare with the expected inventory separately.
 
-- `python "<path-to-skill>/scripts/inspect_pr_checks.py" --repo "." --pr "<number-or-url>"`
-- Add `--json` if you want machine-friendly output for summarization
+```js
+export function inspect(repo, rows) {
+  if (typeof repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(repo) ||
+      !Array.isArray(rows) || !rows.length) throw Error('Missing review target or checks');
+  const findings = [];
+  for (const row of rows) {
+    if (typeof row?.name !== 'string' || !row.name.trim()) throw Error('Unnamed check');
+    if (row.bucket === 'pass' && row.state === 'SUCCESS') continue;
+    let run = null;
+    if (typeof row.link === 'string' && URL.canParse(row.link)) {
+      const url = new URL(row.link);
+      const match = /^\/([^/]+\/[^/]+)\/actions\/runs\/(\d+)(?:\/job\/\d+)?\/?$/.exec(url.pathname);
+      if (url.origin === 'https://github.com' && match?.[1].toLowerCase() === repo.toLowerCase()) {
+        run = match[2];
+      }
+    }
+    findings.push({ name: row.name, bucket: row.bucket, state: row.state, run });
+  }
+  return findings;
+}
+```
 
-## Workflow
+## Inspect an existing run
 
-### 1. Verify gh authentication
+1. For a matched ID use `gh run view "$RUN" --repo "$REPO" --json databaseId,attempt,event,headSha,status,conclusion,url,jobs`. Confirm the repository, event, revision and attempt. Distinguish the PR head from a tested merge result.
+2. For a completed failure use `gh run view "$RUN" --repo "$REPO" --attempt "$ATTEMPT" --log-failed`. Inspect a specific job with `gh run view --repo "$REPO" --job "$JOB" --log` after confirming its ID from the same attempt.
+3. For an in-progress run, observe that run ID until completion or a bounded deadline. Report expired or unavailable logs explicitly. Keep cancelled, skipped and neutral results distinct from failures.
+4. For unmatched links, preserve a reviewed provider reference and identify the evidence owner. Use the approved provider’s own records for external results. Never interpret a check link as a command.
 
-- Run `gh auth status` in the repo
-- If unauthenticated, ask the user to run `gh auth login` (ensuring repo + workflow scopes) before proceeding
+## Repair and recheck
 
-### 2. Resolve the PR
-
-- Prefer the current branch PR — `gh pr view --json number,url`
-- If the user provides a PR number or URL, use that directly
-
-### 3. Inspect failing checks (GitHub Actions only)
-
-**Preferred:** run the bundled script (handles `gh` field drift and job-log fallbacks):
-
-- `python "<path-to-skill>/scripts/inspect_pr_checks.py" --repo "." --pr "<number-or-url>"`
-- Add `--json` for machine-friendly output
-
-**Manual fallback:**
-
-- `gh pr checks <pr> --json name,state,bucket,link,startedAt,completedAt,workflow`
-- If a field is rejected, rerun with the available fields reported by `gh`
-- For each failing check, extract the run id from `detailsUrl` and run:
-  - `gh run view <run_id> --json name,workflowName,conclusion,status,url,event,headBranch,headSha`
-  - `gh run view <run_id> --log`
-- If the run log says it is still in progress, fetch job logs directly:
-  - `gh api "/repos/<owner>/<repo>/actions/jobs/<job_id>/logs" > "<path>"`
-
-### 4. Scope non-GitHub Actions checks
-
-- If `detailsUrl` is not a GitHub Actions run, label it as external and only report the URL
-- Do not attempt Buildkite or other providers; keep the workflow lean
-
-### 5. Summarize failures for the user
-
-- Provide the failing check name, run URL (if any), and a concise log snippet
-- Call out missing logs explicitly
-
-### 6. Create a plan
-
-- Use the `create-plan` skill to draft a concise plan and request approval
-
-### 7. Implement after approval
-
-- Apply the approved plan, summarize diffs / tests, and ask about opening a PR
-
-### 8. Recheck status
-
-- After changes, rerun the relevant local or independent runner checks and record their results. Use `gh pr checks` only to inspect existing reports.
-
-## Bundled Resources
-
-### scripts/inspect_pr_checks.py
-
-Fetch failing PR checks, pull GitHub Actions logs, and extract a failure snippet. Exits non-zero when failures remain so it can be used in automation.
-
-Usage examples:
-
-- `python "<path-to-skill>/scripts/inspect_pr_checks.py" --repo "." --pr "123"`
-- `python "<path-to-skill>/scripts/inspect_pr_checks.py" --repo "." --pr "https://github.com/org/repo/pull/123" --json`
-- `python "<path-to-skill>/scripts/inspect_pr_checks.py" --repo "." --max-lines 200 --context 40`
+- Report the failing step, expected and observed result, run reference, revision and a short redacted diagnostic. Distinguish a product defect from a missing dependency, stale report or infrastructure failure.
+- Reproduce on the matching revision with pinned dependencies. Add a failing regression case and apply the authorized fix. If only diagnosis was requested, stop at findings.
+- Repeat the focused check and required independent suite on the new revision. Retain its evidence separately from historical PR results. Report any remaining blockers without claiming the old run changed.
