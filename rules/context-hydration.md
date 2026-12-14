@@ -1,7 +1,7 @@
 ---
 name: "context-hydration"
-description: "Load the smallest complete relevant context before architecture and convert material outcomes into implementation-ready OpenSpec work."
-last_reviewed: 2026-11-06
+description: "Use when deciding what evidence to load before architecture and which unresolved decisions still block implementation."
+last_reviewed: 2026-12-14
 superseded_by: null
 priority: 3
 pack: "core"
@@ -27,7 +27,7 @@ paths:
 4. Inspect current implementation, nearby tests, relevant configuration, and authoritative docs.
 5. Load durable preferences and verified external facts only when they can change the decision.
 
-Before material execution, produce the shared typed hydration artifact with `bin/prompt-hydrator.ts`. Preserve the original request verbatim in the protected structured artifact; use its redacted readable/explain forms for handoffs and remote diagnostics. A short complete-product request additionally loads `[[greenfield-saas-prompt-hydration]]`.
+Before material execution, produce the shared typed hydration artifact through `bin/emdash-hydrate-prompt.mjs`, the packaged wrapper for `bin/prompt-hydrator.ts`. Preserve the original request verbatim in the protected structured artifact; use its redacted readable/explain forms for handoffs and remote diagnostics. A short complete-product request additionally loads `[[greenfield-saas-prompt-hydration]]`.
 
 Treat discovery as distinct from loading. A filename, provider-availability flag, stale research receipt, dependency name, or generated recommendation is not evidence that its contents were understood. The hydrator's `decisionReadiness` gate begins fail-closed: material architecture cannot start while a required domain is `discovered-not-loaded` or `pending-research`. The architect closes each domain with fresh, decision-relevant evidence and records provenance, observation date or source revision, confidence, conflicts, and implications.
 
@@ -43,7 +43,7 @@ Stop loading when additional sources are duplicative and unlikely to change thos
 
 For verbose tests, builds, logs, or in-workspace documents, use
 `python3 bin/context-evidence.py --workspace ROOT --query TERM --file PATH`
-or end the command with `--run COMMAND [ARGS...]` for an approved local
+or replace `--file PATH` with a final `--run COMMAND [ARGS...]` for an approved local
 command. Repeat `--query` for up to four slices from one indexed artifact.
 Read the bounded evidence slice and retain exact results through
 the runner's artifact path when verification needs them. The graph test
@@ -52,7 +52,7 @@ Unified diffs return a structured summary by default. Add `--expand-diff`
 with a targeted `--query` for a bounded patch excerpt.
 Log reports summarize recognizable dependency notices, progress, and vendor
 frames. Add `--include-vendor` to search those lines directly.
-For approved public research, use `--url HTTPS_URL` with targeted queries.
+For approved public research, replace `--file PATH` with `--url HTTPS_URL` and keep the targeted queries.
 An explicitly supplied in-workspace `--captured-file` is eligible for the
 bounded fallback and is identified as a captured copy in the receipt.
 

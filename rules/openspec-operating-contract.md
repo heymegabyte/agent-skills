@@ -1,6 +1,6 @@
 ---
 name: openspec-operating-contract
-description: Universal OpenSpec governance for every task and every durable repository mutation across Claude, Codex, Gemini, OpenCode, and agentskills-compatible harnesses.
+description: "Use when classifying any task as read-only, a durable change or emergency restoration. Follow OpenSpec through verified delivery."
 priority: 3
 pack: "core"
 triggers: []
@@ -37,7 +37,7 @@ Pause only for an approval-required action, new external authority or spend, an 
 
 For UI changes, OpenSpec records the theme.tools component/template/library selections, typed fixture contract, responsive and interaction states, browser-visible acceptance evidence, and the failing tests that drive feature implementation. Verification compares the rendered application with those acceptance criteria and does not invent an external design-approval dependency.
 
-Initialize or refresh from the repository root with the currently installed harnesses:
+Initialize from the repository root. Check `openspec init --help` first and include only installed, approved integrations. For example, with all five available:
 
 ```bash
 openspec init --tools claude,codex,gemini,opencode,agents
@@ -45,7 +45,7 @@ openspec init --tools claude,codex,gemini,opencode,agents
 
 Use the native generated commands/skills; do not duplicate or hand-edit them. A generated skill's phase boundary does not override explicit full-outcome authorization or this canonical autonomous-lifecycle contract; orchestrators may invoke the next native phase without returning control to the user.
 
-Enable the expanded profile for complex work (`openspec config profile`, then `openspec update`). Treat `openspec/specs/` as durable truth and `openspec/changes/` as in-flight deltas. Every design must cover observable acceptance, security/permissions, telemetry, rollout, rollback and operational ownership when applicable. Run strict validation and verification before archive. After upgrading OpenSpec, run `openspec update` and review its diff.
+For complex work, select the required workflows in `openspec config profile`, then refresh with `openspec update`. Treat `openspec/specs/` as durable truth and `openspec/changes/` as in-flight deltas. Every design must cover observable acceptance, security/permissions, telemetry, rollout, rollback and operational ownership when applicable. Run `openspec validate CHANGE_ID --strict` with the actual change ID and verify behavior before archive. After upgrading OpenSpec, run `openspec update` and review its diff.
 
 ## Frontier Architect Mandate (`claude` / `codex` / `gemini` / approved `antigravity` — NEVER `opencode`)
 

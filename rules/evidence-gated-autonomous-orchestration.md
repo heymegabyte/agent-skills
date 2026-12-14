@@ -1,7 +1,7 @@
 ---
 name: evidence-gated-autonomous-orchestration
-description: Execute material work through saturated evidence, heterogeneous architecture convergence, OpenSpec contract freeze, and verified swarms without routine confirmation pauses.
-last_reviewed: 2026-11-25
+description: "Use when coordinating material work from evidence review through OpenSpec contract freeze, dispatch and independent verification."
+last_reviewed: 2026-12-14
 priority: 1
 pack: core
 triggers: []
@@ -34,7 +34,7 @@ The assigned architect iterates contracts, threats, failure modes, ownership, de
 
 After architecture convergence, the assigned architect authors complete repository-specific proposal, specification, design, tasks, and task-graph artifacts. Validate requirement traceability, scenarios, actual paths, dependency closure, file ownership, acceptance commands, provider suitability, worktree isolation, and integration ownership. Freeze the contract digest before implementation.
 
-Execute dependency-ready nodes through approved Claude, Codex, Gemini, and OpenCode launchers in isolated worktrees. Prefer OpenCode/DeepSeek for suitable bounded work whenever delegation has practical benefit. Integrate centrally, release dependents only after acceptance, preserve failed worktrees, bound retries, and require cross-family adversarial review.
+Dispatch each dependency-ready [whole change](openspec-change-ownership.md) to one owner through approved Claude, Codex, Gemini, and OpenCode launchers in isolated worktrees. The same owner applies review fixes and verifies the result. Prefer OpenCode/DeepSeek for suitable bounded work whenever delegation has practical benefit. Integrate centrally, release dependents only after acceptance, preserve failed worktrees, bound retries, and require cross-family adversarial review.
 
 ## Autonomous continuation
 

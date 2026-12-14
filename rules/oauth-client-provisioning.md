@@ -1,6 +1,6 @@
 ---
 name: "oauth-client-provisioning"
-description: "Provision Google and GitHub web sign-in with verified legal-entity ownership, exact callbacks, scoped secret references, and production verification."
+description: Use when configuring Google or GitHub web sign-in, matching callbacks to the deployed origin or verifying a client rollout.
 last_reviewed: 2026-12-12
 superseded_by: null
 priority: 3
@@ -20,7 +20,8 @@ paths: []
 
 Use the application's installed authentication runtime to derive the
 canonical origin, exact callback, provider scopes, and sign-in request.
-For post.vision the current Better Auth callbacks are
+With Better Auth, verify the effective `baseURL` and any custom base path
+against the public origin. The documented post.vision examples are
 `https://post.vision/api/auth/callback/google` and
 `https://post.vision/api/auth/callback/github`. Verify the registered values
 against the serving revision before enabling sign-in.
@@ -73,3 +74,12 @@ the approved dedicated test accounts for end-to-end sign-in. Check OAuth
 state and PKCE where supported, callback and session issuance, renewal,
 revocation, and recovery. Confirm console and backend telemetry and keep
 the existing rollback path.
+
+Check denied consent and cancellation with an approved test account.
+Verify that no signed-in state appears and that a clean retry is possible.
+Record only the outcome and release identifier. Exclude callback queries,
+temporary codes and account details from traces and screenshots.
+
+See the [Google web flow](https://developers.google.com/identity/protocols/oauth2/web-server),
+[GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+and [Better Auth Google setup](https://www.better-auth.com/docs/authentication/google).

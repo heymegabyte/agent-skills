@@ -1,6 +1,6 @@
 ---
 name: github-actions-manual-only
-description: Run routine checks independently of GitHub Actions and restrict exceptional manual parallel work.
+description: Use when choosing a CI runner or checking an authorized one-off workflow_dispatch against the manual-only policy.
 priority: 1
 pack: core
 triggers:
@@ -10,7 +10,7 @@ triggers:
 paths:
   - ".github/workflows/**"
   - "scripts/**"
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 superseded_by: null
 ---
 
@@ -34,9 +34,9 @@ Reconcile unknown outcomes before retrying.
 
 Only an AI agent may explicitly request an exceptional, authorized run of
 parallel commands through manual `workflow_dispatch`. Use an existing reviewed
-job with fixed commands and a bounded input set. Record the reason, exact
+job with fixed commands and a bounded input set. Confirm the workflow exists on the default branch. Inspect the requested ref too. Record the reason, exact
 revision, authorized scope, concurrency limit and run ID. Reconcile each command
-and retain results. Do not create a general shell interface or grant new access.
+and retain results. Match the run’s `head_sha` to the approved commit before accepting evidence. Do not create a general shell interface or grant new access.
 
 No automatic triggers, including push, PR, schedule, release, webhook or chained
 workflow events. No standing Actions runners, deployment credentials, required

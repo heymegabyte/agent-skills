@@ -3,7 +3,7 @@ priority: 3
 pack: "core"
 triggers: ["theme.tools package", "theme.tools export", "theme.tools integration", "shared telemetry contract"]
 name: theme-tools-skill-integration
-description: Required theme.tools package routing, ui.theme.tools reuse, upstream contribution, thin-consumer adoption, browser-verified visual delivery, and shared telemetry contract for every agent skill.
+description: "Use when choosing theme.tools packages, contributing shared code or checking consumer adoption, visual states and telemetry."
 alwaysApply: true
 ---
 
@@ -60,4 +60,4 @@ Use `@theme.tools/telemetry`; do not hand-roll SDK initialization in sibling pro
 
 ## Completion gate
 
-Verify the shared package, immutable distribution or explicit link, consumer adoption, removal of superseded local code, browser/server boundaries, and relevant observability delivery. Report simulation, sandbox, staging, and production evidence separately.
+Verify the shared package, consumer adoption, removal of superseded local code, browser/server boundaries and observability delivery. Record explicit links as development evidence only. Require the immutable artifact for release. Report simulation, sandbox, staging and production evidence separately.

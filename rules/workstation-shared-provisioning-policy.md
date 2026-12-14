@@ -2,7 +2,7 @@
 priority: 3
 pack: "infra"
 name: workstation-shared-provisioning-policy
-description: Canonical ownership, 3-tier pass-through Nexus caching, and Install Doctor source-of-truth mandate for workstations, servers, dotfiles, package managers, and system configurations.
+description: Use when changing workstation provisioning, dotfiles, package caches or shared host services owned by install.doctor.
 triggers:
   [
     'install.doctor',
@@ -64,7 +64,7 @@ triggers:
 ## 2. Three-Tier Pass-Through Proxy & Scoped `.cache/megabyte` Architecture
 
 1. **Three-Tier Pass-Through Caching Hierarchy**:
-   - **Tier 1 — Local On-Machine Pass-Through Proxy (`http://127.0.0.1:4880`)**: Managed via `megabyte-local-proxy` (`space.megabyte.local-proxy.plist` on macOS, `megabyte-local-proxy.service` on Linux). Caches all immutable blobs and metadata in `~/.cache/megabyte/local-proxy/{blobs,meta}` for `<1ms` local hits (`X-Megabyte-Cache: HIT-LOCAL`).
+   - **Tier 1 — Local On-Machine Pass-Through Proxy (`http://127.0.0.1:4880`)**: Managed via `megabyte-local-proxy` (`space.megabyte.local-proxy.plist` on macOS, `megabyte-local-proxy.service` on Linux). Store immutable blobs separately from mutable metadata in `~/.cache/megabyte/local-proxy/{blobs,meta}`. Measure local latency for `X-Megabyte-Cache: HIT-LOCAL` rather than assuming a fixed duration.
    - **Tier 2 — Central Fleet Sonatype Nexus Proxy (`https://nexus.megabyte.space` & `https://registry.megabyte.space`)**: On a local cache miss, `megabyte-local-proxy` pulls through Nexus group/proxy repositories (`npm-group`, `pypi-group`, `docker-group`, `maven-public`, `go-proxy`, `cargo-proxy`, `cargo-crates-proxy`, `nuget-group`, `apt-ubuntu-proxy`, `apt-security-proxy`, `huggingface-proxy`, `github-releases-proxy`) (`X-Megabyte-Cache: MISS-VIA-NEXUS`).
    - **Tier 3 — Canonical Upstream Registry Failover**: When Nexus misses, Nexus pulls from upstream and caches for the fleet. If Nexus is unreachable, `megabyte-local-proxy` and client fallback lists automatically fail over to canonical upstream registries (`registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `index.crates.io`, `static.crates.io`, `repo1.maven.org`, `archive.ubuntu.com`, `security.ubuntu.com`) (`X-Megabyte-Cache: MISS-VIA-UPSTREAM`).
 2. **Scoped Local Caches**: Place all package, build, AI model, and disposable agent working caches under `${XDG_CACHE_HOME:-$HOME/.cache}/megabyte/{local-proxy,packages,build,ai,agents}`. Never use `/home/ubuntu/AI` as a cache directory.
@@ -117,18 +117,18 @@ These invariants were proven on live fleet hosts in pass 1. Each one silently re
 
 - **`.ts` filename stays**: Every Node daemon launched with `--experimental-strip-types` — `megabyte-local-proxy.ts`, `ollama-auth-proxy.ts`, `workstation-hw-exporter.ts` — MUST keep its real `.ts` filename in the LaunchAgent `ProgramArguments`/`systemd` `ExecStart`. Never strip the extension to fake an extensionless command; Node module resolution fails and the daemon dies (or silently reloads the wrong target).
 - **Extensionless CLI name → POSIX `exec` launcher**: When an extensionless command name is expected on `PATH` (`megabyte-local-proxy`, `ollama-auth-proxy`, `workstation-hw-exporter`), ship a thin `#!/bin/sh` launcher that `exec`s `node --experimental-strip-types <abs>/<name>.ts "$@"`. The launcher is extensionless; the target keeps `.ts`. Never make the `.ts` file itself execute as a script, and never rename the target to a bare name.
-- **macOS LAN-relay exception — Apple-signed `/usr/bin/python3` only**: `macos-obs-relay.py` (LAN relay to `10.0.0.155`) runs as a LaunchAgent that opens local-network connections. On macOS Tahoe, LaunchAgent Local Network access is gated by TCC and granted only to Apple-signed interpreters; Homebrew `python3`, `uv`, and `python.org` builds are denied. Pin `ProgramArguments[0]` to `/usr/bin/python3`, keep the `.py` extension, and never swap in a venv/Homebrew interpreter — the agent can no longer reach the LAN.
+- **macOS LAN-relay exception — Apple-signed `/usr/bin/python3` only**. Keep the fleet-tested `ProgramArguments[0]` for `macos-obs-relay.py` (LAN relay to `10.0.0.155`). Retain the `.py` extension and verify the actual LaunchAgent connection after OS updates. Treat this as host policy, not a universal interpreter restriction.
 
 ### 8.2 Darwin blocks in `executable_post-workstation.sh` must precede any non-Linux `exit 0`
 
 - `executable_post-workstation.sh` runs on both Linux and Darwin. Any non-Linux `exit 0` guard MUST appear **after** every Darwin block, never before it.
 - The Darwin section installs/loads `space.megabyte.agent-skills-sync.plist`, installs/loads `space.megabyte.langfuse-spool-drain.plist`, and binds Netdata to `127.0.0.1`. A non-Linux `exit 0` placed above these silently skips all three on macOS: agent-skills sync, Langfuse spool drain, and Netdata loopback binding never install — with no error and an all-green run.
-- Ordering rule: Linux-only blocks → Darwin-only blocks → per-OS `exit 0`. Verify by re-running on macOS and confirming all three launchd units load and Netdata listens only on `127.0.0.1`.
+- Ordering rule: Linux-only blocks → Darwin-only blocks → per-OS `exit 0`. Verify on macOS by checking both launchd units and confirming that Netdata listens only on `127.0.0.1`.
 
 ### 8.3 Hardware & kernel guards — never undo fleet-verified state
 
 - **Samsung SM951 NVMe (`MZHPV512HDGL`) keeps `autotrim=off`**: This controller mishandles queued TRIM. Never overwrite the pool property to `autotrim=on`; preserve `autotrim=off` on any pool backed by `MZHPV512HDGL` and gate `autotrim=on` behind a device-model check that excludes it.
-- **Detect swap with `swapon --show`, not `[ -b /dev/zram0 ]`**: Swap may be a swapfile (or a device other than `zram0`). The `/dev/zram0` block-device test falsely reports "no swap" and mis-tunes the host. Only set `vm.swappiness=100` after `swapon --show` confirms at least one active swap entry.
+- **Detect swap with `swapon --show`**. Require successful `swapon --show --noheadings --output NAME` output with an active entry. Preserve the host baseline in §7 unless an explicit override calls for `vm.swappiness=100`. A device node alone cannot establish active swap.
 - **Mask `apport.service` + `whoopsie.service` so `fs.suid_dumpable = 0` persists**: If apport re-enables core dumps it reverts `fs.suid_dumpable` on the next crash/boot. Mask both units (`systemctl mask apport.service whoopsie.service`) alongside the sysctl so the kernel hardening survives reboots.
 - **Disable Netdata `go.d:fail2ban` when fail2ban is masked for CrowdSec**: When `fail2ban.service` is masked in favor of CrowdSec + `crowdsec-firewall-bouncer-nftables`, set the Netdata go.d `fail2ban` collector to disabled (`fail2ban: false`). Otherwise Netdata pages a permanent "collector failed" because no fail2ban socket exists.
 - **`pbs-workstation-backup.sh` fails loud on missing credentials**: Never `exit 0` silently when backup credentials are absent. Print an explicit error and exit non-zero so a missing-credential run can never masquerade as a successful backup.

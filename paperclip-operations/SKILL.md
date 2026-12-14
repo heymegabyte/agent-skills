@@ -1,6 +1,6 @@
 ---
 name: paperclip-operations
-description: Coordinate Paperclip CEO campaigns, company routing, issue sync, wake verification and production delivery with the live company roster.
+description: Coordinate Paperclip CEO campaigns. Use when checking company routing, live agent capacity, issue sync, wake evidence or production handoff. For a formal stage verdict consult paperclip-stage-verdict.
 priority: 3
 version: "2.1.1"
 triggers:
@@ -37,7 +37,7 @@ triggers:
 - Paperclip owns priorities, issues, decisions and evidence. OpenClaw routes authorized conversations and eligible execution. Keep one owner per change. The CEO handles short decisions and review.
 - Match existing work by stable IDs before creating a task. Use `parentId` for containment and `blockedByIssueIds` for prerequisites. Preserve the reverse blocking relationship and check it after changes.
 - For a new authorized child, use the supported issue interface such as `POST /api/companies/{companyId}/issues`. Record owner, base revision, bounded files, dependencies, time budget, tests and release evidence.
-- Check active state, explicit holds and approvals. Respect blocked, paused, archived and canceled work. Use atomic checkout before implementation. Yield on conflict and checkpoint before preemption.
+- Check active state, explicit holds and approvals. Respect blocked, paused, archived and canceled work. Use atomic checkout before implementation. On HTTP 409 yield to the current owner and reconcile the issue before attempting more work. Checkpoint before preemption.
 - Confirm actual parent or dependency wakes after child completion or blocker resolution. Look for `issue_children_completed` or `issue_blockers_resolved` where supported. Do not assume a new assignment.
 
 ## 3. Apply review, monitoring and recovery

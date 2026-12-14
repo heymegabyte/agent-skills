@@ -1,6 +1,6 @@
 ---
 name: "paperclip-stage-verdict"
-description: "Submit and verify formal Paperclip review and approval decisions when assigned as the active stage participant."
+description: "Verify a formal Paperclip review or approval decision. Use when checking a stage verdict or when the active reviewer or approver must record a decision. Only the assigned participant may submit it."
 metadata:
   source: "paperclip-stage-verdict/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -19,7 +19,8 @@ Use the [execution policy](https://docs.paperclip.ing/guides/power/execution-pol
 1. Confirm the active stage, your assignment as reviewer or approver and the evidence for the verdict.
 2. Use your own run-scoped credentials. In a single issue update, include a decision comment with evidence and request `done` for approval or `in_progress` to request changes.
 3. Read back the persisted decision and verify the next participant, return to the executor or terminal status agrees with the verdict. A comment or successful heartbeat alone cannot prove completion.
-4. On failure or missing evidence, preserve the review gate and record the sanitized response for recovery.
+4. After a timeout, check the persisted decision for the same issue, stage and participant before considering a retry. If the outcome remains ambiguous, withhold further writes.
+5. On failure or missing evidence, preserve the review gate and record the sanitized response for recovery.
 
 ## Theme.tools ecosystem contract (required)
 
