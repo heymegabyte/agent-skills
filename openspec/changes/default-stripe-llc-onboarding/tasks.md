@@ -1,0 +1,3 @@
+- [x] Document automatic country selection and exceptions in both routes.
+- [x] Specify separate account discovery, guarded creation, verification and recovery.
+- [x] Verify policy coverage, routing and strict change validation.

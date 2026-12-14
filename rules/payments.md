@@ -26,6 +26,14 @@ superseded_by: null
 
 Two payment concerns that fire together on any money-handling build: which rail to use, and the automated refund/dispute paths every payment feature must ship with. (Consolidated 2026-09-26 from `payments-routing` + `refund-automation`.)
 
+## New Stripe accounts for independent LLCs
+
+1. For each new account, automatically select **United States (US)** without asking again. Honor an explicit country override for that account. Resolve conflicting evidence before submitting. Leave existing accounts unchanged. The default supplies no evidence of incorporation, address, residence or tax status.
+2. Before creating anything, inspect the authorized Stripe organization and account switcher, including unfinished setup and sandbox entries. Match the intended LLC against the legal business name, domain, account ID and mode. A display name alone cannot establish ownership. Reuse a verified match. Reconcile ambiguous matches and pending attempts first.
+3. For an authorized new LLC account, serialize setup per entity. Choose a **separate account** without sharing data across LLCs. Never copy another business's profile, customers, bank details or credentials. Use the confirmed name and domain for their corresponding fields and the country above. Submit at most one create after rechecking the target and confirming absence.
+4. Refresh the switcher and reopen the account. Verify the account ID, organization, name, domain, country, mode and setup status where available. Record only nonsecret evidence and flag unverified fields. Distinguish account creation from live activation. After a timeout or ambiguous result, reconcile pending requests and delayed readbacks. An empty first read is inconclusive. Never assume failure and never retry until the earlier attempt is confirmed unsuccessful and no account exists.
+5. Stop at missing legal or financial facts, identity checks, attestations, terms acceptance or new permissions. Do not infer tax IDs, ownership, addresses, representatives or banking details. This onboarding instruction excludes payments, payouts, paid Stripe Atlas formation and other purchases. Keep secrets and personal information out of reports.
+
 ## Payments Routing
 
 **Stripe is the DEFAULT payment provider for ALL money flows** — accept + send — with **Link enabled by default**. Square is used ONLY when the prompt explicitly requests it. (Brian directive 2026-10-04; supersedes the Square-default tree — Square's rate edge died in the 2026 fee raise, and Link owns the agentic-commerce rail.)

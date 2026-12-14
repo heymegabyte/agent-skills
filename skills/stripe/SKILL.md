@@ -1,8 +1,8 @@
 ---
 name: stripe
-description: "Stripe API API skill — auto-forged from OpenAPI 2026-05-27.dahlia. The Stripe REST API. Please see https://stripe.com/docs/api for more details."
-triggers: ["stripe API", "working with Stripe API"]
-version: 1.0.0
+description: "Stripe account onboarding for independent LLCs, default country selection, duplicate prevention and Stripe REST API guidance."
+triggers: ["stripe API", "working with Stripe API", "new Stripe account", "LLC onboarding", "Stripe account switcher"]
+version: 1.0.1
 forged-from: openapi
 api-title: Stripe API
 api-version: 2026-05-27.dahlia
@@ -18,6 +18,14 @@ api-version: 2026-05-27.dahlia
 > **NOTE: Pruning recommended.** This skill was forged from the full Stripe OpenAPI spec (587 endpoints, 414 paths, 1,422 schema types). The generated `commands/` directory and `client.ts` contain every Stripe endpoint including many rarely-used ones. Consider pruning to the ~50 endpoints most relevant to your use case (Charges, PaymentIntents, Customers, Subscriptions, Invoices, Products, Prices, Webhooks) to reduce context noise. Re-run forge with a filtered spec or delete unneeded command files.
 
 Auto-forged from the Stripe API OpenAPI spec (v2026-05-27.dahlia).
+
+## New Stripe accounts for independent LLCs
+
+1. For each new account, automatically select **United States (US)** without asking again. Honor an explicit country override for that account. Resolve conflicting evidence before submitting. Leave existing accounts unchanged. The default supplies no evidence of incorporation, address, residence or tax status.
+2. Before creating anything, inspect the authorized Stripe organization and account switcher, including unfinished setup and sandbox entries. Match the intended LLC against the legal business name, domain, account ID and mode. A display name alone cannot establish ownership. Reuse a verified match. Reconcile ambiguous matches and pending attempts first.
+3. For an authorized new LLC account, serialize setup per entity. Choose a **separate account** without sharing data across LLCs. Never copy another business's profile, customers, bank details or credentials. Use the confirmed name and domain for their corresponding fields and the country above. Submit at most one create after rechecking the target and confirming absence.
+4. Refresh the switcher and reopen the account. Verify the account ID, organization, name, domain, country, mode and setup status where available. Record only nonsecret evidence and flag unverified fields. Distinguish account creation from live activation. After a timeout or ambiguous result, reconcile pending requests and delayed readbacks. An empty first read is inconclusive. Never assume failure and never retry until the earlier attempt is confirmed unsuccessful and no account exists.
+5. Stop at missing legal or financial facts, identity checks, attestations, terms acceptance or new permissions. Do not infer tax IDs, ownership, addresses, representatives or banking details. This onboarding instruction excludes payments, payouts, paid Stripe Atlas formation and other purchases. Keep secrets and personal information out of reports.
 
 ## What this skill provides
 
