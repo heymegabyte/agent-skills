@@ -1,52 +1,21 @@
 #!/usr/bin/env node
-/**
- * audit-contradictions.mjs — lexical contradiction-candidate finder over rules/.
- *
- * Advisory only — no LLM. Heuristic: extract imperative lines from each rule file,
- * then find pairs across DIFFERENT files where one asserts "always/must/prefer/use X"
- * and another asserts the negation ("never/avoid/ban/forbidden X" or "always/must Y"
- * where Y is an antonym of X) on lines sharing ≥2 significant nouns/tokens.
- *
- * Antonym pairs checked: always↔never, use↔avoid, prefer↔ban, required↔forbidden,
- *                        must↔must not, include↔exclude, enable↔disable, add↔remove.
- *
- * Results are MEDIUM confidence (heuristic — needs human confirmation).
- *
- * @example
- *   node bin/audit-contradictions.mjs
- *   node bin/audit-contradictions.mjs --json
- *   node bin/audit-contradictions.mjs --ci   # exits 0 (advisory)
- */
+// Advisory cross-file lexical review. Findings never block --ci.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, resolve, basename } from 'node:path';
-
-const ROOT = resolve(new URL('.', import.meta.url).pathname, '..');
-const RULES_DIR = join(ROOT, 'rules');
-
-const JSON_FLAG = process.argv.includes('--json');
-// --ci exits 0 regardless (advisory)
-
-// ── constants ─────────────────────────────────────────────────────────────────
-
-/**
- * Antonym pairs: [positiveTerms[], negativeTerms[]]
- * A line containing a positive term is "asserting"; one with a negative term is "negating".
- * We look for pairs where asserting + negating lines share ≥2 significant nouns.
- * @type {Array<[string[], string[]]>}
- */
-const ANTONYM_PAIRS = [
-  [['always', 'must', 'required', 'require', 'mandatory'], ['never', 'must not', 'forbidden', 'prohibited', 'do not']],
-  [['use', 'prefer', 'reach for', 'default to', 'use only'], ['avoid', 'ban', 'do not use', 'never use', 'prohibited', 'no ']],
-  [['enable', 'turn on', 'activate'], ['disable', 'turn off', 'deactivate', 'do not enable']],
-  [['include', 'add', 'ship with', 'include always'], ['exclude', 'remove', 'omit', 'do not include', 'never include']],
-  [['allow', 'permitted', 'ok to'], ['disallow', 'not permitted', 'not allowed', 'never allow']],
+const RULES_DIR = join(import.meta.dirname, '..', 'rules');
+const RECORD_FILES = new Set(['principles-incident-log.md', 'CHANGELOG.md', 'supremacy-wars.md', 'root-cause-validator-findings.md']);
+const VENDOR_GROUPS = [
+  ['lefthook', 'husky'],
+  ['biome', 'oxlint'],
+  ['spartan', 'primeng', 'material'],
+  ['resend', 'ses', 'sendgrid'],
+  ['pnpm', 'yarn'],
+  ['vitest', 'jest'],
+  ['tailwind', 'bootstrap'],
 ];
-
-/**
- * Stop words to exclude from significant-noun extraction.
- * @type {Set<string>}
- */
+const VENDOR_TOKENS = new Set(VENDOR_GROUPS.flat());
 const STOP_WORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
   'by', 'from', 'up', 'about', 'into', 'then', 'than', 'that', 'this', 'these', 'those',
@@ -59,291 +28,161 @@ const STOP_WORDS = new Set([
   'enable', 'disable', 'allow', 'disallow', 'required', 'forbidden', 'must', 'via',
 ]);
 
-// ── helpers ───────────────────────────────────────────────────────────────────
-
-/**
- * Read file safely.
- * @param {string} p
- * @returns {string}
- */
-function safeRead(p) {
-  try { return readFileSync(p, 'utf8'); } catch { return ''; }
+const positive = ['always', 'must', 'required', 'require', 'mandatory', 'use', 'prefer',
+  'reach for', 'default to', 'enable', 'turn on', 'activate', 'include', 'add', 'ship with',
+  'allow', 'permitted', 'ok to'];
+const negative = ['never', 'must not', 'do not', 'forbidden', 'prohibited', 'avoid', 'ban',
+  'disable', 'turn off', 'deactivate', 'exclude', 'remove', 'omit', 'disallow', 'not permitted', 'not allowed'];
+for (const phrase of [...positive, ...negative]) {
+  for (const word of phrase.split(' ')) STOP_WORDS.add(word);
 }
+const directive = new RegExp('(?<![\\w./-])(' + [...negative, ...positive].join('|') + ')(?![\\w/-])', 'g');
 
-/**
- * Strip YAML frontmatter from a markdown file.
- * @param {string} content
- * @returns {string}
- */
-function stripFrontmatter(content) {
-  return content.replace(/^---[\s\S]*?---\r?\n/, '');
-}
-
-/**
- * Extract "imperative" lines from markdown body.
- * An imperative line: starts with a list marker or heading, contains a strong
- * directive keyword (always/never/must/avoid/prefer/use/forbidden/never use/do not),
- * AND is NOT a pure cross-reference line (e.g. "See: foo → bar → baz").
- * @param {string} content
- * @returns {Array<{lineNum:number, text:string}>}
- */
-function extractImperativeLines(content) {
-  const lines = content.split('\n');
-  // Strong directive: the keyword must appear as a directive, not just a citation
-  const imperativeRe = /\b(always|never(?! a )|must(?! be \w+ed to)|avoid\b|prefer\b|require\b|required\b|mandatory|forbidden|prohibited|disallow|do not\b|never use|must not|ban\b)\b/i;
-  // Skip lines that are purely cross-reference catalogs (lots of → or backtick paths)
-  const crossRefRe = /(?:→|`[\w./-]+`.*`[\w./-]+`|rules\/\w+.*rules\/\w+|See:.*→)/;
-
-  const results = [];
-  lines.forEach((raw, idx) => {
-    const text = raw.replace(/^[\s>*#-]+/, '').trim();
-    if (text.length < 15) return;
-    if (crossRefRe.test(text)) return;  // skip cross-reference catalog lines
-    if (imperativeRe.test(text)) {
-      results.push({ lineNum: idx + 1, text });
-    }
-  });
-  return results;
-}
-
-/**
- * Classify a line as positive assertion, negative assertion, or neutral.
- * Returns 'positive' | 'negative' | 'neutral'.
- * @param {string} text
- * @returns {'positive'|'negative'|'neutral'}
- */
 function classify(text) {
-  const lower = text.toLowerCase();
-
-  // Negative markers (must match before positive to catch "must not", "never use")
-  const negativeRe = /\b(never|must not|do not|avoid|ban|forbidden|prohibited|disallow|exclude|disable|not allowed|not permitted)\b/i;
-  if (negativeRe.test(lower)) return 'negative';
-
-  const positiveRe = /\b(always|must(?! not)|required|mandatory|prefer|use\b|enable|include|allow(?! not)|reach for|default to)\b/i;
-  if (positiveRe.test(lower)) return 'positive';
-
-  return 'neutral';
+  // Inline examples and identifiers are evidence for subjects, never verbs.
+  const plain = text.replace(/`[^`]*`/g, span => ' '.repeat(span.length));
+  const verbs = [...plain.matchAll(directive)];
+  if (!verbs.length) return;
+  const first = verbs[0][0];
+  const action = verbs.find(v => !['must', 'always', 'never', 'must not', 'do not'].includes(v[0]));
+  const negated = ['never', 'must not', 'do not'].includes(first);
+  const verb = action ?? verbs[0];
+  const prohibited = action ? negative.includes(action[0]) !== negated : negative.includes(first);
+  // Skip mixed instructions rather than attributing one clause to the whole line.
+  if (verbs.some(v => v.index > verb.index && negative.includes(v[0]) !== negative.includes(verb[0]))) return;
+  return { prohibited, offset: verb.index };
 }
 
-/**
- * Extract significant nouns/tokens (words ≥4 chars, not stop words, not markdown syntax).
- * @param {string} text
- * @returns {Set<string>}
- */
-function significantNouns(text) {
-  const words = text
-    .toLowerCase()
-    .replace(/[`*_#\[\](){}|>]/g, ' ')
-    .replace(/https?:\/\/\S+/g, ' ')
-    .split(/\W+/)
-    .filter(w => w.length >= 4 && !STOP_WORDS.has(w));
-  return new Set(words);
-}
-
-/**
- * Count intersection size of two Sets.
- * @param {Set<string>} a
- * @param {Set<string>} b
- * @returns {number}
- */
-function intersectionSize(a, b) {
-  let count = 0;
-  for (const v of a) { if (b.has(v)) count++; }
-  return count;
-}
-
-// ── collect rules ─────────────────────────────────────────────────────────────
-
-if (!existsSync(RULES_DIR)) {
-  console.error('rules/ directory not found at', RULES_DIR);
-  process.exit(0);
-}
-
-let ruleFiles;
-try {
-  ruleFiles = readdirSync(RULES_DIR, { withFileTypes: true })
-    .filter(e => e.isFile() && e.name.endsWith('.md'))
-    .map(e => join(RULES_DIR, e.name));
-} catch {
-  ruleFiles = [];
-}
-
-/**
- * @type {Array<{file:string, shortName:string, lines:Array<{lineNum:number, text:string, cls:'positive'|'negative'|'neutral', nouns:Set<string>}>}>}
- */
-// Records are never rewritten (rules/agent-neutrality.md) — contradictions
-// against a LOG entry are history, not drift. Exclude them from pairing.
-const RECORD_FILES = new Set(['principles-incident-log.md', 'CHANGELOG.md', 'supremacy-wars.md', 'root-cause-validator-findings.md']);
-
-const ruleData = ruleFiles.filter(f => !RECORD_FILES.has(basename(f))).map(f => {
-  const raw = safeRead(f);
-  const body = stripFrontmatter(raw);
-  const imperatives = extractImperativeLines(body);
-  const lines = imperatives
-    .map(l => ({
-      ...l,
-      cls: classify(l.text),
-      nouns: significantNouns(l.text),
-    }))
-    .filter(l => l.cls !== 'neutral');
-  return { file: f, shortName: basename(f), lines };
-}).filter(r => r.lines.length > 0);
-
-// ── v2 scoring (fire-15): HIGH tier + vendor-alternates clash ─────────────────
-// The v1 opposing-class + 2-shared-nouns heuristic yields ~1.7K MEDIUM pairs —
-// untriageable. v2 adds: (a) HIGH tier = ≥3 shared nouns incl. one SPECIFIC
-// token (dash/dot/slash/digit or known vendor) with the noun near both
-// directive keywords; (b) vendor-conflict pass — two POSITIVE lines preferring
-// DIFFERENT members of the same alternates group (the most common real
-// contradiction, invisible to opposing-class logic).
-
-const VENDOR_GROUPS = [
-  ['lefthook', 'husky'],
-  ['biome', 'oxlint'],
-  ['spartan', 'primeng', 'material'],
-  ['resend', 'ses', 'sendgrid'],
-  ['pnpm', 'yarn'],
-  ['vitest', 'jest'],
-  ['tailwind', 'bootstrap'],
-];
-const VENDOR_TOKENS = new Set(VENDOR_GROUPS.flat());
-const DIRECTIVE_RE = /\b(always|never|must(?: not)?|required|mandatory|prefer|use|avoid|ban|forbidden|do not|default to|reach for|only)\b/i;
-
-const isSpecific = (t) => /[-./\d]/.test(t) || VENDOR_TOKENS.has(t);
-
-function nearDirective(text, noun) {
-  const m = DIRECTIVE_RE.exec(text.toLowerCase());
-  if (!m) return false;
-  const ni = text.toLowerCase().indexOf(noun);
-  return ni !== -1 && Math.abs(ni - m.index) <= 90;
-}
-
-function vendorIn(text) {
-  const lower = text.toLowerCase();
-  const hits = [];
-  for (let g = 0; g < VENDOR_GROUPS.length; g++) {
-    for (const v of VENDOR_GROUPS[g]) {
-      // Word-anchored — 'ses' must never match inside "classes"/"surfaces".
-      if (new RegExp(`(?<![a-z0-9])${v}(?![a-z0-9])`).test(lower)) hits.push({ g, v });
+function analyze(file, line, text) {
+  const lower = text.toLowerCase().replace(/https?:\/\/\S+/g, ' ');
+  const policy = classify(lower);
+  if (!policy) return;
+  const words = new Set();
+  const near = new Set();
+  for (const match of lower.matchAll(/[\p{L}\p{N}]+(?:[./_-][\p{L}\p{N}]+)*/gu)) {
+    const word = match[0];
+    if (STOP_WORDS.has(word) || (word.length < 4 && !VENDOR_TOKENS.has(word))) continue;
+    words.add(word);
+    if (Math.abs(match.index - policy.offset) <= 90) near.add(word);
+  }
+  const vendors = new Map();
+  if (!policy.prohibited) {
+    for (const group of VENDOR_GROUPS) {
+      const hits = group.filter(v => words.has(v));
+      if (hits.length === 1 && near.has(hits[0])) vendors.set(group, hits[0]);
     }
   }
-  return hits;
+  return { file, line, text: text.slice(0, 120), near, vendors, prohibited: policy.prohibited };
 }
 
-// ── find contradiction candidates ─────────────────────────────────────────────
+function* policies(file) {
+  const bytes = readFileSync(join(RULES_DIR, file));
+  const lines = new TextDecoder('utf-8', { fatal: true }).decode(bytes).split(/\r\n?|\n/);
+  const end = lines[0].trimEnd() === '---' ? lines.findIndex((s, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(s)) : -1;
+  let fence;
+  let comment = false;
+  for (let i = end + 1; i < lines.length; i++) {
+    let raw = lines[i].replace(/^\s*(?:>\s*)*/, '');
+    if (fence) {
+      if (fence.test(raw)) fence = undefined;
+      continue;
+    }
+    const marker = !comment && raw.match(/^(`{3,}|~{3,})/);
+    if (marker) {
+      fence = new RegExp('^' + marker[1][0] + '{' + marker[1].length + ',}\\s*$');
+      continue;
+    }
+    if (comment) {
+      if (!raw.includes('-->')) continue;
+      raw = raw.slice(raw.indexOf('-->') + 3);
+      comment = false;
+    }
+    raw = raw.replace(/<!--[\s\S]*?-->/g, ' ');
+    if (raw.includes('<!--')) {
+      comment = true;
+      raw = raw.slice(0, raw.indexOf('<!--'));
+    }
+    const text = raw.replace(/^(?:[\s*#+-]|\d+[.)]\s)+/, '').trim();
+    if (/^(?:see(?: also)?|references?)\s*:/i.test(text)) continue;
+    const policy = analyze(file, i + 1, text);
+    if (policy) yield policy;
+  }
+}
 
-/**
- * @type {Array<{fileA:string, lineA:number, textA:string, fileB:string, lineB:number, textB:string, shared:string[], confidence:'MEDIUM'}>}
- */
-const candidates = [];
+function compare(a, b) {
+  let vendorClash = null;
+  if (a.prohibited === b.prohibited) {
+    for (const [group, vendor] of a.vendors) {
+      const other = b.vendors.get(group);
+      if (other && vendor !== other) {
+        vendorClash = vendor + ' vs ' + other;
+        break;
+      }
+    }
+    if (!vendorClash) return;
+  }
+  const shared = [...a.near].filter(word => b.near.has(word));
+  if (!vendorClash && shared.length < 2) return;
+  const specific = shared.some(word => /[-./_\d]/.test(word) || VENDOR_TOKENS.has(word));
+  return {
+    fileA: a.file, lineA: a.line, textA: a.text,
+    fileB: b.file, lineB: b.line, textB: b.text,
+    shared, vendorClash,
+    confidence: vendorClash || (specific && shared.length >= 3) ? 'HIGH' : 'MEDIUM',
+  };
+}
 
-for (let i = 0; i < ruleData.length; i++) {
-  for (let j = i + 1; j < ruleData.length; j++) {
-    const A = ruleData[i];
-    const B = ruleData[j];
-
-    for (const la of A.lines) {
-      for (const lb of B.lines) {
-        const shared = [];
-        for (const n of la.nouns) {
-          if (lb.nouns.has(n)) shared.push(n);
-        }
-
-        // Vendor-conflict pass — class-agnostic (two positives count), but
-        // PRECISE: a line mentioning BOTH members of a group is self-consistent
-        // routing doctrine (e.g. "SES primary; SendGrid break-glass") — skip;
-        // and each side must put a DIRECTIVE on its own vendor, not co-mention.
-        const va = vendorIn(la.text);
-        const vb = vendorIn(lb.text);
-        let vendorClash = null;
-        for (const a of va) {
-          if (va.filter((x) => x.g === a.g).length > 1) continue;
-          for (const b of vb) {
-            if (vb.filter((x) => x.g === b.g).length > 1) continue;
-            if (a.g !== b.g || a.v === b.v) continue;
-            if (nearDirective(la.text, a.v) && nearDirective(lb.text, b.v)) {
-              vendorClash = `${a.v} vs ${b.v}`;
-            }
-          }
-        }
-
-        if (!vendorClash) {
-          // Legacy path: opposing classification + ≥2 shared nouns.
-          if (la.cls === lb.cls) continue;
-          if (shared.length < 2) continue;
-        }
-
-        const specific = shared.find(isSpecific);
-        const high = Boolean(
-          vendorClash ||
-          (shared.length >= 3 && specific && nearDirective(la.text, specific) && nearDirective(lb.text, specific))
-        );
-
-        candidates.push({
-          fileA: A.shortName,
-          lineA: la.lineNum,
-          textA: la.text.slice(0, 120),
-          fileB: B.shortName,
-          lineB: lb.lineNum,
-          textB: lb.text.slice(0, 120),
-          shared,
-          vendorClash,
-          confidence: high ? 'HIGH' : 'MEDIUM',
-        });
+function scan(files) {
+  const candidates = [];
+  const index = new Map();
+  for (const file of files) {
+    const current = [...policies(file)];
+    // Only earlier files can supply matches. A pair may share several index keys.
+    for (const b of current) {
+      const matches = new Set();
+      for (const key of [...b.near, ...b.vendors.keys()]) {
+        for (const a of index.get(key) ?? []) matches.add(a);
+      }
+      for (const a of matches) {
+        const candidate = compare(a, b);
+        if (candidate) candidates.push(candidate);
+      }
+    }
+    for (const a of current) {
+      for (const key of [...a.near, ...a.vendors.keys()]) {
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push(a);
       }
     }
   }
+  return candidates.sort((a, b) => a.confidence === b.confidence
+    ? b.shared.length - a.shared.length : a.confidence === 'HIGH' ? -1 : 1);
 }
 
-// Deduplicate: same file-pair + overlapping shared nouns
-const seen = new Set();
-const deduped = candidates.filter(c => {
-  const key = `${c.fileA}:${c.lineA}::${c.fileB}:${c.lineB}`;
-  if (seen.has(key)) return false;
-  seen.add(key);
-  return true;
-});
-
-// Sort: HIGH tier first, then by shared noun count descending.
-deduped.sort((a, b) =>
-  (a.confidence === b.confidence ? b.shared.length - a.shared.length : a.confidence === 'HIGH' ? -1 : 1)
-);
-const highs = deduped.filter((c) => c.confidence === 'HIGH');
-
-// ── output ────────────────────────────────────────────────────────────────────
-
-if (JSON_FLAG) {
-  process.stdout.write(JSON.stringify({
-    generated: new Date().toISOString(),
-    totalCandidates: deduped.length,
-    candidates: deduped,
-  }, null, 2) + '\n');
-} else {
-  const total = deduped.length;
-  console.log(`\n── Contradiction Audit (advisory, MEDIUM confidence) ─────────────────`);
-  console.log(`Total candidate pairs: ${total}`);
-  console.log(`Rules scanned: ${ruleData.length} files (${ruleFiles.length} total in rules/)\n`);
-
-  if (total === 0) {
-    console.log('No contradiction candidates found.');
+try {
+  const { values } = parseArgs({ options: { json: { type: 'boolean' }, ci: { type: 'boolean' } } });
+  const files = readdirSync(RULES_DIR, { withFileTypes: true })
+    .filter(e => e.isFile() && e.name.endsWith('.md') && !RECORD_FILES.has(e.name))
+    .map(e => e.name).sort();
+  if (!files.length) throw new Error('no active Markdown files');
+  const candidates = scan(files);
+  const totalCandidates = candidates.length;
+  if (values.json) {
+    console.log(JSON.stringify({ generated: new Date().toISOString(), totalCandidates, candidates }, null, 2));
   } else {
-    const top = deduped.slice(0, 10);
-    top.forEach((c, i) => {
-      console.log(`── #${i + 1} (shared nouns: ${c.shared.join(', ')})`);
-      console.log(`   [A] ${c.fileA}:${c.lineA}`);
-      console.log(`       "${c.textA}"`);
-      console.log(`   [B] ${c.fileB}:${c.lineB}`);
-      console.log(`       "${c.textB}"`);
-      console.log('');
-    });
-
-    if (total > 10) {
-      console.log(`… and ${total - 10} more. Run with --json to see all.\n`);
+    const high = candidates.filter(c => c.confidence === 'HIGH').length;
+    console.log('Contradiction Audit (advisory, human review required)');
+    console.log(`Rules scanned: ${files.length} files`);
+    console.log(`Total candidate pairs: ${totalCandidates} (HIGH ${high}, MEDIUM ${totalCandidates - high})`);
+    if (!totalCandidates) console.log('No contradiction candidates found.');
+    for (const c of candidates.slice(0, 10)) {
+      console.log(`[${c.confidence}] ${c.vendorClash ?? c.shared.join(', ')}`);
+      console.log(`   ${c.fileA}:${c.lineA}  ${c.textA}`);
+      console.log(`   ${c.fileB}:${c.lineB}  ${c.textB}`);
     }
+    if (totalCandidates > 10) console.log('Run with --json to see all candidates.');
   }
-
-  console.log('Confidence: MEDIUM (lexical heuristic — human review required before acting)\n');
+} catch (error) {
+  console.error('Contradiction audit (rules/):', error.message);
+  process.exitCode = 2;
 }
-
-// --ci exits 0: advisory findings do not block CI
-process.exit(0);

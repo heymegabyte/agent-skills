@@ -85,6 +85,13 @@ if (claudeSkillDirectories.size) {
   throw new Error(`Unknown Claude skill directories: ${[...claudeSkillDirectories].join(", ")}`);
 }
 const validationFiles = [
+  'commands/install-lint-stack.md', 'commands/improve-lint.md', 'templates/lint-stack/README.md',
+  'bin/install-lint-stack.sh', 'bin/lib/install-lint-stack.mjs',
+  ...['lefthook.yml', 'scripts/log-check.sh', 'scripts/gitmoji-enforce.sh', 'commitlint.config.cjs',
+    'dev-dependencies.json', '.czrc', '.editorconfig', '.gitmessage', '.prettierrc.cjs',
+    '.stylelintrc.cjs', 'eslint.config.mjs', '.markdownlint.jsonc', '.yamllint.yml',
+    '.hadolint.yaml', '.semgrep/baseline.yml', 'jscpd.json', 'release.config.cjs',
+  ].map(file => 'templates/lint-stack/' + file),
   'templates/qa-report.json', 'schemas/qa-report.schema.json', 'bin/check-qa-report.mjs',
   'bin/lib/schema-instance.mjs', 'bin/check-theme-tools-skill-integration.mjs',
   'template/utils/zod-validate.ts', 'template/utils/idempotency.ts',

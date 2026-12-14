@@ -1,49 +1,10 @@
 #!/usr/bin/env node
-/**
- * audit-all.mjs — umbrella advisory audit dashboard.
- *
- * Runs every advisory audit script in the repo and prints a ONE-LINE summary
- * per script: `name: N findings (H/M/L)`. Resilient — if a script lacks
- * --json support, errors, or produces non-JSON, it prints
- * `name: (skipped: <reason>)` and continues. Never crashes.
- *
- * Flags:
- *   --json   Emit a machine-readable dashboard object to stdout instead of
- *            the human table. Format:
- *            { rows: [{ name, total, high, medium, low, status }], totals: {...} }
- *   --ci     Always exit 0 (purely informational — never blocks CI).
- *
- * Zero external deps — uses only node:child_process, node:path, node:url.
- *
- * @example
- * node bin/audit-all.mjs
- * node bin/audit-all.mjs --json
- * node bin/audit-all.mjs --ci
- */
-
-import { execFileSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { openSync, readFileSync, unlinkSync } from 'node:fs';
+// Local advisory dashboard. --ci remains informational. --json emits rows and totals.
+import { spawnSync } from 'node:child_process';
+import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
 
-// ---------------------------------------------------------------------------
-// Paths + CLI flags
-// ---------------------------------------------------------------------------
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const BIN_DIR = __dirname;
-
-const args = process.argv.slice(2);
-const JSON_MODE = args.includes('--json');
-// --ci is acknowledged; we always exit 0 regardless (see bottom)
-
-/**
- * The ordered list of advisory audit scripts to run.
- * Each entry carries the filename and a label for display.
- * @type {Array<{ script: string, label: string }>}
- */
 const AUDITS = [
   { script: 'audit-crosslink-graph.mjs',      label: 'crosslink-graph' },
   { script: 'audit-mcp-fleet.mjs',            label: 'mcp-fleet' },
@@ -59,229 +20,135 @@ const AUDITS = [
   { script: 'audit-always-load-budget.mjs',    label: 'always-load' },
 ];
 
-// ---------------------------------------------------------------------------
-// JSON extraction helpers — each script has a different shape
-// ---------------------------------------------------------------------------
+function check(condition) {
+  if (!condition) throw new Error('invalid report');
+}
 
-/**
- * Extract finding counts { total, high, medium, low } from a parsed JSON
- * object returned by a specific audit script.
- *
- * @param {string} label - The script's label (used to branch on shape).
- * @param {unknown} data - Parsed JSON from the script's --json output.
- * @returns {{ total: number, high: number, medium: number, low: number }}
- *
- * @example
- * extractCounts('mcp-fleet', { summary: { findings_by_confidence: { HIGH: 2, MEDIUM: 3, LOW: 1 } } })
- * // → { total: 6, high: 2, medium: 3, low: 1 }
- */
+function counts(high = 0, medium = 0, low = 0) {
+  return { total: high + medium + low, high, medium, low };
+}
+
+function length(items) {
+  check(Array.isArray(items));
+  return items.length;
+}
+
+function rated(items, expected, field = 'confidence') {
+  check(length(items) === expected);
+  const result = counts();
+  for (const item of items) {
+    const level = item?.[field];
+    check(['HIGH', 'MEDIUM', 'LOW'].includes(level));
+    result[level.toLowerCase()]++;
+    result.total++;
+  }
+  return result;
+}
+
+function exceeded({ tokens, budget, over }) {
+  check([tokens, budget].every(n => Number.isSafeInteger(n) && n >= 0));
+  check(over === (tokens > budget));
+  return Number(over);
+}
+
 function extractCounts(label, data) {
-  if (!data || typeof data !== 'object') return { total: 0, high: 0, medium: 0, low: 0 };
-
-  const d = /** @type {Record<string, unknown>} */ (data);
-
+  const { summary, findings } = data;
+  check(!data.error && !summary?.error);
   switch (label) {
-
-    // { hubs: [...], isolated: [...] }
-    // No H/M/L buckets — isolated count is the advisory signal
-    case 'crosslink-graph': {
-      const isolated = Array.isArray(d['isolated']) ? d['isolated'].length : 0;
-      return { total: isolated, high: 0, medium: isolated, low: 0 };
-    }
-
-    // { summary: { findings_by_confidence: { HIGH, MEDIUM, LOW } }, findings: [] }
-    case 'mcp-fleet': {
-      const sum = (d['summary'] ?? {});
-      const conf = (/** @type {Record<string,unknown>} */ (sum))['findings_by_confidence'] ?? {};
-      const c = /** @type {Record<string, number>} */ (conf);
-      const h = Number(c['HIGH'] ?? 0);
-      const m = Number(c['MEDIUM'] ?? 0);
-      const l = Number(c['LOW'] ?? 0);
-      return { total: h + m + l, high: h, medium: m, low: l };
-    }
-
-    // { summary: { scanned, flagged, byKind }, findings: [{ confidence }] }
-    case 'rule-metadata': {
-      const findings = Array.isArray(d['findings']) ? d['findings'] : [];
-      const h = findings.filter(f => /** @type {Record<string,unknown>} */ (f)['confidence'] === 'HIGH').length;
-      const m = findings.filter(f => /** @type {Record<string,unknown>} */ (f)['confidence'] === 'MEDIUM').length;
-      const lo = findings.filter(f => /** @type {Record<string,unknown>} */ (f)['confidence'] === 'LOW').length;
-      return { total: findings.length, high: h, medium: m, low: lo };
-    }
-
-    // { findings: { HIGH, MEDIUM, total }, items: [...] }
-    case 'skill-authoring': {
-      const fObj = (d['findings'] ?? {});
-      const fo = /** @type {Record<string, number>} */ (fObj);
-      const h = Number(fo['HIGH'] ?? 0);
-      const m = Number(fo['MEDIUM'] ?? 0);
-      const tot = Number(fo['total'] ?? h + m);
-      return { total: tot, high: h, medium: m, low: 0 };
-    }
-
-    // { skills: [...], reviewCandidates: [...] }
-    // No H/M/L: reviewCandidates is the advisory metric
-    case 'skill-health': {
-      const rc = Array.isArray(d['reviewCandidates']) ? d['reviewCandidates'].length : 0;
-      return { total: rc, high: 0, medium: rc, low: 0 };
-    }
-
-    // { totalCandidates, candidates: [...] }  — all MEDIUM
-    case 'contradictions': {
-      const tot = Number(d['totalCandidates'] ?? 0);
-      return { total: tot, high: 0, medium: tot, low: 0 };
-    }
-
-    // { summary: { candidateCount, ... }, pairs: [...] }
-    case 'near-duplicates': {
-      const sum = (d['summary'] ?? {});
-      const tot = Number(/** @type {Record<string,unknown>} */ (sum)['candidateCount'] ?? 0);
-      return { total: tot, high: 0, medium: tot, low: 0 };
-    }
-
-    // { summary: { collisionCount, highCollisions, ... }, collisions: [...] }
+    case 'crosslink-graph':
+      return counts(0, length(data.isolated));
+    case 'skill-health':
+      return counts(0, length(data.reviewCandidates));
+    case 'near-duplicates':
+      check(length(data.pairs) === summary.candidateCount);
+      return counts(0, summary.candidateCount);
+    case 'rule-metadata':
+    case 'skill-discoverability':
+      return rated(findings, summary.flagged);
+    case 'path-scope':
+      return rated(findings, summary.overScoped);
+    case 'dead-paths':
+      return rated(findings, summary.dead);
+    case 'contradictions':
+      return rated(data.candidates, data.totalCandidates);
     case 'trigger-collisions': {
-      const sum = (d['summary'] ?? {});
-      const s = /** @type {Record<string,number>} */ (sum);
-      const h = Number(s['highCollisions'] ?? 0);
-      const tot = Number(s['collisionCount'] ?? 0);
-      const m = tot - h;
-      return { total: tot, high: h, medium: m < 0 ? 0 : m, low: 0 };
+      const result = rated(data.collisions, summary.collisionCount);
+      check(result.high === summary.highCollisions);
+      return result;
     }
-
-    // { summary: { scanned, flagged, byKind }, findings: [{ confidence }] }
-    case 'skill-discoverability': {
-      const findings = Array.isArray(d['findings']) ? d['findings'] : [];
-      const h = findings.filter(f => /** @type {Record<string,unknown>} */ (f)['confidence'] === 'HIGH').length;
-      const m = findings.filter(f => /** @type {Record<string,unknown>} */ (f)['confidence'] === 'MEDIUM').length;
-      const lo = findings.filter(f => /** @type {Record<string,unknown>} */ (f)['confidence'] === 'LOW').length;
-      return { total: findings.length, high: h, medium: m, low: lo };
+    case 'mcp-fleet': {
+      const result = rated(findings, length(findings));
+      const levels = summary.findings_by_confidence;
+      check(result.high === levels.HIGH && result.medium === levels.MEDIUM && result.low === levels.LOW);
+      return result;
     }
-
+    case 'skill-authoring': {
+      const result = rated(data.items, findings.total, 'severity');
+      check(result.high === findings.HIGH && result.medium === findings.MEDIUM && !result.low);
+      return result;
+    }
+    case 'always-load':
+      return counts(exceeded(data.tier1) + exceeded(data.eligible));
     default:
-      return { total: 0, high: 0, medium: 0, low: 0 };
+      throw new Error('unsupported audit');
   }
 }
 
-// ---------------------------------------------------------------------------
-// Run one audit script
-// ---------------------------------------------------------------------------
-
-/**
- * @typedef {{ name: string, total: number, high: number, medium: number, low: number, status: 'ok' | 'skipped', skipReason?: string }} AuditRow
- */
-
-/**
- * Run a single audit script with --json and return a parsed row.
- * Never throws — errors are captured as skipped rows.
- *
- * @param {{ script: string, label: string }} entry
- * @returns {AuditRow}
- *
- * @example
- * runAudit({ script: 'audit-contradictions.mjs', label: 'contradictions' })
- * // → { name: 'contradictions', total: 5, high: 0, medium: 5, low: 0, status: 'ok' }
- */
-function runAudit({ script, label }) {
-  const scriptPath = join(BIN_DIR, script);
-
-  // Write stdout to a temp file to avoid pipe-buffer truncation on large outputs
-  // (Node v26 pipe buffering caps at ~64KB when parent can't consume fast enough).
-  const tmpFile = join(tmpdir(), `audit-all-${randomBytes(8).toString('hex')}.json`);
-  let stdout;
+// Several producers call process.exit immediately after writing. A regular
+// file keeps their writes synchronous even for reports larger than a pipe.
+function capture(script) {
+  const directory = mkdtempSync(join(tmpdir(), 'audit-all-'));
+  const output = join(directory, 'report.json');
   try {
-    const fd = openSync(tmpFile, 'w');
-    execFileSync('node', [scriptPath, '--json'], {
-      stdio: ['ignore', fd, 'pipe'],
-      timeout: 30_000,
-    });
-    // fd is closed automatically when the child exits (Node passes it directly)
-    stdout = readFileSync(tmpFile, 'utf8');
-  } catch (err) {
-    // Try reading partial output before giving up
-    try { stdout = readFileSync(tmpFile, 'utf8'); } catch { stdout = ''; }
-    if (!stdout) {
-      try { unlinkSync(tmpFile); } catch { /* ignore */ }
-      const reason =
-        err instanceof Error
-          ? err.message.split('\n')[0].slice(0, 120)
-          : String(err).slice(0, 120);
-      return { name: label, total: 0, high: 0, medium: 0, low: 0, status: 'skipped', skipReason: `exec error: ${reason}` };
+    const fd = openSync(output, 'wx', 0o600);
+    let result;
+    try {
+      result = spawnSync(process.execPath, [join(import.meta.dirname, script), '--json'], {
+        stdio: ['ignore', fd, 'ignore'], timeout: 30000, killSignal: 'SIGKILL',
+      });
+    } finally {
+      closeSync(fd);
     }
+    if (result.error) return { failure: result.error.code ?? 'launch failed' };
+    if (result.signal) return { failure: result.signal };
+    if (result.status !== 0) return { failure: 'exit ' + result.status };
+    if (statSync(output).size > 32 * 1024 * 1024) return { failure: 'report exceeds 32 MiB' };
+    return { bytes: readFileSync(output) };
   } finally {
-    try { unlinkSync(tmpFile); } catch { /* ignore */ }
+    rmSync(directory, { recursive: true, force: true });
   }
+}
 
-  let parsed;
+function runAudit({ label: name, script }) {
+  const skipped = skipReason => ({ name, ...counts(), status: 'skipped', skipReason });
+  let phase = 'capture failed';
   try {
-    parsed = JSON.parse(stdout);
+    const { bytes, failure } = capture(script);
+    if (failure) return skipped(failure);
+    phase = 'non-JSON output';
+    const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    phase = 'invalid report';
+    return { name, ...extractCounts(name, data), status: 'ok' };
   } catch {
-    return { name: label, total: 0, high: 0, medium: 0, low: 0, status: 'skipped', skipReason: 'non-JSON output' };
+    return skipped(phase);
   }
-
-  const counts = extractCounts(label, parsed);
-  return { name: label, ...counts, status: 'ok' };
 }
 
-// ---------------------------------------------------------------------------
-// Main
-// ---------------------------------------------------------------------------
-
-/**
- * Entry point — runs all audits and prints the dashboard.
- *
- * @returns {void}
- *
- * @example
- * main()
- * // prints:
- * // ── Advisory Audit Dashboard ─────────────────────────────────────────────
- * //   crosslink-graph        :   3 findings (H:0 M:3 L:0)
- * //   ...
- * //   TOTAL                  :  42 findings (H:2 M:38 L:2)
- */
-function main() {
-  /** @type {AuditRow[]} */
-  const rows = AUDITS.map(entry => runAudit(entry));
-
-  const totals = rows.reduce(
-    (acc, r) => {
-      acc.total += r.total;
-      acc.high += r.high;
-      acc.medium += r.medium;
-      acc.low += r.low;
-      return acc;
-    },
-    { total: 0, high: 0, medium: 0, low: 0 },
-  );
-
-  if (JSON_MODE) {
-    process.stdout.write(
-      JSON.stringify({ rows, totals }, null, 2) + '\n',
-    );
-  } else {
-    const WIDTH = 28;
-    const pad = (s, w) => String(s).padEnd(w);
-
-    console.log('\n── Advisory Audit Dashboard ─────────────────────────────────────────────');
-    for (const r of rows) {
-      if (r.status === 'skipped') {
-        console.log(`  ${pad(r.name, WIDTH)}: (skipped: ${r.skipReason ?? 'unknown'})`);
-      } else {
-        console.log(
-          `  ${pad(r.name, WIDTH)}: ${String(r.total).padStart(4)} findings (H:${r.high} M:${r.medium} L:${r.low})`,
-        );
-      }
-    }
-    console.log(`  ${'─'.repeat(WIDTH + 2)}`);
-    console.log(
-      `  ${pad('TOTAL', WIDTH)}: ${String(totals.total).padStart(4)} findings (H:${totals.high} M:${totals.medium} L:${totals.low})`,
-    );
-    console.log('');
+const rows = AUDITS.map(runAudit);
+const totals = counts();
+for (const row of rows) {
+  if (row.status === 'ok') {
+    for (const key of Object.keys(totals)) totals[key] += row[key];
   }
-
-  // Always exit 0 — purely informational, never blocks CI
-  process.exit(0);
 }
-
-main();
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify({ rows, totals }, null, 2));
+} else {
+  console.log('\n── Advisory Audit Dashboard ─────────────────────────────────────────────');
+  for (const row of [...rows, { name: 'TOTAL', ...totals }]) {
+    const summary = row.status === 'skipped'
+      ? `(skipped: ${row.skipReason})`
+      : `${String(row.total).padStart(4)} findings (H:${row.high} M:${row.medium} L:${row.low})`;
+    console.log(`  ${row.name.padEnd(28)}: ${summary}`);
+  }
+}

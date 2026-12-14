@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-14
 superseded_by: null
 name: "lint-doctrine"
 priority: 2
@@ -34,15 +34,15 @@ Every emdash project ships an **industry-leading lint+autofix stack** wired into
 ## Package philosophy — mainstream-only
 
 - `@megabytelabs` / `@HeyMegabyte` GitLab packages are **PATTERN inspiration only** — never installed.
-- Ship only latest stable npm packages (≥10k weekly DLs floor unless niche).
+- Select compatible, maintained stable versions. Confirm engine and peer ranges together before changing pins.
 - No `git+https` deps — every package must be on the npm registry. No private GitLab packages.
 
 ## The stack
 
 ### TS / JS / JSON / MD / CSS / YAML
 
-- **oxlint** — first-pass speed (50-100× ESLint, no formatting).
-- **ESLint 10 flat config** (flat-config only; eslintrc removed) — `eslint@10` + `@eslint/js` + `typescript-eslint@8` (≥8.56 for ESLint 10) + `eslint-plugin-perfectionist` + `eslint-plugin-security` + `eslint-plugin-unicorn` + `eslint-plugin-promise` + `eslint-plugin-n` + `eslint-plugin-sonarjs` + `eslint-plugin-import` (wrap via `@eslint/compat` `fixupPluginRules` — its context APIs were removed in v10) + `eslint-config-prettier` (last).
+- **oxlint** runs the first pass. ESLint 10 uses the flat config with `typescript-eslint` and `eslint-plugin-import-x`.
+- Apply typed rules to TypeScript files when a root tsconfig exists. Keep `eslint-config-prettier` last.
 - **Prettier 3** — `prettier@3` + `prettier-plugin-packagejson` + `prettier-plugin-organize-imports`.
 - **Stylelint 16** — `stylelint-config-standard` + `stylelint-config-recommended` + `stylelint-config-clean-order`.
 - **markdownlint-cli2** — MD013/MD025/MD033/MD036/MD040/MD041/MD045/MD060 off; MD024 siblings_only.
@@ -66,43 +66,34 @@ Every emdash project ships an **industry-leading lint+autofix stack** wired into
 
 ## Commit hygiene (emoji-mandatory)
 
-- **commitizen** + **cz-emoji@^1.3.1** (pinned; npm `latest` resolves to canary).
-- **conventional-changelog-gitmoji-config** 1.5.2 (30k+ weekly) — gitmoji commit-analyzer/changelog preset.
-- **commitlint** + **@commitlint/config-conventional** — rejects emoji-less commits at `commit-msg` via `gitmoji-enforce.sh`.
-- **semantic-release** + **semantic-release-gitmoji** 1.6.9 (50k+ weekly). Chain: `@semantic-release/changelog` + `@semantic-release/npm` + `@semantic-release/github` + `@semantic-release/git`.
-- Every commit ships with a gitmoji prefix. `git cz` is the only path (alias `git c`).
+- Commitizen uses the pinned `cz-emoji` adapter. The generated `commit` script provides a guided path.
+- The message hook checks the prefix and Commitlint parses the conventional header. Manual subjects can include a scope.
+- Semantic Release uses `semantic-release-gitmoji` for version selection and notes. Review publishing credentials and destinations separately.
 
 ### Pinned versions
 
-- Verified 2026-10-04: `eslint` 10.12.0 (v9 EOL 2026-08-06) · `typescript-eslint` 8.71.0 (supports ESLint 8.57/9/10) · `lefthook` 2.1.16 (v2 major; Go binary) · `@commitlint/cli` 21.2.3
-- Verified 2026-06-08: `eslint-plugin-perfectionist` 5.9.0 · `eslint-plugin-unicorn` 65.0.1 · `prettier` 3.x · `prettier-plugin-packagejson` 3.0.2 · `prettier-plugin-organize-imports` 4.3.0
-- Verified 2026-06-08: `stylelint-config-clean-order` 10.0.0 · `cz-emoji` 1.3.1 · `conventional-changelog-gitmoji-config` 1.5.2 · `semantic-release-gitmoji` 1.6.9
+- Maintain the exact defaults in `templates/lint-stack/dev-dependencies.json`. Check peer ranges with `npm view` and test installation under strict engine checks.
+- Use a compatible TypeScript version for the parser. Confirm the installed configs load against representative JS, TS and CSS before adopting updates.
 
 ## lefthook orchestration
 
-- **`pre-commit`** — autofix sweep (parallel).
-- **`commit-msg`** — gitmoji enforce.
-- **`pre-push`** — heavier semgrep + jscpd + knip.
+- **`pre-commit`** runs mutating tasks in priority order.
+- **`commit-msg`** checks the message with project-local helpers.
+- **`pre-push`** runs independent checks concurrently. Review advisory Knip output even when the push succeeds.
 
 See `templates/lint-stack/lefthook.yml`.
 
 ## Self-improving rules
 
-After every lint pass, when a recurring violation pattern surfaces:
-
-1. **Codify** — emit new rule into `templates/lint-stack/semgrep-custom/<topic>.yml` or `eslint-rules/<topic>.js`.
-2. **Cross-link** — append pattern to §"Codified incidents".
-3. **Distribute** — next `install-lint-stack.sh` pulls.
-4. **Verify** — `semgrep --test` or ESLint `RuleTester`.
-
-`bin/lint-auto-improve.sh`: captures lint output to `.lint-history/<tool>-<ts>.log` (30-day retention); clusters ≥3 hits/window into proposals; drops drafted YAML into `semgrep-custom/`. Runs as final pre-push step (non-blocking).
+- After the checks finish, run `bin/lint-auto-improve.sh` to review eligible logs from the past 30 days.
+- Review the proposed IDs locally. Use `commands/improve-lint.md` for optional drafting and validation.
+- Add a tested rule to the shared template and cross-link the incident here. Reinstall missing files or review a deliberate replacement.
 
 ## Auto-rollout — `bin/install-lint-stack.sh <project>`
 
-- Detects stack (package.json / *.py / Dockerfile / .github/workflows/).
-- Copies configs, installs npm deps via `npm i -D --save-exact` (or `bun add -d`), wires `lefthook install`.
-- Adds scripts: `lint`, `lint:fix`, `format`, `commit`, `release`.
-- Backs up existing configs to `.lint-stack-backup-{ts}/` — never overwrites blind. Idempotent.
+- Preview with `--dry-run`. Use `--config-only` for offline setup without Git changes.
+- Add missing dependencies using project manager metadata and lockfiles. Keep existing declarations and scripts by default.
+- Back up changed originals under `.lint-stack-backup-*`. Inspect failures before retrying. See `commands/install-lint-stack.md` for recovery.
 
 ## Codified incidents
 

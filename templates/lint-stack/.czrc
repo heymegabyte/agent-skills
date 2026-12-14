@@ -1,3 +1,78 @@
 {
-  "path": "cz-emoji"
+  "path": "cz-emoji",
+  "config": {
+    "cz-emoji": {
+      "skipQuestions": [
+        "scope"
+      ],
+      "types": [
+        {
+          "name": "feat",
+          "code": "✨ feat:",
+          "emoji": "✨",
+          "description": "Add a feature"
+        },
+        {
+          "name": "fix",
+          "code": "🐛 fix:",
+          "emoji": "🐛",
+          "description": "Fix a bug"
+        },
+        {
+          "name": "docs",
+          "code": "📝 docs:",
+          "emoji": "📝",
+          "description": "Change documentation"
+        },
+        {
+          "name": "refactor",
+          "code": "♻️ refactor:",
+          "emoji": "♻️",
+          "description": "Refactor code"
+        },
+        {
+          "name": "perf",
+          "code": "⚡ perf:",
+          "emoji": "⚡",
+          "description": "Improve performance"
+        },
+        {
+          "name": "test",
+          "code": "✅ test:",
+          "emoji": "✅",
+          "description": "Change tests"
+        },
+        {
+          "name": "style",
+          "code": "🎨 style:",
+          "emoji": "🎨",
+          "description": "Adjust formatting"
+        },
+        {
+          "name": "build",
+          "code": "📦 build:",
+          "emoji": "📦",
+          "description": "Change the build"
+        },
+        {
+          "name": "ci",
+          "code": "👷 ci:",
+          "emoji": "👷",
+          "description": "Update automation"
+        },
+        {
+          "name": "chore",
+          "code": "🔧 chore:",
+          "emoji": "🔧",
+          "description": "Maintain tooling"
+        },
+        {
+          "name": "revert",
+          "code": "⏪ revert:",
+          "emoji": "⏪",
+          "description": "Revert a change"
+        }
+      ]
+    }
+  }
 }

@@ -1,8 +1,14 @@
-# Lint Stack — drop-in industry-leading lint+autofix+commit-hygiene
+# Lint stack installation
 
-Authored by Brian Zalewski for every emdash project. Source of truth lives at
-`~/.agentskills/templates/lint-stack/`. Bootstrap via
-`bash ~/.agentskills/bin/install-lint-stack.sh <project-dir>`.
+Run `bash ~/.agentskills/bin/install-lint-stack.sh "<project-dir>" --dry-run` with Node 24 and the installed catalog dependencies.
+Remove `--dry-run` to apply. See [the command guide](../../commands/install-lint-stack.md) for flags and recovery.
+
+- Node projects use the declared package manager or a project lockfile, then npm if neither is present. Conflicting managers stop setup.
+- The installer adds missing versions from `dev-dependencies.json`. Package managers can run lifecycle scripts. Use trusted projects and review the resulting lockfile.
+- Existing configs, scripts, declared dependencies, hooks and commit templates take precedence. Use `--replace` for matching managed files and scripts.
+- Run at the workspace root for shared dependencies. A nested package can still change a workspace lockfile outside its own backup.
+- The installer copies language configs for non-Node projects. Enable the full hook set only after provisioning the required Node and system tools.
+- The generated automation scripts for audit, recap, SHA pinning and lint history expect the shared installation at `~/.agentskills`.
 
 ## What's wired
 
@@ -20,19 +26,19 @@ Authored by Brian Zalewski for every emdash project. Source of truth lives at
 | Bash format | shfmt `-i 2 -ci -bn` | n/a | pre-commit |
 | Python | ruff (replaces flake8 + black + isort) | `pyproject.toml` | pre-commit |
 | Secrets | gitleaks (pre-commit) + trufflehog `--only-verified` (pre-push) | n/a | both |
-| Duplicates | jscpd ≤1% | `jscpd.json` | pre-push |
+| Duplicates | jscpd ≤1% | `.jscpd.json` | pre-push |
 | Dead code | knip | n/a (zero-config) | pre-push (warn) |
 | Code intel | semgrep `auto` + custom Brian rules | `.semgrep/baseline.yml` | pre-push |
 | Commits | commitizen + `cz-emoji` (emoji-mandatory) | `.czrc` + `commitlint.config.cjs` | commit-msg |
-| Release | semantic-release + `semantic-release-gitmoji` | `release.config.cjs` | CI |
+| Release | semantic-release + `semantic-release-gitmoji` | `release.config.cjs` | separate release |
 
 ## Mandate
 
-- Emoji-prefixed commit messages are enforced at commit-msg stage. `git cz` is the path.
-- Every pre-commit hook autofixes where possible (`stage_fixed: true`).
-- Linters run **in parallel** at every stage via lefthook.
-- Self-improving — new lint patterns get codified back into `templates/lint-stack/semgrep-custom/` per `rules/lint-doctrine.md`.
+- Pre-commit fixers run in order. Review restaged files before committing, especially in partially staged worktrees.
+- For guided commits use `npm run commit` in npm projects. Use an emoji and a conventional type for ordinary manual messages.
+- Independent pre-push checks run concurrently. Some require network access. Review service and data handling settings before enabling them.
+- Run lint history analysis separately after writers finish. Local reports and backups can contain private project data.
 
 ## Cross-link
 
-`rules/lint-doctrine.md` is the canonical doctrine. This README is operations.
+See [lint doctrine](../../rules/lint-doctrine.md) for shared policy and [history review](../../commands/improve-lint.md) for proposal handling.

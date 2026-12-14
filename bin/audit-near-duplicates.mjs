@@ -1,35 +1,8 @@
 #!/usr/bin/env node
-/**
- * audit-near-duplicates.mjs
- *
- * Surfaces near-duplicate rule files — candidates to MERGE.
- * Two rules saying the same thing fragment the agent's attention.
- *
- * ALGORITHM:
- *   For each rules/*.md: read body (strip YAML frontmatter + fenced ```code```
- *   blocks), lowercase, collapse whitespace, tokenize to words.
- *   Build a set of word-level 3-grams (shingles) per file.
- *   For every pair, compute Jaccard similarity = |A∩B| / |A∪B|.
- *   Report pairs with Jaccard >= 0.18 as near-duplicate candidates.
- *
- * Zero external deps — node:fs, node:path, node:url only. ESM, named exports.
- *
- * @example
- * # Human-readable, sorted by similarity desc
- * node bin/audit-near-duplicates.mjs
- *
- * # JSON output
- * node bin/audit-near-duplicates.mjs --json
- *
- * # CI mode — always exits 0 (advisory only; merging is a human judgment call)
- * node bin/audit-near-duplicates.mjs --ci
- *
- * # Combine
- * node bin/audit-near-duplicates.mjs --json --ci
- */
-
+// Advisory comparison of rules/*.md using distinct three-word shingles.
+// Usage: node bin/audit-near-duplicates.mjs [--json] [--ci]
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // ---------------------------------------------------------------------------
@@ -38,15 +11,6 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const RULES_DIR = join(REPO_ROOT, 'rules');
-/**
- * Default Jaccard threshold for flagging near-duplicate candidates.
- *
- * NOTE ON TUNING: This corpus of ~145 rules files is highly domain-differentiated.
- * Empirically, the highest observed pair score is ~0.053 and scores drop sharply.
- * A threshold of 0.03 surfaces ~10 genuine topic-overlap candidates without noise.
- * The original "0.18" guidance applies to less-differentiated corpora (e.g. blog posts,
- * API docs); for tightly-scoped rule files, lower thresholds are needed.
- */
 const JACCARD_THRESHOLD = 0.03;
 
 /** Stop-words excluded from shared-topic hints (too generic to be meaningful). */
@@ -58,50 +22,34 @@ const STOP_WORDS = new Set([
   'using','when','if','not','no','any','all','each','can','must','per',
   'into','than','then','only','also','more','so','up','out','about',
   'their','they','there','what','which','who','how','new','one','two',
-  'three','set','see','file','make','take','run','get','add','see',
+  'three','set','see','file','make','take','run','get','add',
   'return','every','never','always','first','after','before','via',
   'over','own','same','rules','rule','null','true','false','non',
 ]);
 
-// ---------------------------------------------------------------------------
-// Text extraction
-// ---------------------------------------------------------------------------
-
-/**
- * Strip YAML frontmatter (leading `---...---` block) from raw file text.
- *
- * @param {string} raw - Raw file contents.
- * @returns {string} Body without frontmatter.
- */
-function stripFrontmatter(raw) {
-  if (!raw.startsWith('---')) return raw;
-  const end = raw.indexOf('\n---', 3);
-  if (end === -1) return raw;
-  return raw.slice(end + 4);
-}
-
-/**
- * Strip fenced code blocks (``` ... ```) from text.
- *
- * @param {string} text - Text with possible fenced blocks.
- * @returns {string} Text with code blocks removed.
- */
-function stripCodeBlocks(text) {
-  return text.replace(/```[\s\S]*?```/g, ' ');
-}
-
-/**
- * Normalise text to a flat lowercase token string.
- *
- * @param {string} text - Raw prose text.
- * @returns {string[]} Array of lowercase word tokens.
- */
-function tokenize(text) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter(w => w.length >= 3);
+function tokenize(raw) {
+  const lines = raw.split(/\r\n?|\n/);
+  const delimiter = /^---[ \t]*$/;
+  const end = delimiter.test(lines[0])
+    ? lines.findIndex((line, i) => i > 0 && delimiter.test(line)) : -1;
+  const prose = [];
+  let fence;
+  for (const line of lines.slice(end + 1)) {
+    if (fence) {
+      if (fence.test(line)) fence = null;
+      continue;
+    }
+    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (opening && (opening[1][0] === '~' || !opening[2].includes('`'))) {
+      const marker = opening[1];
+      fence = new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \\t]*$`);
+      continue;
+    }
+    prose.push(line);
+  }
+  const text = prose.join(' ').toLowerCase().normalize('NFC');
+  return (text.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu) ?? [])
+    .filter(word => [...word].length >= 3);
 }
 
 /**
@@ -126,7 +74,7 @@ function buildShingles(tokens) {
  * @returns {number} Jaccard coefficient in [0, 1].
  */
 function jaccard(a, b) {
-  if (a.size === 0 && b.size === 0) return 0;
+  if (a.size > b.size) return jaccard(b, a);
   let intersection = 0;
   for (const s of a) {
     if (b.has(s)) intersection++;
@@ -155,14 +103,14 @@ function topSharedWords(tokensA, tokensB, n = 3) {
 
   for (const [word, countA] of freqA) {
     if (STOP_WORDS.has(word)) continue;
-    if (word.length < 4) continue;
+    if ([...word].length < 4) continue;
     if (freqB.has(word)) {
       shared.push({ word, score: countA + freqB.get(word) });
     }
   }
 
   return shared
-    .sort((x, y) => y.score - x.score)
+    .sort((x, y) => y.score - x.score || (x.word < y.word ? -1 : x.word > y.word ? 1 : 0))
     .slice(0, n)
     .map(x => x.word);
 }
@@ -192,15 +140,15 @@ function buildFreqMap(tokens) {
  * @returns {Array<{path: string, name: string, tokens: string[], shingles: Set<string>}>}
  */
 function loadRuleFiles(rulesDir) {
-  const files = readdirSync(rulesDir)
-    .filter(f => f.endsWith('.md'))
+  const files = readdirSync(rulesDir, { withFileTypes: true })
+    .filter(f => f.isFile() && f.name.endsWith('.md'))
+    .map(f => f.name)
     .sort();
 
   return files.map(filename => {
     const filePath = join(rulesDir, filename);
     const raw = readFileSync(filePath, 'utf8');
-    const body = stripCodeBlocks(stripFrontmatter(raw));
-    const tokens = tokenize(body);
+    const tokens = tokenize(raw);
     const shingles = buildShingles(tokens);
     return {
       path: `rules/${filename}`,
@@ -216,7 +164,7 @@ function loadRuleFiles(rulesDir) {
 // ---------------------------------------------------------------------------
 
 /**
- * Compare all file pairs and return those above the Jaccard threshold.
+ * Compare all file pairs and return those at or above the Jaccard threshold.
  *
  * @param {ReturnType<typeof loadRuleFiles>} files - Loaded file descriptors.
  * @param {number} threshold - Minimum Jaccard score to report.
@@ -329,7 +277,12 @@ function printJsonReport(files, pairs) {
 function main() {
   const args = process.argv.slice(2);
   const useJson = args.includes('--json');
-  const isCi = args.includes('--ci');
+  const unknown = args.find(arg => !['--ci', '--json'].includes(arg));
+  if (unknown !== undefined) {
+    console.error('Unexpected argument:', unknown);
+    process.exitCode = 2;
+    return;
+  }
 
   const files = loadRuleFiles(RULES_DIR);
   const pairs = findNearDuplicates(files, JACCARD_THRESHOLD);
@@ -339,9 +292,6 @@ function main() {
   } else {
     printHumanReport(files, pairs);
   }
-
-  // --ci always exits 0: merging is a human judgment call, never block CI.
-  process.exit(0);
 }
 
 main();
