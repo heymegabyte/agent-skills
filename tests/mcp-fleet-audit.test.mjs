@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -35,7 +35,7 @@ function project(t, names = [base]) {
     assert.equal(stderr, '');
     return { status, ...JSON.parse(stdout) };
   };
-  return { cli, report, write, registry };
+  return { cli, report, write, registry, root };
 }
 
 test('uses only the generated local inventory and reports both kinds of twins', t => {
@@ -151,4 +151,45 @@ test('unreadable evals differ from missing suites and absent sources fail CI', t
   assert.deepEqual(summary.low_eval_servers, ['absent-mcp']);
   assert.ok(findings.some(f => f.server === base && f.kind === 'unreadable-evals'));
   assert.ok(findings.some(f => f.server === 'absent-mcp' && f.kind === 'incomplete-source'));
+});
+
+test('reviewed variants need current registry, source and separate suites', t => {
+  const { root, report, registry, write, cli } = project(t, []);
+  const names = ['openai-mcp', 'openai-hardened-mcp'];
+  const dir = new URL('../mcp-servers/', import.meta.url);
+  const rows = JSON.parse(readFileSync(new URL('_registry.json', dir), 'utf8')).servers
+    .filter(row => names.includes(row.name));
+  for (const name of names) {
+    for (const sub of ['mcp-server/src', 'evals']) {
+      cpSync(new URL(name + '/' + sub, dir), join(root, 'mcp-servers', name, sub), { recursive: true });
+    }
+  }
+  registry(rows);
+  const good = report('--ci');
+  assert.equal(good.status, 0);
+  assert.deepEqual(good.summary.retained_pairs, [{ base: names[0], canonical: names[1], tools: 12 }]);
+  assert.deepEqual(good.summary.archival_candidates, []);
+  assert.match(cli().stdout, /openai-mcp.*openai-hardened-mcp/);
+  for (const change of [{ toolNamesSha256: '0'.repeat(64) }, { supersedes: null }, { canonical: false }]) {
+    registry(rows.map(row => row.name === names[1] ? { ...row, ...change } : row));
+    const bad = report('--ci');
+    assert.equal(bad.status, 1);
+    assert.deepEqual(bad.summary.archival_candidates, [names[0]]);
+    assert.deepEqual(bad.summary.retained_pairs, []);
+  }
+  registry(rows);
+  write(names[0] + '/evals/extra.json', {});
+  assert.deepEqual(report('--ci').summary.retained_pairs, []);
+  rmSync(join(root, 'mcp-servers', names[0], 'evals/extra.json'));
+  write(names[0] + '/mcp-server/src/index.ts', 'export {};');
+  const drift = report('--ci');
+  assert.equal(drift.status, 1);
+  assert.ok(drift.findings.some(item => item.kind === 'variant-drift'));
+});
+
+test('losing one reviewed target fails even after registry regeneration', t => {
+  const { report } = project(t, ['github-mcp']);
+  const result = report('--ci');
+  assert.equal(result.status, 1);
+  assert.ok(result.findings.some(item => item.kind === 'incomplete-reviewed-pair'));
 });

@@ -12,6 +12,70 @@ import { prepareGraphCheckpoint } from '../bin/context-graph-checkpoint.ts';
 import { claimRepositoryIntegrationWriterLease, createRunState, digest, dispatchReadyTaskInRun, registerDurableTask, saveRunState } from '../bin/orchestration-run-state.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 
+function graphReplies(stdout: string, ids: number[]) {
+  const rows = stdout.trimEnd().split('\n').map((line) => JSON.parse(line));
+  assert.equal(rows.length, ids.length, 'expected one response per request');
+  const replies = new Map(rows.map((row) => {
+    assert.equal(row?.jsonrpc, '2.0');
+    assert.ok(!Object.hasOwn(row, 'error'), 'unexpected RPC error');
+    assert.ok(row.result && typeof row.result === 'object' && !Array.isArray(row.result));
+    return [row.id, row] as const;
+  }));
+  return ids.map((id) => {
+    assert.ok(replies.has(id), `missing reply to request ${id}`);
+    return replies.get(id);
+  });
+}
+
+test('graph canary correlates replies and rejects ambiguous evidence', () => {
+  const first = { jsonrpc: '2.0', id: 1, result: { value: 'one' } };
+  const second = { ...first, id: 2, result: { value: 'two' } };
+  const stream = (...rows: unknown[]) => rows.map((row) => JSON.stringify(row)).join('\n') + '\n';
+  for (const rows of [
+    [first], [first, first], [first, second, first], [first, { ...second, id: '2' }],
+    [first, { ...second, jsonrpc: '1.0' }], [first, { ...second, result: null }],
+    [first, { ...second, error: { code: -32603, message: 'Internal error' } }],
+  ]) assert.throws(() => graphReplies(stream(...rows), [1, 2]), assert.AssertionError);
+  assert.deepEqual(graphReplies(stream(second, first), [1, 2]), [first, second]);
+});
+
+test('graph stdio handles discovery and rejects unsupported queries without an indexer', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'graph-protocol-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const messages = [
+    { id: 1, method: 'initialize', params: {
+      protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'fixture', version: '1' },
+    } },
+    { method: 'notifications/initialized' },
+    { id: 2, method: 'tools/list' },
+    { id: 3, method: 'tools/call', params: {
+      name: 'query_checkpoint_graph', arguments: { tool: 'unknown', paths: ['marker.ts'], args: {} },
+    } },
+    { id: 'after-error', method: 'ping' },
+  ];
+  const stdout = execFileSync(process.execPath, [
+    '--experimental-strip-types', join(import.meta.dirname, '../bin/context-graph-mcp.ts'),
+    join(root, 'absent'), join(root, 'state.json'), 'task', 'checkpoint', 'fixture', root,
+  ], {
+    cwd: root, env: { HOME: root }, encoding: 'utf8', timeout: 15_000,
+    input: messages.map((msg) => JSON.stringify({ jsonrpc: '2.0', ...msg })).join('\n') + '\n',
+  });
+  const replies = stdout.trimEnd().split('\n');
+  assert.equal(replies.length, 4);
+  const [initialized, listed] = graphReplies(replies.slice(0, 2).join('\n'), [1, 2]);
+  assert.equal(initialized.result.protocolVersion, '2025-11-25');
+  assert.deepEqual(initialized.result.capabilities.tools, {});
+  const [tool] = listed.result.tools;
+  assert.equal(listed.result.tools.length, 1);
+  assert.equal(tool.name, 'query_checkpoint_graph');
+  assert.equal(tool.annotations.readOnlyHint, true);
+  assert.deepEqual(tool.inputSchema.properties.tool.enum, ['search_graph', 'trace_path', 'get_architecture']);
+  assert.deepEqual(JSON.parse(replies[2]), {
+    jsonrpc: '2.0', id: 3, error: { code: -32602, message: 'Unsupported graph query' },
+  });
+  assert.deepEqual(JSON.parse(replies[3]), { jsonrpc: '2.0', id: 'after-error', result: {} });
+});
+
 const binary = process.env.CBM_CANARY_BINARY;
 const bubblewrap = process.env.CBM_CANARY_BWRAP;
 
@@ -73,10 +137,6 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     writeFileSync(destination, body);
   }
 
-  const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args]);
-  git('init', '-q');
-  git('add', '.');
-  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
   const options = {
     cwd: checkout,
     env: {
@@ -86,6 +146,10 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
     encoding: 'utf8' as const,
     timeout: 15_000,
   };
+  const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], options);
+  git('init', '-q');
+  git('add', '.');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
   assert.equal(execFileSync(binary, ['--version'], options).trim(), 'codebase-memory-mcp 0.12.1');
   const call = async (tool: string, args: Record<string, unknown>) =>
     JSON.parse(execFileSync(binary, ['cli', '--quiet', '--json', tool, JSON.stringify(args)], options));
@@ -339,7 +403,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
       processResult = runWorker(['--experimental-strip-types', mcp, ...bindingArgs], protocolInput);
     }
     assert.equal(processResult.status, 0, processResult.stderr || processResult.error?.message);
-    return processResult.stdout.trim().split('\n').map((line) => JSON.parse(line));
+    return graphReplies(processResult.stdout, includeTrace ? [1, 2, 3, 4, 5] : [1, 2, 3]);
   };
   const mcpFresh = await callMcp(true);
   assert.equal(mcpFresh[0].result.protocolVersion, '2025-03-26');
@@ -421,7 +485,7 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   }) + '\n' });
   assert.equal(corrupt.status, 0, corrupt.stderr || corrupt.error?.message);
   const corruptNotice = '[FALLBACK: codebase_memory -> serena_or_grep | Codebase Memory index is corrupt for the active project]';
-  assert.deepEqual(JSON.parse(corrupt.stdout).result, {
+  assert.deepEqual(graphReplies(corrupt.stdout, [1])[0].result, {
     isError: true, content: [{ type: 'text', text: corruptNotice }], structuredContent: { nextTier: 'serena_or_grep' },
   });
   const journal = readFileSync(join(checkout, '.ruflo/fallbacks.jsonl'), 'utf8').trim().split('\n');

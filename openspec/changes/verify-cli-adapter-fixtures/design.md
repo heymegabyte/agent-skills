@@ -1,0 +1,84 @@
+## Decision
+
+Confine runtime selection to the test harness and keep local provider doubles first on the child path.
+
+## Section research
+
+### control-plane/tests/test_cli_adapter.py
+
+- Lines 1–20. Keep subprocess tests independent of the caller's working directory by resolving the adapter from the test file. [test](https://docs.python.org/3/library/unittest.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 21–30. Frame each synthetic tool call with a request ID and the runner's protocol metadata. [rpc](https://www.jsonrpc.org/specification), [mcp](https://modelcontextprotocol.io/specification/latest/server/tools).
+- Lines 31–40. Resolve the selected runtime once before changing HOME. The Volta shim timed out when run from a new home. [volta](https://docs.volta.sh/guide/understanding), [node](https://nodejs.org/docs/latest-v24.x/api/process.html).
+- Lines 41–54. Register cleanup before setup can fail and link only the three runtime tools needed by the child. [temp](https://docs.python.org/3/library/tempfile.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 55–70. Record fake router attempts, input and synthetic observation counters under the disposable home. [py](https://docs.python.org/3/library/subprocess.html), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 71–84. Schedule a child marker beyond the deadline so surviving descendants become observable. [clock](https://docs.python.org/3/library/time.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 85–111. Emit duplicate tool results, commands and selective usage fields through local event streams. [json](https://docs.python.org/3/library/json.html), [codex](https://developers.openai.com/codex/noninteractive/).
+- Lines 112–123. Restrict PATH to fixture binaries and the OS default. Exclude system Git configuration and ambient repository variables. [os](https://docs.python.org/3/library/os.html), [git](https://git-scm.com/docs/git).
+- Lines 124–143. Delete stale captures, set the temporary working directory and bound both adapter processes. [py](https://docs.python.org/3/library/subprocess.html), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 144–155. Check executable resolution for each required tool and the exact child search path. [copy](https://docs.python.org/3/library/shutil.html), [os](https://docs.python.org/3/library/os.html).
+- Lines 156–194. Generate failure, size, Unicode and final-answer variants in a fake stream. [json](https://docs.python.org/3/library/json.html), [codex](https://developers.openai.com/codex/noninteractive/).
+- Lines 195–227. Require an empty stdout on rejected replies and exact payloads for the two successful variants in each runtime. [test](https://docs.python.org/3/library/unittest.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 228–242. Exercise the local agy final event independently of its text fragments. This fixture establishes no account state. [agy](https://antigravity.google/docs/cli), [json](https://docs.python.org/3/library/json.html).
+- Lines 243–263. Verify repository aliases and explicit model arguments against fresh captures from the fake executable. [agy](https://antigravity.google/docs/cli), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 264–297. Compare graph command arguments and the single successful tool receipt with the generated fixture. [codex](https://developers.openai.com/codex/noninteractive/), [mcp](https://modelcontextprotocol.io/specification/latest/server/tools).
+- Lines 298–338. Check strict configuration merging, result deduplication and private output omission. [claude](https://code.claude.com/docs/en/cli-reference), [mcp](https://modelcontextprotocol.io/specification/latest/server/tools).
+- Lines 339–395. Reject the fake invalid server. Positive pinned-release assertions remain conditional on an externally supplied local canary. [claude](https://code.claude.com/docs/en/cli-reference), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 396–428. Verify the declared socket bridge and fail before a provider attempt when two graph sources conflict. [claude](https://code.claude.com/docs/en/cli-reference), [net](https://nodejs.org/api/net.html).
+- Lines 429–446. Require a failed bound run to record just its original provider. [codex](https://developers.openai.com/codex/noninteractive/), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 447–475. Initialize and commit only the temporary workspace with bounded commands and an explicit environment. [git](https://git-scm.com/docs/git), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 476–504. Create paired policy snapshots against the same checkpoint and dispatch. [node](https://nodejs.org/docs/latest-v24.x/api/process.html), [fs](https://nodejs.org/docs/latest-v24.x/api/fs.html).
+- Lines 505–565. Check the valid binding, stale policy and each altered identity component with isolated timed helpers. [py](https://docs.python.org/3/library/subprocess.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 566–603. Require exclusive admission under concurrent consumption and reject expired records. [assert](https://nodejs.org/api/assert.html), [fs](https://nodejs.org/docs/latest-v24.x/api/fs.html).
+- Lines 604–623. Confirm run and model matching before a successful receipt can appear. [assert](https://nodejs.org/api/assert.html), [fs](https://nodejs.org/docs/latest-v24.x/api/fs.html).
+- Lines 624–658. Exercise one local bridge request and verify terminal evidence survives repeated attempts. [net](https://nodejs.org/api/net.html), [assert](https://nodejs.org/api/assert.html).
+- Lines 659–692. Bound the harness invocation and reject stale checkout state after writing a new file. [py](https://docs.python.org/3/library/subprocess.html), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 693–724. Confirm host context controls the socket and the failed retry remains on the same provider. [net](https://nodejs.org/api/net.html), [codex](https://developers.openai.com/codex/noninteractive/).
+- Lines 725–740. Reject an otherwise matching binding scoped to another checkout. [path](https://docs.python.org/3/library/pathlib.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 741–759. Compare default, opted-in and manual argument sets with a fresh capture for each launch. [codex](https://developers.openai.com/codex/noninteractive/), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 760–804. Supply synthetic native counters and replace the fetch function before executing the adapter. [fetch](https://nodejs.org/api/globals.html), [cli](https://nodejs.org/api/cli.html).
+- Lines 805–841. Match the exported collector provenance and integer estimates to the local trace. [otlp](https://opentelemetry.io/docs/specs/otlp/), [json](https://docs.python.org/3/library/json.html).
+- Lines 842–873. Check totals beyond the event cap and confirm absent usage stays absent from subsequent exports. [otlp](https://opentelemetry.io/docs/specs/otlp/), [codex](https://developers.openai.com/codex/noninteractive/).
+- Lines 874–880. Restore the import path after deferred inspector calls. [mock](https://docs.python.org/3/library/unittest.mock.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 881–915. Classify representative command strings as event data without executing them. [codex](https://developers.openai.com/codex/noninteractive/), [json](https://docs.python.org/3/library/json.html).
+- Lines 916–952. Verify the bounded metrics process returns aggregate counts and the file probe respects fixture permissions. [py](https://docs.python.org/3/library/subprocess.html), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 953–990. Exercise retained command arrays, missing fields and multibyte output. [json](https://docs.python.org/3/library/json.html), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 991–1027. Compare byte counts and categories while excluding original fixture text from output. [py](https://docs.python.org/3/library/subprocess.html), [json](https://docs.python.org/3/library/json.html).
+- Lines 1028–1058. Run the bundled launcher against a fake executable and verify the model, policy input and report destination. [opencode](https://opencode.ai/docs/cli/), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 1059–1094. Record configuration and replay duplicate graph tool outcomes using local constants. [config](https://opencode.ai/docs/config/), [json](https://docs.python.org/3/library/json.html).
+- Lines 1095–1111. Intercept fetch and write a marker on an attempted call so fallback cannot silently pass. [fetch](https://nodejs.org/api/globals.html), [cli](https://nodejs.org/api/cli.html).
+- Lines 1112–1149. Require one model-pinned launch, an isolated profile and the expected route trace. [config](https://opencode.ai/docs/config/), [opencode](https://opencode.ai/docs/cli/).
+- Lines 1150–1201. Preserve the operator JSONC fixture while adding a single graph overlay and checking deduplicated counts. [config](https://opencode.ai/docs/config/), [mcp](https://modelcontextprotocol.io/specification/latest/server/tools).
+- Lines 1202–1232. Start the relay inside a private Unix socket directory with explicit environment and bounded readiness checks. [temp](https://docs.python.org/3/library/tempfile.html), [socket](https://docs.python.org/3/library/socket.html).
+- Lines 1233–1263. Exercise local rejection responses, then terminate, drain and reap the test process even if graceful shutdown stalls. [socket](https://docs.python.org/3/library/socket.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 1264–1304. Validate the local bridge arguments and refuse ambiguous graph sources. [config](https://opencode.ai/docs/config/), [net](https://nodejs.org/api/net.html).
+- Lines 1305–1333. Distinguish valid JSONC extensions from malformed entries and duplicate graph configuration. [format](https://www.rfc-editor.org/rfc/rfc8259), [config](https://opencode.ai/docs/config/).
+- Lines 1334–1351. Keep quoted graph metadata in the task input and leave provider overrides empty. [py](https://docs.python.org/3/library/subprocess.html), [config](https://opencode.ai/docs/config/).
+- Lines 1352–1369. Check that quoted task text cannot replace the synthetic executor context. [py](https://docs.python.org/3/library/subprocess.html), [os](https://docs.python.org/3/library/os.html).
+- Lines 1370–1380. Require an unavailable scoped fixture to stop before any provider attempt. [py](https://docs.python.org/3/library/subprocess.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 1381–1394. Preserve the unsuccessful exit status and suppress the partial reply. [py](https://docs.python.org/3/library/subprocess.html), [opencode](https://opencode.ai/docs/cli/).
+- Lines 1395–1404. Confirm a missing executable pin stops the fixture before launch. [path](https://docs.python.org/3/library/pathlib.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 1405–1415. Verify a missing bundle cannot select a development launcher. [path](https://docs.python.org/3/library/pathlib.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 1416–1440. Drive three manual aliases through a synthetic metrics helper. [opencode](https://opencode.ai/docs/cli/), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 1441–1469. Check one private run directory and match its trace and spool by identity. [path](https://docs.python.org/3/library/pathlib.html), [json](https://docs.python.org/3/library/json.html).
+- Lines 1470–1508. Send three synthetic tool calls under a permissive umask and require private single-record outputs. [mcp](https://modelcontextprotocol.io/specification/latest/server/tools), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 1509–1540. Match the reply ID and check both protocol and tool status before decoding journal results. [rpc](https://www.jsonrpc.org/specification), [mcp](https://modelcontextprotocol.io/specification/latest/server/tools).
+- Lines 1541–1565. Verify override precedence, journal modes and the exact stream sequence. [db](https://docs.python.org/3/library/sqlite3.html), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 1566–1602. Intercept requests locally and distinguish returned statuses from a simulated timeout. [fetch](https://nodejs.org/api/globals.html), [otlp](https://opentelemetry.io/docs/specs/otlp/).
+- Lines 1603–1640. Check accepted trace identity and ensure only explicit observations reach the synthetic request. [mcp](https://modelcontextprotocol.io/specification/latest/server/tools), [otlp](https://opentelemetry.io/docs/specs/otlp/).
+- Lines 1641–1664. Inspect queued failures, timeout counts and local fallback without a network call. [db](https://docs.python.org/3/library/sqlite3.html), [fetch](https://nodejs.org/api/globals.html).
+- Lines 1665–1678. Keep diagnostics in the local trace and omit them from both telemetry records. [path](https://docs.python.org/3/library/pathlib.html), [json](https://docs.python.org/3/library/json.html).
+- Lines 1679–1715. Use the same request recorder for TypeScript, JavaScript and a copied package launcher. [cli](https://nodejs.org/api/cli.html), [fetch](https://nodejs.org/api/globals.html).
+- Lines 1716–1745. Check trace continuity, filtered baggage and the parent relationship of generated events. [trace](https://www.w3.org/TR/trace-context/), [baggage](https://www.w3.org/TR/baggage/), [otlp](https://opentelemetry.io/docs/specs/otlp/).
+- Lines 1746–1774. Require exactly two journal rows before grouping by stream so a duplicate cannot disappear during dictionary construction. [db](https://docs.python.org/3/library/sqlite3.html), [trace](https://www.w3.org/TR/trace-context/).
+- Lines 1775–1807. Simulate ordinary tool hooks and full, malformed and partial telemetry replies. [claude](https://code.claude.com/docs/en/cli-reference), [otlp](https://opentelemetry.io/docs/specs/otlp/).
+- Lines 1808–1832. Keep concurrent fake requests attributable by preserving each executor's capture path and deadline. [pool](https://docs.python.org/3/library/concurrent.futures.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 1833–1862. Compare per-run delivery status and verify manual override behavior. [otlp](https://opentelemetry.io/docs/specs/otlp/), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 1863–1890. Check that forbidden synthetic environment markers never reach the captured process. [os](https://docs.python.org/3/library/os.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 1891–1898. Preserve the native system prompt by checking the file append argument. [claude](https://code.claude.com/docs/en/cli-reference), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 1899–1923. Copy the adapter and verify direct throughput task content travels through standard input. [py](https://docs.python.org/3/library/subprocess.html), [copy](https://docs.python.org/3/library/shutil.html).
+- Lines 1924–1946. Test captured package lookup against a temporary machine profile. [copy](https://docs.python.org/3/library/shutil.html), [path](https://docs.python.org/3/library/pathlib.html).
+- Lines 1947–1954. Require a failed result for error events or missing replies despite successful process exit. [py](https://docs.python.org/3/library/subprocess.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 1955–1976. Verify child startup and eventual absence of a delayed marker after the deadline. [clock](https://docs.python.org/3/library/time.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 1977–1999. Distinguish a quick failed attempt from a deadline and verify the fallback sequence. [clock](https://docs.python.org/3/library/time.html), [py](https://docs.python.org/3/library/subprocess.html).
+- Lines 2000–2008. Require both expired adapters to return status 124 with empty output and zero recorded attempts. [py](https://docs.python.org/3/library/subprocess.html), [test](https://docs.python.org/3/library/unittest.html).
+- Lines 2009–2025. Exercise an unstructured local turn and preserve standalone test discovery. [test](https://docs.python.org/3/library/unittest.html), [py](https://docs.python.org/3/library/subprocess.html).

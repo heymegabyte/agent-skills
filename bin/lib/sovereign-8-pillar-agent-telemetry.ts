@@ -133,13 +133,14 @@ export function computeTelemetryRetryBackoff(input: {
   readonly status: "retry" | "dead_letter" | "reconcile_required";
   readonly delayMs: number | null;
 } {
+  if (!Number.isSafeInteger(input.attempts) || input.attempts < 0) throw new RangeError("Invalid retry count");
   if (input.timedOut && input.deduplicatesAmbiguousDelivery !== true) {
     return { status: "reconcile_required", delayMs: null };
   }
-  if (input.attempts + 1 >= 5) {
+  if (input.attempts >= 4) {
     return { status: "dead_letter", delayMs: null };
   }
-  const delayMs = Math.min(3_600_000, 1_000 * 2 ** Math.min(Math.max(0, input.attempts), 11));
+  const delayMs = 1_000 * 2 ** input.attempts;
   return { status: "retry", delayMs };
 }
 
@@ -514,6 +515,9 @@ export function buildSentryReleaseSessionAndCronEnvelope(input: {
   readonly sessionItem: Record<string, unknown>;
   readonly checkInItem: Record<string, unknown>;
 } {
+  const duration = input.durationSeconds;
+  if (duration !== undefined && (!Number.isFinite(duration) || duration < 0))
+    throw new RangeError("Invalid cron duration");
   return {
     sessionItem: {
       type: "session",
@@ -531,7 +535,7 @@ export function buildSentryReleaseSessionAndCronEnvelope(input: {
       status: input.status,
       release: input.release,
       environment: input.environment ?? "production",
-      duration: input.durationSeconds ?? 1.0,
+      ...(input.status !== "in_progress" && duration !== undefined ? { duration } : {}),
     },
   };
 }
@@ -733,6 +737,8 @@ export function buildPostHogAiGenerationPayload(input: {
   readonly taskTier: string;
   readonly runId?: string | null;
 }): Record<string, unknown> {
+  if (!Number.isFinite(input.latencySeconds) || input.latencySeconds < 0 || !Number.isSafeInteger(input.exitCode))
+    throw new RangeError("Invalid latency or exit code");
   const spanId = input.spanId ?? newSpanId();
   for (const count of [input.inputTokens, input.outputTokens, input.inputCharacters, input.outputCharacters]) {
     if (count !== undefined && (!Number.isSafeInteger(count) || count < 0)) throw new RangeError("Invalid usage");
@@ -1269,6 +1275,8 @@ export function runTelemetryContractChecks(): {
   const consentPassed =
     consentDefault.ad_storage === "denied" &&
     consentDefault.analytics_storage === "denied" &&
+    consentDefault.ad_user_data === "denied" &&
+    consentDefault.ad_personalization === "denied" &&
     consentDefault.security_storage === "granted";
 
   const sentryEnv = buildSentryEnvelopeV7({
@@ -1280,9 +1288,10 @@ export function runTelemetryContractChecks(): {
   const sentryPassed =
     !sentryEnv.envelopeBody.includes("sk-proj-") && Boolean(sentryEnv.endpointUrl?.includes("sentry_version=7"));
 
+  const [, traceId, spanId] = tp.split("-");
   const otlpPayload = buildLangfuseV4OtlpPayload({
-    traceId: newTraceId(),
-    spanId: newSpanId(),
+    traceId,
+    spanId,
     name: "openclaw-fleet:claude-2",
     providerName: "anthropic",
     requestModel: "claude-2",
@@ -1292,9 +1301,16 @@ export function runTelemetryContractChecks(): {
     endTimeMs: Date.now(),
   });
   const otlpAudit = auditLangfuseV4Endpoint("https://us.cloud.langfuse.com/api/public/otel/v1/traces");
+  const resources = otlpPayload.resourceSpans as {
+    scopeSpans?: { spans?: { traceId: string; spanId: string;
+      attributes?: { key: string; value: { intValue?: string } }[] }[] }[];
+  }[];
+  const span = resources?.[0]?.scopeSpans?.[0]?.spans?.[0];
+  const tokens = (key: string) => span?.attributes?.find(attr => attr.key === key)?.value?.intValue;
   const otlpPassed =
     !otlpAudit.usesLegacyPath &&
-    Array.isArray((otlpPayload as { resourceSpans?: unknown[] }).resourceSpans) &&
+    Array.isArray(resources) && span?.traceId === traceId && span.spanId === spanId &&
+    tokens("gen_ai.usage.input_tokens") === "120" && tokens("gen_ai.usage.output_tokens") === "64" &&
     otlpAudit.requiredHeaders[LANGFUSE_INGESTION_VERSION_HEADER] === "4";
 
   const phPayload = buildPostHogAiGenerationPayload({
@@ -1310,13 +1326,16 @@ export function runTelemetryContractChecks(): {
     escalationTier: "standard",
     taskTier: "frontier",
   });
-  const phBatch = (phPayload.batch as Array<{ event: string }>) ?? [];
+  const phBatch = (phPayload.batch as { event: string; properties: Record<string, unknown> }[]) ?? [];
+  const [trace, parent, generation] = phBatch;
+  const parentId = parent?.properties?.$ai_span_id;
   const phPassed =
-    phBatch.length === 3 &&
-    phBatch.some((e) => e.event === "$ai_trace") &&
-    phBatch.some((e) => e.event === "$ai_span") &&
-    phBatch.some((e) => e.event === "$ai_generation") &&
-    !phBatch.some((e) => e.event === "$ai_feedback");
+    phBatch.length === 3 && trace.event === "$ai_trace" &&
+    parent.event === "$ai_span" && generation.event === "$ai_generation" &&
+    phBatch.every(row => row.properties?.$ai_trace_id === traceId) &&
+    typeof parentId === "string" && parentId.length > 0 && parentId !== traceId &&
+    parent.properties.$ai_parent_id === traceId && generation.properties.$ai_parent_id === parentId &&
+    generation.properties.$ai_span_id !== parentId;
 
   const step1 = ingestBiTemporalFact([], {
     subjectId: "paperclip:tool_connections",
@@ -1336,6 +1355,13 @@ export function runTelemetryContractChecks(): {
     step2.supersededFactIds.length === 1 &&
     step2.nextLedger.filter((f) => f.supersededAtMs === null).length === 1;
 
+  const vitals = rateCoreWebVitals({ LCP: 1800, INP: 120, CLS: 0.04 });
+  const retry = computeTelemetryRetryBackoff({ attempts: 2 });
+  const exhausted = computeTelemetryRetryBackoff({ attempts: 4 });
+  const cooldowns = pruneExpiredCircuitBreakerAccounts({
+    "claude-1": { trippedAtMs: 100, cooldownUntilMs: 200, reason: "429", consecutiveFailures: 3 },
+    "claude-2": { trippedAtMs: 100, cooldownUntilMs: 900, reason: "429", consecutiveFailures: 1 },
+  }, 500);
   const checks = [
     { id: "pii-and-secret-redaction", passed: piiPassed, detail: scrubbed },
     { id: "w3c-otel-traceparent-level1", passed: tpPassed, detail: tp },
@@ -1371,10 +1397,9 @@ export function runTelemetryContractChecks(): {
     {
       id: "core-web-vitals-and-durable-outbox-backoff",
       passed:
-        rateCoreWebVitals({ LCP: 1800, INP: 120, CLS: 0.04 }).LCP?.rating === "good" &&
-        computeTelemetryRetryBackoff({ attempts: 2 }).delayMs === 4000 &&
-        computeTelemetryRetryBackoff({ attempts: 4 }).status === "dead_letter",
-      detail: "LCP=good(1800ms), INP=good(120ms), CLS=good(0.04), retry2=4000ms, attempt5=dead_letter",
+        vitals.LCP?.rating === "good" && vitals.INP?.rating === "good" && vitals.CLS?.rating === "good" &&
+        retry.status === "retry" && retry.delayMs === 4000 && exhausted.status === "dead_letter" && exhausted.delayMs === null,
+      detail: JSON.stringify({ vitals, retry, exhausted }),
     },
     {
       id: "local-consent-gcs-fixtures",
@@ -1402,15 +1427,9 @@ export function runTelemetryContractChecks(): {
     {
       id: "circuit-breaker-expiry-pruning",
       passed:
-        pruneExpiredCircuitBreakerAccounts(
-          {
-            "claude-1": { trippedAtMs: 100, cooldownUntilMs: 200, reason: "429", consecutiveFailures: 3 },
-            "claude-2": { trippedAtMs: 100, cooldownUntilMs: 9999999999999, reason: "429", consecutiveFailures: 1 },
-          },
-          500,
-        ).prunedAccountKeys.includes("claude-1") &&
-        typeof flushAndArchiveTelemetrySpools === "function",
-      detail: "Expired cooldowns removed and active cooldowns retained",
+        cooldowns.prunedAccountKeys.length === 1 && cooldowns.prunedAccountKeys[0] === "claude-1" &&
+        Object.keys(cooldowns.activeAccounts).length === 1 && cooldowns.activeAccounts["claude-2"]?.cooldownUntilMs === 900,
+      detail: JSON.stringify(cooldowns),
     },
     {
       id: "voicekit-17k-credits-and-elevenlabs-deprecation",
