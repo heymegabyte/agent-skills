@@ -20,6 +20,7 @@ for (const file of Object.values(manifestBins)) required.add(file);
 for (const path of [...hydrationModules, 'lib/hydration-modules.mjs', 'lib/check-installed-hydration.mjs', 'prompt-hydration-entry.mjs', 'maintenance-recursion.mjs']) {
   required.add('bin/' + path);
 }
+for (const file of ['schemas/orchestration-run.schema.json', 'bin/orchestration-run-state.ts', 'bin/validate-schema-instance.ts']) required.add(file);
 required.add('fixtures/prompt-hydration/notion-primary-evidence.json');
 for (const file of ['bin/lib/plugin-typescript.mjs', 'bin/change-ownership.ts', 'bin/change-ownership.mjs',
   'bin/doctor.mjs', 'bin/audit-crosslinks.mjs', 'hooks/hooks.json', 'hooks/openspec-ownership-session-start.sh',

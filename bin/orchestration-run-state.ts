@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { validateSchemaInstance } from './validate-schema-instance.ts';
 
 import { assertContextCheckpoint, type ContextCheckpoint } from './context-checkpoint.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
@@ -872,5 +873,25 @@ function assertPhaseEvidence(phase: RunPhase, value: unknown, state: RunState): 
   }
 }
 
-export function saveRunState(path: string, state: RunState): void { verifyRunState(state); mkdirSync(dirname(path), { recursive: true }); const temporary = `${path}.${process.pid}.tmp`; writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 }); renameSync(temporary, path); }
-export function loadRunState(path: string): RunState { const state = JSON.parse(readFileSync(path, 'utf8')) as RunState; verifyRunState(state); return state; }
+let runSchema: Record<string, unknown> | undefined;
+
+function validateSnapshot(value: unknown): asserts value is RunState {
+  runSchema ??= JSON.parse(readFileSync(new URL('../schemas/orchestration-run.schema.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+  const errors = validateSchemaInstance(runSchema, value);
+  if (errors.length) throw new Error(`run schema mismatch: ${errors.slice(0, 4).join(', ')}`);
+  verifyRunState(value as RunState);
+}
+
+export function saveRunState(path: string, state: RunState): void {
+  validateSnapshot(state);
+  mkdirSync(dirname(path), { recursive: true });
+  const temporary = `${path}.${process.pid}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
+  renameSync(temporary, path);
+}
+
+export function loadRunState(path: string): RunState {
+  const state: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  validateSnapshot(state);
+  return state;
+}

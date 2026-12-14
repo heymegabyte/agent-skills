@@ -40,6 +40,7 @@
     "stateDigest": { "$ref": "#/$defs/digest" },
     "receipts": { "type": "array", "items": { "$ref": "#/$defs/phaseReceipt" } },
     "phaseEvidence": {
+      "propertyNames": { "$ref": "#/$defs/phase" },
       "type": "object",
       "additionalProperties": {
         "type": "object",
@@ -83,7 +84,7 @@
     "blockers": { "type": "array", "items": { "$ref": "#/$defs/blocker" } }
   },
   "$defs": {
-    "nonEmpty": { "type": "string", "minLength": 1 },
+    "nonEmpty": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
     "phase": {
       "enum": [
@@ -157,6 +158,19 @@
         "correctionScope": { "enum": ["request", "project", "global"] },
         "progressAllowed": { "type": "boolean" },
         "evidenceIds": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nonEmpty" } }
+      },
+      "if": { "properties": { "resolutionState": { "const": "resolved" } } },
+      "then": { "properties": { "progressAllowed": { "const": true } } },
+      "else": {
+        "if": {
+          "properties": {
+            "resolutionState": { "const": "accepted-for-progress" },
+            "reversibility": { "const": "reversible" },
+            "confidence": { "minimum": 0.7 }
+          }
+        },
+        "then": { "properties": { "progressAllowed": { "const": true } } },
+        "else": { "properties": { "progressAllowed": { "const": false } } }
       }
     },
     "evidence": {
@@ -310,6 +324,72 @@
         }
       }
     },
+    "contextCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worktree",
+        "taskId",
+        "policyVersion",
+        "toolVersions",
+        "evidence",
+        "decisions",
+        "failedAttempts",
+        "uncertainties",
+        "tests",
+        "nextAction",
+        "expiresAt"
+      ],
+      "properties": {
+        "worktree": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repoId", "worktreeRoot", "commit", "dirtyFingerprint"],
+          "properties": {
+            "repoId": { "$ref": "#/$defs/nonEmpty" },
+            "worktreeRoot": { "$ref": "#/$defs/nonEmpty" },
+            "commit": { "type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" },
+            "dirtyFingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+          }
+        },
+        "taskId": { "$ref": "#/$defs/nonEmpty" },
+        "policyVersion": { "$ref": "#/$defs/nonEmpty" },
+        "toolVersions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/nonEmpty" }
+        },
+        "graph": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["project", "generation", "scope"],
+          "properties": {
+            "project": { "$ref": "#/$defs/nonEmpty" },
+            "generation": { "$ref": "#/$defs/nonEmpty" },
+            "scope": { "$ref": "#/$defs/nonEmpty" }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reference", "sha256", "complete"],
+            "properties": {
+              "reference": { "$ref": "#/$defs/nonEmpty" },
+              "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "complete": { "type": "boolean" }
+            }
+          }
+        },
+        "decisions": { "type": "array", "items": { "$ref": "#/$defs/nonEmpty" } },
+        "failedAttempts": { "type": "array", "items": { "$ref": "#/$defs/nonEmpty" } },
+        "uncertainties": { "type": "array", "items": { "$ref": "#/$defs/nonEmpty" } },
+        "tests": { "type": "array", "items": { "$ref": "#/$defs/nonEmpty" } },
+        "nextAction": { "$ref": "#/$defs/nonEmpty" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      }
+    },
     "atomicCheckpoint": {
       "type": "object",
       "additionalProperties": false,
@@ -332,7 +412,8 @@
       ],
       "properties": {
         "checkpointId": { "$ref": "#/$defs/digest" },
-        "priorCheckpointId": { "type": ["string", "null"] },
+        "priorCheckpointId": { "type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$" },
+        "context": { "$ref": "#/$defs/contextCheckpoint" },
         "action": { "$ref": "#/$defs/nonEmpty" },
         "phase": { "$ref": "#/$defs/phase" },
         "taskStateDigest": { "$ref": "#/$defs/digest" },
@@ -401,7 +482,7 @@
         "edgeId": { "$ref": "#/$defs/digest" },
         "sourceCommit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
         "package": { "$ref": "#/$defs/nonEmpty" },
-        "publishedVersion": { "type": ["string", "null"] },
+        "publishedVersion": { "type": ["string", "null"], "pattern": "\\S" },
         "consumer": { "$ref": "#/$defs/nonEmpty" },
         "status": { "enum": ["blocked", "ready"] },
         "nextAction": { "enum": ["observe-published-version", "verify-consumer-adoption"] },
@@ -410,6 +491,22 @@
           "type": "array",
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/nonEmpty" }
+        }
+      },
+      "if": {
+        "properties": { "publishedVersion": { "const": null } },
+        "required": ["publishedVersion"]
+      },
+      "then": {
+        "properties": {
+          "status": { "const": "blocked" },
+          "nextAction": { "const": "observe-published-version" }
+        }
+      },
+      "else": {
+        "properties": {
+          "status": { "const": "ready" },
+          "nextAction": { "const": "verify-consumer-adoption" }
         }
       }
     },
@@ -553,7 +650,10 @@
         "assignedAt": { "type": "string", "format": "date-time" },
         "lastHeartbeatAt": { "type": "string", "format": "date-time" },
         "completedReceiptRef": { "$ref": "#/$defs/nonEmpty" }
-      }
+      },
+      "if": { "properties": { "status": { "const": "completed" } }, "required": ["status"] },
+      "then": { "required": ["completedReceiptRef"] },
+      "else": { "properties": { "completedReceiptRef": false } }
     },
     "nodeExecution": {
       "type": "object",

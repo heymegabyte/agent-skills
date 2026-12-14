@@ -241,7 +241,7 @@ def context_bundle_files(revision):
     paths = json.loads(result.stdout)["files"]
     if not isinstance(paths, list) or not paths or len(paths) > 32 or len(set(paths)) != len(paths) or any(
         not isinstance(path, str)
-        or not re.fullmatch(r"(?:bin/[a-z0-9-]+\.ts|bin/context-graph-socket\.mjs|config/[a-z0-9-]+\.json|control-plane/context-opencode\.mjs)", path)
+        or not re.fullmatch(r"(?:bin/[a-z0-9-]+\.ts|bin/context-graph-socket\.mjs|config/[a-z0-9-]+\.json|control-plane/context-opencode\.mjs|schemas/orchestration-run\.schema\.json)", path)
         for path in paths
     ):
         raise ValueError("Invalid context graph runtime manifest")
