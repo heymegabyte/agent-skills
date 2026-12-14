@@ -122,6 +122,67 @@ if not os.environ.get('FAKE_OMIT_USAGE'):
     def trace(self):
         return json.loads(next(self.logs.glob('compute-*.json')).read_text())
 
+    def test_provider_reply_integrity(self):
+        runner = self.bin / 'cr'
+        runner.write_text("""#!/usr/bin/env python3
+import json, os, sys
+sys.stdin.read()
+mode = os.environ['STREAM_CASE']
+if mode == 'command':
+    with open(os.path.join(os.environ['HOME'], 'executions'), 'a') as attempts:
+        attempts.write('x')
+def send(event):
+    print(json.dumps(event, ensure_ascii=False))
+def message(text):
+    send({'type':'item.completed', 'item':{'type':'agent_message','text':text}})
+def command():
+    send({'type':'item.completed', 'item':{'type':'command_execution','exit_code':0}})
+if mode == 'usage':
+    send({'type':'turn.completed', 'usage':{'input_tokens':12}})
+elif mode == 'oversize':
+    message('x' * (1024 * 1024 + 1))
+elif mode == 'large':
+    message('é' * 131072)
+elif mode == 'agy-failed':
+    send({'event':'step_update','step_update':{'step_type':'agent_response','text_delta':'Draft'}})
+    send({'event':'result','result':{'status':'FAILED','response':'Draft'}})
+elif mode == 'invalid-text':
+    message({'draft':True})
+elif mode == 'final':
+    message('Draft')
+    command()
+    send({'type':'result','result':'Finished'})
+else:
+    message('Draft')
+    if mode == 'exit':
+        sys.exit(7)
+    if mode == 'failure':
+        send({'type':'turn.failed','error':{'message':'failed'}})
+    if mode == 'empty-error':
+        send({'type':'result','is_error':True,'result':''})
+    if mode == 'command':
+        command()
+    if mode == 'limit':
+        send({'type':'result','subtype':'error_max_turns','is_error':True})
+""")
+        for javascript in (False, True):
+            for mode in ('exit', 'failure', 'empty-error', 'command', 'limit', 'usage',
+                         'oversize', 'agy-failed', 'invalid-text', 'large', 'final'):
+                with self.subTest(javascript=javascript, mode=mode):
+                    executions = self.home / 'executions'
+                    executions.unlink(missing_ok=True)
+                    self.env['STREAM_CASE'] = mode
+                    result = self.invoke(javascript=javascript)
+                    if mode == 'command':
+                        self.assertEqual(executions.read_text(), 'x')
+                    if mode in ('large', 'final'):
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        answer = json.loads(result.stdout)['result']
+                        self.assertEqual(answer, 'Finished' if mode == 'final' else 'é' * 131072)
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertEqual(result.stdout, '')
+
     def test_gemini_uses_complete_final_response_instead_of_stream_fragments(self):
         executable = self.bin / 'agy'
         executable.write_text("""#!/usr/bin/env python3

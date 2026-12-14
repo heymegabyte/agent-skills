@@ -1,0 +1,93 @@
+"""Exercise the isolated route contract without live providers."""
+
+import importlib.util
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+
+
+SPEC = importlib.util.spec_from_file_location("skill_router", Path(__file__).parents[1] / "bin" / "skill-router.py")
+router = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(router)
+
+
+class RouteTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.rules = self.root / "rules"
+        self.rules.mkdir()
+        paths = patch.multiple(router, PLUGIN_DIR=self.root, PACKS_DIR=self.root / "_packs",
+                               DATA_DIR=self.root, DB_PATH=self.root / "skills.db", PROJECTS_DIR=self.root / "projects")
+        paths.start()
+        self.addCleanup(paths.stop)
+        environment = patch.dict(router.os.environ, AGENT_SKILLS_DISABLE_EMBEDDINGS="0", AGENT_SKILLS_TELEMETRY_PATH="")
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.rules.joinpath("local.md").write_text("---\ndescription: strawberry\ndependsOn: [rules/base]\n---\nLocal\n")
+        self.rules.joinpath("base.md").write_text("Base\n")
+
+    def test_publishing_another_catalog_does_not_change_an_active_route(self):
+        def replace_catalog(cwd):
+            for path in self.rules.iterdir():
+                path.unlink()
+            self.rules.joinpath("other.md").write_text("---\npriority: 1\n---\nDifferent checkout\n")
+            router.cmd_sync_metadata(quiet=True)
+            return {"cwd": cwd, "concerns": []}
+
+        with patch.object(router, "cmd_fingerprint", side_effect=replace_catalog):
+            result = router.cmd_route("strawberry", str(self.root), offline=True)
+        self.assertEqual({s["id"] for s in result["selected"]}, {"rules/local", "rules/base"})
+        self.assertEqual(result["total_tokens"], 2)
+        self.assertEqual(router.check_index()["entries"], 1)
+
+    def test_empty_index_skips_embedding_provider(self):
+        with patch.object(router, "get_secret", return_value=None) as provider:
+            result = router.cmd_route("strawberry", str(self.root))
+        provider.assert_not_called()
+        self.assertIn("rules/local", result["shortlist"])
+
+    def test_low_scores_fall_back_to_local_retrieval(self):
+        with patch.object(router, "embedding_topk", return_value=[("rules/base", 0.35)]):
+            result = router.cmd_route("strawberry", str(self.root))
+        self.assertIn("rules/local", result["shortlist"])
+
+    def test_qualified_match_keeps_semantic_selection(self):
+        with patch.object(router, "embedding_topk", return_value=[("rules/base", 0.8)]):
+            result = router.cmd_route("strawberry", str(self.root))
+        self.assertEqual(result["shortlist"], ["rules/base"])
+        self.assertEqual(result["selected"][0]["reason"], "semantic(0.80)")
+
+    def test_tied_vectors_use_stable_identifier_order(self):
+        router.cmd_sync_metadata(quiet=True)
+        with closing(router.db_open()) as db, patch.object(router, "EMBED_DIM", 2), \
+                patch.object(router, "get_secret", return_value="fixture"), \
+                patch.object(router, "embed_text", return_value=[1, 0]):
+            db.execute("UPDATE skills SET embedding='[1,0]'")
+            db.execute("PRAGMA reverse_unordered_selects=ON")
+            self.assertEqual(router.embedding_topk("query", db, k=1), [("rules/base", 1.0)])
+
+    def test_invalid_route_options_do_not_dispatch(self):
+        with patch.object(router, "cmd_route", return_value={}) as dispatch:
+            for args in (["--tenant"], ["--offlinee"], ["--pass", "initial", "--pass", "post-research"],
+                         ["--environment", "--offline"]):
+                with self.subTest(args=args), self.assertRaises(ValueError):
+                    router.main(["router", "route", "topic", *args])
+            with self.assertRaises(ValueError):
+                router.main(["router", "route", "x" * 65537, "--offline"])
+            with self.assertRaises(ValueError):
+                router.main(["router", "route", "--offline"])
+            dispatch.assert_not_called()
+
+    def test_duplicate_research_fields_are_rejected_even_when_nested(self):
+        path = self.root / "evidence.json"
+        path.write_text('{"evidence":[{"id":"first","id":"second"}]}')
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            router.load_routable_evidence(str(path))
+
+
+if __name__ == "__main__":
+    unittest.main()

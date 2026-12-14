@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
-import { ArchitectureConvergenceError, SwarmIntegrationError, runEvidenceGatedPipeline, type PipelineAdapters, type ReuseProposal } from '../bin/evidence-gated-orchestrator.ts';
+import test, { after } from 'node:test';
+import { ArchitectureConvergenceError, SwarmIntegrationError, runEvidenceGatedPipeline, type PipelineAdapters, type PipelineInput, type ReuseProposal } from '../bin/evidence-gated-orchestrator.ts';
 import { issueArchitectAssignment, type ProcessReceipt, type SchedulerAdapter } from '../bin/swarm-execution-kernel.ts';
 import type { ModelFamily, Specialist } from '../bin/evidence-gated-deliberation.ts';
 import { createHash } from 'node:crypto';
@@ -15,10 +15,13 @@ import { createModelOpenSpecCompiler } from '../bin/model-openspec-compiler.ts';
 import { materializeLocalOpenSpec } from '../bin/local-openspec-materializer.ts';
 import { createDetachedDevelopmentWorktree } from '../bin/local-development-worktree.ts';
 
+const suiteRoot = mkdtempSync(join(tmpdir(), 'orchestrator-tests-'));
+after(() => rmSync(suiteRoot, { recursive: true, force: true }));
+
 const completedProcess = (): ProcessReceipt => ({ exitCode: 0, stdout: '', stderr: '', startedAt: '2026-11-22T00:00:00Z', finishedAt: '2026-11-22T00:00:01Z' });
 
 function fixture() {
-  const checkout = mkdtempSync(join(tmpdir(), 'governed-orchestrator-'));
+  const checkout = mkdtempSync(join(suiteRoot, 'governed-orchestrator-'));
   mkdirSync(join(checkout, 'openspec', 'specs', 'capability'), { recursive: true });
   mkdirSync(join(checkout, 'src'), { recursive: true });
   writeFileSync(join(checkout, 'AGENTS.md'), 'governed instructions');
@@ -92,11 +95,11 @@ function configured(checkout: string, paths: string[], calls: string[]): Pipelin
   };
 }
 
-function input(checkout: string, specialists: Specialist[]) {
+function input(checkout: string, specialists: Specialist[]): PipelineInput {
   return {
     prompt: 'Build product workflow', checkout, changeId: 'governed-change', sourceRevision: 'abc1234', specialists,
     trustedAuthoritySourceDigest: createHash('sha256').update('explicit test authority').digest('hex'),
-    requiredEvidence: ['repository-instructions', 'source-tests', 'primary-sources', 'competitors-substitutes'] as const,
+    requiredEvidence: ['repository-instructions', 'source-tests', 'primary-sources', 'competitors-substitutes'],
     researchRequests: [
       { domain: 'primary-sources' as const, query: 'official product documentation', budget: 2 },
       { domain: 'competitors-substitutes' as const, query: 'product competitors', budget: 2 },
@@ -560,9 +563,9 @@ test('configured proposal capture invokes a dedicated provider and records cited
   const adapters = configured(checkout, paths, calls);
   const provider = adapters.provider;
   const roots = {
-    'agent-skills': mkdtempSync(join(tmpdir(), 'reuse-skills-')),
-    'theme.tools': mkdtempSync(join(tmpdir(), 'reuse-theme-')),
-    'install.doctor': mkdtempSync(join(tmpdir(), 'reuse-install-')),
+    'agent-skills': mkdtempSync(join(suiteRoot, 'reuse-skills-')),
+    'theme.tools': mkdtempSync(join(suiteRoot, 'reuse-theme-')),
+    'install.doctor': mkdtempSync(join(suiteRoot, 'reuse-install-')),
   };
   adapters.reuseProposalRoots = roots;
   adapters.provider = async (family, request) => {
@@ -675,6 +678,11 @@ test('accepted implementation reuse is reviewed before integration and captured 
   assert.match(proposals[0].evidence[0], /:src\/app\.ts$/);
 
   calls.length = 0;
+  adapters.captureReuseProposal = async () => 'missing.md';
+  await assert.rejects(run, /Invalid reuse proposal path/);
+  assert.ok(!calls.includes('verify:adversarial'));
+
+  calls.length = 0;
   adapters.scheduler.readAcceptedReuseEvidence = async (_node, receipt) => ({
     sourceDigest: receipt.sourceDigestAfter!,
     excerpts: { 'src/unowned.ts': 'unowned' },
@@ -732,7 +740,7 @@ test('materialized OpenSpec commit becomes the frozen worker base', async () => 
 
 test('approved model drafts reach an isolated worker through the Git materializer', async () => {
   const { checkout, paths, specialists } = fixture();
-  const worktreeRoot = mkdtempSync(join(tmpdir(), 'openspec-worker-test-'));
+  const worktreeRoot = mkdtempSync(join(suiteRoot, 'openspec-worker-test-'));
   const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8' }).trim();
   let directory: string | undefined;
   try {
@@ -853,10 +861,11 @@ test('reuse from the second independent change can seed a same-run supplemental 
     adapters.scheduler.changedFiles = async (node) => node.ownedPaths;
     const integrate = adapters.scheduler.integrate;
     adapters.scheduler.integrate = async (...args) => ({ ...await integrate(...args), integratedRevision: request.sourceRevision });
-    adapters.scheduler.readAcceptedReuseEvidence = async (node, receipt) => ({
-      sourceDigest: receipt.sourceDigestAfter!,
-      excerpts: node.id === 'second' ? { 'src/second.ts': 'export const helper = true;' } : {},
-    });
+    adapters.scheduler.readAcceptedReuseEvidence = async (node, receipt) => {
+      const excerpts: Record<string, string> = {};
+      if (node.id === 'second') excerpts['src/second.ts'] = 'export const helper = true;';
+      return { sourceDigest: receipt.sourceDigestAfter!, excerpts };
+    };
     let captured = '';
     adapters.captureReuseProposal = async ({ evidence }) => {
       assert.ok(calls.includes('integrate:second'));
@@ -946,4 +955,43 @@ test('local host composition preserves the approved launcher and additional prov
   } finally {
     rmSync(checkout, { recursive: true, force: true });
   }
+});
+
+for (const reason of ['aggregate', 'receipt', 'blockers', 'launcher', 'digest', 'session']) {
+  test(`verification rejects inconsistent ${reason} evidence before refresh`, async () => {
+    const { checkout, paths, specialists } = fixture();
+    const adapters = configured(checkout, paths, []);
+    const { verify } = adapters;
+    adapters.verify = async (request) => {
+      const verdict = await verify(request);
+      const first = verdict.receipts[0];
+      if (reason === 'aggregate') Object.assign(verdict, { passed: 'false' });
+      if (reason === 'receipt') Object.assign(first, { passed: 1 });
+      if (reason === 'blockers') verdict.blockers = ['Incomplete delivery'];
+      if (reason === 'launcher') first.launcher = 'approved: ';
+      if (reason === 'digest') Object.assign(first, { inputDigest: [first.inputDigest] });
+      if (reason === 'session') first.sessionId = ' ';
+      return verdict;
+    };
+    adapters.refreshImprovements = async () => { throw new Error('Unexpected improvement refresh'); };
+    await assert.rejects(runEvidenceGatedPipeline(input(checkout, specialists), adapters),
+      /Adversarial verification failed closed|Invalid cross-family verification receipt/);
+  });
+}
+
+test('verification cannot rewrite execution history or previously accepted verdicts', async () => {
+  const { checkout, paths, specialists } = fixture();
+  const adapters = configured(checkout, paths, []);
+  const { verify } = adapters;
+  let retained: Awaited<ReturnType<typeof verify>> | undefined;
+  adapters.verify = async (request) => {
+    retained = await verify(request);
+    request.executions[0].changedFiles.length = 0;
+    return retained;
+  };
+  const result = await runEvidenceGatedPipeline(input(checkout, specialists), adapters);
+  assert.ok(retained);
+  retained.receipts[0].passed = false;
+  assert.deepEqual(result.executions[0].changedFiles, ['src/app.ts']);
+  assert.equal(result.verificationReceipts[0].passed, true);
 });

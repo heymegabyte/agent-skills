@@ -244,10 +244,15 @@ async function proposeReusableWork(changeId: string, provider: ProviderLauncher,
   return { ownerSession: response.sessionId, proposals: proposals as ReuseProposal[] };
 }
 
+function validProposalPath(path: string): boolean {
+  return typeof path === 'string' && /^openspec\/changes\/[a-z0-9][a-z0-9-]*\/proposal\.md$/.test(path);
+}
+
 async function captureReuseFindings(proposals: ReuseProposal[], capture: (proposal: ReuseProposal) => Promise<string>) {
   const findings: ReuseFinding[] = [];
   for (const proposal of proposals) {
-    const proposalPath = await capture(proposal);
+    const proposalPath = await capture(structuredClone(proposal));
+    if (!validProposalPath(proposalPath)) throw new Error('Invalid reuse proposal path');
     findings.push({ destination: proposal.destination, proposalPath, evidence: proposal.evidence });
   }
   return findings;
@@ -575,11 +580,11 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
     if (!extractReuse) return [];
     const receipts: ReuseExtractionReceipt[] = [];
     for (const contract of contracts) {
-      const receipt = await extractReuse({ contract: structuredClone(contract), hydratedBrief: structuredClone(hydratedBrief) });
+      const receipt = structuredClone(await extractReuse(structuredClone({ contract, hydratedBrief })));
       if (!receipt?.ownerSession.trim() || receipt.reviewedContractDigest !== contract.contractDigest
         || receipt.findings.some((finding) =>
           !['theme.tools', 'install.doctor', 'agent-skills'].includes(finding.destination)
-          || !/^openspec\/changes\/[a-z0-9][a-z0-9-]*\/proposal\.md$/.test(finding.proposalPath)
+          || !validProposalPath(finding.proposalPath)
           || !finding.evidence.some((value) => value.trim()))) {
         throw new Error('Reuse extraction receipt must identify the owner, reviewed contract, and evidence-backed OpenSpec findings');
       }
@@ -637,19 +642,25 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   state = advance(state, 'swarm-execution', { executions, reuseExtractions });
   state = advance(state, 'integration', { executions: terminalExecutions });
   const verified = await Promise.all(contracts.map(async (contract) => {
-    const verification = await configured.verify({ contract, executions: terminalExecutions.filter(({ nodeId }) => contract.nodes.some(({ id }) => id === nodeId)) });
-    if (!verification.passed || !verification.receipts.length) throw new Error(`Adversarial verification failed closed: ${(verification.blockers ?? ['missing verification receipts']).join('; ')}`);
+    const completed = terminalExecutions.filter(({ nodeId }) => contract.nodes.some(({ id }) => id === nodeId));
+    const verification = structuredClone(await configured.verify(structuredClone({ contract, executions: completed })));
+    if (verification?.passed !== true || !Array.isArray(verification.receipts) || !verification.receipts.length
+      || (verification.blockers !== undefined && (!Array.isArray(verification.blockers) || verification.blockers.length))) {
+      const details = Array.isArray(verification?.blockers) ? verification.blockers.join('; ') : '';
+      throw new Error(`Adversarial verification failed closed: ${details || 'failed verdict or missing verification receipts'}`);
+    }
     const reviewerFamilies = new Set(verification.receipts.map((receipt) => receipt.reviewerFamily));
     const highRisk = riskGate.categories.length > 0;
     const requiredReviewerFamilies = capabilityPlan.independent || highRisk ? 2 : 1;
     if (reviewerFamilies.size < requiredReviewerFamilies) throw new Error('Adversarial verification requires at least two distinct frontier model families when independent capacity or high-risk scope is present');
     for (const receipt of verification.receipts) {
       if (!['claude', 'codex', 'gemini'].includes(receipt.reviewerFamily)
-        || !receipt.launcher.startsWith('approved:')
-        || !/^[a-f0-9]{64}$/.test(receipt.inputDigest)
-        || !/^[a-f0-9]{64}$/.test(receipt.outputDigest)
+        || typeof receipt.launcher !== 'string' || !/^approved:\S+$/.test(receipt.launcher)
+        || (receipt.sessionId !== undefined && (typeof receipt.sessionId !== 'string' || !receipt.sessionId.trim()))
+        || typeof receipt.inputDigest !== 'string' || !/^[a-f0-9]{64}$/.test(receipt.inputDigest)
+        || typeof receipt.outputDigest !== 'string' || !/^[a-f0-9]{64}$/.test(receipt.outputDigest)
         || receipt.reviewedContractDigest !== contract.contractDigest
-        || !receipt.passed) {
+        || receipt.passed !== true) {
         throw new Error(`Invalid cross-family verification receipt from ${String(receipt.reviewerFamily)}`);
       }
     }

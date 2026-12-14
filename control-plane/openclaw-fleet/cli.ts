@@ -201,11 +201,11 @@ interface WorkspaceHandoffPacket {
 }
 
 interface ParsedOutputResult {
+  readonly sawTool: boolean;
   contextGraphCalls: { completed: number; failed: number };
   codexProviderUsage: Record<string, number>;
   readonly events: Array<Record<string, unknown>>;
   readonly parts: string[];
-  readonly postCommandParts: string[];
   readonly session: string | null;
   readonly failures: string[];
   readonly hitRateLimit: boolean;
@@ -1048,19 +1048,41 @@ function buildCommand(
 function parseOutputStream(rawStdout: string): ParsedOutputResult {
   const events: Array<Record<string, unknown>> = [];
   const parts: string[] = [];
-  const postCommandParts: string[] = [];
   const failures: string[] = [];
   const contextGraphCalls = { completed: 0, failed: 0 };
   const claudeGraphCalls = new Map<string, boolean>();
   const seenOpenCodeGraphCalls = new Set<string>();
-  const toolSummaries: string[] = [];
+  // A tool invalidates pre-action narration. Only text after the last tool can answer.
+  let replyBytes = 0;
+  let sawTool = false;
+  function resetReply() {
+    parts.length = 0;
+    replyBytes = 0;
+  }
+  function observeTool() {
+    sawTool = true;
+    resetReply();
+  }
+  function appendReply(value: unknown) {
+    if (typeof value !== "string") {
+      failures.push("CLI reply text is not a string");
+      return;
+    }
+    if (!value.trim()) return;
+    replyBytes += Buffer.byteLength(value) + (parts.length ? 1 : 0);
+    if (replyBytes > MAX_TEXT) {
+      failures.push("CLI reply exceeds text limit");
+      return;
+    }
+    parts.push(value);
+  }
   let session: string | null = null;
   let codexProviderUsage: Record<string, number> = {};
   let hitRateLimit = false;
 
   for (const line of rawStdout.split(/\r?\n/)) {
     if (!line) continue;
-    if (line.length > MAX_RECORD) {
+    if (Buffer.byteLength(line) > MAX_RECORD) {
       failures.push("CLI event exceeds record limit");
       break;
     }
@@ -1114,10 +1136,8 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       const stepType = String(su.step_type ?? "");
       const stepState = String(su.state ?? su.status ?? "");
       if (stepType === "PLANNER_RESPONSE" || stepType === "agent_response") {
-        const delta = String(su.text_delta ?? su.content ?? "").slice(0, MAX_TEXT);
-        if (delta && (stepType === "agent_response" || stepState === "DONE")) {
-          parts.push(delta);
-          postCommandParts.push(delta);
+        if (stepType === "agent_response" || stepState === "DONE") {
+          appendReply(su.text_delta ?? su.content ?? "");
         }
       }
     }
@@ -1130,9 +1150,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
         if (record.status === "failed") contextGraphCalls.failed += 1;
       }
       if (recType === "agent_message") {
-        const msgText = String(record.text ?? "").slice(0, MAX_TEXT);
-        parts.push(msgText);
-        postCommandParts.push(msgText);
+        appendReply(record.text);
       }
       if (
         recType === "command_execution" ||
@@ -1140,8 +1158,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
         recType === "web_search" ||
         recType === "file_change"
       ) {
-        postCommandParts.length = 0;
-        toolSummaries.push(recType);
+        observeTool();
       }
       if (recType === "command_execution" && events.length < MAX_EVENTS) {
         events.push({
@@ -1177,57 +1194,42 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
     }
     if (kind === "result") {
       if (item.subtype === "error_max_turns" || item.terminal_reason === "max_turns") {
-        const numTurns = Number(item.num_turns ?? toolSummaries.length) || 1;
-        let summaryMsg = `Heartbeat stopped at the provider turn limit after ${numTurns} execution turns. Work may be incomplete.`;
-        if (toolSummaries.length > 0) {
-          summaryMsg += ` Actions: ${toolSummaries.slice(-8).join("; ")}`;
-        }
-        const narrationRe = /^(i['\u2019]ll\b|let me\b|i am going to\b|i'm going to\b|first,\s*i\b)/i;
-        const cleanPost = postCommandParts.filter(
-          (pt) => pt.trim().length > 0 && !narrationRe.test(pt.trim()),
-        );
-        postCommandParts.splice(0, postCommandParts.length, summaryMsg, ...cleanPost);
-        parts.push(summaryMsg);
-        if (typeof item.session_id === "string") session = item.session_id;
+        failures.push("CLI reached the provider turn limit");
         continue;
       }
-      if (item.is_error || item.terminal_reason === "api_error") {
+      if (item.is_error || item.terminal_reason === "api_error" || String(item.subtype ?? "").startsWith("error_")) {
         const errRes = String(item.result ?? "").trim();
         if (/429|rate.?limit|quota|exhausted|failed to authenticate|oauth session expired|usage limit|overloaded/i.test(errRes)) {
           hitRateLimit = true;
         }
-        if (errRes || !parts.some((pt) => pt.trim().length > 0)) {
-          failures.push(`CLI reported an error result: ${errRes.slice(0, 160)}`);
-          parts.length = 0;
-          postCommandParts.length = 0;
-        }
+        failures.push(`CLI reported an error result: ${errRes.slice(0, 160)}`);
         if (typeof item.session_id === "string") session = item.session_id;
         continue;
       }
       const resObj = item.result;
       if (resObj && typeof resObj === "object" && !Array.isArray(resObj)) {
         const rec = resObj as Record<string, unknown>;
-        const respText = String(rec.response ?? "").slice(0, MAX_TEXT);
-        if (respText && item.event === "result" && rec.status === "SUCCESS") {
-          // Antigravity step updates can split a word across multiple fragments.
-          parts.splice(0, parts.length, respText);
-          postCommandParts.splice(0, postCommandParts.length, respText);
-        } else if (respText && parts.length === 0) {
-          parts.push(respText);
-          postCommandParts.push(respText);
+        if (item.event === "result" && rec.status !== "SUCCESS") {
+          failures.push("CLI reported an unsuccessful final status");
+        } else if (item.event === "result" || rec.response !== undefined) {
+          resetReply();
+          appendReply(rec.response);
         }
         session = String(rec.conversation_id ?? item.session_id ?? session ?? "") || session;
       } else {
-        const resStr = String(resObj ?? "").slice(0, MAX_TEXT);
+        if (typeof resObj !== "string") {
+          failures.push("CLI result is not text");
+          continue;
+        }
+        const resStr = resObj;
         if (/^(Failed to authenticate:|API Error:\s*Request rejected|API Error:\s*\d{3}\b)/i.test(resStr.trim())) {
           if (/429|rate.?limit|quota|failed to authenticate|oauth/i.test(resStr)) hitRateLimit = true;
           failures.push(`CLI returned upstream error string: ${resStr.slice(0, 160)}`);
-          parts.length = 0;
-          postCommandParts.length = 0;
           continue;
         }
         if (resStr.trim()) {
-          parts.push(resStr);
+          resetReply();
+          appendReply(resStr);
         }
         if (typeof item.session_id === "string") session = item.session_id;
       }
@@ -1237,7 +1239,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       if (/429|rate.?limit|quota|exhausted|failed to authenticate|oauth|usage limit/i.test(errMsg)) {
         hitRateLimit = true;
       }
-      if (!/(Heads up:|Reconnecting)/i.test(errMsg)) {
+      if (kind === "turn.failed" || !/(Heads up:|Reconnecting)/i.test(errMsg)) {
         failures.push("CLI reported a failure event");
       }
     }
@@ -1251,22 +1253,15 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
         if (!block || typeof block !== "object") continue;
         const b = block as Record<string, unknown>;
         if (b.type === "text") {
-          const txt = String(b.text ?? "").slice(0, MAX_TEXT);
-          if (txt.trim()) {
-            parts.push(txt);
-            postCommandParts.push(txt);
-          }
+          appendReply(b.text);
         } else if (b.type === "tool_use") {
-          postCommandParts.length = 0;
-          const inp = b.input && typeof b.input === "object" ? (b.input as Record<string, unknown>) : {};
-          const desc = String(inp.description ?? b.name ?? "tool_use").slice(0, 80);
-          toolSummaries.push(desc);
+          observeTool();
         }
       }
       if (typeof item.session_id === "string") session = item.session_id;
     }
     if (kind === "tool_use") {
-      postCommandParts.length = 0;
+      observeTool();
       const partObj =
         item.part && typeof item.part === "object" ? (item.part as Record<string, unknown>) : {};
       const stateObj =
@@ -1281,7 +1276,6 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
         else contextGraphCalls.completed += 1;
       }
       const toolName = String(stateObj.title ?? partObj.tool ?? "tool_use").slice(0, 80);
-      toolSummaries.push(toolName);
       if (events.length < MAX_EVENTS) {
         events.push({ command: `[opencode tool: ${toolName}]`, exitCode: 0 });
       }
@@ -1290,21 +1284,12 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
     if (kind === "text") {
       const partObj =
         item.part && typeof item.part === "object" ? (item.part as Record<string, unknown>) : {};
-      const txt = String(partObj.text ?? "").slice(0, MAX_TEXT);
-      if (txt.trim()) {
-        parts.push(txt);
-        postCommandParts.push(txt);
-      }
+      appendReply(partObj.text);
       if (typeof item.sessionID === "string") session = item.sessionID;
-    }
-    const totalLen = parts.reduce((acc, s) => acc + s.length, 0);
-    if (totalLen > MAX_TEXT) {
-      failures.push("CLI reply exceeds text limit");
-      break;
     }
   }
 
-  return { events, parts, postCommandParts, session, failures, hitRateLimit, codexProviderUsage, contextGraphCalls };
+  return { events, parts, session, sawTool, failures, hitRateLimit, codexProviderUsage, contextGraphCalls };
 }
 
 function runSubprocessWithTimeout(
@@ -1666,10 +1651,10 @@ async function main(): Promise<number> {
 
   let events: Array<Record<string, unknown>> = [];
   let parts: string[] = [];
-  let postCommandParts: string[] = [];
   let failures: string[] = [];
   let session: string | null = null;
   let code = 1;
+  let replayUnsafe = false;
   let activeModel = providerModel;
   let strictAttempted = false;
   const startedMs = performance.now();
@@ -1959,37 +1944,32 @@ async function main(): Promise<number> {
         }
       }
       code = procRes.code;
+      const parsed = parseOutputStream(procRes.stdout);
+      // A reported tool may already have changed the workspace. Avoid replaying
+      // the entire prompt on a fallback when we cannot confirm its outcome.
+      replayUnsafe = parsed.sawTool;
 
       if (code === 124) {
         cliAttemptOutcomes.deadline++;
         failures.push(`${candidateModel}: CLI exceeded run deadline`);
+        if (replayUnsafe) break;
         continue;
       }
 
-      const parsed = parseOutputStream(procRes.stdout);
       if (taskBoundGraph) contextGraphCalls = parsed.contextGraphCalls;
-      let cParts = parsed.parts;
-      let cPostParts = parsed.postCommandParts;
-      if (!cParts.some((pt) => pt.trim().length > 0) && parsed.events.length > 0 && parsed.failures.length === 0) {
-        cParts = [`Completed ${parsed.events.length} execution steps in this heartbeat window.`];
-        cPostParts = [...cParts];
-      }
-
+      const cParts = parsed.parts;
       const upstreamErrRe = /^(Failed to authenticate:|API Error:\s*Request rejected|API Error:\s*\d{3}\b)/i;
       const validParts = cParts.filter((pt) => pt.trim().length > 0 && !upstreamErrRe.test(pt.trim()));
       const lastNonEmpty = cParts.map((pt) => pt.trim()).filter(Boolean);
       const lastIsUpstreamErr =
         lastNonEmpty.length > 0 && upstreamErrRe.test(lastNonEmpty[lastNonEmpty.length - 1]!);
 
-      if (validParts.length > 0 && !lastIsUpstreamErr &&
-          (!(strictOpenCode || taskBoundGraph) || (code === 0 && !parsed.hitRateLimit && parsed.failures.length === 0))) {
+      if (validParts.length > 0 && !lastIsUpstreamErr && code === 0 &&
+          !parsed.hitRateLimit && parsed.failures.length === 0) {
         cliAttemptOutcomes.acceptedReply++;
         events = parsed.events;
         if (subscriptionCodex && code === 0) codexProviderUsage = parsed.codexProviderUsage;
         parts = validParts;
-        postCommandParts = cPostParts.filter(
-          (pt) => pt.trim().length > 0 && !upstreamErrRe.test(pt.trim()),
-        );
         session = parsed.session;
         failures = [];
         code = 0;
@@ -2008,11 +1988,12 @@ async function main(): Promise<number> {
             : [`${candidateModel}: CLI produced no final reply`]),
         );
         code = code || 1;
+        if (replayUnsafe) break;
       }
     }
 
     // Ultimate HTTP fallback to DeepSeek direct API if all CLI candidates fail
-    if (!strictOpenCode && !taskBoundGraph && (code !== 0 || !parts.some((pt) => pt.trim().length > 0))) {
+    if (!replayUnsafe && !strictOpenCode && !taskBoundGraph && (code !== 0 || !parts.some((pt) => pt.trim().length > 0))) {
       const dsKey = remainingSeconds() > 0 ? resolveSecret("DEEPSEEK_API_KEY", env, home) : null;
       const httpBudgetMs = Math.floor(remainingSeconds() * 1000);
       if (httpBudgetMs <= 0) code = 124;
@@ -2047,7 +2028,6 @@ async function main(): Promise<number> {
           if (dsContent) {
             activeModel = "deepseek-http-fallback";
             parts = [dsContent];
-            postCommandParts = [dsContent];
             if (respJson.usage && typeof respJson.usage === "object") {
               events = [{ usage: respJson.usage }];
             }
@@ -2143,10 +2123,7 @@ async function main(): Promise<number> {
     return code || 1;
   }
 
-  let finalParts =
-    postCommandParts.filter((pt) => pt.trim().length > 0).length > 0
-      ? postCommandParts.filter((pt) => pt.trim().length > 0)
-      : parts.filter((pt) => pt.trim().length > 0).slice(-1);
+  let finalParts = parts;
   if (
     finalParts.length > 1 &&
     /^(i['\u2019]ll\b|let me\b|i am going to\b|i'm going to\b)/i.test(finalParts[0]!.trim())
@@ -2162,8 +2139,8 @@ async function main(): Promise<number> {
 }
 
 main()
-  .then((code) => process.exit(code))
+  .then((code) => { process.exitCode = code; })
   .catch((err) => {
     process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
-    process.exit(1);
+    process.exitCode = 1;
   });

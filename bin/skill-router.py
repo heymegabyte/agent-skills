@@ -14,7 +14,7 @@ Usage:
   skill-router.py check-index          # Verify the existing snapshot without updating it
   skill-router.py rebuild-index        # Generate embeddings for every skill/rule
   skill-router.py fingerprint <cwd>    # Emit project fingerprint JSON
-  skill-router.py route <prompt> [--cwd PATH] [--tool TOOL]
+  skill-router.py route <prompt> [--cwd PATH] [--tool TOOL] [--offline]
                                        # Resolve full skill manifest for a prompt
   skill-router.py track <skill_id> [--cwd PATH]  # Append used skill to session cache
 """
@@ -316,12 +316,18 @@ def check_index() -> dict:
         return {"syncedAt": int(meta["last_metadata_sync"]), "entries": len(rows)}
 
 
-def cmd_sync_metadata(quiet: bool = False):
+def cmd_sync_metadata(quiet: bool = False, snapshot: sqlite3.Connection | None = None):
     """Refresh source fields without requesting embeddings."""
     skills = discover_skills()
     with closing(db_open()) as conn:
         conn.execute("BEGIN IMMEDIATE")
-        publish_index(conn, skills, cached_vectors(conn, skills))
+        vectors = cached_vectors(conn, skills)
+        publish_index(conn, skills, vectors)
+    # A different checkout can publish immediately. Route from the same inputs
+    # without holding a shared lock across project inspection or embedding calls.
+    if snapshot is not None:
+        snapshot.executescript(SCHEMA)
+        publish_index(snapshot, skills, vectors)
     if not quiet:
         print(f"[skill-router] metadata synced for {len(skills)} skills/rules (keyless, no embeddings)")
 
@@ -655,6 +661,8 @@ def embedding_topk(prompt: str, conn: sqlite3.Connection, k: int = 8) -> list[tu
     """Return [(skill_id, similarity)] sorted desc."""
     if os.environ.get("AGENT_SKILLS_DISABLE_EMBEDDINGS") == "1":
         return []
+    if not conn.execute("SELECT 1 FROM skills WHERE embedding IS NOT NULL LIMIT 1").fetchone():
+        return []
     api_key = get_secret("CLOUDFLARE_API_KEY")
     if not api_key:
         return []
@@ -672,7 +680,7 @@ def embedding_topk(prompt: str, conn: sqlite3.Connection, k: int = 8) -> list[tu
             continue
         sim = cosine(prompt_emb, emb)
         out.append((sid, sim))
-    out.sort(key=lambda x: -x[1])
+    out.sort(key=lambda x: (-x[1], x[0]))
     return out[:k]
 
 
@@ -883,7 +891,13 @@ def _broker_evidence_json(value: object) -> str:
 
 def load_routable_evidence(path: str, expected_tenant: str = "", expected_environment: str = "",
                            now: int | None = None) -> dict:
-    artifact = json.loads(Path(path).read_text())
+    def unique_fields(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("research evidence contains duplicate fields")
+        return obj
+
+    artifact = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     required = {"schemaVersion", "artifactId", "tenantId", "environmentId", "generatedAt", "expiresAt", "readiness",
                 "evidence", "contradictions", "unresolvedQuestions", "budgetStatus", "integrityDigest"}
     if not isinstance(artifact, dict) or set(artifact) - required:
@@ -1011,8 +1025,13 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
         raise ValueError("post-research routing requires expected tenant and environment scope")
     artifact = load_routable_evidence(evidence_path, expected_tenant, expected_environment) if evidence_path else None
     cwd = cwd or os.getcwd()
-    cmd_sync_metadata(quiet=True)
-    conn = db_open()
+    with closing(sqlite3.connect(":memory:")) as conn:
+        cmd_sync_metadata(quiet=True, snapshot=conn)
+        return _route_snapshot(conn, prompt, cwd, cache_only, tool, command, artifact, route_pass, offline)
+
+
+def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only: bool,
+                    tool: str, command: str, artifact: dict | None, route_pass: str, offline: bool) -> dict:
 
     # Fingerprint
     fp = cmd_fingerprint(cwd)
@@ -1115,10 +1134,10 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
         embedding_results = []
         if not offline:
             try:
-                embedding_results = embedding_topk(prompt, conn, k=8)
+                embedding_results = [(sid, score) for sid, score in embedding_topk(prompt, conn, k=8)
+                                     if score > 0.35]
                 for sid, score in embedding_results:
-                    if score > 0.35:
-                        upgrade_reason(sid, f"semantic({score:.2f})")
+                    upgrade_reason(sid, f"semantic({score:.2f})")
             except Exception:
                 pass
         if not embedding_results:
@@ -1172,8 +1191,6 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
         total = cur.fetchone()[0] or 0
     else:
         total = 0
-
-    conn.close()
 
     telemetry_path = os.environ.get("AGENT_SKILLS_TELEMETRY_PATH")
     if telemetry_path:
@@ -1255,34 +1272,28 @@ def main(argv: list[str]) -> int:
         prompt = argv[2] if len(argv) > 2 else ""
         if prompt == "--prompt-stdin":
             prompt = sys.stdin.read(65_537)
-            if len(prompt) > 65_536:
-                raise ValueError("routing prompt exceeds 65536 characters")
-        cwd = None
-        tool = ""
-        command = ""
-        evidence_path = ""
-        route_pass = "initial"
-        expected_tenant = ""
-        expected_environment = ""
-        offline = False
-        for i, arg in enumerate(argv[3:], start=3):
-            if arg == "--cwd" and i + 1 < len(argv):
-                cwd = argv[i + 1]
-            elif arg == "--tool" and i + 1 < len(argv):
-                tool = argv[i + 1]
-            elif arg == "--command" and i + 1 < len(argv):
-                command = argv[i + 1]
-            elif arg == "--evidence" and i + 1 < len(argv):
-                evidence_path = argv[i + 1]
-            elif arg == "--pass" and i + 1 < len(argv):
-                route_pass = argv[i + 1]
-            elif arg == "--tenant" and i + 1 < len(argv):
-                expected_tenant = argv[i + 1]
-            elif arg == "--environment" and i + 1 < len(argv):
-                expected_environment = argv[i + 1]
-            elif arg == "--offline":
-                offline = True
-        result = cmd_route(prompt, cwd=cwd, tool=tool, command=command, evidence_path=evidence_path, route_pass=route_pass, expected_tenant=expected_tenant, expected_environment=expected_environment, offline=offline)
+        if len(prompt) > 65_536:
+            raise ValueError("routing prompt exceeds 65536 characters")
+        options = {
+            "--cwd": "cwd", "--tool": "tool", "--command": "command",
+            "--evidence": "evidence_path", "--pass": "route_pass",
+            "--tenant": "expected_tenant", "--environment": "expected_environment",
+        }
+        if len(argv) < 3 or argv[2] in options or argv[2] == "--offline":
+            raise ValueError("route requires a prompt before options or --prompt-stdin")
+        args = iter(argv[3:])
+        kwargs = {}
+        for flag in args:
+            if flag == "--offline":
+                kwargs["offline"] = True
+                continue
+            if flag not in options or options[flag] in kwargs:
+                raise ValueError("unknown or repeated routing option")
+            value = next(args, None)
+            if value is None or value == "--offline" or value in options:
+                raise ValueError(f"{flag} requires a value")
+            kwargs[options[flag]] = value
+        result = cmd_route(prompt, **kwargs)
         print(json.dumps(result, indent=2))
         return 0
     if cmd == "track":

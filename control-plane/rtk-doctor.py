@@ -84,16 +84,62 @@ def inspect_opencode_activation(config_dir):
         return {"state": "degraded", "reason": "managed activation or bundle unavailable"}
 
 
+def read_json(data):
+    """Reject ambiguous JSON instead of silently keeping only the last value."""
+    def unique_object(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate property")
+        return result
+
+    def invalid_constant(_):
+        raise ValueError("non-JSON number")
+
+    try:
+        return json.loads(data, object_pairs_hook=unique_object, parse_constant=invalid_constant)
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds probe limit") from exc
+
+
+def opencode_plugins(config):
+    """Separate legacy file references from current ordered plugin directives."""
+    legacy = config.get("plugin", [])
+    current = config.get("plugins", [])
+    if not isinstance(legacy, list) or not isinstance(current, list):
+        raise ValueError("unsupported plugin declaration")
+    references = []
+    for entry in legacy:
+        if isinstance(entry, list) and len(entry) == 2 and isinstance(entry[1], dict):
+            entry = entry[0]
+        if not isinstance(entry, str) or not entry:
+            raise ValueError("invalid legacy plugin entry")
+        references.append(entry)
+    enabled = {"emdash-rtk-profile": True, "emdash-rtk-output": True}
+    for entry in current:
+        if isinstance(entry, dict):
+            if (set(entry) - {"package", "options"} or not isinstance(entry.get("package"), str)
+                    or not entry["package"] or not isinstance(entry.get("options", {}), dict)):
+                raise ValueError("invalid plugin package")
+            continue
+        if not isinstance(entry, str) or not entry:
+            raise ValueError("invalid plugin directive")
+        # The managed IDs have no dotted prefix. Only exact names and * apply.
+        for name in enabled:
+            if entry.removeprefix("-") in ("*", name):
+                enabled[name] = not entry.startswith("-")
+    return references, enabled
+
+
 def load_opencode_config(data, suffix):
     if suffix != ".jsonc":
-        return json.loads(data)
+        return read_json(data)
     text = data.decode("utf-8-sig")
     string = r'"(?:\\.|[^"\\])*"'
     text = re.sub(string + r"|//[^\r\n]*|/\*[\s\S]*?\*/",
                   lambda token: token[0] if token[0].startswith('"') else " ", text)
     text = re.sub(string + r"|,\s*(?=[}\]])",
                   lambda token: token[0] if token[0].startswith('"') else "", text)
-    return json.loads(text)
+    return read_json(text)
 
 
 def inspect_opencode(config):
@@ -105,12 +151,12 @@ def inspect_opencode(config):
                 data = source.read(1024 * 1024 + 1)
             if len(data) > 1024 * 1024:
                 raise ValueError("profile exceeds probe limit")
-            plugins = load_opencode_config(data, config.suffix).get("plugin", [])
-            if not isinstance(plugins, list):
-                raise ValueError("unsupported plugin declaration")
+            plugins, enabled = opencode_plugins(load_opencode_config(data, config.suffix))
             adapter = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()
-            configured = any(entry == adapter or (isinstance(entry, list) and entry and entry[0] == adapter)
-                             for entry in plugins)
+            configured = adapter in plugins
+            if ((configured and not enabled["emdash-rtk-output"])
+                    or (activation["state"] == "configured" and not enabled["emdash-rtk-profile"])):
+                raise ValueError("selected profile disables the declared plugin")
             declaration = "configured" if configured else "unconfigured"
         except (OSError, ValueError, AttributeError, TypeError):
             declaration = "degraded"
@@ -160,7 +206,10 @@ def inspect_claude(settings, verified_binary):
             data = source.read(1024 * 1024 + 1)
         if len(data) > 1024 * 1024:
             raise ValueError("profile exceeds probe limit")
-        groups = json.loads(data).get("hooks", {}).get("PostToolUse", [])
+        profile = read_json(data)
+        if profile.get("disableAllHooks", False) is not False:
+            return report | {"state": "degraded", "reason": "selected settings do not enable hooks"}
+        groups = profile.get("hooks", {}).get("PostToolUse", [])
         bundle_root = Path.home() / ".local/share"
         for group in groups:
             if group.get("matcher") != "Bash":
@@ -169,6 +218,8 @@ def inspect_claude(settings, verified_binary):
                 command = hook.get("command", "")
                 if hook.get("type") != "command" or not any(name in command for name in CLAUDE_BUNDLE_LAYOUTS):
                     continue
+                if "declared_bundle_revision" in report:
+                    return report | {"state": "degraded", "reason": "multiple managed hooks declared"}
                 args = shlex.split(command)
                 if args[1:2] == ["-B"]:
                     args.pop(1)
@@ -194,7 +245,8 @@ def inspect_claude(settings, verified_binary):
                     return report | {"state": "degraded", "reason": "RTK binary provenance unavailable"}
                 if binary.resolve() != Path(verified_binary):
                     return report | {"state": "degraded", "reason": "hook selects a different RTK executable"}
-                return report | {"state": "configured", "hook_binary_matches_pin": True}
+        if "declared_bundle_revision" in report:
+            return report | {"state": "configured", "hook_binary_matches_pin": True}
     except (OSError, ValueError, AttributeError, TypeError):
         return report | {"state": "degraded", "reason": "settings or managed hook dependencies unavailable"}
     return report
@@ -238,7 +290,7 @@ def context_bundle_files(revision):
     )
     if result.returncode != 0:
         return []
-    paths = json.loads(result.stdout)["files"]
+    paths = read_json(result.stdout)["files"]
     if not isinstance(paths, list) or not paths or len(paths) > 32 or len(set(paths)) != len(paths) or any(
         not isinstance(path, str)
         or not re.fullmatch(r"(?:bin/[a-z0-9-]+\.ts|bin/context-graph-socket\.mjs|config/[a-z0-9-]+\.json|control-plane/context-opencode\.mjs|schemas/orchestration-run\.schema\.json)", path)
@@ -353,19 +405,15 @@ def inspect_opencode_runtime(executable):
             raw = output.read(limit + 1)
         if len(raw) > limit:
             raise ValueError("resolved configuration exceeds probe limit")
-        config = json.loads(raw)
+        config = read_json(raw)
         bash = opencode_bash_rule(config.get("permission"))
-        plugins = config.get("plugin", [])
-        if not isinstance(plugins, list):
-            raise ValueError("unexpected plugin configuration")
-        declared = False
-        for entry in plugins:
-            if isinstance(entry, list) and entry:
-                entry = entry[0]
-            if isinstance(entry, str) and entry.rsplit("/", 1)[-1] in {
-                "rtk-opencode.mjs", "rtk-opencode-profile.mjs", "emdash-rtk-profile.js",
-            }:
-                declared = True
+        plugins, enabled = opencode_plugins(config)
+        ids = {
+            "rtk-opencode.mjs": "emdash-rtk-output",
+            "rtk-opencode-profile.mjs": "emdash-rtk-profile",
+            "emdash-rtk-profile.js": "emdash-rtk-profile",
+        }
+        declared = any(enabled.get(ids.get(entry.rsplit("/", 1)[-1]), False) for entry in plugins)
         return {"state": "resolved", "bash_rule": bash, "rtk_plugin_referenced": declared}
     except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
         return {"state": "unavailable", "reason": "OpenCode configuration query failed"}
@@ -536,9 +584,18 @@ def inspect_codex_prompt(executable):
                 output.seek(0)
                 payload = output.read(1024 * 1024 + 1)
             if code == 0 and len(payload) <= 1024 * 1024:
-                result = json.loads(payload)
-                if isinstance(result, list) and marker.encode() in payload:
-                    return {"state": "rendered", "scope": "local-prompt"}
+                result = read_json(payload)
+                if isinstance(result, list):
+                    for item in result:
+                        if isinstance(item, dict) and item.get("type") == "message" and item.get("role") == "user":
+                            content = item.get("content")
+                            if isinstance(content, list) and any(
+                                isinstance(part, dict) and part.get("type") == "input_text" and part.get("text") == marker
+                                for part in content
+                            ):
+                                return {"state": "rendered", "scope": "local-prompt"}
+                    if all(isinstance(item, str) for item in result) and marker in result:
+                        return {"state": "rendered", "scope": "local-prompt"}
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
     return {"state": "unavailable", "reason": "Codex prompt probe did not return a valid result"}
@@ -610,7 +667,9 @@ def inspect_openclaw(config, environ):
             data = stream.read(1024 * 1024 + 1)
         if len(data) > 1024 * 1024:
             raise ValueError("gateway configuration exceeds bound")
-        paths = json.loads(data)["plugins"]["load"]["paths"]
+        paths = read_json(data)["plugins"]["load"]["paths"]
+        if not isinstance(paths, list) or not all(isinstance(path, str) and path for path in paths):
+            raise ValueError("invalid gateway plugin paths")
         base = Path.home() / ".local/share/emdash-rtk-openclaw"
         managed = [Path(path) for path in paths if base in Path(path).parents]
         if len(managed) != 1:
@@ -729,6 +788,9 @@ def main():
     parser.add_argument("--verify-bundles", action="store_true",
                         help="Compare selected managed profile files with the declared local Git revision")
     args = parser.parse_args()
+    for name, value in vars(args).items():
+        if isinstance(value, str) and not value.strip():
+            parser.error(f"--{name.replace('_', '-')} requires a nonempty value")
     if bool(args.opencode_session_db) != bool(args.opencode_root_session):
         parser.error("--opencode-session-db and --opencode-root-session are required together")
     if args.codex_prompt_check and not args.codex_runtime:

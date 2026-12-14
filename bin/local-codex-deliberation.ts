@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
-import { parseProviderJson, type ProviderLauncher, type ResearchRail } from './evidence-gated-deliberation.ts';
+import { parseProviderJson, type ProviderLauncher, type ResearchFinding, type ResearchRail } from './evidence-gated-deliberation.ts';
 
 /** Read-only model rail for a host that has approved its local Codex installation. */
 type LocalCodexOptions = {
@@ -91,7 +91,7 @@ export function createLocalCodexResearch(options: LocalCodexOptions & { reuseEvi
     const findings = [...unique.values()].slice(0, request.budget).map(({ url, alternative, rationale }) => {
       const result = observed.get(url);
       if (!result) throw new Error('Codex research selected a URL absent from the observed search results');
-      const finding = { url: result.url, title: result.title, excerpt: result.snippet, observedAt, sourceType };
+      const finding: ResearchFinding = { url: result.url, title: result.title, excerpt: result.snippet, observedAt, sourceType };
       if (sourceType === 'primary') return finding;
       if (typeof alternative !== 'string' || !alternative.trim() || typeof rationale !== 'string' || !rationale.trim()
         || ![result.title, result.snippet].some((text) => text.toLowerCase().includes(alternative.trim().toLowerCase()))) {

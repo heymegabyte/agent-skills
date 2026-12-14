@@ -140,15 +140,40 @@ def build_command(provider_model: str, home: Path, skills_root: Path, system_pro
 
 
 def parse_output_stream(output_file):
-    events, parts, post_command_parts, failures = [], [], [], []
-    tool_summaries = []
+    events, parts, failures = [], [], []
+    reply_bytes = 0
+    saw_tool = False
+
+    def reset_reply():
+        nonlocal reply_bytes
+        parts.clear()
+        reply_bytes = 0
+
+    def observe_tool():
+        nonlocal saw_tool
+        saw_tool = True
+        reset_reply()
+
+    def append_reply(value):
+        nonlocal reply_bytes
+        if not isinstance(value, str):
+            failures.append('CLI reply text is not a string')
+            return
+        if not value.strip():
+            return
+        reply_bytes += len(value.encode('utf-8')) + int(bool(parts))
+        if reply_bytes > MAX_TEXT:
+            failures.append('CLI reply exceeds text limit')
+            return
+        parts.append(value)
+
     session = None
     output_file.seek(0)
     while True:
-        line = output_file.readline(MAX_RECORD + 1)
+        line = output_file.readline(MAX_RECORD + 2)
         if not line:
             break
-        if len(line) > MAX_RECORD:
+        if len(line.rstrip('\r\n').encode('utf-8')) > MAX_RECORD:
             failures.append('CLI event exceeds record limit')
             break
         try:
@@ -166,23 +191,19 @@ def parse_output_stream(output_file):
             step_type = su.get('step_type')
             step_state = su.get('state') or su.get('status')
             if step_type in ('PLANNER_RESPONSE', 'agent_response'):
-                delta = str(su.get('text_delta') or su.get('content') or '')[:MAX_TEXT]
-                if delta and (step_type == 'agent_response' or step_state == 'DONE'):
-                    parts.append(delta)
-                    post_command_parts.append(delta)
+                if step_type == 'agent_response' or step_state == 'DONE':
+                    append_reply(su.get('text_delta', su.get('content', '')))
         if kind == 'item.completed':
-            record = item.get('item', {})
+            record = item['item'] if isinstance(item.get('item'), dict) else {}
             if record.get('type') == 'agent_message':
-                msg_text = str(record.get('text', ''))[:MAX_TEXT]
-                parts.append(msg_text)
-                post_command_parts.append(msg_text)
+                append_reply(record.get('text'))
             if record.get('type') in ('command_execution', 'mcp_tool_call', 'web_search', 'file_change'):
-                post_command_parts.clear()
-                tool_summaries.append(str(record.get('type')))
+                observe_tool()
             if record.get('type') == 'command_execution' and len(events) < MAX_EVENTS:
                 events.append({'command': '[native command; contents private]', 'exitCode': record.get('exit_code')})
         if kind in ('turn.completed', 'result', 'step_finish') and len(events) < MAX_EVENTS:
-            usage = item.get('usage', item.get('part', {}).get('tokens'))
+            part = item['part'] if isinstance(item.get('part'), dict) else {}
+            usage = item.get('usage', part.get('tokens'))
             if isinstance(usage, dict):
                 events.append({'usage': {k: v for k, v in usage.items() if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)}})
         if item.get('is_api_error_message') or item.get('error'):
@@ -190,68 +211,54 @@ def parse_output_stream(output_file):
             continue
         if kind == 'result':
             if item.get('subtype') == 'error_max_turns' or item.get('terminal_reason') == 'max_turns':
-                num_turns = item.get('num_turns') or len(tool_summaries) or 1
-                summary_msg = f"Heartbeat stopped at the provider turn limit after {num_turns} execution turns. Work may be incomplete."
-                if tool_summaries:
-                    summary_msg += " Actions: " + "; ".join(tool_summaries[-5:])
-                parts.append(summary_msg)
-                post_command_parts.insert(0, summary_msg)
-                session = item.get('session_id', session)
+                failures.append('CLI reached the provider turn limit')
                 continue
-            if item.get('is_error') or item.get('terminal_reason') == 'api_error':
+            if (item.get('is_error') or item.get('terminal_reason') == 'api_error'
+                    or str(item.get('subtype', '')).startswith('error_')):
                 err_res = str(item.get('result') or '').strip()
-                if err_res or not any(pt.strip() for pt in parts):
-                    failures.append(f"CLI reported an error result: {err_res[:160]}")
-                    parts.clear()
-                    post_command_parts.clear()
+                failures.append(f"CLI reported an error result: {err_res[:160]}")
                 session = item.get('session_id', session)
                 continue
-            res_obj = item.get('result', '')
+            res_obj = item.get('result')
             if isinstance(res_obj, dict):
-                resp_text = str(res_obj.get('response') or '')[:MAX_TEXT]
-                if resp_text and item.get('event') == 'result' and res_obj.get('status') == 'SUCCESS':
-                    parts[:] = [resp_text]
-                    post_command_parts[:] = [resp_text]
-                elif resp_text and not parts:
-                    parts.append(resp_text)
-                    post_command_parts.append(resp_text)
+                if item.get('event') == 'result' and res_obj.get('status') != 'SUCCESS':
+                    failures.append('CLI reported an unsuccessful final status')
+                elif item.get('event') == 'result' or 'response' in res_obj:
+                    reset_reply()
+                    append_reply(res_obj.get('response'))
                 session = res_obj.get('conversation_id') or item.get('session_id') or session
             else:
-                res_str = str(res_obj)[:MAX_TEXT]
+                if not isinstance(res_obj, str):
+                    failures.append('CLI result is not text')
+                    continue
+                res_str = res_obj
                 if re.match(r'^(Failed to authenticate:|API Error:\s*Request rejected|API Error:\s*\d{3}\b)', res_str.strip(), re.I):
                     failures.append(f"CLI returned upstream error string: {res_str[:160]}")
-                    parts.clear()
-                    post_command_parts.clear()
                     continue
                 if res_str.strip():
-                    parts.append(res_str)
+                    reset_reply()
+                    append_reply(res_str)
                 session = item.get('session_id', session)
         if kind in ('error', 'turn.failed'):
             err_msg = str(item.get('message') or item.get('error') or '')
-            if not re.search(r'(Heads up:|Reconnecting)', err_msg, re.I):
+            if kind == 'turn.failed' or not re.search(r'(Heads up:|Reconnecting)', err_msg, re.I):
                 failures.append('CLI reported a failure event')
         if kind == 'assistant':
             msg_obj = item.get('message') if isinstance(item.get('message'), dict) else {}
             content_list = msg_obj.get('content') if isinstance(msg_obj.get('content'), list) else []
             for block in content_list:
                 if isinstance(block, dict) and block.get('type') == 'text':
-                    txt = str(block.get('text') or '')[:MAX_TEXT]
-                    if txt.strip():
-                        parts.append(txt)
-                        post_command_parts.append(txt)
+                    append_reply(block.get('text'))
                 elif isinstance(block, dict) and block.get('type') == 'tool_use':
-                    post_command_parts.clear()
-                    inp = block.get('input') if isinstance(block.get('input'), dict) else {}
-                    desc = str(inp.get('description') or block.get('name') or 'tool_use')[:80]
-                    tool_summaries.append(desc)
+                    observe_tool()
             session = item.get('session_id', session)
+        if kind == 'tool_use':
+            observe_tool()
         if kind == 'text':
-            parts.append(str(item.get('part', {}).get('text', ''))[:MAX_TEXT])
+            part = item['part'] if isinstance(item.get('part'), dict) else {}
+            append_reply(part.get('text'))
             session = item.get('sessionID', session)
-        if sum(map(len, parts)) > MAX_TEXT:
-            failures.append('CLI reply exceeds text limit')
-            break
-    return events, parts, post_command_parts, session, failures
+    return events, parts, session, failures, saw_tool
 
 
 def main():
@@ -363,7 +370,7 @@ def main():
         except OSError:
             pass
 
-    events, parts, post_command_parts, failures = [], [], [], []
+    events, parts, failures = [], [], []
     session = None
     child = None
     code = 1
@@ -445,13 +452,12 @@ def main():
                 finally:
                     settle()
 
+                c_events, c_parts, c_session, c_failures, saw_tool = parse_output_stream(output)
                 if code == 124:
+                    if saw_tool:
+                        break
                     continue
 
-                c_events, c_parts, c_post_parts, c_session, c_failures = parse_output_stream(output)
-                if not any(pt.strip() for pt in c_parts) and c_events and not c_failures:
-                    c_parts = [f"Completed {len(c_events)} execution steps in this heartbeat window."]
-                    c_post_parts = list(c_parts)
                 valid_parts = [
                     pt for pt in c_parts
                     if pt.strip() and not re.match(r'^(Failed to authenticate:|API Error:\s*Request rejected|API Error:\s*\d{3}\b)', pt.strip(), re.I)
@@ -460,10 +466,9 @@ def main():
                 last_is_upstream_err = bool(
                     last_non_empty and re.match(r'^(Failed to authenticate:|API Error:\s*Request rejected|API Error:\s*\d{3}\b)', last_non_empty[-1], re.I)
                 )
-                if valid_parts and not last_is_upstream_err:
+                if valid_parts and not last_is_upstream_err and code == 0 and not c_failures:
                     events = c_events
                     parts = valid_parts
-                    post_command_parts = [pt for pt in c_post_parts if pt.strip() and not re.match(r'^(Failed to authenticate:|API Error:\s*Request rejected|API Error:\s*\d{3}\b)', pt.strip(), re.I)]
                     session = c_session
                     failures = []
                     code = 0
@@ -471,6 +476,8 @@ def main():
                 else:
                     failures.extend(c_failures or [f'{candidate_model}: CLI produced no final reply'])
                     code = code or 1
+                    if saw_tool:
+                        break
     except (OSError, ValueError, TimeoutError, InterruptedError) as error:
         failures.append(type(error).__name__)
         code = 124 if isinstance(error, TimeoutError) else 1
@@ -508,7 +515,7 @@ def main():
         print(f'{active_model} exited {code or 1}; private diagnostics: {logdir}', file=sys.stderr)
         return code or 1
 
-    final_parts = [pt for pt in post_command_parts if pt.strip()] or [pt for pt in parts if pt.strip()][-1:]
+    final_parts = parts
     if len(final_parts) > 1 and re.match(r"^(i['\u2019]ll\b|let me\b|i am going to\b|i'm going to\b)", final_parts[0].strip(), re.I):
         final_parts = final_parts[-1:]
     print(json.dumps({'result': '\n'.join(final_parts), 'session_id': session}))
