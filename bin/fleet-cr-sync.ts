@@ -1112,7 +1112,11 @@ cr_normalize_account_alias() {
   const indexJsPath = join(fleetDir, 'index.js');
   if (existsSync(cliTsPath)) {
     const tsSource = readFileSync(cliTsPath, 'utf8').replace(/^#![^\r\n]+\r?\n/, '');
-    const mjsSource = `#!/usr/bin/env node\n${stripTypeScriptTypes(tsSource)}`;
+    // Keep line numbers without padding erased type declarations with spaces.
+    const sourceLines = tsSource.split('\n');
+    const body = stripTypeScriptTypes(tsSource).split('\n')
+      .map((line, i) => !line.trim() && sourceLines[i]?.trim() ? '' : line).join('\n');
+    const mjsSource = `#!/usr/bin/env node\n${body}`;
     save(cliMjsPath, mjsSource, { encoding: 'utf8', mode: 0o755 });
     if (existsSync(indexJsPath)) {
       const idxSrc = readFileSync(indexJsPath, 'utf8');

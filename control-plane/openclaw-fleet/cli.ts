@@ -121,6 +121,9 @@ function computeEffortEscalationPlan(
 }
 
 const MAX_EVENTS = 200;
+const MAX_STDOUT = 16 * 1024 * 1024;
+const MAX_STDERR = 1024 * 1024;
+const TRUNCATED = Buffer.from("\n[diagnostics truncated]\n");
 const MAX_RECORD = 2 * 1024 * 1024;
 const MAX_TEXT = 1024 * 1024;
 const CIRCUIT_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes on 429/rate-limit
@@ -1053,9 +1056,11 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
   const claudeGraphCalls = new Map<string, boolean>();
   const seenOpenCodeGraphCalls = new Set<string>();
   // A tool invalidates pre-action narration. Only text after the last tool can answer.
+  let inDelta = false;
   let replyBytes = 0;
   let sawTool = false;
   function resetReply() {
+    inDelta = false;
     parts.length = 0;
     replyBytes = 0;
   }
@@ -1063,24 +1068,34 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
     sawTool = true;
     resetReply();
   }
-  function appendReply(value: unknown) {
+  function appendReply(value: unknown, delta = false) {
     if (typeof value !== "string") {
       failures.push("CLI reply text is not a string");
       return;
     }
-    if (!value.trim()) return;
-    replyBytes += Buffer.byteLength(value) + (parts.length ? 1 : 0);
+    if (!delta && !value.trim()) return;
+    const extend = delta && inDelta;
+    replyBytes += Buffer.byteLength(value) + (parts.length && !extend ? 1 : 0);
     if (replyBytes > MAX_TEXT) {
       failures.push("CLI reply exceeds text limit");
       return;
     }
-    parts.push(value);
+    if (extend) parts[parts.length - 1] += value;
+    else parts.push(value);
+    inDelta = delta;
   }
   let session: string | null = null;
   let codexProviderUsage: Record<string, number> = {};
   let hitRateLimit = false;
 
-  for (const line of rawStdout.split(/\r?\n/)) {
+  let records = 0;
+  for (const [raw] of rawStdout.matchAll(/[^\n]+/g)) {
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    if (++records > 100_000) {
+      failures.push("CLI exceeded event count");
+      observeTool();
+      break;
+    }
     if (!line) continue;
     if (Buffer.byteLength(line) > MAX_RECORD) {
       failures.push("CLI event exceeds record limit");
@@ -1092,6 +1107,11 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
       item = parsed as Record<string, unknown>;
     } catch {
+      if (line.trimStart().startsWith("{")) {
+        failures.push("Malformed CLI event");
+        observeTool(); // The lost event may have described a tool execution.
+        break;
+      }
       continue;
     }
 
@@ -1137,14 +1157,18 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       const stepState = String(su.state ?? su.status ?? "");
       if (stepType === "PLANNER_RESPONSE" || stepType === "agent_response") {
         if (stepType === "agent_response" || stepState === "DONE") {
-          appendReply(su.text_delta ?? su.content ?? "");
+          appendReply(su.text_delta ?? su.content ?? "", su.text_delta !== undefined);
         }
       }
     }
-    if (kind === "item.completed") {
+    if (kind === "item.started" || kind === "item.completed") {
       const record =
         item.item && typeof item.item === "object" ? (item.item as Record<string, unknown>) : {};
       const recType = String(record.type ?? "");
+      if (kind === "item.started") {
+        if (["command_execution", "mcp_tool_call", "web_search", "file_change"].includes(recType)) observeTool();
+        continue;
+      }
       if (recType === "mcp_tool_call" && record.server === "checkpoint-graph" && record.tool === "query_checkpoint_graph") {
         if (record.status === "completed") contextGraphCalls.completed += 1;
         if (record.status === "failed") contextGraphCalls.failed += 1;
@@ -1209,7 +1233,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       const resObj = item.result;
       if (resObj && typeof resObj === "object" && !Array.isArray(resObj)) {
         const rec = resObj as Record<string, unknown>;
-        if (item.event === "result" && rec.status !== "SUCCESS") {
+        if ((item.event === "result" || rec.status !== undefined) && rec.status !== "SUCCESS") {
           failures.push("CLI reported an unsuccessful final status");
         } else if (item.event === "result" || rec.response !== undefined) {
           resetReply();
@@ -1299,7 +1323,7 @@ function runSubprocessWithTimeout(
   stdinPayload: string,
   timeoutSec: number,
   stderrFile: string,
-): Promise<{ readonly code: number; readonly stdout: string }> {
+): Promise<{ readonly code: number; readonly stdout: string; readonly incomplete?: string }> {
   return new Promise((resolvePromise) => {
     const child = spawn(cmd[0]!, cmd.slice(1), {
       cwd,
@@ -1329,38 +1353,69 @@ function runSubprocessWithTimeout(
       }, 1_500).unref();
     };
 
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      killChildGroup();
-      try {
-        writeFileSync(stderrFile, Buffer.concat(stderrChunks));
-      } catch {}
-      resolvePromise({ code: 124, stdout: Buffer.concat(stdoutChunks).toString("utf8") });
-    }, Math.max(1, Math.floor(timeoutSec * 1000)));
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    let recordBytes = 0;
+    let truncated = false;
+    function diagnostic(chunk: Buffer) {
+      if (settled || truncated) return;
+      const room = MAX_STDERR - stderrBytes;
+      stderrChunks.push(chunk.subarray(0, room));
+      stderrBytes += Math.min(chunk.length, room);
+      truncated = chunk.length > room;
+    }
 
-    child.stdout.on("data", (chunk: Buffer) => stdoutChunks.push(chunk));
-    child.stderr.on("data", (chunk: Buffer) => stderrChunks.push(chunk));
-
-    child.on("error", (err) => {
+    function finish(code: number, incomplete?: string) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      stderrChunks.push(Buffer.from(String(err)));
       try {
-        writeFileSync(stderrFile, Buffer.concat(stderrChunks));
+        const data = Buffer.concat(stderrChunks);
+        if (truncated) TRUNCATED.copy(data, MAX_STDERR - TRUNCATED.length);
+        writeFileSync(stderrFile, data, { mode: 0o600 });
       } catch {}
-      resolvePromise({ code: 1, stdout: Buffer.concat(stdoutChunks).toString("utf8") });
+      if (incomplete) {
+        killChildGroup();
+        resolvePromise({ code, stdout: "", incomplete });
+        return;
+      }
+      try {
+        const stdout = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(stdoutChunks));
+        resolvePromise({ code, stdout });
+      } catch {
+        resolvePromise({ code: 1, stdout: "", incomplete: "CLI output is not UTF-8" });
+      }
+    }
+
+    const timer = setTimeout(() => finish(124, "CLI exceeded run deadline"),
+      Math.max(1, Math.floor(timeoutSec * 1000)));
+    child.stdout.on("data", (chunk: Buffer) => {
+      if (settled) return;
+      stdoutBytes += chunk.length;
+      if (stdoutBytes > MAX_STDOUT) return finish(1, "CLI exceeded output limit");
+      let start = 0;
+      while (start < chunk.length) {
+        const newline = chunk.indexOf(10, start);
+        const end = newline === -1 ? chunk.length : newline;
+        recordBytes += end - start;
+        if (recordBytes > MAX_RECORD + 1 || (newline !== -1 && recordBytes > MAX_RECORD &&
+            (end > start ? chunk[end - 1] : stdoutChunks.at(-1)?.at(-1)) !== 13)) {
+          return finish(1, "CLI event exceeds record limit");
+        }
+        if (newline === -1) break;
+        recordBytes = 0;
+        start = newline + 1;
+      }
+      stdoutChunks.push(chunk);
     });
-
-    child.on("close", (code) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      try {
-        writeFileSync(stderrFile, Buffer.concat(stderrChunks));
-      } catch {}
-      resolvePromise({ code: code ?? 1, stdout: Buffer.concat(stdoutChunks).toString("utf8") });
+    child.stderr.on("data", diagnostic);
+    child.on("error", (err) => {
+      diagnostic(Buffer.from(String(err)));
+      finish(1, child.pid ? "CLI process failed" : undefined);
+    });
+    child.on("close", (code, signal) => {
+      if (recordBytes > MAX_RECORD) return finish(1, "CLI event exceeds record limit");
+      finish(code ?? 1, signal ? "CLI exited by signal" : undefined);
     });
 
     // Early launcher exits can close stdin before the prompt is written.
@@ -1884,6 +1939,15 @@ async function main(): Promise<number> {
         perAttemptTimeout,
         stderrFile,
       );
+      if (procRes.incomplete) {
+        // The missing portion can contain tool activity. Never resend this prompt.
+        replayUnsafe = true;
+        code = procRes.code;
+        if (code === 124) cliAttemptOutcomes.deadline++;
+        else cliAttemptOutcomes.rejectedReply++;
+        failures.push(`${candidateModel}: ${procRes.incomplete}`);
+        break;
+      }
       if (useRtk) {
         try {
           const receiptDir = mkdtempSync(join(logdir, "rtk-open-code-"));
@@ -2020,10 +2084,12 @@ async function main(): Promise<number> {
             }),
             signal: AbortSignal.timeout(Math.min(60_000, httpBudgetMs)),
           });
-          const respJson = (await res.json()) as {
+          if (!res.ok) throw new Error("Provider returned unsuccessful HTTP status");
+          interface ProviderResponse {
             choices?: Array<{ message?: { content?: string } }>;
             usage?: Record<string, number>;
-          };
+          }
+          const respJson: ProviderResponse = await res.json();
           const dsContent = respJson.choices?.[0]?.message?.content?.trim() ?? "";
           if (dsContent) {
             activeModel = "deepseek-http-fallback";

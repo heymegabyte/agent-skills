@@ -229,3 +229,16 @@ test('OpenClaw keeps operator choices and supports providers with no models yet'
   assert.ok(config.models.providers['fleet-cli'].models.length);
   assert.equal(JSON.parse(run(cli).stdout).changes, 0);
 });
+
+test('actual plugin generation matches the capture and the second sync leaves it unchanged', (t) => {
+  const { cli, put, run, root } = fixture(t);
+  const base = 'control-plane/openclaw-fleet/cli';
+  put('.agentskills/' + base + '.ts', readFileSync(base + '.ts'));
+  const expected = readFileSync(base + '.mjs');
+  for (let pass = 0; pass < 2; pass++) {
+    const result = run(cli);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(readFileSync(join(root, base + '.mjs')).equals(expected));
+    if (pass) assert.equal(JSON.parse(result.stdout).changesByStage.plugin ?? 0, 0);
+  }
+});

@@ -12,12 +12,13 @@
 //   ccctl verify <url> [--status 200] [--asset /favicon.svg] [--contains "..."]
 //   ccctl doctor                          → self-check + auth/tool availability
 //
-// Output: JSON envelope on stdout ({ ok, meta, ... }); human notes on stderr.
+// Output: JSON envelope on stdout ({ ok, meta, ... }); human diagnostics in error.
 // Machine-parse with: ccctl resolve njsk.org | jq .target
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve as pathResolve, basename } from 'node:path';
+import { dirname, join, resolve as pathResolve } from 'node:path';
 
 const VERSION = '1.0.0';
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -39,7 +40,7 @@ const REAL_HEADERS = {
 };
 
 // ── tiny utils ───────────────────────────────────────────────────────────────
-const log = (...a) => console.error(...a);
+const lower = (s) => typeof s === 'string' ? s.toLowerCase() : null;
 const expandHome = (p) => (p && p.startsWith('~') ? join(homedir(), p.slice(1)) : p);
 const isDomain = (s) => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9-]+)+$/i.test(s) && !s.includes('/');
 
@@ -54,7 +55,7 @@ function stripJsonComments(text) {
     if (inStr) { out += c; if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
     if (c === '"') { inStr = true; out += c; continue; }
     if (c === '/' && n === '/') { inLine = true; i++; continue; }
-    if (c === '/' && n === '*') { inBlock = true; i++; continue; }
+    if (c === '/' && n === '*') { out += ' '; inBlock = true; i++; continue; }
     if (c === ',') {
       // Drop trailing commas (JSON.parse rejects them; linters/JSON5 add them):
       // skip a comma whose next significant char (past whitespace/comments) is } or ].
@@ -71,32 +72,37 @@ function stripJsonComments(text) {
     }
     out += c;
   }
+  if (inBlock) throw new Error("Unterminated JSONC comment");
   return out;
 }
 
-function readJsonc(path) {
-  try { return JSON.parse(stripJsonComments(readFileSync(path, 'utf8'))); }
-  catch (e) { log(`ccctl: failed to parse ${path}: ${e.message}`); return null; }
-}
-function readJson(path) {
-  try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return null; }
+function readJson(path, comments = false) {
+  if (!existsSync(path)) return null;
+  try {
+    const raw = readFileSync(path, 'utf8');
+    const data = JSON.parse(comments ? stripJsonComments(raw) : raw);
+    if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+  } catch { /* report only the path, never file contents */ }
+  throw new Error(`Invalid configuration: ${path}`);
 }
 
 // ── registry ──────────────────────────────────────────────────────────────────
 function loadRegistry() {
   // The registry is OPTIONAL — on Claude Code web / a vendored repo copy it's absent
   // and the manifest (.claude/site.json) + inference carry resolution. Silent if missing.
-  const reg = (existsSync(REGISTRY_PATH) ? readJsonc(REGISTRY_PATH) : null) || { sites: [], defaults: {} };
+  const reg = readJson(REGISTRY_PATH, true) || { sites: [], defaults: {} };
   reg.sites = reg.sites || [];
   reg.defaults = reg.defaults || {};
   return reg;
 }
+function matchesDomain(site, domain) {
+  return lower(site.domain) === domain || (site.aliases || []).some(alias => lower(alias) === domain);
+}
 function registryRowFor(reg, { domain, repo }) {
-  return reg.sites.find((s) => {
-    if (domain && (s.domain === domain || (s.aliases || []).includes(domain))) return true;
-    if (repo && expandHome(s.repo) === repo) return true;
-    return false;
-  }) || null;
+  const byDomain = domain ? reg.sites.filter(site => matchesDomain(site, domain)) : [];
+  const rows = byDomain.length ? byDomain : reg.sites.filter(site => repo && site.repo && pathResolve(expandHome(site.repo)) === repo);
+  if (rows.length > 1) throw new Error('Ambiguous registry target');
+  return rows[0] || null;
 }
 function repoRoots(reg) {
   const env = process.env.CCCTL_REPO_ROOTS;
@@ -104,26 +110,47 @@ function repoRoots(reg) {
   return roots.map(expandHome).filter(existsSync);
 }
 
-// ── wrangler.toml (minimal, no toml dep) ───────────────────────────────────────
+// Standalone inference covers simple root assignments and top-level route tables.
+const configs = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'];
+function tomlFacts(text) {
+  if (text.includes('"""') || text.includes("'''")) throw new Error('Multiline TOML strings require explicit configuration review');
+  const clean = text.replace(/"(?:\\.|[^"\\\n])*"|'[^'\n]*'|#[^\n]*/g, token => token.startsWith('#') ? '' : token);
+  const root = clean.split(/^\s*\[\[?[\w"']/m)[0];
+  const value = (line, key) => line.match(new RegExp(`\\b${key}\\s*=\\s*["']([^"']+)["']`))?.[1];
+  const scalar = key => value(root.match(new RegExp(`^\\s*${key}\\s*=.*$`, 'm'))?.[0] || '', key);
+  const routes = [];
+  const list = root.match(/^\s*routes\s*=\s*\[([^\]]*)\]/m)?.[1] || '';
+  for (const [token] of list.matchAll(/\{[^}]*\}|"[^"]*"|'[^']*'/g)) {
+    routes.push(token.startsWith('{') ? value(token, 'pattern') : token.slice(1, -1));
+  }
+  const single = root.match(/^\s*route\s*=.*$/m)?.[0] || '';
+  routes.push(scalar('route') || value(single, 'pattern'));
+  for (const [, body] of clean.matchAll(/^\s*\[\[?routes?\]\]?\s*$([\s\S]*?)(?=^\s*\[|(?![\s\S]))/gm)) {
+    routes.push(value(body, 'pattern'));
+  }
+  return { name: scalar('name'), main: scalar('main'), workers_dev: /^\s*workers_dev\s*=\s*true\s*$/m.test(root), routes };
+}
 function parseWrangler(repoDir) {
-  const p = join(repoDir, 'wrangler.toml');
-  if (!existsSync(p)) return null;
-  const t = readFileSync(p, 'utf8');
-  const name = (t.match(/^\s*name\s*=\s*"([^"]+)"/m) || [])[1] || null;
-  const main = (t.match(/^\s*main\s*=\s*"([^"]+)"/m) || [])[1] || null;
-  const workersDev = /^\s*workers_dev\s*=\s*true/m.test(t);
-  const routes = [...t.matchAll(/pattern\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
-  return { name, main, workersDev, routes };
+  const found = configs.filter(name => existsSync(join(repoDir, name)));
+  if (found.length > 1) throw new Error(`Ambiguous Wrangler configuration in ${repoDir}`);
+  if (!found.length) return null;
+  const path = join(repoDir, found[0]);
+  const data = path.endsWith('.toml') ? tomlFacts(readFileSync(path, 'utf8')) : readJson(path, true);
+  const patterns = [...(data.routes || []), data.route].map(item => typeof item === 'string' ? item : item?.pattern);
+  const hosts = patterns.filter(Boolean).map(pattern => pattern.replace(/^https?:\/\//i, '').split('/')[0].toLowerCase());
+  return { name: data.name, main: data.main, workersDev: data.workers_dev === true, routes: [...new Set(hosts.filter(isDomain))] };
 }
 
 // ── framework / package manager / scripts inference ────────────────────────────
-function detectPackageManager(repoDir) {
+function detectPackageManager(repoDir, pkg) {
+  const declared = pkg?.packageManager?.match(/^(npm|pnpm|yarn|bun)@/)?.[1];
+  if (declared) return declared;
   if (existsSync(join(repoDir, 'pnpm-lock.yaml'))) return 'pnpm';
   if (existsSync(join(repoDir, 'yarn.lock'))) return 'yarn';
   if (existsSync(join(repoDir, 'bun.lockb')) || existsSync(join(repoDir, 'bun.lock'))) return 'bun';
   return 'npm';
 }
-function detectFramework(pkg, repoDir) {
+function detectFramework(pkg, wr) {
   const d = { ...(pkg?.dependencies || {}), ...(pkg?.devDependencies || {}) };
   if (d['@angular/core']) return 'angular';
   if (d.next) return 'next';
@@ -131,12 +158,13 @@ function detectFramework(pkg, repoDir) {
   if (d['@sveltejs/kit']) return 'sveltekit';
   if (d.vite && (d.react || d['react-dom'])) return 'react-vite';
   if (d.vite) return 'vite';
-  if (existsSync(join(repoDir, 'wrangler.toml'))) return 'worker';
+  if (wr) return 'worker';
   return 'unknown';
 }
 function inferScripts(pkg, pm, hasWrangler) {
   const s = pkg?.scripts || {};
-  const run = pm === 'npm' ? 'npm run' : pm === 'pnpm' ? 'pnpm' : pm === 'yarn' ? 'yarn' : 'bun run';
+  if (!['npm', 'pnpm', 'yarn', 'bun'].includes(pm)) throw new Error('Unsupported package manager');
+  const run = `${pm} run`;
   const has = (k) => typeof s[k] === 'string';
   return {
     buildCmd: has('build') ? `${run} build` : null,
@@ -150,44 +178,45 @@ function inferScripts(pkg, pm, hasWrangler) {
 // ── repo discovery ─────────────────────────────────────────────────────────────
 function findRepoRoot(startDir) {
   let dir = pathResolve(startDir);
-  for (let i = 0; i < 8; i++) {
-    if (existsSync(join(dir, 'package.json')) || existsSync(join(dir, 'wrangler.toml')) || existsSync(join(dir, '.git'))) return dir;
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw new Error('Repository directory not found');
+  while (true) {
+    if (['package.json', '.claude/site.json', '.git', ...configs].some(name => existsSync(join(dir, name)))) return dir;
     const parent = dirname(dir);
-    if (parent === dir) break;
+    if (parent === dir) throw new Error('No repository marker found');
     dir = parent;
   }
-  return pathResolve(startDir);
 }
-/** Discover a repo for a domain by scanning roots for manifest/wrangler matches. */
 function discoverRepoForDomain(reg, domain) {
+  const manifests = new Set(), routes = new Set();
   for (const root of repoRoots(reg)) {
-    let entries = [];
-    try { entries = readdirSync(root); } catch { continue; }
-    for (const name of entries) {
-      const repoDir = join(root, name);
-      try { if (!statSync(repoDir).isDirectory()) continue; } catch { continue; }
-      const mani = readJson(join(repoDir, '.claude', 'site.json'));
-      if (mani && (mani.domain === domain || (mani.aliases || []).includes(domain))) return { repoDir, via: 'manifest-scan' };
-      const wr = parseWrangler(repoDir);
-      if (wr && wr.routes.some((r) => r === domain || r.replace(/^www\./, '') === domain.replace(/^www\./, ''))) return { repoDir, via: 'wrangler-scan' };
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const repoDir = pathResolve(root, entry.name);
+      try {
+        const manifest = readJson(join(repoDir, '.claude', 'site.json'));
+        if (manifest && matchesDomain(manifest, domain)) manifests.add(repoDir);
+        else if (parseWrangler(repoDir)?.routes.includes(domain)) routes.add(repoDir);
+      } catch { /* Unreadable unrelated projects cannot supply discovery evidence. */ }
     }
   }
-  return null;
+  const matches = manifests.size ? manifests : routes;
+  if (matches.size > 1) throw new Error(`Ambiguous target for ${domain}`);
+  return [...matches][0];
 }
 
 // ── load full facts for a repo ─────────────────────────────────────────────────
 function loadRepoFacts(repoDir) {
   const pkg = readJson(join(repoDir, 'package.json'));
   const wr = parseWrangler(repoDir);
-  const pm = detectPackageManager(repoDir);
-  const framework = detectFramework(pkg, repoDir);
-  const scripts = inferScripts(pkg, pm, !!wr);
+  const pm = detectPackageManager(repoDir, pkg);
+  const framework = detectFramework(pkg, wr);
   const manifest = readJson(join(repoDir, '.claude', 'site.json'));
-  return { repoDir, pkg, wr, pm, framework, scripts, manifest };
+  return { repoDir, pkg, wr, pm, framework, manifest };
 }
 
 function deriveVerifyUrl(t) {
   if (t.dnsStatus === 'active' && t.prodUrl) return t.prodUrl;
+  if (/^pending(?:-|$)|^workers-dev-only$/.test(t.dnsStatus)) return t.liveUrl || null;
   return t.liveUrl || t.prodUrl || null;
 }
 
@@ -196,17 +225,21 @@ function buildTarget(reg, { repoDir, domain }) {
   const facts = loadRepoFacts(repoDir);
   const row = registryRowFor(reg, { domain, repo: repoDir }) || {};
   const mani = facts.manifest || {};
+  if (mani.domain && row.domain && lower(mani.domain) !== lower(row.domain)) throw new Error('Conflicting manifest and registry domains');
+  if (domain && mani.domain && !matchesDomain(mani, domain) && !matchesDomain(row, domain)) throw new Error('Requested domain conflicts with manifest');
+  const pm = mani.packageManager || row.packageManager || facts.pm;
+  const scripts = inferScripts(facts.pkg, pm, !!facts.wr);
   const source = [];
   if (facts.wr || facts.pkg) source.push('inference');
   if (Object.keys(row).length) source.push('registry');
   if (facts.manifest) source.push('manifest');
 
   const worker = mani.worker || row.worker || facts.wr?.name || null;
-  const sub = reg.defaults.workersDevSubdomain || 'workers';
+  const sub = reg.defaults.workersDevSubdomain;
   const liveUrl =
-    mani.liveUrl || row.liveUrl || (worker && facts.wr?.workersDev ? `https://${worker}.${sub}.workers.dev` : null);
-  const resolvedDomain = domain || mani.domain || row.domain || (facts.wr?.routes?.[0]) || null;
-  const prodUrl = mani.prodUrl || row.prodUrl || (resolvedDomain ? `https://${resolvedDomain.replace(/^www\./, '')}` : null);
+    mani.liveUrl || row.liveUrl || (worker && sub && facts.wr?.workersDev ? `https://${worker}.${sub}.workers.dev` : null);
+  const resolvedDomain = lower(mani.domain) || lower(row.domain) || domain || (facts.wr?.routes?.[0]) || null;
+  const prodUrl = mani.prodUrl || row.prodUrl || (resolvedDomain ? `https://${resolvedDomain}` : null);
 
   const target = {
     domain: resolvedDomain,
@@ -215,14 +248,14 @@ function buildTarget(reg, { repoDir, domain }) {
     worker,
     prodUrl,
     liveUrl,
-    dnsStatus: mani.dnsStatus || row.dnsStatus || (facts.wr?.routes?.length ? 'unknown' : 'workers-dev-only'),
+    dnsStatus: mani.dnsStatus || row.dnsStatus || (resolvedDomain ? 'unknown' : 'workers-dev-only'),
     framework: mani.framework || row.framework || facts.framework,
-    packageManager: mani.packageManager || row.packageManager || facts.pm,
-    buildCmd: mani.buildCmd || row.buildCmd || facts.scripts.buildCmd,
-    checkCmd: mani.checkCmd || row.checkCmd || facts.scripts.checkCmd,
-    testCmd: mani.testCmd || row.testCmd || facts.scripts.testCmd,
-    deployCmd: mani.deployCmd || row.deployCmd || facts.scripts.deployCmd,
-    deployNoBuildCmd: mani.deployNoBuildCmd || facts.scripts.deployNoBuild,
+    packageManager: pm,
+    buildCmd: mani.buildCmd || row.buildCmd || scripts.buildCmd,
+    checkCmd: mani.checkCmd || row.checkCmd || scripts.checkCmd,
+    testCmd: mani.testCmd || row.testCmd || scripts.testCmd,
+    deployCmd: mani.deployCmd || row.deployCmd || scripts.deployCmd,
+    deployNoBuildCmd: mani.deployNoBuildCmd || row.deployNoBuildCmd || scripts.deployNoBuild,
     healthPath: mani.healthPath || row.healthPath || '/api/health',
     deployProvider: mani.deployProvider || row.deployProvider || reg.defaults.deployProvider || 'cloudflare',
     notes: mani.notes || row.notes || null,
@@ -239,10 +272,11 @@ function resolveTarget(query) {
     return buildTarget(reg, { repoDir, domain: null });
   }
   if (isDomain(query)) {
+    query = lower(query);
     const row = registryRowFor(reg, { domain: query });
-    if (row?.repo && existsSync(expandHome(row.repo))) return buildTarget(reg, { repoDir: expandHome(row.repo), domain: query });
+    if (row?.repo && existsSync(expandHome(row.repo))) return buildTarget(reg, { repoDir: findRepoRoot(expandHome(row.repo)), domain: query });
     const found = discoverRepoForDomain(reg, query);
-    if (found) return buildTarget(reg, { repoDir: found.repoDir, domain: query });
+    if (found) return buildTarget(reg, { repoDir: found, domain: query });
     return { domain: query, repo: null, source: ['unresolved'], error: `No repo found for ${query}. Add it via /claude-bootstrap or sites.jsonc.` };
   }
   // treat as a path
@@ -251,18 +285,18 @@ function resolveTarget(query) {
 }
 
 // ── risk classifier ────────────────────────────────────────────────────────────
-const HIGH_INTENT = /\b(auth|login|logout|signin|sign-in|session|password|oauth|token|secret|payment|donat|billing|checkout|charge|refund|invoice|subscription|migration|migrate|schema|drop\s+table|alter\s+table|cron|webhook|security|csp|permission|role|encrypt|delete|wipe|purge|rotate|dns|cutover)\b/i;
-const HIGH_PATH = /(worker\/(auth|admin|ops|flows|emails|chat)|migrations?\/|\/login|\/account|\/admin|wrangler\.toml|\.sql$|secrets?|feature-flags?)/i;
-const FAST_INTENT = /\b(favicon|icon|logo|colou?r|css|style|styling|spacing|margin|padding|font|typograph|copy|wording|text|label|headline|title|hero|gradient|shadow|image|photo|og[- ]?image|alt text|border|rounded)\b/i;
-const FAST_PATH = /(src\/(pages|components)\/|src\/index\.css$|public\/|\.css$|\.svg$|\.png$|\.jpe?g$|\.webp$|\.ico$|\.avif$)/i;
-const RISKY_TOUCH = /(worker\/|migrations?\/|\.sql$|wrangler\.toml|package\.json|\.env)/i;
+const HIGH_INTENT = /\b(auth(?:entication|orization)?|login|logout|signin|sign-in|session|password|oauth|token|secret|payments?|donat(?:e|ions?)|billing|checkout|charge|refund|invoice|subscription|migrations?|migrate|schema|drop\s+table|alter\s+table|cron|webhook|security|csp|permission|role|encrypt|delete|wipe|purge|rotate|dns|cutover)\b/i;
+const HIGH_PATH = /(worker\/(auth|admin|ops|flows|emails|chat|rout)|migrations?\/|(^|\/)(login|account|admin|auth|billing|checkout|payments?)([./-]|$)|wrangler\.(toml|jsonc?)|\.sql$|secrets?|feature-flags?)/i;
+const FAST_INTENT = /\b(favicon|icon|logo|colou?r|css|style|styling|spacing|margin|padding|font|typography|copy|wording|text|label|headline|title|hero|gradient|shadow|image|photo|og[- ]?image|alt text|border|rounded)\b/i;
+const FAST_PATH = /\.(css|svg|png|jpe?g|webp|ico|avif|woff2?)$/i;
+const RISKY_TOUCH = /(worker\/|migrations?\/|\.sql$|wrangler\.(toml|jsonc?)|package\.json|\.env)/i;
 
 function classifyRisk(intent = '', files = []) {
   const reasons = [];
   const hiFiles = files.filter((f) => HIGH_PATH.test(f));
   const riskyFiles = files.filter((f) => RISKY_TOUCH.test(f));
   const fastFiles = files.filter((f) => FAST_PATH.test(f));
-  const highIntent = HIGH_INTENT.test(intent);
+  const highIntent = HIGH_INTENT.test(intent) || /\bworker\s+rout(?:e|es|ing)\b/i.test(intent);
   const fastIntent = FAST_INTENT.test(intent);
 
   let lane = 'normal';
@@ -270,7 +304,7 @@ function classifyRisk(intent = '', files = []) {
     lane = 'high';
     if (highIntent) reasons.push(`intent matches high-risk domain (auth/payment/schema/security)`);
     if (hiFiles.length) reasons.push(`touches sensitive paths: ${hiFiles.join(', ')}`);
-  } else if (fastIntent && files.every((f) => FAST_PATH.test(f)) && riskyFiles.length === 0) {
+  } else if (fastIntent && files.length && files.every((f) => FAST_PATH.test(f)) && riskyFiles.length === 0) {
     lane = 'fast';
     reasons.push('presentational change: static/style/asset only, no worker/schema/config');
     if (fastFiles.length) reasons.push(`files: ${fastFiles.join(', ')}`);
@@ -316,32 +350,37 @@ function classifyRisk(intent = '', files = []) {
 
 // ── cache invalidation planner ──────────────────────────────────────────────────
 function invalidationPlan(files = []) {
-  const isAsset = (f) => /(public\/|favicon|\.svg$|\.png$|\.ico$|\.jpe?g$|\.webp$|\.avif$|site\.webmanifest|manifest\.json)/i.test(f);
-  const isSW = (f) => /(^|\/)(sw|service-worker)\.js$/i.test(f);
-  const isHtmlRoute = (f) => /(src\/(pages|app)\/|index\.html$|\.tsx$|\.jsx$)/i.test(f);
-  const isHashed = (f) => /(assets\/|\/dist\/assets)/i.test(f) && /\.[a-f0-9]{8,}\./i.test(f);
-
   const steps = [];
-  const hasAsset = files.some(isAsset);
-  const hasSW = files.some(isSW);
-  const hasRoute = files.some(isHtmlRoute);
-
-  if (files.length === 0 || files.every(isHashed)) {
-    steps.push({ strategy: 'none', why: 'content-hashed assets change filename on build — new URL, no purge needed' });
+  const urls = new Set();
+  const unknown = [];
+  const hashed = [];
+  let shell = false;
+  for (const file of files) {
+    if (/^(?:dist\/)?assets\/(?:[^/]+\/)*[^/]+\.[a-f\d]{8,}\.[^/]+$/i.test(file)) {
+      hashed.push(file);
+      continue;
+    }
+    if (/(^|\/)(sw|service-worker)\.js$/i.test(file)) {
+      steps.push({ strategy: 'bump service-worker CACHE_VERSION', why: 'Refresh versioned caches and verify activation and offline behavior', file });
+    }
+    const isRoute = /(^|\/)src\/(pages|app)\/|\.html$|\.[jt]sx$/i.test(file);
+    if (isRoute) shell = true;
+    if (/^(public|dist)\//.test(file)) {
+      const path = file.slice(file.indexOf('/') + 1);
+      urls.add('/' + path.split('/').map(encodeURIComponent).join('/'));
+    } else if (!isRoute) unknown.push(file);
   }
-  if (hasAsset) {
-    steps.push({
-      strategy: 'versioned-asset + specific-url purge',
-      why: 'browsers cache favicons/static assets aggressively; version the reference (?v=hash) AND purge the exact URL(s)',
-      urls: files.filter(isAsset).map((f) => '/' + f.replace(/^.*public\//, '').replace(/^\.?\//, '')),
-    });
+  if (hashed.length === files.length && files.length) {
+    steps.push({ strategy: 'none', why: 'Confirm the build emitted new content-hashed URLs and the shell references them' });
   }
-  if (hasSW) {
-    steps.push({ strategy: 'bump service-worker CACHE_VERSION', why: 'stale SW serves old assets offline; bump invalidates every SW cache atomically', file: 'public/sw.js' });
-  }
-  if (hasRoute) {
-    steps.push({ strategy: 'purge changed route URLs (or SPA shell)', why: 'HTML/SSR shell may be edge-cached; purge affected paths only', note: 'SPA index shell short TTL — usually revalidates fast' });
-  }
+  if (urls.size) steps.push({
+    strategy: 'versioned-asset + specific-url purge', urls: [...urls],
+    why: 'Confirm the public mapping and purge matching cache keys including variants. Keep service worker registration URLs stable.',
+  });
+  if (shell) steps.push({ strategy: 'purge changed route URLs (or SPA shell)', why: 'Map changed entrypoints to served HTML paths' });
+  if (unknown.length || !files.length) steps.push({
+    strategy: 'inspect build output', files: unknown, why: 'Identify served URLs and cache keys before selecting a scope',
+  });
   steps.push({ rule: 'NEVER purge-everything for a scoped change; prefer hashed > versioned > cache-tag > url > prefix > hostname > purge-all (last resort)' });
   return { files, steps };
 }
@@ -399,46 +438,52 @@ function doctor() {
 }
 
 // ── arg parsing + dispatch ───────────────────────────────────────────────────────
-function parseArgs(argv) {
-  const positional = [];
-  const flags = {};
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a.startsWith('--')) {
-      const key = a.slice(2);
-      const val = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true;
-      flags[key] = val;
-    } else positional.push(a);
+function options(cmd, args) {
+  const allowed = ['classify', 'plan', 'invalidation-plan'].includes(cmd) ? { files: { type: 'string', multiple: true } }
+    : cmd === 'verify' ? { status: { type: 'string' }, asset: { type: 'string' }, contains: { type: 'string' } } : {};
+  try {
+    const { values: flags, positionals: positional } = parseArgs({ args, options: allowed, allowPositionals: true });
+    const files = (flags.files || []).flatMap(value => value.split(',')).map(path => path.trim().replaceAll('\\', '/').replace(/^\.\//, ''));
+    if (files.some(file => !file || file.split('/').some(part => !part || part === '..' || part === '.'))) throw new Error('Expected relative file paths');
+    if (cmd === 'verify' && flags.status !== undefined && !/^[1-5]\d\d$/.test(flags.status)) throw new Error('Invalid status');
+    if (['resolve', 'verify'].includes(cmd) && positional.length > 1) throw new Error('Expected one target');
+    if (['doctor', 'invalidation-plan'].includes(cmd) && positional.length) throw new Error('Unexpected positional argument');
+    return { positional, flags, files: [...new Set(files)] };
+  } catch (error) {
+    out(envelope(cmd, { error: error.message }));
+    process.exitCode = 2;
+    return null;
   }
-  return { positional, flags };
 }
 const envelope = (cmd, extra) => ({ ok: extra.error ? false : true, meta: { cmd, cwd: process.cwd(), generated_at: new Date().toISOString(), version: VERSION }, ...extra });
 const out = (obj) => process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  const { positional, flags } = parseArgs(rest);
-  const files = flags.files ? String(flags.files).split(',').map((s) => s.trim()).filter(Boolean) : [];
+  const parsed = options(cmd, rest);
+  if (!parsed) return;
+  const { positional, flags, files } = parsed;
 
   switch (cmd) {
     case 'resolve': {
       const target = resolveTarget(positional[0]);
       out(envelope('resolve', { target, error: target.error }));
+      if (target.error) process.exitCode = 1;
       break;
     }
     case 'classify': {
-      out(envelope('classify', { intent: positional[0] || '', files, ...classifyRisk(positional[0] || '', files) }));
+      out(envelope('classify', { intent: positional.join(' '), files, ...classifyRisk(positional.join(' '), files) }));
       break;
     }
     case 'plan': {
-      // plan [domain] "<intent>" — if only one positional and it's not a domain, it's the intent.
-      let domain = null, intent = positional[0] || '';
-      if (positional.length >= 2) { domain = positional[0]; intent = positional.slice(1).join(' '); }
-      else if (positional[0] && isDomain(positional[0])) { domain = positional[0]; intent = ''; }
+      const first = positional[0];
+      const domain = first && (isDomain(first) || first.includes('/') && !first.includes(' ') || first === '.' || first === '..' || (positional.length > 1 && statSync(first, { throwIfNoEntry: false })?.isDirectory())) ? first : null;
+      const intent = positional.slice(domain ? 1 : 0).join(' ');
       const target = resolveTarget(domain);
       const risk = classifyRisk(intent, files);
       const cache = invalidationPlan(files);
       out(envelope('plan', { intent, target, risk, cache, error: target.error }));
+      if (target.error) process.exitCode = 1;
       break;
     }
     case 'invalidation-plan':
@@ -457,6 +502,7 @@ async function main() {
       break;
     default:
       out(envelope('help', {
+        error: cmd && cmd !== 'help' ? 'Unknown command' : undefined,
         usage: [
           'ccctl resolve [domain|repoPath]',
           'ccctl classify "<intent>" --files a,b',
@@ -469,4 +515,7 @@ async function main() {
       if (cmd && cmd !== 'help') process.exitCode = 2;
   }
 }
-main().catch((e) => { log('ccctl fatal:', e.stack || e.message); process.exit(1); });
+main().catch(error => {
+  out(envelope(process.argv[2], { error: error.message }));
+  process.exitCode = 1;
+});

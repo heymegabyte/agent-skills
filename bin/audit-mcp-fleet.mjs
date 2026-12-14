@@ -1,487 +1,261 @@
 #!/usr/bin/env node
 /**
- * audit-mcp-fleet.mjs
- *
- * Four-check audit across all mcp-servers/\*\/ in the agentskills repo.
- *
- * Checks:
- *   1. registry-consistency  — disk servers vs ~/.claude/mcp-registry.json entries
- *   2. eval-coverage         — golden eval JSON file count per server (flag <3, HIGH for hardened)
- *   3. isError-semantics     — detect Resend-class bug: success-path `return { content: [...] }`
- *                              not preceded by a `res.ok` / `!res.ok` / `isError` guard
- *                              in the same handler block (MEDIUM — heuristic)
- *   4. base-vs-hardened      — list base servers that have a hardened twin (archival candidates)
- *
- * Flags carry { server, kind, confidence, detail }.
- *
- * Flags:
- *   --json   Emit structured { summary, findings: [] } to stdout
- *   --ci     Exit 1 only on HIGH-confidence findings
- *
- * @example
- * node bin/audit-mcp-fleet.mjs
- * node bin/audit-mcp-fleet.mjs --json
- * node bin/audit-mcp-fleet.mjs --ci
+ * Read-only audit of the repository's implementation inventory.
+ * Usage: node bin/audit-mcp-fleet.mjs [--root <repo>] [--json] [--ci]
+ * Compare generated membership, count valid suites and cases, review direct
+ * fetch results and list variant pairs. No server module is imported.
+ * --ci fails for HIGH findings. Invocation and discovery failures always fail.
  */
+import { parse } from '@babel/parser';
+import { lstat, readdir, readFile } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+const finding = (server, kind, confidence, detail) => ({ server, kind, confidence, detail });
+const text = value => typeof value === 'string' && value.trim().length > 0;
+const hardened = name => name.endsWith('-hardened-mcp');
 
-// ── Resolve paths ─────────────────────────────────────────────────────────────
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const REPO_ROOT = join(__dirname, '..');
-const MCP_SERVERS_DIR = join(REPO_ROOT, 'mcp-servers');
-const REGISTRY_PATH = join(process.env.HOME ?? '/Users/Apple', '.claude', 'mcp-registry.json');
-
-// ── CLI flags ─────────────────────────────────────────────────────────────────
-
-const args = process.argv.slice(2);
-const JSON_MODE = args.includes('--json');
-const CI_MODE = args.includes('--ci');
-
-// ── Utility ───────────────────────────────────────────────────────────────────
-
-/**
- * Return sorted list of directory names under a given path.
- * @param {string} dirPath - Directory to list.
- * @returns {Promise<string[]>} Array of subdirectory names.
- */
-async function listDirs(dirPath) {
+async function entries(dir, optional = false) {
   try {
-    const entries = await readdir(dirPath, { withFileTypes: true });
-    return entries
-      .filter(e => e.isDirectory())
-      .map(e => e.name)
-      .sort();
-  } catch {
-    return [];
+    if (!(await lstat(dir)).isDirectory()) throw new Error('Expected a directory');
+    return (await readdir(dir, { withFileTypes: true }))
+      .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  } catch (error) {
+    if (optional && error.code === 'ENOENT') return [];
+    throw error;
   }
 }
 
-/**
- * Recursively collect all .json files under a directory.
- * @param {string} dirPath - Root to walk.
- * @returns {Promise<string[]>} Absolute paths of JSON files found.
- */
-async function findJsonFiles(dirPath) {
-  const results = [];
-  try {
-    const entries = await readdir(dirPath, { withFileTypes: true });
-    for (const entry of entries) {
-      const full = join(dirPath, entry.name);
-      if (entry.isDirectory()) {
-        results.push(...(await findJsonFiles(full)));
-      } else if (entry.isFile() && entry.name.endsWith('.json')) {
-        results.push(full);
-      }
-    }
-  } catch {
-    // ignore unreadable dirs
-  }
-  return results;
+async function readJson(path) {
+  if (!(await lstat(path)).isFile()) throw new Error('Expected a file');
+  return JSON.parse(await readFile(path, 'utf8'));
 }
 
-/**
- * Collect all .ts files under a directory (non-recursive past src/).
- * @param {string} dirPath
- * @returns {Promise<string[]>}
- */
-async function findTsFiles(dirPath) {
-  const results = [];
-  try {
-    const entries = await readdir(dirPath, { withFileTypes: true });
-    for (const entry of entries) {
-      const full = join(dirPath, entry.name);
-      if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== 'dist') {
-        results.push(...(await findTsFiles(full)));
-      } else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')) {
-        results.push(full);
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return results;
-}
-
-// ── isError heuristic scanner ─────────────────────────────────────────────────
-
-/**
- * Scan a TypeScript source for Resend-class isError bug.
- *
- * The bug: a `return { content: [...] }` (success path, no isError:true) that is NOT
- * preceded by an `if (!res.ok)` / `res.ok` / `isError` guard within the same handler
- * block (within 5 lines above the return).
- *
- * Returns the count of suspicious return sites found.
- *
- * @param {string} filePath - Absolute path to the .ts file.
- * @returns {Promise<number>} Count of suspicious unguarded success returns.
- */
-async function scanIsErrorBug(filePath) {
-  let src;
-  try {
-    src = await readFile(filePath, 'utf8');
-  } catch {
-    return 0;
-  }
-
-  const lines = src.split('\n');
-  let suspicious = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    // Match success-path return: `return { content: [` without isError on same line
-    if (
-      /return\s*\{\s*content\s*:\s*\[/.test(line) &&
-      !/isError/.test(line)
-    ) {
-      // Look back up to 5 lines for a res.ok / !res.ok / isError guard
-      const lookback = Math.max(0, i - 5);
-      const windowLines = lines.slice(lookback, i);
-      const windowText = windowLines.join('\n');
-      const hasGuard = /res\.ok|!res\.ok|isError/.test(windowText);
-      if (!hasGuard) {
-        suspicious++;
-      }
-    }
-  }
-
-  return suspicious;
-}
-
-// ── Check 1: Registry consistency ────────────────────────────────────────────
-
-/**
- * Compare disk servers against a registry file (if present).
- * @param {string[]} diskServers - Server names found on disk.
- * @returns {Promise<import('./types').Finding[]>} Findings array.
- */
-async function checkRegistryConsistency(diskServers) {
-  /** @type {Array<{server:string,kind:string,confidence:string,detail:string}>} */
+// Match the servers array generated by gen-mcp-registry.mjs, independent of runtime routing.
+async function checkRegistry(dir, names, fileCounts) {
   const findings = [];
-
-  if (!existsSync(REGISTRY_PATH)) {
-    findings.push({
-      server: '_fleet',
-      kind: 'no-registry',
-      confidence: 'MEDIUM',
-      detail: `No registry found at ${REGISTRY_PATH}. Recommend creating mcp-servers/_registry.json as source of truth.`,
-    });
-    return findings;
-  }
-
-  let registry;
+  const registered = new Map();
   try {
-    const raw = await readFile(REGISTRY_PATH, 'utf8');
-    registry = JSON.parse(raw);
-  } catch (err) {
-    findings.push({
-      server: '_fleet',
-      kind: 'registry-parse-error',
-      confidence: 'HIGH',
-      detail: `Could not parse registry at ${REGISTRY_PATH}: ${String(err)}`,
-    });
-    return findings;
+    const data = await readJson(join(dir, '_registry.json'));
+    if (!Array.isArray(data?.servers) || data.count !== data.servers.length) throw new Error();
+    for (const row of data.servers) {
+      if (!text(row?.name) || !row.name.endsWith('-mcp') || registered.has(row.name) ||
+          !Number.isSafeInteger(row.evals) || row.evals < 0) throw new Error();
+      registered.set(row.name, row.evals);
+    }
+  } catch (error) {
+    return [finding('_fleet', error.code === 'ENOENT' ? 'no-registry' : 'invalid-registry', 'HIGH',
+      'Check mcp-servers/_registry.json with node bin/gen-mcp-registry.mjs --check.')];
   }
-
-  // Registry keys may be server names or contain them
-  const registryKeys = new Set(
-    Array.isArray(registry)
-      ? registry.map(e => e.name ?? e.id ?? String(e))
-      : Object.keys(registry),
-  );
-
-  const diskSet = new Set(diskServers);
-
-  // Servers on disk but NOT in registry
-  for (const name of diskServers) {
-    if (!registryKeys.has(name)) {
-      findings.push({
-        server: name,
-        kind: 'unregistered-server',
-        confidence: 'MEDIUM',
-        detail: `Server "${name}" exists on disk but has no entry in mcp-registry.json.`,
-      });
+  const disk = new Set(names);
+  for (const name of names) {
+    if (!registered.has(name)) {
+      findings.push(finding(name, 'unregistered-server', 'HIGH', 'Server missing from the generated inventory.'));
+    } else if (fileCounts[name] !== null && registered.get(name) !== fileCounts[name]) {
+      findings.push(finding(name, 'stale-eval-count', 'HIGH', 'Inventory eval file count differs from disk.'));
     }
   }
-
-  // Registry entries with no disk dir
-  for (const key of registryKeys) {
-    if (!diskSet.has(key)) {
-      findings.push({
-        server: key,
-        kind: 'orphaned-registry-entry',
-        confidence: 'MEDIUM',
-        detail: `Registry entry "${key}" has no corresponding directory under mcp-servers/.`,
-      });
-    }
+  for (const name of [...registered.keys()].sort()) {
+    if (!disk.has(name)) findings.push(finding(name, 'orphaned-registry-entry', 'HIGH', 'No matching server directory.'));
   }
-
   return findings;
 }
 
-// ── Check 2: Eval coverage ───────────────────────────────────────────────────
-
-/**
- * Flag servers with fewer than 3 golden eval JSON files.
- * Hardened servers get HIGH confidence; base servers get MEDIUM.
- *
- * @param {string[]} serverNames - All server directory names.
- * @returns {Promise<{findings: Array, counts: Record<string,number>}>}
- */
-async function checkEvalCoverage(serverNames) {
-  /** @type {Array<{server:string,kind:string,confidence:string,detail:string}>} */
+// File count follows the generator. Coverage counts only complete, distinct suites.
+async function checkEvals(dir, names) {
   const findings = [];
-  /** @type {Record<string, number>} */
-  const counts = {};
-
-  for (const name of serverNames) {
-    const evalsDir = join(MCP_SERVERS_DIR, name, 'evals');
-    const jsonFiles = await findJsonFiles(evalsDir);
-    counts[name] = jsonFiles.length;
-
-    if (jsonFiles.length < 3) {
-      const isHardened = name.endsWith('-hardened-mcp');
-      findings.push({
-        server: name,
-        kind: 'low-eval-coverage',
-        confidence: isHardened ? 'HIGH' : 'MEDIUM',
-        detail: `${jsonFiles.length} eval JSON file(s) found (need ≥3). ${isHardened ? 'Hardened server should be stable.' : 'Add golden tests to cover happy + error paths.'}`,
-      });
+  const files = {};
+  const suites = {};
+  const cases = {};
+  for (const name of names) {
+    const evalDir = join(dir, name, 'evals');
+    const ids = new Set();
+    suites[name] = 0;
+    try {
+      const candidates = (await entries(evalDir, true)).filter(entry => entry.name.endsWith('.json'));
+      files[name] = candidates.length;
+      for (const entry of candidates) {
+        try {
+          const suite = await readJson(join(evalDir, entry.name));
+          if (suite?.server !== name || !Array.isArray(suite.tests) || !suite.tests.length) throw new Error();
+          const pending = new Set();
+          for (const item of suite.tests) {
+            if (!text(item?.id) || !text(item.tool) || ids.has(item.id) || pending.has(item.id)) throw new Error();
+            pending.add(item.id);
+          }
+          for (const id of pending) ids.add(id);
+          suites[name]++;
+        } catch {
+          findings.push(finding(name, 'invalid-eval-suite', 'HIGH',
+            entry.name + ' needs readable JSON, a matching server and distinct test IDs with tool names.'));
+        }
+      }
+    } catch {
+      files[name] = suites[name] = cases[name] = null;
+      findings.push(finding(name, 'unreadable-evals', 'HIGH', 'Cannot inspect the evals directory.'));
+      continue;
+    }
+    cases[name] = ids.size;
+    if (suites[name] < 3) {
+      findings.push(finding(name, 'low-eval-coverage', hardened(name) ? 'HIGH' : 'MEDIUM',
+        suites[name] + ' valid suite file(s), target 3. Case count does not establish execution.'));
     }
   }
-
-  return { findings, counts };
+  return { findings, files, suites, cases };
 }
 
-// ── Check 3: isError semantics ───────────────────────────────────────────────
-
-/**
- * Grep each server's TS source for the Resend-class isError bug.
- *
- * @param {string[]} serverNames
- * @returns {Promise<Array<{server:string,kind:string,confidence:string,detail:string}>>}
- */
-async function checkIsErrorSemantics(serverNames) {
-  /** @type {Array<{server:string,kind:string,confidence:string,detail:string}>} */
-  const findings = [];
-
-  for (const name of serverNames) {
-    const srcDir = join(MCP_SERVERS_DIR, name, 'mcp-server', 'src');
-    if (!existsSync(srcDir)) continue;
-
-    const tsFiles = await findTsFiles(srcDir);
-    let totalSuspicious = 0;
-    const suspiciousFiles = [];
-
-    for (const file of tsFiles) {
-      const count = await scanIsErrorBug(file);
-      if (count > 0) {
-        totalSuspicious += count;
-        suspiciousFiles.push(`${file.replace(MCP_SERVERS_DIR + '/', '')} (${count} site${count > 1 ? 's' : ''})`);
-      }
-    }
-
-    if (totalSuspicious > 0) {
-      findings.push({
-        server: name,
-        kind: 'missing-is-error-guard',
-        confidence: 'MEDIUM',
-        detail: `${totalSuspicious} unguarded success-path return(s) detected — possible Resend-class isError bug. Files: ${suspiciousFiles.join(', ')}`,
-      });
+async function* sources(dir) {
+  for (const entry of await entries(dir)) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory() && !['node_modules', 'dist', '__tests__'].includes(entry.name)) {
+      yield* sources(path);
+    } else if (entry.isFile() && entry.name.endsWith('.ts') && !/\.(d|spec|test)\.ts$/.test(entry.name)) {
+      yield path;
     }
   }
+}
 
+// Conservative syntax advice for the repository's generated direct-fetch handlers.
+// Only consider a response and a literal result in the same statement list.
+function uncheckedReturns(source) {
+  const { program } = parse(source, { sourceType: 'module', plugins: ['typescript'], attachComment: false });
+  const lines = [];
+  function inspect(body) {
+    const pending = new Set();
+    for (const statement of body) {
+      if (statement.type === 'VariableDeclaration') {
+        for (const { id, init } of statement.declarations) {
+          if (id.type === 'Identifier' && init?.type === 'AwaitExpression' &&
+              init.argument.type === 'CallExpression' && init.argument.callee.name === 'fetch') pending.add(id.name);
+        }
+      }
+      const test = statement.test;
+      if (statement.type === 'IfStatement' && test.type === 'UnaryExpression' && test.operator === '!' &&
+          test.argument.type === 'MemberExpression' && !test.argument.computed && test.argument.property.name === 'ok') {
+        const branch = statement.consequent;
+        const end = branch.type === 'BlockStatement' ? branch.body.at(-1) : branch;
+        if (['ThrowStatement', 'ReturnStatement'].includes(end?.type)) pending.delete(test.argument.object.name);
+      }
+      if (pending.size && statement.type === 'ReturnStatement' && statement.argument?.type === 'ObjectExpression') {
+        const fields = new Map(statement.argument.properties
+          .filter(p => p.type === 'ObjectProperty' && !p.computed)
+          .map(p => [p.key.name ?? p.key.value, p.value]));
+        if (fields.has('content') && (!fields.has('isError') || fields.get('isError').value === false)) {
+          lines.push(statement.loc.start.line);
+        }
+      }
+    }
+  }
+  function visit(node) {
+    if (!node?.type) return;
+    if (node.type === 'BlockStatement') inspect(node.body);
+    if (node.type === 'SwitchCase') inspect(node.consequent);
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) value.forEach(visit);
+      else if (value?.type) visit(value);
+    }
+  }
+  visit(program);
+  return lines;
+}
+
+async function checkSources(dir, names) {
+  const findings = [];
+  for (const name of names) {
+    const sites = [];
+    const src = join(dir, name, 'mcp-server', 'src');
+    try {
+      if (!(await lstat(join(dir, name, 'mcp-server'))).isDirectory()) throw new Error();
+      let foundEntry = false;
+      for await (const path of sources(src)) {
+        if (path === join(src, 'index.ts')) foundEntry = true;
+        const label = relative(dir, path);
+        try {
+          for (const line of uncheckedReturns(await readFile(path, 'utf8'))) sites.push(label + ':' + line);
+        } catch {
+          findings.push(finding(name, 'invalid-source', 'HIGH', 'Cannot read or parse ' + label));
+        }
+      }
+      if (!foundEntry) throw new Error();
+    } catch {
+      findings.push(finding(name, 'incomplete-source', 'HIGH', 'Check mcp-server/src and its index.ts entry point.'));
+    }
+    if (sites.length) {
+      findings.push(finding(name, 'missing-is-error-guard', 'MEDIUM',
+        sites.length + ' possible unchecked fetch result(s). Review ' + sites.join(', ')));
+    }
+  }
   return findings;
 }
 
-// ── Check 4: Base vs hardened pairs ──────────────────────────────────────────
-
-/**
- * Identify base servers that have a hardened twin (archival candidates).
- * Also flag hardened servers with no base twin (informational).
- *
- * @param {string[]} serverNames
- * @returns {{findings: Array, archivalCandidates: string[], hardenedWithoutBase: string[]}}
- */
-function checkBaseVsHardened(serverNames) {
-  /** @type {Array<{server:string,kind:string,confidence:string,detail:string}>} */
+function checkPairs(names) {
+  const disk = new Set(names);
+  const archival = [];
+  const standalone = [];
   const findings = [];
-
-  const hardenedSet = new Set(serverNames.filter(n => n.endsWith('-hardened-mcp')));
-  const baseSet = new Set(serverNames.filter(n => !n.endsWith('-hardened-mcp')));
-
-  /** @type {string[]} */
-  const archivalCandidates = [];
-  /** @type {string[]} */
-  const hardenedWithoutBase = [];
-
-  for (const base of baseSet) {
-    // Derive the expected hardened name: e.g. stripe-mcp → stripe-hardened-mcp
-    const stem = base.replace(/-mcp$/, '');
-    const hardened = `${stem}-hardened-mcp`;
-    if (hardenedSet.has(hardened)) {
-      archivalCandidates.push(base);
-      findings.push({
-        server: base,
-        kind: 'superseded-by-hardened',
-        confidence: 'MEDIUM',
-        detail: `"${base}" has a hardened twin "${hardened}" — consider archiving the base version.`,
-      });
+  for (const name of names) {
+    if (hardened(name)) {
+      if (!disk.has(name.replace(/-hardened-mcp$/, '-mcp'))) {
+        standalone.push(name);
+        findings.push(finding(name, 'hardened-without-base', 'LOW', 'No matching base directory.'));
+      }
+    } else if (disk.has(name.replace(/-mcp$/, '-hardened-mcp'))) {
+      archival.push(name);
+      findings.push(finding(name, 'superseded-by-hardened', 'MEDIUM', 'Review the paired variants before archival.'));
     }
   }
-
-  for (const h of hardenedSet) {
-    const stem = h.replace(/-hardened-mcp$/, '');
-    const base = `${stem}-mcp`;
-    if (!baseSet.has(base)) {
-      hardenedWithoutBase.push(h);
-      findings.push({
-        server: h,
-        kind: 'hardened-without-base',
-        confidence: 'LOW',
-        detail: `"${h}" has no base twin "${base}" on disk — check if base was already removed.`,
-      });
-    }
-  }
-
-  return { findings, archivalCandidates, hardenedWithoutBase };
+  return { archival, standalone, findings };
 }
-
-// ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
-  const serverNames = await listDirs(MCP_SERVERS_DIR);
-
-  if (serverNames.length === 0) {
-    const msg = `No server directories found under ${MCP_SERVERS_DIR}`;
-    if (JSON_MODE) {
-      process.stdout.write(JSON.stringify({ summary: { error: msg }, findings: [] }, null, 2) + '\n');
-    } else {
-      console.error(msg);
-    }
-    process.exit(1);
-  }
-
-  // Run all four checks
-  const [
-    registryFindings,
-    { findings: evalFindings, counts: evalCounts },
-    isErrorFindings,
-    { findings: pairFindings, archivalCandidates, hardenedWithoutBase },
-  ] = await Promise.all([
-    checkRegistryConsistency(serverNames),
-    checkEvalCoverage(serverNames),
-    checkIsErrorSemantics(serverNames),
-    Promise.resolve(checkBaseVsHardened(serverNames)),
-  ]);
-
-  const allFindings = [
-    ...registryFindings,
-    ...evalFindings,
-    ...isErrorFindings,
-    ...pairFindings,
-  ];
-
-  const highCount = allFindings.filter(f => f.confidence === 'HIGH').length;
-  const mediumCount = allFindings.filter(f => f.confidence === 'MEDIUM').length;
-  const lowCount = allFindings.filter(f => f.confidence === 'LOW').length;
-
-  // Low-eval servers (for report)
-  const lowEvalServers = serverNames.filter(n => (evalCounts[n] ?? 0) < 3);
-
-  const summary = {
-    servers_on_disk: serverNames.length,
-    checks: {
-      registry_consistency: registryFindings.length,
-      eval_coverage: evalFindings.length,
-      is_error_semantics: isErrorFindings.length,
-      base_vs_hardened: pairFindings.length,
-    },
-    findings_by_confidence: { HIGH: highCount, MEDIUM: mediumCount, LOW: lowCount },
-    archival_candidates: archivalCandidates,
-    low_eval_servers: lowEvalServers,
-    eval_counts: evalCounts,
+  const { values } = parseArgs({ options: {
+    root: { type: 'string' }, json: { type: 'boolean' }, ci: { type: 'boolean' },
+  } });
+  const dir = resolve(values.root ?? resolve(import.meta.dirname, '..'), 'mcp-servers');
+  const names = (await entries(dir)).filter(e => e.isDirectory() && e.name.endsWith('-mcp')).map(e => e.name);
+  if (!names.length) throw new Error('No server directories found under mcp-servers/');
+  const evals = await checkEvals(dir, names);
+  const pairs = checkPairs(names);
+  const groups = {
+    registry_consistency: await checkRegistry(dir, names, evals.files),
+    eval_coverage: evals.findings,
+    is_error_semantics: await checkSources(dir, names),
+    base_vs_hardened: pairs.findings,
   };
-
-  if (JSON_MODE) {
-    process.stdout.write(JSON.stringify({ summary, findings: allFindings }, null, 2) + '\n');
+  const findings = Object.values(groups).flat();
+  const levels = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+  for (const item of findings) levels[item.confidence]++;
+  const summary = {
+    servers_on_disk: names.length,
+    checks: Object.fromEntries(Object.entries(groups).map(([key, list]) => [key, list.length])),
+    findings_by_confidence: levels,
+    archival_candidates: pairs.archival,
+    hardened_without_base: pairs.standalone,
+    low_eval_servers: evals.findings.filter(f => f.kind === 'low-eval-coverage').map(f => f.server),
+    eval_counts: evals.suites,
+    eval_cases: evals.cases,
+    eval_files: evals.files,
+  };
+  if (values.json) {
+    console.log(JSON.stringify({ summary, findings }, null, 2));
   } else {
-    // Human-readable output
-    console.log('\n═══════════════════════════════════════════════════════════');
-    console.log(' MCP Fleet Audit');
-    console.log(`═══════════════════════════════════════════════════════════`);
-    console.log(`\nServers on disk: ${serverNames.length}`);
-    console.log(serverNames.map(n => `  · ${n}`).join('\n'));
-
-    console.log('\n── Check 1: Registry Consistency ──');
-    if (registryFindings.length === 0) {
-      console.log('  ✓ No registry issues');
-    } else {
-      for (const f of registryFindings) {
-        console.log(`  [${f.confidence}] ${f.kind}: ${f.detail}`);
-      }
+    console.log('MCP Fleet Audit — local implementation inventory');
+    console.log('Servers on disk:', names.length);
+    for (const name of names) {
+      console.log(' ', name, evals.suites[name] ?? 'unknown', 'valid suite(s),', evals.cases[name] ?? 'unknown', 'case(s)');
     }
-
-    console.log('\n── Check 2: Eval Coverage ──');
-    for (const [name, count] of Object.entries(evalCounts).sort()) {
-      const flag = count < 3 ? ' ⚠' : '';
-      console.log(`  ${name}: ${count} eval JSON file(s)${flag}`);
+    for (const [key, list] of Object.entries(groups)) {
+      console.log('\n' + key, list.length);
+      for (const item of list) console.log('  [' + item.confidence + ']', item.server, item.kind, item.detail);
     }
-    if (lowEvalServers.length > 0) {
-      console.log(`\n  Servers with <3 evals (${lowEvalServers.length}):`);
-      for (const name of lowEvalServers) {
-        const isHardened = name.endsWith('-hardened-mcp');
-        console.log(`    [${isHardened ? 'HIGH' : 'MEDIUM'}] ${name}: ${evalCounts[name] ?? 0} file(s)`);
-      }
-    }
-
-    console.log('\n── Check 3: isError Semantics ──');
-    if (isErrorFindings.length === 0) {
-      console.log('  ✓ No Resend-class isError bugs detected');
-    } else {
-      for (const f of isErrorFindings) {
-        console.log(`  [${f.confidence}] ${f.server}: ${f.detail}`);
-      }
-    }
-
-    console.log('\n── Check 4: Base vs Hardened ──');
-    if (archivalCandidates.length > 0) {
-      console.log(`  Base servers superseded by a hardened twin (archival candidates):`);
-      for (const name of archivalCandidates) {
-        console.log(`    · ${name}`);
-      }
-    }
-    if (hardenedWithoutBase.length > 0) {
-      console.log(`  Hardened servers with no base twin:`);
-      for (const name of hardenedWithoutBase) {
-        console.log(`    · ${name}`);
-      }
-    }
-    if (archivalCandidates.length === 0 && hardenedWithoutBase.length === 0) {
-      console.log('  ✓ All pairs balanced');
-    }
-
-    console.log('\n── Summary ──');
-    console.log(`  Total findings: ${allFindings.length}  (HIGH: ${highCount}, MEDIUM: ${mediumCount}, LOW: ${lowCount})`);
-    console.log(`  Registry: ${registryFindings.length} finding(s)`);
-    console.log(`  Eval coverage: ${evalFindings.length} server(s) with <3 evals`);
-    console.log(`  isError semantics: ${isErrorFindings.length} suspicious server(s)`);
-    console.log(`  Base/hardened pairs: ${archivalCandidates.length} archival candidate(s)\n`);
+    console.log('\nTotal findings:', findings.length, levels);
   }
-
-  // --ci exits 1 only on HIGH findings
-  if (CI_MODE && highCount > 0) {
-    process.exit(1);
-  }
+  if (values.ci && levels.HIGH) process.exitCode = 1;
 }
 
-main().catch(err => {
-  console.error('audit-mcp-fleet: fatal error:', err);
-  process.exit(1);
+main().catch(error => {
+  const message = error.code ? 'Cannot audit MCP inventory (' + error.code + ')' : error.message;
+  if (process.argv.slice(2).includes('--json')) console.log(JSON.stringify({ summary: { error: message }, findings: [] }));
+  else console.error(message);
+  process.exitCode = 1;
 });
