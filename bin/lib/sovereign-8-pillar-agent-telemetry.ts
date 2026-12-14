@@ -1148,78 +1148,98 @@ export function buildSentryEnvelopeV7(input: {
 // ── 6. Cloudflare First-Party Telemetry Proxy Worker Generator ──────────────
 
 export function generateCloudflareFirstPartyTelemetryWorkerSource(): string {
-  return `/**
- * Unified First-Party Cloudflare Worker Telemetry Proxy (@theme.tools/telemetry)
- * Routes:
- *   - /ph/*                   -> PostHog Cloud (https://us.i.posthog.com)
- *   - /g/collect              -> GA4 Measurement Protocol (https://www.google-analytics.com/g/collect)
- *   - /gtm/*                  -> Google Tag Manager (https://www.googletagmanager.com)
- *   - /api/telemetry/sentry   -> Sentry Envelope v7 Ingestion
- *   - /api/telemetry/langfuse -> Langfuse Cloud v4 OTLP & Batch Ingestion (2500ms timeout)
- */
+  return `// Install access controls before enabling private collector bindings.
+// The template has no queue. A gateway failure requires a caller retry.
+interface Collector {
+  fetch(request: Request): Promise<Response>;
+}
 export interface Env {
   POSTHOG_HOST?: string;
-  LANGFUSE_HOST?: string;
+  POSTHOG_ASSETS_HOST?: string;
   SENTRY_INGEST_URL?: string;
+  CWV_INGEST_URL?: string;
+  LANGFUSE_COLLECTOR?: Collector;
+  AI_COLLECTOR?: Collector;
+}
+
+function failure(status: number): Response {
+  return Response.json({ ok: false }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const traceparent = request.headers.get("traceparent") ?? "";
-    const gcd = url.searchParams.get("gcd") ?? "";
+    const path = url.pathname;
+    if (!["GET", "HEAD", "POST"].includes(request.method)) {
+      return new Response(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
+    }
 
-    const forwardWithTimeout = async (targetUrl: string, contentType?: string): Promise<Response> => {
-      const headers = new Headers(request.headers);
-      headers.set("X-Forwarded-Host", url.host);
-      if (traceparent) headers.set("traceparent", traceparent);
-      if (gcd) headers.set("X-Consent-Mode-V2-Gcd", gcd);
-      if (contentType) headers.set("Content-Type", contentType);
-      try {
-        return await fetch(targetUrl, {
-          method: request.method,
-          headers,
-          body: request.method !== "GET" && request.method !== "HEAD" ? request.body : undefined,
-          signal: AbortSignal.timeout(2500),
-        });
-      } catch {
-        return new Response(JSON.stringify({ ok: false, spooledAtEdge: true }), {
-          status: 202,
-          headers: { "Content-Type": "application/json" },
-        });
+    async function forward(target: string, collector?: Collector): Promise<Response> {
+      const endpoint = URL.parse(target);
+      if (!endpoint || endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.hash) {
+        return failure(503);
       }
-    };
+      const headers = new Headers();
+      for (const key of ["accept", "content-type", "content-encoding", "traceparent", "if-none-match", "if-modified-since"]) {
+        const value = request.headers.get(key);
+        if (value) headers.set(key, value);
+      }
+      const signal = AbortSignal.timeout(2500);
+      const init: RequestInit & { duplex: "half" } = {
+        duplex: "half",
+        method: request.method,
+        headers,
+        redirect: "manual",
+        body: request.method === "POST" ? request.body : undefined,
+        signal,
+      };
+      try {
+        const pending = collector ? collector.fetch(new Request(endpoint, init)) : fetch(endpoint, init);
+        const response = await Promise.race([
+          pending,
+          new Promise<never>((_, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+          }),
+        ]);
+        if (response.status >= 300 && response.status < 400 && response.status !== 304) {
+          await response.body?.cancel();
+          return failure(502);
+        }
+        const outgoing = new Headers();
+        for (const key of ["content-type", "retry-after", "cache-control", "etag", "last-modified", "vary"]) {
+          const value = response.headers.get(key);
+          if (value) outgoing.set(key, value);
+        }
+        outgoing.set("X-Content-Type-Options", "nosniff");
+        if (request.method === "POST") outgoing.set("Cache-Control", "no-store");
+        return new Response(response.body, { status: response.status, headers: outgoing });
+      } catch (error) {
+        return failure(signal.aborted || (error instanceof Error && error.name === "TimeoutError") ? 504 : 502);
+      }
+    }
 
-    if (url.pathname.startsWith("/ph/")) {
-      const host = (env.POSTHOG_HOST ?? "https://us.i.posthog.com").replace(/\\/+$/, "");
-      return forwardWithTimeout(host + url.pathname.slice(3) + url.search);
+    if (path.startsWith("/ph/")) {
+      const host = env.POSTHOG_HOST ?? "https://us.i.posthog.com";
+      const assets = env.POSTHOG_ASSETS_HOST ?? (host === "https://us.i.posthog.com"
+        ? "https://us-assets.i.posthog.com" : host === "https://eu.i.posthog.com" ? "https://eu-assets.i.posthog.com" : host);
+      const base = path.startsWith("/ph/static/") ? assets : host;
+      return forward((base.endsWith("/") ? base.slice(0, -1) : base) + path.slice(3) + url.search);
     }
-    if (url.pathname.startsWith("/g/collect")) {
-      return forwardWithTimeout("https://www.google-analytics.com" + url.pathname + url.search);
+    if (path === "/g/collect") return forward("https://www.google-analytics.com" + path + url.search);
+    if (path.startsWith("/gtm/")) return forward("https://www.googletagmanager.com" + path.slice(4) + url.search);
+    if (path.startsWith("/ai-gateway/")) {
+      return env.AI_COLLECTOR ? forward("https://collector.internal/v1" + path.slice(11) + url.search, env.AI_COLLECTOR) : failure(503);
     }
-    if (url.pathname.startsWith("/gtm/")) {
-      return forwardWithTimeout("https://www.googletagmanager.com" + url.pathname.slice(4) + url.search);
+    if (path === "/api/telemetry/sentry" || path === "/cwv/beacon" ||
+        path === "/api/telemetry/langfuse" || path === "/api/public/otel/v1/traces") {
+      if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+      if (path === "/api/telemetry/sentry") return env.SENTRY_INGEST_URL ? forward(env.SENTRY_INGEST_URL) : failure(503);
+      if (path === "/cwv/beacon") return env.CWV_INGEST_URL ? forward(env.CWV_INGEST_URL) : failure(503);
+      return env.LANGFUSE_COLLECTOR
+        ? forward("https://collector.internal/api/public/otel/v1/traces", env.LANGFUSE_COLLECTOR)
+        : failure(503);
     }
-    if (url.pathname === "/api/telemetry/sentry" && env.SENTRY_INGEST_URL) {
-      return forwardWithTimeout(env.SENTRY_INGEST_URL, "application/x-sentry-envelope");
-    }
-    if (url.pathname.startsWith("/api/telemetry/langfuse") || url.pathname === "/api/public/otel/v1/traces") {
-      const lfHost = (env.LANGFUSE_HOST ?? "https://us.cloud.langfuse.com").replace(/\\/+$/, "");
-      return forwardWithTimeout(lfHost + "/api/public/otel/v1/traces", "application/json");
-    }
-    if (url.pathname.startsWith("/ai-gateway/")) {
-      return forwardWithTimeout("https://gateway.ai.cloudflare.com/v1" + url.pathname.slice(11) + url.search);
-    }
-    if (url.pathname === "/cwv/beacon") {
-      return new Response(JSON.stringify({ ok: true, cwvAccepted: true, traceparent }), {
-        status: 202,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    return new Response(JSON.stringify({ ok: true, pillars: 8, traceparent }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return failure(404);
   },
 };
 `;
