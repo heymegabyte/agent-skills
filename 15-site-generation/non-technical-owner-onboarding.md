@@ -1,146 +1,100 @@
 ---
 name: "non-technical-owner-onboarding"
-description: "Zero-code onboarding for projectsites.dev. Owner enters business name + domain, AI builds entire site in one shot. No git, no terminal, no editor. Self-service updates via email/SMS, magic-link admin. Ultimate UX for small-business owners."
-updated: "2026-05-10"
+description: "Design a three-screen ProjectSites.dev intake, private draft, owner approval and verified updates by email or admin."
+updated: "2026-12-14"
 ---
 
-# Non-Technical Owner Onboarding
+# Non-technical owner onboarding
 
-**Product promise**: paste a business name (or domain), choose a starting style, click ONE button. Twenty minutes later: live URL + admin link in email.
+Design for a business owner using a phone. The first outcome is a private draft. Publish only after the owner reviews it. These routes describe a proposed journey, with availability and timing to verify in the product.
 
-## Onboarding Flow (***THREE SCREENS, ZERO JARGON***)
+## Three screens
 
-### Screen 1 — Tell us about your business (`/start`)
+Give each step a title, progress count, Back button and saved answers. Use visible labels, an error summary linked to fields and announced status changes.
 
-- Single input: "Business name or website" (placeholder: "Mario's Pizza" or "mariospizza.com")
-- On blur: Worker fires Google Places `findplacefromtext` → returns business preview card (photo, name, address, phone, hours, rating)
-- Single button: "Yes, that's us → Continue"; wrong match reveals 3 alternates
-- **NO** field-by-field form, multi-step wizard, or password creation
+### 1. Find your business at `/start`
 
-### Screen 2 — Pick a starting style (`/start/style`)
+- Ask for a business name or website. Offer manual entry from the start. Keep a website as an owner hint.
+- On explicit search by name, use [Text Search (New)](https://developers.google.com/maps/documentation/places/web-service/text-search) with a city if needed. Send `textQuery` and request `places.id,places.displayName,places.formattedAddress` via `X-Goog-FieldMask`.
+- Show candidates with [required attribution](https://developers.google.com/maps/documentation/places/web-service/policies) and “None of these”. If the lookup fails, keep the typed name and ask for location or service area.
+- Retain a selected place ID for lookup. Collect publishable facts, reviews and photos independently with permission. A directory match establishes neither ownership nor reproduction rights.
 
-- Three side-by-side 1280×720 previews pre-rendered from THEIR data (photos, colors, copy):
-  - **Classic** — warm photo hero, serif headlines, light theme
-  - **Bold** — dark theme, bold sans, motion-forward
-  - **Minimal** — white space, editorial photography, no animation
-- **NO** color picker, font picker, or theme builder
+### 2. Pick a starting style at `/start/style`
 
-### Screen 3 — Where should we send your site? (`/start/finish`)
+- Offer Classic (warm, serif), Bold (dark, strong type) and Minimal (spacious, quiet) as labelled radio choices with mobile previews.
+- Use approved material or clearly marked sample content. Confirm any palette sampled from a logo, check contrast and respect reduced motion.
 
-- Single email field → Inngest job fires → skill 15 pipeline starts
-- Owner sees confetti + "We're building. We'll email you in ~20 minutes."
-- Inngest emits 4 progress emails (5%, 25%, 60%, 100%) each with screenshot preview
-- Email at 100%: live URL + magic-link admin + "Reply to this email anytime to update copy/photos/hours"
+### 3. Send my draft at `/start/finish`
 
-## What's Assumed Without Asking
+- Review the name, style, email, costs and data use. Let the owner correct mistakes before choosing “Email my draft”.
+- Confirm mailbox access, start one build per intake ID and show “Draft in progress”. Offer a visible status page and a resend action.
+- Send a private review link when ready. Establish authority to represent the business separately, using an existing verified owner or operator review before allowing publication.
 
-Owner is NEVER asked:
+## Four controls in the owner area
 
-- **Domain** — free `{slug}.projectsites.dev` default + optional $12/yr via Cloudflare Registrar
-- **Hosting/CMS choice**
-- **Analytics** — PostHog + GA4 + Sentry wired by default
-- **Email** — Resend by default
-- **Payments** — Stripe Standard, KYC only when owner activates booking/donation
-- **Logo** — Ideogram generates from name + business type; owner replaces later
-- **Colors** — sample the uploaded logo or owner-approved photo, exclude transparent pixels and ask the owner to confirm the proposed palette.
-- **Fonts** — Classic = Playfair Display + Source Sans 3 | Bold = Sora + Inter | Minimal = DM Serif Display + DM Sans
-- **Content** — from Google Places photos + reviews + competitor analysis; every claim cites per `rules/citations.md`
-- **SEO** — per-route metadata + JSON-LD baked in by validators
-- **Accessibility** — WCAG 2.2 AA enforced by skill 07 axe-core gate
-- **Legal pages** — Privacy/Terms/Accessibility auto-scaffolded; review prompted in admin within 7 days
+Use the configured sign-in flow at `/admin`, such as a [Better Auth magic link](https://www.better-auth.com/docs/plugins/magic-link). Check current site membership on every change. Opening a link only shows the review.
 
-**Only owner-supplied**: business name, email, style choice, OPTIONAL custom domain.
+1. **Business details.** Edit hours, biography and services. Preview visible text and matching [local business data](https://developers.google.com/search/docs/appearance/structured-data/local-business). Keep Google Business Profile changes separate.
+2. **Photos.** Keep originals in private R2 storage. Verify permission, relevance and alt text before publishing approved derivatives. Ask for a replacement when uncertain.
+3. **Bookings and payments.** Test calendar availability separately. Let Stripe collect required details through [Connect onboarding](https://docs.stripe.com/connect/embedded-onboarding). Check required capabilities, `charges_enabled` and `payouts_enabled` for the chosen flow before promising each function.
+4. **Help.** Offer configured support contacts, status, the last verified release and a way to correct or withdraw content. Provide an accessible alternative to email.
 
-## Magic-Link Admin (`/admin`)
+## Reply by email
 
-Owner clicks admin link → Clerk magic-link validates → `/admin` SPA. Four cards:
+- Configure Amazon SES receiving in a supported region with a receipt rule and private storage. Use an opaque reply address mapped to a site. Keep provider configuration on the server.
+- Deduplicate deliveries by site and received message ID. Treat the sender, body and attachments as suggestions. Route uncertain senders to support. Show the proposed change only in the authorized owner area.
+- “Sunday 11–7” needs confirmation of morning, evening, local time and recurring versus holiday hours. Show “Closed → Sundays 11 am to 7 pm” for the selected location, then update visible hours and structured data together.
+- For a headline, check evidence for claims. For a blog post, team photo or catering page, verify rights and review the exact copy, media and destination.
+- Route pricing, domain, processor, legal or redesign requests to the relevant specialist. Obtain explicit approval for costs or external changes. A reply alone never publishes or changes a listing.
 
-### Card 1: Update business info
+## Verify each revision
 
-- Pre-filled from Google Places (read-only) + "Edit on Google Business Profile →" link
-- Owner controls: tagline, about-us paragraph (TipTap), team bios, custom service descriptions
-- Save → Inngest re-deploys affected pages within 60 seconds
+This SQLite example models one owner and one release at a time. Provision the site after checking authority. Zero means no revision yet. Use immutable site-scoped snapshots for the actual content.
 
-### Card 2: Photos
+```sql
+CREATE TABLE sites (
+  site TEXT PRIMARY KEY,
+  owner TEXT NOT NULL,
+  draft INTEGER NOT NULL DEFAULT 0,
+  pending INTEGER,
+  live INTEGER NOT NULL DEFAULT 0,
+  CHECK (live >= 0 AND draft >= live),
+  CHECK (pending IS NULL OR (pending = draft AND pending > live))
+) STRICT;
+```
 
-- Upload via Uppy to private R2 storage. For authorized product analysis, validate image tags and per-slot relevance before publication. Missing scores require review.
-- Rejected: "this looks more like a sunset than your restaurant — try another?"
-- Owner can star Google Places photos to feature
+Bind values in order. Save the new snapshot and its intake receipt atomically with this update for the authorized site and expected base revision. Reconcile a zero-row result before accepting another edit.
 
-### Card 3: Bookings & payments
+```sql
+UPDATE sites SET draft = draft + 1
+WHERE site = ? AND draft = ? AND pending IS NULL;
+```
 
-- ONE-CLICK Stripe Express onboarding (embedded, no manual KYC form)
-- cal.diy / Cal.com OAuth (one click) → booking widget on site
-- "Receive payments" toggle + "Receive bookings" toggle; **NO** API key paste or webhook URL config
+After validation and an explicit “Publish this version” action, bind site, verified owner ID and reviewed revision. A worker can recover pending releases by polling. Serialize deployment per site and deduplicate by site and revision.
 
-### Card 4: Get help
+```sql
+UPDATE sites SET pending = draft
+WHERE site = ? AND owner = ? AND draft = ? AND draft > live AND pending IS NULL;
+```
 
-- "Email Brian" (`mailto:hey@megabyte.space`) | "Schedule 15min call" (Cal.com) | "Live status of my site" (last deploy, last analytics ping, last cron success)
-- FAQ: 10 most-common questions
+Read the release ID and changed content from the public URL. Only after both match, bind the site and observed revision. Notify the owner once on a successful transition through a durable outbox.
 
-**NO** code editor, file tree, or terminal. Blog posts via email: `/blog new` subject → AI extracts title from body, owner replies with content, AI commits + redeploys.
+```sql
+UPDATE sites SET live = pending, pending = NULL
+WHERE site = ? AND pending = ?;
+```
 
-## Reply-by-Email Editing (***DEFAULT INTERFACE***)
+## Costs, discovery and recovery
 
-- **Inbound mailbox**: `edits@projectsites.dev` (Resend inbound webhook → Inngest job)
-- AI parses request, identifies affected files, makes change, runs validators, deploys to staging, runs source-fidelity loop, deploys to production, replies with screenshot diff + "live now"
+- Show current plan limits, trial end, renewal, cancellation and what remains available on expiry. Confirm paid changes in Checkout and reconcile payments from provider events. Treat a redirect as a return to the site.
+- Offer an available platform address. Quote registration and renewal separately. For custom domains, check the hostname, certificate and DNS before switching. Keep the working address available.
+- Link useful industry or city pages to the same intake with editable suggestions. Avoid duplicate doorway pages. Keep referral links separate from private review links.
+- Use server-side product integrations only with entitlement and budget. Default optional tracking off pending applicable consent. Review privacy, terms and accessibility information before publication.
+- Retry temporary failures within a limit. When the outcome is unknown, show “Checking your update”, inspect production and retain the pending record. Escalate with the revision ID and a support contact.
+- After confirmed failure, stop outstanding workers and verify rollback before clearing the matching pending revision under the site lock. Keep the draft for correction. For bounced mail, offer address correction and renewed verification.
 
-### Examples that work end-to-end
+## Acceptance journey
 
-- "change our hours — Sunday 11-7 not closed" → updates `_research.json.business.opening_hours` + Places API patch + redeploys
-- "make the headline say 'Family-owned for 22 years'" → updates home H1, runs source-fidelity loop, redeploys
-- "add a blog post titled 'How we make our marinara' — [content]" → creates post, generates image via skill 12, redeploys
-- "the photo of my husband is wrong — use this one [attached]" → uploads to R2, swaps team-page image
-- "we're now offering catering, add a page" → creates `/services/catering` per pSEO scaffold, redeploys
+Have a first-time owner start from the homepage on a phone, reject a wrong match, finish manually, correct an email address, approve a draft and verify the live URL. Repeat with keyboard and screen reader users.
 
-### Examples that escalate to operator review
-
-- Pricing changes — owner confirmation via reply-yes required
-- New payment processor — Stripe onboarding required
-- Domain change — Cloudflare Registrar transfer process
-- Legal page edits — lawyer review recommended
-- Design overhauls ("make it look totally different") — escalate to 15-min call
-
-## Default Key Bundle (Pre-Provisioned)
-
-Owner never sees an API key. Platform-level keys for all owner sites:
-
-- Use server-side product credentials only for configured and authorized customer features. Verify entitlement and budget. Internal review uses the [subscription policy](../rules/agent-provider-policy.md).
-- `ANTHROPIC_API_KEY` — build pipeline
-- `GOOGLE_PLACES_API_KEY` + `GOOGLE_MAPS_API_KEY` — domain-restricted to `*.projectsites.dev` + verified custom domains
-- `RESEND_API_KEY` — `noreply@projectsites.dev`, reply-to set to owner email
-- `IDEOGRAM_API_KEY` — logo gen
-- `CLOUDFLARE_*` — deploy + DNS
-- `STRIPE_*` — owner connects their own Stripe Standard at admin time; never asked at onboarding
-
-## What Owner Pays
-
-Three plans, shown after Screen 3 (non-blocking; 14-day trial, then free tier keeps site live but freezes content updates):
-
-- **Free trial (14 days)** — full feature, `{slug}.projectsites.dev`, projectsites.dev footer credit
-- **Local ($19/mo)** — custom domain, no footer credit, unlimited replies, Stripe payouts, Google Places sync, monthly Lighthouse + axe report email
-- **Premium ($49/mo)** — everything in Local + multi-location (≥2 NAP triplets) + monthly content review by Brian + priority email (≤2hr business hours)
-
-Stripe Checkout (redirect to Stripe-hosted page; no card-field embed). 14-day trial extension via email reply.
-
-## Failure Modes Owner Should Never See
-
-- **Build errors** — Worker retries 3×, then escalates to `brian@megabyte.space` with `_audit_log.json`; owner gets "We're polishing — give us a few more minutes"; Brian fixes within 1hr business hours per `rules/failed-pipeline-protocol.md`
-- **API quota exceeded** — platform monitoring (skill 13) alerts ops; owner gets retry email with no jargon
-- **Domain DNS misconfiguration** — admin shows "Domain status: setting up" with copy-paste CNAME records + "Need help? Reply to this email." Owner never logs into registrar without guided walkthrough
-- **Stripe KYC required** — admin shows "Almost there — Stripe needs one more thing: [link to embedded Stripe form]." No raw Stripe error codes
-
-## Discovery Surface
-
-- **Direct** — `projectsites.dev` → "Build your site" CTA → `/start`
-- **pSEO landing pages** — `projectsites.dev/website-for-pizza-restaurants`, `/website-for-dentists`, `/website-for-plumbers`; pre-fill business type
-- **Local-business referral pSEO** — `projectsites.dev/{city}/{business-type}`; geo pre-fills location signals
-- **Cal.com booking** — 15-min "is projectsites.dev right for me?" call → onboard live during call
-- **Email forwarding from existing owners** — referral-attribution credit ($10 off first month for both)
-
-## Acceptance Test
-
-A friend's parent (60+, has used Gmail and Google Maps but not GitHub) opens projectsites.dev on a phone, completes onboarding without help, gets a working site, and updates hours via email reply within the first week.
-
-- Any step requiring explanation → simplify or remove
-- Tested quarterly with rotating non-technical reviewers
+Ask for a Sunday change by reply. Verify the old hours persist before approval, the new hours appear after readback and duplicate mail creates no extra release. Exercise an unavailable lookup, stale approval, failed build and incomplete payment setup. Record where help was needed and retest after fixes. Automated checks alone cannot establish WCAG conformance.

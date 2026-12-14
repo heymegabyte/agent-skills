@@ -1,141 +1,124 @@
 ---
 name: Technical Diagramming
-description: ASCII, Mermaid, SVG diagram generation for architecture docs, data flows, and system maps
-version: "2.0.0"
-updated: "2026-04-23"
+description: Document architecture, request paths and data models with text, Mermaid, SVG and D2.
+version: '2.1.0'
+updated: '2026-12-14'
 ---
 
 # Technical Diagramming
 
-## Format Selection
+## Choose a format
 
-- **ASCII** — README/terminal/inline docs, zero dependencies, universal rendering
-- **Mermaid** — GitHub/GitLab auto-render, versioned in markdown, CI-friendly
-- **SVG** — high-fidelity exports, presentations, external docs
-- **D2** — declarative alternative to Mermaid, auto-layout
+- Use printable ASCII in terminals and plain text. Preserve whitespace and check wrapping in the target font. Unicode box drawing needs a compatible font and character widths.
+- Keep Mermaid source in Markdown for review. Check the actual GitHub or GitLab preview. On GitHub a Mermaid block containing only `info` identifies the renderer version.
+- Export SVG for scalable documents. Use PNG when a slide tool loses fonts or labels. Keep the editable source with the export.
+- Use D2 when a separate layout pass helps. Keep an editable Excalidraw scene for team sketches.
 
-### When to Use Which
+## Portable text view
 
-- **README** — ASCII (renders everywhere, no extensions)
-- **GitHub PR/wiki** — Mermaid (native rendering, diffable)
-- **Architecture doc** — Mermaid + SVG export (version + present)
-- **Terminal output** — ASCII (monospace guaranteed)
-- **Slide deck** — SVG/PNG via `freeze` (high-fidelity)
+A client asks a Worker for one order. The Worker reads the order and its line items from D1. The caller already has permission to read that order.
 
-## ASCII Diagrams
-
-### Box-Drawing Characters
-
-```
-┌─────────┐    ┌──────────┐    ┌─────────┐
-│  Client  │───▶│  Worker  │───▶│   D1    │
-└─────────┘    └──────────┘    └─────────┘
-                    │
-                    ▼
-              ┌──────────┐
-              │    R2    │
-              └──────────┘
+```text
+[Client] -- GET /orders/42 --> [Worker] -- read --> [D1]
+[Client] <-- 200 or 404 ------ [Worker] <-- rows -- [D1]
 ```
 
-Chars:
+## Mermaid views
 
-- `┌ ─ ┐ │ └ ┘ ├ ┤ ┬ ┴ ┼` for boxes
-- `─→ ──▶ ◀── ←─` for arrows
-- `···` for optional
-- `═══` for emphasis
+Use `flowchart` for ownership boundaries, `sequenceDiagram` for message order and `erDiagram` for data relationships. Other entry points include `classDiagram`, `stateDiagram-v2`, `gantt` and `C4Context`. Check host support before choosing a specialized syntax.
 
-### Reusable Architecture Template
+### Request path
 
-```
-┌──────────────────────────────────────────┐
-│              Cloudflare Edge             │
-│  ┌────────┐  ┌────────┐  ┌────────┐     │
-│  │ Worker │  │  KV    │  │  R2   │     │
-│  └───┬────┘  └────────┘  └────────┘     │
-│      │                                   │
-│  ┌───▼────┐  ┌────────┐                 │
-│  │   D1   │  │  DO    │                 │
-│  └────────┘  └────────┘                 │
-└──────────────────────────────────────────┘
-```
-
-## Mermaid.js
-
-### Diagram Types
-
-- `flowchart` — system arch
-- `sequence` — API flows
-- `classDiagram` — data models
-- `erDiagram` — DB schema
-- `stateDiagram` — state machines
-- `gantt` — timelines
-- `C4Context` — high-level arch
-
-### Flowchart
+The client calls only the Worker. The Worker owns database access.
 
 ```mermaid
 flowchart LR
-    A[Client] -->|HTTPS| B[CF Worker]
-    B -->|Query| C[(D1)]
-    B -->|Store| D[(R2)]
-    B -->|Cache| E[KV]
-    B -->|Auth| F[Clerk]
+    accTitle: Order lookup path
+    accDescr: The client asks the Worker for order 42. Only the Worker reads D1.
+    A[Client] -->|GET /orders/42| B[Worker]
+    B -->|Read order and items| C[(D1)]
 ```
 
-### Sequence
+### Read outcomes
+
+An existing order returns its items. A successful query with no matching order returns 404. A database error requires a separate error path.
 
 ```mermaid
 sequenceDiagram
-    participant U as User
+    accTitle: Order lookup outcomes
+    accDescr: The Worker queries D1 and returns 200 for a matching order or 404 for no match.
+    participant C as Client
     participant W as Worker
-    participant C as Clerk
     participant D as D1
-    U->>W: POST /api/checkout
-    W->>C: verifyToken()
-    C-->>W: userId
-    W->>D: INSERT order
-    D-->>W: orderId
-    W-->>U: {url: checkout}
+    C->>W: GET /orders/42
+    W->>D: Read order and items
+    D-->>W: Query result
+    alt Order found
+        W-->>C: 200 Order and items
+    else No match
+        W-->>C: 404 Order missing
+    end
 ```
 
-### ER Diagram
+### Data relationships
+
+In this example every placed order has one or more line items identified within the order. Each item references one product. A product may appear in zero or many items.
 
 ```mermaid
 erDiagram
-    USER ||--o{ ORDER : places
+    accTitle: Placed order relationships
+    accDescr: An order contains at least one line item. Each item references one product.
     ORDER ||--|{ LINE_ITEM : contains
-    PRODUCT ||--o{ LINE_ITEM : "ordered in"
+    PRODUCT ||..o{ LINE_ITEM : supplies
 ```
 
-## Tools
+## Reproduce the exports
 
-- **`freeze`** (charm.sh) — code/diagram → PNG, terminal-native
-- **`mmdc`** (mermaid-cli) — `.mmd` → SVG/PNG/PDF, CI integration
-- **`d2`** (terrastruct) — declarative diagrams, auto-layout, themes
-- **Excalidraw** — hand-drawn aesthetic, collaborative, embeddable
+Use a separate Node 24 documentation workspace with Chrome available to Puppeteer. Copy this guide there as `technical-diagramming.md`. Save the following block as `extract.mjs`. It accepts only this guide's three ordered fences and refuses to overwrite existing source files.
 
-### freeze Example
+```js
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const guide = readFileSync('technical-diagramming.md', 'utf8').replaceAll('\r\n', '\n');
+const blocks = [...guide.matchAll(/^`{3}mermaid\n([\s\S]*?)^`{3}$/gm)].map((match) => match[1]);
+const types = ['flowchart', 'sequenceDiagram', 'erDiagram'];
+if (
+  blocks.length !== types.length ||
+  blocks.some(
+    (body, i) =>
+      body.split(/\s/, 1)[0] !== types[i] ||
+      !/^ +accTitle: +\S/m.test(body) ||
+      !/^ +accDescr: +\S/m.test(body),
+  )
+) {
+  throw new Error('Invalid diagram set');
+}
+blocks.forEach((body, i) => writeFileSync(types[i] + '.mmd', body, { flag: 'wx' }));
+```
+
+Install the CLI once and keep the lockfile. Use `npm ci` for subsequent clean builds. Run the commands in a fresh output directory to avoid mixing earlier files with new results.
 
 ```bash
-freeze --language mermaid -o arch.png diagram.mmd
+set -eu
+npm install --save-dev --save-exact @mermaid-js/mermaid-cli@12.2.0
+node extract.mjs
+for name in flowchart sequenceDiagram erDiagram; do
+  ./node_modules/.bin/mmdc -i "$name.mmd" -o "$name.svg" -t dark -b '#060610'
+done
 ```
 
-### mermaid-cli
+- For a raster export change the output extension to `.png`. Use Freeze for a picture of the source code or terminal output.
+- For D2 save the following alternate request view as `lookup.d2` and run `d2 lookup.d2 lookup.svg`.
 
-```bash
-npx -p @mermaid-js/mermaid-cli mmdc -i diagram.mmd -o diagram.svg -t dark -b '#060610'
+```d2
+direction: right
+Client -> Worker: GET /orders/42
+Worker -> D1: Read order and items
 ```
 
-## Best Practices
+## Review the result
 
-- Left-to-right flow (LR) default, top-to-bottom (TB) for hierarchies
-- Max 7±2 nodes per diagram — split complex systems into sub-diagrams
-- Label ALL edges — unlabeled arrows are ambiguous
-- Color for grouping not decoration — subgraphs with fills
-- Consistent spacing — align nodes vertically/horizontally
-- Dark theme: bg `#060610`, node fill `#1a1a2e`, text `#e0e0e0`, edge `#00E5FF`
-
-## Ownership
-
-- **Owns** — Diagram generation (ASCII + Mermaid + SVG + D2), architecture visualization, data flow diagrams, ER diagrams, deployment maps
-- **Never owns** — Image generation (→ image-gen), brand design (→ 09), UI mockups (→ 10)
+- Compare labels, directions and cardinality with the running code and schema. Split a crowded view by question. Try top-to-bottom layout on narrow screens.
+- Check each SVG for visible arrows, unclipped labels and readable contrast at its final size in both target themes. Use labels or line patterns alongside color.
+- Give embedded images short alt text and keep the explanatory paragraphs nearby. Check the exported title and description after conversion.
+- Route brand decisions to skill 09, interface design to skill 10 and generated illustration to the [media guide](SKILL.md).
