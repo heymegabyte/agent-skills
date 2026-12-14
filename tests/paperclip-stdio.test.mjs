@@ -125,7 +125,7 @@ test('adapters without service observations report unverified', (t) => {
 test('every built-in tool schema is covered by the standalone validator', (t) => {
   function check(schema) {
     assert.ok(
-      ['array', 'object', 'string', 'number', 'integer', 'boolean'].includes(schema.type),
+      [schema.type].flat().every(type => ['array', 'object', 'string', 'number', 'integer', 'boolean'].includes(type)),
       JSON.stringify(schema),
     );
     for (const k of Object.keys(schema))

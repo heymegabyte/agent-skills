@@ -40,26 +40,63 @@ function privateSettingEnabled(envName, filename) {
 const telemetryJournalEnabled = privateSettingEnabled("EMDASH_RTK_TELEMETRY_JOURNAL", "rtk-telemetry-journal");
 
 async function spoolTelemetry(spoolFile, stream, receipt) {
+  const { scrubTelemetryPayload } = await import("../bin/lib/telemetry-privacy.ts");
+  const safe = scrubTelemetryPayload(receipt);
   const logsDir = path.dirname(spoolFile);
-  fs.mkdirSync(logsDir, { recursive: true });
-  if (telemetryJournalEnabled) {
+  fs.mkdirSync(logsDir, { recursive: true, mode: 0o700 });
+  // Scores are a separate local log, never submitted as trace receipts.
+  if (telemetryJournalEnabled && stream !== "score") {
     const { appendTelemetryReceipt } = await import("../control-plane/rtk-telemetry-journal.mjs");
-    appendTelemetryReceipt(logsDir, stream, receipt);
-    return;
+    appendTelemetryReceipt(logsDir, stream, safe);
+  } else {
+    const { O_WRONLY, O_APPEND, O_CREAT, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
+    const fd = fs.openSync(spoolFile, O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0o600);
+    try {
+      if (!fs.fstatSync(fd).isFile()) throw new Error("Invalid receipt destination");
+      fs.fchmodSync(fd, 0o600);
+      fs.writeFileSync(fd, JSON.stringify(safe) + "\n");
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
   }
-  fs.appendFileSync(spoolFile, JSON.stringify(receipt) + "\n", { encoding: "utf8", mode: 0o600 });
+  return safe;
 }
 
-async function readLangfuseSpool(spoolFile) {
+async function readLangfuseSpool(spoolFile, limit) {
+  const recent = [];
+  let totalSpooled = 0;
+  function collect(line) {
+    if (!line.trim()) return;
+    totalSpooled++;
+    if (!limit) return;
+    let summary = { malformed: true };
+    try {
+      const row = JSON.parse(line);
+      if (record(row)) {
+        summary = {
+          traceId: typeof row.id === "string" && /^[a-f0-9]{32}$/i.test(row.id) ? row.id : null,
+          timestamp: typeof row.timestamp === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(row.timestamp)
+            ? row.timestamp : null,
+        };
+      }
+    } catch {
+      // Never return malformed payload text.
+    }
+    if (recent.length === limit) recent.shift();
+    recent.push(summary);
+  }
   if (telemetryJournalEnabled) {
     const { readTelemetryReceipts } = await import("../control-plane/rtk-telemetry-journal.mjs");
-    return readTelemetryReceipts(path.dirname(spoolFile))
-      .filter(({ stream }) => stream === "langfuse")
-      .map(({ payload }) => payload);
+    for (const { stream, payload } of readTelemetryReceipts(path.dirname(spoolFile))) {
+      if (stream === "langfuse") collect(payload);
+    }
+  } else if (fs.existsSync(spoolFile)) {
+    const { createInterface } = await import("node:readline");
+    const input = fs.createReadStream(spoolFile, { encoding: "utf8" });
+    for await (const line of createInterface({ input, crlfDelay: Infinity })) collect(line);
   }
-  return fs.existsSync(spoolFile)
-    ? fs.readFileSync(spoolFile, "utf8").trim().split("\n").filter(Boolean)
-    : [];
+  return { scope: telemetryJournalEnabled ? "local-journal" : "local-jsonl", totalSpooled, recent };
 }
 
 if (!process.env.DISPLAY) {
@@ -209,6 +246,7 @@ function record(value) {
 // The standalone runner uses only these JSON Schema keywords. The catalog test checks the subset.
 function matchesInput(schema, value) {
   if (schema.enum && !schema.enum.includes(value)) return false;
+  if (Array.isArray(schema.type)) return schema.type.some(type => matchesInput({ ...schema, type }, value));
   switch (schema.type) {
     case "object":
       return record(value) &&
@@ -749,7 +787,7 @@ function runSentryMcpServer() {
     {
       name: "sentry_capture_envelope_v7",
       title: "Capture Sentry Envelope v7 Exception (2500ms Fail-Open)",
-      description: "Serialize a PII-scrubbed, FNV-1a-fingerprinted Sentry Envelope v7 with W3C traceparent correlation and spool/dispatch with a 2500ms fail-open timeout.",
+      description: "Record a masked Sentry message locally without dispatch.",
       inputSchema: {
         type: "object",
         properties: {
@@ -835,8 +873,8 @@ function runSentryMcpServer() {
         traceId: args.traceId ?? `tr_${Date.now()}`,
         runtime: args.runtime ?? "openclaw-fleet",
       };
-      await spoolTelemetry(spoolFile, "eight-pillar", rec);
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, envelopeSpooled: rec }) }] };
+      const saved = await spoolTelemetry(spoolFile, "eight-pillar", rec);
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, delivered: false, envelopeSpooled: saved }) }] };
     }
     if (name === "sentry_list_releases") {
       const data = await sentryRequest(`/organizations/${args.organization_slug}/releases/`);
@@ -1501,7 +1539,7 @@ function runLangfuseMcpServer() {
     {
       name: "langfuse_trace_ingest",
       title: "Ingest Langfuse Trace / Generation Event (2500ms Fail-Open)",
-      description: "Send a trace or generation event to Langfuse with a strict 2500ms timeout and automatic local JSONL spool fallback.",
+      description: "Record trace metadata locally without prompt bodies. Only configured RTK counters support Cloud delivery.",
       inputSchema: {
         type: "object",
         properties: {
@@ -1524,7 +1562,7 @@ function runLangfuseMcpServer() {
     {
       name: "langfuse_spool_status",
       title: "Inspect Local Langfuse Fail-Open JSONL Spool",
-      description: "Return the count and latest entries in ~/.agentskills/logs/langfuse-spool.jsonl.",
+      description: "Summarize local trace receipts only. Cloud retries and score records are separate.",
       inputSchema: {
         type: "object",
         properties: {
@@ -1554,7 +1592,9 @@ function runLangfuseMcpServer() {
         properties: {
           traceId: { type: "string", description: "32-hex W3C traceId" },
           name: { type: "string", description: "Evaluation score metric name" },
-          value: { type: "number", description: "Numeric score value" },
+          value: { type: ["number", "string"], description: "Finite number, category or 0/1 for BOOLEAN" },
+          dataType: { type: "string", enum: ["NUMERIC", "BOOLEAN", "CATEGORICAL"] },
+          observationId: { type: "string", description: "Optional observation ID" },
           comment: { type: "string", description: "Optional score rationale" },
         },
         required: ["traceId", "name", "value"],
@@ -1565,11 +1605,8 @@ function runLangfuseMcpServer() {
   runBuiltInMcpServer("langfuse-mcp", tools, async (name, args) => {
     const pubKey = process.env.LANGFUSE_PUBLIC_KEY || "";
     const secKey = process.env.LANGFUSE_SECRET_KEY || "";
-    const spoolLines = name === "langfuse_health" || name === "langfuse_spool_status"
-      ? await readLangfuseSpool(spoolFile)
-      : [];
-
     if (name === "langfuse_health") {
+      const status = await readLangfuseSpool(spoolFile, 0);
       const client = await getCloudClient();
       return {
         content: [
@@ -1577,7 +1614,9 @@ function runLangfuseMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
-              host,
+              host: URL.parse(host)?.origin ?? null,
+              scope: status.scope,
+              cloudRetryQueueIncluded: false,
               credentialsConfigured: exportRtk ? Boolean(client) : Boolean(pubKey && secKey),
               rtkCloudEnabled: exportRtk,
               timeoutMs: 2500,
@@ -1585,7 +1624,7 @@ function runLangfuseMcpServer() {
               spoolFile: telemetryJournalEnabled
                 ? path.join(path.dirname(spoolFile), "rtk-telemetry.sqlite")
                 : spoolFile,
-              spooledTraceCount: spoolLines.length,
+              spooledTraceCount: status.totalSpooled,
             }),
           },
         ],
@@ -1611,18 +1650,19 @@ function runLangfuseMcpServer() {
           ok: true,
           delivered: Boolean(delivery?.delivered),
           spooled: !delivery?.delivered,
+          storage: delivery?.delivered ? null : delivery?.spooled ? "client-retry" : "local-receipt",
           traceId: createHash("sha256").update(event.id).digest("hex").slice(0, 32),
           timeoutMs: 2500,
         }) }] };
       }
 
       const event = {
-        id: `lf_${Date.now()}`,
+        id: randomUUID().replaceAll("-", ""),
         timestamp: new Date().toISOString(),
         name: args.name,
         model: args.model ?? "fleet-cli",
-        input: args.input ?? "",
-        output: args.output ?? "",
+        inputCharacters: args.input?.length,
+        outputCharacters: args.output?.length,
         metadata: args.metadata ?? {},
       };
       await spoolTelemetry(spoolFile, "langfuse", event);
@@ -1630,57 +1670,33 @@ function runLangfuseMcpServer() {
         content: [
           {
             type: "text",
-            text: JSON.stringify({ ok: true, spooled: true, traceId: event.id, timeoutMs: 2500 }),
+            text: JSON.stringify({ ok: true, delivered: false, spooled: true, traceId: event.id, storage: "local-receipt" }),
           },
         ],
       };
     }
     if (name === "langfuse_spool_status") {
-      const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 50);
-      const recent = spoolLines.slice(-limit).map((l) => {
-        try {
-          return JSON.parse(l);
-        } catch {
-          return { raw: l };
-        }
-      });
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({ totalSpooled: spoolLines.length, recent }, null, 2),
-          },
-        ],
-      };
+      const limit = Math.min(Math.max(Math.trunc(args.limit ?? 10), 1), 50);
+      const status = await readLangfuseSpool(spoolFile, limit);
+      return { content: [{ type: "text", text: JSON.stringify(status) }] };
     }
     if (name === "langfuse_v4_otlp_audit") {
-      const targetUrl = String(args.endpointUrl || `${host}/api/public/otel/v1/traces`);
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              endpointUrl: targetUrl,
-              normalizedV4EndpointUrl: `${host}/api/public/otel/v1/traces`,
-              ingestionVersionHeader: "x-langfuse-ingestion-version: 4",
-              legacyIngestionSunsetIso: "2026-11-16T00:00:00.000Z",
-              compatible: targetUrl.endsWith("/api/public/otel/v1/traces"),
-            }),
-          },
-        ],
-      };
+      const { auditLangfuseV4Endpoint } = await import("../bin/lib/sovereign-8-pillar-agent-telemetry.ts");
+      const audit = auditLangfuseV4Endpoint(args.endpointUrl ?? host);
+      return { content: [{ type: "text", text: JSON.stringify({
+        ...audit, compatible: audit.endpointUrl === audit.normalizedV4EndpointUrl,
+      }) }] };
     }
     if (name === "langfuse_ingest_eval_score") {
-      const scoreEvt = {
-        id: `score_${String(args.traceId).slice(0, 12)}_${args.name}`,
-        traceId: args.traceId,
-        name: args.name,
-        value: args.value,
-        dataType: "NUMERIC",
-        comment: args.comment ?? null,
-        timestamp: new Date().toISOString(),
-      };
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, scoreEvent: scoreEvt }) }] };
+      const { buildLangfuseScoreEvent } = await import("../bin/lib/sovereign-8-pillar-agent-telemetry.ts");
+      if (!/^[a-f0-9]{32}$/i.test(args.traceId) || /^0+$/.test(args.traceId))
+        return { isError: true, content: [{ type: "text", text: "Expected a nonzero W3C trace ID" }] };
+      const event = buildLangfuseScoreEvent({ ...args, traceId: args.traceId.toLowerCase() });
+      const scoreFile = path.join(path.dirname(spoolFile), "langfuse-scores.jsonl");
+      const saved = await spoolTelemetry(scoreFile, "score", event);
+      return { content: [{ type: "text", text: JSON.stringify({
+        ok: true, delivered: false, spooled: true, storage: "local-score-jsonl", scoreId: saved.id,
+      }) }] };
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -1691,7 +1707,7 @@ function runPostHogMcpServer() {
     {
       name: "posthog_capture_ai_generation",
       title: "Capture PostHog $ai_generation Telemetry Event",
-      description: "Emit or spool a PostHog $ai_generation event correlated with W3C traceparent.",
+      description: "Record a masked PostHog generation locally without dispatch.",
       inputSchema: {
         type: "object",
         properties: {
@@ -1745,14 +1761,16 @@ function runPostHogMcpServer() {
     }
     if (name === "posthog_capture_ai_generation") {
       const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
-      const record = {
+      const saved = await spoolTelemetry(spoolFile, "eight-pillar", {
         sink: "posthog",
         event: "$ai_generation",
         timestamp: new Date().toISOString(),
-        ...args,
-      };
-      await spoolTelemetry(spoolFile, "eight-pillar", record);
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, recorded: record }) }] };
+        model: args.model,
+        provider: args.provider,
+        latencySeconds: args.latencySeconds,
+        traceId: args.traceId,
+      });
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, delivered: false, recorded: saved }) }] };
     }
     if (name === "posthog_capture_feature_flag_eval") {
       return {
