@@ -189,3 +189,25 @@ test('pack audit counts every category and resolves quoted pack claims', t => {
   assert.equal(invalid.status, 1);
   assert.equal(JSON.parse(invalid.stdout).drift[0].kind, 'pack_file_missing');
 });
+
+test('blog requirements retain every ID without unsupported delivery claims', () => {
+  const rows = JSON.parse(read(join(root, 'skills/blog-publishing/requirement-manifest.json')));
+  assert.equal(rows.length, 360);
+  const summaries = new Set();
+  const categories = new Map();
+  for (const [index, row] of rows.entries()) {
+    const category = 'ABCDEFGHIJKL'[Math.floor(index / 30)];
+    assert.equal(row.id, category + String(index % 30 + 1).padStart(2, '0'));
+    assert.equal(row.category, category);
+    assert.ok(row.categoryTitle.trim() && row.summary.trim());
+    if (!categories.has(category)) categories.set(category, row.categoryTitle);
+    assert.equal(row.categoryTitle, categories.get(category));
+    summaries.add(row.summary.trim());
+    // Promote individual rows only with a corresponding executable evidence check.
+    assert.equal(row.status, 'unverified', row.id);
+    assert.equal(row.implementationModule, null, row.id);
+    assert.equal(row.verificationTest, null, row.id);
+  }
+  assert.equal(summaries.size, rows.length);
+  assert.equal(new Set(categories.values()).size, 12);
+});

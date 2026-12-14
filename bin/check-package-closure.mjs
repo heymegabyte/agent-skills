@@ -83,10 +83,14 @@ for (const file of packFiles) required.add(file);
 const jsrManifest = JSON.parse(readFileSync(join(ROOT, 'jsr.json'), 'utf8'));
 for (const file of Object.values(jsrManifest.exports)) required.add(posix.normalize(file));
 
-const tddSkill = 'skills/tdd-and-verification';
-required.add(`${tddSkill}/SKILL.md`);
-for (const entry of readdirSync(join(ROOT, tddSkill, 'references'), { withFileTypes: true })) {
-  if (entry.isFile() && entry.name.endsWith('.md')) required.add(`${tddSkill}/references/${entry.name}`);
+required.add('bin/serene-history.json');
+required.add('bin/serene-convergence-loop.ts');
+required.add('skills/blog-publishing/requirement-manifest.json');
+for (const skill of ['skills/tdd-and-verification', 'skills/blog-publishing']) {
+  required.add(skill + '/SKILL.md');
+  for (const entry of readdirSync(join(ROOT, skill, 'references'), { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.md')) required.add(skill + '/references/' + entry.name);
+  }
 }
 
 const missing = [...required].filter((path) => !existsSync(join(ROOT, path)));

@@ -145,6 +145,7 @@
     "forge-templates/**",
     "agents/**",
     "skills/bitwarden/**",
+    "skills/blog-publishing/**",
     "skills/github/**",
     "skills/openai/**",
     "skills/posthog/**",

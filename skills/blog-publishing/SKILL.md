@@ -71,13 +71,14 @@ Load only the reference file needed for your active stage:
 - [`references/plate-authoring.md`](references/plate-authoring.md) — Canonical Plate/Slate node schemas, custom blocks, `+ New article` homepage button, lazy-loading boundary, and optimistic concurrency (`G01–H30`).
 - [`references/publishing-operations.md`](references/publishing-operations.md) — Three daily slots (`09:00`, `14:00`, `19:00 America/New_York`), 6-article buffer, RBAC matrix, OAuth/magic-link security, budgets, and rollbacks (`I01–K30`).
 - [`references/examples.md`](references/examples.md) — Golden 2,000+ word reference article specification vs. rejected padding/unverified-claim counterexample (`L10–L11`).
-- [`requirement-manifest.json`](requirement-manifest.json) — Complete 360-item (`A01–L30`) machine-readable requirement trace.
+- [`requirement-manifest.json`](requirement-manifest.json) — 360 editorial requirements (`A01–L30`). Unverified entries have no confirmed implementation and test pair.
+- Before claiming delivery, record the exact source revision, matching test assertion and observed result for each ID.
 
 ## Cross-Linked Canonical Skills (`L14`)
 
-- Brand voice, anti-slop copy, and baseline SEO floors: [`../content-seo/SKILL.md`](../content-seo/SKILL.md) and [`../brand-and-content-system/SKILL.md`](../brand-and-content-system/SKILL.md)
-- Design tokens, OKLCH contrast, and component states: [`../experience-and-design-system/SKILL.md`](../experience-and-design-system/SKILL.md)
-- Site generation & Cloudflare Workers deployment: [`../site-generation/SKILL.md`](../site-generation/SKILL.md) and [`../build-and-slice-loop/blog-and-content-engine.md`](../build-and-slice-loop/blog-and-content-engine.md)
+- For voice and SEO, use the [SEO guide](../../23-content-seo/SKILL.md) and [brand guide](../../09-brand-and-content-system/SKILL.md).
+- Check contrast and component states in the [design guide](../../10-experience-and-design-system/SKILL.md).
+- Follow [site generation](../../15-site-generation/SKILL.md) and the [content engine guide](../../06-build-and-slice-loop/blog-and-content-engine.md).
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
