@@ -60,6 +60,10 @@ export function verifyJsrCatalog(manifest, npm, documents) {
 
 export function verifyArchive(root, unpacked, required, files) {
   const packed = new Set(files.map((entry) => entry.path));
+  for (const path of packed) {
+    if (path.split('/').includes('__pycache__') || /\.py[co]$/.test(path))
+      throw new Error('Python cache in archive ' + path);
+  }
   const missing = [];
   const excluded = [];
   const changed = [];

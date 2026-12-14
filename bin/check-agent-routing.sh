@@ -1,138 +1,193 @@
 #!/usr/bin/env bash
-# check-agent-routing.sh — verify rules/model-routing.md § Agent routing matches
-# agents/*.md frontmatter reality. Catches the pass-64-class drift where the
-# rule's tier list omits or mis-attributes an agent vs the actual agent file.
-#
-# Usage:
-#   bash ~/.agentskills/bin/check-agent-routing.sh [--json]
-#
-# --json: uniform envelope per rules/uniform-json-output.md (7th caller of
-#         bin/lib/emit-json.sh).
-#
-# Exit 0 if rule + agents agree across all 3 tiers (Opus/Sonnet/Haiku).
-# Exit 1 if any drift (missing-from-rule or missing-from-agents).
+# Compare agent routing lists against leading YAML metadata, including tracked agent aliases.
+# Usage: bash bin/check-agent-routing.sh [--json]
+# Requires Python 3 and PyYAML, shared with the profile reader.
 
-set -uo pipefail
-
-# Needs bash >=4 for associative arrays; macOS default bash is 3.2. Skip gracefully
-# rather than erroring (CI + lefthook run under bash >=4, where this fully executes).
-if ((BASH_VERSINFO[0] < 4)); then
-  printf '⚠ check-agent-routing: needs bash >=4 (assoc arrays); found %s — skipping (run under brew bash for the full check).\n' "$BASH_VERSION" >&2
-  exit 0
-fi
+set -euo pipefail
 
 JSON=0
 for arg in "$@"; do
   case "$arg" in
     --json) JSON=1 ;;
+    *)
+      printf 'Usage: bash bin/check-agent-routing.sh [--json]\n' >&2
+      exit 2
+      ;;
   esac
 done
 
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$SKILLS_ROOT" || exit 1
-
+SKILLS_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$SKILLS_ROOT"
 # shellcheck source=lib/emit-json.sh
 . "$SKILLS_ROOT/bin/lib/emit-json.sh"
 
-# Authoritative map: agent → tier from agents/*.md frontmatter.
-declare -A AUTHORITATIVE
-for f in agents/*.md; do
-  name=$(basename "$f" .md)
-  tier=$(awk -F': ' '/^model: / { print $2; exit }' "$f" | tr -d "\"'")
-  [ -n "$tier" ] && AUTHORITATIVE["$name"]="$tier"
-done
-
-# Claimed lists from rules/model-routing.md § Agent routing.
-extract_claimed() {
-  local tier="$1"
-  awk -v tier="$tier" '
-    /^## Agent routing/ { in_section = 1; next }
-    in_section && /^## / && !/Agent routing/ { in_section = 0 }
-    in_section && $0 ~ "\\*\\*" tier "\\*\\*" {
-      # Strip everything up to the dash, then split by comma + clean parenthetical
-      sub(/.*\*\* — /, "")
-      sub(/ \(.*$/, "")
-      gsub(/, /, "\n")
-      print
-    }
-  ' rules/model-routing.md
-}
-
-CLAIMED_OPUS=$(extract_claimed "Opus")
-CLAIMED_SONNET=$(extract_claimed "Sonnet")
-CLAIMED_HAIKU=$(extract_claimed "Haiku")
-
-PASS=0
-FAIL=0
-DRIFT_ENTRIES=()
-
-check_tier() {
-  local tier_name="$1"
-  local tier_lc="$2"
-  local claimed="$3"
-
-  # Authoritative set for this tier
-  local auth_set=""
-  for name in "${!AUTHORITATIVE[@]}"; do
-    [ "${AUTHORITATIVE[$name]}" = "$tier_lc" ] && auth_set+="$name"$'\n'
-  done
-  auth_set=$(echo "$auth_set" | sed '/^$/d' | sort -u)
-  local claimed_sorted
-  claimed_sorted=$(echo "$claimed" | sed '/^$/d' | sort -u)
-
-  # Diff
-  local missing_from_rule
-  missing_from_rule=$(comm -23 <(echo "$auth_set") <(echo "$claimed_sorted"))
-  local missing_from_agents
-  missing_from_agents=$(comm -13 <(echo "$auth_set") <(echo "$claimed_sorted"))
-
-  if [ -z "$missing_from_rule" ] && [ -z "$missing_from_agents" ]; then
-    PASS=$((PASS + 1))
-    [ "$JSON" = "0" ] && printf '  ✓ %s tier — rule + agents in sync (%d agents)\n' "$tier_name" "$(echo "$auth_set" | wc -l | tr -d ' ')" >&2
-  else
-    FAIL=$((FAIL + 1))
-    [ "$JSON" = "0" ] && printf '  ✗ %s tier — drift detected\n' "$tier_name" >&2
-    if [ -n "$missing_from_rule" ]; then
-      while IFS= read -r name; do
-        [ -z "$name" ] && continue
-        DRIFT_ENTRIES+=("$(printf '{"tier":"%s","agent":"%s","kind":"missing_from_rule"}' "$tier_name" "$(json_escape "$name")")")
-        [ "$JSON" = "0" ] && printf '      missing from rule: %s\n' "$name" >&2
-      done <<<"$missing_from_rule"
-    fi
-    if [ -n "$missing_from_agents" ]; then
-      while IFS= read -r name; do
-        [ -z "$name" ] && continue
-        DRIFT_ENTRIES+=("$(printf '{"tier":"%s","agent":"%s","kind":"missing_from_agents"}' "$tier_name" "$(json_escape "$name")")")
-        [ "$JSON" = "0" ] && printf '      claimed in rule but no model: %s agent file: %s\n' "$tier_lc" "$name" >&2
-      done <<<"$missing_from_agents"
-    fi
-  fi
-}
-
-[ "$JSON" = "0" ] && printf '▸ Checking rules/model-routing.md § Agent routing vs agents/*.md frontmatter...\n' >&2
-
-check_tier "Opus" "opus" "$CLAIMED_OPUS"
-check_tier "Sonnet" "sonnet" "$CLAIMED_SONNET"
-check_tier "Haiku" "haiku" "$CLAIMED_HAIKU"
-
-EXIT=0
-[ "$FAIL" -gt 0 ] && EXIT=1
-
-if [ "$JSON" = "0" ]; then
-  printf '\n━━━ SUMMARY: %d tier(s) clean · %d tier(s) drifted\n' "$PASS" "$FAIL" >&2
-  [ "$EXIT" = "1" ] && printf '✗ agent-routing drift detected — fix rules/model-routing.md § Agent routing\n' >&2 || printf '✓ all 3 tiers in sync\n' >&2
+META=''
+if [[ "$JSON" == 1 ]]; then
+  META=$(emit_meta_block "$PWD" "$(emit_iso_ts)" "$(emit_git_sha "$PWD")" default)
 fi
 
-if [ "$JSON" = "1" ]; then
-  META_TS=$(emit_iso_ts)
-  META_GIT_SHA=$(emit_git_sha "$SKILLS_ROOT")
-  META_BLOCK=$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default")
-  printf '{%s,"drift":[' "$META_BLOCK"
-  for i in "${!DRIFT_ENTRIES[@]}"; do
-    [ "$i" -gt 0 ] && printf ','
-    printf '%s' "${DRIFT_ENTRIES[$i]}"
-  done
-  printf '],"summary":{"clean":%d,"drifted":%d,"exit":%d}}\n' "$PASS" "$FAIL" "$EXIT"
-fi
+exec python3 -B - "$META" <<'PY'
+import json
+from pathlib import Path
+import re
+import sys
 
-exit "$EXIT"
+sys.path.insert(0, str(Path("bin/lib").resolve()))
+from agent_metadata import read_profile
+
+meta = sys.argv[1]
+tiers = ("Opus", "Sonnet", "Haiku")
+profiles = {tier: set() for tier in tiers}
+claimed = {tier: set() for tier in tiers}
+drift = []
+failed = set()
+
+
+def report(kind, agent, tier=None):
+    drift.append({"tier": tier, "agent": agent, "kind": kind})
+    failed.update(tiers if tier is None else [tier])
+    if not meta:
+        print(f"  ✗ {tier or 'Inventory'} — {kind}: {agent}", file=sys.stderr)
+
+
+def read_agents():
+    directory = Path("agents")
+    try:
+        if directory.is_symlink():
+            raise ValueError
+        paths = sorted(path for path in directory.iterdir() if path.suffix == ".md")
+        if not paths:
+            raise ValueError
+    except (OSError, ValueError):
+        report("invalid_inventory", "agents")
+        return
+    for path in paths:
+        try:
+            model = read_profile(path).get("model")
+            for tier in tiers:
+                name = tier.lower()
+                if isinstance(model, str) and re.fullmatch(
+                    rf"(?:{name}|claude-{name}-[0-9]+(?:-[0-9]+)*)(?:\[1m\])?", model
+                ):
+                    profiles[tier].add(path.stem)
+                    break
+            else:
+                report("invalid_profile", path.stem)
+        except (ValueError, OSError):
+            report("invalid_profile", path.stem)
+
+
+def active_lines(text):
+    fence = None
+    comment = False
+    for line in text.splitlines():
+        if fence:
+            if fence.fullmatch(line):
+                fence = None
+            continue
+        if comment or re.match(r" {0,3}<!--", line):
+            comment = "-->" not in line
+            continue
+        opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if opening:
+            marker = opening[1]
+            fence = re.compile(r" {0,3}" + marker + marker[0] + r"*\s*")
+        else:
+            yield re.sub(r"^ {0,3}", "", line.rstrip())
+
+
+def restore_archive_aliases():
+    root = Path.cwd()
+    if root.name != "package" and root.parts[-3:] != ("node_modules", "@heymegabyte", "agent-skills"):
+        return
+    if any((root / name).exists() for name in (".git", "tests", "openspec", "package-lock.json")):
+        return
+    try:
+        npm = json.loads(Path("package.json").read_text(encoding="utf-8"))
+        jsr = json.loads(Path("jsr.json").read_text(encoding="utf-8"))
+        if (npm["name"] != "@heymegabyte/agent-skills" or not npm["version"]
+                or any(npm[key] != jsr[key] for key in ("name", "version"))):
+            raise ValueError
+        excluded = jsr["publish"]["exclude"]
+        router = Path("_router.md").read_text(encoding="utf-8")
+        aliases = {}
+        active = False
+        for line in active_lines(router):
+            if re.match(r"^#{1,2}(?:\s|$)", line):
+                active = line == "## Agent Library"
+            elif active and re.fullmatch(r"- `[\w.-]+` \(`[\w.-]+`(?:, `[\w.-]+`)*\)", line):
+                target, *names = re.findall(r"`([\w.-]+)`", line)
+                for name in names:
+                    if name in aliases:
+                        raise ValueError
+                    aliases[name] = target
+        if not aliases or not isinstance(excluded, list) or sorted(excluded) != sorted(
+            f"agents/{alias}.md" for alias in aliases
+        ):
+            raise ValueError
+    except (KeyError, OSError, TypeError, ValueError):
+        report("invalid_archive", "alias metadata")
+        return
+    for alias, target in aliases.items():
+        canonical = Path("agents") / (target + ".md")
+        tier = next((key for key in tiers if target in profiles[key]), None)
+        if (not tier or target in aliases or canonical.is_symlink()
+                or any(alias in names for names in profiles.values())):
+            report("invalid_alias", alias)
+        else:
+            profiles[tier].add(alias)
+
+
+def read_rules():
+    source = Path("rules/model-routing.md")
+    try:
+        text = source.read_text(encoding="utf-8-sig")
+    except (OSError, ValueError):
+        report("invalid_rule", str(source))
+        return
+    active = False
+    sections = 0
+    seen = set()
+    for line in active_lines(text):
+        if re.match(r"^#{1,2}(?:\s|$)", line):
+            active = line == "## Agent routing"
+            sections += int(active)
+        elif active and re.match(r"[-*+]\s+\*\*", line):
+            claim = re.fullmatch(r"- \*\*(\w+)\*\* — (.+?)(?: \([^()]*\))?", line)
+            if not claim or claim[1] not in tiers:
+                report("invalid_rule", line)
+                continue
+            tier = claim[1]
+            names = [item.strip() for item in claim[2].split(",")]
+            if tier in seen or "" in names or len(names) != len(set(names)):
+                report("invalid_rule", line, tier)
+            seen.add(tier)
+            claimed[tier].update(names)
+    if sections != 1:
+        report("invalid_section", str(source))
+    for tier in tiers:
+        if tier not in seen:
+            report("missing_tier", str(source), tier)
+
+
+read_agents()
+restore_archive_aliases()
+read_rules()
+for tier in tiers:
+    for agent in sorted(profiles[tier] - claimed[tier]):
+        report("missing_from_rule", agent, tier)
+    for agent in sorted(claimed[tier] - profiles[tier]):
+        report("missing_from_agents", agent, tier)
+    if not meta and tier not in failed:
+        print(f"  ✓ {tier} tier — rule + agents in sync ({len(profiles[tier])} agents)", file=sys.stderr)
+
+status = int(bool(drift))
+if meta:
+    result = json.loads("{" + meta + "}")
+    result["drift"] = drift
+    result["summary"] = {"clean": len(tiers) - len(failed), "drifted": len(failed), "exit": status}
+    print(json.dumps(result, separators=(",", ":")))
+else:
+    print("✗ agent-routing drift detected" if status else "✓ all 3 tiers in sync", file=sys.stderr)
+sys.exit(status)
+PY

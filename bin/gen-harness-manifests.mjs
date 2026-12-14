@@ -124,7 +124,7 @@ async function projectPublishInstructions(args) {
   const selectedRoot = realpathSync(args['source-root']);
   const expectedRevision = args['expected-revision'];
   verifyCheckout(selectedRoot, expectedRevision);
-  const generator = await import(new URL('./manage-policy-blocks.ts', import.meta.url));
+  const generator = await import('./manage-policy-blocks.ts');
   const { content: canonicalContent } = readPolicy(selectedRoot);
   const policySourceRevision = generator.canonicalSourceRevision(canonicalContent);
   const previousPath = args['previous-canonical'];

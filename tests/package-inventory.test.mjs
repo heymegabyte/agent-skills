@@ -113,3 +113,14 @@ test('archive inventory detects missing, unlisted and equal-length binary substi
     },
   );
 });
+
+test('reject Python caches anywhere in the release inventory', (t) => {
+  const { source, unpacked, variants, files } = fixture(t);
+  const required = platformMembers(source, variants);
+  for (const path of ['bin/lib/__pycache__/extra', 'bin/module.pyc', 'tmp.pyo']) {
+    assert.throws(
+      () => verifyArchive(source, unpacked, required, [...files, { path }]),
+      /Python cache/,
+    );
+  }
+});
