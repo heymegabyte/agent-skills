@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -51,9 +51,10 @@ test('hydrated scope compiles into distinct OpenSpec artifacts and a valid propo
   assert.equal(bundle.ledger.records[0].integration.status, 'pending');
 });
 
-test('compiled bundle writes separate files and the trace is queryable by requirement or task', () => {
+test('compiled bundle writes separate files and the trace is queryable by requirement or task', (t) => {
   const bundle = compileHydratedDeliveryScope(scope, schema);
   const output = mkdtempSync(join(tmpdir(), 'openspec-delivery-'));
+t.after(() => rmSync(output, { recursive: true, force: true }));
   writeCompiledDeliveryBundle(output, bundle);
   for (const path of ['proposal.md', 'design.md', 'specs/compiled-delivery/spec.md', 'tasks.md', 'delivery-trace.json']) assert.ok(readFileSync(join(output, path), 'utf8').length > 0, path);
   assert.equal(queryDeliveryTrace(bundle.ledger, { requirementId: 'REQ-001' }).length, 1);
@@ -99,4 +100,79 @@ test('compilation rejects unresolved dependencies and scenario references before
   assert.throws(() => compileHydratedDeliveryScope(badScenario, schema), /scenario traceability/);
   const uncovered = structuredClone(scope); uncovered.requirements[0].scenarios.push({ id: 'SCN-002', title: 'Uncovered', when: 'Another state occurs', then: 'It must be traced' });
   assert.throws(() => compileHydratedDeliveryScope(uncovered, schema), /not traced to a task/);
+});
+
+test('duplicate and unknown task observations reject the whole batch', () => {
+  const { ledger } = compileHydratedDeliveryScope(scope, schema);
+  const observed = { taskId: 'TASK-001', codePaths: ['changed.ts'] };
+  for (const [taskId, reason] of [['TASK-001', /duplicate/i], ['TASK-999', /unknown/i]] as const) {
+    const result = reconcileDeliveryTrace(ledger, [observed, { taskId }], schema);
+    assert.equal(result.valid, false);
+    assert.match(result.errors.join(' '), reason);
+    assert.deepEqual(result.ledger, ledger);
+    assert.deepEqual(result.completion, []);
+  }
+});
+
+test('observations cannot waive required delivery stages', () => {
+  const optional = compileHydratedDeliveryScope(scope, schema).ledger.records[0].delivery;
+  for (const field of ['releaseRequired', 'productionRequired'] as const) {
+    const required = structuredClone(scope);
+    required.requirements[0].tasks[0][field] = true;
+    const { ledger } = compileHydratedDeliveryScope(required, schema);
+    const result = reconcileDeliveryTrace(ledger, [{ taskId: 'TASK-001', delivery: optional }], schema);
+    assert.equal(result.valid, false);
+    assert.match(result.errors.join(' '), /applicability/);
+    assert.deepEqual(result.ledger, ledger);
+  }
+});
+
+test('malformed ledger and delivery data return errors before computing completion', () => {
+  const { ledger } = compileHydratedDeliveryScope(scope, schema);
+  for (const result of [
+    reconcileDeliveryTrace({}, [], schema),
+    reconcileDeliveryTrace(ledger, [{ taskId: 'TASK-001', delivery: {} }], schema),
+    reconcileDeliveryTrace(ledger, [{ taskId: 'TASK-001', verification: { status: 'pass' } }], schema),
+  ]) {
+    assert.equal(result.valid, false);
+    assert.equal(result.complete, false);
+    assert.ok(result.errors.length);
+    assert.deepEqual(result.completion, []);
+  }
+});
+
+test('compiled and reconciled snapshots remain independent of caller edits', () => {
+  const input = structuredClone(scope);
+  const { ledger } = compileHydratedDeliveryScope(input, schema);
+  const codePaths = ['updated.ts'];
+  const result = reconcileDeliveryTrace(ledger, [{ taskId: 'TASK-001', codePaths }], schema);
+  input.requirements[0].tasks[0].scenarioIds.length = 0;
+  codePaths.length = 0;
+  assert.deepEqual(ledger.records[0].scenarioIds, ['SCN-001']);
+  assert.deepEqual(result.ledger.records[0].implementation.codePaths, ['updated.ts']);
+  assert.deepEqual(validateDeliveryTraceInstance(schema, result.ledger), []);
+});
+
+test('matching delivery evidence preserves pending release, consumer and production obligations', () => {
+  const required = structuredClone(scope);
+  const task = required.requirements[0].tasks[0];
+  task.releaseRequired = task.productionRequired = true;
+  const { ledger } = compileHydratedDeliveryScope(required, schema);
+  const delivery = structuredClone(ledger.records[0].delivery);
+  delivery.release.version = '1.0.0';
+  const result = reconcileDeliveryTrace(ledger, [{ taskId: task.id, delivery }], schema);
+  assert.equal(result.valid, true);
+  assert.equal(result.complete, false);
+  assert.equal(result.ledger.records[0].delivery.release.version, '1.0.0');
+  assert.deepEqual(result.completion[0].missingEdges.slice(-3), ['release', 'consumer', 'production']);
+});
+
+test('malformed JSON batches produce consistent error results', () => {
+  const { ledger } = compileHydratedDeliveryScope(scope, schema);
+  for (const input of ['null', '[null]', '[{"taskId":"TASK-001","checkboxComplete":"true"}]']) {
+    const result = reconcileDeliveryTrace(ledger, JSON.parse(input), schema);
+    assert.equal(result.valid, false);
+    assert.deepEqual(result.ledger, ledger);
+    assert.deepEqual(result.completion, []);
+  }
 });

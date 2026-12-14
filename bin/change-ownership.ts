@@ -14,8 +14,8 @@
 //   change-ownership list     [--json]
 //   (global: --root <openspec-root>  default: cwd; must contain openspec/changes/)
 //
-// Exit codes: 0 ok · 2 usage · 3 refused (already owned by another instance) · 4 not-owner · 5 not-found
-import { existsSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync } from "node:fs";
+// Exit codes: 0 ok · 1 invalid record · 2 usage · 3 refused (already owned by another instance) · 4 not-owner · 5 not-found
+import { existsSync, readFileSync, writeFileSync, rmSync, readdirSync, lstatSync, mkdirSync, renameSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 
 interface Handoff {
@@ -27,7 +27,8 @@ interface Handoff {
 interface Owner {
   changeId: string;
   owner: string;
-  state: "active" | "released";
+  state: "active";
+  note?: string;
   dependencies: string[];
   allowedWriteAreas: string[];
   claimedAt: string;
@@ -36,8 +37,8 @@ interface Owner {
 }
 
 function fail(code: number, msg: string): never {
-  process.stderr.write(`change-ownership: ${msg}\n`);
-  process.exit(code);
+  process.exitCode = code;
+  throw new Error(msg);
 }
 
 function parseArgs(argv: readonly string[]): { positional: string[]; flags: Record<string, string> } {
@@ -47,10 +48,14 @@ function parseArgs(argv: readonly string[]): { positional: string[]; flags: Reco
     const a = argv[i];
     if (a.startsWith("--")) {
       const key = a.slice(2);
+      if (!["root", "owner", "from", "to", "deps", "areas", "note", "json"].includes(key) || Object.hasOwn(flags, key)) {
+        fail(2, `unknown or duplicate flag: ${a}`);
+      }
       const next = argv[i + 1];
-      if (next === undefined || next.startsWith("--")) {
+      if (key === "json") {
         flags[key] = "true";
       } else {
+        if (!next?.trim() || next.startsWith("--")) fail(2, `missing value for ${a}`);
         flags[key] = next;
         i++;
       }
@@ -67,18 +72,25 @@ function changesDir(root: string): string {
   return dir;
 }
 function changeDir(root: string, id: string): string {
+  if (!id.trim() || [".", "..", "archive"].includes(id) || /[\\/]/.test(id)) fail(2, "expected an active change id");
   const dir = join(changesDir(root), id);
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) fail(5, `change not found: ${id}`);
+  if (!existsSync(dir) || !lstatSync(dir).isDirectory()) fail(5, `change not found: ${id}`);
   return dir;
 }
 function ownerPath(root: string, id: string): string {
   return join(changeDir(root, id), "owner.json");
 }
-function readOwner(path: string): Owner | null {
-  if (!existsSync(path)) return null;
+function readOwner(path: string, id: string): Owner | null {
   try {
-    return JSON.parse(readFileSync(path, "utf8")) as Owner;
-  } catch {
+    const record = JSON.parse(readFileSync(path, "utf8"));
+    if (record?.changeId !== id || record.state !== "active" ||
+        typeof record.owner !== "string" || !record.owner.trim() ||
+        (record.handoff !== undefined && !Array.isArray(record.handoff))) {
+      throw new Error("invalid ownership");
+    }
+    return { ...record, handoff: record.handoff ?? [] };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     fail(1, `corrupt owner.json: ${path}`);
   }
 }
@@ -100,18 +112,19 @@ function cmdClaim(root: string, id: string, flags: Record<string, string>): void
     claimedAt: now,
     updatedAt: now,
     handoff: [],
+    ...(flags.note ? { note: flags.note } : {}),
   };
   try {
     // Atomic: exclusive create. If the file already exists, this throws EEXIST — no TOCTOU race.
     writeFileSync(path, JSON.stringify(record, null, 2) + "\n", { flag: "wx" });
     process.stdout.write(`claimed ${id} by ${owner}\n`);
-    process.exit(0);
+    return;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-    const cur = readOwner(path);
+    const cur = readOwner(path, id);
     if (cur && cur.state === "active" && cur.owner === owner) {
       process.stdout.write(`already owned by ${owner} (idempotent)\n`);
-      process.exit(0);
+      return;
     }
     fail(3, `refused — ${id} is owned by ${cur?.owner ?? "unknown"} (serialize: wait or transfer)`);
   }
@@ -121,12 +134,12 @@ function cmdRelease(root: string, id: string, flags: Record<string, string>): vo
   const owner = flags.owner;
   if (!owner || owner === "true") fail(2, "release requires --owner <instance>");
   const path = ownerPath(root, id);
-  const cur = readOwner(path);
+  const cur = readOwner(path, id);
   if (!cur) fail(5, `not owned: ${id}`);
   if (cur.owner !== owner) fail(4, `not-owner — ${id} is owned by ${cur.owner}, not ${owner}`);
   rmSync(path);
   process.stdout.write(`released ${id}\n`);
-  process.exit(0);
+  return;
 }
 
 function cmdTransfer(root: string, id: string, flags: Record<string, string>): void {
@@ -134,7 +147,7 @@ function cmdTransfer(root: string, id: string, flags: Record<string, string>): v
   const to = flags.to;
   if (!from || from === "true" || !to || to === "true") fail(2, "transfer requires --from <instance> --to <instance>");
   const path = ownerPath(root, id);
-  const cur = readOwner(path);
+  const cur = readOwner(path, id);
   if (!cur) fail(5, `not owned: ${id}`);
   if (cur.owner !== from) fail(4, `not-owner — ${id} is owned by ${cur.owner}, not ${from}`);
   const now = new Date().toISOString();
@@ -146,27 +159,31 @@ function cmdTransfer(root: string, id: string, flags: Record<string, string>): v
     updatedAt: now,
     handoff: [...cur.handoff, { from, to, at: now, ...(flags.note && flags.note !== "true" ? { note: flags.note } : {}) }],
   };
-  writeFileSync(path, JSON.stringify(next, null, 2) + "\n");
+  const temporary = join(path + ".lock", "next.json");
+  writeFileSync(temporary, JSON.stringify(next, null, 2) + "\n", { flag: "wx" });
+  renameSync(temporary, path);
   process.stdout.write(`transferred ${id}: ${from} -> ${to}\n`);
-  process.exit(0);
+  return;
 }
 
 function cmdShow(root: string, id: string, flags: Record<string, string>): void {
-  const cur = readOwner(ownerPath(root, id));
+  const cur = readOwner(ownerPath(root, id), id);
   if (flags.json === "true") {
     process.stdout.write(JSON.stringify({ changeId: id, owned: !!cur, owner: cur }, null, 2) + "\n");
   } else {
     process.stdout.write(cur ? `${id}: owned by ${cur.owner} (${cur.state}, since ${cur.claimedAt})\n` : `${id}: unowned\n`);
   }
-  process.exit(0);
+  return;
 }
 
 function cmdList(root: string, flags: Record<string, string>): void {
   const dir = changesDir(root);
   const owned: Owner[] = [];
-  for (const id of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === "archive") continue;
+    const id = entry.name;
     const p = join(dir, id, "owner.json");
-    const o = readOwner(p);
+    const o = readOwner(p, id);
     if (o) owned.push(o);
   }
   if (flags.json === "true") {
@@ -176,22 +193,48 @@ function cmdList(root: string, flags: Record<string, string>): void {
   } else {
     for (const o of owned) process.stdout.write(`${o.changeId}\t${o.owner}\t${o.state}\n`);
   }
-  process.exit(0);
+  return;
+}
+
+function mutate(path: string, operation: () => void): void {
+  const lock = path + ".lock";
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (let attempt = 0; ; attempt++) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if (attempt >= 100) fail(3, `ownership is busy, inspect ${lock}`);
+      Atomics.wait(pause, 0, 0, 10);
+    }
+  }
+  try {
+    operation();
+  } finally {
+    rmSync(join(lock, "next.json"), { force: true });
+    rmdirSync(lock);
+  }
 }
 
 function main(): void {
   const { positional, flags } = parseArgs(process.argv.slice(2));
-  const root = flags.root && flags.root !== "true" ? flags.root : process.cwd();
-  const cmd = positional[0];
-  const id = positional[1];
+  const root = flags.root ?? process.cwd();
+  const [cmd, id] = positional;
+  if (positional.length !== (cmd === "list" ? 1 : 2)) fail(2, "unexpected argument count");
   switch (cmd) {
-    case "claim": if (!id) fail(2, "claim requires <change-id>"); return cmdClaim(root, id, flags);
-    case "release": if (!id) fail(2, "release requires <change-id>"); return cmdRelease(root, id, flags);
-    case "transfer": if (!id) fail(2, "transfer requires <change-id>"); return cmdTransfer(root, id, flags);
-    case "show": if (!id) fail(2, "show requires <change-id>"); return cmdShow(root, id, flags);
+    case "claim": return mutate(ownerPath(root, id), () => cmdClaim(root, id, flags));
+    case "release": return mutate(ownerPath(root, id), () => cmdRelease(root, id, flags));
+    case "transfer": return mutate(ownerPath(root, id), () => cmdTransfer(root, id, flags));
+    case "show": return cmdShow(root, id, flags);
     case "list": return cmdList(root, flags);
     default: fail(2, "usage: change-ownership <claim|release|transfer|show|list> [args] (see header)");
   }
 }
 
-main();
+try {
+  main();
+} catch (error) {
+  process.exitCode ??= 1;
+  process.stderr.write(`change-ownership: ${error instanceof Error ? error.message : String(error)}\n`);
+}

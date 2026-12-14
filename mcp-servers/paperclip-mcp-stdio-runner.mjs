@@ -2,11 +2,9 @@
 /**
  * Unified Paperclip Local Stdio MCP Runner
  *
- * Loads fleet secrets from ~/.config/agent-fleet/secrets/ into process.env,
- * normalizes provider API_KEY variables for hardened MCP servers, and either:
- *   1. Delegates stdio to the built MCP server entrypoint (or cua-driver binary), OR
- *   2. Serves a built-in JSON-RPC 2.0 MCP stdio server for cloudflare-mcp,
- *      sentry-mcp, executor-mcp, and notion-mcp.
+ * Routes a named server to its built entrypoint, the local driver or a built-in
+ * JSON-RPC adapter. Service availability is separate from transport startup.
+ * Keep provider diagnostics off the protocol output stream.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -54,6 +52,10 @@ async function spoolTelemetry(spoolFile, stream, receipt) {
   return safe;
 }
 
+function rtkTraceId(id) {
+  return createHash("sha256").update(id).digest("hex").slice(0, 32);
+}
+
 async function readLangfuseSpool(spoolFile, limit) {
   const recent = [];
   let totalSpooled = 0;
@@ -66,7 +68,11 @@ async function readLangfuseSpool(spoolFile, limit) {
       const row = JSON.parse(line);
       if (record(row)) {
         summary = {
-          traceId: typeof row.id === "string" && /^[a-f0-9]{32}$/i.test(row.id) ? row.id : null,
+          traceId: typeof row.id === "string" && /^(?!0{32})[a-f0-9]{32}$/i.test(row.id)
+            ? row.id.toLowerCase()
+            : row.name === "rtk-standalone-mcp" && typeof row.id === "string" &&
+              /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(row.id)
+              ? rtkTraceId(row.id) : null,
           timestamp: typeof row.timestamp === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(row.timestamp)
             ? row.timestamp : null,
         };
@@ -155,14 +161,14 @@ if (SERVER_ID === "cua-driver") {
   ];
   const cuaBin = cuaBinCandidates.find((p) => fs.existsSync(p));
   if (cuaBin) {
-    const child = spawn(cuaBin, ["mcp"], {
-      stdio: ["pipe", "pipe", "pipe"],
-      env: process.env,
+    const child = spawn(cuaBin, ["mcp"], { stdio: "inherit" });
+    child.on("error", () => {
+      process.stderr.write("Driver launch failed.\n");
+      process.exitCode = 1;
     });
-    process.stdin.pipe(child.stdin);
-    child.stdout.pipe(process.stdout);
-    child.stderr.pipe(process.stderr);
-    child.on("exit", (code) => process.exit(code ?? 0));
+    child.on("close", (code) => {
+      if (!process.exitCode) process.exitCode = code ?? 1;
+    });
   } else {
     unavailableProbe("cua-driver", "health_report", "Driver binary unavailable");
   }
@@ -1562,7 +1568,7 @@ function runLangfuseMcpServer() {
     {
       name: "langfuse_health",
       title: "Langfuse 2500ms Fail-Open Health & Spool Status",
-      description: "Check Langfuse configuration, 2500ms timeout contract, 3-strike circuit breaker, and local JSONL spool count.",
+      description: "Check Langfuse configuration, 2500ms timeout contract, 3-strike circuit breaker, and local trace receipt count.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
@@ -1591,7 +1597,7 @@ function runLangfuseMcpServer() {
     },
     {
       name: "langfuse_spool_status",
-      title: "Inspect Local Langfuse Fail-Open JSONL Spool",
+      title: "Inspect Local Langfuse Trace Receipts",
       description: "Summarize local trace receipts only. Cloud retries and score records are separate.",
       inputSchema: {
         type: "object",
@@ -1681,7 +1687,7 @@ function runLangfuseMcpServer() {
           delivered: Boolean(delivery?.delivered),
           spooled: !delivery?.delivered,
           storage: delivery?.delivered ? null : delivery?.spooled ? "client-retry" : "local-receipt",
-          traceId: createHash("sha256").update(event.id).digest("hex").slice(0, 32),
+          traceId: rtkTraceId(event.id),
           timeoutMs: 2500,
         }) }] };
       }
@@ -1743,7 +1749,7 @@ function runPostHogMcpServer() {
         properties: {
           model: { type: "string", description: "Model ID" },
           provider: { type: "string", description: "Provider name" },
-          latencySeconds: { type: "number", description: "Latency in seconds" },
+          latencySeconds: { type: "number", minimum: 0, description: "Latency in seconds" },
           traceId: { type: "string", description: "W3C trace ID" },
         },
         required: ["model"],
@@ -1758,16 +1764,16 @@ function runPostHogMcpServer() {
     },
     {
       name: "posthog_capture_feature_flag_eval",
-      title: "Capture PostHog $feature_flag_called & Survey Event",
-      description: "Build a PostHog $feature_flag_called evaluation event (and optional survey response) correlated with W3C traceId.",
+      title: "Preview PostHog $feature_flag_called",
+      description: "Preview one observed boolean or variant with a W3C trace ID. No storage or dispatch.",
       inputSchema: {
         type: "object",
         properties: {
           flagKey: { type: "string", description: "Feature flag key" },
-          flagValue: { type: "boolean", description: "Feature flag evaluated value" },
+          flagValue: { type: ["boolean", "string"], description: "Observed boolean or variant" },
           traceId: { type: "string", description: "W3C traceId" },
         },
-        required: ["flagKey"],
+        required: ["flagKey", "flagValue"],
       },
     },
   ];
@@ -1789,7 +1795,11 @@ function runPostHogMcpServer() {
         ],
       };
     }
+    const traceId = args.traceId ?? randomUUID().replaceAll("-", "");
+    if (!/^(?!0{32})[0-9a-f]{32}$/.test(traceId)) return localToolError("Expected a nonzero W3C trace ID.");
     if (name === "posthog_capture_ai_generation") {
+      if (!args.model.trim() || (args.provider !== undefined && !args.provider.trim()))
+        return localToolError("Expected a nonblank model and provider when supplied.");
       const spoolFile = path.join(HOME_DIR, ".agentskills", "logs", "telemetry-8pillar-spool.jsonl");
       const saved = await spoolTelemetry(spoolFile, "eight-pillar", {
         sink: "posthog",
@@ -1798,29 +1808,24 @@ function runPostHogMcpServer() {
         model: args.model,
         provider: args.provider,
         latencySeconds: args.latencySeconds,
-        traceId: args.traceId,
+        traceId,
       });
       return { content: [{ type: "text", text: JSON.stringify({ ok: true, delivered: false, recorded: saved }) }] };
     }
     if (name === "posthog_capture_feature_flag_eval") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              event: "$feature_flag_called",
-              properties: {
-                $feature_flag: args.flagKey,
-                $feature_flag_response: args.flagValue ?? true,
-                trace_id: args.traceId ?? `tr_${Date.now()}`,
-              },
-            }),
-          },
-        ],
-      };
+      if (!args.flagKey.trim() || (typeof args.flagValue === "string" && !args.flagValue.trim()))
+        return localToolError("Expected a nonblank flag key and variant.");
+      return localToolText({
+        ok: true, delivered: false, modeOfOperation: "preview",
+        event: "$feature_flag_called",
+        properties: {
+          $feature_flag: args.flagKey,
+          $feature_flag_response: args.flagValue,
+          trace_id: traceId,
+        },
+      });
     }
-    return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
+    return localToolError("Unknown PostHog tool.");
   });
 }
 
@@ -1921,7 +1926,7 @@ function runGa4GtmMcpServer() {
       if (args.clientId !== undefined && !args.clientId.trim()) return invalid();
       const payload = {
         client_id: args.clientId,
-        non_personalized_ads: true,
+        consent: { ad_personalization: "DENIED" },
         events: [{ name: args.eventName, params }],
       };
       return { content: [{ type: "text", text: JSON.stringify({

@@ -183,6 +183,7 @@
     "template/utils/fetch-with-retry.ts",
     "template/utils/date.ts",
     "template/utils/deprecation-headers.ts",
+    "template/utils/slug.ts",
     "reference/template-utility-conventions.md",
     "fixtures/**",
     "schemas/**",

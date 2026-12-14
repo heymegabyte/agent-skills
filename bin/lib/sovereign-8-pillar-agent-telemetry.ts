@@ -204,7 +204,7 @@ export function buildGa4ServerPurchaseEvent(input: {
   const { gcs, gcd } = encodeGoogleConsentGcsGcd(consent);
   return {
     client_id: input.clientId,
-    non_personalized_ads: true,
+    consent: { ad_personalization: "DENIED" },
     gcs,
     gcd,
     events: [
@@ -707,7 +707,7 @@ export function buildGa4MeasurementProtocolPayload(input: {
   const params = scrubTelemetryPayload(input.params ?? {}) as Record<string, unknown>;
   return {
     client_id: input.clientId,
-    non_personalized_ads: true,
+    consent: { ad_personalization: "DENIED" },
     events: [{
       name: input.eventName,
       params: { ...params, session_id: session, trace_id: input.traceId },

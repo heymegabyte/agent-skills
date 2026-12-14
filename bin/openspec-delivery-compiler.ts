@@ -114,7 +114,7 @@ export function compileHydratedDeliveryScope(scope: HydratedDeliveryScope, schem
   const ledger = { schemaVersion: 1, traceId: `TRACE:${scope.changeId}`, changeId: scope.changeId, sourceRevision: scope.sourceRevision, records };
   const errors = validateDeliveryTraceInstance(schema, ledger);
   if (errors.length) throw new Error(`Compiled delivery trace is invalid: ${errors.join('; ')}`);
-  return { artifacts, ledgerPath: 'delivery-trace.json', ledger };
+  return { artifacts, ledgerPath: 'delivery-trace.json', ledger: structuredClone(ledger) };
 }
 
 export function writeCompiledDeliveryBundle(output: string, bundle: CompiledDeliveryBundle): void {
@@ -127,16 +127,45 @@ export function writeCompiledDeliveryBundle(output: string, bundle: CompiledDeli
 }
 
 export function reconcileDeliveryTrace(ledger: Record<string, any>, evidence: TaskDeliveryEvidence[], schema: Record<string, unknown>) {
-  const next = structuredClone(ledger);
-  const byTask = new Map(evidence.map((item) => [item.taskId, item]));
   const completion: Array<{ requirementId: string; taskId: string; checkboxComplete: boolean; complete: boolean; missingEdges: string[] }> = [];
+  const reject = (errors: string[]) => ({ ledger: structuredClone(ledger), completion, valid: false, errors, complete: false });
+  const errors = validateDeliveryTraceInstance(schema, ledger);
+  if (errors.length) return reject(errors);
+  if (!Array.isArray(evidence)) return reject(['Expected an array of task evidence']);
+
+  const next = structuredClone(ledger);
+  const taskIds = new Set<string>(next.records.map(({ task }: { task: { id: string } }) => task.id));
+  const byTask = new Map<string, TaskDeliveryEvidence>();
+  for (const [index, item] of structuredClone(evidence).entries()) {
+    if (!taskIds.has(item?.taskId)) return reject([`Unknown task at evidence[${index}]: ${item?.taskId}`]);
+    if (byTask.has(item.taskId)) return reject([`Duplicate task evidence: ${item.taskId}`]);
+    if (item.checkboxComplete !== undefined && typeof item.checkboxComplete !== 'boolean') {
+      return reject([`Invalid checkboxComplete for ${item.taskId}`]);
+    }
+    byTask.set(item.taskId, item);
+  }
+
   for (const record of next.records) {
     const observed = byTask.get(record.task.id);
-    if (observed?.codePaths) record.implementation = { state: 'implemented', codePaths: observed.codePaths };
-    if (observed?.verification) record.verification = observed.verification;
-    if (observed?.integration) record.integration = observed.integration;
-    if (observed?.delivery) record.delivery = observed.delivery;
-    if (observed?.blockers) record.blockers = observed.blockers;
+    if (!observed) continue;
+    if (observed.codePaths !== undefined) record.implementation = { state: 'implemented', codePaths: observed.codePaths };
+    if (observed.verification !== undefined) record.verification = observed.verification;
+    if (observed.integration !== undefined) record.integration = observed.integration;
+    if (observed.delivery !== undefined) {
+      for (const stage of ['release', 'production']) {
+        if (observed.delivery?.[stage]?.applicability !== record.delivery[stage].applicability) {
+          errors.push(`Task ${record.task.id} must preserve ${stage} applicability`);
+        }
+      }
+      record.delivery = observed.delivery;
+    }
+    if (observed.blockers !== undefined) record.blockers = observed.blockers;
+  }
+  errors.push(...validateDeliveryTraceInstance(schema, next));
+  if (errors.length) return reject(errors);
+
+  for (const record of next.records) {
+    const observed = byTask.get(record.task.id);
     const missingEdges: string[] = [];
     if (record.implementation.state !== 'implemented' || !record.implementation.codePaths.length) missingEdges.push('code');
     if (record.verification.status !== 'pass' || !record.verification.receipts.length) missingEdges.push('verification');
@@ -147,8 +176,7 @@ export function reconcileDeliveryTrace(ledger: Record<string, any>, evidence: Ta
     if (record.blockers.some((blocker: any) => blocker.status === 'active')) missingEdges.push('blocker');
     completion.push({ requirementId: record.requirement.id, taskId: record.task.id, checkboxComplete: observed?.checkboxComplete === true, complete: missingEdges.length === 0, missingEdges });
   }
-  const errors = validateDeliveryTraceInstance(schema, next);
-  return { ledger: next, completion, valid: errors.length === 0, errors, complete: errors.length === 0 && completion.every((item) => item.complete) };
+  return { ledger: next, completion, valid: true, errors, complete: completion.every((item) => item.complete) };
 }
 
 export function queryDeliveryTrace(ledger: Record<string, any>, query: { requirementId?: string; taskId?: string }) {
