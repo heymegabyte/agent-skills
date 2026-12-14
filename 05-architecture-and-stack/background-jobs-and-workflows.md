@@ -1,260 +1,126 @@
 ---
 name: "Background Jobs and Workflows"
-description: "Inngest v4 for durable background jobs on CF Workers. CF Workflows v2 (rearchitected control plane, higher concurrency). Event-driven architecture, scheduled tasks, retry logic, fan-out patterns, and step functions. Covers Stripe webhook processing, email sequences, data sync, D1→R2 backups, long-running workflows, step.ai.infer(), and built-in realtime. Also: CF Cron Triggers (250 paid), CF Queues for high-throughput."
-updated: "2026-04-24"
+description: "Select Cloudflare Workflows, Queues or Inngest v4. Verify event schemas, checkpointing, retries, replay, monitoring, fan-out, AI processing and realtime status."
+updated: "2026-12-14"
 ---
 
-# Background Jobs and Workflows
+# Background jobs and workflows
 
-## Decision Tree
+## Choose the owner of each operation
 
-- **Simple schedule** (health check, cache warm) → CF Cron Triggers (5 free, 250 paid)
-- **High-throughput fire-and-forget** (analytics, logs) → CF Queues
-- **Durable multi-step** (onboarding, billing sync, email drip) → Inngest
-- **Stateful long-running** (AI agent, workflow builder) → CF Workflows v2 or DO
-- **D1→R2 daily backup** → CF Workflows + Cron Trigger
-- **Agent orchestration** → CF Agents SDK (Project Think, Fibers for crash-survivable execution)
+- Reuse the shared `@theme.tools/workflows` implementation where available. Give one engine responsibility for each retry boundary and retain the business operation ID across handoffs.
+- Choose [Cloudflare Workflows](cf-workflows-pattern.md) for durable Worker steps, human decisions and long waits. Choose Inngest for an existing function fleet, typed events, fan-out or provider-managed steps.
+- Use [Cloudflare Queues](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) to buffer bursts. Expect repeat deliveries and independent ordering. Store per-entity coordination in a Durable Object when ordering matters.
+- For agent orchestration, identify what state survives a restart and which independent job owns long-running work. For approved D1 exports, track the export operation, store the artifact in R2 and verify a separate restore.
+- Keep scheduled triggers for monitoring only. Use explicit authorized events for cleanup, data changes, exports, reports and campaigns. Use durable handoffs for required work that can outlive the request.
 
-## CF Workflows v2 (Apr 15, 2026 — Rearchitected)
+## Inngest TypeScript SDK v4
 
-- **Concurrency** — 50K concurrent (up from 10K), 300/sec creation rate (up from 30/sec), 2M queued
-- Steps can return `ReadableStream` for >1MiB payloads (no more serialization limit)
-- Control plane fully rearchitected — lower latency, better observability
-- Use for — multi-step pipelines, long-running AI agent tasks, data processing fan-out
-- Inngest still preferred for event-driven durable functions with built-in `step.ai.infer()`
+### Upgrade an existing integration
 
-## Inngest v4 on CF Workers (GA Mar 16, 2026 — BREAKING)
+- Check the locked version against the [v4 migration guide](https://www.inngest.com/docs/reference/typescript/v4/migrations/v3-to-v4). Set `INNGEST_DEV=1` only for local development. Cloud mode requires signing configuration.
+- Replace `EventSchemas` with per-event `eventType` helpers and runtime schemas. Put `triggers` in the first argument of `createFunction` and the handler second. Pass a function reference to `step.invoke`.
+- Move signing and base URL configuration to the client. Revisit middleware hooks, Connect worker isolation and `gatewayUrl` where applicable. Exercise checkpointing and parallel steps under replay before migrating active jobs.
+- Configure runtime bindings for the selected adapter. Hono handlers receive a context, while direct Worker handlers receive the fetch arguments. Use the [binding middleware](https://www.inngest.com/docs/examples/middleware/cloudflare-workers-environment-variables) for request-scoped dependencies.
 
-### v3→v4 Breaking Changes
+### Invoice ingestion
 
-- Default mode → cloud (was dev). Requires `INNGEST_SIGNING_KEY` or set `isDev: true`/`INNGEST_DEV=1` for local
-- `EventSchemas` removed → use `eventType("name", { schema: z.object({...}) })` per-event
-- Standard Schema support — schema field accepts Zod, Valibot, ArkType, or any Standard Schema lib
-- Triggers moved into options object (1st arg of `createFunction`)
-- Serve options (signingKey, baseUrl) moved to client constructor
-- `step.invoke()` no longer accepts string function IDs
-- `connect()` API — `rewriteGatewayEndpoint` → `gatewayUrl`
-- Middleware completely rewritten — check migration guide
-- Parallel step optimization + checkpointing default-on (~50% fewer HTTP requests)
+- Verify the Stripe webhook against the original request body. Persist the event ID and pending operation together before returning success. Handle repeated and out-of-order notifications.
+- Resolve the account from the verified integration. Normalize the invoice ID from the event object. Have the dispatcher publish `invoicePaid.create({ accountId, invoiceId })` and track acceptance separately from completion.
+- Use this registration in an existing Hono app. Supply the shared `recordInvoice` adapter. Apply the project's flag and authorization checks before accepting work.
 
-### Setup (v4)
-
-```typescript
-// src/inngest/client.ts
+```ts
 import { Inngest, eventType } from 'inngest';
+import { serve } from 'inngest/hono';
 import { z } from 'zod';
+import { invoiceFunction } from './invoice.js';
 
-// v4: per-event type definitions (replaces EventSchemas)
-const userCreated = eventType('user/created', {
-  schema: z.object({ userId: z.string(), email: z.string() }),
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
+const invoicePaid = eventType('billing/invoice.paid', {
+  schema: z.strictObject({ accountId: id, invoiceId: id }),
 });
-const invoicePaid = eventType('stripe/invoice.paid', {
-  schema: z.object({ customerId: z.string(), amount: z.number() }),
-});
-
-export const inngest = new Inngest({
-  id: 'my-app',
-  eventTypes: [userCreated, invoicePaid],
-  // v4: serve options moved here
-  // signingKey: env.INNGEST_SIGNING_KEY,
-});
-
-// src/inngest/serve.ts — Hono route (v4: use inngest/cloudflare adapter)
-import { serve } from 'inngest/cloudflare';
-import { inngest } from './client';
-import { functions } from './functions';
-
-app.on(['GET', 'PUT', 'POST'], '/api/inngest', (c) => {
-  inngest.setEnvVars(c.env); // v4: runtime bindings for CF Workers
-  return serve({ client: inngest, functions })(c.req.raw);
-});
+const client = new Inngest({ id: 'billing-reconciliation' });
+const functions = [invoiceFunction(client, invoicePaid, recordInvoice)];
+app.on(['GET', 'PUT', 'POST'], '/api/inngest', serve({ client, functions }));
 ```
 
-### Core Patterns
+Save the next example as `invoice.js`. The writer must verify authoritative invoice and subscription state, apply only the intended account transition and persist its outcome with the unique operation key.
 
-#### 1. Webhook → Multi-Step Processing
-
-```typescript
-export const handleStripeInvoice = inngest.createFunction(
-  { id: 'stripe-invoice-paid', retries: 3 },
-  { event: 'stripe/invoice.paid' },
-  async ({ event, step }) => {
-    const invoice = await step.run('fetch-invoice', () =>
-      stripe.invoices.retrieve(event.data.invoiceId)
-    );
-    await step.run('update-db', () =>
-      db.update(subscriptions).set({ status: 'active', paidAt: new Date().toISOString() })
-        .where(eq(subscriptions.stripeCustomerId, invoice.customer))
-    );
-    await step.run('send-receipt', () =>
-      resend.emails.send({ to: invoice.customer_email, template: 'receipt', data: invoice })
-    );
-    await step.run('track-analytics', () =>
-      posthog.capture({ distinctId: event.data.userId, event: 'invoice_paid', properties: { amount: invoice.amount_paid } })
-    );
-  }
-);
+```js
+export function invoiceFunction(client, trigger, recordInvoice) {
+  const valid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
+  return client.createFunction(
+    { id: 'record-paid-invoice', triggers: [trigger], retries: 3 },
+    async ({ event, step }) => {
+      const { accountId, invoiceId } = event.data;
+      if (!valid(accountId) || !valid(invoiceId)) throw Error('Invalid invoice identity');
+      const key = 'paid:' + accountId + ':' + invoiceId;
+      return step.run('record-invoice', () => recordInvoice({ accountId, invoiceId }, key));
+    },
+  );
+}
 ```
 
-#### 2. Email Drip Sequence
+- Return a compact serializable outcome. When an acknowledgment is lost, return the previously committed result on replay. Never activate every subscription for a customer or initiate another charge from the paid event.
+- Write follow-up intents in the same transaction as the transition. Reconcile ambiguous delivery outcomes before resending. Route transactional email through Amazon SES and approved bulk campaigns through Listmonk.
 
-```typescript
-export const onboardingDrip = inngest.createFunction(
-  { id: 'onboarding-drip' },
-  { event: 'user/created' },
-  async ({ event, step }) => {
-    await step.run('welcome-email', () => sendTemplate('welcome', event.data.email));
-    await step.sleep('wait-1d', '1 day');
-    await step.run('tips-email', () => sendTemplate('tips', event.data.email));
-    await step.sleep('wait-3d', '3 days');
-    const user = await step.run('check-activation', () => getUser(event.data.userId));
-    if (!user.hasCompletedOnboarding) {
-      await step.run('nudge-email', () => sendTemplate('nudge', event.data.email));
-    }
-  }
-);
-```
+### Delays, waits and fan-out
 
-#### 3. Fan-Out (Parallel Steps)
+- Give every step a stable ID. For onboarding, call `await step.sleep('wait-for-tips', '1d')`. Recheck activation, account state, consent and prior delivery inside the subsequent send step.
+- Correlate `step.waitForEvent` with the exact request. An Inngest timeout returns `null`. Record expiry and stop or escalate. Confirm persisted decisions that may have arrived before the wait started.
+- Page through stable item IDs in bounded batches. Use `step.sendEvent` with a distinct step ID per batch and a stable occurrence ID per item. Save the next cursor only after the handoff succeeds.
+- Limit concurrency on the child function. Parent concurrency alone cannot bound downstream work. Track expected children and reconcile missing or failed outcomes before declaring the batch complete.
 
-```typescript
-export const bulkSync = inngest.createFunction(
-  { id: 'bulk-sync', concurrency: { limit: 5 } },
-  { event: 'data/sync.requested' },
-  async ({ event, step }) => {
-    const items = await step.run('fetch-items', () => fetchBatch(event.data.cursor));
-    // Fan-out: send individual events for each item
-    await step.sendEvent('fan-out', items.map(item => ({
-      name: 'data/sync.item', data: { itemId: item.id }
-    })));
-  }
-);
-```
+### Inference and realtime
 
-#### 4. Scheduled (Cron via Inngest)
+- For approved product inference use a supported `step.ai.infer` model adapter and its provider-specific body, or `step.ai.wrap` for an existing SDK. Verify model access, cost, data handling and output schema first.
+- Parallelize only independent steps. Validate and persist a result against its exact content revision. A paused invocation can still incur provider or platform costs. Keep internal engineering calls on the approved subscription path.
+- Publish durable progress with `await step.realtime.publish('report-ready', topicRef, data)`. Define a typed topic reference for the authorized scope. Use `client.realtime.publish(topicRef, data)` for transient progress only.
+- Scope subscribers to their permitted topics. Reconcile the client with persisted status on reconnect. A progress message cannot establish billing or delivery success.
 
-```typescript
-export const dailyReport = inngest.createFunction(
-  { id: 'daily-report' },
-  { cron: '0 9 * * *' }, // 9am UTC daily
-  async ({ step }) => {
-    const stats = await step.run('gather-stats', () => getDailyStats());
-    await step.run('send-report', () =>
-      resend.emails.send({ to: 'hey@megabyte.space', subject: 'Daily Report', html: formatReport(stats) })
-    );
-  }
-);
-```
+## Monitoring schedules
 
-#### 5. AI Inference (`step.ai.infer` — v4)
+- For Cloudflare Cron Triggers, an example Wrangler schedule is `[triggers]` with `crons = ["*/5 * * * *"]`. Times use UTC. Match `controller.cron` in the scheduled handler and await the health probe.
+- Inngest v4 can use `triggers: [cron('0 9 * * *')]` with `cron` imported from `inngest`. Pick one scheduler per monitor. Track missing runs, overlaps, probe duration and alert deduplication.
 
-```typescript
-export const analyzeContent = inngest.createFunction(
-  { id: 'analyze-content' },
-  { event: 'content/submitted' },
-  async ({ event, step }) => {
-    // Offloads inference to Inngest infra — pauses function, no serverless compute charges
-    const [sentiment, summary] = await Promise.all([
-      step.ai.infer('sentiment', { model: 'openai/gpt-4o-mini', body: {
-        messages: [{ role: 'user', content: `Classify sentiment: ${event.data.text}` }],
-      }}),
-      step.ai.infer('summary', { model: 'anthropic/claude-haiku', body: {
-        messages: [{ role: 'user', content: `Summarize in 1 sentence: ${event.data.text}` }],
-      }}),
-    ]);
-    await step.run('save', () => db.update(content).set({ sentiment, summary }));
-  }
-);
-```
+## Queue delivery
 
-#### 6. Realtime (built-in v4)
-
-```typescript
-export const processOrder = inngest.createFunction(
-  { id: 'process-order' },
-  { event: 'order/placed' },
-  async ({ event, step }) => {
-    // Durable publish — survives retries
-    await step.realtime.publish(`order:${event.data.orderId}`, { status: 'processing' });
-    await step.run('charge', () => stripe.charges.create({ amount: event.data.total }));
-    await step.realtime.publish(`order:${event.data.orderId}`, { status: 'charged' });
-  }
-);
-// Client: import { useRealtime } from '@inngest/realtime/react';
-// const { messages } = useRealtime(`order:${orderId}`);
-```
-
-## CF Cron Triggers (Simple Schedules)
-
-```toml
-# wrangler.toml
-[triggers]
-crons = ["*/5 * * * *", "0 0 * * *"]
-```
-
-```typescript
-// src/index.ts — scheduled handler
-export default { fetch: app.fetch, scheduled: async (event, env, ctx) => {
-  switch (event.cron) {
-    case '*/5 * * * *': await healthCheck(env); break;
-    case '0 0 * * *': await dailyCleanup(env); break;
-  }
-}};
-```
-
-## CF Queues (High-Throughput)
+Set up both queues and a consumer before enabling producers. Tune the illustrative batch and retry settings to the Worker limits and observed downstream capacity.
 
 ```toml
 [[queues.producers]]
-queue = "analytics-events"
-binding = "ANALYTICS_QUEUE"
+queue = "sync-items"
+binding = "SYNC_ITEMS"
 
 [[queues.consumers]]
-queue = "analytics-events"
-max_batch_size = 100
-max_batch_timeout = 30
+queue = "sync-items"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3
+dead_letter_queue = "sync-items-failed"
 ```
 
-```typescript
-// Producer: await c.env.ANALYTICS_QUEUE.send({ event: 'page_view', url: path });
-// Consumer: export default { queue: async (batch, env) => { for (const msg of batch.messages) { ... } } };
+- Await `env.SYNC_ITEMS.send(item)` before reporting handoff. Validate the item and its business key at both ends. Await this helper from the Worker's queue handler.
+- The injected `commit` must resolve only after durable acceptance or a recorded duplicate. Reject temporary failures. Record invalid payloads in an approved quarantine before acknowledging them.
+
+```js
+export async function consume(batch, commit) {
+  for (const message of batch.messages) {
+    try {
+      await commit(message.body);
+    } catch {
+      message.retry();
+      continue;
+    }
+    message.ack();
+  }
+}
 ```
 
-## Patterns
+## Failure handling and verification
 
-### Idempotency
-
-- Every Inngest step is retried independently → each step must be idempotent
-- Use D1 dedup table (event_id UNIQUE) for external effects
-- Inngest auto-deduplicates by event ID within 24h
-
-### Timeout
-
-- `step.sleep()` for delays
-- `step.waitForEvent()` for external triggers (e.g., wait for Stripe webhook before continuing onboarding)
-- Max function duration — 2hrs (Inngest Cloud)
-
-### Error Handling
-
-- `retries: 3` default, exponential backoff
-- Dead letter — Inngest dashboard
-- Alert — `onFailure` callback → Sentry + Slack
-
-### v4 `step.ai.infer()`
-
-- Offloads AI inference to Inngest infrastructure — function pauses while inference runs, zero serverless compute charges during wait
-- Parallelizable via `Promise.all()`
-- Supports OpenAI, Anthropic, and custom models
-
-### v4 Realtime
-
-- `step.realtime.publish(channel, data)` — durable pub/sub (survives retries)
-- `inngest.realtime.publish()` — non-durable fire-and-forget
-- Client — `@inngest/realtime` React hook `useRealtime(channel)`
-- Replaces deprecated `@inngest/realtime` package
-
-### Testing
-
-- `inngest/test` SDK for local step-through
-- `npx inngest-cli dev` for local dev server with event replay
-- v4 — set `isDev: true` or `INNGEST_DEV=1` for local mode
+- Inngest's default is four retries after the first attempt. The invoice example deliberately sets three. A failed step retries independently. Use the SDK's non-retryable error for permanent failures and handle exhausted attempts with `onFailure`.
+- Inngest's event ID deduplication window is 24 hours. Keep durable operation records for the full business replay period. Reconcile provider state if an effect might have succeeded before a checkpoint.
+- Set separate downstream, step and overall deadlines. Observe attempts, age, backlog, terminal failures and dead-letter depth. Record sanitized operation IDs. Avoid copying customer payloads into logs.
+- Use `@inngest/test` and the local Dev Server for function registration and replay. Verify mixed queue outcomes, dead-letter handling, failed sends and duplicate deliveries with synthetic records before promotion.
+- Verify the running release against recorded state, including a failed attempt and recovery. An accepted event or successful HTTP response alone cannot demonstrate completion.
