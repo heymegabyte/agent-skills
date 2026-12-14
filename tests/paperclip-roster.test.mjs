@@ -137,8 +137,10 @@ test('neighbor commands stay on the correct adapter', (t) => {
   if (JSON.parse(call('usage')).skillsRoot !== root)
     return t.skip('controller has a fixed production adapter directory');
   for (const dir of ['bin', 'mcp-servers', 'logs']) mkdirSync(join(root, dir), { recursive: true });
+  writeFileSync(join(root, 'bin', 'serene-convergence-loop.ts'), 'throw Error("stale adapter")');
+  assert.equal(JSON.parse(call('converge'))[0].action, 'HISTORICAL_UNVERIFIED');
+  assert.match(call('converge', '--help'), /--input/);
   for (const [cmd, entry] of Object.entries({
-    converge: 'serene-convergence-loop',
     sync: 'fleet-cr-sync',
     'cloudflare-harden': 'cloudflare-free-tier-hardener',
   })) {

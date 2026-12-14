@@ -49,7 +49,7 @@ If the update is denied, preserve the stage, reviewer, evidence and review count
   - `node --experimental-strip-types ~/.agentskills/control-plane/fleet-control.ts cloudflare-harden`
   - `node --experimental-strip-types ~/.agentskills/control-plane/fleet-control.ts voicekit-status`
   - `node --experimental-strip-types ~/.agentskills/control-plane/fleet-control.ts cloudflare-telemetry-worker`
-  - `node --experimental-strip-types ~/.agentskills/control-plane/fleet-control.ts converge`
+  - `node --experimental-strip-types control-plane/fleet-control.ts converge --history` from the updated checkout. Use `--input round.json` to score proposals without applying changes.
 - **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
 
 ## Theme.tools ecosystem contract (required)

@@ -72,11 +72,8 @@ if (cmd === "status" || cmd === "health") {
   });
   process.stdout.write(out);
 } else if (cmd === "converge") {
-  const loopPath = path.join(skillsRoot, "bin", "serene-convergence-loop.ts");
-  const out = execFileSync(process.execPath, ["--experimental-strip-types", loopPath], {
-    encoding: "utf8",
-  });
-  process.stdout.write(out);
+  const { runConvergenceCli } = await import("../bin/serene-convergence-loop.ts");
+  process.exitCode = runConvergenceCli(process.argv.slice(3));
 } else if (cmd === "sync") {
   const syncPath = path.join(skillsRoot, "bin", "fleet-cr-sync.ts");
   const out = execFileSync(process.execPath, ["--experimental-strip-types", syncPath], {
