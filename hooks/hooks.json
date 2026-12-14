@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ${CLAUDE_PLUGIN_ROOT}/bin/prompt-hydration-hook.mjs",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/prompt-hydration-hook.mjs\"",
             "timeout": 25
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-session-start.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-session-start.sh\"",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-precompact.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-precompact.sh\"",
             "timeout": 10
           }
         ]

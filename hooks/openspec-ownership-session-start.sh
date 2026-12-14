@@ -9,9 +9,12 @@ printf '%s\n' "OpenSpec change-ownership invariant — plan & decompose early in
 if [ -d "openspec/changes" ]; then
   printf '\nActive OpenSpec changes (this repo):\n'
   openspec list 2>/dev/null | grep -ivE 'mise|shorthands' | sed -n '2,40p' || true
-  if command -v node >/dev/null 2>&1 && [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -f "$CLAUDE_PLUGIN_ROOT/bin/change-ownership.ts" ]; then
-    owned=$(node "$CLAUDE_PLUGIN_ROOT/bin/change-ownership.ts" list 2>/dev/null | grep -ivE 'mise|shorthands')
-    [ -n "$owned" ] && printf '\nClaimed changes (change-id / owner / state):\n%s\n' "$owned"
+  if [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+    if owned=$(node "$CLAUDE_PLUGIN_ROOT/bin/change-ownership.mjs" list 2>/dev/null); then
+      printf '\nClaimed changes (change-id / owner / state):\n%s\n' "$owned"
+    else
+      printf '\nOwnership listing unavailable. Check the plugin installation and Node version.\n'
+    fi
   fi
 fi
 exit 0

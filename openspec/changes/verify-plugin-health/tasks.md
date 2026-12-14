@@ -1,0 +1,3 @@
+- [x] Reproduce interface and evidence failures with temporary installations.
+- [x] Implement read-only checks, repair packaged hook paths and document limits.
+- [x] Verify negative controls, router compatibility, package and estate integration.

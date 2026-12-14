@@ -68,7 +68,7 @@ done
 if python3 - <<'PY' 2>/dev/null; then ok "[RUNTIME] hooks.json — one handler per event (no duplicates)"; else no "[RUNTIME] hooks.json duplicate/missing handler"; fi
 import json, sys
 h = json.load(open("hooks/hooks.json"))["hooks"]
-bad = [e for e in ("UserPromptSubmit", "SessionStart", "PreCompact") if len(h.get(e, [])) != 1]
+bad = [e for e in ("UserPromptSubmit", "SessionStart", "PreCompact") if len(h.get(e, [])) != 1 or len(h[e][0].get("hooks", [])) != 1]
 sys.exit(1 if bad else 0)
 PY
 # 6 RUNTIME — distribution is idempotent: re-copy canonical == source; installed == canonical (no drift).

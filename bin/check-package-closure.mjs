@@ -18,6 +18,9 @@ for (const path of [...hydrationModules, 'lib/hydration-modules.mjs', 'lib/check
   required.add('bin/' + path);
 }
 required.add('fixtures/prompt-hydration/notion-primary-evidence.json');
+for (const file of ['bin/lib/plugin-typescript.mjs', 'bin/change-ownership.ts', 'bin/change-ownership.mjs',
+  'bin/doctor.mjs', 'bin/audit-crosslinks.mjs', 'hooks/hooks.json', 'hooks/openspec-ownership-session-start.sh',
+  'hooks/openspec-ownership-precompact.sh']) required.add(file);
 const routeHealth = 'bin/check-route-health.mjs';
 for (const file of [routeHealth, 'bin/skill-router.py', 'bin/prompt-hydration-hook.mjs']) required.add(file);
 const codexManifestPath = '.codex-plugin/plugin.json';

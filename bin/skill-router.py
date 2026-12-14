@@ -11,6 +11,7 @@ Unified skill router. Loaded by hooks. Provides:
   - Session skill caching (#9)
 
 Usage:
+  skill-router.py check-index          # Verify the existing snapshot without updating it
   skill-router.py rebuild-index        # Generate embeddings for every skill/rule
   skill-router.py fingerprint <cwd>    # Emit project fingerprint JSON
   skill-router.py route <prompt> [--cwd PATH] [--cache PATH] [--tool TOOL]
@@ -288,6 +289,30 @@ def publish_index(conn, skills, vectors, rebuild=False):
         if rebuild:
             metadata["last_rebuild"] = str(now)
         conn.executemany("INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)", metadata.items())
+
+
+def check_index() -> dict:
+    """Compare routing fields and source content without opening the writer."""
+    skills = discover_skills()
+    uri = DB_PATH.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=2)) as conn:
+        conn.execute("BEGIN")
+        if conn.execute("PRAGMA quick_check(1)").fetchall() != [("ok",)]:
+            raise ValueError("index integrity")
+        meta = dict(conn.execute("SELECT key,value FROM meta"))
+        if not skills or meta.get("source_digest") != source_digest(skills):
+            raise ValueError("index source mismatch")
+        fields = ("id", "type", "path", "name", "description", "priority",
+                  "triggers", "paths", "pack", "depends_on")
+        rows = conn.execute("SELECT " + ",".join(fields) + ",tokens FROM skills ORDER BY id").fetchall()
+        expected = sorted([
+            tuple(json.dumps(sk[k]) if k in ("triggers", "paths", "depends_on") else sk[k]
+                  for k in fields) + (estimate_tokens(sk["body"]),)
+            for sk in skills
+        ])
+        if rows != expected:
+            raise ValueError("index row mismatch")
+        return {"syncedAt": int(meta["last_metadata_sync"]), "entries": len(rows)}
 
 
 def cmd_sync_metadata(quiet: bool = False):
@@ -1161,6 +1186,14 @@ def main(argv: list[str]) -> int:
     if cmd == "rebuild-index":
         cmd_rebuild_index()
         return 0
+    if cmd == "check-index":
+        try:
+            print(json.dumps(check_index()))
+            return 0
+        except (OSError, sqlite3.Error, ValueError, KeyError) as error:
+            known = {"index integrity", "index source mismatch", "index row mismatch"}
+            print(json.dumps({"error": str(error) if str(error) in known else "unavailable"}))
+            return 1
     if cmd == "sync-metadata":
         cmd_sync_metadata()
         return 0

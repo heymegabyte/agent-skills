@@ -1,126 +1,197 @@
 #!/usr/bin/env node
-// doctor.mjs — comprehensive plugin health check. Green/red dashboard.
-// Usage: node bin/doctor.mjs [--json] [--quiet]
-
-import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+// Static plugin diagnostics. Never execute commands from settings or manifests.
+import { execFileSync } from 'node:child_process';
+import { accessSync, constants, existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+const hydrationModules = await import('./lib/hydration-modules.mjs').then(m => m.hydrationModules).catch(() => []);
 
-const ROOT = resolve(import.meta.dirname, '..');
-const HOME = homedir();
-const PASS = '✅';
-const FAIL = '❌';
-const results = [];
+const root = resolve(import.meta.dirname, '..');
+const user = join(homedir(), '.claude');
+const state = resolve(process.env.AGENT_SKILLS_STATE_ROOT || user);
+const day = 86400000;
+const checks = [];
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const read = path => JSON.parse(readFileSync(path, 'utf8'));
+const result = (pass, detail) => ({ pass, detail });
 
-function check(name, pass, detail) {
-  results.push({ name, pass, detail });
-  const icon = pass ? PASS : FAIL;
-  if (!process.argv.includes('--quiet')) console.log(` ${icon} ${name} — ${detail}`);
+function check(name, probe, failure) {
+  try {
+    checks.push({ name, ...probe() });
+  } catch {
+    checks.push({ name, pass: false, detail: failure });
+  }
 }
 
-// 1. Hook wiring
-function hookGroupsHaveExistingPath(groups) {
-  if (!Array.isArray(groups)) return false;
-  return groups.some(group => {
-    if (!group || !Array.isArray(group.hooks)) return false;
-    return group.hooks.some(entry => {
-      const cmd = entry && entry.command;
-      if (typeof cmd !== 'string') return false;
-      return cmd.split(' ').some(part => existsSync(part.replace(/^~/, HOME).replace(/^\$HOME\b/, HOME)));
-    });
+function run(executable, args, env = process.env) {
+  return execFileSync(executable, args, {
+    cwd: root, env, encoding: 'utf8', timeout: 10000, maxBuffer: 8 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
 
-try {
-  const settings = JSON.parse(readFileSync(resolve(HOME, '.claude/settings.json'), 'utf8'));
-  const hooks = settings.hooks || {};
-  const hookNames = Object.keys(hooks);
-  const existing = hookNames.filter(h => hookGroupsHaveExistingPath(hooks[h]));
-  check('Hook wiring', hookNames.length === existing.length,
-    `${existing.length}/${hookNames.length} hooks executable`);
-} catch (e) {
-  check('Hook wiring', false, `settings.json error: ${e.message}`);
-}
-
-// 2. Update status
-const lastUpdate = resolve(HOME, '.claude/.last-update-result.json');
-if (existsSync(lastUpdate)) {
+function accessible(path, mode) {
   try {
-    const u = JSON.parse(readFileSync(lastUpdate, 'utf8'));
-    const age = (Date.now() - new Date(u.timestamp || u.updatedAt || Date.now()).getTime()) / 86400000;
-    check('Update status', age < 7, `${Math.round(age)}d since last plugin update`);
+    accessSync(path, mode);
+    return statSync(path).isFile();
   } catch {
-    check('Update status', false, 'unparseable .last-update-result.json');
+    return false;
   }
-} else {
-  check('Update status', false, 'no .last-update-result.json — never updated?');
 }
 
-// 3. Disk usage
-const cacheDir = resolve(HOME, '.claude/cache');
-const hookLog = resolve(ROOT, 'hook-logs');
-const sessionDir = resolve(HOME, '.claude/projects');
-try {
-  const cacheSize = existsSync(cacheDir) ? statSync(cacheDir).size : 0;
-  const hookLogSize = existsSync(hookLog) ? statSync(hookLog).size : 0;
-  const sessionCount = existsSync(sessionDir) ? readdirSync(sessionDir).length : 0;
-  check('Disk usage', true,
-    `cache ${(cacheSize / 1024).toFixed(0)}KB, logs ${(hookLogSize / 1024).toFixed(0)}KB, ${sessionCount} sessions`);
-} catch (e) {
-  check('Disk usage', false, e.message);
-}
-
-// 4. Skills.db
-const skillsDb = resolve(process.env.AGENT_SKILLS_STATE_ROOT || resolve(HOME, '.claude'), 'data/skills.db');
-if (existsSync(skillsDb)) {
-  const age = (Date.now() - statSync(skillsDb).mtimeMs) / 86400000;
-  check('Skills.db', age < 7, `${Math.round(age)}d since last sync`);
-} else {
-  check('Skills.db', false, 'skills.db missing');
-}
-
-// 5. Settings integrity
-let integrityOk = true;
-try {
-  const s = JSON.parse(readFileSync(resolve(HOME, '.claude/settings.json'), 'utf8'));
-  for (const h of Object.keys(s.hooks || {})) {
-    if (!hookGroupsHaveExistingPath(s.hooks[h])) { integrityOk = false; break; }
+function hookWiring() {
+  const { hooks } = read(join(root, 'hooks/hooks.json'));
+  const targets = {
+    UserPromptSubmit: ['node', 'bin/prompt-hydration-hook.mjs'],
+    SessionStart: ['bash', 'hooks/openspec-ownership-session-start.sh'],
+    PreCompact: ['bash', 'hooks/openspec-ownership-precompact.sh'],
+  };
+  const failures = [];
+  if (!hydrationModules.includes('prompt-hydrator.ts')) failures.push('lib/hydration-modules.mjs');
+  for (const [event, [exe, script]] of Object.entries(targets)) {
+    const groups = hooks?.[event];
+    const handlers = groups?.[0]?.hooks;
+    const handler = handlers?.[0];
+    const command = exe + ' "${CLAUDE_PLUGIN_ROOT}/' + script + '"';
+    const available = (process.env.PATH || '').split(delimiter).some(dir =>
+      dir && accessible(join(dir, exe), constants.X_OK));
+    if (!Array.isArray(groups) || groups.length !== 1 || !Array.isArray(handlers) || handlers.length !== 1
+      || handler?.type !== 'command' || handler.command !== command || 'args' in handler
+      || !available || !accessible(join(root, script), constants.R_OK)) failures.push(event);
   }
-  check('Settings integrity', integrityOk, 'all hook references resolve');
-} catch {
-  check('Settings integrity', false, 'settings.json parse error');
+  for (const file of ['change-ownership.mjs', 'change-ownership.ts', 'lib/plugin-typescript.mjs',
+    'emdash-hydrate-prompt.mjs', 'maintenance-recursion.mjs', ...hydrationModules]) {
+    if (!accessible(join(root, 'bin', file), constants.R_OK)) failures.push(file);
+  }
+  return failures.length ? result(false, 'Invalid or missing plugin targets: ' + failures.join(', '))
+    : result(true, '3 shipped command hooks present (static check)');
 }
 
-// 6. Crosslinks
-try {
-  execSync('node ' + resolve(ROOT, 'bin/audit-crosslinks.mjs --ci 2>&1'), { encoding: 'utf8' });
-  check('Crosslinks', true, 'audit-crosslinks passed');
-} catch (e) {
-  const lines = e.stdout?.split('\n').filter(l => l.includes('FAIL') || l.includes('UNRESOLVED'));
-  check('Crosslinks', false, `${lines?.length || '?'} broken links`);
+function settings() {
+  const config = read(join(user, 'settings.json'));
+  if (!record(config) || ('disableAllHooks' in config && typeof config.disableAllHooks !== 'boolean')
+    || ('enabledPlugins' in config && !record(config.enabledPlugins))
+    || ('hooks' in config && !record(config.hooks))) return result(false, 'Invalid user settings shape');
+  if (config.disableAllHooks) return result(false, 'Hooks disabled in user settings');
+  const enabled = config.enabledPlugins?.['claude-skills@claude-skills'];
+  if (enabled === false) return result(false, 'Plugin disabled in user settings');
+  const groups = Object.values(config.hooks || {});
+  for (const list of groups) {
+    if (!Array.isArray(list) || !list.length || !list.every(group =>
+      Array.isArray(group?.hooks) && group.hooks.length && group.hooks.every(handler =>
+        record(handler) && typeof handler.type === 'string' && handler.type.trim()
+        && (handler.type !== 'command' || (typeof handler.command === 'string' && handler.command.trim()))))) {
+      return result(false, 'Malformed user hook group');
+    }
+  }
+  if (enabled !== true && !groups.length) return result(false, 'No user hook groups or explicit plugin enablement');
+  return result(true, 'User settings shape checked only. Runtime activation unverified');
 }
 
-// 7. Git status
-const pluginDir = resolve(HOME, '.claude/plugins/heymegabyte-agent-skills');
-if (existsSync(pluginDir)) {
+function freshness(timestamp, label) {
+  const age = Date.now() - timestamp;
+  if (!Number.isFinite(age) || age < 0) return result(false, 'Invalid or future ' + label);
+  return result(age < 7 * day, Math.floor(age / day) + 'd since ' + label);
+}
+
+function update() {
+  const receipt = read(join(user, '.last-update-result.json'));
+  const value = receipt.timestamp ?? receipt.updatedAt;
+  if (receipt.success === false || receipt.ok === false || receipt.error
+    || /^(fail(ed|ure)?|error)$/i.test(receipt.status)) return result(false, 'Last update failed');
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)
+    || !Number.isFinite(Date.parse(value)) || new Date(value.slice(0, 10)).toISOString().slice(0, 10) !== value.slice(0, 10)) {
+    return result(false, 'Missing or invalid update timestamp');
+  }
+  return freshness(Date.parse(value), 'plugin update');
+}
+
+function entries(dir) {
   try {
-    const status = execSync('git status --porcelain', { cwd: pluginDir, encoding: 'utf8' }).trim();
-    check('Git status', !status, status ? `${status.split('\n').length} uncommitted files` : 'clean');
-  } catch {
-    check('Git status', false, 'not a git repo');
+    const stat = lstatSync(dir);
+    if (stat.isSymbolicLink()) return [];
+    return readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
   }
-} else {
-  check('Git status', false, 'plugin dir missing');
 }
 
-// Summary
-const passed = results.filter(r => r.pass).length;
-const total = results.length;
-const line = '━'.repeat(50);
-console.log(`\n${line}`);
-console.log(` ${PASS} ${passed}/${total} checks passed`);
-if (passed < total) {
-  results.filter(r => !r.pass).forEach(r => console.log(`   ${FAIL} ${r.name}`));
+function bytes(dir) {
+  let total = 0;
+  for (const item of entries(dir)) {
+    const path = join(dir, item.name);
+    if (item.isDirectory()) total += bytes(path);
+    if (item.isFile()) total += lstatSync(path).size;
+  }
+  return total;
 }
-process.exit(passed === total ? 0 : 1);
+
+function usage() {
+  const projects = entries(join(state, 'projects')).filter(entry => entry.isDirectory()).length;
+  return result(true, bytes(join(user, 'cache')) + ' cache bytes, ' + bytes(join(root, 'hook-logs'))
+    + ' log bytes, ' + projects + ' project directories');
+}
+
+function index() {
+  let snapshot;
+  try {
+    snapshot = JSON.parse(run('python3', ['-B', join(root, 'bin/skill-router.py'), 'check-index'], {
+      ...process.env, AGENT_SKILLS_STATE_ROOT: state, AGENT_SKILLS_ROOT: resolve(process.env.AGENT_SKILLS_ROOT || root),
+    }));
+  } catch (error) {
+    const reason = JSON.parse(error.stdout).error;
+    if (['index integrity', 'index source mismatch', 'index row mismatch'].includes(reason)) {
+      return result(false, reason + '. Run python3 bin/skill-router.py sync-metadata from the intended source');
+    }
+    throw error;
+  }
+  if (!Number.isSafeInteger(snapshot.entries) || snapshot.entries < 1 || !Number.isSafeInteger(snapshot.syncedAt)) {
+    return result(false, 'Invalid index report');
+  }
+  return freshness(snapshot.syncedAt * 1000, 'metadata sync for ' + snapshot.entries + ' entries');
+}
+
+function crosslinks() {
+  const { summary, broken } = JSON.parse(run(process.execPath, [join(root, 'bin/audit-crosslinks.mjs'), '--json']));
+  if (!Number.isSafeInteger(summary.filesScanned) || summary.filesScanned < 1
+    || !Array.isArray(broken) || summary.brokenCount !== broken.length) return result(false, 'Invalid crosslink report');
+  return result(!broken.length, broken.length + ' broken links in ' + summary.filesScanned + ' files');
+}
+
+function gitStatus() {
+  if (!existsSync(join(root, '.git'))) return { pass: null, applicable: false, detail: 'Package is not a Git checkout' };
+  const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0' };
+  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete env[key];
+  const changes = run('git', ['status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all'], env);
+  return result(!changes, changes ? (changes.split('\0').length - 1) + ' changed paths' : 'clean');
+}
+
+function main() {
+  let flags;
+  try {
+    flags = parseArgs({ options: { json: { type: 'boolean' }, quiet: { type: 'boolean' } } }).values;
+  } catch {
+    console.error('Usage: node bin/doctor.mjs [--json] [--quiet]');
+    return 2;
+  }
+  check('Hook wiring', hookWiring, 'Plugin hook manifest unavailable or invalid');
+  check('Update status', update, 'Missing or invalid update receipt');
+  check('Disk usage', usage, 'Cannot measure local files');
+  check('Skills.db', index, 'Index unavailable or inconsistent. Check Python and run skill-router.py sync-metadata');
+  check('Settings integrity', settings, 'Missing or invalid user settings.json');
+  check('Crosslinks', crosslinks, 'Crosslink audit unavailable');
+  check('Git status', gitStatus, 'Cannot read plugin checkout status');
+  const passed = checks.filter(c => c.pass).length;
+  const skipped = checks.filter(c => c.applicable === false).length;
+  const ok = passed + skipped === checks.length;
+  if (flags.json) console.log(JSON.stringify({ ok, passed, skipped, total: checks.length, checks }));
+  else if (!flags.quiet) {
+    for (const c of checks) console.log((c.applicable === false ? 'N/A' : c.pass ? 'PASS' : 'FAIL') + ' ' + c.name + ' — ' + c.detail);
+    console.log((ok ? 'PASS' : 'FAIL') + ' ' + passed + '/' + (checks.length - skipped) + ' applicable checks passed, ' + skipped + ' skipped');
+  }
+  return ok ? 0 : 1;
+}
+
+process.exitCode = main();

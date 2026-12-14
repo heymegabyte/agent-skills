@@ -1,19 +1,8 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
-import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { registerPluginModules } from './lib/plugin-typescript.mjs';
 import { hydrationModules } from './lib/hydration-modules.mjs';
 
-// Node's automatic type stripping excludes installed dependencies.
-const allowed = new Set(hydrationModules.map(path => new URL(path, import.meta.url).href));
-const hooks = registerHooks({
-  load(url, context, nextLoad) {
-    if (!allowed.has(url)) return nextLoad(url, context);
-    const source = stripTypeScriptTypes(readFileSync(new URL(url), 'utf8'), {
-      mode: 'strip', sourceUrl: url,
-    });
-    return { format: 'module', source, shortCircuit: true };
-  },
-});
+const hooks = registerPluginModules(import.meta.url, hydrationModules);
 try {
   const { main } = await import('./prompt-hydrator.ts');
   await main();

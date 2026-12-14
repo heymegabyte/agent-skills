@@ -310,6 +310,17 @@ Quote metadata values such as dates and booleans to keep them strings. Routing e
 Declare local Markdown guides as a YAML list under `submodules`. Use `[]` or omit the field when there are no guides.
 Run `node bin/gen-codex-skills.mjs` to refresh both mirror layouts and `npm run check:catalog` to verify release contents.
 
+## Plugin diagnostics
+
+Run `node bin/doctor.mjs` from the plugin checkout. Use `--json` for one report with seven checks or `--quiet` for exit status alone.
+JSON takes precedence when both flags are present. Exit codes are 0 for success, 1 for failed checks and 2 for invalid arguments.
+
+- The doctor checks shipped hook files and user settings separately. Project overrides, managed policies and live activation require verification in Claude Code.
+- The update check expects a successful local `~/.claude/.last-update-result.json` receipt with an ISO timestamp and time zone in `timestamp` or `updatedAt`. Missing evidence fails this check.
+- Update and index receipts expire after seven days. The index check compares SQLite metadata and routing rows with the source. To refresh the index explicitly, run `python3 bin/skill-router.py sync-metadata`.
+- Disk totals count regular file bytes and exclude symlinks. Packaged installs skip Git status. Skips appear separately from passes in JSON.
+- The doctor leaves the installation untouched. Run `npm run check:catalog` in the source checkout to test the shipped commands in a temporary npm consumer.
+
 ## Task Routing
 
 - Install PyYAML in the Python environment used by the hook. Run `node bin/check-route-health.mjs --ci` to exercise the checkout offline with temporary state.

@@ -1,7 +1,7 @@
 /** Verify the release at the dependency path used by real npm consumers. */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 
 export function checkInstalledHydration(destination, archive) {
@@ -39,9 +39,36 @@ export function checkInstalledHydration(destination, archive) {
   assert.equal(wrapper.route, direct.route);
   assert.equal(wrapper.hydrationId, direct.hydrationId);
   const siteRequest = JSON.stringify({ prompt: 'build a website for acme dental in newark nj', cwd: project });
-  const hook = JSON.parse(execFileSync(process.execPath, [join(bin, 'prompt-hydration-hook.mjs')], { ...opts, input: siteRequest }));
+  const plugin = dirname(bin);
+  const manifest = JSON.parse(readFileSync(join(plugin, 'hooks/hooks.json'), 'utf8'));
+  const runHook = (event, executable, path, input = '{}') => {
+    const groups = manifest.hooks[event];
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].hooks.length, 1);
+    const handler = groups[0].hooks[0];
+    assert.equal(handler.type, 'command');
+    assert.equal(handler.command, executable + ' "${CLAUDE_PLUGIN_ROOT}/' + path + '"');
+    // Execute only the exact packaged command verified above.
+    return execFileSync('sh', ['-c', handler.command], {
+      ...opts, input, cwd: project, env: { ...env, CLAUDE_PLUGIN_ROOT: plugin },
+    });
+  };
+  const hook = JSON.parse(runHook('UserPromptSubmit', 'node', 'bin/prompt-hydration-hook.mjs', siteRequest));
   assert.equal(hook.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
   assert.match(hook.hookSpecificOutput.additionalContext, /## Skill router[\s\S]*rules\/website-build-manifest/);
+  const change = join(project, 'openspec/changes/fixture');
+  mkdirSync(change, { recursive: true });
+  writeFileSync(join(change, 'owner.json'), JSON.stringify({ changeId: 'fixture', owner: 'local-test', state: 'active' }));
+  assert.match(runHook('SessionStart', 'bash', 'hooks/openspec-ownership-session-start.sh'), /fixture\tlocal-test\tactive/);
+  assert.match(runHook('PreCompact', 'bash', 'hooks/openspec-ownership-precompact.sh'), /Before compaction/);
+  const settings = join(home, '.claude');
+  mkdirSync(settings, { recursive: true });
+  writeFileSync(join(settings, 'settings.json'), JSON.stringify({ enabledPlugins: { 'claude-skills@claude-skills': true } }));
+  writeFileSync(join(settings, '.last-update-result.json'), JSON.stringify({ timestamp: new Date().toISOString() }));
+  execFileSync('python3', [join(bin, 'skill-router.py'), 'sync-metadata'], opts);
+  const health = spawnSync(process.execPath, [join(bin, 'doctor.mjs'), '--json'], opts);
+  assert.equal(health.status, 0, health.stdout + health.stderr);
+  assert.equal(JSON.parse(health.stdout).ok, true);
   for (const [args, message] of [
     [['--prompt-stdin', '--format', 'json'], /Missing --prompt/],
     [['--prompt', prompt, '--format'], /Missing --format/],
@@ -55,5 +82,5 @@ export function checkInstalledHydration(destination, archive) {
     assert.equal(invalid.stdout, '');
     assert.match(invalid.stderr, message);
   }
-  console.log('Verified installed npm CLI, explicit wrapper and native hook');
+  console.log('Verified installed npm CLI, explicit wrapper, all three hooks and plugin doctor');
 }
