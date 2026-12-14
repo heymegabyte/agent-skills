@@ -213,7 +213,7 @@ Preserve verified business facts, account for the source inventory and publish o
 - Blog (***MANDATORY if original site has one***): migrate ALL blog/news/updates from _scraped_content.json — individual route per post with full content, listing page with date+author+excerpt, pagination if 10+ posts. Blog content is SEO equity and community engagement proof — never discard it. Each post gets its own route, not just a listing card
 - FAQ: preserve verified questions and visible answers. Use accessible disclosure controls and mark up only actual FAQ content.
 - Team/Staff: if original site lists team members, create team page with names, roles, department groupings
-- Donation page (non-profit/church): one-time + monthly toggle, default to MONTHLY. Suggested amounts from category. Stripe integration or link to existing platform
+- Donation page for nonprofit and church sites uses the shared DonationForm with Stripe-hosted Checkout. Keep one-time giving visible and show monthly first where available.
 - Category-specific pages: mass schedule (church), menu (restaurant), pricing (salon), specialties (medical), practice areas (legal) — scrape and recreate ALL of these
 - "We Need" / wishlist pages (non-profit): donation item lists, drop-off info, seasonal needs
 - Additional pages: create a page for EVERY distinct page in _scraped_content.json. Content-rich originals get rebuilt as full pages. Thin pages may be merged but MUST get 301 redirects
@@ -233,15 +233,15 @@ Preserve verified business facts, account for the source inventory and publish o
 
 **Contextual CTAs:** Every page ends with a relevant CTA section. Services→"Need a Meal?" + directions. About→"Join Our Mission" + donate/volunteer. Blog→"Support Our Mission" + donate/volunteer. Volunteer→"Can't Volunteer?" + donate. Match the CTA to what makes sense for the page topic.
 
-**Donation Forms (***MONTHLY-FIRST, LIVE VALIDATION***):** Donation pages default to monthly recurring at $100/mo. Monthly/one-time toggle at top (monthly pre-selected). Presets: $50, $100, $250, $500. $100 selected by default. Monthly preset amounts→Stripe Payment Links (redirect with `prefilled_email`). One-time/custom→PaymentIntent flow via API. Live validation: validate on blur, re-validate on change after first blur. Green checkmark icons for valid fields, red borders+messages for invalid. Summary bar shows amount+frequency before submit. "Secured by Stripe" trust badge below button. Partner logo strips use `flex flex-wrap justify-center` (NOT grid) to ensure horizontal centering regardless of item count.
+**Donation Forms** — Validate on blur, then on change. Show labelled errors and preserve input. Require a server quote and affirmative consent to the exact recurring total and terms. Reset that acknowledgement on edits. Keep optional contributions unchecked.
 
-**Donation Page Structure (***TWO-PANE + RICH SALES APPEAL***):** Donate pages are NEVER just a form. Layout: `grid lg:grid-cols-2 gap-12` — left pane: form (sticky on scroll); right pane: sales appeal stack. Right pane required sections (in order): (1) hero appeal photo + bold headline (e.g. "500 hungry neighbors walk through our doors every day") + emotional paragraph with one bolded clincher; (2) **Goal Progress Bar** — `$X of $Y/month` with animated fill bar, supporter count, dollars-to-go, and one italic line explaining what hitting the goal unlocks. Pick a realistic monthly goal ($10K is good default for small non-profits); (3) **Where Your Money Goes** — 4 horizontal bars showing program % allocation with one-line note each (food/supplies/clinic/operations); (4) **Impact Tiers** — table of dollar amounts → outcomes ("$100 = one week of breakfasts for 70 neighbors"). Below the two-pane: testimonials (3 cards with quote/author/role — donor + corporate volunteer + former guest), FAQ (`<details>` accordions, 6-8 questions covering tax-deductibility, cancel-anytime, % to programs, payment security, alt giving methods, employer matching, tribute gifts), trust badges grid (501c3 verified+EIN, Stripe secured, % to programs, years operating), final urgency CTA section ("Tomorrow morning, 500 people will show up hungry") that scrolls back to form. Hero h1 must include EIN/501(c)(3) tagline. Reference benchmark: donate.megabyte.space.
+**Donation Page Structure** — Pair the form with an approved mission statement, cited impact and relevant donor FAQ. Include only documented allocations, goals and totals from matching periods. Omit unavailable figures and unsupported claims. Follow the seven sections in template-system.md.
 
 **Homepage Interlinking (***LINK EVERY MAIN PAGE WITH PREVIEW CONTENT***):** Homepage cannot just dump hero+CTA. Required sections in order: (1) hero with photo/video; (2) **Impact Stats Bar** — 4 hero numbers on dark background (meals/years/days/zero-questions); (3) Mission preview → links to /about + /team; (4) Services preview — 3 cards with photos + descriptions linking to /services and sub-anchors; (5) **"Three Ways to Help"** card grid with icons → /donate, /volunteer, /we-need; (6) Blog preview — 3 latest posts with photos linking to /blog and individual posts; (7) Partner logos strip; (8) **Faith/Mass Schedule + Visit Us** two-column section linking to /mass-schedule and /contact; (9) Final donate CTA. Every main nav route must be reachable via at least one homepage preview card with image + descriptive copy. The homepage is a hub, not a brochure.
 
-**Footer Logos on Dark Backgrounds:** Header logos render naturally on white. Footer logos on maroon/dark backgrounds need `opacity-80 mix-blend-screen` (translucent, lets red bleed through warmly) — NOT `brightness-0 invert` (harsh stark white). Test against actual background color before declaring done.
+**Logo contrast** — Select the approved logo variant for each header and footer surface. Preserve intentional artwork and test actual contrast.
 
-**Full-Featured Site-Wide Image Lightbox (***EVERY PHOTO ZOOMABLE — BUILD-BREAKING IF MISSING***):** Every site ships `src/components/lightbox.tsx` mounted once in `Layout` after `<Footer />`. Document-level click handler opens portal modal `bg-black/95 backdrop-blur-xl`, centered `<img object-contain max-h-[90vh] max-w-[95vw]>`, smooth fade+scale enter (`@starting-style` opacity:0 scale:.96 → opacity:1 scale:1, 220ms cubic-bezier(.2,.8,.2,1)). Required UI: top-right close (44×44 WCAG 2.5.8, `bg-white/10 hover:bg-white/20`), bottom figcaption from alt text + index counter `n / total`, prev/next arrow buttons (44×44, hidden when single image), bottom thumbnail strip (`grid-flow-col` scrollable, current highlighted) when 4+ images, top-right zoom toggle (1×↔2×, click again pans). Gallery awareness: clicking any zoomable img collects ALL `[data-zoomable]` images in the same `[data-gallery="<id>"]` ancestor (or all on page if no gallery wrapper) into the navigation set — every gallery section MUST wrap with `<div data-gallery="services-photos">`. Keyboard: `Esc` close, `←/→` prev/next, `Home/End` first/last, `Space`/`Enter` toggle zoom, `Tab` cycles only within modal (focus-trap on close button, prev, next, zoom toggle). Touch: swipe left/right (Pointer Events, ≥40px threshold) prev/next, pinch-zoom via CSS `touch-action:pinch-zoom` while zoomed, double-tap zoom toggle. Preload neighbors: when index changes, set `<link rel="preload" as="image">` for `n-1` + `n+1`. Body scroll locked via `overflow:hidden` + `padding-right` for scrollbar comp; restore on close. Auto-mark zoomable: on mount + MutationObserver on `main`, walk `main img`, set `cursor:zoom-in` + `data-zoomable="true"` if not excluded. Exclusions (NEVER zoom): `header`, `footer`, inside `<a>`, inside `<button>`, ancestor `[data-no-zoom]`, ancestor `[data-no-lightbox]`, naturalWidth<200px OR naturalHeight<200px, role="presentation". A11y: `role="dialog"`, `aria-modal="true"`, `aria-label="Image viewer"`, `aria-live="polite"` on counter, alt text mirrored to figcaption. Reduced motion: `prefers-reduced-motion:reduce` disables scale animation, keeps fade only. Each major image group on the site (services grid, gallery, team, blog hero, testimonials with photos, before/after) MUST be wrapped in `data-gallery="<unique-id>"` so navigation cycles within the meaningful set, not the whole page.
+**Site-wide lightbox** — Use shared gallery controls for approved large images. Retain grouping, labels, keyboard navigation, zoom and touch controls. Test Escape, focus return and scroll restoration on long pages. Exclude decorative art and logos.
 
 **Team Page Photos (***DOWNLOAD HEADSHOTS, FALLBACK TO INITIALS***):** Team pages render real photos, not initials-only avatars. Phase 0 research must scrape `<our-team|/team|/staff|/about>` page and capture every headshot URL. Download to `public/images/team/{first-name}.{ext}` (preserve original format — JPG/PNG/WebP). Team data model: `{ name, role, photo?: string }` — `photo` optional so missing-source members render initials fallback. Photo avatar: `w-32 h-32 rounded-full overflow-hidden ring-4 ring-white shadow-md` with `<img object-cover>` and `group-hover:scale-105` zoom hint. Initials fallback: same dimensions, `bg-maroon-200`, two-letter initials skipping `Rev.`/`Sr.`/etc prefixes. Hero subhead nudges interaction: "Click any photo to zoom in." Photos auto-pick up site-wide Lightbox.
 
@@ -585,10 +585,8 @@ Original PNG/JPG kept as source, never served to browser.
 
 {{#if google_rating}}
 
-- Hero trust badge: "{{rating}}/5 stars from {{review_count}} reviews" with animated star SVGs (fill animation on scroll)
-- Dedicated testimonials section: 3 real review quotes in glassmorphism cards with reviewer initial avatar, star rating, relative date
-- Show verified ratings with permission and attribution. Omit speculative or self-serving aggregate rating markup.
-- Review carousel on mobile (swipe gesture), grid on desktop
+- Show authorized ratings and review excerpts with required provider and author attribution. Omit unsupported badges and self-serving aggregate rating markup.
+- Use accessible previous and next buttons alongside swipe. Start paused and render a single review statically.
 {{/if}}
 
 {{#if videos}}
@@ -617,14 +615,14 @@ Original PNG/JPG kept as source, never served to browser.
 
 ### Local Conversion Components (***ALWAYS FOR LOCAL BUSINESS***)
 
-- NAPFooter: schema.org microdata, tel:/mailto:/Maps links, hours with today highlighted, social icons
-- ReviewCTA: star-gate (>=4→Google review link, <3→private feedback), QR code
-- QuickActions: mobile-only 2x2 grid (Call, Directions, Book, Menu), 48px touch targets
-- StickyPhoneCTA: mobile fixed bottom bar, hides when footer visible
-- SpeedDial: floating action button, expands to show phone/email/directions/booking
-- EmergencyBanner: auto-shows after business hours with emergency phone number
-- BookingEmbed: Calendly/Acuity/Square iframe OR custom booking form
-- BeforeAfterSlider: CSS clip-path drag comparison (contractors, salons, dental)
+- NAPFooter shows verified public contacts, directions for visitor locations and local hours matching the structured data.
+- ReviewCTA offers all eligible customers the same review and private feedback choices regardless of sentiment. Make the verified review link available alongside the QR code.
+- QuickActions offers only verified working actions with 48px tap targets.
+- StickyPhoneCTA reserves space for controls and never obscures keyboard focus.
+- SpeedDial uses a labelled disclosure button and keeps collapsed actions outside tab order.
+- EmergencyBanner uses verified business hours, holiday exceptions and the business time zone. Require a confirmed after-hours contact.
+- BookingEmbed provides a direct booking link alongside a titled provider frame or labelled request form.
+- BeforeAfterSlider includes keyboard and tap controls alongside dragging.
 
 ### Schema Generation (***NON-NEGOTIABLE***)
 
@@ -734,91 +732,60 @@ Read _domain_features.json and implement ALL listed features for this business c
 
 ### Universal Polish Rules (***BUILD-BREAKING — 13 rules from 2026-05-02 lonemountainglobal+njsk+nyfb cycle***)
 
-Every site ships ALL on first build — never as a follow-up patch. Each maps to a validator in `quality-gates.md` and a template component in `template-system.md`.
+Verify applicable features against the selected starter and [template guide](template-system.md). Inspect rendered behavior even when no dedicated validator is installed.
 
-**1. Logo Transparent Variant (***BUILD-BREAKING — `validate-logo-transparent-variant.mjs`***):**
+**1. Logo variants**
 
-- Phase-0 brand research must produce TWO logo files: `public/logos/logo-light.{webp,png}` (dark logo on transparent BG, for light backgrounds) AND `public/logos/logo-dark.{webp,png}` (light logo on transparent BG, for dark headers/footers/hero scrims). ImageMagick recipe per skill 09 §"Logo Container Contrast"
-- Render via `<picture>` element with `prefers-color-scheme` media query: `<source srcset="logo-dark.webp" media="(prefers-color-scheme: dark)"><source srcset="logo-light.webp" media="(prefers-color-scheme: light)"><img src="logo-light.webp" alt="<brand>">`. Both header AND footer use `<BrandLogo>` component (template-system.md), never raw `<img>`
-- Validator greps dist HTML for raw `<img src=".*logo.*">` outside `<picture>` — fail. Greps for missing `logo-dark.*` or `logo-light.*` files in `public/logos/` — fail
-- Reference: lonemountainglobal.com 2026-05-02 — footer logo on burgundy BG was hotlinked source PNG with white BG box, looked broken. Fix: extract icon-only region with `magick logo.png -fuzz 10% -transparent white logo-icon.png`, generate dark variant with `magick logo-icon.png -channel RGB -negate logo-dark.png`
+- Prefer approved variants on the actual header and footer backgrounds. Use system color preference only for surfaces that follow it. Check transparency, contrast and accessible names.
 
-**2. Address → Google Maps Hyperlink (***BUILD-BREAKING — `validate-address-mapslink.mjs`***):**
+**2. Address links**
 
-- Every street-address render in body copy, footer, contact card, JSON-LD, blog post bodies MUST be wrapped in `<a href="https://www.google.com/maps/dir/?api=1&destination=<urlencoded-address>" target="_blank" rel="noopener noreferrer">`. NAP consistency rule from rules/always.md applies — same address string everywhere
-- Component: `<MapsLink address="..." />` from template-system.md auto-encodes + adds aria-label. Always use the component, never inline anchors
-- Validator greps dist HTML for `\d+\s+\w+(\s+\w+)?\s+(St|Ave|Blvd|Rd|Ln|Way|Dr|Ct|Pl|Pkwy)\b` text NOT inside `<a>` — fail
-- Reference: njsk.org 2026-05-02 — "115 Olive Street, Newark, NJ 07103" rendered as plain text on /contact + /about + footer; no maps deep-link
+- Render verified visitor addresses with AddressBlock and an encoded directions destination. Keep JSON-LD structured and private addresses hidden. Test the destination.
 
-**3. Stripe-First Donations (***BUILD-BREAKING — `validate-donation-stripe-first.mjs`***):**
+**3. Stripe-first donations**
 
-- Non-profit / give / donate routes use Stripe Connect Standard OAuth onboarding for the org. Account flow: `OAuth start → org connects Stripe account → platform stores stripe_account_id in D1 → Connect destination charges flow with platform fee 2.9%+30¢`
-- UI: GiveDirectly-style preset amounts `[10, 25, 50, 100, 250, 500]` + Custom field. Default frequency = monthly recurring, toggle to one-time. "Cover the fees" checkbox below presets — adds 2.9%+30¢ to total so org receives full amount. PayPal/Donorbox/Network for Good/etc are FORBIDDEN in primary CTA — Stripe is the rail, period
-- Component: `<StripeDonationForm orgConnectId="..." presets={[...]} defaultMonthly={true} />` from template-system.md
-- Validator greps dist HTML/JS for paypal.com|donorbox.org|networkforgood.org|givelively.org|fundraisefor.com on donation routes — fail. Greps for missing `stripe.com/v3` script + missing preset amounts — fail
-- Reference: njsk.org 2026-05-02 — donate page used PayPal-only Smart Button. Lone Mountain — donate page deeplinked to Donorbox iframe. Both miss the platform-fee revenue model + force users into clunky external flows
-- See: `06-build-and-slice-loop/stripe-first-donations.md` for full Connect OAuth implementation
+- Use DonationFormProps with public campaign identifiers and minor-unit choices. Resolve the recipient, currency and amount on the server. Follow [Stripe-first donations](../06-build-and-slice-loop/stripe-first-donations.md).
+- Test quoted totals, affirmative consent, cancellations, failed payments and confirmed gifts in test mode. Reconcile on the server before displaying success.
 
-**4. X (formerly Twitter) Icon (***BUILD-BREAKING — `validate-x-not-twitter.mjs`***):**
+**4. Social icons**
 
-- Social-icon barrel-export at `src/components/icons/social.tsx` exports `<XIcon>` (NOT `<TwitterIcon>`). Path: official X logo SVG (post-July-2023 rebrand). Anchor href: `https://x.com/<handle>` (NOT twitter.com — auto-redirects but burns DNS). Brand-color hover hex: `#000000` light theme, `#ffffff` dark theme
-- Validator greps dist for `twitter.com|<TwitterIcon|twitter-icon|fa-twitter|bi-twitter|icon-twitter` — fail. Greps for blue Twitter bird path data (`M23.643 4.937c-.835.37-1.732.62-2.675.733...`) — fail
-- Reference: lonemountainglobal.com 2026-05-02 — footer used Font Awesome `fa-twitter` blue bird icon linked to twitter.com/lonemountainglobal. Brand died in 2023. Use the X cross-bar icon
+- Check that the shared X icon links to the verified profile. Give each social link an accessible name.
 
-**5. Full-Bleed Sections (***BUILD-BREAKING — `validate-full-bleed-sections.mjs`***):**
+**5. Full-width sections**
 
-- Hero, gallery, comparison tables (>1100px viewport), testimonials carousels, CTA banners use full-viewport-width containers via `<FullBleed>` wrapper from template-system.md. Implementation: `width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw)` AND fallback `position: relative; left: 50%; right: 50%; transform: translateX(-50%)` (double-mechanism — Safari 14 ignores the calc form on some flex parents)
-- Inner content uses standard `max-w-7xl mx-auto px-6` for readable width — only the BG/visual extends edge-to-edge
-- Validator screenshots desktop (1280px + 1920px breakpoints), looks for sections that visually stop short of viewport edge with non-bg-color gutters — fail. Also greps for hero/gallery sections nested inside `max-w-*` parents — fail
-- Reference: njsk.org 2026-05-02 — hero photo had 80px white gutters left/right on 1920px monitor because hero `<section>` was inside `<main className="max-w-7xl">`. Fix: hero must escape the wrapper
+- Use FullBleedSection outside constrained columns. Limit inner text width and check both edges and horizontal overflow at every breakpoint.
 
-**6. Expandable Card No-Crop (***BUILD-BREAKING — `validate-expandable-card-no-crop.mjs`***):**
+**6. Expandable cards**
 
-- Cards with hidden→expanded states use CSS Grid pattern: `display: grid; grid-template-rows: 0fr` collapsed → `grid-template-rows: 1fr` expanded, child wrapper `min-height: 0; overflow: hidden`. On `transitionend` swap `overflow: visible` so dropdowns/tooltips/modals inside the card aren't clipped
-- Component: `<ExpandableCard summary={...} details={...} />` from template-system.md handles the overflow-swap automatically
-- Validator runs Playwright on dist, expands every `[data-expandable]`, asserts `getBoundingClientRect()` of children doesn't exceed parent + checks `overflow: visible` after transition — fail
-- Reference: nyfoldingbox.com 2026-05-02 — "Specs" expandable cards used `max-height` transition, on expand the dropdown specs table got cut off mid-row
+- Confirm keyboard and pointer operation. Verify collapsed focus order and expanded menus with reduced motion and rapid toggles.
 
-**7. R2 Self-Hosting (No CDN Hotlinks) (***BUILD-BREAKING — `validate-no-cdn-hotlinks.mjs`***):**
+**7. R2 asset migration**
 
-- See `media-acquisition.md` "R2 Self-Hosting Pipeline" for full Vite plugin implementation
-- Phase-3 build pass runs `r2AssetRewriter()` Vite plugin (template-system.md) — every `https://*.cdn-host/*` URL in source code rewrites to `/assets/migrated/<sha256-prefix>.<ext>`, batch-downloads with realistic UA, build-cache via `.cdn-rewrite-cache.json`
-- Validator greps dist/ for any URL matching CDN_HOSTS regex (cdn.shopify.com, squarespace-cdn.com, wp.com, wixstatic.com, imgix.net, cloudinary.com, contentful.com, ctfassets.net, sanity.io, prismic.io, akamaized.net, cloudfront.net, fastly.net, etc.) outside excluded list (googletagmanager.com, posthog.com, sentry.io, js.stripe.com, *.youtube.com/embed,*.vimeo.com/video, fonts.googleapis.com) — fail
-- Reference: lonemountainglobal.com 2026-05-02 — footer logo + 8 hero images hotlinked to source WordPress CDN. Source domain rotation/expiry would 404 the rebuilt site
+- Resolve authorized files through a verified inventory before bundling. Check deployed media, responsive images and CSS URLs. Leave editorial source links intact.
 
-**8. Blog Featured-Image Fallback (***BUILD-BREAKING — `validate-blog-featured-images.mjs`***):**
+**8. Blog featured images**
 
-- See `media-acquisition.md` "Blog Featured-Image Fallback" for the 5-step chain
-- Every entry in `_corpus.json.posts[]` MUST have `featured_image_url` non-null AND HEAD-200 in dist AND dims ≥800×600. Stored at `public/assets/blog/<post-slug>-hero.<ext>` (slug-named, NOT hash-named — for human-readable diffs). JSON-LD `BlogPosting.image` references this path
-- Component: `<BlogPostHero post={post} />` from template-system.md auto-renders fallback chain at build time
-- Validator iterates `_corpus.json.posts[]`, asserts file exists + HEAD-200 + dims gate — fail on any post without hero
-- Reference: njsk.org 2026-05-02 — 14 of 129 imported blog posts had broken Squarespace CDN hero URLs (404), shipped with `<img src="">` rendering as broken-image icon
+- Follow the editorial fallback process in media-acquisition.md. Check each approved hero's response, decoded dimensions, crop and relevance. Resolve missing art before release.
 
-**9. Stat Counter Rollup Section (***auto-applied — every site with quantitative impact data***):**
+**9. Stat counters**
 
-- Sites with quantitative claims (meals served, donors, years operating, projects completed, partners) get a homepage `<StatRollup>` section with IntersectionObserver-triggered count-up animation (rAF loop, 1500ms duration, ease-out cubic). 4 hero numbers on dark contrast band, large display font, brand-accent color, descriptive label below each
-- Component: `<StatRollup stats={[{value: 5000, label: 'Meals Served Weekly', suffix: '+'}]} />`
-- See: `~/.claude/rules/always.md` skill 11 bundle "Every stat block IO+rAF roll-in counter"
+- Show only cited numbers. Render final values immediately and limit motion to a decorative copy when enabled.
 
-**10. Pointer-Cursor Honesty (***auto-applied***):**
+**10. Pointer cues**
 
-- Every `<a>`, `<button>`, `[role="button"]`, `[onclick]`, `[data-zoomable]`, `[data-expandable]` element gets `cursor: pointer`. Conversely, decorative elements (cards that LOOK clickable but aren't) MUST get `cursor: default` to avoid lying. Tailwind: `cursor-pointer` on all interactive, audit `tailwind.config.ts` to ensure no global `cursor-default` override
-- See: `~/.claude/rules/always.md` skill 10 bundle "Every clickable element pointer-cursor honesty"
+- Reserve pointer cues for real actions. Use native links and buttons with visible labels and keyboard focus.
 
-**11. Card Hover No-White-Flash (***auto-applied***):**
+**11. Card interactions**
 
-- First-hover white-flicker bug: caused by `transition: all` on cards with `background` rule. Fix: explicitly transition only `transform`, `box-shadow`, `border-color`, `opacity` — NEVER `background` unless using `transition-colors`. Use `will-change: transform` sparingly on hover-heavy cards
-- See: `~/.claude/rules/always.md` skill 11 bundle "Every card hover no white-flash on first hover"
+- Animate only intentional properties. Check the first hover, keyboard focus and reduced motion against the actual background.
 
-**12. Source-Site Contact Preservation (***auto-applied***):**
+**12. Public contacts**
 
-- Phase-0 scrape extracts contact strings (email/phone/address) from source site's footer, contact page, and `mailto:`/`tel:` anchors. Persist to `_brand.json.contact = { email, phone, address }`. Rebuild MUST surface ALL three on /contact + footer + JSON-LD even if user form had blanks — never lose original contact info
-- Reference: nyfoldingbox.com 2026-05-02 — rebuild dropped phone number because user-form skipped the phone field. Source had `(212) 555-0142` in footer the whole time
+- Compare source contacts against confirmed public details. Preserve current visible information, omit private locations and flag conflicts for review.
 
-**13. Anti-FOUC Loader Class (***auto-applied***):**
+**13. Progressive reveals**
 
-- Universal in-viewport fade-in animation MUST run AFTER fonts loaded + initial layout settled. Pattern: `<html class="js-reveal-loading">` → `<script>document.fonts.ready.then(() => document.documentElement.classList.replace('js-reveal-loading', 'js-reveal-active'))</script>`. CSS: `.js-reveal-loading .reveal { opacity: 0 }`, `.js-reveal-active .reveal { transition: opacity 600ms; }`. IntersectionObserver toggles `.is-visible` per element
-- See: `~/.claude/rules/always.md` skill 11 bundle "Every site anti-FOUC + universal in-viewport fadeIn"
+- Keep initial content visible when fonts, scripts or observers fail. Limit animation to opted-in offscreen elements when motion is enabled.
 
 ## Phase 2: Build + Inspect + Fix
 

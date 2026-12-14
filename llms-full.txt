@@ -1,79 +1,136 @@
 # Emdash Skills — AI + Human Entrypoint (start here)
 
-> Solo-founder product-building OS for Cloudflare Workers: one-line prompts → deployed products. 23 skill categories · 220 doctrinal rules (`rules/`) · 151 reference docs · 55 agents · 37 templates · 37 commands. Load the SMALLEST useful subset per the router below — never the whole mesh.
+> Solo-founder product-building OS for Cloudflare Workers: one-line prompts → deployed products. 23 skill categories · 220 doctrinal rules (`rules/`) · 151 reference docs · 55 agents including six repository aliases · 39 templates · 37 commands. Use the router to load only the skills required for the task.
 
-> Full unabridged index: [llms-full.txt](llms-full.txt) · Human README: [README.md](README.md)
+## Start here
 
-## Routing spine (how to load the minimal set)
+- [README](README.md): Installation and usage
+- [Index with full conventions](llms-full.txt): Offline companion to this guide
 
-- [Router](_router.md) — prompt → smallest useful skill set (category map · task routing · file hints)
-- [Skill Packs](_packs/README.md) — grouped bundles (core / frontend / backend / testing / design / …); one pack loads its whole graph
-- [Kernel](_kernel/index.md) — canonical shared definitions (WCAG · OWASP · CWV · brand · stack · model IDs); cite by anchor, never restate
-- [Skill Profiles](SKILL_PROFILES.md) — default bundle by product type (SaaS · marketing · nonprofit · API · …)
-- [Routing Matrix](routing-matrix.md) — where every new lesson is routed
-- [Operating Doctrine](AGENTSKILLS.md) · [Conventions](CONVENTIONS.md) — durable stance + stack defaults/constants
-- **Doctrinal rules** — 220 rules in `rules/` (autonomy · verification · security · feature-flags · payments · …); routed via the Router's “Doctrinal principles” + pack lists
-- [Changelog](https://github.com/heymegabyte/agent-skills/blob/main/CHANGELOG.md) — package history
+## Routing
+
+- [Router](_router.md): Choose skills by task and locate doctrinal rules
+- [Skill packs](_packs/README.md): Load related skills together
+- [Kernel](_kernel/index.md): Shared definitions and standards
+- [Skill profiles](SKILL_PROFILES.md): Choose a starting set by product type
+- [Routing matrix](routing-matrix.md): Decide where to record new lessons
+- [Operating doctrine](AGENTSKILLS.md): Shared working principles
+- [Conventions](CONVENTIONS.md): Stack defaults and examples
+- [Changelog](https://github.com/heymegabyte/agent-skills/blob/main/CHANGELOG.md): Package history
 
 ## Core Skills
 
-- [01 Operating System](01-operating-system/SKILL.md) — policy, execution cadence, emphasis handling
-- [02 Goal and Brief](02-goal-and-brief/SKILL.md) — thesis, users, business model
-- [04 Preference and Memory](04-preference-and-memory/SKILL.md) — preferences, VoC, decision models
-- [05 Architecture and Stack](05-architecture-and-stack/SKILL.md) — platform, auth, data, MCP, API design
-- [06 Build and Slice Loop](06-build-and-slice-loop/SKILL.md) — feature slices and product surface area
-- [07 Quality and Verification](07-quality-and-verification/SKILL.md) — tests, security, accessibility, performance, visual QA
-- [08 Deploy and Runtime Verification](08-deploy-and-runtime-verification/SKILL.md) — deploy, CI/CD, rollback, uptime
-- [09 Brand and Content System](09-brand-and-content-system/SKILL.md) — copy, SEO, trust, docs
-- [10 Experience and Design System](10-experience-and-design-system/SKILL.md) — tokens, layout, anti-slop UI
-- [11 Motion and Interaction System](11-motion-and-interaction-system/SKILL.md) — motion grammar and interaction affordances
-- [12 Media Orchestration](12-media-orchestration/SKILL.md) — image generation, OG images, optimization
-- [13 Observability and Growth](13-observability-and-growth/SKILL.md) — analytics, billing, feedback, experiments
-- [14 Independent Idea Engine](14-independent-idea-engine/SKILL.md) — evidence-backed improvement loops
-- [15 Site Generation](15-site-generation/SKILL.md) — AI site-build pipeline (one-line → deployed site)
-- [16 Cinematic Website Prime Directive](16-cinematic-website-prime-directive/SKILL.md) — cinematic build gates
-- [21 App Foundation](21-app-foundation/SKILL.md) — baseline every delivered app must satisfy
-- [22 Visual & Experience](22-visual-experience/SKILL.md) — gorgeous-UI bar for every app
-- [23 Content & SEO](23-content-seo/SKILL.md) — copy + discoverability bar
-- [24 Functional](24-functional/SKILL.md) — what every delivered app must DO
-- [25 Quality & Performance](25-quality-performance/SKILL.md) — perf + quality bars
-- [26 Platform & Delivery](26-platform-delivery/SKILL.md) — how apps ship + stay up
-- [27 Trust, Security & Compliance](27-trust-compliance/SKILL.md) — security + compliance bar
-- [28 CF Integrations Reference](28-cf-integrations-reference/SKILL.md) — world-class edge stack
+- [01 Operating System](01-operating-system/SKILL.md): policy, execution cadence, emphasis handling
+- [02 Goal and Brief](02-goal-and-brief/SKILL.md): thesis, users, business model
+- [04 Preference and Memory](04-preference-and-memory/SKILL.md): preferences, VoC, decision models
+- [05 Architecture and Stack](05-architecture-and-stack/SKILL.md): platform, auth, data, MCP, API design
+- [06 Build and Slice Loop](06-build-and-slice-loop/SKILL.md): feature slices and product surface area
+- [07 Quality and Verification](07-quality-and-verification/SKILL.md): tests, security, accessibility, performance, visual QA
+- [08 Deploy and Runtime Verification](08-deploy-and-runtime-verification/SKILL.md): deploy, CI/CD, rollback, uptime
+- [09 Brand and Content System](09-brand-and-content-system/SKILL.md): copy, SEO, trust, docs
+- [10 Experience and Design System](10-experience-and-design-system/SKILL.md): tokens, layout, anti-slop UI
+- [11 Motion and Interaction System](11-motion-and-interaction-system/SKILL.md): motion grammar and interaction affordances
+- [12 Media Orchestration](12-media-orchestration/SKILL.md): image generation, OG images, optimization
+- [13 Observability and Growth](13-observability-and-growth/SKILL.md): analytics, billing, feedback, experiments
+- [14 Independent Idea Engine](14-independent-idea-engine/SKILL.md): evidence-backed improvement loops
+- [15 Site Generation](15-site-generation/SKILL.md): AI site-build pipeline (one-line → deployed site)
+- [16 Cinematic Website Prime Directive](16-cinematic-website-prime-directive/SKILL.md): cinematic build gates
+- [21 App Foundation](21-app-foundation/SKILL.md): baseline every delivered app must satisfy
+- [22 Visual & Experience](22-visual-experience/SKILL.md): UI acceptance criteria
+- [23 Content & SEO](23-content-seo/SKILL.md): copy + discoverability bar
+- [24 Functional](24-functional/SKILL.md): required application behavior
+- [25 Quality & Performance](25-quality-performance/SKILL.md): perf + quality bars
+- [26 Platform & Delivery](26-platform-delivery/SKILL.md): how apps ship + stay up
+- [27 Trust, Security & Compliance](27-trust-compliance/SKILL.md): security + compliance bar
+- [28 CF Integrations Reference](28-cf-integrations-reference/SKILL.md): Cloudflare integration guidance
 
 ## Reference Highlights
 
-- OS: [autonomous-orchestrator](01-operating-system/autonomous-orchestrator.md), [context-engineering](01-operating-system/context-engineering.md)
-- Architecture: [api-design-and-documentation](05-architecture-and-stack/api-design-and-documentation.md), [auth-and-session-management](05-architecture-and-stack/auth-and-session-management.md), [drizzle-orm-and-migrations](05-architecture-and-stack/drizzle-orm-and-migrations.md), [enterprise-multi-tenancy](05-architecture-and-stack/enterprise-multi-tenancy.md), [mcp-and-cloud-integrations](05-architecture-and-stack/mcp-and-cloud-integrations.md)
-- Build: [contact-forms-and-endpoints](06-build-and-slice-loop/contact-forms-and-endpoints.md), [file-uploads-and-storage](06-build-and-slice-loop/file-uploads-and-storage.md), [onboarding-and-first-run](06-build-and-slice-loop/onboarding-and-first-run.md), [site-search](06-build-and-slice-loop/site-search.md), [webhook-system](06-build-and-slice-loop/webhook-system.md)
-- Quality: [accessibility-gate](07-quality-and-verification/accessibility-gate.md), [agentic-security](07-quality-and-verification/agentic-security.md), [performance-optimization](07-quality-and-verification/performance-optimization.md), [security-hardening](07-quality-and-verification/security-hardening.md), [spec-driven-development](07-quality-and-verification/spec-driven-development.md), [visual-regression](07-quality-and-verification/visual-regression.md)
-- Deploy: [backup-and-disaster-recovery](08-deploy-and-runtime-verification/backup-and-disaster-recovery.md), [ci-cd-pipeline](08-deploy-and-runtime-verification/ci-cd-pipeline.md), [launch-day-sequence](08-deploy-and-runtime-verification/launch-day-sequence.md), [uptime-and-health](08-deploy-and-runtime-verification/uptime-and-health.md)
-- Brand and growth: [documentation-and-codebase-hygiene](09-brand-and-content-system/documentation-and-codebase-hygiene.md), [seo-and-keywords](09-brand-and-content-system/seo-and-keywords.md), [analytics-configuration](13-observability-and-growth/analytics-configuration.md), [square-payments](13-observability-and-growth/square-payments.md) (only when requested), [stripe-billing](13-observability-and-growth/stripe-billing.md) (default for payments)
+- [Autonomous orchestrator](01-operating-system/autonomous-orchestrator.md)
+- [Context engineering](01-operating-system/context-engineering.md)
+- [API design and documentation](05-architecture-and-stack/api-design-and-documentation.md)
+- [Auth and session management](05-architecture-and-stack/auth-and-session-management.md)
+- [Drizzle ORM and migrations](05-architecture-and-stack/drizzle-orm-and-migrations.md)
+- [Enterprise multitenancy](05-architecture-and-stack/enterprise-multi-tenancy.md)
+- [MCP and cloud integrations](05-architecture-and-stack/mcp-and-cloud-integrations.md)
+- [Contact forms and endpoints](06-build-and-slice-loop/contact-forms-and-endpoints.md)
+- [File uploads and storage](06-build-and-slice-loop/file-uploads-and-storage.md)
+- [Onboarding and first run](06-build-and-slice-loop/onboarding-and-first-run.md)
+- [Site search](06-build-and-slice-loop/site-search.md)
+- [Webhook system](06-build-and-slice-loop/webhook-system.md)
+- [Accessibility gate](07-quality-and-verification/accessibility-gate.md)
+- [Agentic security](07-quality-and-verification/agentic-security.md)
+- [Performance optimization](07-quality-and-verification/performance-optimization.md)
+- [Security hardening](07-quality-and-verification/security-hardening.md)
+- [Spec-driven development](07-quality-and-verification/spec-driven-development.md)
+- [Visual regression](07-quality-and-verification/visual-regression.md)
+- [Backup and disaster recovery](08-deploy-and-runtime-verification/backup-and-disaster-recovery.md)
+- [CI/CD pipeline](08-deploy-and-runtime-verification/ci-cd-pipeline.md)
+- [Launch day sequence](08-deploy-and-runtime-verification/launch-day-sequence.md)
+- [Uptime and health](08-deploy-and-runtime-verification/uptime-and-health.md)
+- [Documentation and codebase hygiene](09-brand-and-content-system/documentation-and-codebase-hygiene.md)
+- [SEO and keywords](09-brand-and-content-system/seo-and-keywords.md)
+- [Analytics configuration](13-observability-and-growth/analytics-configuration.md)
+- [Square payments](13-observability-and-growth/square-payments.md): only when requested
+- [Stripe billing](13-observability-and-growth/stripe-billing.md): default for payments
 
 ## Agents
 
+The package contains 49 profiles. Use these canonical paths in both the repository and offline installations.
+
+- [a11y-auditor](agents/a11y-auditor.md)
+- [accessibility-auditor](agents/accessibility-auditor.md)
+- [appsec](agents/appsec.md)
 - [architect](agents/architect.md)
+- [backend-engineer](agents/backend-engineer.md)
+- [browser-operator](agents/browser-operator.md)
+- [ceo](agents/ceo.md)
+- [changelog-drafter](agents/changelog-drafter.md)
+- [changelog-generator](agents/changelog-generator.md)
 - [code-simplifier](agents/code-simplifier.md)
 - [completeness-checker](agents/completeness-checker.md)
 - [computer-use-operator](agents/computer-use-operator.md)
+- [content-writer](agents/content-writer.md)
+- [cost-estimator](agents/cost-estimator.md)
+- [database-engineer](agents/database-engineer.md)
+- [dead-code-remover](agents/dead-code-remover.md)
+- [dependency-auditor](agents/dependency-auditor.md)
 - [deploy-verifier](agents/deploy-verifier.md)
+- [devsecops](agents/devsecops.md)
+- [finops](agents/finops.md)
+- [formatter](agents/formatter.md)
+- [fullstack-engineer](agents/fullstack-engineer.md)
+- [growth-strategist](agents/growth-strategist.md)
+- [hr](agents/hr.md)
+- [incident-responder](agents/incident-responder.md)
+- [information-architect](agents/information-architect.md)
+- [media-orchestrator](agents/media-orchestrator.md)
+- [migration-agent](agents/migration-agent.md)
+- [model-router](agents/model-router.md)
+- [motion-choreographer](agents/motion-choreographer.md)
+- [performance-engineer](agents/performance-engineer.md)
+- [performance-profiler](agents/performance-profiler.md)
+- [product-manager](agents/product-manager.md)
+- [qa-verification](agents/qa-verification.md)
+- [refactorer](agents/refactorer.md)
+- [release-manager](agents/release-manager.md)
+- [renamer](agents/renamer.md)
+- [resource-broker](agents/resource-broker.md)
 - [security-reviewer](agents/security-reviewer.md)
 - [seo-auditor](agents/seo-auditor.md)
-- [qa-verification](agents/qa-verification.md)
+- [sre](agents/sre.md)
+- [summarizer](agents/summarizer.md)
+- [support-dispatcher](agents/support-dispatcher.md)
+- [swarm-dispatcher](agents/swarm-dispatcher.md)
+- [technical-writer](agents/technical-writer.md)
+- [theme-tools-designer](agents/theme-tools-designer.md)
+- [transcriber](agents/transcriber.md)
+- [ui-designer](agents/ui-designer.md)
 - [visual-qa](agents/visual-qa.md)
-- [dependency-auditor](agents/dependency-auditor.md)
-- [ceo](agents/ceo.md)
-- [migration-agent](agents/migration-agent.md)
-- [content-writer](agents/content-writer.md)
-- [performance-profiler](agents/performance-profiler.md)
-- [incident-responder](agents/incident-responder.md)
-- [accessibility-auditor](agents/accessibility-auditor.md)
-- [cost-estimator](agents/cost-estimator.md)
-- [changelog-generator](agents/changelog-generator.md)
 
 ## Validation
 
-- [validate-skills](scripts/validate-skills.sh) — frontmatter, links, router/profile refs, and `SKILL.md` size checks
+- [validate-skills](scripts/validate-skills.sh): frontmatter, links, router/profile refs, and `SKILL.md` size checks
 
 ## Full Conventions
 
@@ -478,6 +535,20 @@ CREATE TABLE stripe_inbox (
 - Use [projects](https://playwright.dev/docs/test-projects) for the six viewports and supported browser engines. Viewport presets alone do not emulate physical devices.
 - Prefer accessible locators and retrying assertions. Isolate test data, verify the base URL and retain traces for failures. Test keyboard and focus behavior alongside automated accessibility checks.
 - Check the installed version before relying on agents, MCP tools or Stagehand. Inspect a real run to confirm browser control, navigation and action results. Keep the expected user-visible outcome independent from the automation tool.
+
+## Project instruction discovery
+
+Matching files prove only that the text agrees. Each client assembles context separately.
+Record the client version, working directory and loaded paths. Keep sign-in status and instruction loading as separate checks.
+
+- [Claude Code](https://code.claude.com/docs/en/memory) — inspect `CLAUDE.md`, local overrides and imports with `/memory`.
+- [Codex](https://developers.openai.com/codex/guides/agents-md/) — check `AGENTS.override.md` before `AGENTS.md` at each level. Check `project_doc_max_bytes` if guidance is missing.
+- [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) — inspect the combined `GEMINI.md` context locally with `/memory show`. Use `/memory reload` after edits.
+- [Antigravity CLI](https://antigravity.google/docs/rules/) — check `AGENTS.md`, `GEMINI.md` and `.agents/rules/` from the `agy` launch directory up to the repository root.
+- [OpenCode](https://opencode.ai/docs/rules/) — inspect `AGENTS.md` first. Check the same-directory `CLAUDE.md` fallback when Claude compatibility is enabled.
+
+In a disposable workspace, use a distinct harmless instruction per scope and check the result in a fresh session.
+Report an unobserved scope as unverified. Avoid sharing memory dumps.
 
 ## Claude Code — Skills
 

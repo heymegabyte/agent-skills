@@ -17,7 +17,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -26,7 +27,7 @@ function slugify(str) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+    .slice(0, 60).replace(/-$/, '');
 }
 
 function titlify(str) {
@@ -43,36 +44,20 @@ function tpl(template, vars) {
   );
 }
 
-/** Parse args: positional + --flag value pairs. Boolean flags (no value) set to true.
- *  Handles both `--flag value` and `--flag=value` forms. */
-function parseArgs(argv) {
-  const args = { positional: [], flags: {} };
-  let i = 0;
-  while (i < argv.length) {
-    if (argv[i].startsWith('--')) {
-      const raw = argv[i].slice(2);
-      const eqIdx = raw.indexOf('=');
-      if (eqIdx !== -1) {
-        // --flag=value form
-        args.flags[raw.slice(0, eqIdx)] = raw.slice(eqIdx + 1);
-        i += 1;
-      } else {
-        const next = argv[i + 1];
-        // Boolean flag: next arg is missing or another flag
-        if (next === undefined || next.startsWith('--')) {
-          args.flags[raw] = true;
-          i += 1;
-        } else {
-          args.flags[raw] = next;
-          i += 2;
-        }
-      }
-    } else {
-      args.positional.push(argv[i]);
-      i++;
-    }
-  }
-  return args;
+function argumentsFor(argv) {
+  const { positionals, values } = parseArgs({
+    args: argv, allowPositionals: true,
+    options: {
+      name: { type: 'string' }, triggers: { type: 'string' }, 'base-url': { type: 'string' },
+      target: { type: 'string', default: 'skill' }, transport: { type: 'string', default: 'stdio' },
+      harden: { type: 'boolean' },
+    },
+  });
+  if (positionals.length !== 2 || positionals.some(arg => !arg.trim())) throw new Error('Expected a spec and output directory');
+  if (!['skill', 'mcp-server'].includes(values.target)) throw new Error('Unknown --target');
+  if (!['stdio', 'http'].includes(values.transport)) throw new Error('Unknown --transport');
+  if (values.name !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.name)) throw new Error('Expected a lowercase slug for --name');
+  return { positional: positionals, flags: values };
 }
 
 /** Load and parse an OpenAPI spec from URL or file path */
@@ -81,6 +66,7 @@ async function loadSpec(source) {
 
   if (/^https?:\/\//.test(source)) {
     const res = await fetch(source, {
+      signal: AbortSignal.timeout(30_000),
       headers: { 'User-Agent': 'forge-skill/1.0', Accept: 'application/json, application/yaml, */*' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${source}`);
@@ -94,54 +80,24 @@ async function loadSpec(source) {
   const trimmed = raw.trimStart();
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
     try {
-      return JSON.parse(raw);
+      return JSON.parse(trimmed);
     } catch {
       throw new Error('Source looks like JSON but failed to parse.');
     }
   }
 
-  // Try YAML — multi-path js-yaml resolution
-  const yamlSearchPaths = [
-    // Try relative to script
-    createRequire(import.meta.url),
-    // Try from common global paths
-    ...((() => {
-      try {
-        const npmRoot = execSync('npm root -g 2>/dev/null', { encoding: 'utf8' }).trim();
-        if (npmRoot) return [createRequire(npmRoot + '/js-yaml/package.json')];
-      } catch {}
-      return [];
-    })()),
-    // Volta-managed global packages
-    ...((() => {
-      try {
-        const voltaHome = process.env.VOLTA_HOME ?? (process.env.HOME + '/.local/share/volta');
-        const voltaPath = `${voltaHome}/tools/image/packages/js-yaml/lib/node_modules/`;
-        return [createRequire(voltaPath)];
-      } catch {}
-      return [];
-    })()),
-  ];
-
-  for (const req of yamlSearchPaths) {
-    try {
-      const yaml = req('js-yaml');
-      const parsed = yaml.load(raw);
-      if (parsed && typeof parsed === 'object') return parsed;
-    } catch {}
+  // Resolve optional YAML parsers lazily. Parsing errors must not masquerade as missing modules.
+  const volta = process.env.VOLTA_HOME ?? (process.env.HOME + '/.local/share/volta');
+  const require = createRequire(import.meta.url);
+  for (const candidate of [
+    () => 'js-yaml',
+    () => join(volta, 'tools/image/packages/js-yaml/lib/node_modules/js-yaml'),
+    () => join(execFileSync('npm', ['root', '-g'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(), 'js-yaml'),
+  ]) {
+    let yaml;
+    try { yaml = require(candidate()); } catch { continue; }
+    return yaml.load(raw, { schema: yaml.JSON_SCHEMA });
   }
-
-  // Last resort: shell out to node with js-yaml via volta
-  try {
-    const voltaHome = process.env.VOLTA_HOME ?? (process.env.HOME + '/.local/share/volta');
-    const jsPkg = `${voltaHome}/tools/image/packages/js-yaml/lib/node_modules/js-yaml`;
-    const script = `const y=require(${JSON.stringify(jsPkg)});process.stdout.write(JSON.stringify(y.load(require('fs').readFileSync(process.argv[1],'utf8'))))`;
-    // Write raw to tmp file, parse via subprocess
-    const tmpPath = `/tmp/forge-spec-${Date.now()}.yaml`;
-    await writeFile(tmpPath, raw, 'utf8');
-    const jsonStr = execSync(`node -e ${JSON.stringify(script)} "${tmpPath}"`, { encoding: 'utf8', timeout: 30000 });
-    return JSON.parse(jsonStr);
-  } catch {}
 
   throw new Error(
     'Spec appears to be YAML but js-yaml is not available.\n' +
@@ -187,6 +143,48 @@ function component(spec, group, value) {
     value = spec.components[group][key];
   }
   return value;
+}
+
+// Resolve only local JSON Pointers. Keep extensions available for lookups,
+// but never enumerate extensions as HTTP paths.
+function pathItems(spec) {
+  const object = value => value && typeof value === 'object' && !Array.isArray(value);
+  if (spec.paths !== undefined && !object(spec.paths)) throw new Error('Invalid OpenAPI paths');
+  const paths = {};
+  for (const [path, item] of Object.entries(spec.paths ?? {})) {
+    if (path.startsWith('x-')) continue;
+    if (!path.startsWith('/')) throw new Error('Invalid OpenAPI path ' + path);
+    let current = item;
+    const seen = new Set();
+    let resolved = {};
+    while (true) {
+      if (!object(current) || seen.has(current)) throw new Error('Invalid or cyclic Path Item for ' + path);
+      seen.add(current);
+      const { $ref, ...local } = current;
+      resolved = { ...local, ...resolved };
+      if ($ref === undefined) break;
+      if (typeof $ref !== 'string' || !$ref.startsWith('#/')) throw new Error('Expected a local Path Item reference for ' + path);
+      current = spec;
+      for (const part of decodeURIComponent($ref.slice(2)).split('/')) {
+        const key = part.replace(/~1/g, '/').replace(/~0/g, '~');
+        if (!current || !Object.hasOwn(current, key)) throw new Error('Unresolved Path Item for ' + path);
+        current = current[key];
+      }
+    }
+    paths[path] = resolved;
+  }
+  return paths;
+}
+
+function serverUrl(server) {
+  return (server?.url ?? '').replace(/\{([^{}]+)\}/g, (_, key) => {
+    const variable = server.variables?.[key];
+    const value = variable?.default;
+    if (typeof value !== 'string' || (variable.enum && !variable.enum.includes(value))) {
+      throw new Error('Invalid default for server variable ' + key);
+    }
+    return value;
+  });
 }
 
 function schemaToTs(schema, names, depth = 0) {
@@ -275,23 +273,25 @@ function extractResponseSchema(operation, spec = {}) {
   return null;
 }
 
-function extractParams(operation, pathItem, spec = {}) {
+function extractParams(operation, pathItem, spec, path) {
   const merged = new Map();
   for (const value of [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])]) {
     const p = component(spec, 'parameters', value);
     if (p?.name && p.in) merged.set(`${p.in}:${p.name}`, p);
+  }
+  for (const [, name] of path.matchAll(/\{([^{}]+)\}/g)) {
+    if (!merged.has('path:' + name)) merged.set('path:' + name, { name, in: 'path', required: true, schema: { type: 'string' } });
   }
   return [...merged.values()];
 }
 
 // ── generate curl example ─────────────────────────────────────────────────────
 
-function buildCurlExample(method, path, params, bodySchema, baseUrl) {
-  const pathParams = params.filter((p) => p.in === 'path');
+function buildCurlExample(method, path, params, bodySchema, baseUrl, variables) {
   const queryParams = params.filter((p) => p.in === 'query');
 
-  let url = `${baseUrl}${path}`;
-  for (const p of pathParams) url = url.replace(`{${p.name}}`, `$${p.name.toUpperCase()}`);
+  const route = path.replace(/\{([^{}]+)\}/g, (_, name) => '$' + '{' + variables.get(name) + '}');
+  let url = baseUrl.replace(/\/+$/, '') + route;
 
   if (queryParams.length) {
     const qs = queryParams
@@ -325,7 +325,8 @@ function buildCommandMd(method, path, operation, params, bodySchema, responseSch
 
   const pathParams = params.filter((p) => p.in === 'path');
   const queryParams = params.filter((p) => p.in === 'query').slice(0, 6);
-  const headerParams = params.filter((p) => p.in === 'header');
+  const allocate = allocator(['API_TOKEN']);
+  const variables = new Map(pathParams.map(p => [p.name, allocate(p.name.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))]));
 
   const argumentHint = [
     ...pathParams.map((p) => `<${p.name}>`),
@@ -334,7 +335,7 @@ function buildCommandMd(method, path, operation, params, bodySchema, responseSch
     .slice(0, 5)
     .join(' ');
 
-  const curlExample = buildCurlExample(method, path, params, bodySchema, baseUrl);
+  const curlExample = buildCurlExample(method, path, params, bodySchema, baseUrl, variables);
 
   const respSchemaStr = responseSchema
     ? '```json\n' + JSON.stringify(schemaToJsonExample(responseSchema, allSchemas, 0), null, 2) + '\n```'
@@ -374,7 +375,7 @@ ${paramTable}
 \`\`\`bash
 # Set env vars first:
 # export API_TOKEN=<your-token>
-${pathParams.map((p) => `# export ${p.name.toUpperCase()}=<${p.name}>`).join('\n')}
+${pathParams.map((p) => `# export ${variables.get(p.name)}='<encoded ${p.name}>'`).join('\n')}
 
 ${curlExample}
 \`\`\`
@@ -502,7 +503,7 @@ function buildTypesTs(spec, apiName) {
       const op = pathItem[method];
       if (!op) continue;
       const name = allocateMethod(op.operationId ?? `${method}${slugify(path).replace(/-./g, m => m[1].toUpperCase())}`);
-      const params = extractParams(op, pathItem, spec);
+      const params = extractParams(op, pathItem, spec, path);
       const alias = (suffix, type) => {
         if (!type) return null;
         const preferred = name + suffix;
@@ -733,7 +734,7 @@ function buildHandlerStr(op, baseUrl, harden = false) {
 
   // Build path interpolation lines
   const pathReplaceLines = pathParams
-    .map((p) => `      url = url.replace(${JSON.stringify('{' + p + '}')}, encodeURIComponent(String(input[${JSON.stringify(p)}])));`)
+    .map((p) => `      url = url.replaceAll(${JSON.stringify('{' + p + '}')}, encodeURIComponent(String(input[${JSON.stringify(p)}])));`)
     .join('\n');
 
   const omit = queryOnly ? pathParams : [...pathParams, ...queryParams];
@@ -1274,7 +1275,7 @@ async function generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transp
   await mkdir(srcDir, { recursive: true });
 
   const name = flags.name ?? apiName;
-  const harden = flags.harden === true || flags.harden === '';
+  const harden = flags.harden === true;
 
   const helperSrc = join(dirname(fileURLToPath(import.meta.url)), '..', 'template', 'utils', 'mcp-error-response.ts');
   await writeFile(join(srcDir, 'mcp-error-response.ts'), await readFile(helperSrc, 'utf8'), 'utf8');
@@ -1320,9 +1321,9 @@ async function generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transp
   console.log(`   Tools: ${allOps.length}`);
 
   if (harden) {
-    console.log(`   Hardening: ENABLED`);
+    console.log(`   Hardening scaffold generated. Rate limiting, audit logging and redaction require integration.`);
     console.log(`   - src/mcp-error-response.ts (correct isError semantics — mcpOk/mcpHttpError/mcpCaughtError/mcpValidationError/mcpSizeLimitError)`);
-    console.log(`   - src/rate-limiter.ts (sliding-window DO)`);
+    console.log(`   - src/rate-limiter.ts (transport-specific scaffold)`);
     console.log(`   - src/audit-log.ts (D1 audit trail)`);
     console.log(`   - src/scrub-pii.ts (secret redaction)`);
     console.log(`   - migrations/0001_mcp_tool_calls.sql`);
@@ -1358,7 +1359,7 @@ async function main() {
     process.exit(1);
   }
 
-  const { positional, flags } = parseArgs(argv);
+  const { positional, flags } = argumentsFor(argv);
   const [specSource, outputDir] = positional;
 
   console.log(`\n🔨 forge-skill-from-openapi`);
@@ -1375,8 +1376,8 @@ async function main() {
     process.exit(1);
   }
 
-  if (!spec?.openapi && !spec?.swagger) {
-    console.error('❌ Not a valid OpenAPI 3.x or Swagger 2.x document.');
+  if (typeof spec?.openapi !== 'string' || !/^3\.[01]\.\d+$/.test(spec.openapi)) {
+    console.error('❌ Expected an OpenAPI 3.0 or 3.1 document.');
     process.exit(1);
   }
 
@@ -1386,13 +1387,13 @@ async function main() {
 
   // Derive names
   const apiName = flags.name ?? slugify(apiTitle);
-  const skillName = flags.name ?? apiName;
+  if (!apiName || apiName.length > 64) throw new Error('Supply a valid --name of 1 to 64 characters');
+  const skillName = apiName;
   const triggerStr = flags.triggers ?? '';
   const triggers = triggerStr ? triggerStr.split(',').map((t) => t.trim()) : [];
 
   // Resolve base URL
-  const specBaseUrl = spec.servers?.[0]?.url ?? '';
-  const baseUrl = flags['base-url'] ?? specBaseUrl ?? 'https://api.example.com';
+  const baseUrl = flags['base-url'] ?? serverUrl(spec.servers?.[0]);
 
   // Collect schemas
   const allSchemas = spec.components?.schemas ?? {};
@@ -1401,7 +1402,8 @@ async function main() {
   const absOutput = resolve(process.cwd(), outputDir);
 
   // Count paths
-  const paths = spec.paths ?? {};
+  const paths = pathItems(spec);
+  spec.paths = paths;
   const pathCount = Object.keys(paths).length;
   console.log(`\n📋 Found ${pathCount} paths`);
 
@@ -1415,18 +1417,30 @@ async function main() {
     const indexed = new URL(baseUrl).hostname === 'api.stripe.com';
     const allOps = [];
     const allocateSchema = allocator();
+    const methods = ['get', 'post', 'put', 'patch', 'delete'];
+    const toolNames = new Set();
+    for (const item of Object.values(paths)) {
+      for (const method of methods) {
+        const id = item[method]?.operationId;
+        if (id === undefined) continue;
+        if (typeof id !== 'string' || !id.trim() || toolNames.has(id)) throw new Error('Invalid or duplicate operationId ' + id);
+        toolNames.add(id);
+      }
+    }
     for (const [path, pathItem] of Object.entries(paths)) {
-      for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
-        const op = pathItem[method];
-        if (!op) continue;
-        const params = extractParams(op, pathItem, spec);
-        const opId = op.operationId ?? `${method}-${slugify(path)}`;
-        const schemaName = allocateSchema(titlify(opId).replace(/\s+/g, '')) + 'InputSchema';
-        for (const [, name] of path.matchAll(/\{([^{}]+)\}/g)) {
-          if (!params.some(p => p.in === 'path' && p.name === name)) {
-            params.push({ name, in: 'path', required: true, schema: { type: 'string' } });
-          }
+      for (const method of methods) {
+        const operation = pathItem[method];
+        if (!operation) continue;
+        const fallback = method + '-' + (slugify(path) || 'root');
+        let opId = operation.operationId;
+        if (opId === undefined) {
+          opId = fallback;
+          for (let n = 2; toolNames.has(opId); n++) opId = fallback + '-' + n;
+          toolNames.add(opId);
         }
+        const op = { ...operation, operationId: opId };
+        const params = extractParams(op, pathItem, spec, path);
+        const schemaName = allocateSchema(titlify(opId).replace(/\s+/g, '')) + 'InputSchema';
         const input = mcpInput(spec, op, params, method, path, indexed);
         allOps.push({ path, method, op, params, schemaName, input });
       }
@@ -1435,7 +1449,7 @@ async function main() {
     return;
   }
 
-  // ── Existing skill target (unchanged) ────────────────────────────────────
+  // ── Skill target ────────────────────────────────────
   const commandsDir = join(absOutput, 'commands');
   await mkdir(commandsDir, { recursive: true });
 
@@ -1455,7 +1469,7 @@ async function main() {
       for (let suffix = 2; slugs.has(slug); suffix++) slug = baseSlug + '-' + suffix;
       slugs.add(slug);
       const summary = op.summary ?? op.description ?? `${method.toUpperCase()} ${path}`;
-      const params = extractParams(op, pathItem, spec);
+      const params = extractParams(op, pathItem, spec, path);
       const bodySchema = ['get', 'head'].includes(method) ? null : extractBodySchema(op, spec);
       const responseSchema = extractResponseSchema(op, spec);
 

@@ -1,12 +1,12 @@
 ---
 name: "template-system"
-description: "React 19 + Vite + Tailwind v4 + @theme.tools/ui starter template architecture. Pre-installed in container, customized per build. Component library, routing, animation presets."
-updated: "2026-04-24"
+description: "Select and verify a shared React 19 site starter, map research to routes, compose local and nonprofit features, then check the rendered release."
+updated: "2026-12-14"
 ---
 
 # Template System
 
-Container pre-bakes `~/template/` — a production-ready React 19 + Vite + Tailwind v4 + @theme.tools/ui starter. The build agent copies it to `~/build/`, writes context files, then customizes. Never generates from scratch.
+Choose the starter by category below. Verify the pinned revision, manifest, lockfile and exports before copying the prepared image into an empty `~/build/`. Preserve the source template. Record the actual paths in the build plan. This is a target layout, not proof of installed files.
 
 ## Template Structure
 
@@ -15,7 +15,6 @@ template/
 ├── index.html          — entry point, meta tags, GTM snippet placeholder
 ├── package.json        — declared React, TanStack Router, Tailwind and shared UI dependencies
 ├── vite.config.ts      — build config, path aliases (@/ → src/)
-├── src/theme.css       — Tailwind v4 theme tokens and dark mode
 ├── tsconfig.json       — strict mode, path aliases
 ├── bun.lock            — frozen dependencies for a Bun-based image
 ├── src/
@@ -28,7 +27,7 @@ template/
 │   │   ├── Hero.tsx    — full-width, parallax-ready, gradient overlay, CTA slots
 │   │   ├── Section.tsx — reusable section wrapper with IntersectionObserver animations
 │   │   ├── ContactForm.tsx — Turnstile-ready, Zod validation, submission handler
-│   │   ├── local/      — 16 local business components (see below)
+│   │   ├── local/      — local business compositions for the selected category
 │   │   ├── BlogList.tsx    — paginated blog listing with category filters
 │   │   ├── BlogPost.tsx    — full post with TOC, sharing, related posts
 │   │   └── DonationForm.tsx — one-time/monthly toggle, Stripe integration
@@ -37,15 +36,15 @@ template/
 │   │   ├── useSEO.ts       — meta tag management
 │   │   └── useServiceWorker.ts — SW registration + offline detection
 │   ├── pages/          — route pages (Home, About, Services, Gallery, Contact, FAQ, Blog)
-│   ├── hooks/          — useScrollAnimation, useMediaQuery, useInView
+│   ├── theme.css       — Tailwind v4 theme tokens and dark mode
 │   ├── lib/            — utils.ts (cn helper), constants.ts (brand tokens)
 │   └── styles/
 │       └── globals.css — @layer reset/base/components/utilities, custom properties, animations
 ├── public/
 │   ├── robots.txt      — template (SITE_URL placeholder)
 │   ├── sitemap.xml     — template (SITE_URL placeholder)
-│   ├── feed.xml        — Atom RSS feed (generated during build from blog posts)
-│   ├── _redirects      — Cloudflare static asset redirect rules (301s for merged/renamed URLs)
+│   ├── feed.xml        — Atom feed for published posts
+│   └── _redirects      — Cloudflare static asset redirects
 ├── inspect.js          — post-build checker (validates build output, checks for placeholders)
 └── validate-urls.js    — compares original sitemap URLs against new routes + _redirects, exits 1 if any 404
 ```
@@ -54,30 +53,26 @@ template/
 
 ### Brand tokens (`src/theme.css`)
 
-- `primary` → `_brand.json.colors.primary`
-- `secondary` → `colors.secondary`
-- `accent` → `colors.accent`
-- `background` → `colors.background`
-- `foreground` → `colors.foreground`
+- Read the top-level `primary` and `secondary` hex colors and `color_source` checked by `validate-brand-colors.mjs`. Normalize legacy nested values before validation.
+- Expose `--color-primary` and `--color-secondary` via `@theme`. Choose accessible accent, foreground and background pairs from approved brand tokens. Verify them on actual surfaces.
 
 ### Font
 
-- `heading` → `_brand.json.fonts.heading`
-- `body` → `fonts.body`
+- Map `_brand.json.fonts.heading` and `fonts.body` to `--font-heading` and `--font-body` with available font files and fallback families.
 
 ### Content slots
 
-SITE_NAME | HERO_HEADLINE | HERO_SUBTEXT | HERO_CTA | PHONE | EMAIL | ADDRESS | HOURS — all replaced with real data from `_research.json`.
+Fill site name, headline, call to action, phone, email, address and hours from verified public fields. Omit unavailable optional slots. Keep research files outside `public/`.
 
 ### Page generation
 
-- Read `_scraped_content.json` to determine page count and structure.
-- **Minimum 4 pages** (Home/About/Services/Contact); never reduce vs original site.
+- Compare `_scraped_content.json` against the [page set](page-set-expansion.md). Keep retained routes and the required standard, additional and translated pages.
+- Run `validate-page-set-completeness.mjs` with its [route inventory inputs](quality-gates.md#route-inventory). Verify specific paths, status and content independently.
 - Blog posts get individual dynamic routes (`/blog/$slug`).
 - Use [static asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/) for asset requests. Handle Worker-served redirects in the Worker and test the response status and destination.
 - Register each route in the TanStack Router route tree.
 
-## Animation Presets (Pre-Built)
+## Animation presets
 
 - **`fade-up`** — translateY(20px)→0, opacity 0→1, 600ms ease-out, IntersectionObserver triggered
 - **`fade-in`** — opacity only, 400ms
@@ -87,51 +82,35 @@ SITE_NAME | HERO_HEADLINE | HERO_SUBTEXT | HERO_CTA | PHONE | EMAIL | ADDRESS | 
 
 All presets respect `prefers-reduced-motion`. Scroll-driven hero parallax via `animation-timeline: scroll()` with `@supports` gate.
 
-### Anti-FOUC reveal gate (***UNIVERSAL — every site with IntersectionObserver reveals***)
+### Reveal content after observation
 
-`index.html` — FIRST line inside `<head>`, before any `<link>` or `<style>`:
-
-```html
-<script>document.documentElement.classList.add('js-reveal-active');</script>
-```
-
-`src/index.css`:
+- Render content visible during server rendering. If JS, hydration or observer setup fails, leave it visible.
+- Observe only opted-in `[data-reveal]` nodes outside the initial viewport. On intersection add `reveal-visible` once, unobserve and disconnect on unmount.
+- Exclude hero content, focused elements and `.no-reveal` areas. Apply this pattern in `src/styles/globals.css` and test with motion disabled.
 
 ```css
-html.js-reveal-active main section:not(:has(.hero-rise)),
-html.js-reveal-active main [data-reveal] {
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-html.js-reveal-active main section:not(.reveal-visible):not(.no-reveal):not(:has(.hero-rise)),
-html.js-reveal-active main [data-reveal]:not(.reveal-visible) {
-  opacity: 0;
-  transform: translateY(24px);
-}
-@media (prefers-reduced-motion: reduce) {
-  html.js-reveal-active main section,
-  html.js-reveal-active main [data-reveal] {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="fade-up"].reveal-visible:not(:focus-within) {
+    animation: fade-up 600ms ease-out;
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: none; }
   }
 }
 ```
 
-- `.no-reveal` opt-out for sections whose children animate themselves (e.g. `.hero-rise` stagger).
-- `js-reveal-active` required so gate only activates when JS will add `.reveal-visible` — non-JS users see content normally.
-
 ## inspect.js (Post-Build Validator)
 
-Runs after `npm run build`. Checks:
+Run the starter's inspection command after the production build. If its scripts differ, record the equivalent checks and results.
 
-1. `dist/` exists with `index.html`
-2. No `SITE_NAME`/`HERO_HEADLINE`/`TODO`/lorem placeholders remain
-3. All images referenced exist in `dist/assets/`
-4. No `console.error`/`console.warn` in source
-5. Bundle size under 500KB gzip
+1. Verify the configured output directory and every prerendered entry.
+2. Reject unresolved slots, draft text and placeholder URLs in published content.
+3. Resolve local assets relative to each document and the deployment base. Check generated and public files, CSS URLs and responsive candidates.
+4. Inspect browser errors and unexpected warnings on direct loads and navigation.
+5. Measure unique initial JavaScript and CSS per route under the house limit of 500 KB gzip. Report lazy chunks separately.
 
-Exit code 1 on any failure → the build agent receives diagnostics → fixes → rebuilds.
+Return a nonzero exit status with the failing path and check. Rebuild and rerun after fixes.
 
 ## Shared UI components
 
@@ -139,92 +118,77 @@ Inspect the installed `@theme.tools/ui` exports before composing buttons, cards,
 
 ## Local Business Component Patterns (***CRITICAL***)
 
-Pre-built in `template/src/components/local/`:
+These names describe intended compositions under `src/components/local/`. Check availability in the selected starter and use the shared UI exports.
 
 ### HeroWithPhoto.tsx
 
-- Full-viewport hero with actual business photo; `assets/hero-*` fills background `object-fit:cover`.
-- Dark overlay `rgba(0,0,0,0.55)`.
-- Business name in brand font; tagline from `_research.json.marketing.hero_slogans[0]`.
-- Twin CTAs: "Call Now" (`tel:` primary gradient) + "Get Directions" (Maps link secondary).
-- Mobile: CTAs stack full-width; sticky bottom bar with phone icon persists on scroll.
+- Use a rights-cleared photo of the business. Check the actual crop and contrast behind the name and verified tagline at each breakpoint.
+- Include Call and Directions only for verified numbers and visitor destinations. Stack controls on narrow screens.
 
 ### ServiceCards.tsx
 
-- Grid from `_research.json.offerings.services[]`; each card: image (keyword-matched from `_image_profiles.json`), name, 2-sentence description, price range.
-- Glassmorphism: `bg-white/5 backdrop-blur-md border-white/10`; hover: border-brand-primary + shadow-glow.
-- Mobile: horizontal scroll carousel.
+- Render real services with relevant images, descriptions and published prices where available. Match hover cues on keyboard focus.
+- Use a responsive grid or a labelled carousel with buttons and accessible content at high zoom.
 
 ### TestimonialCarousel.tsx
 
-- Google Places reviews from `_research.json.trust.reviews[]`; star rating, name, date, truncated text + "Read more on Google →".
-- Auto-advances 5s, pause on hover.
-- Min 3 reviews or fallback CTA "Be the first to review us →" with Google review link.
+- Show authorized reviews with required provider and author attribution. Follow [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) for retrieval, display and storage. Omit unverified counts.
+- Start paused. Offer labelled previous and next buttons alongside swipe. If rotation is offered, provide a stop control, stop on focus and hover, and require explicit restart.
+- Render a single review statically. When none can be displayed, offer the neutral review action if eligible.
 
 ### MapEmbed.tsx
 
-- Google Maps iframe from `_research.json.operations.geo` (lat/lng); 100% width, 400px height, `loading="lazy"`.
-- Below map: formatted address (clickable → directions), hours grid (today highlighted), parking/transit info.
-- Dark mode: `&style=feature:all|element:geometry|color:0x212121`.
+- Use a titled, lazy [Maps Embed](https://developers.google.com/maps/documentation/embed/embedding-map) iframe for a public location. Choose place mode with an encoded `q` or view mode with center and zoom.
+- Provide a directions link, hours in the site's local time and verified transit information outside the frame. Use a themed illustration for custom colors.
 
 ### StickyPhoneCTA.tsx
 
 - Mobile-only (`@media (max-width: 768px)`), fixed bottom bar, brand-primary bg, `z-index:50`.
-- Hides scroll-down, shows scroll-up; hides when footer visible (IntersectionObserver).
+- Reserve space including the safe area. Verify focused controls and footer links stay visible, including at high zoom.
 - Min 44px touch target.
 
 ### NAPFooter.tsx
 
-- Name/Address/Phone matching JSON-LD exactly; logo, address (Maps link), `tel:`, `mailto:`, hours (collapsible mobile), social icons.
-- Schema.org LocalBusiness microdata attributes on each element; canonical NAP source of truth.
+- Match verified public contact information in the footer and JSON-LD. Omit private addresses for service-area businesses. Label links and expose hours on mobile.
 
 ### TrustBadges.tsx
 
-- Horizontal row: Google rating, BBB, industry certs, "Licensed & Insured" from `_research.json.trust` + `_citations.json`.
-- Lazy-loaded from `assets/badges/`; placed below hero and in footer.
+- Show badges and claims only with current authorization, visible evidence and relevant dates. Link the issuer where possible. Give informative badges text alternatives.
 
 ### ReviewCTA.tsx
 
-- "Leave us a review!" card with Google review QR code (`assets/review-qr.svg`) + direct link.
-- Star-gate: 4+ → Google, <3 → private feedback form.
-- Placed on thank-you and contact pages.
+- Offer all eligible customers the same review and private feedback choices regardless of sentiment. Follow the [neutral review flow](local-seo.md) on contact and thank-you pages.
+- Check the QR code and direct link reach the same verified destination. Never require a rating or offer incentives.
 
 ### GalleryGrid.tsx
 
-- Masonry layout of all `assets/` images; lightbox on click (Dialog); lazy-loaded, srcset.
-- Caption from `_image_profiles.json.description`; min 12 images visible without scrolling on desktop.
+- Show approved gallery images with accurate captions and text alternatives. Provide labelled buttons to open a lightbox and lazy-load offscreen images.
 
 ### BeforeAfterSlider.tsx
 
-- CSS clip-path drag comparison; props: `beforeSrc`, `afterSrc`, `labels`; touch-enabled; `prefers-reduced-motion` disables transition; no external deps.
+- Pair the draggable comparison with labelled keyboard controls and tap buttons to adjust or show either image. Supply labels and descriptions for both views. Disable transitions for reduced motion.
 
 ### QuickActions.tsx
 
-- Mobile-only 2×2 grid (`md:hidden`): Phone, MapPin, Calendar, UtensilsCrossed; min 48px targets.
-- Each fires `phone_click`, `direction_click`, `booking_click` tracking.
+- Show only working actions for the business. Label each action, give it a 48px target and collect consented events only for actual activations.
 
 ### EmergencyBanner.tsx
 
-- Auto-detects after-hours from `_research.json.operations.hours` vs client timezone.
-- Urgent red banner: "After Hours? Call {emergencyPhone}" with `tel:` + `after_hours:true` property.
+- Evaluate overnight intervals, holidays and daylight saving transitions in the business's verified IANA time zone using `Intl.DateTimeFormat` with `timeZone`.
+- Show an after-hours number only with confirmed hours and an authorized service. If the schedule is uncertain, show ordinary contact information.
 
 ### SpeedDial.tsx
 
-- FAB bottom-right `z-index:55`; expands to 2-4 actions (phone/email/directions/booking); mobile-only.
+- Use a labelled disclosure button with `aria-expanded` and ordinary links. Keep collapsed actions outside tab order. Avoid overlap with the phone bar.
 
 ### LocalSchemaGenerator.tsx
 
-Utility module. Exports:
-
-- `generateLocalBusinessSchema(research)` → full JSON-LD with `@type`, `name`, `PostalAddress`, `telephone`, `geo`, `openingHoursSpecification`, `image`, `sameAs`, `aggregateRating`, `priceRange`, `areaServed`, `hasMenu`, `paymentAccepted`, `knowsAbout`
-- `generateFAQSchema(faqs)`
-- `generateBreadcrumbSchema(items)`
+- Use shared schema helpers for visible LocalBusiness, breadcrumb and eligible FAQ details. Keep addresses structured and omit self-serving rating markup. Check `validate-jsonld-schema.mjs` against the output.
 
 ### BookingEmbed.tsx
 
-- Wraps Calendly/Acuity/Square iframe OR custom form; props: `provider`, `embedUrl`, `phone`.
-- `booking_click` on all interactions; responsive iframe sizing.
-- Custom form: name, phone, preferred date, service dropdown, message.
+- Use an approved provider with a titled responsive frame and a direct booking link, or a labelled form with explicit validation and error recovery.
+- Distinguish a booking request from a provider-confirmed appointment. Track only observable consented actions.
 
 ### DonationForm.tsx
 
@@ -235,7 +199,7 @@ Utility module. Exports:
 ### BlogList.tsx
 
 - Paginated grid (2-col desktop, 1-col mobile); props: `posts[]` (title, slug, excerpt, date, image, author, readingTime).
-- Category filter tabs if >10 posts; RSS link icon in header.
+- Category filters when helpful. Label the Atom subscription link in the header.
 
 ### BlogPost.tsx
 
@@ -245,43 +209,37 @@ Utility module. Exports:
 
 ### RSSFeed
 
-- Not a component — generated as `public/feed.xml` during build; Atom 2.0.
-- `<link rel="alternate" type="application/atom+xml">` in `index.html` `<head>`.
+- Generate `public/feed.xml` before build using [Atom 1.0](https://www.rfc-editor.org/rfc/rfc4287.html) with the `http://www.w3.org/2005/Atom` namespace, stable IDs, titles, update times, author information and canonical entry links.
+- Emit `<link rel="alternate" type="application/atom+xml" href="/feed.xml">` for a root deployment. Resolve it against the site base and check the served feed with an XML parser.
 
 ## Citation Components (***skill 15 + rules/citations.md***)
 
 ### Citation.tsx
 
-- Inline superscript: `<span>children<sup><a href="#refId">[N]</a></sup></span>`.
-- N = auto-numbered from `_citations.json`; click → smooth-scroll + 2s highlight.
-- Keyboard accessible; mandatory wrapper for any quantitative claim.
+- Link visible author and year to a unique reference ID from `_citations.json`. Include the matching reference list and a source for each material metric.
+- Verify keyboard navigation, reduced motion and the reference graph with `validate-citations.mjs`.
 
 ## Universal Helper Components
 
-***SHIP IN TEMPLATE — referenced by always.md, MUST exist as code***
-
-`always.md` mandates `<MailLink>`/`<TelLink>`/`<AddressBlock>` + universal hyperlink + lightbox capture-restore + count-up + per-route metadata + route-conditional maps + inline markdown links. None work unless template ships the implementation.
+Use the starter's shared components for the following behaviors. Check actual exports before importing.
 
 ### MailLink.tsx
 
-```tsx
-export function MailLink({email, className=''}: {email:string;className?:string}) {
-  return <a href={`mailto:${email}`} className={`underline-hover ${className}`}>{email}</a>;
-}
-```
-
-Never hand-code `<a href="mailto:...">` ad-hoc — always import this.
+Use a verified public mailbox. Encode reserved characters in each part per [RFC 6068](https://www.rfc-editor.org/rfc/rfc6068.html) and retain the readable address. Omit unrequested headers.
 
 ### TelLink.tsx
 
-Strips formatting to E.164 in `href`, renders formatted display text:
+Normalize a verified number with its known region before rendering. Preserve its formatted display. This last check accepts only canonical international digits with a leading plus. It cannot verify ownership, reachability or SMS support. Use plain text for unresolved numbers.
 
-```tsx
-const e164 = '+1' + phone.replace(/\D/g,'').replace(/^1/,'');
-return <a href={`tel:${e164}`} className={`underline-hover ${className}`}>{phone}</a>;
+```js
+export function contactHref(number, scheme = 'tel', supportsSms = false) {
+  if (typeof number !== 'string' || !/^\+[1-9]\d{1,14}$/.test(number)) return null;
+  if (scheme === 'tel' || (scheme === 'sms' && supportsSms === true)) {
+    return scheme + ':' + number;
+  }
+  return null;
+}
 ```
-
-Pair with optional `sms:` button per always.md.
 
 ### AddressBlock.tsx
 
@@ -291,174 +249,70 @@ Pair with optional `sms:` button per always.md.
 - `mapsMode='search'` → `https://www.google.com/maps/search/?api=1&query=<urlencoded>` (PO Boxes / no-direction-target)
 - Whole tile is click target (per always.md "tile-as-link" rule); `target="_blank" rel="noopener"`.
 
-### Lightbox.tsx (overflow-lock + viewport-fixed root + explicit scroll-restore)
+### Lightbox.tsx
 
-Fixes both lightbox-renders-at-page-top AND close-jumps-to-top bugs.
-
-YARL portal mount with `overflow:hidden` body lock + scrollbar-gutter compensation + forced `position:fixed; inset:0; zIndex:9999` on YARL root + capture-scrollY-at-open + `window.scrollTo(0, scrollY)` on cleanup.
-
-**NEVER use the `body.style.position='fixed'; top=-${scrollY}` shift pattern** — YARL's portal child resolves `position:fixed` against the displaced body's containing block, causing the lightbox to render at page-top (offset by `-scrollY`) instead of the viewport.
-
-**Pure `overflow:hidden` alone is ALSO insufficient** — some browsers (Safari iOS, some Chrome variants) lose scroll position during YARL portal mount focus management.
-
-**Belt-and-suspenders**: capture `scrollY` at open AND explicitly call `window.scrollTo(0, scrollY)` in cleanup.
-
-Correct pattern:
-
-```tsx
-useEffect(() => {
-  if (!open) return;
-  const body = document.body; const html = document.documentElement;
-  const scrollY = window.scrollY || window.pageYOffset || 0;
-  const scrollbarWidth = window.innerWidth - html.clientWidth;
-  const original = { htmlOverflow: html.style.overflow, bodyOverflow: body.style.overflow, paddingRight: body.style.paddingRight, scrollBehavior: html.style.scrollBehavior };
-  html.style.scrollBehavior = 'auto';
-  html.style.overflow = 'hidden'; body.style.overflow = 'hidden';
-  if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
-  return () => {
-    html.style.overflow = original.htmlOverflow; body.style.overflow = original.bodyOverflow;
-    body.style.paddingRight = original.paddingRight;
-    window.scrollTo(0, scrollY); // explicit restore — defense against any browser/React state that lost the scroll
-    html.style.scrollBehavior = original.scrollBehavior;
-  };
-}, [open]);
-// YARL props:
-// portal={{ root: document.body }}
-// styles={{ root: { '--yarl__color_backdrop': 'rgba(8,0,12,0.94)', position: 'fixed', inset: 0, zIndex: 9999 } }}
-```
-
-- `paddingRight = scrollbarWidth` prevents content reflow when scrollbar disappears.
-- `scrollBehavior='auto'` defeats global `html { scroll-behavior: smooth }` — set BEFORE `window.scrollTo()`.
-- Mount in Layout; wrap all major image groups with `[data-gallery="<id>"]` (services|gallery|team|blog hero|testimonials|before-after).
-- Bundle MUST contain `data-zoomable` AND `data-gallery` strings (verified by `build_validators.ts`).
-- Lightbox-eligible: `kind!=logo AND dims≥1024×768 AND quality_score≥7` — logo grids use grayscale→color hover.
-
-**Reference fixes**: njsk.org 2026-05-01 (body-shift → overflow-lock + viewport-fixed); njsk.org 2026-05-02 (added explicit `window.scrollTo` restore).
+- Use the shared dialog and gallery controls. Portal to a viewport-level root and let one layer own scroll locking and scrollbar compensation.
+- Preserve horizontal and vertical scroll at open. On close restore the opener's focus without scrolling and restore the captured position if the route is unchanged. Clean up on unmount.
+- Verify Tab containment, Escape, accessible names, zoom and focus restoration with long pages, nested scroll containers and reduced motion.
+- Group approved large images by `data-gallery` and mark openers with `data-zoomable`. Exclude logos and decorative images.
 
 ### FullWidthMap.tsx (route-conditional, per skill 15 §Quality Bar(2))
 
-- Used ONLY on `/contact` AND `/mass-schedule` (or equivalent location-pages).
-- Full-bleed (negative margin or `100vw` width); 560px height, `loading="lazy"`, `referrerpolicy="no-referrer-when-downgrade"`.
+- Use only on public location routes with a verified address or visitor destination.
+- Use a full-width wrapper and a responsive titled iframe with lazy loading. Preserve a usable address when embedding fails.
 - Below map: `<AddressBlock size="lg">` + "Get Directions →" deep link + hours grid.
 - NEVER use on home/about/services — those use `<MapEmbed>` with `max-w-*` or `<StylizedMap>`.
 
 ### StylizedMap.tsx (route-conditional alternate)
 
 - Hand-drawn SVG neighborhood/region with brand-color paths, business pin, decorative streets — no iframe.
-- Used on home hero overlay, footer mini-map, section thumbnails; renders at any size, no LCP cost.
+- Provide a text equivalent for meaningful maps and measure loading cost on the target devices.
 
-### PageHead.tsx + page-meta.ts (HARD GATE per rules/per-route-metadata.md)
+### PageHead.tsx and page-meta.ts
 
-Central `RouteMetadata` registry for every route. Template ships `src/data/page-meta.ts`:
-
-```ts
-import type { RouteMetadata } from '@/types/route-metadata'; // matches per-route-metadata.md interface
-export const routes: Record<string, RouteMetadata> = {
-  '/':            { path:'/', title:'…', description:'…', canonical:'…', themeColor:'…', applicationName:'…', appleMobileWebAppTitle:'…', og:{…}, twitter:{…}, jsonLd:[…] },
-  '/about':       { … },
-  '/contact':     { … },
-  '/donate':      { … },
-  '/blog':        { … },
-};
-export function meta(path: string): RouteMetadata {
-  if (routes[path]) return routes[path];
-  // dynamic blog routes: /blog/:slug → derive from blog post data
-  if (path.startsWith('/blog/')) return buildBlogMeta(path);
-  return routes['/']; // fallback (validator catches missing entries pre-deploy)
-}
-```
-
-- `PageHead.tsx` subscribes to `useLocation()`, swaps `document.title` + every `<meta>` + `<link rel="canonical">` + JSON-LD `<script>` tags.
-- ALSO emit static `<head>` per route during build (vite-react-ssg or per-route HTML pre-render) — client swap is fallback only.
-- Validator `scripts/validate-route-metadata.mjs` greps `dist/**/*.html` for required fields + uniqueness, fails build on miss.
+- Follow the [route metadata contract](../09-brand-and-content-system/per-route-metadata.md). Resolve each route's title, description, canonical URL, social preview, app metadata and structured data from its published record.
+- Use TanStack Router's `head` and `HeadContent` for [document head management](https://tanstack.com/router/latest/docs/framework/react/guide/document-head-management). Emit metadata in the first HTML response and verify it updates on client navigation.
+- Fail the build on a missing entry for a known page. Serve unknown paths with HTTP 404 and distinct metadata. Never substitute the homepage canonical.
+- Run `validate-route-metadata.mjs` on the build directory and compare rendered tags after navigating between routes.
 
 ### CountUp.tsx
 
-- IntersectionObserver+rAF, `threshold:0.5`, ease-out cubic; `prefers-reduced-motion` jumps to final.
+- Render the final accessible value immediately. Animate a decorative copy only when motion is enabled. Cancel pending animation frames on cleanup.
 - Suffix (`+`/`%`/`x`) renders OUTSIDE animated digit node (NEVER inside — `5,000+` ticking through `1,234+` looks broken).
-- Reuse from skill 11 reference impl.
+- Link the reported value to its source.
 
-### renderInline.ts (markdown link parser — FAQ/blog/donate-FAQ/AddressBlock children)
+### renderInline.tsx
 
-```ts
-export function renderInline(text: string): ReactNode[] {
-  const parts: ReactNode[] = []; const re = /\[([^\]]+)\]\(([^)]+)\)/g;
-  let last = 0; let m: RegExpExecArray | null; let key = 0;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) parts.push(text.slice(last, m.index));
-    const [, label, url] = m; const ext = /^https?:/.test(url); const tel = url.startsWith('tel:'); const mail = url.startsWith('mailto:');
-    parts.push(<a key={key++} href={url} className="underline-hover" {...(ext ? { target:'_blank', rel:'noopener noreferrer' } : {})}>{label}</a>);
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts;
-}
-```
+- Parse inline links with a CommonMark-compatible parser. Keep raw HTML disabled. Preserve ordinary text and reject unsupported destinations.
+- Resolve relative paths against the page URL. Use the router for internal navigation and dedicated helpers for telephone and email links.
+- Test parentheses, escaped characters, multilingual labels, fragments and malformed links.
 
-Auto-detects `mailto:`/`tel:`/`http`/internal. Plain-text mode if no matches.
+### Universal underline-hover sweep
 
-### Universal underline-hover sweep (global CSS, ships in `src/index.css`)
-
-***EXACTLY ONE UNDERLINE PER LINK, color follows context***
-
-Three non-negotiable structural rules:
-
-1. Block lives at END of `index.css` OUTSIDE `@layer components` so `text-decoration: none !important` beats Tailwind utilities.
-2. `::after` uses `background: currentColor` NOT a hardcoded brand var — sweep matches link's text color in any context.
-3. NEVER set `color` on the auto-apply selector — let the link inherit from parent.
-
-Canonical block:
+Use a persistent, single text underline for prose links in `src/styles/globals.css`. Keep an independent focus outline, including in forced colors. Allow icon buttons and image links to use component-specific cues.
 
 ```css
-/* OUTSIDE @layer components — at end of index.css */
-.underline-hover,
-.blog-paragraph a, .blog-lead a, .blog-heading a, .blog-quote a, .blog-callout a,
-main p a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg)),
-main li a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg)),
-main h2 > a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg)),
-main h3 > a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg)) {
-  position: relative;
-  text-decoration: none !important;
-  transition: color 0.2s ease, opacity 0.2s ease;
+main :where(p, li) a:not([data-no-underline]), .underline-hover {
+  text-decoration: underline currentColor;
+  text-underline-offset: 0.18em;
 }
-.underline-hover::after,
-.blog-paragraph a::after, .blog-lead a::after, .blog-heading a::after, .blog-quote a::after, .blog-callout a::after,
-main p a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg))::after,
-main li a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg))::after,
-main h2 > a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg))::after,
-main h3 > a:not([class*="btn-"]):not([data-no-underline]):not(:has(img)):not(:has(svg))::after {
-  content: "";
-  position: absolute; z-index: 1; pointer-events: none;
-  left: 51%; right: 51%; bottom: -2px;
-  background: currentColor;
-  height: 1px; opacity: 0.6;
-  transition: left 0.3s ease-out, right 0.3s ease-out, opacity 0.2s ease;
+main a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
-.underline-hover:hover::after, .underline-hover:focus-visible::after,
-.blog-paragraph a:hover::after, .blog-paragraph a:focus-visible::after,
-/* …same group for every selector above… */ {
-  left: 0; right: 0; opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .underline-hover::after, .blog-paragraph a::after /* etc */ { transition: none; }
-}
+[id] { scroll-margin-top: var(--header-offset, 5.5rem); }
 ```
-
-- `:not(:has(img)):not(:has(svg))` prevents sweep under image/icon links.
-- `[data-no-underline]` escape hatch for per-component opt-out.
-- Hash-link scroll-margin: `[id] { scroll-margin-top: 5.5rem } @media (min-width: 640px) { [id] { scroll-margin-top: 7rem } }` in `@layer base`.
 
 ## Three-Site Review Templates
 
 ***2026-05-02 cycle — lonemountainglobal/njsk/nyfoldingbox 13-critique generalization***
 
-Ships in `template/src/components/` and `template/src/lib/`. Each maps to a `validate-*.mjs` gate.
+Apply these patterns to the selected starter and verify their behavior in a production build.
 
 ### BrandLogo.tsx (transparent-variant `<picture>` swap)
 
-Renders `<BrandLogo variant="auto"|"dark"|"light" container="header"|"footer"|"hero">` in every container with potential bg-luminance mismatch.
-
-Reads `_brand.json.logo.{transparent_dark, transparent_light, original}`, emits `<picture>` with `<source media="(prefers-color-scheme: dark)">` swap.
+- Select `transparent_light_url` on dark backgrounds and `transparent_dark_url` on light backgrounds. Use `original_url` only if readable.
+- Use `<picture>` with `prefers-color-scheme` only where the surface follows that preference. Check fixed header and footer surfaces independently.
 
 Prefer approved variants. For a removable SVG background, edit a copy and verify the mark survives rasterization. Inspect alpha values in expected transparent regions and compare both variants on light and dark surfaces. Preserve intentional backgrounds. Never strip the alpha channel to create transparency.
 
@@ -475,98 +329,25 @@ interface BrandLogo {
 }
 ```
 
-### XIcon.tsx (official X brand path)
+### XIcon.tsx
 
-```tsx
-export function XIcon({ className = "h-5 w-5", ...props }: React.SVGAttributes<SVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-label="X (formerly Twitter)" {...props}>
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-    </svg>
-  );
-}
-```
-
-Social-icon barrel `template/src/components/icons/index.ts` exports `XIcon` NOT `TwitterIcon`.
-
-**Validator** (`validate-x-not-twitter.mjs`) greps `dist/**/*.{html,js}` for `viewBox="0 0 24 24"` paths starting `M23.643 4.937` (legacy Twitter bird) — any match=fail.
+Verify the official X artwork in the shared icon set. Name the social link by its destination and hide redundant decorative icons from assistive technology.
 
 ### FullBleedSection.tsx
 
-```tsx
-export function FullBleedSection({ children, className = "", ...props }: React.HTMLAttributes<HTMLElement>) {
-  return (
-    <section
-      className={`relative w-screen left-1/2 right-1/2 -mx-[50vw] ${className}`}
-      style={{ marginLeft: 'calc(50% - 50vw)', marginRight: 'calc(50% - 50vw)' }}
-      {...props}
-    >
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">{children}</div>
-    </section>
-  );
-}
-```
+Place the section at the full-width layout level, outside any constrained column. Apply the background there. Limit only the inner content with `mx-auto max-w-7xl px-6`. Verify both edges against the document's client width and check for horizontal scrolling at each breakpoint.
 
-- Double-mechanism (Tailwind classes + inline `style`) survives Tailwind purge AND parent `overflow-x: hidden`.
-- Inner `<div class="max-w-7xl">` re-centers content; outer `<section>` bg extends edge-to-edge.
+### ExpandableCard.tsx
 
-**Validator** (`validate-full-bleed-sections.mjs`): every `<section data-fullbleed>` asserts `getBoundingClientRect().width === window.innerWidth` at 6bp.
+- Compose the shared disclosure with a labelled button and `aria-expanded`. Hide collapsed content from keyboard navigation.
+- Ensure the expanded panel can show menus without clipping. Handle zero duration, interrupted motion and rapid toggles without relying on `transitionend` alone.
+- Test pointer and keyboard expansion, reduced motion, focus order and child popovers at narrow widths.
 
-### ExpandableCard.tsx (FLIP animation, no-crop-on-expand)
+### R2AssetRewriter
 
-CSS Grid `grid-template-rows: 0fr → 1fr` transition; `onTransitionEnd` removes `overflow:hidden` after expand.
-
-**Critical**: NEVER leave `overflow: hidden` on expanded state — absolute-positioned children get clipped.
-
-```tsx
-const [expanded, setExpanded] = useState(false);
-const [transitionDone, setTransitionDone] = useState(false);
-const overflowClass = expanded && transitionDone ? 'overflow-visible' : 'overflow-hidden';
-
-<article className={`expandable-card grid transition-[grid-template-rows] duration-500 ease-out ${expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-  <div className={`${overflowClass}`} onTransitionEnd={() => setTransitionDone(expanded)}>
-    {children}
-  </div>
-</article>
-```
-
-FLIP fallback for complex layouts:
-
-- **First** — capture `getBoundingClientRect()`
-- **Last** — set state
-- **Invert** — via `transform: translateY(<delta>) scale(<ratio>)`
-- **Play** — via `transition: transform 500ms`
-
-**Validator** (`validate-expandable-card-no-crop.mjs`): Playwright clicks each `[data-expandable]`, waits 600ms, asserts `scrollHeight === clientHeight` AND no absolute descendant clipped by `overflow:hidden`.
-
-### R2AssetRewriter (build-time CDN rewrite)
-
-```js
-// Vite plugin
-export function r2AssetRewriter(): Plugin {
-  return {
-    name: 'r2-asset-rewriter',
-    enforce: 'post',
-    async transform(code, id) {
-      if (!/\.(tsx?|jsx?|html|css)$/.test(id)) return null;
-      const cdnHosts = ['cdn.shopify.com','squarespace-cdn.com','wp.com','wixstatic.com','imgix.net'];
-      const re = new RegExp(`https?://([^/]*?)(${cdnHosts.join('|')})/[^"'\\s)]+`, 'g');
-      const downloads: string[] = [];
-      const out = code.replace(re, (match) => {
-        const localPath = `/assets/migrated/${sha256(match).slice(0,16)}.${guessExt(match)}`;
-        downloads.push(`${match}|${localPath}`);
-        return localPath;
-      });
-      if (downloads.length) await batchDownload(downloads, 'public/assets/migrated/');
-      return out;
-    }
-  };
-}
-```
-
-Build pipeline: scrape source CDN URLs → download to `public/assets/migrated/<hash>.<ext>` → rewrite references → R2 self-host under `<slug>/assets/migrated/`.
-
-**Validator** (`validate-no-cdn-hotlinks.mjs`) greps `dist/**/*.{html,js,css}` for `cdnHosts[]` — any match=fail.
+- Build an inventory of authorized assets before Vite runs. Save verified files by content hash and real media type. Map each source URL to its published location.
+- Resolve HTML, responsive candidates, CSS and application data through that map before bundling. Keep editorial citations and external links intact.
+- For R2, verify uploaded object keys, types and served URLs. For bundled assets, check Vite's emitted paths. Fail on missing files or unapproved external embeds.
 
 ### Stripe-first DonationForm
 
@@ -617,63 +398,54 @@ Test the release checks in [build-breaking rules](build-breaking-rules.md) again
 
 ## Jewel + Locale Components
 
-***ships with every nonprofit/multi-locale template — see [[page-set-expansion]]***
-
-Per `[[page-set-expansion]]` § Nonprofit standard+jewel set + `[[i18n-by-demographics]]` ACS-driven locale mirrors + `[[source-site-enhancement]]` union-output rebuild rule. Pre-baked in `template/src/components/jewels/` + `template/src/components/locale/`.
-
-Validator `validate-jewel-components.mjs` confirms every jewel exists pre-build for `_research.json.category === 'non-profit'`.
+Use the [page set](page-set-expansion.md) and [locale checks](quality-gates.md#locale-mirrors) to inventory required features. Verify the selected starter's actual exports and rendered content before counting any feature complete.
 
 ### FinancialBreakdown.tsx
 
-- 4-bar program/admin/fundraising/infrastructure horizontal chart; bars animate via `<CountUp>` on IntersectionObserver.
-- Percentages cited from Form 990/GuideStar/Charity Navigator (rules/citations.md APA refId).
-- Form 990 PDF download `<a href="/documents/form-990-{year}.pdf" download>` with file-size + audit date.
-- Charity Navigator badge linked to `https://www.charitynavigator.org/ein/{ein}`.
+- Match expense categories and fiscal period to the cited filing. Show actual figures in an accessible table alongside any animated chart. Avoid double counting infrastructure within program or administration totals.
+- Link the verified report with date and file size. Show external ratings only with current attribution and permission.
 - **Props**: `allocations:Array<{label:string;pct:number;refId:string}>; form990Url:string; form990Year:number; charityNavigatorRating?:1|2|3|4; ein:string`
 
 ### PlannedGivingGrid.tsx
 
-- 5-card grid (bequest | IRA-QCD | DAF | stock | charitable-gift-annuity); each: icon + 1-sentence pitch + tax-benefit + "Learn more →" link.
-- Sample bequest language `<pre><code>` with copy-button.
+- Show only documented giving paths. Require organization-approved wording for bequests or tax information. Direct individual questions to a qualified adviser.
 - Planned-giving-officer contact card (`<MailLink>` + `<TelLink>` + headshot + bio).
 - **Props**: `ein:string; orgName:string; officer:{name:string;email:string;phone:string;photo:string;bio:string}`
 
 ### WaysToGiveTaxonomy.tsx
 
-- 10-path card grid linking `/donate` | `/donate/recurring` | `/donate/major-gift` | `/planned-giving` | `/donate/in-kind` | `/donate/stock` | `/donate/crypto` | `/donate/vehicle` | `/donate/employer-match` | `/donate/tribute`.
+- Link only supported giving paths from `enabledPaths` and verify each final destination. Never advertise a method the organization cannot accept.
 - Groups by giving-vehicle-class (cash/securities/legacy/non-cash/match); mobile: horizontal scroll.
 - **Props**: `enabledPaths:Array<{slug:string;label:string;benefit:string;icon:LucideIcon}>`
 
 ### PartnerLogoWall.tsx
 
 - Grayscale→color-on-hover logo grid grouped by partner-type (foundations | corporate | government | community | media).
-- Hover reveals relationship tooltip + outbound link + verified-since year. Logos NEVER lightboxed.
+- Show the relationship and outbound link on keyboard focus and touch as well as hover. Verify logo permission and date. Exclude logos from the lightbox.
 - **Props**: `partners:Array<{type:string;name:string;logo:string;url:string;relationship:string;since:number}>`
 
 ### PressMentions.tsx
 
-- Outlet logo + headline + date + 1-paragraph paraphrase + outbound link; reverse-chronological; filter by outlet; JSON-LD `NewsArticle` array.
+- Link each outlet, headline, date and original paraphrase to its source. Provide outlet filters. Reserve article markup for actual article pages.
 - **Props**: `mentions:Array<{outlet:string;outletLogo:string;headline:string;date:string;paraphrase:string;url:string}>`
 
 ### TestimonialCarousel.tsx (extended)
 
 Existing Google-reviews spec PLUS consent-tagged guest/volunteer/donor stories:
 
-- Filter by `<source type="guest"|"volunteer"|"donor"|"alumni"|"partner">`.
-- Each story: `consent:{signed_date:string; renewable:boolean}` — un-consented stories never render.
-- Photo or initial-tile + name (or "Name withheld") + role + 2-sentence quote + outcome stat with citation.
-- Auto-advances 5s, pause on hover, swipe on mobile.
-- **Props**: `stories:Array<{source:string;name:string;photo?:string;role:string;quote:string;outcome?:{stat:string;refId:string};consent:{signed_date:string;renewable:boolean}}>`
+- Filter by the approved story category. Confirm active consent for each public field before generating client data. Exclude withdrawn stories and keep consent records private.
+- Use the same accessible carousel controls as the local version. Show outcome statistics only with citations.
+- **Props**: `stories:Array<{source:string;name:string;photo?:string;role:string;quote:string;outcome?:{stat:string;refId:string}}>`
 
 ### TranscriptPlayer.tsx
 
 - Paired audio/video + transcript blocks `{timestamp; speaker; text}` as scrollable side panel with click-to-seek.
-- Chapters on scrubber + chapter-list; VTT + SRT downloads; search-within-transcript; speaker-color-coding.
+- Offer synchronized captions for video and descriptions of significant visual information. Label chapter buttons and speakers with text. Provide transcript search and VTT and SRT downloads.
 - **Props**: `mediaUrl:string; mediaType:'audio'|'video'; chapters:Array<{title:string;start:string}>; transcript:Array<{timestamp:string;speaker:string;text:string}>; vttUrl:string; srtUrl:string`
 
 ### AlumniGrid.tsx
 
-- Card grid: past-role at org → current-role elsewhere → "still gives back" story; filter by program/decade.
+- Publish only consented details. Support program and decade filtering when verified data exists.
 - **Props**: `alumni:Array<{name:string;photo:string;pastRole:string;currentRole:string;currentOrg:string;story:string;linkedinUrl?:string;givesBack:string}>`
 
 ### CampaignThermometer.tsx
@@ -686,36 +458,28 @@ Existing Google-reviews spec PLUS consent-tagged guest/volunteer/donor stories:
 ### ParishToolkitDownloads.tsx
 
 - 4-section PDF grid (bulletin inserts | donation drive guides | sermon outlines | fundraiser templates).
-- Thumbnail + title + use-case + file-size + `<a download>` + view-count; filter by season.
+- Include title, purpose, accessible format, file size and working links. Verify downloads and offer a readable alternative.
 - **Props**: `sections:Array<{type:'bulletin'|'guide'|'sermon'|'template';items:Array<{title:string;useCase:string;url:string;sizeBytes:number;thumbnail?:string;season?:string}>}>`
 
 ### LocaleSwitcher.tsx
 
-- Dropdown with flag emoji/SVG + native language name (e.g. "Español" not "Spanish").
-- Auto-detect via `Accept-Language` + `navigator.languages[]`; persist in `localStorage['locale']` + `cookie 'NEXT_LOCALE'`.
-- Manual override fires `locale_change` event + reloads to `/{locale}{currentPath}`.
-- **Props**: `currentLocale:string; locales:Array<{code:string;nativeName:string;flag:string;rtl?:boolean}>`
+- Label each language in its native script. Treat browser languages as hints. Keep explicit choices and direct locale URLs authoritative.
+- Resolve the equivalent published path by route identity. Store only reviewed root-relative routes in this map. Omit unavailable choices and check RTL direction.
+
+```js
+export function localeHref(routes, locale) {
+  return Object.hasOwn(routes, locale) ? routes[locale] ?? null : null;
+}
+```
 
 ### HrefLangHead.tsx
 
-- Emits `<link rel="alternate" hreflang>` for every locale + `x-default` per route.
-- Mounted inside `<PageHead>` — static-prerender required; NOT script-injected.
-- Reads `locales[]` from `_research.json.i18n.locales` (populated by `[[i18n-by-demographics]]` ACS pipeline).
-- **Props**: `baseUrl:string; locales:string[]; currentPath:string`
+- Render reciprocal absolute `hreflang` links in each page's initial HTML, including itself and the corresponding `x-default` fallback. Use the published translation map.
+- Verify canonical URLs, document language and direction on each locale. Test switching between two non-default languages without duplicating prefixes.
 
-### Component count
+### Component inventory
 
-39 total in template:
-
-- 16 local
-- BlogList + BlogPost + DonationForm[expanded]
-- Citation + ReferencesList + SourcedStat
-- MailLink + TelLink + AddressBlock + Lightbox
-- FullWidthMap + StylizedMap + PageHead + CountUp + renderInline-helper
-- 11 jewel/locale: FinancialBreakdown + PlannedGivingGrid + WaysToGiveTaxonomy + PartnerLogoWall + PressMentions + TranscriptPlayer + AlumniGrid + CampaignThermometer + ParishToolkitDownloads + LocaleSwitcher + HrefLangHead
-- TestimonialCarousel extended in place
-
-Update tailwind safelist + index exports + `validate-route-metadata.mjs` registry + `validate-jewel-components.mjs`. Validator `scripts/validate-template-components.mjs` greps `template/src/components/` to confirm every helper exists pre-build.
+Generate the component list from actual exports, required features and each published route. Record missing implementations before build. Use complete Tailwind class names or targeted `@source inline()` entries for otherwise undiscoverable utilities.
 
 ## Blog routing with TanStack Router
 
@@ -734,10 +498,7 @@ Update tailwind safelist + index exports + `validate-route-metadata.mjs` registr
 
 ### Print stylesheet
 
-`@media print` in `index.css`:
-
-- Hide nav/footer/sticky-cta/speed-dial.
-- White bg, black text; show link URLs via `a[href]::after`; `img max-width 100%`.
+Use `@media print` in `src/styles/globals.css`. Hide navigation and floating controls. Preserve the content, source references and contact information. Check contrast, long URLs, expanded disclosures and page breaks in print preview.
 
 ### Service worker
 
@@ -746,23 +507,21 @@ Update tailwind safelist + index exports + `validate-route-metadata.mjs` registr
 
 ### Responsive images
 
-- `<ResponsiveImage>` in `src/components/local/`.
-- `<picture>` with AVIF→WebP→fallback, srcset 320/640/1280/1920w, blur placeholder, dominant color.
-- Hero: `eager` prop; everything else: lazy. Built on skill 12 image-optimization.md pipeline.
+- Use a shared `<picture>` composition with an `<img>` fallback, appropriate alt text, intrinsic dimensions and real variants. Match `sizes` to the layout for width-based `srcset`.
+- Load the visible hero promptly. Lazy-load offscreen assets. Check actual image selection at multiple viewport widths and pixel densities.
 
 ### SMS deep links
 
-- Every `tel:` link paired with `sms:` option; track as `sms_click`.
-- Mobile: "Call" and "Text" buttons side by side.
+Offer Text beside Call only for confirmed SMS-capable contacts. Require user action to open the messaging app and track only consented clicks.
 
 ## Dual-Template Architecture
 
-- **`megabytespace/template.projectsites.dev`** — local business (this template). 19 components, CSS var brand slots, conversion tracking, PWA.
+- **`megabytespace/template.projectsites.dev`** — local business starter with brand slots, conversion tracking and PWA support.
 - **`megabytespace/saas-starter`** — SaaS. Hono, D1, Better Auth, Stripe, Inngest and Amazon SES on CF Workers.
 
-Container selects from `_form_data.json.category`: local categories → `~/template-local`; SaaS categories → `~/template-saas`.
+Select the image using `_form_data.json.category`. Resolve the available local or SaaS starter path from its manifest.
 
-See SKILL.md "Dual-Template Architecture" for full selection logic.
+Follow [template selection](SKILL.md) for category mapping.
 
 ## Reproducible dependencies
 

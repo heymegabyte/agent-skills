@@ -400,6 +400,20 @@ CREATE TABLE stripe_inbox (
 - Prefer accessible locators and retrying assertions. Isolate test data, verify the base URL and retain traces for failures. Test keyboard and focus behavior alongside automated accessibility checks.
 - Check the installed version before relying on agents, MCP tools or Stagehand. Inspect a real run to confirm browser control, navigation and action results. Keep the expected user-visible outcome independent from the automation tool.
 
+## Project instruction discovery
+
+Matching files prove only that the text agrees. Each client assembles context separately.
+Record the client version, working directory and loaded paths. Keep sign-in status and instruction loading as separate checks.
+
+- [Claude Code](https://code.claude.com/docs/en/memory) — inspect `CLAUDE.md`, local overrides and imports with `/memory`.
+- [Codex](https://developers.openai.com/codex/guides/agents-md/) — check `AGENTS.override.md` before `AGENTS.md` at each level. Check `project_doc_max_bytes` if guidance is missing.
+- [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) — inspect the combined `GEMINI.md` context locally with `/memory show`. Use `/memory reload` after edits.
+- [Antigravity CLI](https://antigravity.google/docs/rules/) — check `AGENTS.md`, `GEMINI.md` and `.agents/rules/` from the `agy` launch directory up to the repository root.
+- [OpenCode](https://opencode.ai/docs/rules/) — inspect `AGENTS.md` first. Check the same-directory `CLAUDE.md` fallback when Claude compatibility is enabled.
+
+In a disposable workspace, use a distinct harmless instruction per scope and check the result in a fresh session.
+Report an unobserved scope as unverified. Avoid sharing memory dumps.
+
 ## Claude Code — Skills
 
 - Check [native skill discovery](https://code.claude.com/docs/en/skills) in the current workspace. Compare managed, user, project and plugin names. Use the plugin namespace where required.

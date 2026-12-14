@@ -84,7 +84,12 @@ for (const {dir, name, path, referencePaths} of discoverSkills(ROOT)) {
 if (claudeSkillDirectories.size) {
   throw new Error(`Unknown Claude skill directories: ${[...claudeSkillDirectories].join(", ")}`);
 }
+// The discovery index must also work in the extracted package.
+for (const [, target] of readFileSync(join(ROOT, 'llms.txt'), 'utf8').matchAll(/^- \[[^\]]+\]\(([^)]+)\)/gm)) {
+  if (!target.startsWith('https://')) required.add(target);
+}
 const validationFiles = [
+  'bin/sync-llms.mjs', 'llms.txt', 'llms-full.txt', 'CONVENTIONS.md',
   'bin/audit-crosslinks.mjs', 'bin/audit-crosslink-graph.mjs', 'bin/lib/crosslinks.mjs',
   'bin/audit-rule-metadata.mjs', 'bin/audit-trigger-collisions.mjs', 'bin/audit-skill-discoverability.mjs',
   'bin/lib/audit-catalog.mjs', 'bin/skill-router.py', 'bin/provider-capability.sh',
@@ -161,6 +166,7 @@ try {
       throw new Error('Validator archive mismatch: ' + file);
     }
   }
+  execFileSync(process.execPath, [join(unpacked, 'bin/sync-llms.mjs'), '--check']);
   const project = join(destination, 'fresh-project');
   execFileSync(process.execPath, [join(unpacked, 'bin/sync-run-the-loop.mjs'), '--init', project, '--apply'],
     { cwd: destination, stdio: 'pipe' });
