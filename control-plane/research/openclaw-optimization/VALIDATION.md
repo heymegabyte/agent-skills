@@ -1,5 +1,7 @@
 # Validation record — 2026-10-09
 
+> Historical snapshot from October 9, 2026. The recorded tests, workflow state and implementation pin describe that rollout only. See [FLEET.md](../../FLEET.md) for current guidance.
+
 - `python3 -m unittest discover -s control-plane/tests -v`: **36 passed** (including captured-plugin path regression; see test output for duration). Controlled providers and temporary real git remotes; no production mutations from tests.
 - `node --check control-plane/openclaw-fleet/index.js` and `git diff --check`: passed.
 - Live OpenClaw health: healthy after idle Gateway restart on installed OpenClaw 2026.9.8.

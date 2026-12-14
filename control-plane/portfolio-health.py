@@ -9,7 +9,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 AI = Path.home() / 'ai'
-STATUSES = {'success', 'failure', 'cancelled', 'running', 'queued', 'timed_out', 'action_required', 'neutral', 'skipped', 'completed', 'in_progress', 'waiting'}
+ACTIVE = {'running', 'queued', 'in_progress', 'waiting', 'pending', 'requested'}
+FAILURES = {'failure', 'timed_out', 'startup_failure'}
+STATUSES = ACTIVE | FAILURES | {'success', 'cancelled', 'action_required', 'neutral', 'skipped', 'completed', 'stale'}
 
 
 def command(argv):
@@ -31,8 +33,9 @@ def timestamp(value):
     if not isinstance(value, str):
         return None
     try:
-        return dt.datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(dt.timezone.utc)
-    except ValueError:
+        parsed = dt.datetime.fromisoformat(value[:-1] + '+00:00' if value.endswith('Z') else value)
+        return parsed.astimezone(dt.timezone.utc) if parsed.tzinfo is not None else None
+    except (ValueError, OverflowError):
         return None
 
 
@@ -43,10 +46,13 @@ def clean_run(raw, repository, github=False):
     if started is None:
         return None
     status = raw.get('conclusion') or raw.get('status')
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         return None
-    run_id = str(raw.get('databaseId' if github else 'runId', ''))
-    if not re.fullmatch(r'[A-Za-z0-9_.-]{1,200}', run_id):
+    identifier = raw.get('databaseId' if github else 'runId')
+    if not isinstance(identifier, str) and not (github and type(identifier) is int):
+        return None
+    run_id = str(identifier)
+    if not re.fullmatch(r'[1-9][0-9]{0,19}' if github else r'[A-Za-z0-9_.-]{1,200}', run_id):
         return None
     result = {'runId': run_id, 'status': status, 'startedAt': started.isoformat(), 'source': 'github' if github else 'local-receipt'}
     url = raw.get('url' if github else 'actionsUrl', '')
@@ -58,7 +64,10 @@ def clean_run(raw, repository, github=False):
 def run_history(repository, logdir, local_only=False):
     runs = []
     for path in logdir.glob('*/run.json'):
-        if path.stat().st_size > 200000:
+        try:
+            if path.stat().st_size > 200000:
+                continue
+        except OSError:
             continue
         item = clean_run(read_json(path), repository)
         if item:
@@ -71,9 +80,17 @@ def run_history(repository, logdir, local_only=False):
             observed = None
         if isinstance(observed, list):
             runs.extend(item for raw in observed if (item := clean_run(raw, repository, True)))
-    # Prefer GitHub for runs present in both sources; local IDs encode GitHub ID/attempt.
+    # A single workflow may contain several turns. Match the complete fleet.py
+    # ID, including older forms without a UUID or process suffix.
     github_ids = {r['runId'] for r in runs if r['source'] == 'github'}
-    runs = [r for r in runs if r['source'] == 'github' or not any(re.search(r'-' + re.escape(gid) + r'-[0-9]+$', r['runId']) for gid in github_ids)]
+    if github_ids:
+        prefix = re.escape(repository.replace('/', '--'))
+        receipt = re.compile(prefix + r'-([0-9]+)-[0-9]+(?:-[0-9]+(?:-[0-9a-f]{32})?)?')
+        runs = [r for r in runs if not (
+            r['source'] == 'local-receipt'
+            and (match := receipt.fullmatch(r['runId']))
+            and match[1] in github_ids
+        )]
     return sorted(runs, key=lambda r: r['startedAt'], reverse=True)[:10]
 
 
@@ -82,9 +99,9 @@ def project_health(project, logdir, local_only=False):
     history = run_history(repository, logdir, local_only)
     streak = 0
     for run in history:
-        if run['status'] in {'running', 'queued', 'in_progress', 'waiting'}:
+        if run['status'] in ACTIVE:
             continue
-        if run['status'] not in {'failure', 'timed_out'}:
+        if run['status'] not in FAILURES:
             break
         streak += 1
     result = {'repository': repository, 'enabled': project.get('enabled') is True, 'recentRuns': history, 'failureStreak': streak,

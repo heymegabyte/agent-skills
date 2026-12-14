@@ -1,5 +1,7 @@
 # OpenClaw × agent-skills: portfolio optimization review
 
+> Historical snapshot from October 9, 2026. The recorded tests, workflow state and implementation pin describe that rollout only. See [FLEET.md](../../FLEET.md) for current guidance.
+
 Research and host observations: **2026-10-09**. **30 candidates; the highest-priority 9 implemented (30%).** This is an engineering priority ranking, not a claim of measured speed or token savings. Source selection favors official documentation and the actual current projects. Machine configuration and project history were inspected before changes.
 
 ## Main finding
@@ -22,7 +24,7 @@ These are observations from repositories, not guarantees about current productio
 
 | Rank | Idea | Decision | Reason / delivered result |
 | --- | --- | --- | --- |
-| 1 | Secret-safe execution and public-log containment | **implemented** | Actions command-file/token variables removed before native execution; command contents private; confirmed exposed archives deleted; leaking Infisical pre-job hook removed and its runner-ops source repaired. Rotation still required. |
+| 1 | Secret-safe execution and public-log containment | **implemented** | Removed leaking Infisical bulk-export hook from all three runners; fixed runner-ops source workflow; integrated existing identity for private single-secret broker lookups; deleted confirmed exposed log archives. Provider rotation remains required. |
 | 2 | Honor the OpenClaw/native CLI instruction contract | **implemented** | Explicit system-prompt file transport; Claude appends its policy and Codex/OpenCode receive supplemental context while retaining native instructions. |
 | 3 | Bound turn lifetime and reap runaway native descendants | **implemented** | Absolute turn deadline, bounded repository lease wait, process-group termination and expired-deadline rejection. Immediate cross-Gateway cancellation remains a limitation. |
 | 4 | Small provenance-bearing recovery packets | **implemented** | Per-run context.json contains same-project recent receipts, retained paths, curated surfaces and lean runtime policy; bytes recorded. No blanket token-savings claim. |
@@ -57,11 +59,11 @@ These are observations from repositories, not guarantees about current productio
 
 ### 1. Secret-safe execution and public-log containment
 
-Critical observed leak outranks speculative optimizations. Actions command-file/token variables removed before native execution; command contents private; confirmed exposed archives deleted; leaking Infisical pre-job hook removed and its runner-ops source repaired. Rotation still required.
+Critical observed leak outranks speculative optimizations. Removed leaking Infisical bulk-export hook from all three runners; fixed runner-ops source workflow; integrated existing identity for private single-secret broker lookups; deleted confirmed exposed log archives. Provider rotation remains required.
 
-Implementation: `control-plane/run_context.py`, `control-plane/openclaw-fleet/cli.py`.
+Implementation: `control-plane/run_context.py`, `control-plane/openclaw-fleet/cli.py`, `rules/fleet-secret-handling.md`, `control-plane/runner_safety.py`, `bin/fleet-infisical.py`, `bin/fleet-get-secret.py`.
 
-Primary references: [GitHub workflow commands and masking](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#masking-a-value-in-a-log), [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use), [OpenClaw security](https://docs.openclaw.ai/gateway/security).
+Primary references: [GitHub workflow commands and masking](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#masking-a-value-in-a-log), [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use), [OpenClaw security](https://docs.openclaw.ai/gateway/security), [GitHub runner pre/post-job hooks](https://docs.github.com/en/enterprise-cloud%40latest/actions/how-tos/manage-runners/self-hosted-runners/run-scripts), [Official Infisical CLI reference](https://infisical.com/docs/cli/reference).
 
 ### 2. Honor the OpenClaw/native CLI instruction contract
 
@@ -170,8 +172,12 @@ Primary references: [GitHub runner-group REST API](https://docs.github.com/en/en
 - [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use) — Persistent self-hosted execution requires trusted code and careful credential handling.
 - [GitHub runner-group REST API](https://docs.github.com/en/enterprise-cloud%40latest/rest/actions/self-hosted-runner-groups) — Add one repository without replacing existing runner approvals.
 - [GitHub runner minimum-version timeline](https://github.blog/changelog/2026-06-12-github-actions-minimum-version-enforcement-timeline-for-self-hosted-runners/) — Runner compatibility is an operational concern; avoid blind runtime upgrades.
+- [GitHub runner pre/post-job hooks](https://docs.github.com/en/enterprise-cloud%40latest/actions/how-tos/manage-runners/self-hosted-runners/run-scripts) — Runner .env hooks execute before job steps and can write environment command files; changes require runner restart.
+- [Official Infisical CLI reference](https://infisical.com/docs/cli/reference) — Installed official CLI help and live probes verify explicit domain, Universal Auth and single-secret get; outputs are captured privately.
 
 All recommendations beyond explicit documentation contracts are our inferences from source guidance and local observations. The structured [_evidence.json](_evidence.json) maps every candidate to primary references, selection status, implementation paths and confidence limits. No raw transcripts, credential values or private business records are included.
+
+The original [OpenCode source link](https://raw.githubusercontent.com/anomalyco/opencode/dev/packages/opencode/src/cli/cmd/run.ts) follows a development branch. For current command usage, consult the [CLI reference](https://opencode.ai/docs/cli/).
 
 ## Incident root cause and expanded containment
 
