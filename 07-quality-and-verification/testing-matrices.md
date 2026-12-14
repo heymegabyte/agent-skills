@@ -1,94 +1,85 @@
 ---
 name: "Testing Matrices"
-description: "Auto-generated test templates for payment flows, Stripe webhooks, email, graceful degradation, form validation, breakpoint coverage, and content integrity."
-updated: "2026-04-23"
+description: "Exercise sandbox fulfillment, transactional mail, dependency failures, form outcomes, six viewports and content checks."
+updated: "2026-12-14"
 ---
 
-# Testing Matrices
+# Testing matrices
 
-## Payment Flow Testing Matrix (auto-generate for every Stripe integration)
+## Payment and subscription outcomes
 
-For EVERY payment / donation flow, generate these tests:
+Use isolated sandbox fixtures, synthetic customers and a dedicated test destination. Never send test webhooks to production. For each supported flow establish the expected order, currency, amount in the currency’s minor unit and notification count.
 
-1. **Successful payment** — complete checkout with Stripe test card `4242424242424242`, verify success page + thank-you email sent
-2. **Declined card** — use `4000000000000002`, verify user sees clear error message (not a crash)
-3. **Webhook idempotency** — send the same webhook event twice, verify only one record created
-4. **Webhook signature** — send a webhook with invalid signature, verify 401 rejection
-5. **Partial amount** — verify amount displayed matches amount charged (no rounding errors)
-6. **Refund flow** — if refunds exist, verify refund processes and user is notified
-7. **Third-party script failure** — block `js.stripe.com` in test, verify page still loads with helpful fallback message
+| Case | Required observation |
+| --- | --- |
+| Immediate success | One paid order and one fulfillment after confirmation |
+| Decline or cancellation | Recoverable message, preserved cart and zero fulfillments |
+| Delayed method | Pending until confirmed, then one fulfillment or a visible failure |
+| Subscription change | Compare the current provider plan and status with the access policy |
+| Invoice paid or failed | Verify entitlement and retry policy separately from customer messaging |
+| Partial or full refund | Reconcile cumulative refunded amount and apply the configured access policy |
+| Missing provider script | Explain the unavailable payment option and retain entered data |
 
-## Email Deliverability Smoke Test
+## Duplicate delivery
 
-After any feature that sends transactional email:
+Verify the provider’s normal webhook validation on the original request body. Test a rejected delivery separately and assert no write. Exercise duplicate deliveries, delayed success and out-of-order events using provider sandbox fixtures. A checkout completion alone does not establish payment.
 
-1. **Send test email** — trigger the flow with test data, verify Resend API returns 200
-2. **Check email content** — verify subject line, body, and any dynamic fields render correctly (no `{undefined}` or `{null}`)
-3. **Verify unsubscribe link** — if present, confirm it works and is CAN-SPAM compliant
+Supply a sandbox replay adapter and an independent read of a fresh order. The read must wait for the processing queue to settle within a deadline. Count unique logical receipts and actual deliveries independently. Exercise concurrency in a separate run.
 
-## Graceful Degradation Tests
+```js
+export async function checkReplay(send, inspect) {
+  async function expectCounts(n) {
+    const state = await inspect();
+    if (state.receipts !== n || state.deliveries !== n) throw Error('Unexpected effect count');
+  }
+  await expectCounts(0);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const status = await send();
+    if (!Number.isInteger(status) || status < 200 || status >= 300) throw Error('Delivery rejected');
+    await expectCounts(1);
+  }
+}
 
-For every third-party dependency (Stripe, Turnstile, analytics, maps):
-
-1. **Script blocked** — block the CDN URL, verify page loads without JS errors and shows fallback
-2. **Slow load** — throttle to 3G, verify the page is usable before third-party scripts finish
-3. **API timeout** — mock a 10s timeout on the API call, verify the UI shows a timeout message (not infinite spinner)
-
-## Form Testing Matrix (auto-generate for every form)
-
-For EVERY `<form>` element found on the page, generate these 8 tests:
-
-1. **Empty submission** — submit with all fields empty, verify error messages
-2. **Invalid email** — submit with "notanemail", verify email validation
-3. **XSS injection** — submit `<script>alert(1)</script>` in text fields, verify sanitization
-4. **Max-length boundary** — submit 5001-char message, verify truncation/rejection
-5. **Success path** — submit valid data, verify success message + form reset
-6. **Error display** — verify errors appear inline near the field, not just `alert()`
-7. **Loading state** — verify button shows "Sending..." and is disabled during submission
-8. **Double-submit** — click submit twice rapidly, verify only one submission processes
-
-## Breakpoint Test Matrix
-
-Every visual test runs at ALL 6 widths:
-
-```typescript
-const BREAKPOINTS = [
-  { name: 'iPhone SE', width: 375, height: 667 },
-  { name: 'iPhone 14', width: 390, height: 844 },
-  { name: 'iPad', width: 768, height: 1024 },
-  { name: 'iPad Landscape', width: 1024, height: 768 },
-  { name: 'Laptop', width: 1280, height: 720 },
-  { name: 'Desktop', width: 1920, height: 1080 },
+export const sizes = [
+  [375, 667], [390, 844], [768, 1024], [1024, 768], [1280, 720], [1920, 1080],
 ];
+
+export async function checkImages(page) {
+  const images = await page.locator('img').all();
+  if (!images.length) throw Error('Expected images');
+  for (const image of images) {
+    await image.scrollIntoViewIfNeeded({ timeout: 3000 });
+    await image.evaluate(async element => {
+      await element.decode();
+      if (!element.naturalWidth) throw Error('Image has no width');
+    });
+  }
+}
 ```
 
-## Stripe Webhook Event Testing Matrix
+## Transactional email
 
-For every Stripe integration, verify these webhook events are handled correctly (no mocks — use Stripe CLI `stripe trigger`):
+- Use Amazon SES mailbox simulator scenarios for delivery, bounce and complaint handling. Correlate each test with its provider message ID and application operation.
+- Check acceptance separately from delivery to a receiving mail server. Use an approved test inbox to inspect the subject, plain text, HTML, links and substituted values.
+- Verify bulk subscription preferences and unsubscribe behavior separately in the configured Listmonk test audience.
 
-- **`checkout.session.completed`** — create subscription record, send welcome email — test via `stripe trigger checkout.session.completed`
-- **`invoice.payment_succeeded`** — renew access, update `renewedAt` — test via `stripe trigger invoice.payment_succeeded`
-- **`invoice.payment_failed`** — send dunning email, flag account — test via `stripe trigger invoice.payment_failed`
-- **`customer.subscription.deleted`** — revoke access, send cancellation email — test via `stripe trigger customer.subscription.deleted`
-- **`customer.subscription.updated`** — update plan tier, adjust features — test via `stripe trigger customer.subscription.updated`
-- **`charge.refunded`** — revoke access if full refund, partial note — test via `stripe trigger charge.refunded`
-- **`payment_intent.payment_failed`** — show card decline UI, clear pending state — test via `stripe trigger payment_intent.payment_failed`
+## Dependencies and forms
 
-```typescript
-// tests/stripe-webhooks.spec.ts — idempotency test (send same event twice)
-test('webhook idempotency — duplicate event creates no duplicate record', async () => {
-  const event = await stripe.events.retrieve('evt_test_xxxx'); // real test event
-  await fetch(`${PROD_URL}/api/webhooks/stripe`, { method:'POST', headers:{'stripe-signature': sig}, body: JSON.stringify(event) });
-  const count1 = await db.select({ count: sql`count(*)` }).from(subscriptions).where(eq(subscriptions.stripeEventId, event.id));
-  await fetch(`${PROD_URL}/api/webhooks/stripe`, { method:'POST', headers:{'stripe-signature': sig}, body: JSON.stringify(event) }); // duplicate
-  const count2 = await db.select({ count: sql`count(*)` }).from(subscriptions).where(eq(subscriptions.stripeEventId, event.id));
-  expect(count1[0].count).toBe(count2[0].count); // idempotent
-});
-```
+Use Playwright routing on the exact test dependency. Exercise blocked scripts, delayed responses, timeouts and recovery. Confirm the core page stays usable and required provider operations remain unavailable until verified.
 
-## Content Integrity Checks
+1. Submit without a required field and check the linked error.
+2. Enter an invalid value for each constrained input type.
+3. Verify punctuation and non-ASCII text round-trip as text.
+4. Check the field’s actual length boundary and one beyond.
+5. Check one valid submission and its persisted outcome.
+6. Force a recoverable service error and verify retained input and focus.
+7. Hold the response and check the announced busy state.
+8. Submit twice quickly and verify a single committed operation.
 
-- No text containing: "Lorem", "ipsum", "TBD", "TODO", "placeholder", "coming soon"
-- No images with `naturalWidth === 0` (broken)
-- No empty sections (sections with no visible text content)
-- No orphaned grid items (last row should be centered if incomplete)
+## Layout and content
+
+Run the journey at every width and height in `sizes` using `page.setViewportSize` before navigation. These are CSS viewports. Test touch, keyboard, zoom, device scale and orientation independently.
+
+Wait for the expected content before enumerating images. Use `checkImages` on a fixture containing visible images, with a bounded test timeout. For virtual lists or hidden variants, exercise each visible state separately.
+
+Compare headings, meaningful sections, links and image alternatives with approved content. Review incomplete rows and draft markers in context. Keep failures tied to the route, viewport, release and failing assertion.

@@ -1,155 +1,89 @@
 ---
 name: "Launch Day Sequence"
-version: "1.1.0"
-updated: "2026-04-23"
-description: "Go-live checklist: sitemap → GSC, robots.txt unblock, Postiz social, Resend launch email, full quality gate, uptime monitoring setup. Nothing forgotten."
+version: "2.0.0"
+updated: "2026-12-14"
+description: "Verify a public site release and its journeys before announcing it. Check discovery, monitoring, recovery and delivery separately."
 ---
 
 # Launch Day Sequence
 
-## Pre-Launch Verification
+## Prepare the candidate
 
-- [ ] All pages return 200
-- [ ] All forms submit correctly (8-point test matrix — 06/contact-forms-and-endpoints)
-- [ ] All images load (no broken images)
-- [ ] No placeholder content (Lorem, TODO, coming soon)
-- [ ] Mobile responsive at 375px
-- [ ] Desktop looks good at 1280px
-- [ ] Accessibility — axe-core 0 violations (07/accessibility-gate)
-- [ ] SEO — Yoast checklist passes on all pages (09/seo-and-keywords)
-- [ ] Performance — Lighthouse report generated
-- [ ] Security — CSP headers, Turnstile on forms
-- [ ] Legal — privacy policy + terms present
-- [ ] Easter egg — at least one hidden delight (06/easter-eggs)
-- [ ] Error pages — branded 404 + 500 (06/custom-error-pages)
-- [ ] Contact form — working and tested (06/contact-forms-and-endpoints)
-- [ ] Web property completeness (06/web-manifest-system):
-  - `site.webmanifest` validates in Chrome DevTools (0 warnings)
-  - PWA screenshots taken with Playwright (wide + narrow `form_factor`)
-  - 4+ JSON-LD blocks per page (Organization, WebSite + SearchAction, WebPage, domain-specific)
-  - OG images at 1200×630, visually verified on Twitter Card Validator + Facebook Debugger
-  - Infrastructure files — `humans.txt`, `security.txt`, `browserconfig.xml`, `opensearch.xml`
-  - Cross-site alternate links present
-  - Sitemap submitted to Google Search Console
+- Record the approved canonical origin, public routes, redirect targets, critical journeys, rollback owner and last verified artifact. Document the release criteria and applicable consent requirements.
+- Build from the committed main revision with locked dependencies. Link the source revision, artifact digest, configuration and shared package versions to one release ID.
+- Run the project’s local gates. Test form errors, duplicate requests and successful persistence. Inspect media, legal links, policy headers and copy for broken or unfinished content.
+- Check the web manifest, install icons, applicable narrow and wide screenshots and 1200 × 630 social preview. Include only truthful structured data that matches visible content.
+- Prepare the README, support contacts and approved attribution. Verify installation steps and badge links. Keep any optional surprises accessible and outside required tasks.
 
-## Launch Sequence (Automated)
+## Deploy and verify
 
-### Step 1: Final Deploy + Purge
+Hold one per-app release lease through verification or recovery. Run the project’s approved release command once. Record the provider deployment and serving version separately. This example assumes a single version serving all traffic. For a gradual rollout, verify each cohort before final promotion.
 
-```bash
-npx wrangler deploy
-curl -s -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/purge_cache" \
-  -H "Authorization: Bearer $CF_API_TOKEN" --data '{"purge_everything":true}'
-sleep 5
+1. **Purge.** Invalidate changed CDN variants, including custom cache keys. Require HTTP and API success. Verify refreshed content with a bounded deadline.
+2. **Edge.** Check the live origin, readiness JSON, changed pages, manifest, icons and preview images for exact status, media type, content and expected revision. Verify redirects and a real missing page. Exercise server failures in isolated fixtures.
+3. **Journeys.** Start at the homepage in each configured Playwright browser project. Use a synthetic tenant and verify persisted outcomes. Disable real charges and external sends. Prove an incorrect result fails the test.
+4. **Quality.** Check all six project viewports, visual baselines, keyboard operation, accessibility, SEO and Lighthouse thresholds. Record browser versions and traces. Treat missing required results as failures.
+5. **Discovery.** Evaluate robots rules for the actual agent and path. Inspect indexing directives, canonical URLs and reciprocal locale links. Parse the full sitemap and child maps. Check each listed URL against the public route inventory and its live response.
+6. **Monitoring.** Verify the external probe, alert route and baseline error and latency signals. Observe the agreed traffic window. Investigate unexplained regressions before proceeding.
+7. **Readback.** Recheck the active deployment, traffic allocation and serving version after the observations. A different deployment invalidates the run even when it reuses the same artifact.
+
+## Decide from the evidence
+
+Use one record per stage from trusted verifiers. Each record carries the observed origin, provider deployment ID, release ID, stage name, completion time, boolean result and an evidence reference. Verify referenced artifacts independently. Aggregate a stage only after all required checks pass.
+
+Pass the planned identity, deployment time, current time and maximum observation age in integer milliseconds. Use one clock for completion timestamps. An expired observation needs a new run.
+
+```js
+export function ready(plan, records) {
+  const stages = new Set(['purge', 'edge', 'journeys', 'quality', 'discovery', 'monitoring', 'readback']);
+  const identity = ['origin', 'deployment', 'release'];
+  const valid = value => typeof value === 'string' && value.trim().length > 0;
+  const time = value => Number.isSafeInteger(value) && value >= 0;
+  if (!identity.every(key => valid(plan?.[key])) || !Array.isArray(records) ||
+      records.length !== stages.size || !time(plan.deployedAt) || !time(plan.now) ||
+      !time(plan.maxAge) || !plan.maxAge) return false;
+
+  const times = new Map();
+  for (const row of records) {
+    if (!stages.delete(row?.name) || row.passed !== true || !valid(row.evidence) ||
+        !identity.every(key => row[key] === plan[key]) || !time(row.at) ||
+        row.at < plan.deployedAt || row.at > plan.now || plan.now - row.at > plan.maxAge) return false;
+    times.set(row.name, row.at);
+  }
+  return times.get('purge') <= times.get('edge') &&
+    ['journeys', 'quality', 'discovery', 'monitoring'].every(name => times.get(name) >= times.get('edge')) &&
+    times.get('readback') === Math.max(...times.values());
+}
 ```
 
-### Step 2: Ensure Search Engines Can Crawl
+On failure, hold announcements and record the failed stage. Investigate stale observations separately from confirmed regressions. Recover under the lease with a compatible prior Worker or a forward fix. Worker rollback leaves stored data in place. Repeat the purge and checks for the recovery deployment.
 
-```bash
-# Verify robots.txt allows crawling
-curl -s "https://domain.com/robots.txt" | grep "Allow: /"
-# Verify sitemap exists and is valid XML
-curl -s "https://domain.com/sitemap.xml" | head -5
+## Submit the sitemap
+
+Advertise the absolute sitemap URL in robots.txt. Use the Search Console report or authorized [Sitemaps API](https://developers.google.com/webmaster-tools/v1/sitemaps/submit). Confirm the exact property in the account first.
+
+This helper constructs a request for an HTTPS root URL-prefix property with a root sitemap. It performs no network I/O. For path-scoped properties, domain properties or other sitemap locations, use their registered identifiers and verified feed URL separately.
+
+```js
+export function submission(property) {
+  const root = new URL(property);
+  if (root.protocol !== 'https:' || property !== root.origin + '/') throw Error('Expected HTTPS root property');
+  const feed = new URL('/sitemap.xml', root);
+  const base = 'https://www.googleapis.com/webmasters/v3/sites/';
+  return { method: 'PUT', url: base + encodeURIComponent(property) + '/sitemaps/' + encodeURIComponent(feed.href) };
+}
 ```
 
-### Step 3: Submit Sitemap to Google Search Console
+Use the approved client with no request body. Record the response and check processing and errors separately. Submission cannot guarantee indexing.
 
-```bash
-# Via GSC API (GCP service account required)
-curl -X PUT "https://www.googleapis.com/webmasters/v3/sites/https%3A%2F%2Fdomain.com/sitemaps/https%3A%2F%2Fdomain.com%2Fsitemap.xml" \
-  -H "Authorization: Bearer $GSC_TOKEN"
+## Publish approved communications
 
-# Or via ping (no auth needed)
-curl "https://www.google.com/ping?sitemap=https://domain.com/sitemap.xml"
-```
+- Require release readiness and channel-specific authorization. Recheck the active release before dispatch. Hold scheduled items if the deployment changes.
+- Apply approved GitHub description, homepage and topics to the named repository. Read the fields back. Verify README and footer credits against the actual project and brand agreement.
+- In Postiz, confirm the destination integration, content, image and schedule in a draft. Use substantiated counts, permitted testimonials and accurate authorship. Preview the live link.
+- For bulk announcements, test the Listmonk campaign with designated recipients. Confirm list selection, consent, suppression and unsubscribe handling before dispatch. Keep transactional messages on the separate SES path.
+- For approved Slack, Discord and Zapier destinations, check downstream effects. Deduplicate by release, destination and message version. Resolve uncertain acknowledgments against provider history before retrying.
 
-### Step 4: GitHub Auto-Config
+## Close the launch
 
-```bash
-gh repo edit --description "$(curl -s https://domain.com | grep -oP '(?<=<meta name="description" content=")[^"]*')"
-gh repo edit --homepage "https://domain.com"
-gh repo edit --add-topic "cloudflare,hono,emdash,typescript"
-```
-
-### Step 5: Generate README (09/documentation-and-codebase-hygiene)
-
-Auto-generate branded README with install.doctor template, aqua dividers, badges.
-
-### Step 6: Social Announcement (09/social-automation)
-
-```bash
-# Auto-post via Postiz
-curl -X POST "https://postiz.megabyte.space/api/posts" \
-  -H "Authorization: Bearer $POSTIZ_API_KEY" \
-  -d '{
-    "content": "Just shipped: domain.com — [product description]",
-    "platforms": ["twitter", "linkedin"],
-    "media": ["https://domain.com/og/homepage.png"],
-    "schedule": "now"
-  }'
-```
-
-### Step 7: Launch Email (09/email-templates)
-
-Send branded launch announcement via Resend to newsletter subscribers (if Listmonk is set up).
-
-### Step 8: Production E2E Suite
-
-```bash
-PROD_URL=https://domain.com npx playwright test
-```
-
-### Step 9: Cross-Browser Smoke (first deploy only)
-
-```bash
-npx playwright test --project=chromium --project=firefox --project=webkit
-```
-
-### Step 10: Final Report
-
-```markdown
-## Launch Report — domain.com
-### Status: ✅ LIVE
-- URL: https://domain.com
-- Deploy: [timestamp]
-- Lighthouse: [score]
-- E2E: [pass/fail]
-- Sitemap: submitted to GSC
-- Social: posted to [platforms]
-- README: generated
-
-### What Was Built
-- [feature list]
-
-### Next Steps
-- [improvements from idea engine — 14-independent-idea-engine]
-```
-
-### Step 11: Notify Connected Services
-
-```typescript
-// Slack deploy notification
-await notifySlack(env, `🚀 *${domain}* is LIVE\n<https://${domain}|Visit site>\nBuilt with projectsites.dev`);
-
-// Discord community notification (if applicable)
-await notifyDiscord(env, `${domain} launched!`, `Check it out: https://${domain}`);
-
-// Zapier webhook (triggers any connected automations)
-await triggerZapier(env, 'site_launched', { domain, url: `https://${domain}` });
-```
-
-### Step 12: Psychology-Optimized Launch (04/wisdom-and-human-psychology)
-
-- **Peak-End Rule** — the launch announcement IS the peak moment. Make it count.
-- **Social Proof** — include user count or testimonial in the social post
-- **Reciprocity** — share something valuable in the announcement (tip, insight, free tool)
-- **Unity** — frame as "we built this" not "I built this" — shared identity with community
-
-### Brand Amplification
-
-Every launch amplifies the projectsites.dev brand:
-
-- Social posts mention "Built with projectsites.dev" when appropriate
-- README includes projectsites.dev badge
-- Footer includes projectsites.dev attribution
-- The quality of the launch IS the marketing
+Record the origin, source, release and deployment IDs, observation times, evidence links, recovery state and remaining risks. Distinguish verified production from pending discovery or communications. Report each channel’s strongest observed state, such as queued, accepted, published or delivered. Include the next monitoring check and responsible owner.
