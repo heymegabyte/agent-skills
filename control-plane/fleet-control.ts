@@ -52,25 +52,13 @@ if (cmd === "status" || cmd === "health") {
   }
 } else if (cmd === "wiki-sync") {
   const runner = path.join(skillsRoot, "mcp-servers", "paperclip-mcp-stdio-runner.mjs");
-  const req = [
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "initialize",
-      params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "fleet-control", version: "1.0.0" } },
-    }),
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: 2,
-      method: "tools/call",
-      params: { name: "paperclip_memory_wiki_sync", arguments: {} },
-    }),
-  ].join("\n") + "\n";
-  const out = execFileSync(process.execPath, [runner, "paperclip-control-plane-mcp"], {
-    input: req,
-    encoding: "utf8",
-  });
-  process.stdout.write(out);
+  const { syncWiki } = await import("./wiki-sync.ts");
+  try {
+    process.stdout.write(await syncWiki(runner, home));
+  } catch {
+    process.stderr.write("Wiki sync unverified. Inspect partial writes before retrying.\n");
+    process.exitCode = 1;
+  }
 } else if (cmd === "converge") {
   const { runConvergenceCli } = await import("../bin/serene-convergence-loop.ts");
   process.exitCode = runConvergenceCli(process.argv.slice(3));

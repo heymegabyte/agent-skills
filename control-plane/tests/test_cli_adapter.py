@@ -16,6 +16,14 @@ import unittest
 ADAPTER = Path(__file__).resolve().parents[1] / 'openclaw-fleet/cli.py'
 
 
+def mcp_frame(request):
+    request['params']['_meta'] = {
+        'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+        'io.modelcontextprotocol/clientCapabilities': {},
+    }
+    return json.dumps(request) + '\n'
+
+
 class AdapterIntegration(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -1062,7 +1070,7 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                            'params': {'name': tool, 'arguments': {field: marker}}}
                 result = subprocess.run(
-                    ['node', str(runner), server], cwd=root, input=json.dumps(request) + '\n',
+                    ['node', str(runner), server], cwd=root, input=mcp_frame(request),
                     capture_output=True, text=True, umask=0, timeout=15,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -1098,7 +1106,7 @@ print(json.dumps({'run': sys.argv[sys.argv.index('--run') + 1],
                 request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                            'params': {'name': tool, 'arguments': arguments}}
                 result = subprocess.run(
-                    ['node', str(runner), server], cwd=root, input=json.dumps(request) + '\n',
+                    ['node', str(runner), server], cwd=root, input=mcp_frame(request),
                     env=env,
                     capture_output=True, text=True, umask=0, timeout=15, check=True,
                 )
@@ -1169,7 +1177,7 @@ globalThis.fetch = async (url, options) => {
             request = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                        'params': {'name': tool, 'arguments': args}}
             result = subprocess.run(['node', '--import', str(preload), str(runner), 'langfuse-mcp'],
-                                    input=json.dumps(request) + '\n', env=env, capture_output=True,
+                                    input=mcp_frame(request), env=env, capture_output=True,
                                     text=True, timeout=10, check=True)
             reply = json.loads(result.stdout)['result']
             self.assertFalse(reply.get('isError'))
@@ -1180,8 +1188,7 @@ globalThis.fetch = async (url, options) => {
         self.assertTrue(health['credentialsConfigured'])
         args = {'name': 'private-argument', 'input': 'private-output', 'metadata': {'path': 'private-path'},
                 'rtk': {'eligible_bash_tool_events': 1, 'filtered_bash_tool_events': 1,
-                        'raw_bytes_observed': 500, 'presented_bytes_observed': 100,
-                        'path': 'private-counter'}}
+                        'raw_bytes_observed': 500, 'presented_bytes_observed': 100}}
         sent = call('langfuse_trace_ingest', args)
         self.assertTrue(sent['delivered'])
         self.assertFalse(sent['spooled'])

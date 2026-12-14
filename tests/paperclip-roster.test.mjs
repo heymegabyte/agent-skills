@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const companyId = '72408921-0094-4ffb-b4f4-f24db9026191';
@@ -153,11 +153,30 @@ test('neighbor commands stay on the correct adapter', (t) => {
       cmd === 'cloudflare-harden' ? [cmd, 'sample'] : [cmd],
     );
   }
-  writeFileSync(
-    join(root, 'mcp-servers', 'paperclip-mcp-stdio-runner.mjs'),
-    "import {readFileSync} from 'node:fs';process.stdout.write(readFileSync(0,'utf8').trim().split('\\n').map(x=>JSON.parse(x).params.name).filter(Boolean).join(','))",
+  const source = readFileSync('mcp-servers/paperclip-mcp-stdio-runner.mjs', 'utf8');
+  const start = source.indexOf('function runPaperclipSql(');
+  const end = source.indexOf('function runPaperclipControlPlaneMcpServer(');
+  assert.ok(start > 0 && end > start);
+  const issues = [{ identifier: 'TEST-1', status: 'todo', title: 'Review\n- **[[new line]]**' }];
+  const fixture =
+    source.slice(0, start) +
+    'function runPaperclipSql(){return ' +
+    JSON.stringify(JSON.stringify(issues)) +
+    ';}\n' +
+    source.slice(end);
+  const runner = join(root, 'mcp-servers', 'paperclip-mcp-stdio-runner.mjs');
+  writeFileSync(runner, fixture);
+  const replies = call('wiki-sync')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+  assert.deepEqual(
+    replies.map((reply) => reply.id),
+    [1, 2],
   );
-  assert.equal(call('wiki-sync'), 'paperclip_memory_wiki_sync');
+  const receipt = JSON.parse(replies[1].result.content[0].text);
+  assert.equal(receipt.issuesSynced, 1);
+  assert.match(readFileSync(receipt.wikiPath, 'utf8'), /Review - /);
   assert.equal(JSON.parse(call('promptfoo-eval')).passed, true);
   assert.ok(call('cloudflare-telemetry-worker').length > 100);
   assert.equal(JSON.parse(call('voicekit-status')).ok, true);

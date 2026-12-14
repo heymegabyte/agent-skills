@@ -136,16 +136,7 @@ if (SERVER_ID === "cua-driver") {
     child.stderr.pipe(process.stderr);
     child.on("exit", (code) => process.exit(code ?? 0));
   } else {
-    runBuiltInMcpServer("cua-driver", [
-      {
-        name: "health_report",
-        title: "CUA Driver Health Report",
-        description: "Check CUA computer-use driver status on host",
-        inputSchema: { type: "object", properties: {} },
-      },
-    ], async (name) => ({
-      content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name, host: os.hostname() }) }],
-    }));
+    unavailableProbe("cua-driver", "health_report", "Driver binary unavailable");
   }
 } else if (
   [
@@ -183,15 +174,15 @@ if (SERVER_ID === "cua-driver") {
 } else if (SERVER_ID === "gmail-mcp") {
   runGmailMcpServer();
 } else if (SERVER_ID === "supabase-mcp") {
-  runSupabaseMcpServer();
+  unavailableProbe("supabase-mcp", "supabase_health", "Service probe unavailable");
 } else if (SERVER_ID === "supermemory-mcp") {
-  runSupermemoryMcpServer();
+  unavailableProbe("supermemory-mcp", "supermemory_health", "Service probe unavailable");
 } else if (SERVER_ID === "composio-mcp") {
-  runComposioMcpServer();
+  unavailableProbe("composio-mcp", "composio_health", "Service probe unavailable");
 } else if (SERVER_ID === "mem0-mcp") {
-  runMem0McpServer();
+  unavailableProbe("mem0-mcp", "mem0_health", "Service probe unavailable");
 } else if (SERVER_ID === "shopify-mcp") {
-  runShopifyMcpServer();
+  unavailableProbe("shopify-mcp", "shopify_health", "Service probe unavailable");
 } else if (SERVER_ID === "paperclip-control-plane-mcp") {
   runPaperclipControlPlaneMcpServer();
 } else if (SERVER_ID === "langfuse-mcp") {
@@ -211,74 +202,117 @@ if (SERVER_ID === "cua-driver") {
 
 // ── Built-in JSON-RPC 2.0 MCP Stdio Server Helper ─────────────────────────────
 
-function runBuiltInMcpServer(serverName, tools, callHandler) {
-  const rl = readline.createInterface({ input: process.stdin, terminal: false });
-  const send = (msg) => {
-    process.stdout.write(JSON.stringify(msg) + "\n");
-  };
+function record(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
-  rl.on("line", async (line) => {
-    const trimmed = line.trim();
-    if (!trimmed) return;
+// The standalone runner uses only these JSON Schema keywords. The catalog test checks the subset.
+function matchesInput(schema, value) {
+  if (schema.enum && !schema.enum.includes(value)) return false;
+  switch (schema.type) {
+    case "object":
+      return record(value) &&
+        (schema.required ?? []).every(key => Object.hasOwn(value, key)) &&
+        Object.entries(value).every(([key, item]) =>
+          Object.hasOwn(schema.properties ?? {}, key)
+            ? matchesInput(schema.properties[key], item)
+            : schema.additionalProperties !== false);
+    case "array":
+      return Array.isArray(value) && (!schema.items || value.every(item => matchesInput(schema.items, item)));
+    case "integer":
+    case "number":
+      return Number.isFinite(value) && (schema.type !== "integer" || Number.isInteger(value)) &&
+        value >= (schema.minimum ?? -Infinity);
+    case "string":
+    case "boolean":
+      return typeof value === schema.type;
+    default:
+      return false;
+  }
+}
+
+function runBuiltInMcpServer(serverName, tools, callHandler) {
+  const legacy = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+  const modern = "2026-07-28";
+  const versionKey = "io.modelcontextprotocol/protocolVersion";
+  const capabilitiesKey = "io.modelcontextprotocol/clientCapabilities";
+  const serverInfo = { name: serverName, version: "1.0.0" };
+  const capabilities = { tools: {} };
+  let stage = "new";
+  const active = new Set();
+  const send = message => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
+  const fail = (id, code, message, data) => send({ id, error: { code, message, data } });
+  const rl = readline.createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity });
+  rl.on("line", async line => {
+    if (!line.trim()) return;
     let req;
     try {
-      req = JSON.parse(trimmed);
+      req = JSON.parse(line);
     } catch {
+      return fail(null, -32700, "Parse error");
+    }
+    if (!record(req) || req.jsonrpc !== "2.0" || typeof req.method !== "string" ||
+        "result" in req || "error" in req) return fail(null, -32600, "Invalid request");
+    const { id, method, params = {} } = req;
+    if (id === undefined) {
+      if (method === "notifications/initialized" && stage === "pending" && record(params)) stage = "ready";
       return;
     }
-    if (!req || typeof req !== "object") return;
-    const { id, method, params } = req;
-
-    // Notifications have no id
-    if (id === undefined || id === null) {
-      return;
+    if (!(typeof id === "string" || Number.isSafeInteger(id)) || active.has(id))
+      return fail(null, -32600, "Invalid request ID");
+    const invalid = () => fail(id, -32602, "Invalid params");
+    if (!record(params) || ("_meta" in params && !record(params._meta))) return invalid();
+    const meta = params._meta ?? {};
+    const perRequest = versionKey in meta || capabilitiesKey in meta || method === "server/discover";
+    const cache = method === "server/discover" || method === "tools/list"
+      ? { ttlMs: 0, cacheScope: "private" } : {};
+    const reply = result => send({ id, result: perRequest
+      ? { ...result, resultType: "complete", ...cache, _meta: { ...result._meta, "io.modelcontextprotocol/serverInfo": serverInfo } }
+      : result });
+    if (perRequest) {
+      const requested = meta[versionKey];
+      if (typeof requested !== "string" || !record(meta[capabilitiesKey])) return invalid();
+      if (requested !== modern) return fail(id, -32022, "Unsupported protocol version",
+        { requested, supported: [modern, ...legacy] });
+      if (method === "server/discover") return reply({ supportedVersions: [modern, ...legacy], capabilities });
+    } else if (method === "initialize") {
+      const info = params.clientInfo;
+      if (stage !== "new") return fail(id, -32600, "Already initialized");
+      if (!record(params.capabilities) || !record(info) || typeof info.name !== "string" ||
+          typeof info.version !== "string" || typeof params.protocolVersion !== "string") return invalid();
+      stage = "pending";
+      const protocolVersion = legacy.includes(params.protocolVersion) ? params.protocolVersion : legacy[0];
+      return reply({ protocolVersion, serverInfo, capabilities });
+    } else if (method !== "ping" && stage !== "ready") {
+      return invalid();
     }
-
+    if (method === "ping") return reply({});
+    if (method === "tools/list") return reply({ tools });
+    if (method !== "tools/call") return fail(id, -32601, "Method not found");
+    const tool = tools.find(item => item.name === params.name);
+    const args = params.arguments === undefined ? {} : params.arguments;
+    if (!tool || !matchesInput(tool.inputSchema, args)) return invalid();
+    active.add(id);
     try {
-      if (method === "initialize") {
-        send({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            protocolVersion: params?.protocolVersion ?? "2024-11-05",
-            capabilities: { tools: {} },
-            serverInfo: { name: serverName, version: "1.0.0" },
-          },
-        });
-      } else if (method === "ping") {
-        send({ jsonrpc: "2.0", id, result: {} });
-      } else if (method === "tools/list") {
-        send({ jsonrpc: "2.0", id, result: { tools } });
-      } else if (method === "tools/call") {
-        const toolName = params?.name ?? "";
-        const args = params?.arguments ?? {};
-        const result = await callHandler(toolName, args);
-        send({ jsonrpc: "2.0", id, result });
-      } else {
-        send({
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32601, message: `Method not found: ${method}` },
-        });
-      }
-    } catch (err) {
-      send({
-        jsonrpc: "2.0",
-        id,
-        result: {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify({
-                error: err instanceof Error ? err.message : String(err),
-              }),
-            },
-          ],
-        },
-      });
+      const result = await callHandler(tool.name, args);
+      if (!record(result) || !Array.isArray(result.content)) return fail(id, -32603, "Invalid tool result");
+      reply(result);
+    } catch {
+      reply({ isError: true, content: [{ type: "text", text: "Tool execution failed" }] });
+    } finally {
+      active.delete(id);
     }
   });
+}
+
+function unavailableProbe(server, name, reason) {
+  runBuiltInMcpServer(server, [{
+    name, title: "Local adapter status", description: reason,
+    inputSchema: { type: "object", properties: {} },
+  }], async () => ({
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify({ ok: false, status: "unverified", tool: name, reason }) }],
+  }));
 }
 
 // ── Cloudflare MCP Server ────────────────────────────────────────────────────
@@ -1185,46 +1219,6 @@ function runGmailMcpServer() {
   });
 }
 
-function runSupabaseMcpServer() {
-  runBuiltInMcpServer(
-    "supabase-mcp",
-    [{ name: "supabase_health", title: "Supabase Health Check", description: "Verify Supabase status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runSupermemoryMcpServer() {
-  runBuiltInMcpServer(
-    "supermemory-mcp",
-    [{ name: "supermemory_health", title: "Supermemory Health Check", description: "Verify Supermemory status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runComposioMcpServer() {
-  runBuiltInMcpServer(
-    "composio-mcp",
-    [{ name: "composio_health", title: "Composio Health Check", description: "Verify Composio status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runMem0McpServer() {
-  runBuiltInMcpServer(
-    "mem0-mcp",
-    [{ name: "mem0_health", title: "Mem0 Health Check", description: "Verify Mem0 status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
-function runShopifyMcpServer() {
-  runBuiltInMcpServer(
-    "shopify-mcp",
-    [{ name: "shopify_health", title: "Shopify Health Check", description: "Verify Shopify UCP status", inputSchema: { type: "object", properties: {} } }],
-    async (name) => ({ content: [{ type: "text", text: JSON.stringify({ ok: true, tool: name }) }] }),
-  );
-}
-
 function runPaperclipSql(sql) {
   return execSync(
     "docker exec -i agent-paperclip-database-1 psql -U paperclip -d paperclip -t -A",
@@ -1379,7 +1373,12 @@ function runPaperclipControlPlaneMcpServer() {
           ORDER BY i.issue_number DESC LIMIT 50
         ) t;
       `);
-      const issues = JSON.parse(issuesJson || "[]");
+      const issues = JSON.parse(issuesJson);
+      if (!Array.isArray(issues) || issues.length > 50 || issues.some(issue =>
+        !record(issue) || !["identifier", "status", "title"].every(key => typeof issue[key] === "string") ||
+        (issue.assignee != null && typeof issue.assignee !== "string")
+      )) throw Error("Invalid backlog snapshot");
+      const singleLine = value => value.replace(/[\r\n]+/g, " ");
       const wikiPath = path.join(wikiDir, "PAPERCLIP-BACKLOG.md");
       fs.writeFileSync(
         wikiPath,
@@ -1388,13 +1387,10 @@ function runPaperclipControlPlaneMcpServer() {
           "",
           `Updated: ${new Date().toISOString()}`,
           "",
-          "## Architecture & Co-Existence Topology",
-          "- **Paperclip Control Plane (`swarml.ink`)**: 29 paramilitary specialist agents, 30 tool connections (25 `local_stdio` + 3 `rest_api` + 2 `runtime_auth`, 0 expiring `mcp_remote`), zero timer churn.",
-          "- **OpenClaw Runtime (`openclaw.swarml.ink`)**: 35 workspace agents with 19 enabled plugins (`fleet-cli`, `browser`, `memory-core`, `active-memory`, `memory-wiki`, `cua-computer`, `code-mode-quickjs`, `document-extract`, `web-readability`, `llm-task`, `oc-path`, `policy`, `file-transfer`, `linux-node`, `device-pair`, `litellm`, `ollama`, `github`, `workboard`) and 16 local stdio `mcp.servers`.",
-          "- **Sovereign 8-Pillar Telemetry (`@theme.tools/telemetry`)**: PostHog, Sentry Envelope v7, GA4 Measurement Protocol, GTM Consent Mode v2, Langfuse Cloud v4 (2500ms fail-open), Cloudflare RUM & First-Party Edge Proxy, W3C `traceparent`, and Promptfoo Synthetic Evals.",
+          "This snapshot covers up to 50 active issues. Companion architecture notes are static references.",
           "",
           "## Active Paperclip Engineering Backlog",
-          ...issues.map((i) => `- **[[${i.identifier}]]** (\`${i.status}\` · @${i.assignee || "unassigned"}): ${i.title}`),
+          ...issues.map((i) => singleLine(`- **[[${i.identifier}]]** (\`${i.status}\` · @${i.assignee || "unassigned"}): ${i.title}`)),
           "",
         ].join("\n"),
         "utf8",
