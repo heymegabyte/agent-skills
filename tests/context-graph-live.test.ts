@@ -115,11 +115,12 @@ test('pinned Codebase Memory validates a live query and rejects source changed a
   mkdirSync(stateRoot, { mode: 0o700 });
   const statePath = join(stateRoot, 'state.json');
   saveRunState(statePath, leased.state);
+  const policy = JSON.parse(readFileSync(new URL('../config/instruction-targets.json', import.meta.url), 'utf8'));
   const preparation = {
     ...input, statePath, durableRunId: state.runId, dispatchId: dispatched.execution!.dispatchId,
     attempt: 1, leaseId: leased.lease.leaseId,
     context: {
-      taskId: 'query', policyVersion: '1.5.0', toolVersions: { cbm: '0.12.1' },
+      taskId: 'query', policyVersion: policy.canonicalPolicy.policyVersion, toolVersions: { cbm: '0.12.1' },
       evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
       nextAction: 'Check fixture symbol', expiresAt: new Date(Date.now() + 240_000).toISOString(),
     },

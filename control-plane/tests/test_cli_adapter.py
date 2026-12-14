@@ -297,7 +297,7 @@ print(json.dumps({'type':'result','result':{'response':'gemini fixture reply'}})
         script = """
 import { captureContextWorktree } from './bin/context-worktree.ts';
 import { claimRepositoryIntegrationWriterLease, dispatchReadyTaskInRun, createRunState, digest, recordContextCheckpoint, registerDurableTask, saveRunState } from './bin/orchestration-run-state.ts';
-const [workspace, file] = process.argv.slice(1);
+const [workspace, file, currentPolicy] = process.argv.slice(1);
 const now = new Date().toISOString();
 const registered = registerDurableTask(createRunState('test', 'graph'), {
   taskId: 'graph', taskDigest: digest('graph'), owner: 'host',
@@ -309,20 +309,29 @@ const dispatch = dispatchReadyTaskInRun(registered, {
 const claim = claimRepositoryIntegrationWriterLease(dispatch.state, {
   repository: 'owner/repo', claimantRunId: 'test', now, ttlMs: 120000,
 });
-const state = recordContextCheckpoint(claim.state, {
+const checkpoint = policyVersion => recordContextCheckpoint(claim.state, {
   taskId: 'graph', worktree: captureContextWorktree('owner/repo', workspace),
-  policyVersion: '1.5.0', toolVersions: { cbm: '0.12.1' },
+  policyVersion, toolVersions: { cbm: '0.12.1' },
   graph: { project: 'fixture', generation: 'generation', scope: 'worktree' },
   evidence: [], decisions: [], failedAttempts: [], uncertainties: [], tests: [],
   nextAction: 'Query graph', expiresAt: new Date(Date.now() + 120000).toISOString(),
 }, now);
+const state = checkpoint(currentPolicy);
 saveRunState(file, state);
+saveRunState(file + '.stale', checkpoint(currentPolicy + '-stale'));
 console.log(JSON.stringify(['test', dispatch.execution.dispatchId, '1', claim.lease.leaseId,
   state.checkpoints.at(-1).checkpointId]));
 """
+        policy = json.loads((repo / 'config/instruction-targets.json').read_text())['canonicalPolicy']
         fixture = subprocess.run(['node', '--experimental-strip-types', '--input-type=module', '-e', script,
-                                  str(self.workspace), str(state_path)], cwd=repo, check=True,
+                                  str(self.workspace), str(state_path), policy['policyVersion']], cwd=repo, check=True,
                                  capture_output=True, text=True)
+        stale = subprocess.run(['node', '--experimental-strip-types', 'bin/context-graph-query.ts',
+                                '--binding', '/host/cbm', str(state_path) + '.stale', 'graph', 'owner/repo',
+                                str(self.workspace)], cwd=repo, capture_output=True)
+        self.assertNotEqual(stale.returncode, 0)
+        self.assertEqual(stale.stdout, b'')
+        self.assertIn(b'Graph query checkpoint policy changed', stale.stderr)
         identity_args = json.loads(fixture.stdout)
         binding_command = ['node', '--experimental-strip-types', 'bin/context-graph-query.ts',
                            '--dispatch-binding', '/host/cbm', str(state_path), 'graph', 'owner/repo',
