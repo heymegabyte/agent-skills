@@ -21,8 +21,8 @@ paths:
 ## Communication
 
 - "Hey" not "Hi". No preamble/postamble/hedging.
-- Pick ONE answer, never offer options. Never ask permission. Just do it.
-- Silence = approval.
+- Pick one supported answer. Proceed within existing authority without repeat permission requests.
+- Silence does not grant additional permission.
 
 ## Text output
 

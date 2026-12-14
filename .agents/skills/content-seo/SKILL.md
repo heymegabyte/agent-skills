@@ -55,7 +55,7 @@ Use the project targets below for editorial review. Search engines decide whethe
 ## AI search
 
 - Follow [AI search guidance](../../../09-brand-and-content-system/ai-search-geo.md). Try an opening answer under 40 words and 40–60 word explanations where useful. Preserve qualifications and cite the source next to the claim.
-- Check visible facts against structured data, identify the real author or responsible organization and show meaningful revisions. Measure citations using available reporting.
+- Check visible facts against structured data, identify the real author or responsible organization and show meaningful revisions. Record query, provider, time window and observed citations. Report missing data as unknown.
 
 ## Truth and citations
 
@@ -66,15 +66,15 @@ Use the project targets below for editorial review. Search engines decide whethe
 
 - Compare 5–10 peer sites using the same rubric and evidence. The local target is 15% above peers on each dimension. Report actual margins, scale ceilings and unmet goals. Keep this score separate from search positions.
 - For US communities use the current applicable [ACS B16001 release](https://api.census.gov/data/2024/acs/acs5/groups/B16001.html). Record geography, vintage, population aged five and older, language categories and uncertainty. The project’s 10% threshold triggers locale planning. Verify grouping and audience needs.
-- Publish reviewed locale mirrors at `/{locale}/*` with correct document language, locale-specific canonical URLs and reciprocal [hreflang](https://developers.google.com/search/docs/specialty/international/localized-versions). Check translated navigation and forms as well as page copy.
+- Publish reviewed locale mirrors at `/{locale}/*` with correct document language, locale-specific canonical URLs and reciprocal [hreflang](https://developers.google.com/search/docs/specialty/international/localized-versions). Check self-references and translated slugs. Use `x-default` for a real fallback. Test navigation and forms in each language.
 
 ## Required pages
 
-- Ship /privacy, /terms, /accessibility and About or Team with real bios, responsible contact details and an accurate account of the site’s practices. Verify footer links and current ownership.
+- Verify footer links to /privacy, /terms, /accessibility and About or Team. Check the actual practices, known limitations, responsible contacts and bios.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
-- **Domain Swarm Directive**: Generate per-route metadata, JSON-LD graphs, `sitemap.xml`, `llms.txt`, and research-backed editorial content in parallel waves using `opencode` (DeepSeek) workers.
+- **Domain Swarm Directive**: Parallelize independent metadata, discovery and editorial changes. Verify shared route data after integration.
 - **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
 - **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
 - **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.

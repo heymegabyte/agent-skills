@@ -24,22 +24,19 @@ Before code, write `PROJECT_BRIEF.md`. The brief drives every downstream decisio
 
 > **One-line website prompt? Hand off after the brief**: `16-cinematic-website-prime-directive` is the prime directive (trumps generic 06-build); `website-build-manifest` is the acceptance index of every gate; `website-build-doctrine` is the Phase -1→8 sequence. Brief → manifest → doctrine → build.
 
-## Org-type inference (drives everything)
+## Organization evidence
 
-Detect from domain + folder name + scraped homepage + Google Places category:
+Compare the owner's brief, actual services, public pages and corroborating listings. A domain suffix or a Places category alone cannot establish an organization's status.
+Record unresolved classifications as gaps in the brief. Resolve conflicts before running the inventory gate.
 
-| Pattern | Org type |
-|---|---|
-| `*.com` w/ pricing page + signup → | **saas** |
-| `*.org` w/ donate button + 501(c)(3) → | **nonprofit** |
-| Google Places category in {restaurant, salon, medical, legal, fitness, automotive, retail, photography, real-estate, education, financial, pet, wedding} → | **local-business** |
-| `*.com` portfolio of links + bio + projects → | **portfolio** |
-| `*.gov` / `.gov.uk` / `.ca.gov` → | **government** |
-| `*.edu` / `*.ac.uk` → | **edu** |
-| `*.church` / parish JSON-LD → | **church** |
-| ProductHunt / G2 / Capterra listing → | **saas** |
+For a confirmed category, write `_org_type.json` for `15-site-generation/validate-page-set-completeness.mjs`. Example for a verified local shop with two evidence IDs.
 
-Output: `_org_type.json` = `{type, confidence, evidence[]}`.
+```json
+{"org_type":"local","confidence":0.9,"evidence":["brief-01","services-02"]}
+```
+
+Supported codes are `saas`, `nonprofit`, `local`, `portfolio`, `gov`, `edu`, `church`, `healthcare` and `legal`.
+Use `local` for a general local business. Keep the Schema.org entity type separately in the research record.
 
 ## PROJECT_BRIEF.md (source of truth)
 
@@ -50,7 +47,7 @@ Output: `_org_type.json` = `{type, confidence, evidence[]}`.
 One sentence: what this project does + for whom + why now.
 
 ## Org type
-{saas | nonprofit | local-business | portfolio | edu | gov | church}
+{confirmed org_type code, evidence IDs and unresolved questions}
 
 ## Primary user
 - Persona: {role + context}
@@ -58,11 +55,13 @@ One sentence: what this project does + for whom + why now.
 - Success metric: {what "done" looks like for them}
 
 ## Business model
+Separate observed prices and estimates. Leave unknown figures explicitly unverified.
 - Revenue: {subscription / donation / one-time / B2B / B2C / ads}
 - Pricing: {tier list w/ values}
 - Margins: {high / medium / low + rationale}
 
 ## pSEO strategy (5 types)
+Include only pages with distinct user needs and supporting evidence.
 - Integration pages (`/integrations/{tool}`) — Y/N
 - Comparison (`/compare/{a}-vs-{b}`) — Y/N
 - Use-case (`/for/{audience}`) — Y/N
@@ -71,8 +70,7 @@ One sentence: what this project does + for whom + why now.
 
 ## AI-native development approach
 - AI-first features: {list}
-- Workers AI / Llama 4 Scout for first-pass content
-- Opus 4.8 for top-10 conversion polish
+- Verify model availability, cost and expected quality against representative tasks.
 - AI vision QA on every visual surface
 
 ## Constraints
@@ -89,7 +87,7 @@ One sentence: what this project does + for whom + why now.
 
 - Before code, scan brief for gaps. Use `AskUserQuestion` ONLY for genuinely unresolvable items (e.g., bilingual-staff confirmation, NAP verification, license number).
 - Per `brian-preferences.md`: pick ONE answer when inferable, never offer options.
-- Silence = approval.
+- Proceed on reversible details within scope. Leave missing approvals and unverified business claims open.
 
 ## What this skill produces
 

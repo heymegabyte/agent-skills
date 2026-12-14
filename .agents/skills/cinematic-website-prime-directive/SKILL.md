@@ -14,22 +14,20 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Cinematic Website Prime Directive
 
-One-line prompt → satisfy all 100 build-breaking rules across 10 categories before DONE.
-
-> **Start here**: `website-build-manifest` is the cross-linked acceptance index for the whole one-prompt build (phase order, per-page/per-site gates, architecture, quality bar, `EMDASH_*` config). Load it first, then this skill's 100 rules + the detail rules it links.
+Load `rules/website-build-manifest.md` for phase order, acceptance and `EMDASH_*` settings. Record evidence for checks 1–100 and 111–118 on every build. Apply 101–110 to source-site enhancements. Explain exclusions for conditional capabilities. Record missing evidence as unresolved.
 
 ## 1. Cinematic Visual Doctrine (1-10)
 
 1. Dark-first (`#060610` base) + bold accent (`#00E5FF` / `#7C3AED` / `#50AAE3`) — never neutral grey
-2. Fluid `clamp()` type — body 16-19px, display 64-128px, ratio 1.25-1.333
-3. Sora + Space Grotesk + JetBrains Mono (variable woff2 subsets preloaded)
-4. Layered surfaces: opaque base + semi-transparent panels + glassmorph cards via `backdrop-filter`
-5. OKLCH palette w/ `color-mix(in oklch, ...)` derived shades — no static rgb tints
-6. `text-wrap: balance` headings, `text-wrap: pretty` body — no orphans
-7. One signature *moment* per page — motion (scroll-driven parallax, view-transition swap, popover anchor), a bespoke composition, or a typographic hero. Medium follows concept; "cinematic" is not one visual recipe. The canvas nebula (#114) is a reference impl, never a mandate. See `reference/aesthetic-quality-lexicon.md`.
-8. Hero MUST use AI-generated brand-aligned image, never stock placeholder
-9. Asymmetric hero grids, never centered-stack default
-10. Every section pair has visual rhythm: dense → breath → dense
+2. Use fluid type with relative bounds and check resizing to 200%.
+3. Subset licensed Sora, Space Grotesk and JetBrains Mono. Preload only critical fonts.
+4. Keep panels legible without backdrop filters or transparency.
+5. Provide fallback colors for OKLCH ramps and verify rendered contrast.
+6. Balance short headings and check wrapping in each supported language.
+7. Choose one signature moment per page. See `reference/aesthetic-quality-lexicon.md`.
+8. Prefer approved original hero media. Generate only for authorized gaps.
+9. Choose a layout that serves the primary action and reading order.
+10. Balance dense sections with whitespace.
 
 ## 2. Pre-Hydrated SPA + Routing (11-20)
 
@@ -40,158 +38,137 @@ One-line prompt → satisfy all 100 build-breaking rules across 10 categories be
 15. For SPA transitions use `document.startViewTransition` when available. Keep ordinary navigation usable with reduced motion or missing support.
 16. Hydrate server-rendered markup with matching initial state. Check for hydration warnings.
 17. Preload likely destinations on intent through TanStack Router. Avoid speculative writes.
-18. Speculation Rules `<script type="speculationrules">` `prerender` `eagerness:"moderate"`
-19. Route code-split via `React.lazy` + Vite `manualChunks` — no single chunk >250KB gz
-20. Static HTML shell prerendered w/ H1 + meta tags — never script-injected
+18. Restrict speculative prerendering to safe public URLs. Defer analytics until activation and consent.
+19. Split routes on demand and inspect actual production chunks.
+20. Verify public HTML contains the primary heading and route metadata before hydration.
 
 ## 3. PWA Kit (21-30)
 
-21. `site.webmanifest` w/ `name`, `short_name`, `description`, `theme_color`, `background_color`, `display:"standalone"`
-22. `screenshots[]` ≥3 entries w/ `form_factor:"wide"` + `form_factor:"narrow"`
-23. `shortcuts[]` for top 3 actions, `share_target`, `file_handlers`, `protocol_handlers`
-24. Maskable icons 192/512 + monochrome notification icon
-25. Workbox v7 SW: `StaleWhileRevalidate` HTML/JS, `CacheFirst` + `ExpirationPlugin` images
-26. `offline.html` shell w/ branded copy + link to cached pages
-27. A2HS install banner via `beforeinstallprompt` + iOS separate UI
-28. iOS splash via `apple-touch-icon` 180×180 + `apple-touch-startup-image`
-29. iOS Safari 18.4 Declarative Web Push opt-in (PWA-installed only)
-30. Kill-switch SW (unregister + clear caches) as fallback
+21. Link a valid `site.webmanifest` with identity, start URL, scope, display and theme.
+22. Include representative narrow and wide screenshots for install previews.
+23. Add useful shortcuts. Declare handlers only for supported workflows.
+24. Test 192/512 icons and maskable safe areas on installed surfaces.
+25. Keep private responses out of Workbox caches. Revalidate public HTML and cache immutable assets by hash.
+26. Verify the branded public offline fallback on a repeat visit without connectivity.
+27. Show install UI only when supported. Provide tested manual instructions elsewhere.
+28. Check the 180×180 Apple touch icon and actual home-screen launch.
+29. Request supported push notifications only on explicit opt-in.
+30. Test worker recovery with an update at the same URL. Limit cleanup to app-owned caches.
 
 ## 4. Structured Data + Rich Snippets (31-40)
 
-31. 5+ JSON-LD blocks per route minimum
-32. Always: `WebSite` + `Organization` + `WebPage` + `BreadcrumbList` + `FAQPage`
-33. Page-type add-ons: `LocalBusiness`, `Product`, `BlogPosting`, `HowTo`, `Person`
-34. Author schema (`Person` + `sameAs`) + `dateModified` on every content page (EEAT)
-35. JSON-LD facts MUST also appear as visible HTML body text
-36. Validate every route against Google Rich Results Test API before deploy
-37. Schema.org `citation: CreativeWork[]` array for every quantitative claim
-38. Itemprop attributes mirror JSON-LD on key elements
-39. No duplicate `@id` across blocks; use stable IRIs
-40. `inLanguage` on every block; `isAccessibleForFree:true` on public content
+31. Supply accurate JSON-LD per public page. Start with WebPage and avoid type quotas.
+32. Place WebSite and Organization on the home page when supported by facts.
+33. Use accurate page types and breadcrumbs that reflect navigation.
+34. Include real authors and meaningful modification dates where relevant.
+35. Match structured claims to visible content.
+36. Run `15-site-generation/validate-jsonld-schema.mjs` and test eligible features with Google's Rich Results Test.
+37. Cite quantitative claims visibly. Use `citation` where supported by the schema.
+38. Keep any additional microdata consistent with the graph.
+39. Reuse stable entity IDs and resolve conflicting declarations.
+40. Apply language and access properties where supported and truthful.
 
 ## 5. SEO + AI Search / GEO (41-50)
 
-41. Title 50-60 chars HARD, meta desc 120-156 chars HARD, keyphrase 0.5-3%
+41. Follow the local title (50–60) and description (120–156) limits. Avoid keyword quotas.
 42. OG card 1200×630 ≤100KB BRANDED (not scraped photo)
-43. Twitter Card meta on every route
-44. `sitemap.xml` w/ `<lastmod>` on every URL
-45. `robots.txt` triple-state: Allow OR Disallow per GPTBot, ClaudeBot, Claude-User, Claude-SearchBot, PerplexityBot, Google-Extended, CCBot, Bytespider — never default
-46. `humans.txt`, `.well-known/security.txt`, `browserconfig.xml`, `llms.txt` (OPTIONAL)
-47. Quotable answer blocks 40-60 words per page (LLM citation magnet)
-48. `FAQPage` w/ 5+ Q&A blocks (highest AI citation rate)
-49. Lead paragraph answers query directly in <40 words
+43. Verify social metadata, including image alternatives, with `15-site-generation/validate-route-metadata.mjs`.
+44. List public canonical URLs in the sitemap. Set `lastmod` only for substantiated changes.
+45. Apply the approved crawler policy in robots.txt. Protect private content separately.
+46. Keep optional `llms.txt` links current.
+47. Write clear, independently useful answers. Avoid citation promises.
+48. Use FAQPage only for genuine, visible questions and answers.
+49. Lead with the answer when the query warrants it.
 50. Per-route canonical URL (custom hostname when `primary_hostname` set)
 
 ## 6. Third-Party Integrations (51-60)
 
-51. GA4 + GTM snippet (head + noscript fallback)
-52. PostHog snippet w/ `persistence:'memory'` (cookie-free), autocapture on
-53. Sentry `@sentry/cloudflare` v11 (stream trace lifecycle default since 11.0) + `withSentry` + OIDC DSN
-54. Workers Tracing `[observability] enabled = true` + OTLP export to Axiom
-55. AI Gateway binding for every LLM call
-56. Turnstile invisible (`data-appearance="interaction-only"`) on every form — NEVER visible
+51. Apply consent defaults before eligible analytics tags and test denial and withdrawal.
+52. Limit PostHog capture to approved data. Verify payloads and persistence.
+53. Use server-side `@sentry/cloudflare` with `withSentry` and the configured DSN. Check a safe test event.
+54. Verify Workers tracing and approved export destinations with a sample trace.
+55. Use AI Gateway for configured product traffic only. Keep internal subscription CLIs separate.
+56. Validate Turnstile tokens via Siteverify on protected forms. Test expiry, retry and accessible fallback.
 57. Wire Stripe checkout, Amazon SES transactional mail and Better Auth where required. Retain existing Clerk M2M integrations.
 58. Calendly / Cal.com inline booking when applicable
-59. Google Maps embed via Maps Embed API, lazy-loaded
-60. Live chat (Crisp / Plain) only when support is stated goal. **Cmd+K opens AI chat or command palette AND focuses text input same frame** — `autofocus` + `requestAnimationFrame(() => inputRef.current?.focus({preventScroll:true}))` after open-state flip, re-press = re-focus + `select()`, Esc returns focus to trigger. Playwright build gate: `await page.keyboard.press('Meta+K'); await expect(input).toBeFocused();`
+59. Lazy-load approved map embeds below the fold. Provide the verified address in text.
+60. For a command palette, test Cmd+K and Ctrl+K, initial input focus, Escape and focus restoration. Enable chat only when required.
 
 ## 7. Performance + Core Web Vitals (61-70)
 
-61. LCP ≤2.0s (target ≤1.5s)
+61. Measure field metrics at p75 by device group. Target LCP ≤2.0s, ideally ≤1.5s.
 62. CLS ≤0.05 — every image, iframe, ad slot has explicit dimensions
-63. INP ≤100ms (target — 200ms is fail)
-64. `fetchpriority="high"` on LCP `<img>` AND its `<link rel="preload">`
-65. AVIF primary + WebP fallback + JPEG legacy — no JPEG XL
+63. Target INP ≤100ms. The good field threshold is ≤200ms.
+64. Prioritize the LCP image in HTML. Match any necessary preload to the actual responsive source.
+65. Compare AVIF, WebP and a compatible fallback at equal quality.
 66. Font woff2 subset w/ `unicode-range` per script
 67. JS budget ≤200KB gz / route, no single chunk >250KB gz
 68. CSS ≤50KB gz, fonts ≤100KB woff2 preload
 69. Largest image ≤200KB. Hero image ≤150KB.
-70. Long Animation Frames API instrumented for INP debugging
+70. Feature-detect Long Animation Frames for diagnosis. Measure actual interactions separately.
 
 ## 8. Accessibility WCAG 2.2 AA (71-80)
 
 71. axe-core 0 violations at all 6 bp (375, 390, 768, 1024, 1280, 1920)
 72. Contrast ≥4.5:1 body, ≥3:1 large text + UI components
-73. Target size ≥24px (2.5.8 — axe auto-tests)
-74. Focus appearance (2.4.11) visible at every interactive — manual review
-75. Focus not obscured (2.4.12/13) — sticky headers must not clip focused
-76. Dragging alternative (2.5.7) — every drag has click/tap equivalent
-77. Consistent help (3.2.6) — contact/help link same location every page
-78. Redundant entry (3.3.7) — never re-ask info given
-79. Accessible auth (3.3.8/9) — no cognitive-test CAPTCHA; offer passkeys
-80. Lighthouse a11y ≥95
+73. Check 24 × 24 CSS px targets and 2.5.8 exceptions manually.
+74. Verify keyboard focus is visible (2.4.7).
+75. Prevent total focus obstruction (2.4.11). Aim for full visibility and test AAA appearance separately (2.4.13).
+76. Provide a single-pointer alternative to dragging unless exempt (2.5.7).
+77. Preserve relative order of recurring help mechanisms (3.2.6).
+78. Reuse information already supplied in a process unless exempt (3.3.7).
+79. Support password managers and paste. Check each authentication step under 3.3.8.
+80. Require Lighthouse accessibility ≥95 plus manual review.
 
 ## 9. Testing + Verification (81-90)
 
 81. Playwright E2E 6bp covering homepage → key flow → conversion
-82. Tests start at homepage, navigate by clicking nav (never `page.goto` for internal)
+82. Follow real navigation for journeys. Test direct entry and reload separately.
 83. Vitest 5 unit tests for utilities + Zod schemas
-84. Lighthouse CI: Perf ≥90, A11y ≥95, BP ≥95, SEO ≥95 (Lighthouse 13.x — since 13.3 an experimental Agentic Browsing category scores AI-agent navigation; perf weights TBT 30 / LCP 25 / CLS 25 / FCP 10 / SI 10)
-85. AI vision QA ≥9/10 per route (visual-qa agent w/ Opus 4.8)
-86. Percy AI Visual Review for full-page regression
+84. Check Lighthouse performance ≥90 and accessibility, best practices and SEO ≥95. Pin test conditions.
+85. Require visual review ≥9/10 with screenshots and rationale per route.
+86. Compare stable screenshots at matching viewport, font and data settings.
 87. Yoast GREEN on every content page
 88. Build validator: every internal asset resolves, every hyperlink valid, every quantitative claim cited
-89. CSP report-uri capturing violations during E2E
+89. Check CSP violations during E2E and verify configured reporting.
 90. `wrangler tail` clean during smoke tests (no Worker errors)
 
 ## 10. Deploy + Observability + Done (91-100)
 
-91. Atomic deploy via Workers Builds (preferred) or `wrangler deploy` + version metadata
-92. Gradual deployment (1% → 10% → 100%) w/ auto-rollback on error spike
+91. Use one authorized release path. Record the Worker version and verify it on the live hostname.
+92. For supported gradual releases, monitor each stage and verify rollback compatibility before promotion.
 93. CDN purge paired w/ every deploy
-94. `/health` endpoint returns `{status, version, timestamp}`
-95. D1 backups: Time Travel 30-day PIT + R2 long-term archive
-96. `secrets.required` validated at deploy
+94. Verify `/api/health`, release identity, key pages and branded icons.
+95. Check D1 Time Travel retention for the current plan. Test restore in isolation.
+96. Validate required configuration names at deploy without logging values.
 97. Self-Verify Statement per route (URL + smoke test result + 3 screenshots)
-98. Sentry / PostHog / Workers Tracing / AI Gateway / GA4 all firing — verify in dashboard
+98. Verify approved telemetry and confirm excluded events remain absent.
 99. Browser console: zero errors, zero CSP violations, zero failed resources
-100. DONE = deployed at real URL + every Hard Gate green + Self-Verify per route + announced
-
-Anything less than all 100 — plus always-on rules 111-118 (§12) — is in-progress.
+100. Record final evidence and blockers. Require a live verified outcome before completion.
 
 ## 11. Source-Site Enhancement (101-110 — fires when prompt names existing domain)
 
-101. **Phrase detect** — `rebuild | optimize | enhance | modernize | recreate | clone | better version of {domain}` OR bare-domain prompt where domain resolves 200 = enhancement mode. Output = `union(SOURCE_URLS, STANDARD_PAGE_SET[org_type], DEMOGRAPHIC_LOCALES, JEWELS) − CRUFT_URLS`. See `rules/source-site-enhancement.md`.
-
-102. **Crawl FIRST** — `sitemap.xml → robots.txt → HTML BFS → Wayback fallback → CMS index endpoints (Squarespace /config/pages, WP wp-sitemap-posts-*.xml, Wix _api/v1/sitemap.xml)` → `_url_inventory.json`. Every URL classified `keep | merge | 301 | drop`.
-
-103. **Org-type page-set floor** per `15-site-generation/page-set-expansion.md`:
-
-- nonprofit: 14 standard (home, about, mission, programs, services, team, volunteer, donate, contact, blog, faq, news, financials, annual-report) + 10 jewels
-- local-business: ~12 standard + service × city pSEO
-- saas: home, product, pricing, features, customers, blog, docs, changelog, security, status, integrations, roadmap, api-docs
-- portfolio: home, about, work, blog, contact + per-project pages
-
-104. **Demographic-i18n auto-trigger** via ACS B16001 lookup on service area — every language ≥10% community share gets `/{locale}/*` full route mirror with hreflang cross-refs. Newark NJ ⇒ en+es+pt automatic.
-
-105. **Jewel discovery** (org-type-specific high-value pages absent from source):
-
-- nonprofit: `/parish-toolkit|/planned-giving|/financials|/annual-report|/donate/refurbish|/ways-to-give|/transcript|/alumni|/press|/testimonials|/partners`
-- saas: `/changelog|/security|/status|/integrations|/customers|/roadmap|/api-docs`
-- local: `/specials|/gallery|/team|/reviews|/insurance|/financing`
-- portfolio: `/now|/uses|/colophon|/reading-list`
-
-106. **IA normalize** — `/home → /`, `/our-mission-1 | /blog-1 | /testpage | /new-page-* → drop or 301`, flat `/health-clinic → /services/health-clinic` nested + index when 9+ services. CRUFT_PATTERNS auto-301 to canonical.
-
-107. **Squarespace random-ID slugs** → semantic + 301. Same for Wix `_compiler/page-data` dupes + WP `?p=123` permalinks.
-
-108. **Jewel content authority** via Form 990 / Charity Navigator / Candid / Wayback / Newspapers.com / LinkedIn — never stub, every quantitative claim APA-cited per `rules/citations.md`.
-
-109. **Hard gate page count** — deployed site MUST have `keep_count + standard_gap_count + jewel_count + locale_count*(keep+standard+jewel)` pages. Nonprofits min: `keep + 14 standard + 10 jewels`. Build fails when deployed-route-count < expected.
-
-110. **Monitor-fire on first tool-call message** — rebuild prompt is multi-faceted (≥7 independent work units: crawl → classify → org-type-infer → demographic-i18n → jewel-content-author → IA-normalize → Squarespace-dedupe → deploy-verify). Sequential = build fail. See `rules/source-site-enhancement.md` § Parallel-agent playbook.
+101. For an authorized rebuild, identify the source domain, scope and permitted sources per `rules/source-site-enhancement.md`.
+102. Respect robots.txt before collecting public routes. Record keep, merge, 301 or drop decisions in `_url_inventory.json`.
+103. Apply the organization floor in `15-site-generation/page-set-expansion.md` and compare it with the validator. Record discrepancies.
+104. Follow `rules/i18n-by-demographics.md`. Check local source vintage, geography, denominator and language grouping before applying thresholds. Keep English unprefixed and link translations reciprocally.
+105. Select distinct additional pages with verified content and a user purpose. Exclude duplicate slugs.
+106. Map old routes to equivalent destinations. Return 404 or 410 for removed pages without replacements.
+107. Check legacy IDs, query URLs and duplicate slugs against the map. Verify status and final destination.
+108. Verify reports, permissions and citations before publishing claims. Follow `rules/citations.md`.
+109. Run `15-site-generation/validate-page-set-completeness.mjs` on retained paths, standard pages, jewels and full locale mirrors. Verify actual rendered content separately.
+110. Start independent inventory and research in parallel. Reconcile classifications before building and check the deployed migration.
 
 ## 12. Current-Platform Motion + Asset Discipline (111-118 — always on, every build)
 
-111. **Scroll-driven animation = progressive enhancement** — `animation-timeline: view()` / `scroll()` ONLY inside `@supports (animation-timeline: view())`. Firefox: unsupported as of late 2026 — verify at caniuse before relying. Never animation-only state.
-112. **JS fallback auto-disables when CSS wins** — IntersectionObserver reveal runs only where native support is absent: `if (!CSS.supports('animation-timeline: view()')) observe(...)`. Double-driving one element = double motion = fail.
-113. **`@starting-style` first-paint entrances** — transition-based, zero JS; pair `transition-behavior: allow-discrete` for display/dialog/popover entry+exit. Baseline mid-2024 (Chrome 117 / Safari 17.5 / Firefox 129) — still verify at caniuse.
-114. **Canvas nebula/particle hero layer** — zero-dep 2D canvas: DPR capped at 2, particle density scaled to viewport area, `prefers-reduced-motion` → ONE rich static frame (no rAF loop). Reference impl: claude.megabyte.space hero — `heroNebula` fn in `public/index.html` (heymegabyte/claude.megabyte.space).
-115. **rAF pauses on BOTH signals** — `document.hidden` (visibilitychange) AND element-offscreen (IntersectionObserver on the canvas). Either alone still burns battery + CPU.
-116. **Bento asymmetry recipe** — auto-fill `minmax()` grid + 1-2 span-2 anchor cards + accent wash on the anchors. A uniform card wall is slop (extends rule 9's anti-centered-stack mandate).
-117. **Kinetic gradient type** — `background-clip: text` + `background-size: 200%` (or larger) + slow `background-position` pan; gate on `prefers-reduced-motion: no-preference`.
-118. **Immutable assets MUST be content-versioned** — any `Cache-Control: immutable` / 1yr asset ships as hashed filename or `?v=<version>` bumped on EVERY change, INCLUDING any `_headers` Early-Hints preload of the same URL (CF 103 Early Hints cache also lags a deploy briefly). Reference incident (claude.megabyte.space, 2026-10-04): a stylesheet served `immutable, max-age=1yr` on an UNVERSIONED URL left returning visitors on stale CSS indefinitely.
+111. Gate scroll effects on `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`. Start visible.
+112. Use one animation driver. Stop JS on preference changes and unmount.
+113. Enhance entrances with `@starting-style`. Check focus and final state without transitions.
+114. For a canvas hero cap DPR at 2. Render one static frame with reduced motion.
+115. Stop when hidden or offscreen. Provide manual pause for persistent motion and preserve that choice.
+116. Span grid cards only where two columns fit. Preserve keyboard order.
+117. Keep gradient headings readable across motion, forced colors and clipping failures.
+118. Hash immutable assets. Match preloads and Early Hints to the released URL. Test returning visitors.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

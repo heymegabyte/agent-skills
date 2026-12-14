@@ -16,13 +16,13 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 ## Legal & policy
 
-- Ship real `/privacy`, `/terms`, `/accessibility` pages accurate to the ACTUAL data practices — never boilerplate that lies. Accessibility statement is ADA Title II / WCAG 2.2 AA-ready.
+- Ship real `/privacy`, `/terms`, `/accessibility` pages accurate to the ACTUAL data practices — never boilerplate that lies. Publish the tested scope, standard, test date, known barriers and a feedback channel. Use WCAG 2.2 AA as the project target. Determine applicable obligations separately.
 - No dark patterns — honest defaults, no forced continuity, no confirm-shaming (Christ-like ethos).
 
 ## Data & PII
 
 - Collect the minimum PII needed; never log secrets or PII in plaintext; keep credentials server-side only.
-- Honor user right-to-deletion and data export on request. State retention plainly.
+- Verify the requester and applicable rights for export or deletion. Document retention, exceptions, downstream processing and how completion is confirmed.
 
 ## Security controls (every app)
 
@@ -41,8 +41,9 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 ## Email domain authentication
 
-- Sending domain publishes SPF + DKIM + DMARC (BIMI where a VMC exists). These records live on the SENDING domain's zone (may differ from the site domain — surface any mismatch before staging).
-- Every bulk or marketing email dispatch must enforce **RFC 8058 One-Click Unsubscribe** (`List-Unsubscribe` HTTPS + `mailto:` URI pair and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` signed with HMAC-SHA256), honor immediate global suppression on `POST /api/public/unsubscribe`, and pass live inbox header inspection (`SPF=PASS`, `DKIM=PASS`, `DMARC=PASS`, and `List-Unsubscribe-Post` present via `gmail-mcp` `get_message` with `messageFormat: "RAW"`).
+- Check actual envelope, signing and visible sender domains. Verify SPF and DKIM results and DMARC alignment on a controlled delivery. Confirm BIMI prerequisites separately.
+- For bulk and marketing mail use [RFC 8058 One-Click Unsubscribe](https://www.rfc-editor.org/rfc/rfc8058.html). Provide an HTTPS URL in `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. DKIM must cover both headers.
+- Inspect original headers in an authorized test inbox. Test repeated unsubscribe POSTs and confirm suppression before another campaign. Keep GET requests free of subscription changes.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

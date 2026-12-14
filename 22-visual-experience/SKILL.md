@@ -16,29 +16,34 @@ stage: stable
 
 ## The bar
 
-- **Every surface: black + cyan + gorgeous + beautiful + animated + annotated + cited + HBO-level + cinematic + catchy.** Non-negotiable house style.
-- Anti-AI-slop, premium, distinctive — investor-demo quality. Apple Test: two elements compete → remove one; crowded → add whitespace; final feel effortless, inevitable.
-- Gorgeous-by-default: every iteration measurably more beautiful than the last. Never ship "functional but plain."
+- Use black and cyan, legible annotations and cited evidence. Tie one memorable composition to the primary task.
+- If two elements compete, clarify hierarchy. Give dense content room to breathe.
+- Compare before and after at matching viewports. Record what changed and how the user benefits.
 
 ## Cinematic floor
 
-- Hero: full-screen video or particle / gradient-mesh field — never a flat gradient placeholder.
-- Scroll-driven section transitions + View Transitions on every public surface; `@starting-style` entrances; custom cursor / micro-interactions.
+- Choose a strong hero composition. Use video or particles only where they serve the concept.
+- Enhance eligible transitions progressively. Keep navigation and controls usable without animation.
 - Depth: layered surfaces, gradient meshes, glass + subtle grain.
-- Bento asymmetry: 1-2 span-2 anchor cards in an auto-fill `minmax()` grid + an accent wash on the anchors — never a uniform card wall.
+- Span anchor cards only where two columns fit. Preserve reading and focus order.
 
 ## Canvas hero layer (nebula/particle recipe)
 
-- Zero-dep 2D canvas; cap `devicePixelRatio` at 2; scale particle count to viewport area — never a fixed density.
-- `prefers-reduced-motion` → draw ONE rich static frame and stop (no rAF loop) — the gorgeous stays, the motion goes.
-- Pause rAF on BOTH `document.hidden` AND element-offscreen (IntersectionObserver on the canvas) — either alone still burns battery.
-- Reference impl: claude.megabyte.space hero — `heroNebula` fn in `public/index.html` (heymegabyte/claude.megabyte.space).
+- Cap `devicePixelRatio` at 2 and scale particle count with available area.
+- Draw a static frame under `prefers-reduced-motion: reduce`. Keep essential content outside the canvas.
+- Recheck on visibility, intersection, motion preference and pause changes. Cancel the pending frame on stop or unmount. Schedule at most one frame.
+
+```js
+export function shouldAnimate({ visible, onScreen, reduced, paused }) {
+  return visible && onScreen && !reduced && !paused;
+}
+```
 
 ## Brand (exact, non-inferable)
 
 - Dark-first. `#060610` bg (never `#000`) · `#00E5FF` cyan (primary CTA) · `#50AAE3` blue (secondary) · `#7C3AED`/`#8B5CF6` purple. Text `#f0f0f5` (never `#fff`).
-- Fonts: Space Grotesk (headings) · Sora (body) · JetBrains Mono (mono) · Clash Display (hero only). Self-hosted WOFF2 — never Google Fonts CDN.
-- Fluid `clamp()` type scale; `text-wrap: balance` (headings) / `pretty` (body); max 65ch; border-radius never 0, never pill.
+- Self-host licensed WOFF2 for Space Grotesk headings, Sora body and JetBrains Mono code.
+- Test fluid type, wrapping, zoom and 65ch reading measure. Use shared radius roles.
 
 ## Motion
 
@@ -46,12 +51,11 @@ stage: stable
 - Render content before enhancing it. Gate CSS scroll effects with `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`. A JS fallback must also respect reduced motion and stop when the preference changes.
 - Keep native cursor feedback. Ensure `@starting-style` entrances and view transitions never prevent focus or hide content if unsupported.
 - Provide a pause or stop control for persistent automatic motion alongside content. Do not resume a user-paused effect when a hidden tab becomes visible.
-
-- Kinetic gradient type: `background-clip: text` + `background-size: 200%+` + slow `background-position` pan — gated on `prefers-reduced-motion: no-preference`.
+- For kinetic type, verify `background-clip: text` support and full contrast throughout the movement. Keep a solid fallback.
 
 ## Logo (non-negotiable)
 
-- White/light-text logo only on dark/contrasting backing. Navbar wordmark: single line (never wraps), large + prominent, contrast halo over a transparent-nav hero. Render regular-screen navbar logos at exactly `69px` high with `width: auto` so the intrinsic aspect ratio is preserved; use a smaller explicit height at narrow breakpoints. Mark rendered large (not a timid afterthought); a generated wordmark is a tight banner, not a padded square.
+- Preserve the approved shell and wordmark. On regular screens use `69px` height with auto width where the lockup fits. Scale down for narrow screens and zoom. Test against every hero frame.
 
 ## Imagery
 
@@ -59,14 +63,14 @@ stage: stable
 
 ## Visual accessibility (WCAG 2.2 AA)
 
-- Contrast ≥4.5:1 normal text and ≥3:1 large text and essential UI cues. Check every background and state. House targets include a 24 × 24 CSS pixel hit area, a fully visible 2px ring with ≥3:1 contrast and a forced-colors fallback. See the accessibility gate in `~/.agentskills/07-quality-and-verification/accessibility-gate.md` for normative levels and exceptions.
-- 4-STATE distinction (NON-NEGOTIABLE): `default · hover · focus-visible · active` each visually distinct — never two identical.
-- axe-core 0 violations at 6 breakpoints (375/390/768/1024/1280/1920). Theme toggle + persistence + system default.
+- Contrast ≥4.5:1 normal text and ≥3:1 large text and essential UI cues. Check every background and state. House targets include a 24 × 24 CSS pixel hit area, a fully visible 3px ring with ≥3:1 contrast and a forced-colors fallback. See the accessibility gate in `~/.agentskills/07-quality-and-verification/accessibility-gate.md` for normative levels and exceptions.
+- Check default, hover, focus-visible and active states individually and in combination, with native cursor feedback.
+- Check axe-core at 375/390/768/1024/1280/1920 CSS px. Resolve violations and review incomplete results. Test keyboard, zoom, forced colors, persisted theme and system changes manually.
 
 ## Immutable-asset cache-busting (mandate)
 
-- Every `Cache-Control: immutable` / 1yr asset carries a content-version — hashed filename or `?v=` bumped on EVERY change — including any `_headers` Early-Hints preload of the same URL (CF 103 cache lags a deploy briefly).
-- Reference incident (claude.megabyte.space, 2026-10-04): a stylesheet served `immutable, max-age=1yr` on an UNVERSIONED URL left returning visitors on stale CSS indefinitely.
+- Hash immutable filenames and update all references together, including preload, Early Hints and service worker manifests.
+- Test a returning visitor across releases. Retain assets for old clients. Revalidate mutable entry points. Verify the CDN cache key before relying on query versions.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

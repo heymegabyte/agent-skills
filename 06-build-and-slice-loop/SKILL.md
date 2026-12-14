@@ -3,7 +3,7 @@ name: "build-and-slice-loop"
 description: "Use when implementing a vertical slice, streaming OnePrompt previews or patching a generated site. Connects UI, typed data, Zod validation and real user flows."
 metadata:
   version: "2.1.0"
-  updated: "2026-10-27"
+  updated: "2026-12-14"
   effort: "high"
   model: "sonnet"
 license: "Rutgers"
@@ -52,46 +52,33 @@ paths:
 
 # 06 — Build and Slice Loop
 
-Implement features in real vertical slices (UI→API→DB→tests→deploy) starting with the homepage; no placeholders, no stubs.
+Deliver a working user outcome through each affected layer. Start new sites at the homepage. Scope repairs to the affected journey.
 
 ## Vertical-slice principle
 
-Complete each feature end-to-end through its required layers (UI → API → DB → tests → deploy). Independent slices may proceed in parallel; the slice contract defines completeness, not a global serial execution requirement.
+Write a failing example for the outcome before implementation. Give one owner each independent OpenSpec change through verification.
 
-## Homepage FIRST (every project, no exceptions)
+## Homepage FIRST (new sites)
 
-- First slice is always the homepage hero + nav + footer
-- Real H1, real meta tags, real OG card, real JSON-LD
-- Deploy before adding any other route — establishes design system, auth layer, analytics tier, deploy pipeline
-- Per `rules/website-build-doctrine.md` Phase 0 / Phase 1
-
-For the **OnePrompt streaming builder**, render the cached theme.tools/Storybook shell immediately while independent research/section/data work proceeds. Content-only slot patches do not rebuild the project. Follow `rules/event-sourced-build-progress.md`: typed agent results, one assembler, deterministic scripts/ast-grep, versioned patches and an isolated preview iframe. Preserve normal validation/promotion gates; a draft preview is not a production deployment.
+- Start with the hero, navigation, footer and real content. Match metadata, OG card and structured data to the visible page.
+- Follow `rules/website-build-doctrine.md` for the initial authorized release. Use the release checks below.
+- For OnePrompt, render the cached theme.tools shell in an isolated preview iframe while independent work runs.
+- Per `rules/event-sourced-build-progress.md`, one assembler applies versioned, typed slot patches. Content-only changes need no rebuild. Preview evidence expires at promotion.
 
 ## Anti-placeholder (NON-NEGOTIABLE)
 
-- ❌ Lorem ipsum
-- ❌ TODO / FIXME / TBD in shipped user-visible strings (source-comment TODOs OK per `rules/todos-are-roadmap.md`)
-- ❌ Gray placeholder boxes / silhouettes
-- ❌ "Coming soon" without firm date
-- ❌ Stub images / generic SVGs
-- ❌ "John Doe" / "Jane Doe" / "company.com" / "example.com"
-- ❌ Bracket placeholders `[Insert Name]` / `[Your Title]`
-- ❌ Single-character "x" / "?" labels
+- Reject filler text, invented people, fake domains, stub images, undated promises and unfinished labels in shipped content.
+- Scan built output and inspect rendered empty, loading and failure states. Give icon-only controls accessible names.
+- Use `rules/copy-writing.md` for published text and `rules/todos-are-roadmap.md` for source comments.
 
-Per `rules/copy-writing.md` § Production-review copy gate. Build validator greps `dist/` for these patterns.
+## Slice contract
 
-## Slice contract (every slice ships ALL of these)
-
-1. **Types** + **Zod schemas** at boundaries (`rules/zod-everywhere.md`)
-2. **Contract-first API** (typed request/response)
-3. **Loading + empty + error + success states** (4-state system per `10-experience-and-design-system`)
-4. **Accessibility** (axe 0 violations + WCAG 2.2 AA per `_kernel/standards.md#wcag22`)
-5. **6-breakpoint responsive** (per `_kernel/standards.md#breakpoints`)
-6. **Observability** (Sentry breadcrumb + PostHog event + Workers Trace span)
-7. **Tests** (Vitest unit + Playwright E2E from homepage outward per `rules/e2e-testing.md`)
-8. **Feature flag** where rollout risk exists (`rules/feature-flags.md`)
-9. **Tenant isolation** (`org_id` on every row + every query, 404 on mismatch)
-10. **Docs** (JSDoc on exports + module README)
+1. Define typed requests and responses. Parse external input with Zod per `rules/zod-everywhere.md`.
+2. Verify loading, empty, error and success states. Check keyboard operation, WCAG 2.2 AA and axe at six breakpoints.
+3. Collect consent-aware PostHog events, server-side Sentry evidence and Workers traces for the affected operation.
+4. Add unit and homepage-first journey coverage. Document public contracts and recovery behavior.
+5. Start every new feature at `enabled=0`, `rollout_percent=0` and `stage='experimental'` per `rules/feature-flags.md`. Test both branches.
+6. Scope tenant data on reads and writes to the authenticated organization. Verify a different synthetic tenant cannot see the result.
 
 ## File organization
 
@@ -111,7 +98,7 @@ src/worker/
 
 ### Frontend (React + Vite)
 
-Vite 8 (stable Mar 2026) builds on the unified Rolldown bundler — replaces esbuild+Rollup, 10–30× faster prod builds.
+Use the pinned Vite build and measure the actual production bundle. Compose React 19 surfaces from `@theme.tools/ui`.
 
 ```
 src/web/
@@ -151,37 +138,30 @@ e2e/
 
 ## Build loop (per slice)
 
-1. **Write failing test** (Playwright TDD-RED first per `rules/e2e-testing.md`)
-2. **Author migration** (`drizzle/0NNN_<feature>.sql`) + update `db/schema.ts`
-3. **Apply locally** (`npm run db:apply:local`)
-4. **Implement** (route, lib, page, components)
-5. **Typecheck** (`npm run typecheck` clean)
-6. **Unit tests** (`npm test` green)
-7. **Run dev** (`npm run dev`) — exercise in browser
-8. **Deploy** (`npm run deploy`)
-9. **Prod E2E** (`npm run e2e:prod` against PROD_URL)
-10. **Verify console** (zero errors, zero CSP violations, zero failed resources)
-11. **AI vision QA** (6bp screenshots → vision rubric ≥9/10)
-12. **Commit + push** (conventional commits per `rules/main-only-branch.md`)
-13. **Update `e2e/FEATURES.md`** + CHANGELOG
+1. **Write failing test** for the missing outcome. Confirm it fails for the expected reason.
+2. **Implement** affected layers. Rehearse schema changes locally against representative fixtures before production.
+3. **Reconcile** generated files, docs, `e2e/FEATURES.md` and release notes.
+4. **Verify** the final tree with the repository's typecheck, lint, unit, build and applicable browser commands.
+5. **Commit + push** only that tree to `main` through approved controls. Acquire the per-app release lease before pushing.
+6. **Deploy** the exact revision through one approved path. If push triggers deployment, observe that deployment.
+7. **Purge** the authorized cache variants. Check purge success and the serving release identity.
+8. **Prod E2E** verifies the live outcome and persistence in a synthetic tenant. Check console, CSP and six-viewport visuals.
+9. **Close** the lease after verification or recovery. Follow `rules/production-delivery-closure.md` for blockers and non-deployable packages.
 
 ## Real content sourcing
 
-- Copy: brand voice per `09-brand-and-content-system`; never AI-default phrasing
-- Images: real photos > AI-generated brand-aligned > zero (skill 12)
-- Data: real API / Workers AI / D1 query > mocked
-- Testimonials: real attribution > none (never fabricated)
-- Stats: cited per `rules/citations.md`
+- Use the approved brand voice and licensed imagery per skills 09 and 12.
+- Confirm production data sources and cite reported statistics per `rules/citations.md`.
+- Include testimonials only with verifiable attribution and permission.
 
 ## CLI and compute work
 
-Use native Go and the appropriate current Charm components per `rules/terminal-styling.md`. Keep product orchestration in TypeScript/Cloudflare; use Rust/WASM only when `05-architecture-and-stack/SKILL.md`'s measurement and runtime-fit gates pass. Do not serialize independent work for an animation or start a native runner for a content-only preview patch.
+Use Go and Charm per `rules/terminal-styling.md`. Keep product orchestration in TypeScript on Cloudflare.
+Use Rust/WASM only after the measurement and runtime-fit checks in `05-architecture-and-stack/SKILL.md`.
 
 ## When to stop adding sections
 
-Per `rules/website-build-doctrine.md` Phase 2: keep adding until next would dilute. Stop when "next hurts," never "we have enough."
-
-## See submodules: vertical-slice.md, file-organization.md, anti-placeholder.md.
+Follow `rules/website-build-doctrine.md` Phase 2. Check whether another section serves a distinct user need and stop before it dilutes the page.
 
 ## Prompt Hydration build handoff
 

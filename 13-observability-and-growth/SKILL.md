@@ -3,7 +3,7 @@ name: "observability-and-growth"
 description: "Use when instrumenting a product, measuring activation or diagnosing a conversion drop. Connects Workers tracing, Sentry, PostHog, feature flags, billing events and growth experiments."
 metadata:
   version: "2.1.0"
-  updated: "2026-05-03"
+  updated: "2026-12-14"
   effort: "high"
   model: "sonnet"
 license: "Rutgers"
@@ -35,7 +35,7 @@ paths:
 
 # 13 — Observability and Growth
 
-Tiered PostHog+Sentry+GA4 stacks wired from day one; feature flags, PLG patterns, incident auto-remediation.
+Choose the business outcome, event owner, allowed fields, retention and denominator before instrumenting a journey.
 
 ## Instrumentation tiers
 
@@ -47,44 +47,42 @@ Per `_kernel/standards.md#integrations`:
 
 ## PostHog (Tier 1 cornerstone)
 
-- Snippet on every HTML page w/ `persistence:'memory'` (cookie-free); `capture_pageview` + `capture_pageleave` + `autocapture:true`
-- Unified platform: product analytics + feature flags + session replay + error tracking
-- CSP: `script-src` + `connect-src` for posthog domain
-- Per-feature event naming: `<feature>:<action>` (`signup:complete`, `editor:save`, `share:copy`)
+- Apply consent choices before optional capture. Memory-only persistence still permits transmission. Test denied, granted and withdrawn states.
+- Start with explicit events like `signup:complete` and `editor:save`. Review autocapture and replay separately. Exclude sensitive fields.
+- Confirm one event per successful action across initial loads, SPA navigation and retries. Check the destination for duplicates.
 
 ## Sentry (Worker baseline)
 
-- `@sentry/cloudflare` v11 (stream trace lifecycle default since 11.0) + `withSentry` wrapper; project via `mcp__sentry__create_project` (org:`megabyte-labs`)
-- `SENTRY_DSN` via `wrangler secret put`
-- Pattern: `withSentry(env => ({ dsn, tracesSampleRate: 1.0, sendDefaultPii: false }), worker)`
-- Breadcrumbs before risky ops; capture exception w/ context tags (`worker` | `route` | `userId`)
-- Release tracking via `SENTRY_RELEASE` env; Workers Tracing handles I/O spans
+- Verify the installed Worker SDK and `withSentry` integration. Use a server-side project per application, bounded sampling and `sendDefaultPii: false`.
+- Scrub breadcrumbs and exception data. Tag route templates and the release. Verify a controlled error reaches the expected project without raw identifiers.
 
 ## Workers Tracing / capability-driven GA4 + GTM / AI Gateway
 
-- Workers Tracing: `[observability] enabled = true` in `wrangler.jsonc` — zero-config OTel I/O tracing; export to Axiom, Honeycomb, Grafana, Datadog via `@opentelemetry/exporter-trace-otlp-http`
-- GA4 + GTM: container snippet (head script + noscript iframe); CSP: `googletagmanager.com` + `google-analytics.com` + `analytics.google.com` + `region1.google-analytics.com`; server-side tagging for EU; custom dimensions over custom events
-- AI Gateway: `env.AI.run()` auto-routes; direct Anthropic: `https://gateway.ai.cloudflare.com/v1/{account}/{gateway}/anthropic/v1/messages`; caching + rate-limit + fallback + per-call logging
+- Check [trace eligibility](workers-tracing-otlp.md) before enabling capture. On eligible Workers merge the following into `wrangler.jsonc` and configure sampling and destinations separately.
+
+```json
+{ "observability": { "traces": { "enabled": true } } }
+```
+
+- Confirm a synthetic trace at the destination. Leave sensitive routes uninstrumented where fields cannot be safely excluded.
+- For approved GA4/GTM use default-denied consent settings before tags and update them on user choice. Verify reporting and suppression in both states.
+- Select a gateway explicitly for approved product inference, for example through the Workers AI `gateway.id` option. Local subscription CLIs stay direct.
 
 ## Stripe + Link (accept-money default, ALL flows — per `rules/payments.md`)
 
-- Accept default w/ Link ON everywhere (Payment Element / Checkout / Payment Links); Instant Bank Payments on high-ticket + donation flows
-- Webhook-first w/ idempotent processing (D1 dedupe table `payment_events(event_id, source, processed_at)` UNIQUE)
-- `Stripe-Signature` HMAC + 5-min replay window
-- Mint products + prices via MCP (idempotent via `lookup_key`); subscription state machine in D1
-- `STRIPE_WEBHOOK_SECRET` via `POST /v1/webhook_endpoints`
+- Offer Link on eligible flows. Keep the same idempotency key across retries of one logical write. Use a new key for a different operation.
+- Verify `Stripe-Signature` against the raw body with the endpoint's SDK. Persist the verified event durably before acknowledgement.
+- Deduplicate by account and event ID. Retry unfinished work, tolerate reordered events and reconcile the provider state before granting access.
 
 ## Square (on-request rail ONLY — per `rules/payments.md`)
 
-- Only when the prompt names Square: Web Payments SDK card form + Apple Pay + Google Pay + Cash App Pay
-- `Square-Signature` HMAC-SHA256 w/ 6-hr replay window; `idempotency_key` UUID per request (24-hr dedupe)
-- No 501(c)(3) discount exists (verified 2026-10) — custom rates only ≥$250K/yr
+- Use only when explicitly requested. Verify `x-square-hmacsha256-signature` with the SDK, exact notification URL and raw body. Deduplicate deliveries by event ID.
+- Reuse the original `idempotency_key` for an unchanged payment retry. Check method availability and actual account fees before quoting.
 
 ## Listmonk (newsletter — self-hosted on Coolify)
 
-- Amazon SES SMTP relay (`LISTMONK_FROM_EMAIL`); `listmonkSendTx(env, { templateAlias, ... })` via KV-cached alias→id map
-- Templates in `emails/*.html` synced via `scripts/listmonk-sync.mjs`
-- Auth: `Authorization: token <user>:<key>` (Listmonk 3.x API-user pattern)
+- Use Amazon SES for transactional email and Listmonk for bulk campaigns. Check the configured relay and sender in the target environment.
+- Verify opt-in, unsubscribe and suppression with an approved test list before any authorized campaign.
 
 ## PLG 7-Layer Framework
 
@@ -99,31 +97,30 @@ Per `_kernel/standards.md#integrations`:
 ## Programmatic SEO (5 page types)
 
 - `/integrations/{tool}` · `/compare/{a}-vs-{b}` · `/for/{audience}` · `/templates/{type}` · `/{city}-{service}`
-- Each: unique H1 + meta desc + 800+ unique words + 1 unique image + 3+ internal links + 1+ outbound citation. Cap 200 pages per axis.
-- Per `rules/copy-writing.md` § pSEO + `rules/thin-source-amplification.md`.
+- Use Skill 23's editorial target of 1,500–2,000 useful words per page. Consolidate interchangeable pages. Reject doorway collections and invented local claims.
 
 ## GEO / AI search
 
-- Quotable answer blocks 40-60 words (LLM citation magnet); FAQPage schema highest AI-citation rate (ChatGPT / Perplexity / Google AI Overviews)
-- JSON-LD facts MUST also appear as visible HTML body text; lead paragraphs answer query in <40 words
-- EEAT: author bio + `Person` schema + `sameAs` + dated revision + ownership statement
-- `llms.txt` at site root (DX-only, <0.3% adoption — not build gate)
+- Follow Skill 09. Compare referrals, citations and completed tasks separately. Record the query, provider, measurement period and evidence limits.
 
 ## Local-business conversions + CRO
 
-Track per `local-conversions.md`: `phone_click` (`tel:`) · `direction_click` (Google Maps) · `form_submit` · `booking_click` (Calendly/Cal.com) · `chat_click` · `review_click` (Google Business/Yelp). Each fires PostHog + Sentry breadcrumb + (Tier 2) GA4 conversion event.
-
-CRO: sticky CTA bar on mobile · scroll-progress bar (subtle) · exit-intent modal (cart/pricing only, not blogs) · social proof near every CTA · urgency without dark patterns ("3 spots left this week" if true) · trust strip above fold · single primary CTA per surface.
+- Track intent with `phone_click`, `direction_click`, `booking_click`, `chat_click` and `review_click`. Distinguish `form_submit` from a stored lead or confirmed booking.
+- Define exposure, control, primary outcome and guardrails before launch. Compare cohorts over the same window. Report sample size and uncertainty.
 
 ## Incident auto-remediation
 
-Sentry → Inngest pipeline: (1) Sentry webhook on `event.alert.triggered` → (2) Inngest dispatches `incident-responder` agent → (3) agent reads event, traces to source file, proposes fix, opens PR via gh MCP → (4) PR auto-merges if all CI gates pass per `rules/ai-seniority.md`.
+- Verify the alert source, severity and affected release. Assign an incident owner and record mitigation, recovery criteria and rollback.
+- Test proposed fixes against a reproducer. Apply the authorized release process and confirm recovery from actual service outcomes.
 
-## See submodules: posthog, ga4-gtm, sentry, stripe-billing, square-payments, listmonk, plg-framework, programmatic-seo, incident-remediation, geo-ai-search, local-conversions.
+## See submodules
+
+Use the frontmatter references by concern. Follow current consent, provider and payment policies over legacy examples.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
-- **Domain Swarm Directive**: Wire all 7 observability rails (PostHog, GA4, GTM, Sentry, Cloudflare Web Analytics, OTLP, and Langfuse `2500ms` fail-open tracing) and Stripe/Link billing webhooks in parallel across `opencode` (DeepSeek) worktree shards.
+- **Domain Swarm Directive**: Assign independent instrumentation and billing changes concurrently within the selected capabilities. Verify ownership of shared event names.
+
 - **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
 - **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
 - **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.

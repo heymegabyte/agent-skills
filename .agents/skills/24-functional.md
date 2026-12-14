@@ -20,12 +20,13 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 ## Every feature complete (vertical slice)
 
-- Ships end-to-end (UI → API → DB → tests → deploy) — never half a feature across passes. Homepage first (real H1/meta/OG/JSON-LD), deployed before any other route.
+- Ships end-to-end (UI → API → DB → tests → deploy) — never half a feature across passes. Start with the homepage and verify each linked journey on the same release.
 - Each feature carries: typed + Zod-validated boundaries · all four states (loading · empty · error · success) · tenant isolation (`org_id` on every row + query; 404 on mismatch, never 403).
 
 ## Forms
 
-- Every form submits to a real endpoint (Turnstile + Zod + Amazon SES or D1) and CONFIRMS success. Test an ACTUAL submission — a form that silently fails is a broken feature.
+- Submit through the real handler with approved test data. Validate Turnstile server-side and parse fields with Zod. Keep entered values on recoverable errors.
+- Verify the stored result, duplicate submission behavior and accessible status messages. Distinguish a queued message from confirmed delivery. Never trigger real customer outreach as a test.
 
 ## Notifications
 
@@ -33,15 +34,15 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 ## Feature flags
 
-- Every non-trivial / post-launch feature ships behind a typed flag (`enabled=0, rollout=0, stage='experimental'`). Admin promotes via `/admin/feature-flags`. Server guard returns 404 (never 403) when off; UI renders nothing.
+- Every new feature ships behind a typed flag (`enabled=0, rollout=0, stage='experimental'`). Admin promotes via `/admin/feature-flags`. Server guard returns 404 (never 403) when off; UI renders nothing.
 
 ## Embarrassingly easy (SUPREME)
 
-- A busy non-technical owner succeeds first try, no manual. ≤3 steps to any outcome · one primary CTA per screen · empty states are first-action launchpads · instant feedback + undo · never a doomed/dead control (disable with the reason + fix, or hide) · the user's words, never internal jargon. Every change leaves the surface easier, never harder.
+- A busy non-technical owner succeeds first try, no manual. Target ≤3 steps for routine tasks. Preserve required confirmations · one primary CTA per screen · empty states are first-action launchpads · instant feedback + undo · never a doomed/dead control (disable with the reason + fix, or hide) · the user's words, never internal jargon. Every change leaves the surface easier, never harder.
 
 ## Feature catalog (build blocks, as the app needs)
 
-- Admin dashboard · blog/content engine · data tables · site search · file uploads · i18n · PWA (manifest + offline + A2HS) · realtime/websockets · rich-text editor · onboarding/first-run · Cmd+K command palette (every clickable action has a shortcut) · webhooks (signed, verified) · AI chat/copilot · branded 404/500 · custom domains (`{slug}.projectsites.dev` + custom, SSL).
+- Admin dashboard · blog/content engine · data tables · site search · file uploads · i18n · PWA (manifest + offline + A2HS) · realtime/websockets · rich-text editor · onboarding/first-run · Cmd+K command palette (discoverable keyboard access) · webhooks (signed, verified) · AI chat/copilot · branded 404/500 · custom domains (`{slug}.projectsites.dev` + custom, SSL).
 
 ## Real content
 

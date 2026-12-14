@@ -16,39 +16,39 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 ## Hosting (Cloudflare-first, non-inferable)
 
-- Every app ships on Cloudflare primitives: Workers + Hono · D1 · R2 · KV · Durable Objects · Queues/Workflows. Deep CF lock-in is the goal — no portability layer; reach for CF primitives directly. **Prefer integrating with ProjectSites.dev over raw Cloudflare whenever the capability exists there.**
-- Neon (Postgres via Hyperdrive) or Upstash (Redis) ONLY when a CF primitive genuinely can't do the job.
+Prefer ProjectSites.dev when the capability exists. Use Workers and Hono with only the required bindings.
+Select D1, R2, KV, Durable Objects, Queues or Workflows by consistency, durability and execution needs. Document exceptions such as Neon via Hyperdrive.
 
 ## Prod is the only environment (no staging)
 
-- No staging / dev / QA environment. Prod is the sole env; dark-launch behind feature flags instead. No code freezes; Friday deploys fine.
-- Rollback path: `wrangler rollback` + D1 Time Travel + R2 object versioning.
+Use local fixtures before production. Launch features disabled with zero rollout. Verify approved synthetic tenants and preserve existing sessions.
 
 ## Branching
 
-- `main` is always committed + deployable. No dev/release/feature branches. Worktrees for isolation; the conventional-commit message IS the PR description.
+Keep `main` deployable. Isolate independent changes in worktrees and respect required reviews and protected branches.
 
 ## Deploy → prod-verify loop (every change)
 
-- Build → deploy → fetch EACH changed route on PROD (curl/Playwright) → assert the new content/headers/JSON-LD/status is live → only then mark complete. A local typecheck + build pass is NEVER "done".
-- Deploys are atomic with auto-rollback; CDN purge is paired with every deploy; ship a `/health` endpoint; keep D1 backups.
-- Never stop until the prod URL renders correctly in a real browser — blank/5xx → bisect / `wrangler rollback` / patch-forward until visibly working.
+- Validate the exact tree. Acquire the per-app release lease before push and hold it through verification or recovery.
+- Promote that commit once. Confirm the authorized CDN purge succeeded. Check serving revision, route-specific content, status, headers and asset types.
+- Run homepage-first browser journeys and verify persisted outcomes. Attach release evidence per `rules/production-delivery-closure.md`.
 
 ## Delivery guardrails
 
-- Worker deploy MUST pass `--env production` (a bare deploy 500s every `/api` route). NEVER modify an already-set CF secret; `wrangler secret put` only for a genuinely NEW secret.
-- Done = deployed at a real SSL'd URL · every gate green · a per-route self-verify statement · announced to the user.
+- Resolve the Wrangler target from the repository config. Check non-inheritable bindings before using a named environment.
+- Confirm the recovery version works with current state. Worker rollback leaves data in place.
+- D1 restoration needs separate authorization. Recover R2 assets from verified retained copies. Follow [release recovery](../../08-deploy-and-runtime-verification/SKILL.md#rollback-procedures).
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
-- **Domain Swarm Directive**: Automate `main`-branch folding, `wrangler.toml` binding provisioning, custom domain connection, Cloudflare production deployment, and CDN cache purging at the conclusion of every multi-swarm build.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+- **Domain Swarm Directive** Coordinate provisioning and deployment through the change owner. Check automatic triggers to avoid a duplicate release.
+- **Whole-change dispatch** Assign each change one owner through verification under `rules/openspec-change-ownership.md`.
+- **Architecture and verification** Follow `rules/evidence-gated-autonomous-orchestration.md` for material decisions and independent review.
+- **Reuse review** Capture reusable app, host and agent work in OpenSpec under `control-plane/RUNTIME.md`.
+- **Concurrent End-of-Prompt Delivery Closure** Reconcile documentation, upstream contributions and generated outputs. Revalidate the exact final tree. Follow `rules/production-delivery-closure.md` for authorization, publication, recovery and live evidence.
 
 ## Theme.tools ecosystem contract (required)
 
-Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `@theme.tools/telemetry` routing proportionally to this task.
+Use `rules/theme-tools-skill-integration.md` and `config/theme-tools-skill-map.json` to select public packages and verify the released consumer.
 
-- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.
+- **DeepSeek-first parallel dispatch** Route suitable independent changes to OpenCode with DeepSeek through LiteLLM within approved capacity. Record exceptions per `rules/agent-provider-policy.md`.

@@ -24,8 +24,8 @@ See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md
 
 - LCP ≤2.0s (target ≤1.5s)
 - CLS ≤0.05
-- INP ≤100ms (≤200ms = fail)
-- Debug INP via Long Animation Frames API (LoAF, Chrome 123+)
+- INP target ≤100ms, ceiling ≤200ms
+- Measure the 75th percentile of visits separately for mobile and desktop. Use long animation frames for diagnosis where supported.
 
 ## #breakpoints — 6 breakpoints
 

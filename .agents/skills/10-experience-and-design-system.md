@@ -16,7 +16,7 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 10 — Experience and Design System
 
-Build from the existing theme.tools catalog. The UI brand is `@theme.tools/ui`. The installed package names are `@theme-tools/ui` and `@theme-tools/themes`. Check actual package exports before importing. Keep application-specific composition in the consumer.
+Use the theme.tools catalog for shared UI. Resolve `@theme.tools/ui` against the package map and installed exports, including `@theme-tools/ui` and `@theme-tools/themes`. Keep product composition local.
 
 ## CSS patterns
 
@@ -28,7 +28,7 @@ Build from the existing theme.tools catalog. The UI brand is `@theme.tools/ui`. 
 - Use licensed Sora for body text, Space Grotesk for headings and JetBrains Mono for code. Self-host subset WOFF2 with measured fallback metrics. Check that all required scripts and weights render correctly.
 - Start body text at 1rem with a 1.6 line height and reading width around 65ch. Use relative units for headings. Preserve semantic heading order independently of the visual scale.
 - Use balanced wrapping for short headings and progressive enhancements for paragraphs. Check 200% text resizing, narrow viewports and text-spacing overrides. Confirm that fluid bounds do not suppress zoom.
-- Keep a solid foreground for unsupported clipping, forced colors and print. If using decorative text gradients, verify every stop over the actual background and respect motion preferences.
+- Preserve a solid foreground for unsupported clipping, forced colors and print. For gradients check contrast across the full text, including intermediate colors and moving backgrounds.
 
 ```css
 :root {
@@ -46,7 +46,7 @@ Build from the existing theme.tools catalog. The UI brand is `@theme.tools/ui`. 
 
 ## Color and themes
 
-- Use [design-tokens.md](../../10-experience-and-design-system/design-tokens.md) for semantic roles, light overrides and exact brand anchors. Keep cyan `#00E5FF` and blue `#50AAE3` on the dark `#060610` canvas with `#7C3AED` as an accent. Verify foreground roles independently.
+- Map roles in [design-tokens.md](../../10-experience-and-design-system/design-tokens.md). Start with CTA foreground `#060610` on `#00E5FF`. Check `#50AAE3` and `#7C3AED` separately against each surface.
 - Match `color-scheme` to the active theme. Support explicit dark and light selections and a system mode that reacts to preference changes. Keep an explicit selection stable across reloads when storage is available.
 - Author new ramps in OKLCH. Preserve fallbacks for unsupported color syntax. Verify rendered text, borders, focus and filled-action foregrounds across actual backgrounds. Mixing colors or changing lightness alone cannot certify contrast.
 - Check normal text ≥4.5:1, large text ≥3:1 and essential non-text cues ≥3:1. Use the shared accessibility guidance in `07-quality-and-verification/accessibility-gate.md` for definitions and exceptions.
@@ -59,7 +59,7 @@ Build from the existing theme.tools catalog. The UI brand is `@theme.tools/ui`. 
 
 - Declare layer order before competing styles. Normal unlayered author declarations outrank layered normal rules. Important declarations reverse the layer priority. Inspect the compiled stylesheet when integrating utilities.
 - Start with working base styles. Use size queries on a containing element for component layout. A container query changes descendants. Use `@scope` for bounded enhancements where supported.
-- Use [feature queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@supports) and real browser tests for style and scroll-state queries, typed attributes, CSS conditions, anchor positioning, native select styling, intrinsic sizing and sibling-based delays. A supported declaration cannot prove a complete interaction works.
+- Guard optional layout, styling and animation with [feature queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@supports). Test both paths in a browser.
 - Use `:has()` for visual state where appropriate. Keep validation messages and form behavior programmatically available. A popover is nonmodal. Provide keyboard behavior for menus and use a modal dialog where other interaction must be blocked.
 
 ## DTCG design tokens
@@ -107,11 +107,11 @@ Build from the existing theme.tools catalog. The UI brand is `@theme.tools/ui`. 
 
 ## Route-shell continuity (BUILD-BREAKING)
 
-- Before adding a blog, docs area, dashboard, marketing route, microsite, or sub-application, inventory the production site shell: logo asset and variant, wordmark, primary navigation labels/order/destinations, header behavior, footer, tokens, and responsive/mobile treatment.
-- Every first-party route on the same domain MUST reuse that established shell by default. The same logo file, wordmark, primary nav information architecture, header height/behavior, and core tokens are required; a framework boundary (React island, Vite sub-app, static page, docs renderer) is not a reason to invent a second brand shell.
-- Use the repository’s shared shell/component when one exists. If framework boundaries prevent direct reuse, expose a canonical cross-framework component or a thin adapter from `@theme.tools/*`; do not substitute a text-only brand, omit the logo, rename primary destinations, or create a visually unrelated navbar.
+- Inventory the production logo, wordmark, navigation, responsive behavior, header, footer and tokens before adding routes.
+- Reuse the established shell across first-party routes, including dashboard, marketing and documentation.
+- Use the shared shell or a thin adapter from `@theme.tools/*`. Preserve any deliberate wordmark-only treatment.
 - A deliberately different shell requires explicit user approval and documented rationale. Silence is not approval.
-- Verification gate: on every changed route, assert the canonical logo source resolves, nav labels/order and destinations match the established shell, current-page state is present, mobile and keyboard behavior work, and screenshots at desktop/mobile show recognizable shell parity.
+- Check logo resolution where used, navigation order and targets, current page, mobile and keyboard behavior. Compare desktop and mobile screenshots.
 
 ## Interaction
 
@@ -147,6 +147,7 @@ Keep a persistent underline for running text. Reserve the animated single line f
 }
 @media (forced-colors: active) {
   .nav-label { text-decoration: underline; }
+  .nav-label[aria-current="page"] { text-decoration-style: double; }
   .nav-label::after { display: none; }
 }
 ```

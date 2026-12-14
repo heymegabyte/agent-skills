@@ -37,25 +37,23 @@ Sources: [Workers WebAssembly](https://developers.cloudflare.com/workers/runtime
 
 ## Cloudflare-first decision tree
 
-**Compute**: Workers (default, every HTTP/cron/queue) · Pages (static-only marketing, rare) · Containers (non-JS runtimes: Playwright headful, ffmpeg, Python ML, build orchestration) · Sandbox SDK (generated/risky code before live promotion)
-
-**State**: D1 (default relational, ≤10GB/db, Sessions API read-replicas, Time Travel 30-day PIT) · KV (eventually-consistent, cache/sessions/feature-flags) · R2 (object storage, lifecycle Standard→IA after 30d) · Durable Objects (coordination + strongly-consistent SQLite storage since Apr 2025, chat rooms/builder sessions/rate-limiting) · Hyperdrive (front external Postgres/MySQL) · Vectorize (semantic search/RAG, 5M dim/index, topK 100, 10 metadata indexes)
-
-**Async**: Queues (best-effort, 5000 msg/sec, R2 event notifications) · Workflows v2 (deterministic, 50K concurrent, 300 creates/sec, 2M queued/workflow, `step.do` + `step.sleep` + `step.waitForEvent`) · Inngest (event-driven, better DX/observability)
-
-**AI**: Workers AI (Llama 4 Scout 17B default — multimodal, free tier; GLM-4.7-flash tool-calling; 3.3 70B legacy) · AI Gateway (caching + rate-limit + fallback + logging for every LLM call) · Vectorize (embeddings + ANN search)
+- **Compute** — start with Workers and static assets. Consider Containers for native binaries and Browser Run for hosted browser automation. Isolate generated workloads.
+- **State** — use D1 for relations, R2 for objects, Durable Objects for per-entity coordination and Hyperdrive for existing PostgreSQL or MySQL. KV is eventually consistent. Avoid it for decisions requiring immediate revocation.
+- **Async** — [Queues](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) delivers at least once by default. Deduplicate by event ID and acknowledge after durable success. Use Workflows for durable steps, sleeps and external events.
+- **AI** — verify the selected Workers AI model and per-model pricing. Apply AI Gateway to approved product traffic. Keep internal subscription CLI traffic on its designated route.
+- **Search** — match the embedding dimension to the Vectorize index. Check [limits](https://developers.cloudflare.com/vectorize/platform/limits/) before setting `topK`. Returning values or metadata lowers the result ceiling from 100 to 50.
 
 ## Override conditions (when CF isn't enough)
 
 | Need | Fallback | Adapter |
 |---|---|---|
-| Advanced SQL (RLS, OLAP, partial indexes) | Neon Postgres via Hyperdrive | `SqlPort` |
+| PostgreSQL row-level security or extensions | Neon Postgres via Hyperdrive | `SqlPort` |
 | Redis primitives at scale (sorted sets, streams) | Upstash Redis | `KvPort` |
-| Sub-millisecond global state | Upstash QStash | `QueuePort` |
-| Specific provider (OpenAI assistants, Anthropic batch) | Direct API via AI Gateway | `AiPort` |
+| Scheduled HTTP delivery | Upstash QStash | `QueuePort` |
+| Required provider-specific batch API | Direct API via AI Gateway | `AiPort` |
 | Vector + SQL co-located | Neon pgvector | `VectorPort` |
 
-Adapters live in `libs/core/ports/`. Product code imports port, never vendor SDK directly. See `rules/cloudflare-hostable-supervisor.md`.
+Use the consumer’s existing ports when available. Verify the actual module path before importing. See `rules/cloudflare-hostable-supervisor.md`.
 
 ## Authentication and tenant isolation
 
@@ -66,37 +64,27 @@ Adapters live in `libs/core/ports/`. Product code imports port, never vendor SDK
 
 ## Data patterns
 
-**D1**
-
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "myapp"
-```
-
-- `wrangler types` against `compatibility_date` + bindings (preferred over hand-maintained Env interface)
-- Drizzle v1 RQBv2 + Zod for query + validation; batch via `db.batch([...])` (no transactions in D1)
-- Sessions API: `db.withSession(bookmark)` · Time Travel: `wrangler d1 time-travel restore`
-
-**R2**: per-extension content-type on upload · lifecycle Standard→IA after 30d · event notifications → Queues at 5000 msg/sec for thumbnailing/indexing · versioning for asset rollback
-
-**Durable Objects**: one DO per stateful entity · SQLite-backed, 10GB per DO · direct stub `env.MY_DO.getByName(name)` · alarm misfires → idempotent handler
+- Generate binding types with `wrangler types` against the consumer's configuration. Use the existing Drizzle and Zod contracts.
+- D1 `env.DB.batch([...])` executes prepared statements as one transaction. Any failed statement rolls the batch back. Keep external effects outside it.
+- For sequential reads use a D1 session and propagate its bookmark. Use `env.DB.withSession("first-primary")` to start on the primary.
+- Check [D1 limits](https://developers.cloudflare.com/d1/platform/limits/). Maximum database size is 500 MB on Free and 10 GB on Paid. Time Travel windows are 7 and 30 days respectively.
+- For R2 set the actual media type. Plan lifecycle transitions against access patterns. Use immutable object keys and retain a known-good manifest for rollback.
+- Use one Durable Object per coordination boundary. Check the storage backend and plan. Alarm handlers must tolerate retries.
 
 ## Reliability
 
-- Workers CPU 10ms free / 50ms paid default (configurable 5min); wall time 30s paid
-- `ctx.waitUntil()` for async post-response work; `ctx.passThroughOnException()` for graceful degradation
-- WebSocket + JSRPC payload up to 32 MiB
+- For HTTP requests [Workers CPU limits](https://developers.cloudflare.com/workers/platform/limits/) differ from wall time. Free allows 10 ms. Paid defaults to 30 seconds and can be configured up to five minutes.
+- HTTP `ctx.waitUntil()` shares up to 30 seconds after response or disconnect across pending work. Send required follow-up tasks to a durable queue and handle enqueue failure.
+- Test retries, timeouts and partial outages. Check transport-specific limits before choosing a message size.
 
 ## Cost discipline
 
-- Workers free tier: 100k req/day; Workers Paid: $5/mo (10M req + 30M CPU-ms) + $0.30/M extra req + $0.02/M extra CPU-ms
-- D1 free: 5M rows-read + 100K rows-written/day — exceeding either hard-fails every query until 00:00 UTC reset (since 2026-09); 500MB/DB, 5GB account total
-- D1 on Workers Paid: 5GB + 25B rows-read + 50M rows-written/mo; then $0.75/GB-mo + $0.001/M rows-read + $1/M rows-written; 10GB/DB hard cap; no egress; read replication included (verified 2026-10-04 against developers.cloudflare.com — Workers/D1/R2 rates all unchanged)
-- R2: 10GB free, $0.015/GB-mo, $0/egress · Workers AI Llama 4 Scout FREE · AI Gateway free
-- Solo SaaS <$100k/mo MRR stays 10-100× cheaper than AWS-equivalent on CF
+- Project both normal and peak workloads using [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [R2](https://developers.cloudflare.com/r2/pricing/) rates. Record plan, date, units and assumptions.
+- Include rows scanned and written, storage class, request counts, queue retries and [model usage](https://developers.cloudflare.com/workers-ai/platform/pricing/). Compare observed usage with forecasts before scaling.
 
 ## Default config (`wrangler.jsonc`)
+
+Example only. Replace the sample ID with the target D1 database ID and verify the entry point and compatibility date. Declare only bindings required by the application.
 
 ```jsonc
 {
@@ -105,11 +93,11 @@ database_name = "myapp"
   "compatibility_date": "2026-04-15",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "secrets_required": ["CLERK_SECRET_KEY", "RESEND_API_KEY"],
-  "d1_databases": [{ "binding": "DB", "database_name": "myapp" }],
-  "kv_namespaces": [{ "binding": "CACHE", "id": "..." }],
-  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "myapp-assets" }],
-  "ai": { "binding": "AI" }
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "myapp",
+    "database_id": "00000000-0000-0000-0000-000000000000"
+  }]
 }
 ```
 
@@ -121,7 +109,9 @@ database_name = "myapp"
 4. Failure mode → Graceful degradation defined?
 5. Migration path → If we have to leave CF, what does it cost?
 
-## See submodules: cloudflare-primitives.md, data-patterns.md, reliability.md, auth-patterns.md.
+## Related modules
+
+See [database migrations](../../05-architecture-and-stack/drizzle-orm-and-migrations.md), [background jobs](../../05-architecture-and-stack/background-jobs-and-workflows.md) and [sessions](../../05-architecture-and-stack/auth-and-session-management.md).
 
 ## Prompt Hydration architecture handoff
 

@@ -17,46 +17,25 @@ superseded_by: null
 
 # Internal Skill Discovery
 
-Pattern from vercel-labs/skills (`npx skills` CLI) — hides infrastructure skills from public discovery menus without removing them from the runtime.
+The [Agent Skills specification](https://agentskills.io/specification) allows custom metadata. Check the installed client's discovery behavior before relying on an internal flag.
 
-## The `metadata.internal: true` flag
+## Internal metadata
 
 ```yaml
----
-name: operating-system
 metadata:
-  internal: true
----
+  internal: "true"
 ```
 
-- Skills with `metadata.internal: true` are **loaded** every session but **hidden** from `/` skill-picker menus and `skills find` interactive search.
-- Visible only when `INSTALL_INTERNAL_SKILLS=1` env var is set — e.g. for plugin development.
-- Use for: OS-layer skills, bootstrap skills, infra-only skills that should never be user-invoked directly.
+- The `skills` CLI can filter internal skills during discovery. Version 1.11.0 recognizes the string above and boolean true.
+- For that CLI, `INSTALL_INTERNAL_SKILLS=1` enables inclusion. Check the local list with and without the setting.
+- This field provides no guarantee about prompt loading, access control or another client's menu.
 
 ## Which skills should be internal
 
-Mark internal when ALL of:
-
-- The skill is loaded automatically (e.g. `priority: 1`, `triggers: []`, `paths: ["*"]`)
-- User invoking it directly would be confusing or redundant
-- It is infrastructure — not a user-facing feature or workflow
-
-Current internal skills in this plugin:
-
-- `01-operating-system` — supreme policy, loaded every prompt
-
-## Env override
-
-```bash
-INSTALL_INTERNAL_SKILLS=1 npx skills find   # shows internal skills in results
-```
+Use the marker for infrastructure that would confuse users as a standalone workflow.
+The source `01-operating-system/SKILL.md` marks its coordination guidance internal. The generated Codex catalog uses its own metadata subset.
+Verify each client separately. In Claude Code, check [skill invocation controls](https://code.claude.com/docs/en/skills) for menu visibility.
 
 ## Source
 
-Pattern: vercel-labs/skills (`SKILL.md` frontmatter, `metadata.internal: true`, `INSTALL_INTERNAL_SKILLS` env var).
-
-## See
-
-- `01-operating-system/SKILL.md` — only current internal skill
-- `spec/AUTHORING.md` — full frontmatter schema including `metadata` field
-- `rules/repo-folder-hygiene.md` — keep skill count scannable (≤10 per folder)
+Compare [the skills CLI](https://github.com/vercel-labs/skills) with `spec/AUTHORING.md` and the generated files under `.agents/skills/`.

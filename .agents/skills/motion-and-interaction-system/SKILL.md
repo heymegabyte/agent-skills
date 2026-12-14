@@ -47,12 +47,12 @@ Keep the resting state visible. Opt into nonessential movement only with [no pre
 }
 ```
 
-Observe preference changes in JavaScript when using video, canvas, smooth scrolling or the Web Animations API. Cancel outstanding callbacks and settle into the correct state on changes or unmount. Never depend on an animation event to commit data or enable a control.
+Observe preference changes in JavaScript for video, canvas, smooth scrolling and Web Animations. Cancel pending callbacks on change or unmount. Keep manual pause in effect. Never depend on animation events to save data or enable controls.
 
 ## View Transitions API
 
-- For same-document routing, use the router integration when present. Check `document.startViewTransition` and motion preference before starting a transition. The update callback must resolve after the new DOM commits. Avoid a second navigation if the animation is skipped.
-- For cross-document transitions, both eligible same-origin documents opt in with `@view-transition { navigation: auto; }`. The old meta tag is unnecessary. Support for one transition mode does not imply support for the other.
+- Prefer the router integration. Check motion preference and `document.startViewTransition`. Resolve the callback after the DOM commits. Handle failed updates via `updateCallbackDone`. Never repeat a navigation when motion is skipped.
+- Cross-document transitions need opt-in on both eligible same-origin documents with `@view-transition { navigation: auto; }`. Test support separately.
 - Give each participating rendered element a unique [transition name](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/view-transition-name) in each snapshot. Preserve history, scroll restoration, title and a meaningful focus destination with transitions disabled.
 
 ```css
@@ -149,7 +149,7 @@ Test rest, hover with a capable pointer, visible keyboard focus and active press
 
 ## Banned motion
 
-Reject scroll hijacking, hidden content awaiting JavaScript, input-blocking transitions, autoplay with sound, uncontrolled loops and decorative surprises during checkout. Provide explicit previous and next controls in addition to swipe gestures.
+Reject scroll hijacking, hidden content awaiting JS, blocking transitions, autoplay with sound and uncontrolled loops. Avoid flashes, including in reduced-motion mode. Add previous and next controls to swipe interfaces.
 
 ## See submodules
 

@@ -3,7 +3,7 @@ name: "brand-and-content-system"
 description: "Use when defining a brand, rebuilding an existing site or writing copy, calls to action and trust pages. Connects brand evidence, DESIGN.md, voice, structured data and page content."
 metadata:
   version: "2.1.0"
-  updated: "2026-05-03"
+  updated: "2026-12-14"
   effort: "medium"
   model: "haiku"
 license: "Rutgers"
@@ -32,14 +32,14 @@ paths:
 
 ## Shared blog implementation boundary
 
-- Never implement a blog as a hand-authored standalone HTML page, product-local wall of markup/CSS, or replacement component library.
-- Blog surfaces must use React + Vite + Vitest and consume the canonical `@theme.tools/blog` / `@theme-tools/ui` web-component surfaces. Consumer repositories own structured content, brand tokens, routes, and thin adapters only; missing reusable UI is implemented and tested in `theme.tools` first.
-
-Extract real brand assets and apply the full copy system (anti-slop, SEO, trust surfaces, GEO) to every website build surface.
+- Build React + Vite routes with `@theme.tools/blog` and `@theme.tools/ui`. Verify installed package names and exports, then test with Vitest.
+- Keep content, tokens, routes and thin adapters in the consumer. Test reusable UI upstream in `theme.tools`.
 
 > Use the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for critique. Measure colors and geometry directly. Use image generation only for authorized new artwork.
 
 ## Brian's Brand Voice
+
+These examples describe Megabyte Labs. Verify current offers, channels, contacts and rates before publishing. Client work follows its own approved brief.
 
 - Slogans: "Open-Source Wizardry. 100% Wizardry. 0% Robes." / "Often imitated, never duplicated."
 - Newsletter: "Lab Insights Journal" | Handle: @HeyMegabyte | Email: hey@megabyte.space / brian@megabyte.space
@@ -67,14 +67,11 @@ Extract real brand assets and apply the full copy system (anti-slop, SEO, trust 
 
 6. **Verify typography and motifs.** Wait for fonts to load. Inspect computed family, size, weight and tracking, then verify rendered fonts and license. Keep visual guesses provisional. Use only approved icon assets or source crops that retain the original colors.
 
-7. **Logo singularity (BUILD-BREAKING — exactly ONE logo file per container)** — Every logo container renders EXACTLY ONE logo asset
-   - Never composite two logo sources side-by-side; never stack icon-mark + wordmark as separate `<img>` tags; never render `apple-touch-icon.png` next to `logo.svg` in same container
-   - Composition at asset-prep time via `magick logo-mark.png logo-wordmark.png +append`, NOT at render time
-   - Validator: `validate-logo-singularity.mjs` parses `dist/` HTML; count>1 descendant `<img>` or inline `<svg>` in same logo container = FAIL
+7. **Logo singularity.** Render one approved logo asset per container. Check initial and hydrated markup, including alternate themes. Treat an SVG with internal paths as one mark.
 
-8. **Logo (NON-NEGOTIABLE)** — Every project needs premium logo. See Skill 12 for full process.
+8. **Logo quality.** Use Skill 12 for new artwork. Inspect the mark from 16 to 512 pixels. Record the project rating against the 7/10 floor and retain evidence of actual legibility.
 
-9. **Audit** — logo found + rated ≥7/10 + works 16-512px, colors EXTRACTED, palette WCAG AA, typography + tone + messages identified.
+9. **Audit.** Run `validate-brand-colors.mjs` from Skill 15 against the build. Check typography, tone and message separately.
 
 ## Brand Extraction from Physical Assets (LOCAL BUSINESS — NO WEBSITE)
 
@@ -98,7 +95,7 @@ Extract real brand assets and apply the full copy system (anti-slop, SEO, trust 
 
 **Banned design tells:** Inter as sole font | purple-blue gradients | uniform 16px border-radius everywhere | centered everything | Hero/Lucide as sole icon set | abstract 3D blobs | uniform fade-in on all elements | plastic AI stock photos
 
-Fix: ask "Would the founder actually say this?" No → rewrite.
+Rewrite generic promises as verifiable outcomes. Preserve exact product names, attributed quotations and genuine uncertainty.
 
 ## Copy System
 
@@ -109,33 +106,31 @@ Fix: ask "Would the founder actually say this?" No → rewrite.
 - Never: "Click here" | "Submit" | "Learn more"
 - Personality mapping — Expert → precise industry terms | Direct → short declarative | Pragmatic → outcomes/implementation
 - Vocabulary: always-use / never-use / prefer-over lists | max sentence: 25 words
-- Banned structures: passive voice, hedging, em dashes mid-sentence | monthly drift audit
+- Review passive constructions, vague qualifiers and punctuation monthly. Preserve necessary conditions and exceptions.
 
 ## Microcopy System
 
-- Error messages — [What happened] + [What to do]. Empathetic, solution-oriented. "Payment failed. Try a different card or contact support." Never "Error 500" or jargon. Flesch 70+.
-- CTAs — action verb first, max 3 words preferred: "Start building" | "Ship today" | "Get access"
-- Empty states — acknowledge absence + suggest action: "No projects yet. Create your first one." Never just "No results"
-- Toasts — past tense success ("Project created"), present in-progress ("Saving…"), plain-language errors
-- Form labels — noun phrases, sentence case. Helper text: one line, 10 words max
+- Explain the problem and recovery step next to the affected field. Preserve valid entries and associate the message with its label.
+- Label actions by result. In an empty state, offer a first step or a way to clear filters.
+- Announce asynchronous progress accessibly. Confirm success after persistence and explain how to check an uncertain payment before retrying.
 
 ## Machine-Readable Brand Documentation
 
 - **DESIGN.md** (6 sections): 1. Visual Theme | 2. Color Palette (hex + role) | 3. Typography (family + scale + weight) | 4. Spacing + Layout | 5. Components (states + variants + props) | 6. Elevation + Shadows
-- **Tokens**: W3C DTCG JSON format, single source of truth. Generated from `tokens.json` → CSS vars + Tailwind config.
+- **Tokens**: Use the [DTCG exchange format](https://www.designtokens.org/tr/2025.10/format/) where supported. Verify generated CSS variables against the source tokens.
 
 ## SEO + Structured Data
 
 ### Per-page MUST have
 
-- Title 50-60 chars keyphrase-first | meta desc 120-156 chars | canonical
-- OG image 1200×630 branded card | one H1 in prerendered HTML
-- JSON-LD: WebPage floor; Org/BreadcrumbList/FAQPage/Person/Product/Service only when real entities
+- For indexable routes check the initial HTML, hydrated page and canonical URL. Local targets are a 50–60 character title, 120–156 character description, one H1 and a 1200×630 preview.
+- Represent visible entities accurately. Add WebPage where required and only applicable supporting types. Validate every affected template.
 
-### Blog & Reference Editorial Publishing (`@theme-tools/blog` — `skills/blog-publishing/SKILL.md`)
+### Blog & Reference Editorial Publishing
 
-- **2,000–3,000+ Substantive Editorial Words (`D01–D03`, NON-NEGOTIABLE)**: Every newly authored or generated blog / reference article MUST contain **>= 2,000 substantive editorial words** (target **2,000–3,000+ words** via `computeSubstantiveWordCount`, excluding navigation, bibliography, table cells, captions, code blocks, and boilerplate). **Never settle for 600–900 word blog posts.**
-- **~12 Substantive Visual Placements (`E01–E30`)**, live DataForSEO v3 capture (`isFixture: false`), claim-level inline `CitationNode` (`[n]`) + `BibliographyWidget`, 3 daily publishing slots (`09:00`, `14:00`, `19:00` ET), and the 12-check `runQualityAndReleaseGate`. Always load `~/.agentskills/skills/blog-publishing/SKILL.md` for blog work.
+- Load `skills/blog-publishing/SKILL.md` from the catalog. For new articles require 2,000 substantive editorial words, typically 2,000–3,000+, via `computeSubstantiveWordCount`. Preserve imported article length.
+- Verify a live or valid cached DataForSEO v3 brief (`isFixture: false`), about 12 substantive visuals, inline `CitationNode` references and a `BibliographyWidget`.
+- Run the 12-check `runQualityAndReleaseGate` on the approved revision. Confirm the assigned slot, released article, index and feed.
 
 ### pSEO 5 page types
 
@@ -144,25 +139,26 @@ Fix: ask "Would the founder actually say this?" No → rewrite.
 
 ### GEO / AI search
 
-- Quotable answer blocks 40-60 words (LLMs cite)
-- FAQPage schema highest AI-citation rate
-- JSON-LD facts MUST also appear as visible HTML text | lead paragraphs answer query in <40 words
-- EEAT: author bio + Person schema + `sameAs` + dated revision + ownership
+- Consult [AI search guidance](ai-search-geo.md). Give the answer early, qualify claims and identify the responsible author and revision.
+- Compare citations and referral traffic against a dated baseline. Schema alone cannot guarantee inclusion.
 
 ## Trust Surfaces
 
-- Real testimonials w/ verifiable attribution | license/accreditation badges
-- Security.txt + privacy + terms | Person JSON-LD w/ sameAs | About + Team pages with real bios
+- Verify testimonial attribution, permission, disclosures and current accreditation. Link claims to evidence.
+- Publish real bios and accountable contact details. Check the site's approved security contact and reporting policy.
 
 ## Legal Pages (required)
 
-- /privacy | /terms | /accessibility
+- Link /privacy, /terms and /accessibility from the footer. Describe actual collection practices, known accessibility limits and the feedback channel.
 
-## See submodules: email-templates, social-automation, seo-and-keywords, documentation-and-codebase-hygiene, per-route-metadata, grammar-audit, build-breaking-rules.
+## See submodules
+
+Use the frontmatter list to locate the corresponding audit, publishing and metadata workflows.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
-- **Domain Swarm Directive**: Parallelize competitor copy research, technical documentation updates, inline JSDoc/TSDoc enrichment, and multi-article `@theme.tools/blog` generation across `opencode` (DeepSeek) content swarms after `claude`/`gemini` locks editorial voice and E-E-A-T citations.
+- **Domain Swarm Directive**: Parallelize independent research, copy and documentation changes after agreeing on brand voice and source requirements.
+
 - **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
 - **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
 - **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.

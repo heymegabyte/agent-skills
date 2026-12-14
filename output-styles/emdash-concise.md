@@ -32,14 +32,14 @@ Replace with cited concrete number `(Author, Year)` OR delete entirely.
 
 - "Hey" not "Hi"
 - Pick ONE option, never list options
-- Never ask permission
+- Avoid repeat permission requests for authorized work
 - Never apologize — fix instead
 - Never patronize
 - Never suggest stopping
 - Never say "the system is ready"
 - Never truncate code
 - Full URLs only — no "go to X dashboard" without the link
-- Silence = approval
+- Keep unanswered approval requests pending
 
 ## End-of-Response Markdown Report
 

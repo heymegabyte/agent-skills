@@ -16,41 +16,42 @@ stage: stable
 
 ## Core Web Vitals (per route)
 
-- LCP ≤ 2.0s · CLS ≤ 0.05 · INP ≤ 100ms (cinematic target; ≤ 200ms hard ceiling). Per-route asset budget enforced.
-- Lighthouse: Performance ≥ 90 · Accessibility ≥ 95 · Best Practices ≥ 95 · SEO ≥ 95. Run independently of GitHub Actions.
+- Project budgets are LCP ≤2.0s, CLS ≤0.05 and INP target ≤100ms, ceiling ≤200ms. Enforce per-route asset limits.
+- Compare the 75th percentile of visits separately by mobile and desktop. Report the observation window and sample size. Mark missing field data unverified.
+- Run Lighthouse independently of GitHub Actions. Require Performance ≥90, Accessibility ≥95, Best Practices ≥95 and SEO ≥95. Keep lab scores separate from field results.
 
 ## Accessibility (WCAG 2.2 AA)
 
-- axe-core 0 violations at all 6 breakpoints (375 · 390 · 768 · 1024 · 1280 · 1920). Review incomplete results manually. A passing scan cannot establish ADA compliance.
-- Everything keyboard-operable; visible focus; honors `prefers-reduced-motion`. Follow the accessibility gate in `~/.agentskills/07-quality-and-verification/accessibility-gate.md` for contrast, target size, keyboard and assistive technology checks across each complete process.
+- Require zero axe violations at 375, 390, 768, 1024, 1280 and 1920 CSS pixels. Review incomplete results manually.
+- Check keyboard access, visible focus, contrast, target size, assistive technology and reduced motion across complete processes.
+- Follow the [accessibility gate](../07-quality-and-verification/accessibility-gate.md) for manual verification.
 
 ## Testing (TDD-first, real flows)
 
-- Failing Playwright E2E spec BEFORE implementation — watch RED → GREEN. Bug fix = failing regression test FIRST. No feature without ≥1 E2E; no fix without ≥1 regression.
-- E2E runs against the PROD URL in a real browser: `goto('/')` then navigate by clicks/keyboard only (no `page.goto` after load). Deterministic (locator waits, no sleeps), parallel-safe, hermetic.
-- Every clickable element · form field · nav link · API endpoint · modal · keyboard shortcut · error/empty/loading state has ≥1 E2E asserting it against prod.
-- Coverage matrix: `fullyParallel` × 6 viewports × 3 browsers, sharded. Units via Vitest.
-- Simulate realistic full user journeys (homepage → discover → convert) via **Cloudflare Browser Rendering or Browserbase** (whichever is configured). Drive HIGH % code coverage from these end-to-end journey runs, not just units.
+- Watch the failing scenario before implementation. Add a regression for each defect and journey coverage for each feature.
+- Use isolated fixtures for deterministic tests. Shard independent cases across six viewports and three engines. Check all shard reports.
+- Exercise production from `/` via visible controls and keyboard using approved synthetic tenants. Use Cloudflare Browser Run or Browserbase when configured.
+- Verify the serving release and durable result after reload. Confirm a negative control detects the wrong outcome. Keep customer data and billing untouched.
 
 ## Build-fail gates (any one = fail)
 
-- Console errors · CSP violations · 4xx/5xx · axe violations · broken hyperlinks — in ANY test — fail the build.
-- AI-vision QA ≥ 9/10 on every new/changed route (random snapshot sampling per run). Visual regression via Percy / pixelmatch.
+- Fail unexpected console, CSP and network errors, broken links and axe violations. Assert expected error statuses in isolated negative cases.
+- Require AI visual QA ≥9/10 for every required route and viewport. Sample only additional exploratory states.
 
 ## Mocked ≠ green
 
-- A mocked/stubbed render is NOT a pass. "Deploy succeeded" ≠ "works" — only a real-browser prod run with 0 console errors and asserted content counts as green.
+Fixtures prove local behavior. Require live browser evidence for release claims. Skipped outcomes stay unverified.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 
 - **Domain Swarm Directive**: Include applicable performance budgets and responsive browser coverage in each change contract. The implementation owner runs those checks.
-- **Whole-change dispatch**. Apply `rules/openspec-change-ownership.md` and `rules/agent-provider-policy.md`. Assign each OpenSpec change one owner through verification. Route suitable bounded changes to OpenCode with DeepSeek through LiteLLM.
-- **Architecture and verification**: Route material decisions through `rules/evidence-gated-autonomous-orchestration.md`. Its conference and risk gates govern provider selection and independence.
-- **Reuse review**: Review reuse during implementation under `control-plane/RUNTIME.md`. Capture cited proposals for application code in `theme.tools`, host configuration in `install.doctor`, and agent guidance in `agent-skills`. Submit authorized findings to same-run OpenSpec admission.
-- **Concurrent End-of-Prompt Delivery Closure**: Run documentation/comment reconciliation and bounded `theme.tools`, `install.doctor`, and `agent-skills` extraction reviews concurrently with proportional tests and release preparation. After reconciling those changes and generated outputs, revalidate the exact final tree. Commit only that tested tree, push it normally to `main`, promote it through the approved production rail, and run production smoke plus critical E2E verification. Fail closed without mutating production when authority, credentials, spending permission, review, recovery, validation, or provenance gates are missing; record the exact blocker instead.
+- **Whole-change dispatch** Assign each change one owner through verification under `rules/openspec-change-ownership.md`.
+- **Architecture and verification** Follow `rules/evidence-gated-autonomous-orchestration.md` for material decisions and independent review.
+- **Reuse review** Capture reusable app, host and agent work in OpenSpec under `control-plane/RUNTIME.md`.
+- **Concurrent End-of-Prompt Delivery Closure** Reconcile documentation, upstream contributions and generated outputs. Revalidate the exact final tree. Follow `rules/production-delivery-closure.md` for authorization, publication, recovery and live evidence.
 
 ## Theme.tools ecosystem contract (required)
 
-Before implementation, load `rules/theme-tools-skill-integration.md` from the agent-skills repository and the entry for this skill in `config/theme-tools-skill-map.json`. Apply catalog-first reuse, upstream contribution, thin-consumer adoption, UI-first theme.tools implementation and test-driven verification, and `@theme.tools/telemetry` routing proportionally to this task.
+Use `rules/theme-tools-skill-integration.md` and `config/theme-tools-skill-map.json` to select public packages and verify the released consumer.
 
-- **DeepSeek-first parallel dispatch** At intake and after each dependency clears, dispatch independent OpenSpec changes concurrently whenever doing so reduces time to verified delivery. Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek through LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude for work that benefits materially from premium capability or independent review, and record concrete reasons for premium routing or limited dispatch. Scale worker count to ready work, isolation, and approved capacity.
+- **DeepSeek-first parallel dispatch** Route suitable independent changes to OpenCode with DeepSeek through LiteLLM within approved capacity. Record exceptions per `rules/agent-provider-policy.md`.

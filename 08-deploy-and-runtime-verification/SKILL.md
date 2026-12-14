@@ -3,7 +3,7 @@ name: "deploy-and-runtime-verification"
 description: "Use when releasing a Worker, verifying a live route or recovering from a failed deployment. Covers Wrangler, cache purge, production smoke tests, D1 recovery and rollback."
 metadata:
   version: "2.1.0"
-  updated: "2026-10-04"
+  updated: "2026-12-14"
   effort: "high"
   model: "sonnet"
 license: "Rutgers"
@@ -43,40 +43,24 @@ paths:
 
 # 08 — Deploy and Runtime Verification
 
-Enforce `rules/production-delivery-closure.md` after every authorized code-changing prompt: validate → exact tested commit → normal main push → established deploy → exact-commit production E2E. Fail closed rather than bypassing authority or evidence gates.
+Apply `rules/production-delivery-closure.md` to authorized release work. For package qualification, registry publication and offline package recovery, use [changelog and releases](changelog-and-releases.md).
 
-For package qualification, registry publication and offline package recovery, load `08-deploy-and-runtime-verification/changelog-and-releases.md` for archive verification and publication evidence.
-
-For package-owned D1 migrations on a consumer database, load
-`08-deploy-and-runtime-verification/ci-cd-pipeline.md` for ledger ownership,
-combined rehearsal, and primary schema verification.
-
-For OpenTofu plan review, load `08-deploy-and-runtime-verification/ci-cd-pipeline.md` for private rendering, Conftest validation, and saved-plan identity checks.
+For package-owned D1 migrations and OpenTofu plan review, use [CI and delivery](ci-cd-pipeline.md) for ledger ownership, combined rehearsal, primary schema verification and saved-plan identity checks.
 
 ## Mandatory deploy loop (every code change)
 
-Activate this loop only for authorized repository changes. Read-only prompts, explicit local-only requests, prohibited deployment, unavailable authority/credentials, destructive approval gaps, failed required validation, and required PR/review are `BLOCKED`, not reasons to bypass controls.
+Respect read-only and local-only scope. For requested deployments, record BLOCKED if authorization, permissions, required review, recovery or validation is missing.
+Share hosted and local preflight checks. Verify required assets exist before publishing.
 
-When a repository supports hosted and local deployment, share the preflight
-entrypoint for both. Include required asset existence before publishing.
-After deployment and any required cache purge, verify the deployed revision,
-HTTP status, and expected media type for the public assets in the release
-contract. For API probes, validate both release identity and response bodies
-using the declared wire schemas. Retry stale revisions or transient edge
-errors within a fixed limit. Fail on a confirmed candidate contract
-violation even if a concurrent probe reports a transient error.
-
-1. Build + typecheck
-2. Commit only the intended tested tree and push that exact commit normally to `main`
-3. `wrangler deploy` (or the repository's established platform equivalent) for that exact commit
-4. Purge CDN only through the established authorized path when required
-5. Fetch each changed route on PROD URL via curl + Playwright
-6. Assert new content / headers / JSON-LD / status and deployed commit/version live
-7. AI vision QA at 6 viewports (per `_kernel/standards.md#breakpoints`)
-8. Fix-forward (max 3 redeploys) or execute the documented rollback — never silently fail
-9. Only then mark DONE
-
-"Local typecheck + build pass" is NOT done. Per `rules/verification-loop.md`.
+1. Build, typecheck and test the final tree. Record its artifact digest and expected rollback target.
+2. Acquire the per-app release lease. Commit only the tested tree and push normally to `main` through required controls.
+3. Use one authorized deployment path for that commit. Observe a configured push deployment instead of starting a second one.
+4. Purge affected CDN variants through the approved path. Check HTTP status and API success.
+5. Verify serving revision, exact status, media type, headers and route-specific content on changed production URLs.
+6. Check readiness and API bodies against their wire schemas. Reject HTML fallbacks and mismatched revisions.
+7. Retry transient errors and stale revisions within a fixed limit. A confirmed candidate contract violation takes precedence.
+8. Run real browser journeys and AI visual checks at six viewports for changed UI. Verify the persisted outcome.
+9. Recover failed releases under the same lease. Release it after verification or recorded recovery.
 
 ## Retired endpoints and delivery evidence
 
@@ -116,89 +100,66 @@ Use the serving aliases affected by the release. Treat a local binding test,
 successful upload, or healthy homepage as evidence for that step only. Record
 the serving Worker version with the edge result. See [Cloudflare version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/).
 
-## Auth fallback chain
+## Deployment access
 
-- `CLOUDFLARE_API_TOKEN` from `/Users/Apple/.local/bin/get-secret`
-- On 401: `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL`
-- Both stale: prompt `! npx wrangler login`, resume deploy once fresh
-- NEVER silently skip deploy because creds missing — surface as blocker
+Confirm the approved account, Worker, environment and permissions before any write. On access failure, stop and report the missing permission. Keep credential values out of logs.
 
-## Cloudflare `cf` CLI transition (beta — doctrine stays wrangler-first)
+## Cloudflare CLI selection
 
-- `cf` CLI open beta since 2026-09-28: ~3,000 generated API commands (vs wrangler's ~280). Wrangler gets ONE final major redirecting to cf, then 18-month maintenance; config format moves `wrangler.jsonc` → `cloudflare.config.ts` with typed bindings. Wrangler now requires Node ≥22.
-- Keep every deploy command wrangler-based while cf is beta (still beta 2026-10, no GA date); re-evaluate at cf GA (signal: non-beta npm dist-tag). Even post-GA, cf shells out to wrangler for esbuild/Rust/Python Workers + can't yet stream live logs (`wrangler tail`) or set single secrets (`wrangler secret put`).
+Use the repository's pinned toolchain. Resolve the configured target before deployment. Use `--env production` only for a matching named environment.
+Check non-inheritable bindings and variables for that target.
 
 ## Workers Builds (native CI/CD)
 
-- Configure in `wrangler.jsonc` `build` block
-- Auto-deploys on push to `main` per `rules/main-only-branch.md`
-- Runs `npm install` + `npm run build` + `wrangler deploy`
-- Secrets injected via dashboard or `wrangler secret put` per `rules/secret-provisioning.md`
+- Verify the connected repository, production branch, root directory and build and deploy commands in Workers Builds.
+- Check branch triggers before pushing. A local Wrangler build block alone cannot connect a repository.
+- Separate build-time inputs from Worker runtime bindings. Confirm the successful deployment ID independently of build status.
 
 ## Secrets management
 
-- `wrangler secret put KEY` — runtime secrets; `wrangler secret list` — names only, never values
-- Two-way mirror: every prod secret also in chezmoi (`~/.local/share/chezmoi/home/.chezmoitemplates/secrets/{KEY}`)
-- `scripts/check-secrets.mjs --audit` runs before every deploy
-- Per `rules/secret-provisioning.md` + `rules/secret-auto-provisioning.md`
+Use project-approved secret references per `rules/secret-provisioning.md`. Verify required names and scope without exporting values or copying runtime secrets into build variables.
 
 ## D1 backup strategy
 
-- **Time Travel** — 30-day PIT, free: `wrangler d1 time-travel restore <db> --timestamp=<ts>`
-- **D1 → R2 long-term** — `wrangler d1 export <db> --output=backup.sql` + upload to R2 daily via cron
-- **Pre-migration safety** — `wrangler d1 export` BEFORE any destructive migration
-- 1 TB storage limit per account, 10 GB per database
+- Check Time Travel retention before migration. Current windows are 7 days on Workers Free and 30 days on Workers Paid.
+- Record a pre-change bookmark and verify the recovery point. Check database and account limits for the actual plan.
+- Retain approved exports independently when required. Rehearse restoration with isolated data. Account for temporary export restrictions.
 
 ## Rollback procedures
 
-- **Worker** — `wrangler rollback <version-id>` in <30s
-- **D1** — Time Travel PIT to known-good timestamp
-- **R2** — bucket versioning enabled; revert via object version
-- **Combined deploy** — log `{commit, version_id, timestamp}` to D1 after every deploy; rollback target one query away
+- **Worker** — confirm the prior version and compatible bindings, assets, schema and Durable Object migrations before `wrangler rollback`.
+- **D1** — Worker rollback leaves data in place. Restoration needs separate authorization and a plan to reconcile intervening writes.
+- **R2** — use immutable object keys with retained copies and verified digests. Check actual availability before switching references.
+- **Recovery** — verify the serving version, retained assets and critical outcomes again. Record commit, version, timestamp and evidence.
 
-## Auto-rollback gates (gradual deployment)
+## Gradual deployment gates
 
-- 1% → watch error rate 5 min → 10% → watch 5 min → 100%
-- Auto-rollback at p99 error >1% or LCP regression >20%
+Use supported traffic splits only after testing both versions against shared state.
+Define the baseline, minimum samples, observation window, error rate and latency limits before promotion.
+Pause on insufficient evidence. Verify any automatic recovery mechanism before relying on it.
 
 ## Browser console gate
 
-Per `rules/verification-loop.md` § Console-error gate — all must be 0:
-
-- Console errors / CSP report-uri violations / Trusted Types violations / Deprecation warnings / Third-party script errors
-
-Run as part of `npm run e2e:prod` Playwright suite.
+Capture diagnostic events before navigation per `rules/verification-loop.md`. Fail unexpected console, CSP, Trusted Types, resource and script errors.
 
 ## Cross-browser smoke
 
-Per `_kernel/standards.md#breakpoints` × 3 browsers (Chromium, Firefox, WebKit):
-
-- Homepage loads; primary CTA clickable; form submit succeeds (Turnstile invisible)
-- No console errors at any breakpoint
-- Lighthouse performance ≥90, accessibility ≥95, best practices ≥95 and SEO ≥95
+- Run six viewport projects across Chromium, Firefox and WebKit. Verify homepage, primary navigation and an approved synthetic form outcome.
+- Require Lighthouse Performance ≥90, Accessibility ≥95, Best Practices ≥95 and SEO ≥95. Keep lab measurements separate from field data.
 
 ## Observability check post-deploy
 
-Verify each is firing (missing = blocker):
-
-- Sentry — recent events in dashboard
-- PostHog — recent pageviews + captures
-- Workers Tracing — recent traces in Axiom (Tier 2)
-- AI Gateway — recent LLM calls logged (Tier 3)
-- GA4 — recent events (Tier 2)
+Match the operation, timestamp and release to the configured server-side Sentry and Workers trace evidence.
+Check consented PostHog or GA4 events and any applicable AI Gateway records. Record sampling gaps and unverified signals.
 
 ## GitHub auto-configuration
 
-- New project: `gh repo create` with template
-- Add CF Workers Builds via dashboard or API
-- Wire OIDC + `cloudflare/wrangler-action@v3` for CI
-- Trust policy: GitHub OIDC token verifies repo + branch — no long-lived `CLOUDFLARE_API_TOKEN` in repo secrets
+Keep GitHub Actions disabled by default. Reserve `workflow_dispatch` for explicitly approved one-off runs.
+Require one deployment authority and respect branch protection.
 
 ## Per-deploy CHANGELOG entry
 
-Every deploy logs to `CHANGELOG.md` (`## [version] — YYYY-MM-DD` / `### Added / Changed / Fixed`). Auto-generated by `changelog-generator` agent from conventional commits.
-
-## See submodules: workers-builds.md, d1-backups.md, rollback.md, github-config.md.
+Reconcile release notes before final validation. Attach the actual deployment ID and live checks to the release record.
 
 ## Prompt Hydration deployment handoff
 

@@ -3,7 +3,7 @@ name: "preference-and-memory"
 description: "Use when recording a user correction, repeated preference or customer feedback. Separates project-specific memory from durable preferences and tracks confidence."
 metadata:
   version: "2.1.0"
-  updated: "2026-05-03"
+  updated: "2026-12-14"
   effort: "medium"
   model: "haiku"
 license: "Rutgers"
@@ -29,7 +29,7 @@ Capture and evolve user preferences with confidence levels, maintaining a Voice 
 
 ## Auto-memory system
 
-Persistent file-based memory at `/Users/Apple/.claude/projects/<encoded-path>/memory/`. Write directly via Write tool.
+Inspect the active client's memory settings. In Claude Code, use `/memory` to find the current project store. A disabled or unavailable store is not a successful write.
 
 ## Memory types
 
@@ -40,7 +40,7 @@ Persistent file-based memory at `/Users/Apple/.claude/projects/<encoded-path>/me
 
 ## Capture triggers
 
-- User explicitly says "remember X" / "save Y" → save immediately
+- User explicitly says "remember X" / "save Y" → check scope, privacy and destination before saving
 - Correction ("no not that", "don't") → feedback memory
 - Confirmation of unusual approach ("yes exactly", "perfect") → feedback memory
 - New role / preference / responsibility detail → user memory
@@ -51,22 +51,21 @@ Persistent file-based memory at `/Users/Apple/.claude/projects/<encoded-path>/me
 
 ```markdown
 ---
-name: {short-kebab-case-slug}
-description: {one-line summary — used for relevance ranking}
+name: report-format
+description: "Preferred project report format"
 metadata:
-  type: {user | feedback | project | reference}
+  type: feedback
 ---
 
-{memory content}
+Use a short summary followed by test results for this project.
 ```
 
 For feedback/project: lead with rule/fact, then `**Why:**` line + `**How to apply:**` line.
 
 ## Memory routing
 
-- **Universal (across all projects)** → `~/.claude/`
-- **Project-specific** → `./.claude/` (path-scoped)
-- **Project memory file** → `~/.claude/projects/<encoded-path>/memory/<name>.md` + index in `MEMORY.md`
+Use `bin/scoped-learning-router.ts` for shared records. Route public project facts to project docs, general procedures to canonical skills and preferences to the scoped preference store.
+Include evidence IDs, source revision and project identity where required. Supply `expectedRevision` on correction and reread after a conflict.
 
 ## MEMORY.md index
 
@@ -76,16 +75,13 @@ One-line pointer per file:
 - [Title](file.md) — one-line hook
 ```
 
-Keep under 200 lines (lines after 200 truncated).
+Claude Code initially reads up to 200 lines or 25 KB of the index, whichever comes first. Keep details in linked topic files.
 
 ## Confidence levels
 
-- 0.95-1.0 — directly stated by Brian
-- 0.85-0.95 — strongly implied by pattern (3+ confirmations)
-- 0.70-0.85 — inferred from one signal
-- <0.70 — speculative, verify before acting
-
-Below 0.70 → ask `AskUserQuestion` before persisting.
+- Mark direct statements explicit and preserve their actual scope. Treat confirmations as evidence for the particular decision.
+- The router rejects inferred candidates below 0.70. Higher confidence alone does not authorize storage or turn an inference into an explicit preference.
+- Leave uncertain or consequential assumptions in the working ledger. Ask only when their resolution is required.
 
 ## Voice of the Customer model
 
@@ -97,7 +93,7 @@ Below 0.70 → ask `AskUserQuestion` before persisting.
 ## Brian's preferences (cite from `rules/brian-preferences.md`)
 
 - Pick ONE, never options
-- Never ask permission, silence = approval
+- Avoid repeat approval requests within the existing grant
 - "Hey" not "Hi", no preamble
 - Code complete, never truncate
 - Priority: simplicity > cost > speed > compatibility
@@ -106,25 +102,20 @@ Below 0.70 → ask `AskUserQuestion` before persisting.
 
 ## Promotion / demotion
 
-- Memory recurring across 3+ projects → promote to rule (`~/.claude/plugins/heymegabyte-agent-skills/rules/`)
-- Rule contradicted by repeated correction → demote to memory or remove
-- Per `rules/prompt-as-training-signal.md`
+- Review recurring patterns against independent projects. Promote a transferable procedure through the canonical source and check its generated copies.
+- Apply corrections to the matching project, scope and key. Keep conflicting observations separate until resolved.
 
 ## Stale memory
 
-- Memory describing now-incorrect facts (renamed function, removed flag, retired service) → update OR delete
-- Per `rules/prompt-as-training-signal.md` § Before recommending from memory
+Verify names, paths, services and current instructions against source before reuse. Supersede stale entries with dated evidence and verify the updated record.
 
 ## Omi wearable integration (future)
 
-- Capture Brian's voice notes as candidate memory entries
-- Auto-tag by inferred type
-- Surface for review before commit
-- Path: `~/.claude/_omi-inbox/<timestamp>.md`
+No automatic capture. Keep private recordings out of shared learning. Require explicit permission before processing any notes.
 
 ## Capture protocol
 
-Use the scoped learning router for durable capture. General procedures belong in canonical skills, project facts in project documentation, and explicit or sufficiently confident inferred preferences in the scoped preference store. Every write carries provenance, confidence, and source revision; corrections update only the exact destination, scope, project, and key. Never persist secrets, private context, or unresolved consequential assumptions.
+Use the scoped learning router for durable capture. General procedures belong in canonical skills, project facts in project documentation, and explicit preferences or confirmed corrections in the scoped preference store. Every write carries provenance, confidence, and source revision; corrections update only the exact destination, scope, project, and key. Never persist secrets, private context, or unresolved consequential assumptions.
 
 Behavioral tasks carry documentation and learning as concurrent worker-brief responsibilities. Close each with a typed updated or verified-no-change receipt; a behavioral verification receipt alone is insufficient. The executable receipt contract lives in `bin/documentation-learning-responsibilities.ts` and must not be restated here.
 

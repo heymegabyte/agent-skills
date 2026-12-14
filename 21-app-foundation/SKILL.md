@@ -21,16 +21,16 @@ stage: stable
 - Build all surfaces with React 19, Vite, @theme.tools/ui, TanStack Router and Tailwind v4. Use SSR or SSG for public pages.
 - Share components across marketing, app and admin routes. Keep reusable behavior in @theme.tools and domain composition in the application.
 - Default to Better Auth and preserve existing Clerk M2M integrations. Validate inputs with Zod and use parameterized Drizzle queries.
-- Live at a real SSL'd URL in <15 min. Folder name = domain.
+- Treat the folder name as a routing hint. Confirm the authorized target and verify HTTPS on the running release before announcing it.
 
 ## Edge intelligence & AI-native (world-class bar)
 
-- Reach for Cloudflare's AI/edge primitives before any third-party: **Workers AI** (LLMs + embeddings) · **Vectorize** (vector DB for RAG) · **AI Gateway** (caching · observability · fallback · rate-limit) · **Realtime via Durable Objects** (WebSockets · live collaboration · presence) · **Stream** (video) · **Images** (transform/optimize) · **Browser Rendering** · **Hyperdrive** (Postgres acceleration).
+- Reach for Cloudflare's AI/edge primitives before any third-party: **Workers AI** (LLMs + embeddings) · **Vectorize** (vector DB for RAG) · **AI Gateway** (caching · observability · fallback · rate-limit) · **Realtime via Durable Objects** (WebSockets · live collaboration · presence) · **Stream** (video) · **Images** (transform/optimize) · **Browser Run** · **Hyperdrive** (Postgres acceleration).
 - Every app is AI-native, never AI-optional: ship generative / chat-as-UI / voice / multimodal surfaces wherever they make the product easier, faster, or more delightful. RAG = Vectorize + Workers AI. Prefer ProjectSites.dev's managed AI surfaces when they cover the need.
 
 ## Payments (route by model)
 
-- Accept money (all shapes) → **Stripe + Link** (default; IBP on big tickets). **Square only when the prompt asks.**
+- Accept money (all shapes) → **Stripe + Link** (default where eligible). **Square only when the prompt asks.**
 - Recurring SaaS (seat · usage · entitlements · net-30 · multi-currency) → **Stripe Billing**.
 - Payouts to contractors / vendors / volunteers → **Stripe Connect Express**.
 
@@ -46,11 +46,12 @@ stage: stable
 
 ## Scope (org-type → page-set floor)
 
-- Infer the org type; deliver its standard page set (nonprofit floor = 24 routes: 14 standard + 10 jewels; SaaS / marketing / local-business each their floor). Missing standard pages = incomplete.
+- Confirm the organization code with skill 02. Count distinct retained paths plus the category floor for each required language.
+- For a nonprofit, add 14 standard and 10 jewel routes per language. Run `15-site-generation/validate-page-set-completeness.mjs` on the inventory and separately verify rendered content.
 
 ## Experience baseline (non-negotiable)
 
-- Embarrassingly easy for a busy non-technical owner: succeeds first try, no manual. ≤3 steps to any outcome · one primary CTA per screen · empty states become first-action launchpads · instant feedback + undo.
+- Embarrassingly easy for a busy non-technical owner: succeeds first try, no manual. Target ≤3 steps for routine tasks. Preserve required confirmations · one primary CTA per screen · empty states become first-action launchpads · instant feedback + undo.
 - AI is foundational to every surface, never optional.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate

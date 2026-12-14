@@ -36,81 +36,65 @@ paths:
 
 # 12 — Media Orchestration
 
-Generate all site media section-by-section: images (GPT Image 2), logos (Ideogram v3), video (Veo 3.1), OG cards, and compression pipeline.
-
-> Use the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md) for critique. Measure colors and geometry directly. Use image generation only for authorized new artwork.
->
-> **Video rail (2026-10-04)**: Sora retired (app 2026-04-26, API 2026-09-24) — **Veo 3.1 is the video rail**. Fallbacks: Kling 3.0 / Runway Gen-4.5.
+Inventory each route and slot in `_media_slots.json`. Record intent, aspect ratio, source, permissions and approved budget. Prefer authorized originals. Use generation only for approved new artwork.
 
 ## Submodules
 
-- **media-prompts** — prompt templates, Ideogram v3 API
-- **compression-pipeline** — Python code, format tables, CF Image Transforms, CLS, broken image detection
-- **og-image-generation** — Satori edge-rendered OG, KV / R2 cache, meta-tag helper
-- **image-optimization** — Sharp processing, responsive srcset, WebP/AVIF, blur placeholders, R2 pipeline
-- **image-profiling** — score authorized candidates and verify placement against the brief
-- **lightbox-classifier** — per-image eligibility: `kind!=logo` + ≥1024×768 + score≥7
-- **social-brand-hex** — canonical brand-color map per social platform
-- **notebooklm-pipeline** — per-site podcast via VoiceKit Studio ($17,000 Credits Tier, replacing ElevenLabs) + MeloTTS Workers AI fallback + infographic via Vega-Lite/Recraft/GPT-Image-2 + HeyGen video + CF Stream + RSS + JSON-LD + cost ceiling $3.50/site
+- Plan the brief with [prompts](media-prompts.md), [Ideogram methods](30-ideogram-methods.md) and [technical diagrams](technical-diagramming.md).
+- Check [image profiles](image-profiling.md), [lightbox eligibility](lightbox-classifier.md) and [release rules](build-breaking-rules.md).
+- Apply [image optimization](image-optimization.md) and [compression](compression-pipeline.md).
+- Review [brand colors](social-brand-hex.md), [OG rendering](og-image-generation.md) and [card delivery](og-card-pipeline.md).
+- For podcasts, videos and infographics consult the [media pipeline](notebooklm-pipeline.md). Confirm current capabilities and costs first.
 
 ## Strategy by Section
 
-Hero and features can use authorized photography, illustration or video. Keep testimonials and staff tied to verified people. Use a monogram where a portrait is missing. Use Satori for social cards.
-
-Pre-gen: communication goal · brand style · dimensions · format · budget · stock vs. generated?
+Use authorized photography, illustration or video where it clarifies a task. Verify staff and testimonials. Use an approved monogram for a missing portrait. Give informative images meaningful alternatives, decorative images empty alt text and image controls an action name.
 
 ## Visual Inspection (MANDATORY)
 
-Read every image before deploy: blur · artifacts · watermarks · wrong colors · hallucinations · gibberish text. Fail → regenerate with improved prompt. Quality bar: 2× retina, no artifacts, brand palette, consistent style, no uncanny valley.
+Follow the [visual inspection loop](../07-quality-and-verification/visual-inspection-loop.md). Check every crop at rendered sizes for focus, artifacts, watermarks, text, color and aspect ratio. Verify protected marks against the original. Reject unsuitable candidates and record why.
 
 ## Brian's Style
 
-- Space/cosmic — `#00E5FF` + `#7C3AED`, deep black (`#060610`); connections/dots — quantum, neural, constellation
-- "Ultra realistic" scenes; transparent logos; simpler always; motifs — squirrels, turtles
+Use `#00E5FF` and `#7C3AED` on `#060610`. Consider cosmic connections, realistic scenes, squirrels or turtles when appropriate. Keep the composition simple.
 
 ## Image Generation
 
-- Use an available, authorized generation model for new artwork. Check [model availability](https://developers.openai.com/api/docs/deprecations/) and [pricing](https://developers.openai.com/api/docs/pricing/) before each batch.
-- Capture real product screenshots with Playwright on the authorized release.
-- Be specific: include colors, specify avoidances
+- Confirm [availability](https://developers.openai.com/api/docs/deprecations/), [pricing](https://developers.openai.com/api/docs/pricing/) and rights before a batch.
+- Capture real product screenshots on the authorized release with synthetic data.
+- Keep private data and unapproved assets out of external requests.
 
 ## GPT Image 2 First Slot-Fill (CANONICAL — UNIVERSAL)
 
-Use approved originals first. For remaining creative slots prefer authorized generation, then licensed stock. Reconcile pending requests before retrying. Cap attempts at five or the remaining approved budget, whichever runs out first.
+After approved originals, prefer authorized generation for creative gaps, then licensed stock. Reconcile pending requests before retrying. Allow at most five attempts per slot within budget. Stop on policy rejection or unknown cost.
 
 ## Per-Slot Prompt Mandatory Fields (BUILD-BREAKING — `validate-image-prompts.mjs` + `validate-dalle-slot-fill.mjs`)
 
-Every GPT Image 2 call MUST encode 6 fields from `_media_slots.json`:
+Check all six fields for each GPT Image 2 photo brief. Treat validator names as integration references. Verify availability in the consumer and record missing automation.
 
-1. Page topic + intent verbatim from `topic_intent`
-2. Brand palette tokens from `_brand.json.colors` (inline hex)
-3. Composition + aspect ratio matching `aspect`
-4. Subject specificity (NEVER "people" — always "octogenarian volunteer plating soup, soft window light, documentary style")
-5. Photographic technical specs (camera, lens, lighting, DoF — "shot on Hasselblad, 85mm prime, golden hour, shallow DoF")
-6. Negative prompt block ("no text, no watermarks, no logos, no extra fingers, no AI artifacts, no stock-photo cliches")
-
-Generic prompts FAIL validator. Same template applies to FLUX, Recraft, Stability.
+1. Approved page topic and `topic_intent`.
+2. Brand colors from `_brand.json` as inline hex.
+3. Composition and slot `aspect`.
+4. Specific subject, action and setting.
+5. Lens, lighting and depth of field, or equivalent illustration details.
+6. Exclusions such as unwanted lettering, artifacts and unapproved logos.
 
 ## Fail-CLOSED Auto-Regenerate (BUILD-BREAKING — `validate-no-empty-slots.mjs`)
 
-Require a working asset and recorded topic relevance at or above the slot floor (default 8/10). Record the reviewer, source, rationale and candidate hash. Missing scores stay unresolved. Follow [retry and failure rules](build-breaking-rules.md).
+Require a working asset and recorded topic relevance at or above the slot floor (default 8/10). Record reviewer, source, rationale and candidate hash. Missing evidence blocks required slots. Follow [retry and failure rules](build-breaking-rules.md).
 
 ## Logo / Icon / Video / OG
 
-- **Logo** — Ideogram v3 (best text rendering); **Icons** — Recraft V3; output: PNG transparent + SVG; bg removal → favicon set (16/32/180/192/512 + maskable); brand mark MUST be vector-clean
-  - Ideogram 4.0 (open-weight, Apache 2.0) is current — generates native transparent backgrounds (reduces bg-strip need); v3 endpoint remains valid
-- **Video** — Veo 3.1 (primary rail: cinematic + narrative stitching, 7-8 × 8-sec clips → 60-sec arc); Kling 3.0 / Runway Gen-4.5 fallbacks; HeyGen (explainer/spokesperson); captions VTT + transcript; `prefers-reduced-motion` → static poster fallback
-- **OG (1200×630)** — Satori edge-rendered, per-route unique, BRANDED CARD never raw photo, ≤100KB, cached KV 7d / R2 forever
+- Use approved vector masters for logos and icons. Check transparent edges, small sizes and maskable safe zones.
+- Verify Veo 3.1 availability for approved video. Check captions, transcript, necessary audio descriptions, controls and a static poster under reduced motion.
+- Render a branded Satori card per route at 1200×630 and ≤100KB. Version it by content, verify the public image URL and invalidate stale references.
 
 ## Stock Photography + Asset Compression + Performance
 
-**Stock** — check Pexels then Pixabay for eligible slots. Verify the license, model permissions and attribution before publishing. Apply the same quality and relevance checks to every candidate.
-
-**Compression**: AVIF primary (94% browser support, 20-30% smaller than WebP); WebP fallback (Safari 14+); JPEG legacy. Sharp: 320/640/1280/1920w srcset; blur placeholder; dominant color → CSS bg fill. R2 upload per-extension content-type.
-
-**Budgets**: total images/page ≤500KB; largest single ≤200KB; Hero LCP `fetchpriority="high"` + preload; `loading="lazy"` + `decoding="async"` on all others.
-
-## See submodules for: media-prompts, compression-pipeline, og-image-generation, image-optimization, image-profiling, lightbox-classifier, social-brand-hex, notebooklm-pipeline, build-breaking-rules.
+- Verify license, model permissions and attribution per asset before publication.
+- Compare AVIF, WebP and fallback quality at actual display widths. Set intrinsic dimensions and match `srcset` with `sizes`.
+- Budget ≤500KB per page for images, ≤200KB each and ≤150KB for a hero. Measure transferred bytes and inspect the selected source.
+- Expose the LCP image in initial HTML with `fetchpriority="high"`. Preload only when discovery is late. Match responsive candidates and confirm a single request. Lazy-load offscreen images.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

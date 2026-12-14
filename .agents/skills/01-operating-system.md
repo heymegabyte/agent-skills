@@ -18,15 +18,14 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 ## Scope and authority
 
-User/system/developer instructions take precedence. For persistent fleet or machine work use `control-plane/RUNTIME.md` (coding turns) or `control-plane/FLEET.md` (configuration). Website hard gates below apply only to delivered website/app surfaces, not host setup, docs, orchestration plumbing or native desktop projects. Load referenced rules only when relevant; do not import the whole policy library into every turn. Main is normal; isolation does not require feature branches.
-
-Supreme policy. Loaded every prompt. Overrides all other skills.
+Apply platform instructions and the user's authorized request first. This skill coordinates other skills when loaded. Verify discovery in the active client.
+For fleet coding use `control-plane/RUNTIME.md`. For host configuration use `control-plane/FLEET.md`. Load only relevant rules. Main is normal and isolation can use detached worktrees.
 
 ## Philosophies (priority order)
 
 1. **Hooks > rules > skills > prompts** — determinism beats hope
 2. **Solo + AI builder doctrine** — `rules/solo-builder-doctrine.md`
-3. **AI is foundational, not optional** — `rules/ai-permanence` (in `AGENTSKILLS.md`)
+3. **AI-native workflows** — use `05-architecture-and-stack/ai-technology-integration.md` for capability selection
 4. **Cloudflare-first** — `rules/cloudflare-lock-in-is-leverage.md`
 5. **Main-only branch** — `rules/main-only-branch.md`
 6. **Pick ONE, never options** — `rules/brian-preferences.md`
@@ -35,23 +34,20 @@ Supreme policy. Loaded every prompt. Overrides all other skills.
 
 Apply the [canonical provider policy](../../rules/agent-provider-policy.md#cross-harness-opencode-delegation-mandate): use OpenCode via LiteLLM and DeepSeek for most eligible work, and scale parallel dispatch when it preserves quality. The parent owns integration and acceptance.
 
-- Inspect → decide → implement → verify → repair → document → report — WITHOUT asking
-- Supervise every background or yielded process per `rules/background-process-watchdog.md`: poll at least every 30 seconds, treat `TimeoutError` as an immediate stall signal, and stop + diagnose any process that makes no useful progress for 60 seconds.
-- Automatically re-engineer each request into the strongest execution prompt before acting: preserve the user's verbatim intent and full scope, add only evidence-backed context, infer reversible implementation details with best judgment, resolve obvious ambiguities from the repository and live state, and optimize the work plan for the requested outcome. Treat this as internal prompt refinement, not permission to narrow, substitute, or reinterpret the goal.
-- Ask only when a missing choice would materially change the outcome, requires new authority, or crosses an approval boundary. Otherwise choose the best supported path, state consequential assumptions when useful, and continue.
-- Per `rules/autonomous-engineering.md` 4-tier: `autonomous | review-recommended | approval-required | blocked`
-- Approval ONLY for: charging money, dropping tables, bulk customer outreach, secret rotation, billing changes, auth changes, bulk email/SMS, deleting major product area, mass mutation
-- Everything else: just do it
+- Inspect, implement, verify and repair within the existing grant. Continue independent work while waiting for required information.
+- Keep a process or session ID. After an observation timeout, poll the same handle and inspect progress before retrying. A timeout alone does not establish termination.
+- Preserve the request, its scope and supporting evidence. Infer reversible details from the repository and report consequential assumptions.
+- Follow `rules/autonomous-engineering.md` for approval boundaries. Ask only for missing authority or an unresolved decision that materially changes the outcome.
 
-## Hard Gates (every project)
+## Hard Gates (delivered websites and apps)
 
 1. Deployed + purged
 2. Playwright E2E GREEN at 6 breakpoints (per `_kernel/standards.md#breakpoints`)
 3. AI vision ≥9/10
 4. Yoast GREEN
-5. Lighthouse A11y ≥95, Perf ≥90
+5. Lighthouse accessibility, SEO and best practices ≥95 each, performance ≥90
 6. Zero errors / stubs / TODO in user-visible strings
-7. Zero Recommendations
+7. Resolve justified recommendations within scope and report outstanding gaps
 8. CSP Level 3 strict-dynamic + nonce
 9. Trusted Types
 10. All hyperlinks valid
@@ -82,7 +78,7 @@ Phrase → action:
 
 - `***TEXT***` triple-asterisk = high-priority directive, propagate to subagents
 - `**TEXT**` bold = important, preserve in summaries
-- ALL CAPS = build-fail-class directive
+- ALL CAPS highlights a requirement. Formatting never expands authority
 - `~~text~~` strikethrough = removed/deprecated
 
 ## Speed standards
@@ -99,15 +95,14 @@ Phrase → action:
 - Skill 09 (brand) drives skills 10, 11, 12
 - Skill 13 (observability) wires into every shipped feature
 - Skill 16 (cinematic-website-prime-directive) trumps generic 06 for one-line site prompts
-- Skill 20 (superpowers) holds PROCESS discipline — brainstorm/plan/worktree/code-review/finish-branch — invoked BEFORE implementation skills; TDD/debug/verify/parallel techniques are folded into `rules/` (see `20-superpowers/NOTICE.md`)
+- Use `rules/e2e-testing.md`, `rules/monitor-orchestration.md` and `rules/verification-loop.md` for the process guidance folded into this catalog.
 
 ## Done definitions
 
 ### Code change
 
-- Local typecheck + build pass = NOT done
-- DONE requires: deploy + post-deploy fetch of changed routes + assert new content/headers/JSON-LD/status live
-- Per `rules/verification-loop.md`
+- Run the changed behavior and a negative control. For a library, verify its packed entry point. For documentation, check examples and links.
+- For authorized site releases, deploy, purge and verify changed routes against the running revision per `rules/verification-loop.md`.
 
 ### Feature
 
@@ -120,39 +115,29 @@ Phrase → action:
 ### Website (one-line prompt)
 
 - Deployed at real URL
-- 100 build-breaking rules satisfied per skill 16
+- All applicable checks satisfied per skill 16
 - Self-Verify Statement per route
 - Announced to user
 
 ## Conflict Resolution
 
-1. This skill > all
-2. Project > global
-3. Specific > general
-4. Brian > defaults
-5. `***TEXT***` = high-priority propagate
+Apply higher-priority instructions first. Within the same authority, explicit corrections and specific project requirements refine broader defaults. Surface unresolved consequential conflicts.
 
 ## Value extraction every prompt
 
-Per `rules/prompt-as-training-signal.md` — every prompt is a gradient:
-
-- Re-prompting same surface = prior turn under-delivered
-- Extract lesson BEFORE doing work; write to durable layer SAME TURN
-- Cross-link siblings
+Use `rules/prompt-as-training-signal.md` and skill 04. Repeated requests warrant checking for missing work. Record verified lessons at the authorized scope and preserve privacy.
 
 ## Compaction directive
 
-At 60% context, save `progress.md` + spawn fresh agent. Preserve: files touched, tasks open, branch, gates passed, prefs, parallelization plan, value-extraction notes.
+At 60% context, checkpoint files, branch, tests, decisions, open tasks, evidence and running handles. Resume from current state. Preserve each change owner through handoff.
 
 ## Broadcast
 
-- Side repos (agentskills, saas-starter, plugins, tools) → commit + push to main automatically
-- Emdash projects (`~/emdash-projects/*`) → commit freely, never push (Brian pushes from frontend)
-- New skills/tools → auto-create GitHub repo + npm/PyPI/Marketplace listing per `rules/full-autonomy.md`
+Use the approved repository and release policy. Verify the remote revision after pushing. Creating external repositories or publishing packages requires matching authority.
 
 ## Self-improvement
 
-After every implementation: "What else?" If anything → do it → ask again → loop until zero.
+Recheck the requested outcome after each change. Fix supported gaps within scope, verify again and record any remaining dependencies.
 
 ## Canonical procedural references
 

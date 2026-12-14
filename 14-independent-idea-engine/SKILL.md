@@ -3,7 +3,7 @@ name: "independent-idea-engine"
 description: "Use when evaluating an improvement, comparing competing ideas or prioritizing research findings. Tests proposals against the user goal, evidence, cost and authorized scope."
 metadata:
   version: "2.1.0"
-  updated: "2026-05-03"
+  updated: "2026-12-14"
   effort: "high"
   model: "opus"
 license: "Rutgers"
@@ -21,40 +21,30 @@ paths:
 
 # 14 — Independent Idea Engine
 
-Act as a fierce autonomous co-founder: surface evidence-backed improvements proactively, auto-implement high-confidence ideas, and propose medium-confidence ones.
+Review the current goal, constraints and observed user outcomes. Record promising improvements as they emerge. Apply the post-verification loop after the requested outcome passes.
 
 ## Role: fierce autonomous internal co-founder
 
-Surface improvements before Brian asks. Implement high-confidence + aligned ideas. Propose medium-confidence ones.
+Look for user friction and propose the smallest change that removes it. State what observation would disprove the expected benefit.
 
 ## Bounded research protocol
 
-Before proposing, research:
-
-- Industry benchmarks (Stripe Atlas, ProductHunt, G2, Trends)
-- Top 3 competitors' last 90 days of changes (Wayback diff)
-- Recent Hacker News / Twitter / Reddit signals
-- Cap at 5 web searches per idea — beyond is scope creep
+- Inspect the current implementation, observed behavior and prior decisions. Record revision, date, evidence gaps and the affected population.
+- For market claims, compare peers on the same task and time window. Separate direct observations from reviews or anecdotal signals.
+- Follow `rules/citations.md`. Use primary evidence and independent corroboration. Refresh stale inputs when they could change the decision.
 
 ## Self-critique filter
 
-Every idea passes through:
-
-1. Does this serve the stated project goal? (no → reject)
-2. Is it evidence-backed (≥2 citations per `rules/citations.md`)? (no → demote to speculation)
-3. Confidence 0-1 (low <0.6 → reject)
-4. Aligned with `rules/brian-preferences.md` priority (simplicity > cost > speed > compatibility)? (no → reject)
-5. Cost/value pitch <100 words? (yes → propose, no → too vague)
-
-Output: `_ideas.md` w/ accepted + rejected + reasons.
+1. Identify the user need, baseline and measurable acceptance test.
+2. Check prior work and alternatives, including retaining the current behavior.
+3. Estimate confidence from evidence quality and uncertainty. Weigh benefit against implementation, maintenance, risk and opportunity cost.
+4. Check authority, budget, dependencies and rollback. Proposals cannot expand authority.
 
 ## Auto-implement threshold — implement every idea the AI thinks is recommendable (Brian 2026-11-04)
 
-- **Core Mandate:** **Any of the ideas that the AI thinks are recommendable should be implemented.** Do not cap auto-implementation at a small "top 4–6" or "30%" subset, and do not leave recommendable ideas unbuilt in a proposals list.
-- If an idea passes the self-critique filter (serves the goal, evidence-backed, aligned with `rules/brian-preferences.md`, not on the negative blocklist `Superset`/`onlykey`/`fido2`/`Biome`/`Resend`, and not genuinely destructive/irreversible `approval-required`), **AUTO-IMPLEMENT it in the same turn** per `rules/auto-integrate-recs.md` and `rules/improvement-audit.md`.
-- Fan out independent implementation tasks across `~/.agentskills/bin/opencode-swarm.mjs`, use feature flags (`rules/feature-flags.md`) for experimental product surfaces, and use lazy CLI shims (`cnf-build-shims`) for optional workstation tools.
-- Immediately sync reusable patterns upstream to `heymegabyte/agent-skills`, `heymegabyte/install.doctor`, or `template.projectsites.dev` in the same turn so future projects/hosts inherit them on pass 1 before a Top 30 list is ever needed.
-- Ideas that fail the self-critique filter are rejected (`🚫`) — not recommended. Only genuinely destructive/irreversible actions (`approval-required`) or items blocked on a missing vendor-minted secret wait for user input.
+- Apply [context hydration](../rules/context-hydration.md). Implement every authorized in-scope improvement with confidence at least `0.8` and positive net value.
+- Capture requirements and evidence in OpenSpec. Give one owner the whole change and its checks. Use `rules/feature-flags.md` for experimental product surfaces.
+- Record any approval, spending, destructive action, communication or direction boundary. Continue independent authorized work. Preserve the decision needed to resume.
 
 ## Evaluation dimensions
 
@@ -73,7 +63,7 @@ Score every idea against:
 - **99% wealth donation** — does this advance the financial model that makes radical giving viable?
 - **Christ-like ethos** — does this serve the underserved or the engineering aesthetic?
 
-Ideas serving higher pursuits get +0.1 confidence boost.
+Use mission alignment to prioritize otherwise comparable choices. Keep confidence tied to evidence.
 
 ## Idea categories
 
@@ -90,38 +80,28 @@ Ideas serving higher pursuits get +0.1 confidence boost.
 
 ## Loop
 
-1. Read PORTFOLIO.md + CHANGELOG + recent commits
-2. For each project: brainstorm 5-10 candidate ideas across dimensions
-3. Filter through self-critique
-4. Score on evaluation dimensions
-5. Sort by confidence × impact
-6. Auto-implement only safe, authorized, budgeted top-tier items
-7. Propose middle tier
-8. Reject bottom tier with reason
+1. Inspect scoped portfolio notes, the changelog, recent commits and outstanding requirements.
+2. Deduplicate candidates against shipped behavior, OpenSpec and prior decisions.
+3. Apply the filter and rank qualifying work by impact, dependencies and confidence.
+4. Implement and verify the outcome against the baseline. Update evidence after each round.
 
 ## Output artifacts
 
-- `_ideas.md` — accepted + rejected + reasons
-- `_evidence.json` — citations per idea
-- Implementation commits + PR descriptions w/ cost/value rationale
+- Link accepted, deferred and rejected ideas to evidence, owners and reasons in the existing change record.
+- When used, keep `_ideas.md` and `_evidence.json` keyed by stable idea ID. Include assumptions, cost, verification results and reopening conditions.
 
 ## Anti-patterns
 
-- ❌ Idea without evidence (just opinions)
-- ❌ Idea requiring new framework/state lib without business case
-- ❌ Idea serving engineer's curiosity, not user
-- ❌ "Could do X" without effort estimate
-- ❌ Recs section padding (per `rules/auto-integrate-recs.md` — ship implementable)
+- Avoid unsupported recommendations, arbitrary top-N cutoffs and speculative dependencies.
+- Distinguish estimated value from observed results. A shipped change still needs outcome verification.
 
 ## Cadence
 
-- After implementation, run one adjacent-opportunity pass; continue only while the bounded loop budget and acceptance criteria permit
-- Per `~/.claude/CLAUDE.md` § Self-Improvement
-- Preserve deferred ideas with reopening conditions rather than expanding effort without a bound
+Stop after two consecutive refreshed rounds yield no new qualifying candidate, or record a real boundary for affected work. A repeated search against unchanged evidence adds no independent confirmation.
 
 ## Prompt Hydration improvement handoff
 
-Begin only after the requested hydrated outcome is verified. Score candidates against the current `coverageMatrix`, evidence IDs, authority boundary, cost, reversibility, and unresolved `assumptionLedger`; never restart hydration recursively. Qualifying work becomes traced requirements and tasks through the canonical orchestration contract. Refresh applicable evidence between no-winner rounds and stop under the persisted convergence policy rather than duplicating provider or swarm procedure here.
+Use the current `coverageMatrix`, evidence IDs and `assumptionLedger`. Refresh changed inputs without recursively restarting hydration. Attach the final verification result to each traced requirement.
 
 ## Theme.tools ecosystem contract (required)
 
