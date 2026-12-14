@@ -1819,11 +1819,11 @@ function runGa4GtmMcpServer() {
     {
       name: "gtm_build_server_preview_headers",
       title: "Build GTM Server-Side Container Tagging & W3C Trace Headers",
-      description: "Build Google Tag Manager Server-Side container preview and W3C traceparent forwarding headers.",
+      description: "Preview caller-supplied container and W3C version 00 trace headers without activating a server preview.",
       inputSchema: {
         type: "object",
         properties: {
-          containerId: { type: "string", description: "GTM Container ID (default: GTM-THEMETOOLS)" },
+          containerId: { type: "string", description: "Optional GTM container ID" },
           traceparent: { type: "string", description: "W3C traceparent header" },
         },
       },
@@ -1843,6 +1843,7 @@ function runGa4GtmMcpServer() {
           {
             type: "text",
             text: JSON.stringify({
+              delivered: false, modeOfOperation: "preview", providerValidated: false,
               ad_storage: marketing ? "granted" : "denied",
               analytics_storage: analytics ? "granted" : "denied",
               ad_user_data: marketing ? "granted" : "denied",
@@ -1890,21 +1891,18 @@ function runGa4GtmMcpServer() {
       }) }] };
     }
     if (name === "gtm_build_server_preview_headers") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({
-              ok: true,
-              headers: {
-                "x-gtm-server-preview": "env-production",
-                "x-gtm-container-id": args.containerId ?? "GTM-THEMETOOLS",
-                traceparent: args.traceparent ?? "00-00000000000000000000000000000001-0000000000000001-01",
-              },
-            }),
-          },
-        ],
-      };
+      const headers = {};
+      if (args.containerId !== undefined) {
+        if (!/^GTM-[A-Z0-9]+$/.test(args.containerId)) return localToolError("Invalid container ID.");
+        headers["x-gtm-container-id"] = args.containerId;
+      }
+      if (args.traceparent !== undefined) {
+        if (!/^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$/.test(args.traceparent)) {
+          return localToolError("Expected W3C version 00 trace context.");
+        }
+        headers.traceparent = args.traceparent;
+      }
+      return localToolText({ ok: true, delivered: false, modeOfOperation: "preview", headers });
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -1915,23 +1913,24 @@ function runThemeToolsMcpServer() {
     {
       name: "theme_tools_list_28_canonical_packages",
       title: "List @theme.tools 28 Canonical Shared Packages",
-      description: "Return the 28 canonical @theme.tools/* libraries across Tier 1 (Core), Tier 2 (CF-Native Engines), and Tier 3 (Foundational Utilities).",
+      description: "List the local canonical package catalog. Installation and deployment are unverified.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "theme_tools_8_pillar_telemetry_snapshot",
       title: "Get Sovereign 8-Pillar Telemetry Architecture Snapshot",
-      description: "Verify readiness across PostHog, Sentry, GA4, GTM Consent Mode v2, Langfuse (2500ms fail-open), Cloudflare RUM, W3C traceparent, and Promptfoo evals.",
+      description: "Return intended telemetry settings. No live providers are checked.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "theme_tools_ai_gateway_canonicalize_prompt",
       title: "Canonicalize Prompt Prefix & Tools for @theme.tools/ai-gateway Cache Key",
-      description: "Compute a deterministic SHA-256 prompt cache key across system blocks and sorted tools.",
+      description: "Fingerprint the exact system blocks, model family and sorted tool names. This local digest does not predict provider cache hits.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           modelFamily: { type: "string" },
           systemBlocks: { type: "array", items: { type: "string" } },
@@ -1943,26 +1942,32 @@ function runThemeToolsMcpServer() {
     },
     {
       name: "theme_tools_bitemporal_memory_ingest",
-      title: "Ingest Fact into @theme.tools/agent-memory Bi-Temporal Graphiti Store",
-      description: "Ingest a subject-predicate-object fact into ~/.openclaw/state/bitemporal-facts.json with bi-temporal supersession.",
+      title: "Append a versioned local fact",
+      description: "Append a local fact. Optional validAtMs is the effective Unix time in milliseconds, no earlier than the current version and no later than now.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           subjectId: { type: "string" },
           predicate: { type: "string" },
           objectValue: { type: "string" },
+          validAtMs: { type: "integer", minimum: 0 },
         },
         required: ["subjectId", "predicate", "objectValue"],
       },
     },
     {
       name: "theme_tools_bitemporal_memory_query",
-      title: "Query @theme.tools/agent-memory Bi-Temporal Graphiti Store As-Of Time",
-      description: "Query active or historical bi-temporal facts from ~/.openclaw/state/bitemporal-facts.json.",
+      title: "Query local fact history",
+      description: "Query local facts by effective time (asOfMs) and recorded knowledge (knownAtMs), both Unix milliseconds. Use includeSuperseded instead of asOfMs for history.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           subjectId: { type: "string" },
+          predicate: { type: "string" },
+          asOfMs: { type: "integer", minimum: 0 },
+          knownAtMs: { type: "integer", minimum: 0 },
           includeSuperseded: { type: "boolean" },
         },
       },
@@ -1970,16 +1975,17 @@ function runThemeToolsMcpServer() {
     },
     {
       name: "theme_tools_rate_core_web_vitals",
-      title: "Rate Core Web Vitals (LCP, INP, CLS, FCP, TTFB) via @theme.tools/telemetry",
-      description: "Evaluate Core Web Vitals against Google 75th-percentile good/needs-improvement/poor thresholds.",
+      title: "Rate Core Web Vitals and supporting metrics",
+      description: "Rate supplied p75 values. LCP, INP, FCP and TTFB use milliseconds. CLS is unitless. FCP and TTFB are diagnostic.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
-          LCP: { type: "number" },
-          INP: { type: "number" },
-          CLS: { type: "number" },
-          FCP: { type: "number" },
-          TTFB: { type: "number" },
+          LCP: { type: "number", minimum: 0 },
+          INP: { type: "number", minimum: 0 },
+          CLS: { type: "number", minimum: 0 },
+          FCP: { type: "number", minimum: 0 },
+          TTFB: { type: "number", minimum: 0 },
         },
       },
       annotations: { readOnlyHint: true },
@@ -1987,18 +1993,19 @@ function runThemeToolsMcpServer() {
     {
       name: "theme_tools_cloudflare_free_tier_manifest",
       title: "Get Cloudflare Free-Tier 5-WAF + RateLimit + Edge Security Headers Manifest",
-      description: "Return the canonical Cloudflare Free-Tier Security & Performance manifest enforced across all 59 active zones.",
+      description: "Preview a local Cloudflare policy template. Plan eligibility and enforcement are unverified.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
     },
     {
       name: "theme_tools_voicekit_credits_runway",
-      title: "Get VoiceKit $17,000 Startup Credits Runway & Provider Chain",
-      description: "Evaluate VoiceKit ($17,000 credits tier, replacing ElevenLabs) remaining credit runway and fallback chain.",
+      title: "Estimate VoiceKit credit runway",
+      description: "Estimate remaining grant from caller-supplied consumption. No provider balance is fetched.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
-          consumedUsd: { type: "number" },
+          consumedUsd: { type: "number", minimum: 0 },
         },
       },
       annotations: { readOnlyHint: true },
@@ -2006,9 +2013,10 @@ function runThemeToolsMcpServer() {
     {
       name: "media_video_build_voicekit_tts_request",
       title: "Build @theme.tools/media-video VoiceKit ($17k Credits) TTS Synthesis Descriptor",
-      description: "Build a deterministic VoiceKit ($17,000 credits tier) TTS request with Cloudflare Workers AI MeloTTS + Piper ONNX fallback.",
+      description: "Preview local speech request settings without contacting a provider.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           text: { type: "string" },
           voiceId: { type: "string" },
@@ -2022,9 +2030,10 @@ function runThemeToolsMcpServer() {
     {
       name: "media_video_build_voicekit_podcast_request",
       title: "Build @theme.tools/media-video VoiceKit Studio Two-Host Podcast Descriptor",
-      description: "Build a deterministic VoiceKit Studio ($17,000 credits tier) two-host podcast conversation request (-16 LUFS).",
+      description: "Preview two-host podcast settings without submitting a job.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           title: { type: "string" },
           hostAVoiceId: { type: "string" },
@@ -2037,9 +2046,10 @@ function runThemeToolsMcpServer() {
     {
       name: "theme_tools_compose_thin_shell_manifest",
       title: "Compose @theme.tools/sdk v2 Streamlined Thin-Shell Project Manifest",
-      description: "Classify any repository into its canonical @theme.tools archetype and return its schemaVersion=2 theme.tools.json manifest with 28-library bindings, screen/section mappings, VoiceKit $17k engine, and 13-dimension Cloudflare edge config.",
+      description: "Compose a local thin-shell configuration template without inspecting a repository or deployment.",
       inputSchema: {
         type: "object",
+        additionalProperties: false,
         properties: {
           repoName: { type: "string" },
         },
@@ -2050,6 +2060,9 @@ function runThemeToolsMcpServer() {
   ];
 
   runBuiltInMcpServer("theme-tools-mcp", tools, async (name, args) => {
+    if (Object.values(args).some(value => typeof value === "string" && !value.trim())) {
+      return localToolError("Supply nonblank text values.");
+    }
     if (name === "theme_tools_list_28_canonical_packages") {
       return {
         content: [
@@ -2080,7 +2093,8 @@ function runThemeToolsMcpServer() {
             text: JSON.stringify({
               ok: true,
               totalPillars: 8,
-              all8PillarsReady: true,
+              all8PillarsReady: null,
+              modeOfOperation: "template",
               langfuseTimeoutMs: 2500,
               langfuseCircuitBreakerStrikes: 3,
               langfuseOtlpV4Path: "/api/public/otel/v1/traces",
@@ -2092,66 +2106,26 @@ function runThemeToolsMcpServer() {
       };
     }
     if (name === "theme_tools_ai_gateway_canonicalize_prompt") {
-      const blocks = Array.isArray(args.systemBlocks) ? args.systemBlocks.map((b) => String(b).trim()) : [];
-      const toolsSorted = Array.isArray(args.toolNames) ? [...args.toolNames].map(String).sort() : [];
-      const cryptoMod = await import("node:crypto");
-      const sha = cryptoMod
-        .createHash("sha256")
-        .update(JSON.stringify({ modelFamily: String(args.modelFamily || "claude"), blocks, toolsSorted }))
+      const blocks = args.systemBlocks;
+      const toolsSorted = [...(args.toolNames ?? [])].sort();
+      const sha = createHash("sha256")
+        .update(JSON.stringify({ modelFamily: args.modelFamily, blocks, toolsSorted }))
         .digest("hex");
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({ cacheKeySha256: sha, sortedTools: toolsSorted, blockCount: blocks.length }),
-          },
-        ],
-      };
+      return localToolText({ cacheKeySha256: sha, sortedTools: toolsSorted, blockCount: blocks.length, scope: "local-prefix" });
     }
-    if (name === "theme_tools_bitemporal_memory_ingest") {
-      const factFile = path.join(HOME_DIR, ".openclaw", "state", "bitemporal-facts.json");
-      fs.mkdirSync(path.dirname(factFile), { recursive: true });
-      const existing = fs.existsSync(factFile) ? JSON.parse(fs.readFileSync(factFile, "utf8")) : [];
-      const nowMs = Date.now();
-      const factId = `fact_${nowMs}`;
-      const updated = existing.map((e) =>
-        e.supersededAtMs === null && e.subjectId === args.subjectId && e.predicate === args.predicate
-          ? { ...e, invalidAtMs: nowMs, supersededAtMs: nowMs, supersededByFactId: factId }
-          : e,
-      );
-      const newFact = {
-        factId,
-        subjectId: args.subjectId,
-        predicate: args.predicate,
-        objectValue: args.objectValue,
-        validAtMs: nowMs,
-        invalidAtMs: null,
-        ingestedAtMs: nowMs,
-        supersededAtMs: null,
-      };
-      updated.push(newFact);
-      fs.writeFileSync(factFile, JSON.stringify(updated, null, 2) + "\n", "utf8");
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, ingestedFact: newFact, totalFacts: updated.length }) }] };
-    }
-    if (name === "theme_tools_bitemporal_memory_query") {
-      const factFile = path.join(HOME_DIR, ".openclaw", "state", "bitemporal-facts.json");
-      const allFacts = fs.existsSync(factFile) ? JSON.parse(fs.readFileSync(factFile, "utf8")) : [];
-      const filtered = allFacts.filter((f) => {
-        if (!args.includeSuperseded && f.supersededAtMs !== null) return false;
-        if (args.subjectId && f.subjectId !== args.subjectId) return false;
-        return true;
-      });
-      return { content: [{ type: "text", text: JSON.stringify({ count: filtered.length, facts: filtered }) }] };
-    }
+    const factFile = path.join(HOME_DIR, ".openclaw", "state", "bitemporal-facts.json");
+    if (name === "theme_tools_bitemporal_memory_ingest") return appendThemeFact(factFile, args);
+    if (name === "theme_tools_bitemporal_memory_query") return queryThemeFacts(factFile, args);
     if (name === "theme_tools_rate_core_web_vitals") {
       const thresholds = { LCP: [2500, 4000], CLS: [0.1, 0.25], INP: [200, 500], FCP: [1800, 3000], TTFB: [800, 1800] };
       const ratings = {};
       for (const [k, [good, poor]] of Object.entries(thresholds)) {
         if (typeof args[k] === "number") {
-          ratings[k] = { value: args[k], rating: args[k] <= good ? "good" : args[k] <= poor ? "needs-improvement" : "poor" };
+          ratings[k] = { core: ["LCP", "CLS", "INP"].includes(k), value: args[k], rating: args[k] <= good ? "good" : args[k] <= poor ? "needs-improvement" : "poor" };
         }
       }
-      return { content: [{ type: "text", text: JSON.stringify({ ok: true, ratings }) }] };
+      if (!Object.keys(ratings).length) return localToolError("Supply at least one measurement.");
+      return localToolText({ ok: true, ratings, source: "caller-supplied" });
     }
     if (name === "theme_tools_cloudflare_free_tier_manifest") {
       return {
@@ -2171,7 +2145,8 @@ function runThemeToolsMcpServer() {
               urlNormalizationScope: "both",
               urlNormalizationType: "cloudflare",
               zoneSettingsCount: 25,
-              zonesEnforced: 59,
+              zonesEnforced: null,
+              modeOfOperation: "template",
             }),
           },
         ],
@@ -2186,6 +2161,9 @@ function runThemeToolsMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
+              endpointVerified: false,
               packageName: "@theme.tools/media-video",
               primaryProvider: "voicekit",
               creditsGrantUsd: 17000,
@@ -2214,6 +2192,9 @@ function runThemeToolsMcpServer() {
             type: "text",
             text: JSON.stringify({
               ok: true,
+              modeOfOperation: "preview",
+              delivered: false,
+              endpointVerified: false,
               packageName: "@theme.tools/media-video",
               primaryProvider: "voicekit",
               creditsGrantUsd: 17000,
@@ -2243,7 +2224,9 @@ function runThemeToolsMcpServer() {
               consumerMode: "thin-shell",
               canonicalUpstream: "https://github.com/heymegabyte/theme.tools",
               runtimeAdapterPath: "src/theme-tools-thin-shell.ts",
-              boundPackagesCount: 28,
+              boundPackagesCount: null,
+              targetPackagesCount: 28,
+              modeOfOperation: "template",
               voiceAndMediaEngine: {
                 package: "@theme.tools/media-video",
                 primaryProvider: "voicekit",
@@ -2256,7 +2239,8 @@ function runThemeToolsMcpServer() {
                 gtmConsentModeV2Default: "G100",
               },
               cloudflareFreeTierEdge: {
-                dimensionsEnforced: 13,
+                dimensionsEnforced: null,
+                targetDimensions: 13,
                 compressionAlgorithms: ["zstd", "brotli", "gzip"],
               },
             }),
@@ -2265,8 +2249,8 @@ function runThemeToolsMcpServer() {
       };
     }
     if (name === "theme_tools_voicekit_credits_runway") {
-      const consumed = Number(args.consumedUsd) || 0;
-      const remaining = Math.max(0, 17000 - consumed);
+      const consumed = args.consumedUsd ?? null;
+      const remaining = consumed === null ? null : Math.max(0, 17000 - consumed);
       return {
         content: [
           {
@@ -2275,7 +2259,8 @@ function runThemeToolsMcpServer() {
               ok: true,
               provider: "voicekit",
               replacesDeprecatedProvider: "elevenlabs",
-              elevenlabsEnabled: false,
+              balanceVerified: false,
+              modeOfOperation: consumed === null ? "unknown" : "estimate",
               totalGrantUsd: 17000,
               consumedUsd: consumed,
               remainingUsd: remaining,
@@ -2438,4 +2423,108 @@ function runVoiceKitMcpServer() {
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
+}
+
+// The JSON ledger stays portable. SQLite provides only a process-scoped writer reservation.
+function readThemeFacts(filename) {
+  let source;
+  try {
+    source = fs.readFileSync(filename, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+  const rows = JSON.parse(source);
+  const time = value => Number.isSafeInteger(value) && value >= 0;
+  if (!Array.isArray(rows) || !rows.every(row =>
+    record(row) && ["factId", "subjectId", "predicate", "objectValue"].every(k => typeof row[k] === "string") &&
+    time(row.ingestedAtMs) && time(row.validAtMs) &&
+    ((row.supersededAtMs === null && row.invalidAtMs === null) ||
+      (time(row.supersededAtMs) && row.supersededAtMs >= row.ingestedAtMs &&
+       time(row.invalidAtMs) && row.invalidAtMs >= row.validAtMs)))) {
+    throw new Error("Invalid fact ledger");
+  }
+  return rows;
+}
+
+function localToolText(payload) {
+  return { content: [{ type: "text", text: JSON.stringify(payload) }] };
+}
+
+function localToolError(message) {
+  return { isError: true, content: [{ type: "text", text: message }] };
+}
+
+async function appendThemeFact(filename, args) {
+  const { DatabaseSync } = await import("node:sqlite");
+  fs.mkdirSync(path.dirname(filename), { recursive: true, mode: 0o700 });
+  const lock = new DatabaseSync(filename + ".lock.sqlite", { timeout: 3000 });
+  try {
+    lock.exec("BEGIN IMMEDIATE");
+    const rows = readThemeFacts(filename);
+    const now = Date.now();
+    const ingestedAtMs = rows.reduce((ms, row) => Math.max(ms, row.ingestedAtMs + 1), now);
+    const validAtMs = args.validAtMs ?? ingestedAtMs;
+    if (!Number.isSafeInteger(ingestedAtMs) || !Number.isSafeInteger(validAtMs) ||
+        (args.validAtMs !== undefined && validAtMs > now)) {
+      return localToolError("Supply an effective millisecond timestamp no later than the current time.");
+    }
+    const { subjectId, predicate, objectValue } = args;
+    const factId = "fact_" + randomUUID();
+    for (const prior of rows) {
+      if (prior.subjectId !== subjectId || prior.predicate !== predicate || prior.supersededAtMs !== null) continue;
+      if (validAtMs < prior.validAtMs) return localToolError("The effective time precedes the current fact.");
+      prior.invalidAtMs = validAtMs;
+      prior.supersededAtMs = ingestedAtMs;
+      prior.supersededByFactId = factId;
+    }
+    const ingestedFact = { factId, subjectId, predicate, objectValue, validAtMs, ingestedAtMs,
+      invalidAtMs: null, supersededAtMs: null };
+    rows.push(ingestedFact);
+    const temp = filename + "." + randomUUID() + ".tmp";
+    const fd = fs.openSync(temp, "wx", 0o600);
+    try {
+      try {
+        fs.writeFileSync(fd, JSON.stringify(rows, null, 2) + "\n");
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(temp, filename);
+    } catch (error) {
+      fs.rmSync(temp, { force: true });
+      throw error;
+    }
+    return localToolText({ ok: true, ingestedFact, totalFacts: rows.length });
+  } finally {
+    lock.close();
+  }
+}
+
+function queryThemeFacts(filename, args) {
+  const { asOfMs, knownAtMs, includeSuperseded } = args;
+  if ([asOfMs, knownAtMs].some(ms => ms !== undefined && !Number.isSafeInteger(ms))) {
+    return localToolError("Use safe integer milliseconds.");
+  }
+  if (includeSuperseded && asOfMs !== undefined) {
+    return localToolError("Use includeSuperseded for history or asOfMs for a snapshot.");
+  }
+  const effective = asOfMs ?? knownAtMs ?? Infinity;
+  const known = knownAtMs ?? Infinity;
+  const facts = [];
+  for (const row of readThemeFacts(filename)) {
+    if (row.ingestedAtMs > known ||
+        (args.subjectId !== undefined && row.subjectId !== args.subjectId) ||
+        (args.predicate !== undefined && row.predicate !== args.predicate)) continue;
+    // A historical snapshot must not reveal a replacement recorded after its cutoff.
+    if (row.supersededAtMs !== null && row.supersededAtMs > known) {
+      row.invalidAtMs = null;
+      row.supersededAtMs = null;
+      delete row.supersededByFactId;
+    }
+    if (!includeSuperseded && (row.validAtMs > effective ||
+        (row.invalidAtMs !== null && row.invalidAtMs <= effective))) continue;
+    facts.push(row);
+  }
+  return localToolText({ count: facts.length, facts });
 }

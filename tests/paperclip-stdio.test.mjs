@@ -341,3 +341,52 @@ test('the library and standalone GA4 builder agree on validated scalar events', 
     assert.throws(() => buildEvent({ ...input, ...invalid }));
   }
 });
+
+import { buildGtmServerSideTaggingHeaders as taggingHeaders } from '../bin/lib/sovereign-8-pillar-agent-telemetry.ts';
+test('tagging previews preserve supplied context without inventing a session', (t) => {
+  const build = (args) => preview(t, 'ga4-gtm-mcp', 'gtm_build_server_preview_headers', args);
+  const empty = build({});
+  assert.deepEqual(empty.headers, {});
+  assert.equal(empty.delivered, false);
+  const traceparent = '00-' + 'a'.repeat(32) + '-' + 'b'.repeat(16) + '-01';
+  const containerId = 'GTM-EXAMPLE';
+  const valid = build({ traceparent, containerId });
+  assert.deepEqual(valid.headers, taggingHeaders({ traceparent, containerConfigId: containerId }));
+  assert.equal(valid.headers.traceparent, traceparent);
+  assert.equal(valid.headers['x-gtm-server-preview'], undefined);
+  for (const value of [
+    traceparent.toUpperCase(),
+    traceparent.replaceAll('a', '0'),
+    traceparent.replaceAll('b', '0'),
+    traceparent + '00',
+    '',
+  ]) {
+    assert.equal(build({ traceparent: value }), null);
+    assert.throws(() => taggingHeaders({ traceparent: value, containerConfigId: containerId }));
+  }
+  assert.equal(
+    taggingHeaders({ traceparent, containerConfigId: containerId, previewHeader: 'example' })[
+      'x-gtm-server-preview'
+    ],
+    'example',
+  );
+  assert.throws(() =>
+    taggingHeaders({ traceparent, containerConfigId: containerId, previewHeader: '' }),
+  );
+  assert.equal(build({ containerId: ' ' }), null);
+  assert.throws(() => taggingHeaders({ traceparent, containerConfigId: '' }));
+});
+test('consent switch combinations remain local previews', (t) => {
+  for (const marketing of [false, true])
+    for (const analytics of [false, true]) {
+      const consent = preview(t, 'ga4-gtm-mcp', 'gtm_build_consent_mode_v2', {
+        marketing,
+        analytics,
+      });
+      assert.equal(consent.delivered, false);
+      assert.equal(consent.modeOfOperation, 'preview');
+      assert.equal(consent.analytics_storage, analytics ? 'granted' : 'denied');
+      for (const field of ['ad_storage', 'ad_user_data', 'ad_personalization'])
+        assert.equal(consent[field], marketing ? 'granted' : 'denied');
+    }
+});

@@ -56,6 +56,8 @@ import {
 // The input schemas live in ./tools.ts next to the tool manifest; the handlers
 // below enforce them. Re-exported for embedders and the fleet validator.
 export { SearchSkillsInputSchema, LoadSkillInputSchema, FindRuleInputSchema };
+// Local CLI helpers. Only TOOL_DEFINITIONS are registered with the MCP server.
+export { routeTask, formatMcpServerRoutes } from './router.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = resolve(__dirname, '..', '..', '..', '..');

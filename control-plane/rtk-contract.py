@@ -780,6 +780,21 @@ def probe_eslint(binary, root, eslint):
             "passed": not retained and all(row["passed"] for row in results)}
 
 
+def _report_object(payload):
+    try:
+        result = json.loads(payload)
+    except ValueError:
+        return {}
+    return result if isinstance(result, dict) else {}
+
+
+def _fixture_counts(report, **counts):
+    # Python considers True == 1 and False == 0. Reporter counts must be integers.
+    return isinstance(report, dict) and all(
+        type(report.get(key)) is int and report[key] == value for key, value in counts.items()
+    )
+
+
 def probe_playwright(binary, root, playwright):
     workspace = root / "playwright"
     workspace.mkdir()
@@ -828,9 +843,11 @@ def probe_playwright(binary, root, playwright):
         structured.stdout, exit_code=structured.returncode, truncated=False,
         binary=binary, retain=retained.append,
     )
+    report = _report_object(presented)
     exact = (structured.returncode == 1 and classification == "exact"
              and presented == structured.stdout and not retained
-             and json.loads(presented)["stats"]["unexpected"] == 1)
+             and report.get("errors") == []
+             and _fixture_counts(report.get("stats"), expected=20, unexpected=1, skipped=0, flaky=0))
     return {"case": "real-playwright", "runs": checks, "exact_json": exact,
             "passed": exact and all(row["passed"] for row in checks)}
 
@@ -856,12 +873,13 @@ def probe_jest(binary, root, jest, pnpm=None):
     def invoke(arguments, environment=env):
         return subprocess.run(arguments, cwd=workspace, env=environment, capture_output=True, timeout=20)
 
-    def report_counts(result):
-        try:
-            report = json.loads(result.stdout)
-            return tuple(report[key] for key in ("success", "numPassedTests", "numFailedTests"))
-        except (ValueError, KeyError, TypeError):
-            return None
+    def matches_fixture(result, expected_exit):
+        report = _report_object(result.stdout)
+        return (report.get("success") is (expected_exit == 0)
+                and report.get("wasInterrupted") is False
+                and _fixture_counts(report, numPassedTests=1 - expected_exit, numFailedTests=expected_exit,
+                                    numTotalTests=1, numPendingTests=0, numTodoTests=0,
+                                    numRuntimeErrorTestSuites=0))
 
     runs = []
     for name, expected_exit in (("pass", 0), ("failure", 1)):
@@ -870,9 +888,8 @@ def probe_jest(binary, root, jest, pnpm=None):
         wrapped = invoke([binary, "jest", *arguments])
         native_json = invoke([jest, *arguments, "--json"])
         bypass_json = invoke([binary, "bypass", "jest", *arguments, "--json"])
-        expected_counts = (expected_exit == 0, 1 - expected_exit, expected_exit)
         wrapped_output = wrapped.stdout + wrapped.stderr
-        json_parity = report_counts(native_json) == report_counts(bypass_json) == expected_counts
+        json_parity = all(matches_fixture(result, expected_exit) for result in (native_json, bypass_json))
         diagnostic_preserved = name == "pass" or all(
             marker in wrapped_output for marker in
             (b"RTK assertion fixture", b"actual-fixture", b"expected-fixture")
@@ -911,8 +928,7 @@ def probe_jest(binary, root, jest, pnpm=None):
                 arguments = [pnpm, *prefix, f"{name}.test.js", "--json"]
                 native = invoke(arguments, workspace_env)
                 bypass = invoke([binary, "bypass", *arguments], workspace_env)
-                expected_counts = (expected_exit == 0, 1 - expected_exit, expected_exit)
-                json_parity = report_counts(native) == report_counts(bypass) == expected_counts
+                json_parity = all(matches_fixture(result, expected_exit) for result in (native, bypass))
                 runs.append({
                     "scenario": f"{form}-{name}",
                     "exit": bypass.returncode,

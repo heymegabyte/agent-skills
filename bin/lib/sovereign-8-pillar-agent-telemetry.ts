@@ -569,11 +569,14 @@ export function buildGtmServerSideTaggingHeaders(input: {
   readonly previewHeader?: string;
   readonly traceparent: string;
 }): Record<string, string> {
-  const headers: Record<string, string> = {
-    "x-gtm-server-preview": input.previewHeader ?? "env-production",
-    "x-gtm-container-id": input.containerConfigId,
-    traceparent: input.traceparent,
-  };
+  if (!/^GTM-[A-Z0-9]+$/.test(input.containerConfigId)) throw new TypeError("Invalid container ID");
+  if (!/^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$/.test(input.traceparent))
+    throw new TypeError("Expected W3C version 00 trace context");
+  const headers: Record<string, string> = { "x-gtm-container-id": input.containerConfigId, traceparent: input.traceparent };
+  if (input.previewHeader !== undefined) {
+    if (!/^[!-~]+$/.test(input.previewHeader)) throw new TypeError("Expected a nonempty preview header");
+    headers["x-gtm-server-preview"] = input.previewHeader;
+  }
   return headers;
 }
 

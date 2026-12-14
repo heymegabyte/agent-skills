@@ -13,6 +13,7 @@ import {
   accessSync,
   constants,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   realpathSync,
@@ -574,8 +575,26 @@ function readDependencies(root: string): Record<string, string> {
   return Object.fromEntries([...entries].sort(([a],[b]) => a.localeCompare(b)));
 }
 
+const WRANGLER_FILES = ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc'];
+const CLOUDFLARE_SURFACE = /\b(cloudflare|wrangler|workers\.dev)\b/i;
+
+// Probe only conventional local paths. A hit is a lead for review, never a passing check.
+function productMarker(root: string, name: string): boolean {
+  let path = root;
+  const directory = name.endsWith('/');
+  const parts = (directory ? name.slice(0, -1) : name).split('/');
+  for (const [i, part] of parts.entries()) {
+    path = join(path, part);
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (!entry) return false;
+    if (i === parts.length - 1) return directory ? entry.isDirectory() : entry.isFile();
+    if (!entry.isDirectory()) return false;
+  }
+  return false;
+}
+
 function hasWranglerConfig(root: string): boolean {
-  return ['wrangler.toml','wrangler.json','wrangler.jsonc'].some(name => existsSync(join(root,name)));
+  return WRANGLER_FILES.some(name => productMarker(root, name));
 }
 
 function listRelevantFiles(root: string, prompt: string): string[] {
@@ -688,6 +707,9 @@ function buildDecisionReadiness(input: {
 }): DecisionReadinessGate {
   const materialDecision = material(input.prompt, input.route);
   const productDecision = input.route === 'greenfield-saas' || PRODUCT_DECISION_SIGNAL.test(input.prompt);
+  const requiresOperations = materialDecision && (input.hasCloudflareConfig
+    || CLOUDFLARE_SURFACE.test(input.prompt)
+    || Object.keys(input.dependencies).some((name) => /cloudflare|wrangler|hono/i.test(name)));
   const context7 = input.providers.find((provider) => provider.name === 'context7');
   const architectAssignmentVerified = EXPLICIT_ARCHITECT_ASSIGNMENT_SIGNAL.test(input.prompt.trim());
   const requirements: DecisionContextRequirement[] = [
@@ -737,8 +759,8 @@ function buildDecisionReadiness(input: {
     },
     {
       domain: 'operations-and-cloudflare',
-      required: materialDecision && input.hasCloudflareConfig,
-      status: materialDecision && input.hasCloudflareConfig ? 'discovered-not-loaded' : 'not-applicable',
+      required: requiresOperations,
+      status: !requiresOperations ? 'not-applicable' : input.hasCloudflareConfig ? 'discovered-not-loaded' : 'pending-research',
       evidenceIds: [],
       nextAction: 'Load Cloudflare bindings, limits, deployment topology, observability, security, data locality, and rollback evidence.',
     },
@@ -920,81 +942,51 @@ function selectResearchReceipts(
 }
 
 export function auditProductGaps(checkout: string, prompt: string): ProductAuditReport {
-  const scannedSurfaces = [
-    'Settings (Profile, Workspace, RBAC, Security, Notifications, API Keys, Billing, Data Export)',
-    'Extensible Plugin & Integration Catalog (12-Plugin Parallel Starter Pack)',
-    '@theme.tools 28-Library Thin-Shell Composition (theme.tools.json)',
-    'Cloudflare Worker, Bindings & Custom Domain Routing (wrangler.toml)',
-    '100% Unit Test Coverage Gate',
-    'Parallel Cloudflare Browser Run (@cloudflare/playwright) 6-Breakpoint E2E Suite',
-  ];
-
-  const hasSettings = existsSync(join(checkout, 'src', 'features', 'settings'))
-    || existsSync(join(checkout, 'src', 'pages', 'settings'))
-    || existsSync(join(checkout, 'src', 'routes', 'settings.ts'))
-    || existsSync(join(checkout, 'src', 'components', 'Settings.tsx'));
-  const hasPlugins = existsSync(join(checkout, 'src', 'plugins'))
-    || existsSync(join(checkout, 'packages', 'plugins'));
-  const hasThemeTools = existsSync(join(checkout, 'theme.tools.json'));
-  const hasWrangler = hasWranglerConfig(checkout);
-  const hasBrowserE2e = existsSync(join(checkout, 'e2e')) || existsSync(join(checkout, 'playwright.config.ts'));
-
+  const broad = classify(prompt, detectReferenceProduct(prompt)) === 'greenfield-saas'
+    || /\b(product|saas|application) (gap |completeness )?audit\b/i.test(prompt);
+  const settings = broad || /\b(settings|preferences)\b/i.test(prompt);
+  const catalog = broad || /\bplugins?\b/i.test(prompt);
   const missingOrIncompleteSurfaces: ProductGapSurface[] = [];
-  if (!hasSettings) {
+  function review(surface: string, candidates: string[], check: string, owner: string, frontier = false): void {
+    const markers = candidates.filter(path => productMarker(checkout, path));
+    const observation = markers.length
+      ? `Review ${markers.join(', ')}. File discovery leaves behavior unverified.`
+      : 'No conventional marker found. Check alternative locations before proposing work.';
     missingOrIncompleteSurfaces.push({
-      surface: 'Settings & Preferences',
-      status: 'missing',
-      remediationTask: 'Implement complete multi-tab Settings surface (Profile, Workspace, Members/RBAC, Security/Sessions, Notifications, API Keys, Billing, Data Export, Danger Zone) with inline auto-save.',
-      owner: 'fullstack-engineer',
-      swarmTier: 'throughput-opencode-deepseek',
+      surface,
+      status: markers.length ? 'partial' : 'missing',
+      remediationTask: `${observation} ${check}`,
+      owner,
+      swarmTier: frontier ? 'frontier-triad' : 'throughput-opencode-deepseek',
     });
   }
-  if (!hasPlugins) {
-    missingOrIncompleteSurfaces.push({
-      surface: 'Extensible Plugin Catalog',
-      status: 'missing',
-      remediationTask: 'Implement typed plugin manifest registry and fan out 12-plugin starter catalog across parallel OpenCode (DeepSeek) workers.',
-      owner: 'backend-engineer',
-      swarmTier: 'throughput-opencode-deepseek',
-    });
-  }
-  if (!hasThemeTools) {
-    missingOrIncompleteSurfaces.push({
-      surface: '@theme.tools 28-Library Thin-Shell Binding',
-      status: 'missing',
-      remediationTask: 'Bind repository to the 28 canonical @theme.tools/* libraries via theme.tools.json (consumerMode: "thin-shell") and extract reusable UI/engines upstream.',
-      owner: 'architect',
-      swarmTier: 'throughput-opencode-deepseek',
-    });
-  }
-  if (!hasWrangler) {
-    missingOrIncompleteSurfaces.push({
-      surface: 'Cloudflare Worker, Browser Run & Custom Domain Config',
-      status: 'partial',
-      remediationTask: 'Configure wrangler.toml with nodejs_compat, D1/KV/R2/AI/[browser] (MYBROWSER) bindings, custom domain route, and production deploy + CDN purge.',
-      owner: 'devsecops',
-      swarmTier: 'frontier-triad',
-    });
-  }
-  if (!hasBrowserE2e) {
-    missingOrIncompleteSurfaces.push({
-      surface: 'Parallel Cloudflare Browser Run (@cloudflare/playwright) E2E & 100% Unit Coverage',
-      status: 'partial',
-      remediationTask: 'Author 100% unit test coverage suite and parallel Cloudflare Browser Run (@cloudflare/playwright) E2E suite across all 6 breakpoints and 16 OKLCH states.',
-      owner: 'qa-verification',
-      swarmTier: 'throughput-opencode-deepseek',
-    });
-  }
-
+  const configs = (tool: string) => ['ts', 'js', 'mts', 'mjs', 'cts', 'cjs'].map(ext => `${tool}.config.${ext}`);
+  if (settings) review('Settings & Preferences', [
+    'src/features/settings/', 'src/pages/settings/', 'src/routes/settings/',
+    'src/routes/settings.ts', 'src/routes/settings.tsx', 'src/components/Settings.tsx',
+  ], 'Verify the requested settings flows, permissions, saved changes and recovery.', 'fullstack-engineer');
+  if (catalog) review('Extensible Plugin Catalog', ['src/plugins/', 'packages/plugins/'],
+    'Check registry contracts and the requested integrations against working examples.', 'backend-engineer');
+  if (broad || /\btheme\.tools\b/i.test(prompt)) review('@theme.tools 28-Library Thin-Shell Binding', ['theme.tools.json'],
+    'Verify manifest settings and actual package imports for the affected surfaces.', 'architect', true);
+  if (broad || CLOUDFLARE_SURFACE.test(prompt)) review('Cloudflare Worker, Bindings & Custom Domain Routing', WRANGLER_FILES,
+    'Review the active environment, routes and required bindings. Confirm deployment separately.', 'devsecops', true);
+  if (broad || /\b(unit tests?|unit testing|coverage)\b/i.test(prompt)) review('100% Unit Test Coverage Gate', [
+    ...configs('vitest'), ...configs('vite'), ...configs('jest'),
+  ], 'Verify inclusion rules, thresholds and the latest coverage run for the intended source set.', 'qa-verification');
+  if (broad || /\b(playwright|browser run|e2e|end-to-end)\b/i.test(prompt)) review(
+    'Parallel Cloudflare Browser Run (@cloudflare/playwright) 6-Breakpoint E2E Suite',
+    ['e2e/', 'tests/e2e/', ...configs('playwright')],
+    'Check test discovery, browser binding, viewport matrix and recorded journey results.', 'qa-verification');
   return {
-    scannedSurfaces,
+    scannedSurfaces: missingOrIncompleteSurfaces.map(row => row.surface),
     missingOrIncompleteSurfaces,
-    categoricalAspects: buildCategoricalSaturation(prompt),
+    categoricalAspects: catalog ? buildCategoricalSaturation(prompt) : [],
   };
 }
 
 function buildCoverageMatrix(prompt: string, isMaterial: boolean, evidenceIds: string[]): CoverageDecision[] {
-  const hasUiSurface = /\b(ui|screen|page|component|menu|hover|form|modal|dashboard|catalog|search|filter)\b/i.test(prompt);
+  const hasUiSurface = /\b(ui|screens?|pages?|components?|menus?|hover|forms?|modals?|dashboards?|catalogs?|search|filters?|settings|preferences|panels?)\b/i.test(prompt);
   const hasDependencyChange = /\b(dependency|package|library|sdk|api|integration|provider|oauth|mcp)\b/i.test(prompt);
   const hasMigration = /\b(migrat(?:e|ion)|backfill|schema change|data conversion|breaking change)\b/i.test(prompt);
   const explicitlyLocal = /\b(product-specific|business-specific|customer-specific|route binding|product copy|editorial content)\b/i.test(prompt);
@@ -1166,8 +1158,7 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
   const relevantFiles = listRelevantFiles(checkout, input.prompt);
   const researchDecision = classifyResearchNeed(input.prompt, route, relevantFiles);
   const researchReceipts = selectResearchReceipts(input.researchReceipts ?? [], researchDecision, hydratedAt, checkout, input.prompt);
-  const hasCloudflareConfig = hasWranglerConfig(checkout)
-    || Object.keys(dependencyVersions).some((name) => /cloudflare|wrangler|hono/i.test(name));
+  const hasCloudflareConfig = hasWranglerConfig(checkout);
   const productAudit = isMaterial
     ? auditProductGaps(checkout, input.prompt)
     : { scannedSurfaces: [], missingOrIncompleteSurfaces: [], categoricalAspects: [] };
@@ -1212,7 +1203,7 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
   const allEvidence = [explicit, ...repositoryEvidence, ...specEvidence, ...(baseline ? [baseline] : []), ...primaryResearch, ...receiptEvidence];
   const referenceEdition = input.edition ?? (referenceProduct ? `${referenceProduct} current public SaaS edition; plan-specific behavior unverified` : 'not applicable');
   const hydrationId = stableId('hydration', input.prompt, checkout, referenceEdition, JSON.stringify(dependencyVersions),
-    String(hasCloudflareConfig), ...allEvidence.map((item) => item.id));
+    String(hasCloudflareConfig), JSON.stringify(productAudit.missingOrIncompleteSurfaces), ...allEvidence.map((item) => item.id));
   const decisionReadiness = buildDecisionReadiness({
     prompt: input.prompt,
     route,
@@ -1483,7 +1474,7 @@ function compileHydration(input: HydratorInput): HydratedPrompt {
         gateway: 'https://llm.megabyte.space/v1 (LiteLLM 4-key DeepSeek V4-Pro/Flash pool)',
         launcher: '~/.agentskills/bin/opencode-deepseek.sh',
         targetOffloadRatio: isMaterial && decisionReadiness.architectureReady ? scrum.offloadMetrics.offloadPercentage / 100 : 0,
-        parallelPluginCatalogSwarm: isMaterial && decisionReadiness.architectureReady,
+        parallelPluginCatalogSwarm: productAudit.categoricalAspects.length > 0 && decisionReadiness.architectureReady,
       },
       finishLineContract: {
         gitBranch: 'main',
@@ -1546,23 +1537,22 @@ export function formatHydratedBrief(hydrated: HydratedPrompt): string {
     '',
     ...(hydrated.inferredRequirements.length ? hydrated.inferredRequirements.map((item) => `- [${item.id}] ${item.text}`) : ['- None; preserve the focused scope.']),
     '',
-    '## Product & Architecture Gap Audit (Auto-Included in Scope)',
+    '## Product & Architecture Gap Audit (Advisory Discovery)',
     '',
     ...(hydrated.productAudit.missingOrIncompleteSurfaces.length
       ? hydrated.productAudit.missingOrIncompleteSurfaces.map(
           (gap) => `- **${gap.surface}** (\`${gap.status}\` · owner: \`${gap.owner}\` · swarm: \`${gap.swarmTier}\`): ${gap.remediationTask}`,
         )
-      : hydrated.productAudit.scannedSurfaces.length ? ['- No gaps detected in the scanned surfaces.'] : ['- Product surfaces were not scanned for this focused request.']),
+      : hydrated.productAudit.scannedSurfaces.length ? ['- Review implementation evidence before drawing conclusions.'] : ['- Product surfaces were not scanned for this focused request.']),
     '',
-    '## Architect Categorical Web-Research & Plugin-Catalog Saturation',
-    '',
+    ...(hydrated.productAudit.categoricalAspects.length ? ['## Proposed Research & Plugin Catalog Review', ''] : []),
     ...hydrated.productAudit.categoricalAspects.map(
       (cat) => `- **${cat.categoryId} — ${cat.category}**: Top Recs: ${cat.topRecommendations.join('; ')} | Parallel Plugins: \`${cat.pluginCatalogCandidates.slice(0, 4).join('`, `')}\``,
     ),
     '',
     '## Right-Sized Collaborative SCRUM Deliberation Quorum',
     '',
-    `- Meeting ID: \`${hydrated.scrumQuorum.meetingId}\` (${hydrated.scrumQuorum.selectedAgents.length} specialists convened, ${hydrated.scrumQuorum.excludedAgentCount} unrelated agents excluded)`,
+    `- Meeting ID: \`${hydrated.scrumQuorum.meetingId}\` (${hydrated.scrumQuorum.selectedAgents.length} specialists proposed, ${hydrated.scrumQuorum.excludedAgentCount} unrelated agents excluded)`,
     `- Synthesis Directive: ${hydrated.scrumQuorum.synthesisDirective}`,
     ...hydrated.scrumQuorum.selectedAgents.map(
       (agent) => `- \`${agent.agentId}\` (**${agent.harness}** — ${agent.role}): ${agent.reasonIncluded}`,
@@ -1690,6 +1680,7 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt, now = new Date(
   });
   if (!current.decisionReadiness.architectureReady || current.route !== hydrated.route ||
       current.hydrationId !== hydrated.hydrationId || current.referenceProduct !== hydrated.referenceProduct ||
+      !isDeepStrictEqual(current.productAudit, hydrated.productAudit) ||
       !isDeepStrictEqual(current.decisionReadiness, hydrated.decisionReadiness) ||
       !isDeepStrictEqual(current.researchReceipts, hydrated.researchReceipts) ||
       !isDeepStrictEqual(current.evidence, hydrated.evidence)) {

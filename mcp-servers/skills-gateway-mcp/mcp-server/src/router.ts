@@ -1,14 +1,15 @@
 /**
  * router.ts — Deterministic Emdash Task-to-Skill, Rule, and MCP Server Router.
  *
- * Bridges Emdash's `_router.md`, `SKILL_PROFILES.md`, and the 25 active Paperclip
- * MCP Gateway connections so any agent in Emdash or Paperclip can route a task prompt
+ * Bridges Emdash's `_router.md`, `SKILL_PROFILES.md`, and a static Paperclip
+ * MCP Gateway catalog so any agent in Emdash or Paperclip can route a task prompt
  * to the exact skills, reference docs, doctrine rules, and MCP servers on demand.
  *
  * @module
  */
 import type { IndexEntry } from './index-builder.js';
-import { searchEntries, tokenize } from './search.js';
+import { searchEntries } from './search.js';
+import { TOOL_DEFINITIONS } from './tools.js';
 
 export interface McpServerRouteEntry {
   id: string;
@@ -30,10 +31,10 @@ export const MCP_SERVERS_CATALOG: readonly McpServerRouteEntry[] = [
     paperclipConnection: 'Skills Gateway MCP',
     gatewayNamespace: 'mcp.skills-gateway-mcp-8fbba983',
     transport: 'local_stdio',
-    toolCount: 5,
-    description: 'On-demand Emdash skill, reference doc, doctrine rule, and MCP server router & loader.',
+    toolCount: TOOL_DEFINITIONS.length,
+    description: 'Find indexed skills and rules, then load Markdown by name or exact path.',
     keywords: ['skill', 'skills', 'rule', 'rules', 'doctrine', 'route', 'router', 'emdash', 'conventions', 'reference', 'load'],
-    keyTools: ['route_task', 'route_mcp_servers', 'search_skills', 'load_skill', 'find_rule'],
+    keyTools: TOOL_DEFINITIONS.map(tool => tool.name),
     relatedSkills: ['operating-system', 'emdash-skills'],
   },
   {
@@ -338,7 +339,7 @@ export const ROLE_SKILL_PACKS: Record<string, RoleSkillPack> = {
     role: 'content',
     primarySkills: ['blog-publishing', '09-brand-and-content-system', '23-content-seo', '15-site-generation', 'release-announcement'],
     primaryMcpIds: ['skills-gateway-mcp', 'projectsites', 'github', 'resend', 'notion'],
-    focusSummary: '2,000–3,000+ substantive word editorial articles (@theme-tools/blog), ~12 E01–E30 visuals, live DataForSEO v3 capture, and inline citations.',
+    focusSummary: '2,000–3,000+ substantive word editorial articles (@theme.tools/blog), ~12 E01–E30 visuals, live DataForSEO v3 capture, and inline citations.',
   },
   'seo-auditor': {
     role: 'seo-auditor',
@@ -409,8 +410,8 @@ interface TaskIntentRoute {
 const TASK_INTENT_ROUTES: readonly TaskIntentRoute[] = [
   {
     id: 'blog-editorial',
-    label: 'Blog & Reference Article Publishing (@theme-tools/blog)',
-    keywords: ['blog', 'article', 'articles', 'post', 'posts', 'editorial', 'publish', 'writing', 'content-engine', 'bibliography', 'citation', 'dataforseo'],
+    label: 'Blog & Reference Article Publishing (@theme.tools/blog)',
+    keywords: ['blog', 'article', 'articles', 'blog-post', 'blog-posts', 'editorial', 'publish', 'writing', 'content-engine', 'bibliography', 'citation', 'dataforseo'],
     skills: ['blog-publishing', '23-content-seo', '09-brand-and-content-system', '15-site-generation'],
     rules: ['gorgeous-by-default', 'theme-tools-canonical-components', 'total-convergence-and-openspec-handoff'],
     mcpIds: ['projectsites', 'skills-gateway-mcp', 'cloudflare', 'github', 'openai'],
@@ -444,8 +445,8 @@ const TASK_INTENT_ROUTES: readonly TaskIntentRoute[] = [
   },
   {
     id: 'payments-billing',
-    label: 'Payments, Subscriptions & Billing (Stripe / Square)',
-    keywords: ['stripe', 'square', 'payment', 'payments', 'billing', 'checkout', 'subscription', 'invoice', 'pricing', 'plan', 'webhook', 'monetization'],
+    label: 'Payments, Subscriptions & Billing',
+    keywords: ['stripe', 'square', 'payment', 'payments', 'billing', 'checkout', 'subscription', 'invoice', 'pricing', 'billing-plan', 'webhook', 'monetization'],
     skills: ['stripe', 'square', '13-observability-and-growth', '24-functional', '05-architecture-and-stack'],
     rules: ['theme-tools-canonical-components', 'zero-trust-security'],
     mcpIds: ['stripe', 'square', 'skills-gateway-mcp', 'posthog', 'resend'],
@@ -509,32 +510,56 @@ export interface RoutedMcpHit {
   matchedKeywords: string[];
 }
 
+// Padded words keep short signals (ui, pr, api) out of longer words. Separators
+// in catalog phrases also match spaces, so "pull request" matches "pull-request".
+function words(text: string): string {
+  return ' ' + text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim() + ' ';
+}
+
+function hasSignal(query: string, signal: string): boolean {
+  return query.includes(words(signal));
+}
+
+function getRole(role?: string): RoleSkillPack | undefined {
+  const key = role?.trim().toLowerCase() ?? '';
+  return Object.hasOwn(ROLE_SKILL_PACKS, key) ? ROLE_SKILL_PACKS[key] : undefined;
+}
+
 /** Rank MCP servers for a task description or capability query. */
 export function matchMcpServers(query: string, role?: string, limit = 6): RoutedMcpHit[] {
-  const tokens = tokenize(query);
-  const lower = query.toLowerCase();
-  const rolePack = role ? ROLE_SKILL_PACKS[role.toLowerCase()] : undefined;
+  return rankServers(words(query), getRole(role), limit, []);
+}
+
+function rankServers(query: string, rolePack: RoleSkillPack | undefined, limit: number, intents: readonly TaskIntentRoute[]): RoutedMcpHit[] {
+  if (!Number.isFinite(limit) || limit < 1) return [];
+  const weights = new Map<string, number>();
+  for (const intent of intents) {
+    intent.mcpIds.forEach((id, i) => {
+      if (!weights.has(id)) weights.set(id, Math.max(1, 14 - i));
+    });
+  }
   const roleMcpSet = new Set(rolePack?.primaryMcpIds ?? []);
 
   const hits: RoutedMcpHit[] = [];
   for (const server of MCP_SERVERS_CATALOG) {
-    let score = 0;
+    if (server.id === 'square' && !hasSignal(query, 'square')) continue;
+    let score = weights.get(server.id) ?? 0;
     const matchedKeywords: string[] = [];
 
-    if (lower.includes(server.id) || lower.includes(server.name.toLowerCase())) {
+    if (hasSignal(query, server.id) || hasSignal(query, server.name)) {
       score += 80;
       matchedKeywords.push(server.id);
     }
 
     for (const kw of server.keywords) {
-      if (tokens.includes(kw) || new RegExp(`(^|[^a-z0-9])${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(lower)) {
+      if (hasSignal(query, kw)) {
         score += 25;
         if (!matchedKeywords.includes(kw)) matchedKeywords.push(kw);
       }
     }
 
     for (const tool of server.keyTools) {
-      if (lower.includes(tool.toLowerCase())) {
+      if (hasSignal(query, tool)) {
         score += 40;
         matchedKeywords.push(tool);
       }
@@ -560,13 +585,12 @@ export function matchMcpServers(query: string, role?: string, limit = 6): Routed
 
 /** Format `route_mcp_servers` output for agents. */
 export function formatMcpServerRoutes(query: string, limit = 6): string {
-  const hits = matchMcpServers(query, undefined, limit);
-  const selected = hits.length > 0 ? hits : MCP_SERVERS_CATALOG.slice(0, 6).map((s) => ({ server: s, score: 10, matchedKeywords: [] }));
+  const selected = matchMcpServers(query, undefined, limit);
 
   const lines: string[] = [
     `# Emdash & Paperclip MCP Server Routing for: "${query}"`,
     '',
-    'Invoke any routed MCP tool directly via its Paperclip MCP Gateway tool name (`<gatewayNamespace>:<tool>`) or via the CLI:',
+    'Catalog suggestions only. Verify current tools and namespaces with the target gateway before calling them.',
     '- `paperclip-mcp list-tools <filter>`',
     '- `paperclip-mcp call <gatewayNamespace>:<tool> \'{"arg":"value"}\'`',
     '',
@@ -598,13 +622,13 @@ export interface RouteTaskOptions {
 
 /** Classify repository/task profile per `SKILL_PROFILES.md`. */
 export function classifyTaskProfile(prompt: string, repoName?: string): string {
-  const combined = `${repoName ?? ''} ${prompt}`.toLowerCase();
-  if (/foundation|mission|charity|donate|nonprofit/.test(combined)) return 'Nonprofit';
-  if (/\b(blog|article|editorial|dataforseo|bibliography)\b/.test(combined)) return 'Editorial & Blog Publishing';
-  if (/\b(api|hono|webhook|openapi|endpoint|rpc)\b/.test(combined) && !/\b(dashboard|ui|hero|landing)\b/.test(combined)) return 'API Service';
-  if (/\b(cli|sdk|plugin|mcp-server|developer-tool)\b/.test(combined)) return 'Developer Tool';
-  if (/\b(admin|internal|backoffice|ops|control-plane|paperclip|swarml\.ink)\b/.test(combined)) return 'Internal / Control-Plane Tool';
-  if (/\b(saas|dashboard|portal|multi-tenant|subscription|stripe)\b/.test(combined)) return 'SaaS Application';
+  const combined = words(`${repoName ?? ''} ${prompt}`);
+  if (/ (foundation|mission|charity|donate|nonprofit) /.test(combined)) return 'Nonprofit';
+  if (/ (blog|article|editorial|dataforseo|bibliography) /.test(combined)) return 'Editorial & Blog Publishing';
+  if (/ (api|hono|webhook|openapi|endpoint|rpc) /.test(combined) && !/ (dashboard|ui|hero|landing) /.test(combined)) return 'API Service';
+  if (/ (cli|sdk|plugin|mcp server|developer tool) /.test(combined)) return 'Developer Tool';
+  if (/ (admin|internal|backoffice|ops|control plane|paperclip|swarml ink) /.test(combined)) return 'Internal / Control-Plane Tool';
+  if (/ (saas|dashboard|portal|multi tenant|subscription|stripe) /.test(combined)) return 'SaaS Application';
   return 'Marketing / Content & Web Experience';
 }
 
@@ -616,19 +640,18 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
   const { prompt, agent_role, repo_name } = opts;
   const maxSkills = Math.min(Math.max(opts.max_skills ?? 6, 1), 15);
   const maxRules = Math.min(Math.max(opts.max_rules ?? 4, 1), 10);
-  const lower = prompt.toLowerCase();
-  const tokens = tokenize(prompt);
+  const query = words(prompt);
+  const wantsSquare = hasSignal(query, 'square');
 
   const profile = classifyTaskProfile(prompt, repo_name);
-  const normalizedRole = agent_role?.toLowerCase().trim() ?? '';
-  const rolePack = ROLE_SKILL_PACKS[normalizedRole];
+  const rolePack = getRole(agent_role);
 
   // 1. Match deterministic intent routes
   const matchedRoutes: Array<{ route: TaskIntentRoute; hits: number }> = [];
   for (const route of TASK_INTENT_ROUTES) {
     let hits = 0;
     for (const kw of route.keywords) {
-      if (lower.includes(kw) || tokens.includes(kw)) hits++;
+      if (hasSignal(query, kw)) hits++;
     }
     if (hits > 0) matchedRoutes.push({ route, hits });
   }
@@ -639,8 +662,12 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
   const addSkill = (s: string) => {
     if (!wantedSkillNames.includes(s)) wantedSkillNames.push(s);
   };
-  for (const { route } of matchedRoutes.slice(0, 3)) {
-    for (const s of route.skills) addSkill(s);
+  const selected = matchedRoutes.slice(0, 3);
+  for (const { route } of selected) {
+    if (route.id === 'payments-billing' && wantsSquare) addSkill('square');
+    for (const s of route.skills) {
+      if (s !== 'square' || wantsSquare) addSkill(s);
+    }
   }
   if (rolePack) {
     for (const s of rolePack.primarySkills) addSkill(s);
@@ -658,7 +685,7 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
         if (!byName.has(alias)) byName.set(alias, e);
       }
       const firstSeg = e.path.split('/')[0];
-      if (/^\d\d-/.test(firstSeg) && /\/SKILL\.md$/.test(e.path)) {
+      if (/^\d\d-/.test(firstSeg) && e.path === firstSeg + '/SKILL.md') {
         byName.set(firstSeg, e);
       }
     }
@@ -676,6 +703,7 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
 
   const searchSkillHits = searchEntries(entries, prompt, { kind: 'skill', limit: maxSkills });
   for (const hit of searchSkillHits) {
+    if (!wantsSquare && hit.entry.name === 'square') continue;
     if (!seenPaths.has(hit.entry.path)) {
       resolvedSkills.push(hit.entry);
       seenPaths.add(hit.entry.path);
@@ -699,10 +727,10 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
   }
 
   // 4. Collect routed MCP servers
-  const mcpHits = matchMcpServers(prompt, normalizedRole, 5);
+  const mcpHits = rankServers(query, rolePack, 5, selected.map(m => m.route));
 
   // 5. Collect active quality gates
-  const activeGates = matchedRoutes
+  const activeGates = selected
     .map((m) => m.route.qualityGate)
     .filter((g): g is string => Boolean(g));
 
@@ -711,17 +739,18 @@ export function routeTask(entries: readonly IndexEntry[], opts: RouteTaskOptions
     `- **Detected Profile**: ${profile}`,
     ...(rolePack ? [`- **Agent Role Pack**: \`${rolePack.role}\` — ${rolePack.focusSummary}`] : []),
     ...(matchedRoutes.length > 0
-      ? [`- **Matched Intent Domains**: ${matchedRoutes.slice(0, 3).map((m) => m.route.label).join(' · ')}`]
+      ? [`- **Matched Intent Domains**: ${selected.map((m) => m.route.label).join(' · ')}`]
       : []),
     '',
     '## 1. Routed Skills to Load On-Demand',
     'Load the full skill body or specific sections before implementing:',
     ...finalSkills.map(
       (s) =>
-        `- **\`${s.name}\`** (\`${s.path}\`): ${s.description.slice(0, 160)}\n  → Load via MCP: \`load_skill({ name: "${s.name}" })\` or CLI: \`paperclip-mcp load-skill "${s.name}"\``,
+        `- **\`${s.name}\`** (\`${s.path}\`): ${s.description.slice(0, 160)}\n  → Load via MCP: \`load_skill({ name: ${JSON.stringify(s.path)} })\` or CLI: \`paperclip-mcp load-skill ${JSON.stringify(s.path)}\``,
     ),
     '',
     '## 2. Routed MCP Servers & Gateway Tool Namespaces',
+    'Catalog suggestions only. Verify active tools and namespaces with the target gateway.',
     ...mcpHits.map(
       ({ server }) =>
         `- **${server.name}** (\`${server.gatewayNamespace}\` · ${server.toolCount} tools): ${server.description}\n  → Key tools: ${server.keyTools.slice(0, 4).map((t) => `\`${server.gatewayNamespace}:${t}\``).join(', ')}`,
