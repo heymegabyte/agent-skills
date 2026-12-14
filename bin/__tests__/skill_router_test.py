@@ -441,6 +441,141 @@ class SkillRouterTest(unittest.TestCase):
             else:
                 router.os.environ["AGENT_SKILLS_TELEMETRY_PATH"] = original
 
+    def test_all_indexed_routing_fields_match_yaml(self):
+        import yaml
+        root = ROUTER_PATH.parents[1]
+        with patch.object(router, "PLUGIN_DIR", root):
+            discovered = router.discover_skills()
+        paths = [*root.glob("*/SKILL.md"), *(root / "rules").glob("*.md")]
+        self.assertEqual({d["path"] for d in discovered}, {str(path.relative_to(root)) for path in paths})
+        for entry in discovered:
+            text = (root / entry["path"]).read_text()
+            if not text.startswith("---\n"):
+                self.assertEqual(entry["body"], text)
+                continue
+            fields = yaml.safe_load(text.split("\n---\n", 1)[0])
+            for field in ("triggers", "paths", "dependsOn", "pack", "description", "priority"):
+                if field in fields:
+                    self.assertEqual(entry["depends_on" if field == "dependsOn" else field],
+                                     fields[field], (entry["id"], field))
+
+    def test_nested_keys_cannot_select_a_rule_and_flow_lists_route(self):
+        path = self.skills / "rules/flow.md"
+        path.write_text("---\npriority: 3\nmetadata:\n  priority: 1\n  paths: ['*']\n"
+                        "description: >-\n  Use a\n  guide\ntriggers: [refresh button, 'ask, now'] # note\n---\n# Guide")
+        entry = router.discover_skills()[0]
+        self.assertEqual((entry["priority"], entry["paths"], entry["description"]), (3, [], "Use a guide"))
+        result = router.cmd_route("refresh button", cwd=self.temp.name, offline=True)
+        self.assertEqual(result["selected"][0]["reason"], "trigger-match")
+
+    def test_unavailable_catalog_cannot_prune_the_last_snapshot(self):
+        self.write_rule()
+        router.cmd_sync_metadata(quiet=True)
+        with patch.object(router, "PLUGIN_DIR", self.skills / "absent"), self.assertRaises(OSError):
+            router.cmd_sync_metadata(quiet=True)
+        conn = router.db_open()
+        self.assertEqual(conn.execute("SELECT id FROM skills").fetchall(), [("rules/sample",)])
+        conn.close()
+
+    def test_invalid_routing_metadata_cannot_replace_index(self):
+        self.write_rule()
+        router.cmd_sync_metadata(quiet=True)
+        path = self.skills / "rules/sample.md"
+        for header in ("triggers: [false]", "paths: null", "pack: [bad]", "description: []",
+                       "triggers: ['']", "dependsOn: foo", "priority: 1\npriority: 2"):
+            path.write_text("---\n" + header + "\n---\n# Corrupt")
+            with self.assertRaisesRegex(ValueError, "sample.md"):
+                router.cmd_sync_metadata(quiet=True)
+        conn = router.db_open()
+        self.assertEqual(conn.execute("SELECT description FROM skills").fetchone(), ("sample",))
+        conn.close()
+
+    def test_index_tracks_actual_vector_inputs_and_prunes_even_on_cache_hits(self):
+        self.write_rule(name="second")
+        path = self.skills / "rules/first.md"
+        def write(description, trigger, suffix):
+            path.write_text(f"---\ndescription: {description}\ntriggers: ['{trigger}']\n---\n" + "a" * 4100 + suffix)
+        write("One", "old", "x")
+        with patch.object(router, "get_secret", return_value="fake"), patch.object(
+            router, "embed_text", return_value=[0.1] * router.EMBED_DIM
+        ) as embed:
+            router.cmd_rebuild_index()
+            self.assertEqual(embed.call_count, 2)
+            (self.skills / "rules/second.md").unlink()
+            write("One", "new", "y")
+            router.cmd_rebuild_index()
+            self.assertEqual(embed.call_count, 2)
+            conn = router.db_open()
+            self.assertEqual(conn.execute("SELECT id FROM skills").fetchall(), [("rules/first",)])
+            self.assertEqual(router.match_triggers("new", conn), ["rules/first"])
+            write("Two", "new", "y")
+            router.cmd_sync_metadata(quiet=True)
+            self.assertIsNone(conn.execute("SELECT embedding FROM skills").fetchone()[0])
+            router.cmd_rebuild_index()
+            self.assertEqual(embed.call_count, 3)
+            self.assertEqual(len(embed.call_args.args[0]), 4000)
+            with patch.object(router, "CF_EMBED_MODEL", "changed"):
+                router.cmd_sync_metadata(quiet=True)
+                self.assertIsNone(conn.execute("SELECT embedding FROM skills").fetchone()[0])
+            conn.close()
+
+    def test_rebuild_discards_results_if_source_changes_during_generation(self):
+        self.write_rule()
+        router.cmd_sync_metadata(quiet=True)
+
+        def change_source(*args):
+            self.write_rule(trigger="changed in flight")
+            return [0.1] * router.EMBED_DIM
+
+        with patch.object(router, "get_secret", return_value="fake"), patch.object(
+            router, "embed_text", side_effect=change_source
+        ), self.assertRaisesRegex(RuntimeError, "Source changed"):
+            router.cmd_rebuild_index()
+        conn = router.db_open()
+        self.assertEqual(conn.execute("SELECT body_hash,embedding FROM skills").fetchone(), ("", None))
+        self.assertIsNone(conn.execute("SELECT value FROM meta WHERE key='last_rebuild'").fetchone())
+        conn.close()
+
+    def test_rebuild_rolls_back_database_write_errors(self):
+        self.write_rule("a")
+        self.write_rule("b")
+        router.cmd_sync_metadata(quiet=True)
+        conn = router.db_open()
+        conn.execute("CREATE TRIGGER reject_b BEFORE UPDATE ON skills WHEN OLD.id='rules/b' "
+                     "BEGIN SELECT RAISE(ABORT, 'fixture failure'); END")
+        conn.close()
+        with patch.object(router, "get_secret", return_value="fake"), patch.object(
+            router, "embed_text", return_value=[0.1] * router.EMBED_DIM
+        ), self.assertRaises(sqlite3.IntegrityError):
+            router.cmd_rebuild_index()
+        conn = router.db_open()
+        self.assertEqual(conn.execute("SELECT COUNT(embedding) FROM skills").fetchone(), (0,))
+        conn.close()
+
+    def test_profile_and_explicit_budget_selection(self):
+        with patch.dict(router.os.environ, {"ANTHROPIC_MODEL": "deepseek", "EMDASH_ROUTER_BUDGET": ""}):
+            self.assertEqual(router._default_budget(), 54000)
+            router.os.environ["EMDASH_ROUTER_BUDGET"] = "35000"
+            self.assertEqual(router._default_budget(), 35000)
+
+    def test_invalid_vectors_never_commit_or_displace_lexical_results(self):
+        self.write_rule()
+        router.cmd_sync_metadata(quiet=True)
+        with patch.object(router, "get_secret", return_value="fake"), patch.object(router, "EMBED_DIM", 2):
+            for vector in ([1], [True, 1], [float("nan"), 2], [0, 0], None):
+                with patch.object(router, "embed_text", return_value=vector), self.assertRaises(SystemExit):
+                    router.cmd_rebuild_index()
+            conn = router.db_open()
+            self.assertIsNone(conn.execute("SELECT embedding FROM skills").fetchone()[0])
+            conn.execute("UPDATE skills SET embedding='[1]'")
+            conn.commit()
+            with patch.dict(router.os.environ, AGENT_SKILLS_DISABLE_EMBEDDINGS="0"), patch.object(
+                router, "embed_text", return_value=[1, 1]
+            ):
+                self.assertEqual(router.embedding_topk("sample", conn), [])
+            conn.close()
+
+    @patch.object(router, "EMBED_DIM", 2)
     def test_rebuild_index_is_atomic_when_any_embedding_fails(self):
         self.write_rule(name="first", trigger="first")
         self.write_rule(name="second", trigger="second")
@@ -466,6 +601,7 @@ class SkillRouterTest(unittest.TestCase):
         finally:
             router.get_secret, router.embed_text = original_secret, original_embed
 
+    @patch.object(router, "EMBED_DIM", 2)
     def test_rebuild_index_promotes_complete_embedding_set(self):
         self.write_rule(name="first", trigger="first")
         router.cmd_sync_metadata(quiet=True)

@@ -24,15 +24,18 @@ def load_router():
 
 def main() -> int:
     os.environ["AGENT_SKILLS_DISABLE_EMBEDDINGS"] = "1"
+    os.environ["AGENT_SKILLS_ROOT"] = str(ROOT)
+    os.environ.pop("AGENT_SKILLS_TELEMETRY_PATH", None)
     router = load_router()
     fixture = json.loads(CASES_PATH.read_text())
     failures, results = [], []
     with tempfile.TemporaryDirectory(prefix="agent-skills-router-eval-") as directory:
         router.DATA_DIR = Path(directory)
+        router.PROJECTS_DIR = Path(directory) / "projects"
         router.DB_PATH = router.DATA_DIR / "skills.db"
         for case in fixture["cases"]:
-            first = router.cmd_route(case["prompt"], cwd=str(ROOT))
-            second = router.cmd_route(case["prompt"], cwd=str(ROOT))
+            first = router.cmd_route(case["prompt"], cwd=str(ROOT), offline=True)
+            second = router.cmd_route(case["prompt"], cwd=str(ROOT), offline=True)
             selected = {row["id"]: row["reason"] for row in first["selected"]}
             missing = [item for item in case.get("required", []) if item not in selected]
             missing_triggers = [

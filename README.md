@@ -295,7 +295,7 @@ Canonical stack table + version pins: [CONVENTIONS.md](CONVENTIONS.md) § Stack.
 | `scripts/validate-skills.sh` | Check skill metadata, portable directory names and local references |
 | `scripts/visual-tdd-loop.sh` | Automated screenshot→fix→verify loop |
 
-Catalog generation and release checks use Python 3.9+ and [PyYAML](https://pyyaml.org/wiki/PyYAMLDocumentation).
+The local Python router, catalog generators and release checks use Python 3.9+ and [PyYAML](https://pyyaml.org/wiki/PyYAMLDocumentation).
 In a virtual environment, run `python3 -m pip install 'PyYAML>=6,<7'` before `bash scripts/validate-skills.sh`.
 Use a shared [skill header](https://agentskills.io/specification) with a name matching the portable directory, a description of up to 1,024 characters and optional compatibility text up to 500 characters.
 Quote metadata values such as dates and booleans to keep them strings. Routing extensions remain supported.
@@ -303,6 +303,11 @@ Declare local Markdown guides as a YAML list under `submodules`. Use `[]` or omi
 Run `node bin/gen-codex-skills.mjs` to refresh both mirror layouts and `npm run check:catalog` to verify release contents.
 
 ## Task Routing
+
+- Install PyYAML in the Python environment used by the hook. Run `node bin/check-route-health.mjs --ci` to exercise the checkout offline with temporary state.
+- The DeepSeek profile allows 54,000 estimated tokens for routing, including up to 38,000 for priority-one entries and 16,000 for site recovery. The default remains 200,000. Set `EMDASH_ROUTER_BUDGET` to override either value.
+- The hook lists at most 15 matches. A direct website manifest trigger prioritizes the recovery set. The route report separates selected entries, the shortlist and entries dropped by the budget.
+- The local index lives in `~/.claude/data/skills.db`. Set `AGENT_SKILLS_STATE_ROOT` to isolate the data and project caches. Metadata sync drops stale vectors and uses lexical ranking offline. An explicit index rebuild refreshes vectors.
 
 The router loads the smallest useful subset per task — never the full 151 docs. See [`_router.md`](_router.md) for the complete routing table. This plugin ships 151 reference docs across 23 skill categories.
 

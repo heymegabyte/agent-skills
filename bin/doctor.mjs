@@ -72,7 +72,7 @@ try {
 }
 
 // 4. Skills.db
-const skillsDb = resolve(HOME, '.claude/skills.db');
+const skillsDb = resolve(process.env.AGENT_SKILLS_STATE_ROOT || resolve(HOME, '.claude'), 'data/skills.db');
 if (existsSync(skillsDb)) {
   const age = (Date.now() - statSync(skillsDb).mtimeMs) / 86400000;
   check('Skills.db', age < 7, `${Math.round(age)}d since last sync`);

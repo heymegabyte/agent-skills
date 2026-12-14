@@ -1,0 +1,3 @@
+- [x] Confirm the failure on the previous revision.
+- [x] Implement the fix and update documentation.
+- [x] Verify offline behavior, compatibility and release checks.

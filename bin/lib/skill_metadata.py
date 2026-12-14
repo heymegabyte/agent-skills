@@ -8,10 +8,10 @@ from pathlib import Path
 try:
     import yaml
 except ImportError:
-    sys.exit("Skill validation requires PyYAML. Install PyYAML>=6,<7 in your Python environment.")
+    sys.exit("Routing and skill validation require PyYAML. Install PyYAML>=6,<7 in your Python environment.")
 
 
-class SkillLoader(yaml.SafeLoader):
+class SkillLoader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
     def construct_mapping(self, node, deep=False):
         seen = set()
         for key, _ in node.value:
@@ -22,14 +22,33 @@ class SkillLoader(yaml.SafeLoader):
         return super().construct_mapping(node, deep)
 
 
+def reject(message):
+    raise ValueError(message)
+
+
+def decode_header(relative, header, fail=reject):
+    """Decode only the leading mapping and validate the fields consumed by the hook."""
+    fields = yaml.load("\n".join(header) + "\n", Loader=SkillLoader)
+    if not isinstance(fields, dict):
+        raise ValueError(f"{relative}: expected a metadata mapping")
+    for key in ("triggers", "paths", "dependsOn"):
+        value = fields.get(key, [])
+        if not isinstance(value, list) or not all(isinstance(item, str) and item.strip() for item in value):
+            fail(f"{relative}: expected nonempty strings in {key}")
+    for key in ("name", "description", "pack"):
+        if key in fields and (not isinstance(fields[key], str) or not fields[key].strip()):
+            fail(f"{relative}: expected nonempty {key} text")
+    priority = fields.get("priority", 3)
+    if type(priority) not in (int, str):
+        fail(f"{relative}: expected a priority number or label")
+    return fields
+
+
 def check_fields(relative, header, expected, fail):
     try:
-        fields = yaml.load("\n".join(header) + "\n", Loader=SkillLoader)
+        fields = decode_header(relative, header, fail)
     except (yaml.YAMLError, ValueError, OverflowError, RecursionError) as error:
         fail(f"{relative}: invalid skill YAML ({error})")
-        return {}
-    if not isinstance(fields, dict):
-        fail(f"{relative}: expected a skill metadata mapping")
         return {}
     name = fields.get("name")
     if not isinstance(name, str) or len(name) > 64 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):

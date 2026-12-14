@@ -1,0 +1,3 @@
+- [x] Verify missing router failure and profile budget regression.
+- [x] Correct selection and isolate offline checks.
+- [x] Verify real route output, shortlist and explicit overrides.

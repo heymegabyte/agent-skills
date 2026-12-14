@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import ast
+from contextlib import closing
 import fnmatch
 import json
 import math
@@ -43,8 +43,11 @@ from urllib.request import Request, urlopen
 # Paths
 # -----------------------------------------------------------------------------
 HOME = Path.home()
-CLAUDE_DIR = HOME / ".claude"
+CLAUDE_DIR = Path(os.environ.get("AGENT_SKILLS_STATE_ROOT", HOME / ".claude"))
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SOURCE_ROOT / "bin/lib"))
+from skill_metadata import decode_header, yaml  # noqa: E402
+
 PLUGIN_DIR = Path(os.environ.get("AGENT_SKILLS_ROOT", str(SOURCE_ROOT))).resolve()
 DATA_DIR = CLAUDE_DIR / "data"
 PROJECTS_DIR = CLAUDE_DIR / "projects"
@@ -66,7 +69,7 @@ def _default_budget() -> int:
     provider = (os.environ.get("ANTHROPIC_BASE_URL", "")
                 + " " + os.environ.get("ANTHROPIC_MODEL", "")).lower()
     if "deepseek" in provider:
-        return 35_000    # DeepSeek — lean preamble fits the smaller window
+        return 54_000    # Up to 38K tier one and 16K for the website recovery set.
     return 200_000       # Claude / default — generous but bounded (was 1_000_000)
 
 
@@ -93,46 +96,19 @@ def get_secret(key: str) -> str | None:
 # -----------------------------------------------------------------------------
 # Frontmatter parser
 # -----------------------------------------------------------------------------
-def parse_frontmatter(text: str) -> tuple[dict, str]:
-    """Return (frontmatter_dict, body)."""
-    if not text.startswith("---\n"):
+def parse_frontmatter(text: str, source="<input>") -> tuple[dict, str]:
+    """Only top-level routing fields in the leading YAML document affect discovery."""
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].rstrip() != "---":
         return {}, text
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        return {}, text
-    fm_block = text[4:end]
-    body = text[end + 5:]
-    # Minimal YAML — only what we use
-    fm: dict = {}
-    current_list = None
-    for line in fm_block.split("\n"):
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if line.startswith("  - "):
-            if current_list is not None:
-                current_list.append(line[4:].strip().strip('"\''))
-            continue
-        if ":" not in line:
-            continue
-        key, _, val = line.partition(":")
-        key = key.strip()
-        val = val.strip().strip('"\'')
-        if not val:
-            # Could be a list start
-            current_list = []
-            fm[key] = current_list
-        else:
-            current_list = None
-            if val.startswith("[") and val.endswith("]"):
-                try:
-                    parsed = ast.literal_eval(val)
-                    fm[key] = parsed if isinstance(parsed, list) else val
-                except (ValueError, SyntaxError):
-                    fm[key] = val
-            else:
-                fm[key] = val
-    return fm, body
-
+    for end, line in enumerate(lines[1:], 1):
+        if line.rstrip() == "---":
+            try:
+                fields = decode_header(source, [row.rstrip("\r\n") for row in lines[1:end]])
+            except (yaml.YAMLError, ValueError, OverflowError, RecursionError) as error:
+                raise ValueError(f"{source}: invalid routing metadata ({error})") from error
+            return fields, "".join(lines[end + 1:])
+    raise ValueError(f"{source}: missing closing frontmatter delimiter")
 
 
 def _parse_priority(val) -> int:
@@ -148,49 +124,29 @@ def _parse_priority(val) -> int:
 
 def discover_skills() -> list[dict]:
     """Walk the plugin dir, return list of {id, type, path, name, description, priority, triggers, paths, pack, body}."""
+    # Directory read errors must propagate before a partial scan can prune the index.
+    entries = []
+    for folder in sorted(PLUGIN_DIR.iterdir()):
+        if folder.is_dir() and (folder / "SKILL.md").is_file():
+            entries.append((folder / "SKILL.md", "skill", folder.name))
+    for rule in sorted((PLUGIN_DIR / "rules").iterdir()):
+        if rule.suffix == ".md":
+            entries.append((rule, "rule", "rules/" + rule.stem))
     out = []
-    # SKILL.md files
-    for skill_md in sorted(PLUGIN_DIR.glob("*/SKILL.md")):
-        try:
-            text = skill_md.read_text()
-        except OSError:
-            continue
-        fm, body = parse_frontmatter(text)
-        skill_id = skill_md.parent.name
-        description = fm.get("description", "") or next((line[2:].strip() for line in body.splitlines() if line.startswith("# ")), "")
+    for path, kind, sid in entries:
+        fm, body = parse_frontmatter(path.read_text(encoding="utf-8"), path)
+        heading = next((line[2:].strip() for line in body.splitlines() if line.startswith("# ")), "")
         out.append({
-            "id": skill_id,
-            "type": "skill",
-            "path": str(skill_md.relative_to(PLUGIN_DIR)),
-            "name": fm.get("name", skill_id),
-            "description": description,
+            "id": sid,
+            "type": kind,
+            "path": str(path.relative_to(PLUGIN_DIR)),
+            "name": path.stem if kind == "rule" else fm.get("name", sid),
+            "description": fm.get("description") or heading,
             "priority": _parse_priority(fm.get("priority", 3)),
-            "triggers": fm.get("triggers", []) if isinstance(fm.get("triggers"), list) else [],
-            "paths": fm.get("paths", []) if isinstance(fm.get("paths"), list) else [],
+            "triggers": fm.get("triggers", []),
+            "paths": fm.get("paths", []),
             "pack": fm.get("pack", ""),
-            "depends_on": fm.get("dependsOn", []) if isinstance(fm.get("dependsOn"), list) else [],
-            "body": body,
-        })
-    # Rule files
-    for rule_md in sorted((PLUGIN_DIR / "rules").glob("*.md")):
-        try:
-            text = rule_md.read_text()
-        except OSError:
-            continue
-        fm, body = parse_frontmatter(text)
-        rid = "rules/" + rule_md.stem
-        description = fm.get("description", "") or next((line[2:].strip() for line in body.splitlines() if line.startswith("# ")), "")
-        out.append({
-            "id": rid,
-            "type": "rule",
-            "path": str(rule_md.relative_to(PLUGIN_DIR)),
-            "name": rule_md.stem,
-            "description": description,
-            "priority": _parse_priority(fm.get("priority", 3)),
-            "triggers": fm.get("triggers", []) if isinstance(fm.get("triggers"), list) else [],
-            "paths": fm.get("paths", []) if isinstance(fm.get("paths"), list) else [],
-            "pack": fm.get("pack", ""),
-            "depends_on": fm.get("dependsOn", []) if isinstance(fm.get("dependsOn"), list) else [],
+            "depends_on": fm.get("dependsOn", []),
             "body": body,
         })
     return out
@@ -200,8 +156,7 @@ def discover_skills() -> list[dict]:
 # Embeddings (Cloudflare Workers AI — @cf/baai/bge-base-en-v1.5, free + edge)
 # -----------------------------------------------------------------------------
 def embed_text(text: str, api_key: str | None = None) -> list[float]:
-    """One embedding via Cloudflare Workers AI bge (free, edge) — no SDK dependency.
-    Auth: CF global key (X-Auth-Email + X-Auth-Key); account from env or const."""
+    """Return a single embedding for the truncated input."""
     account = os.environ.get("CF_ACCOUNT_ID") or CF_ACCOUNT_ID
     cf_key = api_key or get_secret("CLOUDFLARE_API_KEY")
     account = os.environ.get("CLOUDFLARE_ACCOUNT_ID") or get_secret("CLOUDFLARE_ACCOUNT_ID") or account
@@ -218,12 +173,10 @@ def embed_text(text: str, api_key: str | None = None) -> list[float]:
 
 
 def cosine(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b))  # no strict= — router runs on py3.9
-    na = sum(x * x for x in a) ** 0.5
-    nb = sum(y * y for y in b) ** 0.5
+    na, nb = math.hypot(*a), math.hypot(*b)
     if na == 0 or nb == 0:
         return 0.0
-    return dot / (na * nb)
+    return sum((x / na) * (y / nb) for x, y in zip(a, b))
 
 
 # -----------------------------------------------------------------------------
@@ -260,8 +213,33 @@ def db_open() -> sqlite3.Connection:
     return conn
 
 
-def body_hash(body: str) -> str:
-    return hashlib.sha256(body.encode()).hexdigest()
+def vector_input(skill):
+    return f"{skill['name']}\n{skill['description']}\n{skill['body']}"[:4000]
+
+
+def vector_key(skill):
+    payload = [CF_EMBED_MODEL, EMBED_DIM, vector_input(skill)]
+    return hashlib.sha256(json.dumps(payload).encode()).hexdigest()
+
+
+def valid_vector(value):
+    if not isinstance(value, list) or len(value) != EMBED_DIM:
+        return False
+    try:
+        return (all(type(x) in (float, int) and math.isfinite(x) for x in value)
+                and 0 < math.hypot(*value) < math.inf)
+    except OverflowError:
+        return False
+
+
+def read_vector(raw):
+    if not raw:
+        return None
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError, RecursionError):
+        return None
+    return value if valid_vector(value) else None
 
 
 def estimate_tokens(s: str) -> int:
@@ -275,98 +253,78 @@ def source_digest(skills: list[dict]) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
-def cmd_sync_metadata(quiet: bool = False):
-    """Fast, KEYLESS sync of routing metadata (priority/pack/triggers/paths/tokens)
-    for every skill — no embeddings. Fixes the stale-DB rot: rebuild-index skips
-    rows whose BODY is unchanged, so frontmatter-only edits (priority/pack) never
-    synced. This updates metadata for ALL rows regardless of body hash. Run on every
-    rule write (hook) + manually; full `rebuild-index` still owns embeddings."""
-    conn = db_open()
-    skills = discover_skills()
-    n = 0
-    for sk in skills:
-        cur = conn.execute("SELECT id FROM skills WHERE id=?", (sk["id"],))
-        if cur.fetchone():
+def cached_vectors(conn, skills):
+    rows = {sid: (key, raw) for sid, key, raw in conn.execute(
+        "SELECT id,body_hash,embedding FROM skills WHERE embedding IS NOT NULL"
+    )}
+    return {sk["id"]: rows[sk["id"]][1] for sk in skills
+            if sk["id"] in rows and rows[sk["id"]][0] == vector_key(sk)
+            and read_vector(rows[sk["id"]][1]) is not None}
+
+
+def publish_index(conn, skills, vectors, rebuild=False):
+    """Replace a complete snapshot in one transaction, including metadata-only changes."""
+    now = int(time.time())
+    with conn:
+        for sk in skills:
+            raw = vectors.get(sk["id"])
             conn.execute(
-                """UPDATE skills SET name=?, description=?, priority=?, triggers=?, paths=?, pack=?, depends_on=?, tokens=?, updated_at=?
-                   WHERE id=?""",
-                (sk["name"], sk["description"], sk["priority"], json.dumps(sk["triggers"]), json.dumps(sk["paths"]),
-                 sk["pack"], json.dumps(sk["depends_on"]), estimate_tokens(sk["body"]), int(time.time()), sk["id"]),
-            )
-        else:
-            conn.execute(
-                """INSERT INTO skills (id,type,path,name,description,priority,triggers,paths,pack,depends_on,body_hash,embedding,tokens,updated_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                """INSERT INTO skills
+                   (id,type,path,name,description,priority,triggers,paths,pack,depends_on,body_hash,embedding,tokens,updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                   ON CONFLICT(id) DO UPDATE SET type=excluded.type, path=excluded.path, name=excluded.name,
+                   description=excluded.description, priority=excluded.priority, triggers=excluded.triggers,
+                   paths=excluded.paths, pack=excluded.pack, depends_on=excluded.depends_on,
+                   body_hash=excluded.body_hash, embedding=excluded.embedding, tokens=excluded.tokens,
+                   updated_at=excluded.updated_at""",
                 (sk["id"], sk["type"], sk["path"], sk["name"], sk["description"], sk["priority"],
                  json.dumps(sk["triggers"]), json.dumps(sk["paths"]), sk["pack"], json.dumps(sk["depends_on"]),
-                 "", None, estimate_tokens(sk["body"]), int(time.time())),
+                 vector_key(sk) if raw else "", raw, estimate_tokens(sk["body"]), now),
             )
-        n += 1
-    discovered_ids = [skill["id"] for skill in skills]
-    if discovered_ids:
-        conn.execute(f"DELETE FROM skills WHERE id NOT IN ({','.join('?' * len(discovered_ids))})", discovered_ids)
-    else:
-        conn.execute("DELETE FROM skills")
-    conn.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('last_metadata_sync', ?)", (str(int(time.time())),))
-    conn.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('source_digest', ?)", (source_digest(skills),))
-    conn.commit()
-    conn.close()
+        ids = {sk["id"] for sk in skills}
+        removed = [(sid,) for (sid,) in conn.execute("SELECT id FROM skills") if sid not in ids]
+        conn.executemany("DELETE FROM skills WHERE id=?", removed)
+        metadata = {"last_metadata_sync": str(now), "source_digest": source_digest(skills)}
+        if rebuild:
+            metadata["last_rebuild"] = str(now)
+        conn.executemany("INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)", metadata.items())
+
+
+def cmd_sync_metadata(quiet: bool = False):
+    """Refresh source fields without requesting embeddings."""
+    skills = discover_skills()
+    with closing(db_open()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        publish_index(conn, skills, cached_vectors(conn, skills))
     if not quiet:
-        print(f"[skill-router] metadata synced for {n} skills/rules (keyless, no embeddings)")
+        print(f"[skill-router] metadata synced for {len(skills)} skills/rules (keyless, no embeddings)")
 
 
 def cmd_rebuild_index():
-    """Generate embeddings atomically; never publish a partially rebuilt index."""
-    api_key = get_secret("CLOUDFLARE_API_KEY")
-    if not api_key:
-        print("ERROR: CLOUDFLARE_API_KEY not in get-secret (needed for Workers AI embeddings)", file=sys.stderr)
-        sys.exit(1)
-    conn = db_open()
+    """Stage vectors outside the transaction and reject outdated snapshots."""
     skills = discover_skills()
-    print(f"[skill-router] indexing {len(skills)} skills/rules")
-    staged = []
-    skipped = 0
-    for s in skills:
-        h = body_hash(s["body"])
-        cur = conn.execute("SELECT body_hash, embedding FROM skills WHERE id=?", (s["id"],))
-        row = cur.fetchone()
-        if row and row[0] == h and row[1]:
-            skipped += 1
-            continue
-        # Build embedding input: description + first 4000 chars of body
-        embed_input = f"{s['name']}\n{s['description']}\n{s['body'][:4000]}"
-        try:
-            emb = embed_text(embed_input, api_key)
-        except Exception as e:
-            print(f"[skill-router] embed failed for {s['id']}: {e}", file=sys.stderr)
-            conn.close()
-            raise SystemExit(1) from e
-        staged.append((s, h, emb))
-    for s, h, emb in staged:
-        conn.execute(
-            """INSERT OR REPLACE INTO skills
-               (id, type, path, name, description, priority, triggers, paths, pack, depends_on,
-                body_hash, embedding, tokens, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (
-                s["id"], s["type"], s["path"], s["name"], s["description"],
-                s["priority"],
-                json.dumps(s["triggers"]),
-                json.dumps(s["paths"]),
-                s["pack"],
-                json.dumps(s["depends_on"]),
-                h,
-                json.dumps(emb),
-                estimate_tokens(s["body"]),
-                int(time.time()),
-            ),
-        )
-        print(f"  [{len(staged)}/{len(skills)}] {s['id']}", file=sys.stderr)
-    conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('last_rebuild', ?)",
-                 (str(int(time.time())),))
-    conn.commit()
-    conn.close()
-    print(f"[skill-router] done — {len(staged)} updated, {skipped} skipped")
+    with closing(db_open()) as conn:
+        vectors = cached_vectors(conn, skills)
+        skipped = len(vectors)
+        pending = [sk for sk in skills if sk["id"] not in vectors]
+        if pending:
+            api_key = get_secret("CLOUDFLARE_API_KEY")
+            if not api_key:
+                sys.exit("Workers AI is unavailable for embedding rebuild")
+        for sk in pending:
+            try:
+                value = embed_text(vector_input(sk), api_key)
+                if not valid_vector(value):
+                    raise ValueError("invalid embedding shape or components")
+                vectors[sk["id"]] = json.dumps(value, allow_nan=False)
+            except Exception as error:
+                print(f"[skill-router] embed failed for {sk['id']}: {error}", file=sys.stderr)
+                raise SystemExit(1) from error
+        conn.execute("BEGIN IMMEDIATE")
+        if source_digest(discover_skills()) != source_digest(skills):
+            raise RuntimeError("Source changed during rebuild. Index was not updated.")
+        publish_index(conn, skills, vectors, rebuild=True)
+    print(f"[skill-router] done — {len(pending)} updated, {skipped} skipped")
 
 
 # -----------------------------------------------------------------------------
@@ -656,12 +614,13 @@ def embedding_topk(prompt: str, conn: sqlite3.Connection, k: int = 8) -> list[tu
         prompt_emb = embed_text(prompt, api_key)
     except (URLError, KeyError, OSError):
         return []
+    if not valid_vector(prompt_emb):
+        return []
     out = []
     cur = conn.execute("SELECT id, embedding FROM skills WHERE embedding IS NOT NULL")
     for sid, emb_json in cur.fetchall():
-        try:
-            emb = json.loads(emb_json)
-        except json.JSONDecodeError:
+        emb = read_vector(emb_json)
+        if emb is None:
             continue
         sim = cosine(prompt_emb, emb)
         out.append((sid, sim))
@@ -735,8 +694,15 @@ def reason_priority(reason: str, base_priority: int) -> float:
     return base_priority
 
 
+SITE_RECOVERY = (
+    "rules/website-build-manifest", "02-goal-and-brief", "16-cinematic-website-prime-directive",
+    "rules/website-build-doctrine", "rules/competitor-research", "rules/verification-loop",
+    "rules/projectsites-cloudflare-first",
+)
+
+
 def apply_budget(selections: list[tuple[str, str]], conn: sqlite3.Connection,
-                 budget_tokens: int = DEFAULT_BUDGET_TOKENS) -> list[str]:
+                 budget_tokens: int = DEFAULT_BUDGET_TOKENS, reserved=()) -> list[str]:
     """Filter skill set to fit under budget; sort by (reason-adjusted) priority asc.
     selections = [(skill_id, reason)]"""
     if not selections:
@@ -750,9 +716,11 @@ def apply_budget(selections: list[tuple[str, str]], conn: sqlite3.Connection,
     rows = []
     for sid, pri, toks in cur.fetchall():
         eff_pri = reason_priority(reason_map.get(sid, ""), pri)
+        if sid in reserved and reason_map[sid] != "tier-1 always":
+            eff_pri = -50
         rows.append((sid, eff_pri, toks))
     # Sort by effective priority asc, then size asc (load smaller first within tier to fit more)
-    rows.sort(key=lambda r: (r[1], r[2]))
+    rows.sort(key=lambda r: (r[1], r[2], r[0]))
     out = []
     used = 0
     for sid, _eff, toks in rows:
@@ -1119,8 +1087,10 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
                 selected[dependency] = f"dependency:{owner}"
                 pending_dependencies.append(dependency)
 
-    # Apply tier budget — reason-aware priority bumps
-    final = apply_budget(list(selected.items()), conn, DEFAULT_BUDGET_TOKENS)
+    # Reserve only on an explicit site manifest trigger. Narrow fixes stay narrow.
+    reserved = SITE_RECOVERY if selected.get("rules/website-build-manifest") == "trigger-match" else ()
+    final = apply_budget(list(selected.items()), conn, DEFAULT_BUDGET_TOKENS, reserved)
+    shortlist = sorted(final, key=lambda sid: (sid not in reserved, selected[sid] != "trigger-match"))[:15]
     final_set = set(final)
     dropped = [sid for sid in selected if sid not in final_set]
 
@@ -1149,6 +1119,7 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
 
     return {
         "selected": [{"id": sid, "reason": selected[sid], "evidence_ids": evidence_for_skill(sid, artifact)} for sid in final],
+        "shortlist": shortlist,
         "dropped_for_budget": dropped,
         "fingerprint": fp,
         "total_tokens": total,

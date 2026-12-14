@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -17,13 +18,19 @@ const canonicalSkills = [
 ];
 
 function route(prompt: string): string[] {
-  const run = spawnSync('python3', ['bin/skill-router.py', 'route', prompt, '--cwd', root, '--offline'], {
-    cwd: root,
-    encoding: 'utf8',
-    timeout: 15_000,
-  });
-  assert.equal(run.status, 0, run.stderr);
-  return (JSON.parse(run.stdout).selected as Array<{ id: string }>).map((entry) => entry.id);
+  const dir = mkdtempSync(join(tmpdir(), 'routing-test-'));
+  try {
+    const run = spawnSync('python3', ['bin/skill-router.py', 'route', prompt, '--cwd', root, '--offline'], {
+      cwd: root,
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, AGENT_SKILLS_STATE_ROOT: dir, AGENT_SKILLS_ROOT: root },
+      encoding: 'utf8',
+      timeout: 15_000,
+    });
+    assert.equal(run.status, 0, run.stderr);
+    return (JSON.parse(run.stdout).selected as Array<{ id: string }>).map((entry) => entry.id);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test('canonical lifecycle skills consume Prompt Hydration artifacts without copied orchestration doctrine', () => {

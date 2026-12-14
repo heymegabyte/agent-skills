@@ -2,6 +2,24 @@
   "version": 1,
   "cases": [
     {
+      "id": "flow-list-agent-search",
+      "prompt": "Plan an AI search corpus",
+      "required_trigger_matches": [
+        "rules/ai-search-knowledge-fabric",
+        "rules/cloudflare-agent-fabric"
+      ]
+    },
+    {
+      "id": "plain-flow-manual-refresh",
+      "prompt": "Replace the manual refresh button",
+      "required_trigger_matches": ["rules/real-time-data-no-manual-refresh"]
+    },
+    {
+      "id": "multiline-flow-workstation",
+      "prompt": "Review the dotfiles layout",
+      "required_trigger_matches": ["rules/workstation-shared-provisioning-policy"]
+    },
+    {
       "id": "shared-d1-stateful-release",
       "prompt": "Prepare the Browse shared D1 migrations and reconcile the consumer ledger before activation",
       "required_trigger_matches": ["08-deploy-and-runtime-verification"]

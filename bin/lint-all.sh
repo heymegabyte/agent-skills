@@ -219,11 +219,7 @@ logHeader "22. manifest-recovery"
 runGate "manifest-recovery" "check-manifest-recovery --ci" \
   node "$SKILLS_ROOT/bin/check-manifest-recovery.mjs" --ci
 
-# Hard gate 23 (Jun-2026) — route-health. The RUNTIME complement to static gates 21/22:
-# routes the live router on a canonical site prompt and asserts website-build-manifest
-# lands in `selected` (not dropped for budget) — the linchpin of the recovery design.
-# Skips gracefully when no live skills.db (CI/headless); runs in local pre-commit where
-# routing-affecting edits are made.
+# Gate 23 runs the source router offline with fresh temporary state in both profiles.
 logHeader "23. route-health"
 runGate "route-health" "check-route-health --ci" \
   node "$SKILLS_ROOT/bin/check-route-health.mjs" --ci

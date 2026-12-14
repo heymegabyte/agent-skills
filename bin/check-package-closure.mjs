@@ -10,6 +10,8 @@ import { discoverSkills } from './lib/skill-catalog.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
 for (const file of ['reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl']) required.add(file);
+const routeHealth = 'bin/check-route-health.mjs';
+for (const file of [routeHealth, 'bin/skill-router.py', 'bin/prompt-hydration-hook.mjs']) required.add(file);
 const codexManifestPath = '.codex-plugin/plugin.json';
 const codexFiles = new Set();
 
@@ -88,6 +90,7 @@ try {
   }
   execFileSync('tar', ['-xzf', join(destination, archive.filename), '-C', destination]);
   const unpacked = join(destination, 'package');
+  execFileSync(process.execPath, [join(unpacked, routeHealth), '--ci'], { stdio: 'inherit' });
   execFileSync(process.execPath, [join(unpacked, packCheck)], { stdio: 'inherit' });
   execFileSync('bash', [join(unpacked, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { stdio: 'inherit' });
   console.log(`✓ package closure: ${required.size} required files in the verified npm archive`);
