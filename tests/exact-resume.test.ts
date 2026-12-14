@@ -170,15 +170,18 @@ test('persisted context enforces worktree identity, policy and expiry before dis
   assert.equal(rebound.checkpoints.at(-1)?.context?.expiresAt, loaded.checkpoints.at(-1)?.context?.expiresAt);
   assert.doesNotThrow(() => resume(rebound, { contextScope: otherScope }));
   assert.throws(() => resume(rebound, { contextScope }), /worktreeRoot/);
-  saveRunState(path, registered);
+  assert.throws(() => saveRunState(path, registered), /stale/);
+  assert.equal(loadRunState(path).stateDigest, loaded.stateDigest);
+  const freshPath = join(root, 'fresh-run.json');
+  saveRunState(freshPath, registered);
   const originalManifest = loaded.checkpoints.at(-1)!.context!;
-  const fileCheckpoint = recordContextCheckpointAtPath(path, {
+  const fileCheckpoint = recordContextCheckpointAtPath(freshPath, {
     expectedStateDigest: registered.stateDigest, context: originalManifest, recordedAt: time,
   });
-  assert.throws(() => recordContextCheckpointAtPath(path, {
+  assert.throws(() => recordContextCheckpointAtPath(freshPath, {
     expectedStateDigest: registered.stateDigest, context: originalManifest, recordedAt: time,
   }), /state digest mismatch/);
-  const fileRebound = rebindContextCheckpointAtPath(path, {
+  const fileRebound = rebindContextCheckpointAtPath(freshPath, {
     ...handoff, expectedCheckpointId: fileCheckpoint.checkpoints.at(-1)!.checkpointId,
   });
   const resumeInput = {
@@ -186,10 +189,10 @@ test('persisted context enforces worktree identity, policy and expiry before dis
     now: '2026-11-25T13:00:20.000Z', stallAfterMs: 10_000, centralOwner: 'integration-writer',
     contextScope: otherScope, readyBriefs: [brief('2026-11-25T13:00:20.000Z')],
   };
-  const fileResume = resumeRunFromCheckpointAtPath(path, resumeInput);
+  const fileResume = resumeRunFromCheckpointAtPath(freshPath, resumeInput);
   assert.equal(fileResume.launched.length, 1);
-  assert.equal(loadRunState(path).stateDigest, fileResume.state.stateDigest);
-  assert.throws(() => resumeRunFromCheckpointAtPath(path, resumeInput), /state digest mismatch/);
+  assert.equal(loadRunState(freshPath).stateDigest, fileResume.state.stateDigest);
+  assert.throws(() => resumeRunFromCheckpointAtPath(freshPath, resumeInput), /state digest mismatch/);
 });
 
 test('context evidence resolver recovers exact bytes from the existing RTK store', (t) => {

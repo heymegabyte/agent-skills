@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
-import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { validateSchemaInstance } from './validate-schema-instance.ts';
+import { isRecordedInstant, validateSchemaInstance } from './validate-schema-instance.ts';
 
 import { assertContextCheckpoint, type ContextCheckpoint } from './context-checkpoint.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
@@ -116,7 +116,7 @@ export function validateAssumptionLedger(entries: AssumptionLedgerEntry[]): void
 
 export function assumptionsPermitProgress(entries: AssumptionLedgerEntry[]): boolean {
   validateAssumptionLedger(entries);
-  return entries.every((entry) => entry.progressAllowed || entry.resolutionState !== 'unresolved');
+  return entries.every(entry => entry.progressAllowed);
 }
 
 export function verifyRunState(state: RunState): void {
@@ -127,7 +127,7 @@ export function verifyRunState(state: RunState): void {
   let prior = createRunState(state.runId, state.changeId, state.assumptionLedger);
   for (const receipt of state.receipts) {
     if (receipt.priorStateDigest !== prior.stateDigest) {
-      const applicable = state.checkpoints.filter((item) => item.phase === prior.phase && item.recordedAt <= receipt.recordedAt);
+      const applicable = state.checkpoints.filter((item) => item.phase === prior.phase && Date.parse(item.recordedAt) <= Date.parse(receipt.recordedAt));
       const boundary = applicable.at(-1);
       if (boundary) {
         const checkpointIndex = state.checkpoints.findIndex((item) => item.checkpointId === boundary.checkpointId);
@@ -161,6 +161,7 @@ export function verifyRunState(state: RunState): void {
     if (digest(statePayload(advanced)) !== receipt.stateDigest) throw new Error('receipt state digest mismatch');
     prior = advanced;
   }
+  if (digest(prior.phaseEvidence) !== digest(state.phaseEvidence)) throw new Error('phase evidence does not match receipt chain');
   if (prior.phase !== state.phase) throw new Error('phase does not match receipt chain');
 }
 
@@ -174,18 +175,52 @@ export function stableDispatchId(runId: string, taskId: string, taskDigest: stri
   return digest({ runId, taskId, taskDigest });
 }
 
-function readiness(task: DurableTaskState, tasks: DurableTaskState[]): DependencyReadiness {
-  const dependencies = task.dependsOn.map((id) => tasks.find((candidate) => candidate.taskId === id));
+// Kahn's algorithm considers known tasks only. A forward reference waits
+// for its dependency to be registered before it can become ready.
+function dependencyIndex(tasks: DurableTaskState[]): Map<string, DurableTaskState> {
+  const index = new Map(tasks.map(task => [task.taskId, task]));
+  if (index.size !== tasks.length) throw new Error('duplicate durable task identity');
+  const dependents = new Map<string, string[]>();
+  const remaining = new Map<string, number>();
+  const ready: string[] = [];
+  for (const task of tasks) {
+    let count = 0;
+    for (const id of task.dependsOn) {
+      if (!id.trim()) throw new Error('empty task dependency');
+      if (!index.has(id)) continue;
+      const children = dependents.get(id) ?? [];
+      children.push(task.taskId);
+      dependents.set(id, children);
+      count++;
+    }
+    if (count === 0) ready.push(task.taskId);
+    remaining.set(task.taskId, count);
+  }
+  for (const id of ready) {
+    for (const child of dependents.get(id) ?? []) {
+      const count = remaining.get(child)! - 1;
+      remaining.set(child, count);
+      if (count === 0) ready.push(child);
+    }
+  }
+  if (ready.length !== tasks.length) throw new Error('cyclic task dependencies');
+  return index;
+}
+
+function readiness(task: DurableTaskState, tasks: ReadonlyMap<string, DurableTaskState>): DependencyReadiness {
+  const dependencies = task.dependsOn.map(id => tasks.get(id));
   if (dependencies.some((dependency) => dependency?.status === 'failed' || dependency?.status === 'blocked')) return 'blocked';
   if (dependencies.some((dependency) => !dependency || dependency.status !== 'succeeded')) return 'waiting';
   return 'ready';
 }
 
 function withReadiness(tasks: DurableTaskState[]): DurableTaskState[] {
-  return tasks.map((task) => ({ ...task, dependencyReadiness: readiness(task, tasks) }));
+  const index = dependencyIndex(tasks);
+  return tasks.map((task) => ({ ...task, dependencyReadiness: readiness(task, index) }));
 }
 
 function checkpoint(state: RunState, action: string, recordedAt: string, evidenceRefs: string[], context?: ContextCheckpoint): RunState {
+  leaseTimestamp(recordedAt, 'checkpoint time');
   const priorCheckpointId = state.checkpoints.at(-1)?.checkpointId ?? null;
   const payload = {
     priorCheckpointId,
@@ -216,6 +251,7 @@ export function recordExternalDeliveryEdgeInRun(state: RunState, input: { source
   verifyRunState(state);
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
   if (!/^[a-f0-9]{40}$/.test(input.sourceCommit) || !input.package.trim() || !input.consumer.trim()) throw new Error('external delivery edge requires exact source commit, package, and consumer');
+  if (input.publishedVersion !== null && !input.publishedVersion?.trim()) throw new Error('published version must be nonblank or null');
   const edgeId = externalDeliveryEdgeId(input);
   const expected: ExternalDeliveryEdge = { edgeId, sourceCommit: input.sourceCommit, package: input.package, publishedVersion: input.publishedVersion, consumer: input.consumer, status: input.publishedVersion ? 'ready' : 'blocked', nextAction: input.publishedVersion ? 'verify-consumer-adoption' : 'observe-published-version', resumable: true, evidenceRefs: [...new Set(input.evidenceRefs ?? [])] };
   const existing = state.externalDeliveryEdges.find((edge) => edge.edgeId === edgeId);
@@ -337,7 +373,7 @@ export function admitMaintenanceTrigger(input: { triggerId: string; recursionDep
 
 function leaseTimestamp(value: string, label: string): number {
   const parsed = Date.parse(value);
-  if (!Number.isFinite(parsed)) throw new Error(`${label} must be an ISO date-time`);
+  if (!isRecordedInstant(value)) throw new Error(`${label} must be an ISO date-time`);
   return parsed;
 }
 
@@ -415,6 +451,7 @@ export function heartbeatRepositoryIntegrationWriterLease(
   if (!Number.isInteger(input.ttlMs) || input.ttlMs <= 0) throw new Error('lease ttl must be a positive integer');
   const active = state.integrationWriterLeases.find((lease) => lease.repository === input.repository && lease.status === 'active');
   if (!active || active.holderRunId !== input.holderRunId) throw new Error('integration writer lease is not held by claimant');
+  if (nowMs < Date.parse(active.heartbeatAt)) throw new Error('lease heartbeat predates prior heartbeat');
   if (Date.parse(active.expiresAt) <= nowMs) throw new Error('integration writer lease has expired');
   const renewed = { ...active, heartbeatAt: input.now, expiresAt: new Date(nowMs + input.ttlMs).toISOString() };
   const receipt = writerLeaseReceipt({ kind: 'heartbeat', repository: input.repository, claimantRunId: input.holderRunId, holderRunId: input.holderRunId, leaseId: active.leaseId, generation: active.generation, recordedAt: input.now });
@@ -429,9 +466,10 @@ export function releaseRepositoryIntegrationWriterLease(
 ): RunState {
   verifyRunState(state);
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
-  leaseTimestamp(input.now, 'lease release time');
+  const nowMs = leaseTimestamp(input.now, 'lease release time');
   const active = state.integrationWriterLeases.find((lease) => lease.repository === input.repository && lease.status === 'active');
   if (!active || active.holderRunId !== input.holderRunId) throw new Error('integration writer lease is not held by claimant');
+  if (nowMs < Date.parse(active.heartbeatAt)) throw new Error('lease release predates prior heartbeat');
   const released = { ...active, status: 'released' as const };
   const receipt = writerLeaseReceipt({ kind: 'release', repository: input.repository, claimantRunId: input.holderRunId, holderRunId: input.holderRunId, leaseId: active.leaseId, generation: active.generation, recordedAt: input.now });
   const next = { ...state, integrationWriterLeases: state.integrationWriterLeases.map((lease) => lease.leaseId === active.leaseId ? released : lease), integrationWriterLeaseReceipts: [...state.integrationWriterLeaseReceipts, receipt] };
@@ -452,22 +490,39 @@ export function claimIntegrationWriterLease(input: { repository: string; claiman
   return { granted, waiting, collisionReceipt };
 }
 
-function withRunStateLock<T>(path: string, mutation: (state: RunState) => { state: RunState; result: T }): T {
-  const lockPath = `${path}.writer-lease.lock`;
-  let descriptor: number;
+// A reservation is shared by direct saves and read-modify-write operations.
+// Keep the sidecar inode stable so a waiting process locks the same file.
+function withReservation<T>(path: string, operation: () => T): T {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const lockPath = `${path}.writer.sqlite`;
   try {
-    descriptor = openSync(lockPath, 'wx', 0o600);
-  } catch {
-    throw new Error(`integration writer state lock is already held: ${lockPath}`);
+    closeSync(openSync(lockPath, 'wx', 0o600));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
   }
+  const info = lstatSync(lockPath);
+  if (!info.isFile() || info.nlink !== 1 || (info.mode & 0o777) !== 0o600) throw new Error('invalid run writer reservation');
+  const sqlite = process.getBuiltinModule('node:sqlite');
+  if (!sqlite) throw new Error('run persistence requires node:sqlite');
+  const lock = new sqlite.DatabaseSync(lockPath, { timeout: 1000 });
   try {
-    const mutated = mutation(loadRunState(path));
-    saveRunState(path, mutated.state);
-    return mutated.result;
+    lock.exec('BEGIN IMMEDIATE');
+    if (existsSync(`${path}.writer-lease.lock`)) throw new Error('legacy integration writer state lock is already held');
+    const target = lstatSync(path, { throwIfNoEntry: false });
+    if (target && (!target.isFile() || target.nlink !== 1)) throw new Error('run path requires a regular file with one link');
+    return operation();
   } finally {
-    closeSync(descriptor);
-    unlinkSync(lockPath);
+    lock.close();
   }
+}
+
+function withRunStateLock<T>(path: string, mutation: (state: RunState) => { state: RunState; result: T }): T {
+  return withReservation(path, () => {
+    const current = loadRunState(path);
+    const mutated = mutation(current);
+    publishRunState(path, mutated.state, current);
+    return mutated.result;
+  });
 }
 
 export function claimRepositoryIntegrationWriterLeaseAtPath(path: string, input: { repository: string; claimantRunId: string; now: string; ttlMs: number }): WriterLeaseMutationResult {
@@ -513,6 +568,7 @@ export function dispatchReadyTaskInRun(state: RunState, input: ReadyTaskDispatch
   const existing = [...state.dispatchExecutions].reverse().find((execution) => execution.dispatchId === task.dispatchId);
   if (existing?.status === 'completed') return { state, launched: false, disposition: 'completed-receipt-reused', execution: existing };
   if (existing?.status === 'running') return { state, launched: false, disposition: 'existing-execution', execution: existing };
+  if (!input.workerId.trim()) throw new Error('dispatch worker is required');
   if (task.status !== 'pending' || task.dependencyReadiness !== 'ready') throw new Error('task is not ready for dispatch');
   if (input.ownedPaths.some(requiresCentralOwnership) && input.workerId !== input.centralOwner) throw new Error('central integration owner is required for shared schema, lockfile, workflow, or release paths');
   const brief: WorkerBrief = { dispatchId: task.dispatchId, taskId: task.taskId, taskDigest: task.taskDigest, objective: input.objective.trim(), owner: task.owner, ownedPaths: [...new Set(input.ownedPaths)], acceptance: [...input.acceptance], evidenceRefs: [...new Set(input.evidenceRefs ?? [])], concurrentResponsibilities: planConcurrentResponsibilities({ affectedPaths: input.ownedPaths, behavioralChange: input.behavioralChange, documentationPaths: input.documentationPaths, learningScope: input.learningScope }) };
@@ -533,6 +589,7 @@ export function completeTaskDispatch(state: RunState, input: { dispatchId: strin
   const index = state.dispatchExecutions.findLastIndex((execution) => execution.dispatchId === input.dispatchId);
   const current = state.dispatchExecutions[index];
   if (!current || current.status !== 'running' || current.workerId !== input.workerId) throw new Error('running dispatch is not held by worker');
+  if (leaseTimestamp(input.now, 'completion time') < Date.parse(current.lastHeartbeatAt)) throw new Error('completion predates dispatch heartbeat');
   if (current.brief.concurrentResponsibilities.responsibilities.some((item) => item.kind === 'documentation' && item.applicability === 'required') && !input.documentationReceiptRef?.trim()) throw new Error('behavioral task completion requires documentation receipt');
   if (current.brief.concurrentResponsibilities.responsibilities.some((item) => item.kind === 'learning' && item.applicability === 'required') && !input.learningReceiptRef?.trim()) throw new Error('behavioral task completion requires learning receipt');
   const executions = state.dispatchExecutions.map((execution, candidate) => candidate === index ? { ...execution, status: 'completed' as const, completedReceiptRef: input.receiptRef, lastHeartbeatAt: input.now } : execution);
@@ -551,8 +608,9 @@ export function reassignStalledTaskDispatch(state: RunState, input: { dispatchId
   if (!current || current.status !== 'running') throw new Error('running dispatch is required for reassignment');
   if (!Number.isInteger(input.stallAfterMs) || input.stallAfterMs <= 0 || nowMs - Date.parse(current.lastHeartbeatAt) < input.stallAfterMs) throw new Error('dispatch is not stalled');
   if (current.brief.ownedPaths.some(requiresCentralOwnership) && input.newWorkerId !== input.centralOwner) throw new Error('central integration owner is required for reassignment');
+  if (!input.newWorkerId.trim()) throw new Error('reassignment worker is required');
   const stalled = state.dispatchExecutions.map((execution, candidate) => candidate === index ? { ...execution, status: 'stalled' as const } : execution);
-  const execution: DispatchExecution = { ...current, workerId: input.newWorkerId, attempt: current.attempt + 1, status: 'running', assignedAt: input.now, lastHeartbeatAt: input.now, completedReceiptRef: undefined };
+  const execution: DispatchExecution = { ...current, workerId: input.newWorkerId, attempt: current.attempt + 1, status: 'running', assignedAt: input.now, lastHeartbeatAt: input.now };
   const next = { ...state, dispatchExecutions: [...stalled, execution] };
   return { state: checkpoint({ ...next, stateDigest: digest(statePayload(next)) }, `dispatch-reassign:${input.dispatchId}:${execution.attempt}`, input.now, []), launched: true, disposition: 'launched', execution };
 }
@@ -686,7 +744,10 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
   const reused: string[] = [];
   const launched: string[] = [];
   const inFlight: string[] = [];
-  const preservedBlocked = [...new Set(input.blockedExternalEdges ?? [])];
+  const preservedBlocked = [
+    ...state.externalDeliveryEdges.filter(edge => edge.status === 'blocked').map(edge => edge.edgeId),
+    ...(input.blockedExternalEdges ?? []),
+  ];
   const restoredLeases = state.integrationWriterLeases.filter((lease) => lease.status === 'active' && Date.parse(lease.expiresAt) > nowMs).map((lease) => lease.leaseId);
   const recoverableLeases = state.integrationWriterLeases.filter((lease) => lease.status === 'active' && Date.parse(lease.expiresAt) <= nowMs).map((lease) => lease.leaseId);
   const briefs = new Map((input.readyBriefs ?? []).map((brief) => [brief.taskId, brief]));
@@ -744,17 +805,16 @@ export function resumeReadyTasks(input: { completedDispatchIds: string[]; unfini
 function verifyDurableState(state: RunState): void {
   if (!state.maintenance?.triggerId?.trim() || !state.maintenance.kind || !state.maintenance.evidenceRevision?.trim() || !Number.isInteger(state.maintenance.recursionDepth) || state.maintenance.recursionDepth < 0) throw new Error('invalid maintenance context');
   if (new Set(state.maintenance.coveredTriggerIds).size !== state.maintenance.coveredTriggerIds.length) throw new Error('duplicate covered maintenance trigger');
-  const taskIds = new Set<string>();
+  const tasksById = dependencyIndex(state.taskStates);
   const dispatchIds = new Set<string>();
   for (const task of state.taskStates) {
     if (!task.taskId.trim() || !task.owner.trim()) throw new Error('invalid durable task identity or ownership');
     requireDigest(task.taskDigest, 'taskDigest');
-    if (taskIds.has(task.taskId)) throw new Error('duplicate durable task identity');
     if (dispatchIds.has(task.dispatchId)) throw new Error('duplicate dispatch identity');
-    taskIds.add(task.taskId); dispatchIds.add(task.dispatchId);
+    dispatchIds.add(task.dispatchId);
     if (task.dispatchId !== stableDispatchId(state.runId, task.taskId, task.taskDigest)) throw new Error('dispatch identity mismatch');
     if (new Set(task.dependsOn).size !== task.dependsOn.length || task.dependsOn.includes(task.taskId)) throw new Error('invalid task dependencies');
-    if (task.dependencyReadiness !== readiness(task, state.taskStates)) throw new Error('dependency readiness mismatch');
+    if (task.dependencyReadiness !== readiness(task, tasksById)) throw new Error('dependency readiness mismatch');
     if (task.status === 'running' && task.dependencyReadiness !== 'ready') throw new Error('running task dependencies are not ready');
     if (task.status === 'succeeded' && task.evidenceRefs.length === 0) throw new Error('succeeded task has no evidence reference');
   }
@@ -770,43 +830,57 @@ function verifyDurableState(state: RunState): void {
   }
   const last = state.checkpoints.at(-1);
   if (last && (last.taskStateDigest !== digest(state.taskStates) || last.maintenanceDigest !== digest(state.maintenance)
+    || digest(last.evidenceReferences) !== digest(state.evidenceReferences)
     || digest(last.integrationWriterLeases) !== digest(state.integrationWriterLeases)
     || digest(last.integrationWriterLeaseReceipts) !== digest(state.integrationWriterLeaseReceipts)
     || digest(last.dispatchExecutions) !== digest(state.dispatchExecutions)
     || digest(last.externalDeliveryEdges) !== digest(state.externalDeliveryEdges))) throw new Error('checkpoint does not match current durable state');
   for (const reference of state.evidenceReferences) if (!reference.trim()) throw new Error('empty evidence reference');
   verifyWriterLeases(state);
-  verifyDispatchExecutions(state);
+  verifyDispatchExecutions(state, tasksById);
   const edgeIds = new Set<string>();
   for (const edge of state.externalDeliveryEdges) {
     if (edge.edgeId !== externalDeliveryEdgeId(edge) || edgeIds.has(edge.edgeId) || !/^[a-f0-9]{40}$/.test(edge.sourceCommit) || !edge.package.trim() || !edge.consumer.trim()) throw new Error('invalid external delivery edge');
-    if ((edge.publishedVersion === null) !== (edge.status === 'blocked' && edge.nextAction === 'observe-published-version')) throw new Error('external delivery edge state is inconsistent');
+    const consistent = edge.publishedVersion === null
+      ? edge.status === 'blocked' && edge.nextAction === 'observe-published-version'
+      : edge.publishedVersion?.trim() && edge.status === 'ready' && edge.nextAction === 'verify-consumer-adoption';
+    if (!consistent || edge.resumable !== true) throw new Error('external delivery edge state is inconsistent');
     edgeIds.add(edge.edgeId);
   }
 }
 
-function verifyDispatchExecutions(state: RunState): void {
+function verifyDispatchExecutions(state: RunState, tasks: ReadonlyMap<string, DurableTaskState>): void {
+  const previous = new Map<string, DispatchExecution>();
   for (const execution of state.dispatchExecutions) {
-    const task = state.taskStates.find((candidate) => candidate.taskId === execution.taskId);
+    const task = tasks.get(execution.taskId);
     if (!task || execution.dispatchId !== task.dispatchId || execution.taskDigest !== task.taskDigest || execution.attempt < 1 || !execution.workerId.trim()) throw new Error('invalid dispatch execution identity');
-    leaseTimestamp(execution.assignedAt, 'dispatch assignedAt'); leaseTimestamp(execution.lastHeartbeatAt, 'dispatch lastHeartbeatAt');
+    const { brief } = execution;
+    if (brief.dispatchId !== task.dispatchId || brief.taskId !== task.taskId || brief.taskDigest !== task.taskDigest || brief.owner !== task.owner) {
+      throw new Error('worker brief does not match durable task');
+    }
+    const prior = previous.get(execution.dispatchId);
+    if (prior?.status === 'running') throw new Error('duplicate active task dispatch');
+    if (prior?.status === 'completed' || execution.attempt !== (prior?.attempt ?? 0) + 1) throw new Error('invalid dispatch attempt order');
+    previous.set(execution.dispatchId, execution);
+    const assigned = leaseTimestamp(execution.assignedAt, 'dispatch assignedAt');
+    const heartbeat = leaseTimestamp(execution.lastHeartbeatAt, 'dispatch lastHeartbeatAt');
+    if (heartbeat < assigned || (prior && assigned < Date.parse(prior.lastHeartbeatAt))) throw new Error('invalid dispatch time order');
     if (execution.status === 'completed' && !execution.completedReceiptRef?.trim()) throw new Error('completed dispatch has no receipt');
     if (Buffer.byteLength(JSON.stringify(execution.brief)) > 16_384) throw new Error('persisted worker brief exceeds byte bound');
-  }
-  for (const dispatchId of new Set(state.dispatchExecutions.map((execution) => execution.dispatchId))) {
-    const active = state.dispatchExecutions.filter((execution) => execution.dispatchId === dispatchId && execution.status === 'running');
-    if (active.length > 1) throw new Error('duplicate active task dispatch');
   }
 }
 
 function verifyWriterLeases(state: RunState): void {
   const activeByRepository = new Set<string>();
-  const leaseIds = new Set<string>();
+  const leases = new Map<string, IntegrationWriterLease>();
   for (const lease of state.integrationWriterLeases) {
     if (!lease.repository.trim() || !lease.holderRunId.trim() || !Number.isInteger(lease.generation) || lease.generation < 1) throw new Error('invalid integration writer lease');
-    leaseTimestamp(lease.acquiredAt, 'lease acquiredAt'); leaseTimestamp(lease.heartbeatAt, 'lease heartbeatAt'); leaseTimestamp(lease.expiresAt, 'lease expiresAt');
-    if (lease.leaseId !== writerLeaseId(lease.repository, lease.holderRunId, lease.generation, lease.acquiredAt) || leaseIds.has(lease.leaseId)) throw new Error('invalid or duplicate integration writer lease identity');
-    leaseIds.add(lease.leaseId);
+    const acquired = leaseTimestamp(lease.acquiredAt, 'lease acquiredAt');
+    const heartbeat = leaseTimestamp(lease.heartbeatAt, 'lease heartbeatAt');
+    const expires = leaseTimestamp(lease.expiresAt, 'lease expiresAt');
+    if (heartbeat < acquired || expires <= heartbeat) throw new Error('invalid lease time order');
+    if (lease.leaseId !== writerLeaseId(lease.repository, lease.holderRunId, lease.generation, lease.acquiredAt) || leases.has(lease.leaseId)) throw new Error('invalid or duplicate integration writer lease identity');
+    leases.set(lease.leaseId, lease);
     if (lease.status === 'active') {
       if (activeByRepository.has(lease.repository)) throw new Error('multiple active integration writers for repository');
       activeByRepository.add(lease.repository);
@@ -814,7 +888,11 @@ function verifyWriterLeases(state: RunState): void {
   }
   for (const receipt of state.integrationWriterLeaseReceipts) {
     const { receiptId, ...payload } = receipt;
-    if (receiptId !== digest(payload) || !leaseIds.has(receipt.leaseId)) throw new Error('invalid integration writer lease receipt');
+    const lease = leases.get(receipt.leaseId);
+    if (receiptId !== digest(payload) || !lease || receipt.repository !== lease.repository ||
+        receipt.holderRunId !== lease.holderRunId || receipt.generation !== lease.generation) {
+      throw new Error('invalid integration writer lease receipt');
+    }
   }
 }
 
@@ -823,6 +901,7 @@ export function transitionRun(state: RunState, toPhase: RunPhase, input: unknown
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
   const expected = RUN_PHASES[RUN_PHASES.indexOf(state.phase) + 1];
   if (toPhase !== expected) throw new Error(`expected transition to ${expected ?? 'no later phase'}`);
+  leaseTimestamp(recordedAt, 'transition time');
   assertPhaseEvidence(toPhase, input, state);
   const receiptPayload = { runId: state.runId, sequence: state.sequence + 1, fromPhase: state.phase, toPhase, priorStateDigest: state.stateDigest, inputDigest: digest(input), recordedAt };
   const receiptBase = { ...receiptPayload, receiptId: digest(receiptPayload) };
@@ -882,12 +961,41 @@ function validateSnapshot(value: unknown): asserts value is RunState {
   verifyRunState(value as RunState);
 }
 
-export function saveRunState(path: string, state: RunState): void {
+function publishRunState(path: string, state: RunState, current?: RunState): void {
   validateSnapshot(state);
-  mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
-  renameSync(temporary, path);
+  // JSON drops undefined object properties. Validate exactly what recovery
+  // will see, including every digest, before replacing the last good file.
+  const serialized = `${JSON.stringify(state, null, 2)}\n`;
+  const snapshot: unknown = JSON.parse(serialized);
+  validateSnapshot(snapshot);
+  if (snapshot.stateDigest !== state.stateDigest) throw new Error('snapshot digest changed in serialization');
+  if (current) {
+    if (current.stateDigest === snapshot.stateDigest) return;
+    if (current.runId !== snapshot.runId || current.changeId !== snapshot.changeId ||
+        digest(current.assumptionLedger) !== digest(snapshot.assumptionLedger)) throw new Error('run identity mismatch');
+    const advanced = snapshot.receipts.length > current.receipts.length || snapshot.checkpoints.length > current.checkpoints.length;
+    if (!advanced || current.receipts.some((receipt, i) => receipt.stateDigest !== snapshot.receipts[i]?.stateDigest) ||
+        current.checkpoints.some((checkpoint, i) => checkpoint.checkpointId !== snapshot.checkpoints[i]?.checkpointId)) {
+      throw new Error('stale or divergent run history');
+    }
+  }
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  const fd = openSync(temporary, 'wx', 0o600);
+  try {
+    try {
+      writeFileSync(fd, serialized, { flush: true });
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(temporary, path);
+  } catch (error) {
+    unlinkSync(temporary);
+    throw error;
+  }
+}
+
+export function saveRunState(path: string, state: RunState): void {
+  withReservation(path, () => publishRunState(path, state, existsSync(path) ? loadRunState(path) : undefined));
 }
 
 export function loadRunState(path: string): RunState {
