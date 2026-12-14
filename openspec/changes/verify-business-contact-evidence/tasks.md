@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce contact failures.
+- [x] 1.2 Update the command and operator instructions.
+- [x] 1.3 Run public and contact fixtures with negative controls.

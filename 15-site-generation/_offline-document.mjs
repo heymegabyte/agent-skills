@@ -13,7 +13,7 @@ export function buildFiles(dir) {
   return files;
 }
 
-function decode(value) {
+export function decode(value) {
   const named = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
   return value.replace(/&(amp|quot|apos|lt|gt|nbsp|#\d+|#x[\da-f]+);/gi, (_, entity) => {
     if (entity[0] !== '#') return named[entity.toLowerCase()];
@@ -26,6 +26,16 @@ export function inspectDocument(html) {
   const head = new Map();
   const blocks = [];
   const links = [];
+  const textNodes = [];
+  const frames = [];
+  let previous = 0;
+  let explicitHead = false;
+  function collect(end) {
+    if (!templates && !explicitHead) {
+      const part = decode(html.slice(previous, end)).trim();
+      if (part) textNodes.push(part);
+    }
+  }
   let base;
   let inHead = true;
   let templates = 0;
@@ -39,13 +49,20 @@ export function inspectDocument(html) {
   }
   const tag = /<!--|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^<>"'])*)>/gi;
   for (let m; (m = tag.exec(html));) {
+    collect(m.index);
+    previous = tag.lastIndex;
     if (m[0] === '<!--') {
       const end = html.indexOf('-->', tag.lastIndex);
-      if (end < 0) break;
-      tag.lastIndex = end + 3;
+      if (end < 0) {
+        previous = html.length;
+        break;
+      }
+      previous = tag.lastIndex = end + 3;
       continue;
     }
     const name = m[2].toLowerCase();
+    if (!templates && name === 'head') explicitHead = !m[1];
+    if (!templates && name === 'body') explicitHead = false;
     if (name === 'template') {
       templates = Math.max(0, templates + (m[1] ? -1 : 1));
       continue;
@@ -63,9 +80,12 @@ export function inspectDocument(html) {
       const end = new RegExp('</' + name + '\\s*>', 'ig');
       end.lastIndex = tag.lastIndex;
       const closing = end.exec(html);
-      if (!closing) break;
+      if (!closing) {
+        previous = html.length;
+        break;
+      }
       text = html.slice(tag.lastIndex, closing.index);
-      tag.lastIndex = end.lastIndex;
+      previous = tag.lastIndex = end.lastIndex;
     }
     if (templates) continue;
     if (
@@ -85,6 +105,7 @@ export function inspectDocument(html) {
       !attrs.has('src')
     )
       blocks.push(text);
+    if (name === 'iframe' && attrs.has('src')) frames.push(attrs.get('src'));
     if (name === 'a' && attrs.has('href')) {
       const end = html.indexOf('<', tag.lastIndex);
       links.push({
@@ -107,7 +128,8 @@ export function inspectDocument(html) {
       }
     }
   }
-  return { head, duplicates, blocks, links, base };
+  collect(html.length);
+  return { head, duplicates, blocks, links, base, textNodes, frames };
 }
 
 // The only exempt document is the explicitly unindexed root fallback.

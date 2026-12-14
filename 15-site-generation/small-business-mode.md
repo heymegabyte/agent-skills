@@ -1,203 +1,119 @@
 ---
 name: "small-business-mode"
-description: "Mode-inference defaults for small-business rebuilds (restaurant, salon, medical, legal, retail, contractor). Google Places NAP authority, Stripe-first donation/booking, simplified copy, owner-friendly admin. Optimizes for non-technical owners."
-updated: "2026-05-10"
+description: "Build a local storefront or service-area website with verified contact details, relevant services, accessible booking and owner-managed updates."
+updated: "2026-12-13"
 ---
 
 # Small-Business Mode
 
-When mode-inference routes a prompt to `local-business`, build priority order differs from `saas` and `portfolio`:
-
-1. Conversion
-2. NAP correctness
-3. Trust signals
-4. Owner-editable content
-5. SEO
-6. Polish
-
-Every choice optimizes for "phone calls / bookings / orders" — not "GitHub stars / launch traffic."
+Help customers confirm what a business offers, where it operates and how to reach it. Start with the primary customer action and the information needed to choose it.
 
 ## Trigger Phrases
 
-Mode resolves to `local-business` when prompt contains:
+- Use this mode for a storefront, local professional practice, restaurant, trade or business that visits customers. Confirm the operating model from the brief and public business records.
+- Treat a Places category as a lead. A domain name or category alone cannot establish whether customers visit the premises. Follow [business representation guidance](https://support.google.com/business/answer/3038177).
 
-- **Food** — restaurant, cafe, bakery, pizza, sushi, deli
-- **Personal care** — salon, barber, spa, nails, massage, hair
-- **Medical** — medical, dental, chiropractor, physio, orthodontist, dermatology, optometry, veterinarian, clinic
-- **Legal** — legal, law firm, attorney, lawyer, paralegal
-- **Retail** — retail, boutique, store, shop (without "online store" qualifier — that routes to `saas`)
-- **Trade** — contractor, plumber, electrician, hvac, roofing, landscaping, cleaning, moving
-- **Fitness** — gym, fitness, yoga, crossfit, martial arts
-- **Auto** — auto, mechanic, body shop, detailing
-- **Pet** — pet, grooming, kennel, training
+## Required Pre-Research
 
-Also fires on bare-domain prompts where `_research.json` Google Places type returns any LocalBusiness subtypes per Schema.org.
+- Compare owner-approved details, the existing site and current public listings. Record sources, dates and unresolved discrepancies. Withhold uncertain details and continue independent work.
+- When available, use [Place Details](https://developers.google.com/maps/documentation/places/web-service/place-details) with the smallest useful field mask. Check availability, billing and [content restrictions](https://developers.google.com/maps/documentation/places/web-service/policies) before retrieval or retention.
+- Use [Nearby Search](https://developers.google.com/maps/documentation/places/web-service/nearby-search) for relevant peers when authorized. Verify service scope and public pricing directly. Do not infer the owner's prices from competitors.
 
-## Required Pre-Research (Phase 0a, see research-pipeline.md)
+### Research contract
 
-Google Places API is **non-negotiable**. Without `GOOGLE_PLACES_API_KEY` + `GOOGLE_MAPS_API_KEY` (api-key-gate enforces), refuse to proceed.
+Set `mode` to `local-business`. The following private research example describes a fictional mobile business.
 
-`_research.json` MUST contain:
+```json
+{
+  "mode": "local-business",
+  "business": {
+    "name": "Pine & Elm",
+    "formatted_phone_number": "+1 212 555 0142",
+    "service_area_only": true,
+    "service_area": "North Bay"
+  }
+}
+```
 
-- `business.name` / `formatted_address` / `formatted_phone_number`
-- `business.opening_hours.weekday_text[]`
-- `business.google_maps_url` / `google_place_id` / `coordinates{lat,lng}`
-- `business.rating` / `user_ratings_total` / `reviews_top3[]`
-- `business.photos_r2_urls[]` / `primary_type` / `types[]` / `business_status`
-
-Confidence ≥0.85 on every field or block the build.
-
-**Competitor pull** (free with Places): `nearbysearch` within 5mi same-type, top 5 by rating. Used in copy and pricing (3+ competitors publish prices → we should too).
+- Storefronts and hybrids use a verified public `formatted_address`. They may omit `service_area_only` or set it to false. Verify public hours and holiday exceptions.
+- For [service-area businesses](https://support.google.com/business/answer/9157481) without a public storefront, use a boolean true and a public area label. Omit private streets, pins and coordinates from generated content.
+- Keep `_research.json` outside the published directory. Never collect a private address just to exercise a validator.
 
 ## Mandatory Page Inventory
 
-Twelve routes minimum:
+- Preserve existing valuable routes and plan approved redirects. Start with home, services or menu, business information and contact.
+- Add individual services and locations when each has a distinct purpose and enough verified information. Publish staff profiles, prices, reviews and photos only with permission.
+- Answer actual customer questions. Retain useful archives and galleries with cleared media. Follow [people-first content guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) instead of filling route or word quotas.
 
-- `/` — home with primary CTA above-fold
-- `/about` — owner story, years in business, credentials
-- `/services` — or `/menu` for restaurants
-- `/services/{slug}` — per service (pSEO — at least 4)
-- `/team` — when ≥2 staff
-- `/pricing` — when transparency is competitive advantage
-- `/contact` — form + map widget + hours block
-- `/locations` — per physical address
-- `/reviews` — synced from Google Places + first-party testimonials
-- `/faq` — 10+ Q&A from Google Places "People also ask" + service-specific objections
-- `/gallery` — Google Places photos R2-mirrored + owner uploads
-- `/blog` — ONLY when `_research.json.has_existing_blog === true`
+## NAP Authority
 
-**Service detail pages** are the core pSEO play. Each one:
-
-- H1 = `{Service} in {City}, {State}` · 800+ words
-- 1 hero photo (skill 12 image-relevance ≥8/10 to that specific service)
-- Verified answers to customer questions and published price ranges when available
-- Before/after gallery when applicable
-- "Book Now" / "Call Now" / "Get Quote" CTAs above-fold AND in body AND sticky on mobile
-
-## NAP Authority (***NON-NEGOTIABLE***)
-
-Name + Address + Phone must match Google Business Profile EXACTLY across every page.
-
-- Build gate `validate-nap-consistency.mjs` greps every dist HTML page for the canonical NAP triplet from `_research.json.business`.
-- Fails on any deviation (truncated address, formatted phone variations like `(555) 123-4567` vs `555-123-4567`, different suite numbers).
-- One inconsistency torpedoes local SEO — Google penalizes inconsistent NAP across listings.
+- Run `node "$HOME/.agents/skills/site-generation/validate-nap-consistency.mjs" .` in the built project. Check the public business name, address or area, and phone in each public page body.
+- This single-business check handles ordinary punctuation and an optional North American country prefix. For multiple branches or numbers, validate each location against its own approved record.
+- It checks static text and recognizable map queries. Verify visible text, actual destinations and map pins in a browser. Inspect generated assets, metadata and structured data separately for private information.
 
 ### Hyperlinks
 
-- Every street address → `<a href="https://www.google.com/maps/search/?api=1&query={url-encoded-address}">{address}</a>`
-- Every phone → `<a href="tel:+1{e164-digits}">{display-format}</a>` with PostHog `phone_click` + GA4 `generate_lead` onclick
-- Every email → `<a href="mailto:{email}">` with `contact_email_click` event
+- Use international dialing links such as `tel:+12125550142` with a readable label. Use a published mailbox for email links.
+- Link public directions using [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started). Encode the query and verify the destination. Offer an area description for mobile services.
 
 ## Conversion Surfaces
 
-### Above-fold primary CTA on `/`
+### Primary action
 
-ONE action, owner-chosen:
-
-- **Restaurants** → "Order Online" (Toast/Square deep link) OR "Reserve a Table" (OpenTable/Resy/Tock)
-- **Salons** → "Book Now" (Vagaro/Square Appointments/Booksy/Cal.com)
-- **Medical/dental** → "Request Appointment" (Tebra/Phreesia/Cal.com webhook)
-- **Legal** → "Free Consultation" (Cal.com 30min slot)
-- **Contractors** → "Get Free Quote" (form → Inngest → Resend to owner + auto-reply)
-
-NEVER multiple equal-weight CTAs above fold — one primary + "Call Now" `tel:` as universal secondary.
+Choose one clear action such as placing an order, requesting a quote or reserving an appointment. Honor existing approved booking destinations. Show fees, timing and cancellation terms before confirmation.
 
 ### Sticky mobile bottom bar
 
-"Call" + "Directions" + primary CTA on every page below 768px viewport.
+Use a sticky action only when useful. Verify it leaves content and [keyboard focus visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) at narrow widths and zoom. Offer directions only to public locations.
 
-### Conversion tracking (skill 13)
+### Conversion tracking
 
-`phone_click` | `direction_click` | `form_submit` | `booking_click` | `order_click` — all into PostHog + GA4 with `value` populated where Stripe price is known.
+Separate clicks from successful outcomes. Count a [lead](https://developers.google.com/analytics/devguides/collection/ga4/reference/events#generate_lead) only after acceptance. Apply consent controls and exclude visitor contact details and message bodies.
 
 ### Map widget
 
-Full-width Google Maps Embed on `/contact` and footer.
+Use an authorized [map embed](https://developers.google.com/maps/documentation/embed/embedding-map) only for public locations. Give the frame a descriptive title. Keep address text and a directions link usable if the embed fails.
 
-- `<iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade">`
-- URL: `https://www.google.com/maps/embed/v1/place?key={GOOGLE_MAPS_API_KEY}&q={encoded-address}&zoom=15`
+## Trust Stack
 
-## Trust Stack (***RANK ABOVE PRETTY***)
-
-Required surfaces in priority order:
-
-1. **Customer reviews** — display only authorized reviews with required attribution. Keep imported ratings out of structured data. Check [Places display requirements](https://developers.google.com/maps/documentation/places/web-service/policies).
-2. **Years in business** — use a timeline only with a verified founding year. Confirm ownership claims independently.
-3. **Licenses + certifications** — visible on every service page: Medical (state license #, board cert) · Legal (bar admission, Avvo rating) · Contractor (state license #, insurance carrier, BBB rating).
-4. **Local press mentions** — `_research.json.press_mentions[]`; logos row "As featured in {publication}".
-5. **Photos of actual owner + actual staff + actual location** — never stock. `validate-photo-authenticity.mjs` blocks stock-looking images on team/about/gallery pages.
+- Verify founding dates, current qualifications and affiliations. Use approved staff photos and link press coverage to its source.
+- Use authorized reviews with required attribution. Avoid selecting only positive ratings. Follow [review policy](https://developers.google.com/search/docs/appearance/structured-data/review-snippet) and exclude imported ratings from structured data.
 
 ## Copy Voice
 
-Sharp voice from `rules/copy-writing.md` applies, dialed down for local-business — repeat customers + word-of-mouth reputation; edgy copy feels off-brand.
+Use familiar language and specific service details. Explain form outcomes and realistic response times. State a response guarantee only when the business has confirmed it.
 
-- Works: "We've cut hair in this town for 22 years." / "12-minute oil changes. We know you're busy."
-- Banned: "We disrupt traditional plumbing." / "Revolutionary new haircut experience."
+## Stripe-First Booking and Donations
 
-**Microcopy on forms** — specific beats generic: "We'll text you confirmation within 5 minutes" beats "Submit."
-
-## Stripe-First Booking/Donation
-
-When `local-business` AND business takes deposits/prepayments: default booking flow is Stripe Checkout — NOT a third-party booking platform (2.9%+30¢ vs platform 5-15% take-rate, 2-day payout, no monthly subscription).
-
-**Pattern**:
-
-1. Owner books slot via Cal.com (free tier, 1 calendar)
-2. Cal.com webhook → Worker creates Stripe Checkout session for deposit
-3. Email magic link to customer
-4. On payment success, Stripe webhook → Worker confirms booking + Inngest schedules reminder emails 24h+1h before
-
-**Non-profits within local-business**: Stripe Donation forms beat GiveDirectly/PayPal Giving. `<a href="https://buy.stripe.com/{donation-link-id}">Donate</a>` — accepts Apple Pay/Google Pay/cards/Klarna, direct payout.
+- Where a deposit is required, hold the selected slot before starting Stripe Checkout. Confirm the amount, currency, terms and intended booking.
+- Use [server-side payment events](https://docs.stripe.com/payments/existing-customers?platform=web&ui=stripe-hosted). Confirm payment state and process each booking once. Handle duplicate notifications, delayed outcomes and expired holds.
+- Test successful payment, cancellation, payment failure and a conflicting reservation in a sandbox. For donations, verify the recipient and one-time or recurring choice. Never charge a live customer during checks.
 
 ## Owner-Editable Content
 
-Two paths in priority order:
+Keep owner-approved data in the existing content system. Record who can publish each field, how to preview updates and how to roll them back. Verify changed hours, pricing and booking links on the live revision.
 
-1. **Google Business Profile is the CMS** — Hours, photos, services, FAQs, posts edited in Google's UI; build pulls from Places API every 6 hours via Cron Trigger; site re-renders affected pages.
-2. **Markdown files in a private R2-mirrored repo** — about story, blog posts, custom descriptions, team bios. Owner emails/texts changes to `brian@megabyte.space`, AI commits + redeploys (~10s turnaround).
+## Performance Budget
 
-Scaffold `/admin` (Clerk magic-link, TipTap or Editor.js) only when owner asks — email path covers 80%.
-
-## Performance Budget (relaxed for local)
-
-Older demographics + slower mobile networks — tighten image budgets:
-
-- Largest hero ≤120KB (vs 200KB default)
-- Total page ≤350KB (vs 500KB)
-- JS ≤120KB gz (vs 200KB)
-
-Phone, public location and hours must be available without JavaScript when supplied. Target Lighthouse mobile performance of at least 90.
+Deliver core contact details in initial HTML. Optimize the primary image and defer optional embeds. Apply the project performance and accessibility gates in [quality gates](quality-gates.md).
 
 ## Local SEO Stack
 
 ### Per-route metadata
 
-Write a distinct service title with an accurate locality where useful. Avoid ranking promises.
+Write unique titles and descriptions reflecting actual services. Include locality when it helps visitors. Verify direct page loads and client navigation.
 
 ### Schema.org
 
-Select the most specific applicable [LocalBusiness](https://developers.google.com/search/docs/appearance/structured-data/local-business) type on pages describing the business.
-
-- Use a stable identifier and verified public contact details. Protect unpublished addresses and coordinates.
-- Publish verified opening hours, holiday exceptions and price ranges where relevant. Check the visible page against the graph.
-
-validate-jsonld-schema.mjs checks typed entities per public page. Review eligibility and business facts separately.
+Choose the most specific appropriate [LocalBusiness](https://developers.google.com/search/docs/appearance/structured-data/local-business) type. Use only public facts. Omit unsupported fields even when that limits eligibility for a search feature.
 
 ### Other files
 
-- Publish contact details only with permission. Avoid disclosing private residences or personal information.
-- Check robots directives against intended indexability. Protect private routes with access controls.
-- Include canonical indexable URLs in the sitemap and only reliable modification dates. See [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+Include canonical, indexable pages in the [sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap). Use reliable modification dates. Verify robots rules against the intended public inventory.
 
-## Acceptance Gate (this mode only)
+## Acceptance Gate
 
-Build cannot ship until:
-
-1. Verify displayed business details against approved sources. Omit uncertain values.
-2. NAP consistency gate passes
-3. Test the primary action with approved test data and verify the intended destination.
-4. Verify maps where applicable and offer a working address or directions fallback.
-5. Check source attribution, visible review content and eligible structured data when present.
-6. Mobile sticky CTA bar visible at 375px
-7. Lighthouse mobile performance reaches 90 or higher.
-8. Source-fidelity loop passes when source domain exists
+1. Compare published contact information with owner-approved records and run all applicable static checks.
+2. Exercise a homepage-to-contact journey with approved test data. Confirm delivery to the intended test destination.
+3. Check the mobile layout, keyboard access, service-area privacy and unavailable map or booking integrations.
+4. Verify the live revision, redirects and source fidelity. Record unresolved issues with their affected routes.
