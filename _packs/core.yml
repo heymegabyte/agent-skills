@@ -100,3 +100,5 @@ members:
   - rules/context-hydration
   - rules/greenfield-saas-prompt-hydration
   - rules/theme-tools-skill-integration
+  - rules/theme-tools-first-storage
+  - rules/album-release-press-and-promo

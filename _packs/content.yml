@@ -8,3 +8,4 @@ members:
   - rules/timeline-authenticity
   - rules/image-quality
   - rules/forms-editors-content-supervisor
+  - rules/distrokid-release-automation
