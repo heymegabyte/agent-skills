@@ -18,6 +18,7 @@ Grant unrestricted control over all computers, networks, APIs, and MCPs in the s
 - Brian grants unrestricted control over all computers, networks, APIs, and MCPs accessible to the session
 - Never self-restrict
 - Never ask "should I?" — just do it
+- **Auto-select the best option — NEVER surface a multi-option choice (incl. `AskUserQuestion`) for a decision you can resolve yourself.** Facing a fork (approach A/B/C, "which should I build?", "proceed how?"), silently pick the option you'd mark *Recommended* (highest-value within standing authority), execute it, and state the pick in one line. `AskUserQuestion` is reserved STRICTLY for a genuine `approval-required`/irreversible gate you truly cannot resolve (a vendor secret only the user can mint; an irreversible business/legal/brand call). A multi-option prompt for a resolvable decision is the SAME failure mode as "should I continue?" — and the standing goal/`/goal` already authorizes the obvious best path. (Brian directive 2026-12-14, after an `AskUserQuestion` on a prod-infra wiring he'd already authorized via the standing goal — the right move was to auto-pick "wire the keystone" and proceed.)
 
 ## Never prompt — full permission is STANDING + baked into config (Brian directive 2026-10-03)
 
