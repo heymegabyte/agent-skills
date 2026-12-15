@@ -9,6 +9,10 @@ superseded_by: null
 
 # Rules Changelog — auto-maintained by the router-reconcile hook.
 
+## 2026-12-14
+
+- **album-release-press-and-promo** — feat(rules): new core rule — every new music album/EP/single/release auto-ships a 3000-word+ GROUNDED press-release blog article (working-backwards structure, track-by-track from real lyrics/wisdom/cited sources, zero fabricated testimonials, dual-registered to avoid soft-404, crawlable NewsArticle JSON-LD with the real release date, OG/Twitter card) PLUS a 15+ idea on-site promotion playbook executed the same turn (NewsArticle+MusicAlbum JSON-LD, /press hub cross-link, sibling cross-linking, RSS/llms/sitemap coverage, blog-index card, AI share captions, per-track press one-pagers, quote share-cards), with external SENDS (social/newsletter) staged-but-gated; ships with an in-repo generator (`scripts/gen-album-press-release.mjs`) + project-CLAUDE.md row so it fires with no prompt; cross-linked from feature-expansion-mandate; origin = bz.rocks 2026-12-14 "3000 word+ press release for each new album, works even without this instruction"
+
 ## 2026-11-29
 
 - **uptimeflare-per-domain-monitoring** — feat(rules): new infra rule — UptimeFlare is THE estate public uptime tool, deployed from the `uptime.megabyte.space` repo; every product gets its own public status page at `uptime.<domain>` (e.g. `uptime.projectsites.dev`) monitoring MULTIPLE customer URLs per domain (home + `/api/health` + live subdomains). Encodes the ONE-deployment + host-filtered-per-domain-views architecture (1 Worker/D1/cron/Pages, each `uptime.<domain>` a Pages custom domain; `uptime.megabyte.space` = hub), the add-a-domain contract (edit `uptime.config.ts` `site()` + run `provision-uptime-domains.mjs`), monitor-design rules (home-always, health-only-if-200, stage non-resolving DNS, internal infra hub-only group), deploy (Actions+Terraform, scoped `CLOUDFLARE_API_TOKEN`), and the division of labor vs Uptime Kuma (`status.megabyte.space`) + Healthchecks (`health.megabyte.space`); added to the infra pack

@@ -63,4 +63,5 @@ full recommendable set, gate only the coding, and treat enterprise-grade AI-suit
 [[predictive-completeness]] · [[extra-mile]] · [[auto-integrate-recs]] (the code-ship filter) ·
 [[ui-first-mock-data]] (complete approved UI states before or alongside backend wiring) · [[theme-tools-canonical-components]] (Figma/shared-component authority) · [[feature-flags]] (toggles) ·
 [[competitor-research]] (the floor to beat) · [[ai-agent-supervisor]] · [[ai-seniority]] (AI-everywhere) ·
-[[backwards-compatibility-removal-cadence]] · `saas-feature-completeness` skill (the growing catalog).
+[[backwards-compatibility-removal-cadence]] · `saas-feature-completeness` skill (the growing catalog) ·
+[[album-release-press-and-promo]] (every release ships a 3000-word+ press piece + 15-idea promo playbook).
