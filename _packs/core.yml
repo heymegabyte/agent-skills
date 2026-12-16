@@ -15,6 +15,7 @@ members:
   - rules/verification-loop
   - rules/monitor-orchestration
   - rules/split-work-into-ledger
+  - rules/goal-hook-unsatisfiable-terminus
   - rules/prompt-as-training-signal
   - rules/openspec-operating-contract
   - rules/openspec-change-ownership
