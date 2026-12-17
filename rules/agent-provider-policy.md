@@ -18,6 +18,15 @@ The standing team is Codex + three Claude subscription accounts + Gemini for ind
 > iteration** — cheap DeepSeek workers do most parallelizable implementation; Claude + Codex
 > concentrate expensive intelligence on architecture, research, judgment, integration.
 
+## Fully leverage Codex / Claude / Gemini when wise — ESPECIALLY visual inspection (standing, Brian 2026-12-16)
+
+OpenCode+DeepSeek is the throughput default (`litellm/deepseek-v4-pro` as the opencode main `model`; Omen vLLM `litellm/hybrid-coder` as the opencode `small_model` for the trivial tier). But **escalate to a subscription frontier CLI (`claude` / `codex` / `gemini`) the MOMENT a task materially benefits** — never withhold a premium provider when it would improve the outcome, and never burn one on trivial work:
+
+- **Visual inspection / multimodal QA is a FIRST-CLASS, highest-priority escalation.** Any screenshot review, rendered-UI critique, visual diff, design-rubric score, or multimodal judgment MUST route to a frontier CLI — **Gemini** first (multimodal/visual-QA lead), then **Codex** / **Claude** — and **NEVER DeepSeek/OpenCode** (text-only; it literally cannot see). Pair CF Browser Run / Playwright screenshots → frontier-vision critique on every UI-touching change.
+- Also escalate for: frontier architecture, ambiguous requirements, security-sensitive judgment, novel/hard debugging, cross-cutting synthesis, conflict resolution, independent/adversarial review, final acceptance.
+- Run them **in parallel** (native parallel calls / `invoke_subagent` / parallel CLI launches) whenever the work is independent.
+- Subscription CLIs ONLY (via `bin/with-subscription-cli.sh`) — never `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` (HARD rules below). Codex/Gemini unavailable/unauthed is not fatal — the remaining frontier CLI (or Claude) does the pass.
+
 ## Tiers
 
 ## Cross-harness OpenCode delegation mandate
@@ -26,7 +35,7 @@ This mandate applies equally when the parent session is **Codex, Claude Code, or
 
 1. Classify each work unit before implementation as `frontier-required` or `throughput-safe`.
 2. Delegate every `throughput-safe` unit to OpenCode + DeepSeek whenever it is expected to complete correctly. Premium-model capacity saved is itself sufficient value; a wall-clock speedup is not required.
-3. Keep premium/frontier models focused on architecture, ambiguous requirements, security-sensitive judgment, novel debugging, cross-cutting synthesis, conflict resolution, and final acceptance.
+3. Keep premium/frontier models focused on architecture, ambiguous requirements, security-sensitive judgment, novel debugging, cross-cutting synthesis, conflict resolution, final acceptance, and — ESPECIALLY — **visual inspection / multimodal QA** (screenshots, rendered-UI critique, visual diffs, design-rubric scoring), which DeepSeek/OpenCode cannot perform (text-only). Fully leverage Codex/Claude/Gemini the moment a task materially benefits; prefer Gemini for the visual/multimodal lane.
 4. Do not retain routine work in Codex, Claude, or Gemini merely because that model discovered or planned it. Handoff after the judgment-heavy phase.
 5. The parent frontier model owns decomposition, contracts, review, integration, and verification; OpenCode owns the bounded implementation volume.
 
