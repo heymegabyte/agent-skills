@@ -9,6 +9,7 @@ members:
   - 28-cf-integrations-reference
   - rules/computer-use-safety
   - rules/browser-automation-routing
+  - rules/browser-profile-unblocks-gated-actions
   - rules/docker-slim-all-containers
   - rules/neon-database-conservation
   - rules/email-deliverability
