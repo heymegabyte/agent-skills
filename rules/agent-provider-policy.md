@@ -175,6 +175,23 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 - Product secrets (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` as Worker secrets) stay — they are
   product-runtime, not internal-orchestration.
 
+## LiteLLM premium escalation tier — owner-authorized promo-key lane (Brian directive 2026-12-16)
+
+- The LiteLLM proxy (`llm.megabyte.space`) carries a PREMIUM tier — claude/gpt/gemini deployments + the
+  `paperclip/auto` `auto_router/complexity_router` that escalates COMPLEX requests to `paperclip/premium` —
+  backed by the owner's **promotional API keys** (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`,
+  - `ANTHROPIC_API_KEY_2` once loaded). This is an EXPLICIT owner exception to the subscription-only
+  internal-orchestration ban above — the owner wants the finite promo CREDITS spent on in-rail complexity
+  escalation. Do NOT "correct" it back to subscription-only or delete the premium deployments.
+- Scope of the exception: ONLY the LiteLLM-proxy premium models + the `paperclip/auto` router. It does NOT
+  authorize minting new keys, auto-enabling PAYG, or using `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` for
+  interactive `claude`/`codex`/`gemini` CLI sessions (those stay subscription-only via
+  `bin/with-subscription-cli.sh`). The keys live in the LiteLLM container env (Coolify), never the dev shell.
+- Credit stewardship: promo credits are FINITE — the `complexity_router` classifier (`gpt-4o-mini`) bills
+  per request and COMPLEX escalation bills claude/gpt/gemini. Prefer `paperclip/normal` (v4) for routine
+  coding; reserve escalation for genuinely complex work; monitor premium balances (extend the DeepSeek
+  balance guard to the promo keys).
+
 ## Fallback ladder (internal orchestration)
 
 1. Frontier judgment → `claude` (subscription) [+ `codex` (subscription) when authed] → synthesize.
