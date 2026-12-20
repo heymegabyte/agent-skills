@@ -609,31 +609,36 @@
     },
     "routeInventoryScan": {
       "generated_at": "2026-12-20T09:18:49Z",
-      "method": "read-only recursive scan of each consumer clone src/+worker/ (node_modules/dist/.git/vendor excluded); classify by routing-kind, count route files/<Route> elements/hono app.* decls/content-registry entries/components/layouts. No writes to any scanned repo; collision-free with concurrent WIP.",
+      "method": "read-only MONOREPO-AWARE recursive scan (root + apps/* + packages/* source trees; node_modules/dist/.git/vendor/test excluded) of each consumer clone; classify by routing-kind + count routes/<Route>/hono decls/registry entries/components/layouts. No writes → collision-free with concurrent WIP.",
       "consumersScanned": 52,
-      "siteConsumers": 41,
-      "infraNonSite": 11,
       "accountedFor": 52,
+      "monorepos": 31,
       "routingKinds": {
-        "thin-shell-single": 21,
+        "thin-shell-single": 17,
         "infra-non-site": 11,
-        "multi-component-site": 5,
+        "multi-component-site": 4,
         "react-router-decl": 5,
-        "worker-rendered-site": 4,
+        "worker-rendered-site": 7,
         "content-registry-worker": 1,
-        "app-spa-stateful": 3,
-        "tanstack-file": 2
+        "tanstack-file": 4,
+        "app-spa-stateful": 3
       },
-      "totals": {
-        "routeFiles": 15,
-        "pageFiles": 118,
-        "componentFiles": 640,
-        "routeElements": 225,
-        "honoRouteDecls": 549,
+      "routeTotals": {
+        "routeElements": 243,
+        "honoRouteDecls": 1508,
         "registryEntries": 163,
-        "layoutFiles": 5
+        "componentFiles": 1572
       },
-      "note": "Route parity is not measurable by one heuristic: the 52 theme.tools consumers span 8 routing architectures. Per-route parity enumeration applies to the enumerable-route kinds (react-router-decl, tanstack-file, content-registry-worker, worker-rendered-site); thin-shell-single + minimal-shell are trivially 1-route; infra-non-site (11) are out of route-parity scope. This read-only inventory is the denominator the gated json-render.dev parity refactor (tasks 2.4/2.5) verifies against — building the inventory is non-gated; the per-route refactor + verification is the multi-session write-gated work."
+      "correction": "cycle-14 first pass walked only <root>/src+worker and UNDERCOUNTED 31 monorepo consumers (source under apps/*/src, packages/*/src) — e.g. projectsites.dev honoRouteDecls 0→217, gitl.ink themeToolsSymbols 0→142. Re-scanned monorepo-aware; this is the corrected inventory.",
+      "note": "Route parity is not one-heuristic-measurable: 52 consumers span 8 routing architectures; thin-shell-single trivially 1-route, infra-non-site out of route-parity scope, the enumerable-route kinds (react-router-decl, tanstack-file, content-registry-worker, worker-rendered-site) are where the gated 2.4/2.5 per-route parity verification applies. This read-only inventory is that refactor’s verified denominator."
+    },
+    "componentUsageScan": {
+      "generated_at": "2026-12-20T09:18:49Z",
+      "consumersImportingAtSource": 40,
+      "estatePackagesUsed": 42,
+      "estateDistinctSymbols": 1351,
+      "artifact": "theme-tools-usage-catalog.json (full estate catalog + per-consumer @theme.tools symbol sets)",
+      "note": "The component/export half of \"component, layout and route parity against inventory\". 40/52 consumers import @theme.tools/* at source; the other 12 dep on it but render coming-soon/worker-only or via workspace re-export. Counts here; full symbol lists in the artifact."
     }
   },
   "summary": {
@@ -701,15 +706,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/ui": 1
+        }
       }
     },
     {
@@ -741,15 +754,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 1698,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 5,
+        "byPackage": {
+          "@theme-tools/ui": 5
+        }
       }
     },
     {
@@ -774,15 +795,23 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 2,
+        "byPackage": {
+          "@theme-tools/ui": 2
+        }
       }
     },
     {
@@ -831,15 +860,33 @@
       },
       "routeInventory": {
         "routingKind": "multi-component-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
-        "componentFiles": 0,
-        "pageFiles": 0,
+        "componentFiles": 388,
         "layoutFiles": 0,
-        "appTsxBytes": 0,
+        "appTsxBytes": 51,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 11,
+        "distinctSymbols": 45,
+        "byPackage": {
+          "@theme-tools/testing": 1,
+          "@theme-tools/ui": 3,
+          "@theme.tools/billing": 10,
+          "@theme.tools/crm": 4,
+          "@theme.tools/forms": 1,
+          "@theme.tools/i18n-a11y": 5,
+          "@theme.tools/notifications": 11,
+          "@theme.tools/scheduling": 8,
+          "@theme.tools/seo-geo": 1,
+          "@theme.tools/shared-utils": 1,
+          "@theme.tools/themes": 0
+        }
       }
     },
     {
@@ -875,15 +922,27 @@
       },
       "routeInventory": {
         "routingKind": "react-router-decl",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 4,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 1,
-        "pageFiles": 3,
         "layoutFiles": 0,
         "appTsxBytes": 848,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 5,
+        "distinctSymbols": 13,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1,
+          "@theme.tools/data-grid": 5,
+          "@theme.tools/mcp-worker": 2,
+          "@theme.tools/outreach-compose": 4,
+          "@theme.tools/webgl-background": 1
+        }
       }
     },
     {
@@ -917,15 +976,24 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 1541,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 4,
+        "byPackage": {
+          "@theme-tools/ui": 2,
+          "@theme.tools/mcp-worker": 2
+        }
       }
     },
     {
@@ -963,15 +1031,25 @@
       },
       "routeInventory": {
         "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 178,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
-        "appTsxBytes": 0,
+        "appTsxBytes": 33175,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 57,
+        "byPackage": {
+          "@theme-tools/shared-utils": 8,
+          "@theme-tools/ui": 42,
+          "@theme.tools/blog": 7
+        }
       }
     },
     {
@@ -1003,15 +1081,21 @@
       },
       "routeInventory": {
         "routingKind": "content-registry-worker",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -1062,16 +1146,24 @@
         }
       },
       "routeInventory": {
-        "routingKind": "multi-component-site",
-        "routeFiles": 0,
+        "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 41,
+        "routeFiles": 77,
         "routeElements": 0,
         "honoRouteDecls": 3,
         "registryEntries": 0,
-        "componentFiles": 0,
-        "pageFiles": 0,
+        "componentFiles": 84,
         "layoutFiles": 1,
-        "appTsxBytes": 0,
-        "routeTreeGen": false
+        "appTsxBytes": 176,
+        "routeTreeGen": true
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 5,
+        "byPackage": {
+          "@theme-tools/ui": 5
+        }
       }
     },
     {
@@ -1115,15 +1207,21 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -1157,16 +1255,26 @@
         }
       },
       "routeInventory": {
-        "routingKind": "thin-shell-single",
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 7,
         "routeFiles": 0,
         "routeElements": 0,
-        "honoRouteDecls": 0,
+        "honoRouteDecls": 25,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 6,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1,
+          "@theme.tools/seo-geo": 1,
+          "@theme.tools/telemetry": 4
+        }
       }
     },
     {
@@ -1196,16 +1304,24 @@
         }
       },
       "routeInventory": {
-        "routingKind": "thin-shell-single",
-        "routeFiles": 0,
+        "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 3,
+        "routeFiles": 2,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
-        "componentFiles": 0,
-        "pageFiles": 0,
+        "componentFiles": 10,
         "layoutFiles": 0,
-        "appTsxBytes": 0,
+        "appTsxBytes": 30356,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 8,
+        "byPackage": {
+          "@theme-tools/ui": 8
+        }
       }
     },
     {
@@ -1241,15 +1357,26 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
         "routeFiles": 0,
         "routeElements": 0,
-        "honoRouteDecls": 0,
+        "honoRouteDecls": 87,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 4,
+        "distinctSymbols": 59,
+        "byPackage": {
+          "@theme-tools/shared-utils": 3,
+          "@theme-tools/ui": 2,
+          "@theme.tools/blog": 48,
+          "@theme.tools/status": 6
+        }
       }
     },
     {
@@ -1277,16 +1404,25 @@
         }
       },
       "routeInventory": {
-        "routingKind": "thin-shell-single",
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 23,
         "routeFiles": 0,
         "routeElements": 0,
-        "honoRouteDecls": 0,
+        "honoRouteDecls": 137,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 8,
+        "byPackage": {
+          "@theme.tools/blog": 1,
+          "@theme.tools/status": 7
+        }
       }
     },
     {
@@ -1320,15 +1456,24 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 1689,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 7,
+        "byPackage": {
+          "@theme-tools/ui": 5,
+          "@theme.tools/mcp-worker": 2
+        }
       }
     },
     {
@@ -1378,15 +1523,25 @@
       },
       "routeInventory": {
         "routingKind": "worker-rendered-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 20,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 18,
+        "byPackage": {
+          "@theme-tools/shared-utils": 4,
+          "@theme.tools/auth": 2,
+          "@theme.tools/blog": 12
+        }
       }
     },
     {
@@ -1439,15 +1594,33 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 6,
         "routeFiles": 0,
         "routeElements": 0,
-        "honoRouteDecls": 0,
+        "honoRouteDecls": 1,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 11,
+        "distinctSymbols": 142,
+        "byPackage": {
+          "@theme-tools/shared-utils": 6,
+          "@theme-tools/ui": 9,
+          "@theme.tools/ai-gateway": 2,
+          "@theme.tools/auth": 8,
+          "@theme.tools/catalog": 68,
+          "@theme.tools/collab": 1,
+          "@theme.tools/crawl-research": 5,
+          "@theme.tools/mcp-worker": 1,
+          "@theme.tools/seo-geo": 36,
+          "@theme.tools/webhooks": 3,
+          "@theme.tools/workflows": 3
+        }
       }
     },
     {
@@ -1481,15 +1654,25 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 1674,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 9,
+        "byPackage": {
+          "@theme-tools/ui": 6,
+          "@theme.tools/billing": 1,
+          "@theme.tools/mcp-worker": 2
+        }
       }
     },
     {
@@ -1533,15 +1716,21 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -1584,15 +1773,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 7,
+        "byPackage": {
+          "@theme-tools/ui": 7
+        }
       }
     },
     {
@@ -1664,15 +1861,37 @@
       },
       "routeInventory": {
         "routingKind": "worker-rendered-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 179,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 15,
+        "distinctSymbols": 744,
+        "byPackage": {
+          "@theme.tools/ai-gateway": 3,
+          "@theme.tools/auth": 17,
+          "@theme.tools/blog": 1,
+          "@theme.tools/crm": 5,
+          "@theme.tools/inbox": 195,
+          "@theme.tools/integrations": 484,
+          "@theme.tools/links": 1,
+          "@theme.tools/mail-templates": 1,
+          "@theme.tools/media-video": 4,
+          "@theme.tools/notifications": 11,
+          "@theme.tools/seo-geo": 3,
+          "@theme.tools/signing": 2,
+          "@theme.tools/status": 5,
+          "@theme.tools/telemetry": 4,
+          "@theme.tools/workflows": 8
+        }
       }
     },
     {
@@ -1731,15 +1950,23 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": true,
+        "sourceRoots": 6,
         "routeFiles": 0,
         "routeElements": 0,
-        "honoRouteDecls": 0,
+        "honoRouteDecls": 71,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 3,
+        "byPackage": {
+          "@theme.tools/mcp-worker": 3
+        }
       }
     },
     {
@@ -1766,15 +1993,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 8,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
       }
     },
     {
@@ -1801,15 +2036,21 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -1840,15 +2081,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
       }
     },
     {
@@ -1877,15 +2126,23 @@
       },
       "routeInventory": {
         "routingKind": "react-router-decl",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 5,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 5,
-        "pageFiles": 4,
         "layoutFiles": 1,
         "appTsxBytes": 590,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 4,
+        "byPackage": {
+          "@theme-tools/ui": 4
+        }
       }
     },
     {
@@ -1947,15 +2204,27 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 5,
+        "distinctSymbols": 22,
+        "byPackage": {
+          "@theme.tools/mail-adapters": 3,
+          "@theme.tools/mail-cf": 8,
+          "@theme.tools/mail-core": 2,
+          "@theme.tools/mail-e2e": 2,
+          "@theme.tools/mail-transport": 7
+        }
       }
     },
     {
@@ -2015,15 +2284,21 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -2054,15 +2329,21 @@
       },
       "routeInventory": {
         "routingKind": "worker-rendered-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 24,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -2091,15 +2372,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
       }
     },
     {
@@ -2150,15 +2439,24 @@
       },
       "routeInventory": {
         "routingKind": "react-router-decl",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 155,
         "honoRouteDecls": 0,
         "registryEntries": 163,
         "componentFiles": 135,
-        "pageFiles": 85,
         "layoutFiles": 1,
         "appTsxBytes": 23761,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 10,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1,
+          "@theme-tools/ui": 9
+        }
       }
     },
     {
@@ -2188,15 +2486,23 @@
       },
       "routeInventory": {
         "routingKind": "multi-component-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 4,
         "registryEntries": 0,
         "componentFiles": 6,
-        "pageFiles": 7,
         "layoutFiles": 0,
         "appTsxBytes": 5902,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 9,
+        "byPackage": {
+          "@theme-tools/ui": 9
+        }
       }
     },
     {
@@ -2223,15 +2529,21 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -2324,15 +2636,37 @@
       },
       "routeInventory": {
         "routingKind": "multi-component-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 15,
+        "distinctSymbols": 136,
+        "byPackage": {
+          "@theme-tools/shared-utils": 21,
+          "@theme-tools/testing": 2,
+          "@theme-tools/themes": 5,
+          "@theme-tools/ui": 62,
+          "@theme.tools/ai-gateway": 2,
+          "@theme.tools/auth": 5,
+          "@theme.tools/code-studio": 1,
+          "@theme.tools/crawl-research": 1,
+          "@theme.tools/integrations": 4,
+          "@theme.tools/mcp-worker": 3,
+          "@theme.tools/permissions": 2,
+          "@theme.tools/seo-geo": 7,
+          "@theme.tools/telemetry": 10,
+          "@theme.tools/uploads": 5,
+          "@theme.tools/workflows": 6
+        }
       }
     },
     {
@@ -2380,15 +2714,25 @@
       },
       "routeInventory": {
         "routingKind": "react-router-decl",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 42,
         "honoRouteDecls": 137,
         "registryEntries": 0,
-        "componentFiles": 0,
-        "pageFiles": 0,
+        "componentFiles": 87,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 50,
+        "byPackage": {
+          "@theme-tools/ui": 39,
+          "@theme.tools/mcp-worker": 3,
+          "@theme.tools/status": 8
+        }
       }
     },
     {
@@ -2424,15 +2768,25 @@
       },
       "routeInventory": {
         "routingKind": "app-spa-stateful",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 41890,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 15,
+        "byPackage": {
+          "@theme-tools/ui": 11,
+          "@theme.tools/auth": 2,
+          "@theme.tools/mcp-worker": 2
+        }
       }
     },
     {
@@ -2473,15 +2827,26 @@
       },
       "routeInventory": {
         "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 4,
         "routeFiles": 7,
         "routeElements": 0,
-        "honoRouteDecls": 0,
+        "honoRouteDecls": 217,
         "registryEntries": 0,
-        "componentFiles": 288,
-        "pageFiles": 0,
+        "componentFiles": 230,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 4,
+        "distinctSymbols": 35,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1,
+          "@theme-tools/ui": 5,
+          "@theme.tools/code-studio": 1,
+          "@theme.tools/site-delivery": 28
+        }
       }
     },
     {
@@ -2508,15 +2873,21 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -2548,15 +2919,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 1693,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 5,
+        "byPackage": {
+          "@theme-tools/ui": 5
+        }
       }
     },
     {
@@ -2607,15 +2986,24 @@
       },
       "routeInventory": {
         "routingKind": "app-spa-stateful",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 15709,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 18,
+        "byPackage": {
+          "@theme-tools/ui": 15,
+          "@theme.tools/mcp-worker": 3
+        }
       }
     },
     {
@@ -2645,16 +3033,26 @@
         }
       },
       "routeInventory": {
-        "routingKind": "thin-shell-single",
+        "routingKind": "worker-rendered-site",
+        "isMonorepo": true,
+        "sourceRoots": 5,
         "routeFiles": 0,
         "routeElements": 0,
-        "honoRouteDecls": 0,
+        "honoRouteDecls": 28,
         "registryEntries": 0,
-        "componentFiles": 0,
-        "pageFiles": 0,
+        "componentFiles": 7,
         "layoutFiles": 0,
-        "appTsxBytes": 0,
+        "appTsxBytes": 7043,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 16,
+        "byPackage": {
+          "@theme-tools/ui": 8,
+          "@theme.tools/mcp-worker": 3,
+          "@theme.tools/status": 5
+        }
       }
     },
     {
@@ -2688,15 +3086,24 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 2133,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 11,
+        "byPackage": {
+          "@theme-tools/ui": 8,
+          "@theme.tools/mcp-worker": 3
+        }
       }
     },
     {
@@ -2787,15 +3194,21 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 4,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -2846,15 +3259,23 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 1571,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 8,
+        "byPackage": {
+          "@theme-tools/ui": 8
+        }
       }
     },
     {
@@ -2921,15 +3342,23 @@
       },
       "routeInventory": {
         "routingKind": "multi-component-site",
+        "isMonorepo": true,
+        "sourceRoots": 3,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
-        "componentFiles": 0,
-        "pageFiles": 0,
+        "componentFiles": 8,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/ui": 1
+        }
       }
     },
     {
@@ -2963,15 +3392,24 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 1157,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 7,
+        "byPackage": {
+          "@theme-tools/ui": 4,
+          "@theme.tools/mcp-worker": 3
+        }
       }
     },
     {
@@ -3004,15 +3442,23 @@
       },
       "routeInventory": {
         "routingKind": "react-router-decl",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 19,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 192,
-        "pageFiles": 19,
         "layoutFiles": 1,
         "appTsxBytes": 3965,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 12,
+        "byPackage": {
+          "@theme-tools/ui": 12
+        }
       }
     },
     {
@@ -3045,15 +3491,25 @@
       },
       "routeInventory": {
         "routingKind": "tanstack-file",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 8,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 6,
-        "pageFiles": 0,
         "layoutFiles": 1,
         "appTsxBytes": 0,
         "routeTreeGen": true
+      },
+      "themeToolsUsage": {
+        "packages": 3,
+        "distinctSymbols": 14,
+        "byPackage": {
+          "@theme-tools/ui": 7,
+          "@theme.tools/forms": 5,
+          "@theme.tools/integrations": 2
+        }
       }
     },
     {
@@ -3180,15 +3636,21 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": true,
+        "sourceRoots": 62,
         "routeFiles": 0,
-        "routeElements": 0,
-        "honoRouteDecls": 0,
+        "routeElements": 18,
+        "honoRouteDecls": 393,
         "registryEntries": 0,
-        "componentFiles": 0,
-        "pageFiles": 0,
+        "componentFiles": 413,
         "layoutFiles": 0,
-        "appTsxBytes": 0,
+        "appTsxBytes": 59970,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -3258,15 +3720,21 @@
       },
       "routeInventory": {
         "routingKind": "thin-shell-single",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
-        "componentFiles": 7,
-        "pageFiles": 0,
+        "componentFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {
@@ -3300,15 +3768,24 @@
       },
       "routeInventory": {
         "routingKind": "app-spa-stateful",
+        "isMonorepo": true,
+        "sourceRoots": 2,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 17602,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 2,
+        "distinctSymbols": 17,
+        "byPackage": {
+          "@theme-tools/ui": 15,
+          "@theme.tools/mcp-worker": 2
+        }
       }
     },
     {
@@ -3335,15 +3812,21 @@
       },
       "routeInventory": {
         "routingKind": "infra-non-site",
+        "isMonorepo": false,
+        "sourceRoots": 1,
         "routeFiles": 0,
         "routeElements": 0,
         "honoRouteDecls": 0,
         "registryEntries": 0,
         "componentFiles": 0,
-        "pageFiles": 0,
         "layoutFiles": 0,
         "appTsxBytes": 0,
         "routeTreeGen": false
+      },
+      "themeToolsUsage": {
+        "packages": 0,
+        "distinctSymbols": 0,
+        "byPackage": {}
       }
     },
     {

@@ -105,24 +105,26 @@
       "kind": "inventory",
       "source": "read-only recursive clone scan (src/+worker/, node_modules/dist/.git/vendor excluded) over the 52 theme.tools consumers",
       "consumer": "52 theme.tools consumers (the §5 json-render parity denominator)",
-      "revision": "cycle 14 (2026-12-20)",
+      "revision": "cycle 14 (2026-12-20); monorepo-corrected same cycle",
       "expected": "every consumer site accounted for by routing-kind so the gated json-render.dev parity refactor has a verified denominator; no silent skips",
-      "observed": "52/52 accounted for across 8 routing architectures: {\"thin-shell-single\": 21, \"infra-non-site\": 11, \"multi-component-site\": 5, \"react-router-decl\": 5, \"worker-rendered-site\": 4, \"content-registry-worker\": 1, \"app-spa-stateful\": 3, \"tanstack-file\": 2}. Surface totals: routeFiles=15, <Route>=225, honoRouteDecls=549, content-registryEntries=163, components=640, layouts=5. Classifier ordering bug fixed mid-slice: bz.rocks (126KB content-registry), post.vision (42KB App.tsx SPA), inbox.vision/browse.tools (hono~179) were initially mis-swallowed into thin-shell-single before the heavy-surface branches — corrected so a big content site is never silently reported as a thin shell.",
+      "observed": "52/52 accounted for across 8 routing architectures: {\"thin-shell-single\": 17, \"infra-non-site\": 11, \"multi-component-site\": 4, \"react-router-decl\": 5, \"worker-rendered-site\": 7, \"content-registry-worker\": 1, \"tanstack-file\": 4, \"app-spa-stateful\": 3}. Monorepos=31/52. Route surface: <Route>=243, honoRouteDecls=1508, content-registryEntries=163, components=1572. TWO honesty corrections caught + fixed mid-slice: (1) classifier ordering bug mis-swallowed bz.rocks/post.vision/inbox.vision/browse.tools into thin-shell before the heavy-surface branches; (2) the first pass walked only <root>/src+worker and UNDERCOUNTED 31 monorepo consumers (source under apps/*/src + packages/*/src) — re-scanned monorepo-aware (projectsites.dev honoRouteDecls 0→217, gitl.ink themeToolsSymbols 0→142, honoRouteDecls estate-total 549→1508). A big content site is never silently reported as a thin shell; monorepo apps are never silently skipped.",
       "tests": [
-        "node /tmp/route-inventory-scan.mjs (read-only; emits agg+rows JSON)",
+        "node /tmp/combined-scan.mjs (read-only monorepo-aware; emits agg+rows)",
         "python3 -m json.tool scope-inventory.json",
-        "spot-verify bz.rocks=content-registry-worker, post.vision=app-spa-stateful, njsk.org=react-router-decl, projectsites.dev=tanstack-file"
+        "python3 -m json.tool theme-tools-usage-catalog.json",
+        "spot-verify projectsites.dev mono/hono=217, gitl.ink ttSyms=142, bz.rocks=content-registry-worker"
       ],
       "artifacts": [
-        "scope-inventory.json: per-consumer repo.routeInventory{routingKind,routeFiles,routeElements,honoRouteDecls,registryEntries,componentFiles,pageFiles,layoutFiles,appTsxBytes,routeTreeGen} + meta.routeInventoryScan{agg,method,note}"
+        "scope-inventory.json: per-consumer repo.routeInventory{routingKind,isMonorepo,sourceRoots,…} + repo.themeToolsUsage{packages,distinctSymbols,byPackage} + meta.routeInventoryScan + meta.componentUsageScan",
+        "theme-tools-usage-catalog.json: full estate @theme.tools catalog (42 pkgs / 1351 symbols) + per-consumer symbol sets"
       ],
       "baseline": "cycle-13: repos enumerated but per-route surface NOT measured ('websites/routeFamilies/components/layouts counts pending')",
-      "delta": "cycle 14: enumerated the per-route surface for all 52 consumers and classified each by routing-kind. Mandate-(1) 'repos/sites/exports accounted for' is now file-verifiable at route granularity. Finding: route parity is NOT one-heuristic-measurable (8 architectures) — 21 thin-shell-single are trivially 1-route, 11 infra-non-site are out of route-parity scope, the enumerable-route kinds (react-router-decl 5, tanstack-file 2, content-registry-worker 1, worker-rendered-site 4, app-spa-stateful 3, multi-component 5) are where the gated 2.4/2.5 per-route parity verification applies.",
+      "delta": "cycle 14: enumerated BOTH halves of 'component, layout and route parity against inventory' — per-route (routing-kind classified, monorepo-aware) AND per-component/export (1351 distinct @theme.tools symbols across 42 packages; 40/52 import at source). Mandate-(1) 'repos/sites/exports accounted for' now file-verifiable at route AND export granularity. The gated 2.4/2.5 parity refactor has its full verified denominator (routes to preserve + catalog symbols each consumer depends on).",
       "status": "verified",
       "excludedReason": null,
       "rollback": "n/a (read-only; delete repo.routeInventory + meta.routeInventoryScan to revert)",
       "blockedBy": null,
-      "nextStep": "GATED (not now): per-route json-render.dev parity refactor + verification across the enumerable-route consumers (2.4/2.5) — multi-session, per-repo write + Nexus publish; this inventory is its verified denominator.",
+      "nextStep": "GATED (not now): per-route + per-component json-render.dev parity refactor + verification across the enumerable-route consumers (2.4/2.5) — multi-session, per-repo write + Nexus publish. This inventory (routes + catalog) is its verified denominator.",
       "ideas": []
     }
   ],
