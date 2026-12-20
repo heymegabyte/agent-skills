@@ -95,7 +95,7 @@
       "excludedReason": null,
       "rollback": "n/a (review-only; deleted nothing)",
       "blockedBy": null,
-      "nextStep": "Knip 'unused files' is a RAW UPPER BOUND (no knip.json → ~881 are storybook-static + replay artifacts) — author theme.tools knip.json to get real signal, then reclassify. Investigate 725 unlisted deps dominated by @angular/* (×196 core, ×114 rxjs) in a React-first repo (drift vs real use). Consolidate 3 verbatim cross-package dup blocks (field-service-platform-standards.ts 937L agent-ui<->shared-utils; field-service-checklists.ts 848L forms<->scheduling; theme-tools-platform-suite.ts 815L) per one-canonical-seam — REVIEW before deletion + green consumer tests.",
+      "nextStep": "Knip 'unused files' is a RAW UPPER BOUND (no knip.json → ~881 are storybook-static + replay artifacts) — author theme.tools knip.json to get real signal, then reclassify. Investigate 725 unlisted deps dominated by @angular/* (×196 core, ×114 rxjs) in a React-first repo (drift vs real use). Consolidate 3 verbatim cross-package dup blocks (field-service-platform-standards.ts 937L agent-ui<->shared-utils; field-service-checklists.ts 848L forms<->scheduling; theme-tools-platform-suite.ts 815L) per one-canonical-seam — REVIEW before deletion + green consumer tests. RESUME (measured 2026-12-20): theme.tools has NO root knip config -> 2.1a is a NEW-FILE create (safe-landing-eligible via path-scoped add), not an edit. Dirty tree ~9h stale (newest 534min), multi-owner (other sessions' openspec/changes/* + pnpm-lock.yaml + packages/{integrations,ui}) -> write-gated per theme.tools-first-storage dirty-write rule; land knip.json when `git -C theme.tools status --short | wc -l` == 0.",
       "ideas": []
     },
     {
