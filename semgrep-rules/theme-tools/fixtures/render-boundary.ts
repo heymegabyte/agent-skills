@@ -14,3 +14,27 @@ export function example(raw: string) {
   const decoded: unknown = JSON.parse(raw)
   return [unchecked, themed, checked, decoded]
 }
+
+// Real @theme.tools/agent-ui json-render boundary (theme-json-render-unvalidated-cast).
+interface JsonRenderNode {
+  readonly component: string
+  readonly props?: Readonly<Record<string, unknown>>
+  readonly children?: readonly JsonRenderNode[]
+}
+declare function validateJsonRenderComponentTree(
+  root: JsonRenderNode,
+  catalog: readonly unknown[],
+  maxAllowedDepth?: number,
+): { valid: boolean }
+
+export function renderTree(raw: string, catalog: readonly unknown[]) {
+  // ruleid: theme-json-render-unvalidated-cast
+  const unsafe = JSON.parse(raw) as JsonRenderNode
+  // ruleid: theme-json-render-unvalidated-cast
+  const unsafeAnnotated: JsonRenderNode = JSON.parse(raw)
+  // ok: theme-json-render-unvalidated-cast
+  const safe: unknown = JSON.parse(raw)
+  // ok: theme-json-render-unvalidated-cast
+  const result = validateJsonRenderComponentTree(safe as JsonRenderNode, catalog)
+  return [unsafe, unsafeAnnotated, result]
+}
