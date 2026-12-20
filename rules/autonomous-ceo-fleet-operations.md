@@ -1,3 +1,13 @@
+---
+name: autonomous-ceo-fleet-operations
+description: "Use when operating the Paperclip company CEO agents — audit the portfolio, drive unfinished projects to completion across the compute pool, verify convergence with the three-lens gate, and shift finished projects to maintenance."
+last_reviewed: 2026-12-20
+priority: 1
+pack: core
+triggers: []
+paths: ["*"]
+---
+
 # Autonomous CEO Fleet Operations — Audit → Scale-to-Completion → Converge → Maintain
 
 The operating doctrine for the Paperclip company CEO agents (`swarml.ink` control plane). The CEO is an
