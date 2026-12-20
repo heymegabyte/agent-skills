@@ -12,7 +12,7 @@ fi
 
 semgrep --version
 fail=0
-for pair in "unstable-key:tsx" "render-boundary:ts" "masked-check:sh" "transient-prefix:ts"; do
+for pair in "unstable-key:tsx" "render-boundary:ts" "masked-check:sh" "transient-prefix:ts" "react-inline-style-drop:tsx"; do
   rule="${pair%%:*}"
   ext="${pair##*:}"
   echo "== ${rule} =="
