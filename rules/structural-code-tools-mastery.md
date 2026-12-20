@@ -21,8 +21,8 @@ triggers:
   - "lint rule"
   - "migrate api"
 paths:
-  - "concern:code"
-  - "concern:security"
+  - "concern:software-project"
+  - "concern:typescript"
 ---
 
 # Structural Code Tools Mastery — Wield ast-grep + Semgrep, Not Regex
