@@ -235,6 +235,12 @@
       "passed": null,
       "failed": null,
       "skipped": 0
+    },
+    {
+      "command": "bash -n (1006 estate .sh/.bash) + shellcheck -S error (agent-skills bin/+hooks/)",
+      "exitCode": 0,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "SHELL check-class GREEN estate-wide: 1006/1006 shell scripts parse clean (bash -n 0 syntax failures); agent-skills owned shell (42 files) shellcheck -S error = 0 findings. This is the ONLY check-class in the mandate (Oxc/Oxlint · ESLint+typescript-eslint · tsc · Stylelint · ShellCheck · bash -n · shfmt) runnable estate-wide WITHOUT per-repo node_modules. The TS/ESLint/Stylelint/Oxlint classes require per-repo `pnpm install`, which is disk-pressure-infeasible this session (4.3Gi avail / 75% used; installs failing) — they stay gated on disk headroom + per-repo install. PARTIAL condition-#2 evidence: shell surface proven green; typed/style/lint surface pending installable deps."
     }
   ],
   "schedules": [
