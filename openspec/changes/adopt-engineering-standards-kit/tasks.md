@@ -7,6 +7,7 @@
 - [x] 0.3 Identify canonical agent-skills copy (plugin dir, 0/0) vs stale clone (ahead 6/behind 2170 — avoid).
 - [x] 0.4 Reconcile PLAYBOOK §§ against existing OpenSpec changes (design.md table) — no duplicate umbrella.
 - [x] 0.5 Seed durable evidence ledger (`ledger.json`, evidence.example.json shape).
+- [x] 0.6 §1 denominator ENUMERATED (cycle 2): 88 repos / 4 authorized orgs / **80 active first-party**, 100% paginated via `gh api` — program no longer uses a sample. ~40-50 domain-named sites; 123 local clones.
 
 ## 1. Semgrep starter checks (§6 — DONE this cycle)
 
@@ -18,7 +19,11 @@
 
 ## 2. Queued slices (next cycles — owners in design.md)
 
-- [ ] 2.1 §7 **Knip + jscpd "now"** — install (not present), pin versions, establish per-workspace Knip baselines (normal+strict) + jscpd scan across authorized roots incl. a cross-repo duplicate fixture; save scope/versions/filters/reports. Register one schedule each (reuse existing scheduler). **NEW change.**
+- [x] 2.1 §7 **Knip + jscpd baselines (DONE cycle 2)** — `knip@6.57.0` (theme.tools, 60 ws, normal+strict) + `jscpd@5.4.4` (theme.tools 10.95% dup / 11351 pairs; agent-skills/bin 0.56%); raw reports in `~/emdash/repositories/theme-agent-kit/evidence/`. Review-only — deleted nothing. (npx, no dep pollution.)
+  - [ ] 2.1a Author theme.tools `knip.json` → reclassify the 1802 "unused files" RAW UPPER BOUND (strip storybook-static + docs/evidence replay artifacts) for real signal; re-run + record delta.
+  - [ ] 2.1b Investigate 725+ unlisted `@angular/*` deps (×196 core, ×114 rxjs) in the React-first theme.tools — drift vs real use; reconcile with the React-only mandate.
+  - [ ] 2.1c Consolidate 3 verbatim cross-package dup blocks (one-canonical-seam): `field-service-platform-standards.ts` 937L (agent-ui↔shared-utils), `field-service-checklists.ts` 848L (forms↔scheduling), `theme-tools-platform-suite.ts` 815L — REVIEW + green consumer tests BEFORE deletion.
+  - [ ] 2.1d Register ONE knip (weekly) + ONE jscpd (monthly, + cross-repo duplicate fixture) schedule via the EXISTING scheduler (no duplicate).
 - [ ] 2.2 §4 **Per-checkout browser MCP** — `claude mcp add --scope local` chrome-devtools + playwright (pinned, `--isolated`) per authorized checkout; prove a real trace + nav + screenshot. (User-scope today.) **NEW change.**
 - [ ] 2.3 §4 **Storybook MCP** — `@storybook/addon-mcp` locally (match installed Storybook); publish docs-only `/ui/mcp` at `theme.tools/ui/mcp` from the same build's manifests; protocol handshake/discovery/call checks. Consolidate Theme.Tools hostnames under `theme.tools/*`.
 - [ ] 2.4 §5 **json-render path** — Extract→Define→Bind→Compare→Migrate→Release; typed catalogs/registries/adapters; route parity in reversible waves (extend `verify-theme-tools-adapter`).
