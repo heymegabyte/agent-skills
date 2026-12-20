@@ -297,10 +297,11 @@ runInfoSection() {
 runInfoSection "pricing" "bin/check-pricing.sh"
 runInfoSection "skill-required-fields" "bin/check-skill-required-fields.sh"
 runInfoSection "skill-pack-claim" "bin/check-skill-pack-claim.sh"
+runInfoSection "semgrep-rules" "bin/check-semgrep-rules.sh"
 
 if [ "$JSON" = "0" ]; then
   if [ "$QUIET" = "1" ] && [ "$INFO_DRIFT" = "0" ]; then
-    printf '\n━━━ ℹ 3 audit sections clean (pricing · skill-required-fields · skill-pack-claim)\n' >&2
+    printf '\n━━━ ℹ 4 audit sections clean (pricing · skill-required-fields · skill-pack-claim · semgrep-rules)\n' >&2
   else
     cat "$INFO_BUF" >&2
   fi
