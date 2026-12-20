@@ -23,3 +23,22 @@ The estate SHALL maintain a canonical Semgrep rule location in `agent-skills` co
 
 - **WHEN** a run surfaces a real regression or a repeated manual correction with no existing owning check
 - **THEN** a focused rule (or tightened existing rule) with paired fixtures is added in the canonical location and linked from the relevant skill, OR a short rationale is recorded for why a regression test fits better — never a low-value quota rule, never scoring an individual
+
+### Requirement: Task-routed code-context providers with a cross-file-only hint
+
+The estate SHALL route code-context work by task to verified providers — text with `rg`, supported-document text with `rga`, structural queries with `ast-grep`, symbol references and edits with Serena backed by working language services, call-path/impact analysis with `codegraph` where it is initialized, and broad sanitized audits with Repomix — and SHALL add a CodeGraph/Serena prompt hint only for cross-file work so system prompts stay short.
+
+#### Scenario: Present providers are verified working, not merely installed
+
+- **WHEN** the code-context providers are checked for a checkout
+- **THEN** each present provider is proven functional with concrete evidence — RTK reports a version, Context-Mode is active, and Serena returns real resolved symbols from a source file in the checkout — rather than asserted from presence on `PATH` alone
+
+#### Scenario: On-demand tools need no global install
+
+- **WHEN** a structural query needs `ast-grep` and it is absent from `PATH`
+- **THEN** it is invoked on demand as `npx -p @ast-grep/cli ast-grep` (the `-p package binary` form, since the bare package name has no default bin) rather than adding a global install, consistent with the lazy-shim pattern
+
+#### Scenario: An absent third-party provider is a recorded gap, not a blind install
+
+- **WHEN** `codegraph` (an unpinned third-party tool whose adoption also requires per-repo initialization and freshness checks across the denominator) is absent
+- **THEN** it is recorded as a gap with a resume step requiring a pinned supply-chain review and a multi-session per-repo rollout — never blind-installed to satisfy the routing checklist
