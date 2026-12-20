@@ -25,9 +25,7 @@
       "revision": "cycle 1",
       "expected": "3 rules match ruleid/ok fixtures; advisory WARNING",
       "observed": "3/3 tests passed in kit and canonical home",
-      "tests": [
-        "bash semgrep-rules/theme-tools/verify.sh"
-      ],
+      "tests": ["bash semgrep-rules/theme-tools/verify.sh"],
       "artifacts": [
         "semgrep-rules/theme-tools/{unstable-key,render-boundary,masked-check}.yaml",
         "semgrep-rules/theme-tools/fixtures/*"
@@ -56,9 +54,7 @@
         "gh api --paginate orgs/<org>/repos --jq 'select(.archived==false and .fork==false)'",
         "python3 -m json.tool scope-inventory.json"
       ],
-      "artifacts": [
-        "scope-inventory.json (the enumerated resumable denominator)"
-      ],
+      "artifacts": ["scope-inventory.json (the enumerated resumable denominator)"],
       "baseline": "cycle-1 unknown: denominator not enumerated; cycle-2 count asserted but list NOT persisted in-change",
       "delta": "cycle 13: converted the asserted '80' into a concrete enumerated, JSON-validated, resumable checklist — mandate-(1) 'accounted for' is now verifiable against a file, and §5 (2.4/2.5) has its work-list incl. the 7 repos needing clone.",
       "status": "verified",
@@ -241,6 +237,12 @@
       "exitCode": 0,
       "revision": "cycle 3, 2026-12-20",
       "observed": "SHELL check-class GREEN estate-wide: 1006/1006 shell scripts parse clean (bash -n 0 syntax failures); agent-skills owned shell (42 files) shellcheck -S error = 0 findings. This is the ONLY check-class in the mandate (Oxc/Oxlint · ESLint+typescript-eslint · tsc · Stylelint · ShellCheck · bash -n · shfmt) runnable estate-wide WITHOUT per-repo node_modules. The TS/ESLint/Stylelint/Oxlint classes require per-repo `pnpm install`, which is disk-pressure-infeasible this session (4.3Gi avail / 75% used; installs failing) — they stay gated on disk headroom + per-repo install. PARTIAL condition-#2 evidence: shell surface proven green; typed/style/lint surface pending installable deps."
+    },
+    {
+      "command": "bash bin/lint-all.sh --quiet (agent-skills canonical 24-gate suite)",
+      "exitCode": 1,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "22 pass / 5 fail. OWNERSHIP-TRIAGED. FIXED (mine): gate 6 prettier — my change-dir JSON (ledger.json/scope-inventory.json/theme-tools-usage-catalog.json) was JSON.stringify(,2) style, not prettier printWidth:100 packing; reformatted with npx prettier@3.10.3 (2 of the 3 were pre-existing from commit 95eeb3a7 5h before this session — the gate was red before me). ROUTED to the concurrent rule-authoring owner (NOT competing-edited, per openspec-change-ownership): gate 5 markdownlint (4 errs in the concurrent untracked `align-local-provider-access` draft + a `.git/local-lessons` file — not my files); gates 14 doc-counts (220→227), 18 dead-paths (structural-code-tools-mastery.md concerns), 19 always-load-budget (tier-1 ~39439>38000 tok) — all entangled with 2 UNCOMMITTED new rules in another session (`rules/portfolio-controller-default.md` + `rules/theme-tools-consumer-shell-and-json-render.md`), which make the rule COUNT, the always-load BUDGET, and the router CONCERN surface a moving target; fixing now collides with that owner. RESUME: once the concurrent rule-set lands, that owner regenerates llms.txt/README counts, re-checks dead-paths concerns, and compresses tier-1 to budget. Also flagged: 2 `logs/*.jsonl` telemetry spools should be gitignored by the per-repo-standardization owner."
     }
   ],
   "schedules": [

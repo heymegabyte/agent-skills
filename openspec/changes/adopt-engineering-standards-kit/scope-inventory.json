@@ -2,12 +2,7 @@
   "meta": {
     "generated_at": "2026-12-20T09:18:49Z",
     "source": "gh api --paginate orgs/<org>/repos (select archived==false and fork==false)",
-    "orgs": [
-      "heymegabyte",
-      "provision-pc",
-      "ansible-lightspeed",
-      "projectsites-dev"
-    ],
+    "orgs": ["heymegabyte", "provision-pc", "ansible-lightspeed", "projectsites-dev"],
     "note": "Resumable scope denominator for adopt-engineering-standards-kit. Enumerated (not sampled) active first-party repos = the mandate-(1) 'accounted for' checklist + the §5 json-render parity (2.4/2.5) work-list. isDomainNamed flags the ~deployable-site subset; localClone = present under ~/emdash/repositories. Excludes 1 archived (claimyour.site) + 7 forks.",
     "adoptionScan": {
       "generated_at": "2026-12-20T09:21:55Z",
@@ -719,19 +714,11 @@
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md",
-          "GEMINI.md",
-          ".cursorrules",
-          ".windsurfrules"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules"],
         "lefthook": true,
         "husky": false,
         "customGitHooks": 1,
-        "mcpConfigFiles": [
-          ".mcp.json"
-        ],
+        "mcpConfigFiles": [".mcp.json"],
         "ciWorkflowCount": 8,
         "ciWorkflowsPushPr": 4
       }
@@ -747,14 +734,9 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/ui"
-        ],
+        "themeToolsPackages": ["@theme-tools/ui"],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/ui": "1.0.86"
         }
@@ -780,10 +762,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -809,10 +788,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -840,10 +816,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -863,9 +836,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/ui"
-        ],
+        "themeToolsPackages": ["@theme-tools/ui"],
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {
@@ -919,10 +890,7 @@
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -948,10 +916,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/testing": "file:vendor/theme-tools/theme-tools-testing-1.0.1-contracts.tgz",
@@ -989,11 +954,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md",
-          "GEMINI.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1021,10 +982,7 @@
           "@theme.tools/webgl-background"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "1.0.24",
           "@theme.tools/data-grid": "file:../theme.tools/packages/data-grid",
@@ -1058,10 +1016,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1088,10 +1043,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme.tools/mcp-worker": "file:vendor/theme-tools-mcp-worker-0.2.0.tgz",
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
@@ -1121,10 +1073,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1152,9 +1101,7 @@
           "@theme.tools/blog"
         ],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": [
             "file:vendor/theme-tools-shared-utils-1.0.24.tgz",
@@ -1189,10 +1136,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1218,10 +1162,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
@@ -1247,10 +1188,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": true,
         "husky": false,
         "customGitHooks": 3,
@@ -1272,16 +1210,11 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": false,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "AGENTS.md"
-        ],
+        "instructions": ["AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1307,10 +1240,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": false,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/ui": "file:../../vendor/theme-tools-ui-1.0.76.tgz",
           "@theme-tools/shared-utils": "file:../../vendor/theme-tools-shared-utils-1.0.18.tgz",
@@ -1338,9 +1268,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "AGENTS.md"
-        ],
+        "instructions": ["AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1386,10 +1314,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme.tools/telemetry"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -1416,10 +1341,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1481,10 +1403,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1540,10 +1459,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1607,10 +1523,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1630,11 +1543,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/ui",
-          "@theme.tools/blog",
-          "@theme.tools/status"
-        ],
+        "themeToolsPackages": ["@theme-tools/ui", "@theme.tools/blog", "@theme.tools/status"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -1665,10 +1574,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1695,10 +1601,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -1728,10 +1631,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1784,9 +1684,7 @@
           "@theme.tools/blog"
         ],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme.tools/auth": "file:vendor/theme-tools/theme.tools-auth-1.0.2.tgz",
           "@theme.tools/blog": "file:vendor/theme-tools/theme.tools-blog-1.0.17.tgz",
@@ -1817,10 +1715,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1909,10 +1804,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -1939,10 +1831,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
@@ -1973,10 +1862,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2022,10 +1908,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme.tools/telemetry"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -2052,10 +1935,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2095,10 +1975,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -2126,10 +2003,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2193,9 +2067,7 @@
           "@theme.tools/workflows"
         ],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme.tools/status": "file:vendor/theme-tools/theme.tools-status-1.0.3.tgz",
           "@theme.tools/ai-gateway": "file:../theme.tools/packages/ai-gateway",
@@ -2249,10 +2121,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2278,10 +2147,7 @@
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2307,10 +2173,7 @@
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2330,9 +2193,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme.tools/mcp-worker"
-        ],
+        "themeToolsPackages": ["@theme.tools/mcp-worker"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -2361,11 +2222,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md",
-          "GEMINI.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2385,10 +2242,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme-tools/ui"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme-tools/ui"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -2417,10 +2271,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2440,10 +2291,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme.tools/telemetry"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -2470,10 +2318,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2499,9 +2344,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -2529,16 +2372,11 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 1,
-        "mcpConfigFiles": [
-          ".mcp.json"
-        ],
+        "mcpConfigFiles": [".mcp.json"],
         "ciWorkflowCount": 1,
         "ciWorkflowsPushPr": 0
       }
@@ -2554,14 +2392,9 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme-tools/ui"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme-tools/ui"],
         "jsonRender": true,
-        "stack": [
-          "vite"
-        ],
+        "stack": ["vite"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.74.tgz"
@@ -2588,10 +2421,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2613,9 +2443,7 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": false,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {}
       },
       "infra": {
@@ -2651,9 +2479,7 @@
           "@theme.tools/mail-ui"
         ],
         "jsonRender": false,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme.tools/mail-adapters": "file:../theme.tools/packages/mail-adapters",
           "@theme.tools/mail-auth": "file:../theme.tools/packages/mail-auth",
@@ -2717,9 +2543,7 @@
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "AGENTS.md"
-        ],
+        "instructions": ["AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2759,10 +2583,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
@@ -2788,10 +2609,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2817,9 +2635,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
@@ -2845,10 +2661,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2902,10 +2715,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -2958,10 +2768,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
@@ -2991,10 +2798,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3014,15 +2818,9 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/themes",
-          "@theme-tools/ui"
-        ],
+        "themeToolsPackages": ["@theme-tools/themes", "@theme-tools/ui"],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/themes": "^1.0.10",
           "@theme-tools/ui": "^1.0.86"
@@ -3069,10 +2867,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme.tools/telemetry"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -3099,10 +2894,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3159,9 +2951,7 @@
           "@theme.tools/workflows"
         ],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.24.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.10.tgz",
@@ -3234,9 +3024,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "AGENTS.md"
-        ],
+        "instructions": ["AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3270,10 +3058,7 @@
           "@theme.tools/workflows"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
           "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.80.tgz",
@@ -3311,10 +3096,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": true,
         "customGitHooks": 0,
@@ -3342,10 +3124,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -3377,10 +3156,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3409,10 +3185,7 @@
           "@theme.tools/site-delivery"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme.tools/code-studio": "1.0.0",
           "@theme-tools/ui": "file:vendor/theme-tools/theme-tools-ui-1.0.78.tgz",
@@ -3453,11 +3226,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md",
-          "GEMINI.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
         "lefthook": true,
         "husky": true,
         "customGitHooks": 0,
@@ -3477,10 +3246,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme.tools/telemetry"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -3507,10 +3273,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 1,
@@ -3536,10 +3299,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -3567,10 +3327,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3596,10 +3353,7 @@
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3626,10 +3380,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -3659,10 +3410,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3720,10 +3468,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3750,10 +3495,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme.tools/mcp-worker": "file:vendor/theme-tools/theme.tools-mcp-worker-0.2.0.tgz",
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
@@ -3783,10 +3525,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3808,10 +3547,7 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": false,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {}
       },
       "infra": {
@@ -3837,10 +3573,7 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": false,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {}
       },
       "infra": {
@@ -3866,10 +3599,7 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": false,
-        "stack": [
-          "workers",
-          "next"
-        ],
+        "stack": ["workers", "next"],
         "themeToolsVersions": {}
       },
       "infra": {
@@ -3899,9 +3629,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
@@ -3927,11 +3655,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md",
-          "GEMINI.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3953,16 +3677,11 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -3995,10 +3714,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -4026,10 +3742,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4133,9 +3846,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "AGENTS.md"
-        ],
+        "instructions": ["AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4162,10 +3873,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -4195,10 +3903,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4225,9 +3930,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite"
-        ],
+        "stack": ["vite"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -4256,13 +3959,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md",
-          "GEMINI.md",
-          ".cursorrules",
-          ".windsurfrules"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules"],
         "lefthook": true,
         "husky": false,
         "customGitHooks": 0,
@@ -4289,9 +3986,7 @@
           "@theme.tools/seo-geo"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite"
-        ],
+        "stack": ["vite"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
@@ -4322,10 +4017,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4475,11 +4167,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md",
-          "GEMINI.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4501,16 +4189,11 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": true,
-        "stack": [
-          "workers"
-        ],
+        "stack": ["workers"],
         "themeToolsVersions": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4532,10 +4215,7 @@
         "consumesThemeTools": false,
         "themeToolsPackages": [],
         "jsonRender": false,
-        "stack": [
-          "workers",
-          "next"
-        ],
+        "stack": ["workers", "next"],
         "themeToolsVersions": {}
       },
       "infra": {
@@ -4565,9 +4245,7 @@
           "@theme-tools/ui"
         ],
         "jsonRender": true,
-        "stack": [
-          "angular"
-        ],
+        "stack": ["angular"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools/theme-tools-themes-1.0.8.tgz",
@@ -4595,10 +4273,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4625,10 +4300,7 @@
           "@theme.tools/mcp-worker"
         ],
         "jsonRender": true,
-        "stack": [
-          "vite",
-          "workers"
-        ],
+        "stack": ["vite", "workers"],
         "themeToolsVersions": {
           "@theme-tools/shared-utils": "file:vendor/theme-tools-shared-utils-1.0.18.tgz",
           "@theme-tools/themes": "file:vendor/theme-tools-themes-1.0.8.tgz",
@@ -4658,10 +4330,7 @@
         }
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,
@@ -4681,10 +4350,7 @@
       "localClone": true,
       "adoption": {
         "consumesThemeTools": true,
-        "themeToolsPackages": [
-          "@theme-tools/shared-utils",
-          "@theme.tools/telemetry"
-        ],
+        "themeToolsPackages": ["@theme-tools/shared-utils", "@theme.tools/telemetry"],
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {
@@ -4711,10 +4377,7 @@
         "byPackage": {}
       },
       "infra": {
-        "instructions": [
-          "CLAUDE.md",
-          "AGENTS.md"
-        ],
+        "instructions": ["CLAUDE.md", "AGENTS.md"],
         "lefthook": false,
         "husky": false,
         "customGitHooks": 0,

@@ -467,13 +467,8 @@
       "type RepoCachePurgePlan",
       "validationError"
     ],
-    "@theme.tools/code-studio": [
-      "isTrustedStudioOrigin",
-      "parseToolCallEnvelopes"
-    ],
-    "@theme.tools/collab": [
-      "SessionHubDO"
-    ],
+    "@theme.tools/code-studio": ["isTrustedStudioOrigin", "parseToolCallEnvelopes"],
+    "@theme.tools/collab": ["SessionHubDO"],
     "@theme.tools/crawl-research": [
       "DEFAULT_AWESOME_SOURCES",
       "buildAwesomeRepositoryDiffReport",
@@ -1202,9 +1197,7 @@
       "whatsappIdentityLookupPlan",
       "whatsappPhoneIdentity"
     ],
-    "@theme.tools/links": [
-      "buildAppleAppSiteAssociation"
-    ],
+    "@theme.tools/links": ["buildAppleAppSiteAssociation"],
     "@theme.tools/mail-adapters": [
       "MailPlatformRuntime",
       "createMailPlatformHttpGateway",
@@ -1220,17 +1213,9 @@
       "type QueueSpilloverWireMessage",
       "type R2BucketLike"
     ],
-    "@theme.tools/mail-core": [
-      "CanonicalMailEnvelope",
-      "compileSegmentToD1Sql"
-    ],
-    "@theme.tools/mail-e2e": [
-      "executeGoldenPathCampaignFlow",
-      "runAll8SurfaceCompatibilitySuites"
-    ],
-    "@theme.tools/mail-templates": [
-      "htmlToPlainText"
-    ],
+    "@theme.tools/mail-core": ["CanonicalMailEnvelope", "compileSegmentToD1Sql"],
+    "@theme.tools/mail-e2e": ["executeGoldenPathCampaignFlow", "runAll8SurfaceCompatibilitySuites"],
+    "@theme.tools/mail-templates": ["htmlToPlainText"],
     "@theme.tools/mail-transport": [
       "AwsSesV2TransportDriver",
       "CloudflareEmailServiceDriver",
@@ -1240,11 +1225,7 @@
       "type CloudflareSendEmailBinding",
       "type OutboundTransportDriver"
     ],
-    "@theme.tools/mcp-worker": [
-      "createMcpWorker",
-      "type McpTool",
-      "type McpToolResult"
-    ],
+    "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"],
     "@theme.tools/media-video": [
       "PcmOpusPacketBridge",
       "type PcmOpusCodec",
@@ -1281,10 +1262,7 @@
       "exceedsLimit",
       "type CounterKind"
     ],
-    "@theme.tools/permissions": [
-      "checkPermission",
-      "type Permission"
-    ],
+    "@theme.tools/permissions": ["checkPermission", "type Permission"],
     "@theme.tools/scheduling": [
       "CADENCE_DISCOUNT_PCT",
       "CONTAINER_SPECS",
@@ -1344,13 +1322,8 @@
       "type SatoriRepositoryCard",
       "type SatoriTrendingChampion"
     ],
-    "@theme.tools/shared-utils": [
-      "FIELD_SERVICE_PLATFORM_PILLARS"
-    ],
-    "@theme.tools/signing": [
-      "issueScopedExpiringToken",
-      "verifyScopedExpiringToken"
-    ],
+    "@theme.tools/shared-utils": ["FIELD_SERVICE_PLATFORM_PILLARS"],
+    "@theme.tools/signing": ["issueScopedExpiringToken", "verifyScopedExpiringToken"],
     "@theme.tools/site-delivery": [
       "CAPABILITY_ID_PATTERN",
       "LARGE_FILE_THRESHOLD_BYTES",
@@ -1423,9 +1396,7 @@
       "encodeBytesToBase64",
       "hexToBytes"
     ],
-    "@theme.tools/webgl-background": [
-      "WebGLBackground"
-    ],
+    "@theme.tools/webgl-background": ["WebGLBackground"],
     "@theme.tools/webhooks": [
       "executeKvCachePurgePlan",
       "type KvCacheBindingLike",
@@ -1453,9 +1424,7 @@
   },
   "byConsumer": {
     "alien.megabyte.space": {
-      "@theme-tools/ui": [
-        "Button"
-      ]
+      "@theme-tools/ui": ["Button"]
     },
     "apply.help": {
       "@theme-tools/ui": [
@@ -1467,20 +1436,11 @@
       ]
     },
     "backup.megabyte.space": {
-      "@theme-tools/ui": [
-        "Button",
-        "Card"
-      ]
+      "@theme-tools/ui": ["Button", "Card"]
     },
     "bricklabor.com": {
-      "@theme-tools/testing": [
-        "verifyHistoryRestorationSafety"
-      ],
-      "@theme-tools/ui": [
-        "NAV_ICON_PATHS",
-        "iconForRoute",
-        "useThemeToolsSurface"
-      ],
+      "@theme-tools/testing": ["verifyHistoryRestorationSafety"],
+      "@theme-tools/ui": ["NAV_ICON_PATHS", "iconForRoute", "useThemeToolsSurface"],
       "@theme.tools/billing": [
         "CREW_REFERRAL_BONUS_CENTS",
         "CREW_REFERRAL_QUALIFYING_GIGS",
@@ -1499,9 +1459,7 @@
         "statusBadge",
         "terminalStatusView"
       ],
-      "@theme.tools/forms": [
-        "UNIVERSAL_PREP"
-      ],
+      "@theme.tools/forms": ["UNIVERSAL_PREP"],
       "@theme.tools/i18n-a11y": [
         "PHONE_TEL_HREF",
         "errorBoundaryCopy",
@@ -1532,18 +1490,12 @@
         "type ConflictInput",
         "type RecurringContract"
       ],
-      "@theme.tools/seo-geo": [
-        "OSM_DARK_STYLE"
-      ],
-      "@theme.tools/shared-utils": [
-        "FIELD_SERVICE_PLATFORM_PILLARS"
-      ],
+      "@theme.tools/seo-geo": ["OSM_DARK_STYLE"],
+      "@theme.tools/shared-utils": ["FIELD_SERVICE_PLATFORM_PILLARS"],
       "@theme.tools/themes": []
     },
     "browse.company": {
-      "@theme-tools/shared-utils": [
-        "uuidv7"
-      ],
+      "@theme-tools/shared-utils": ["uuidv7"],
       "@theme.tools/data-grid": [
         "DataGrid",
         "rowsToCsv",
@@ -1551,29 +1503,18 @@
         "type GridColumn",
         "type GridSort"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool"
-      ],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool"],
       "@theme.tools/outreach-compose": [
         "channelDraftGuidance",
         "composeMeta",
         "exceedsLimit",
         "type CounterKind"
       ],
-      "@theme.tools/webgl-background": [
-        "WebGLBackground"
-      ]
+      "@theme.tools/webgl-background": ["WebGLBackground"]
     },
     "browse.computer": {
-      "@theme-tools/ui": [
-        "ComingSoonPage",
-        "DEFAULT_COMING_SOON_SOCIAL_LINKS"
-      ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool"
-      ]
+      "@theme-tools/ui": ["ComingSoonPage", "DEFAULT_COMING_SOON_SOCIAL_LINKS"],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool"]
     },
     "browse.tools": {
       "@theme-tools/shared-utils": [
@@ -1650,12 +1591,8 @@
       ]
     },
     "crawl.cheap": {
-      "@theme-tools/shared-utils": [
-        "createTokenBucketRateLimiter"
-      ],
-      "@theme.tools/seo-geo": [
-        "buildLlmsDiscoveryCorpus"
-      ],
+      "@theme-tools/shared-utils": ["createTokenBucketRateLimiter"],
+      "@theme.tools/seo-geo": ["buildLlmsDiscoveryCorpus"],
       "@theme.tools/telemetry": [
         "LANGFUSE_MANDATORY_TIMEOUT_MS",
         "SevenSystemTelemetryRouter",
@@ -1681,10 +1618,7 @@
         "type DecisionDefinition",
         "type DecisionResult"
       ],
-      "@theme-tools/ui": [
-        "Button",
-        "Input"
-      ],
+      "@theme-tools/ui": ["Button", "Input"],
       "@theme.tools/blog": [
         "ALL_BLOG_CSS",
         "BOOKMARK_JS",
@@ -1745,9 +1679,7 @@
       ]
     },
     "desktop.tools": {
-      "@theme.tools/blog": [
-        "renderWidget"
-      ],
+      "@theme.tools/blog": ["renderWidget"],
       "@theme.tools/status": [
         "D1_SCHEMA_SQL",
         "HealthConsensusStatus",
@@ -1766,10 +1698,7 @@
         "DIAL_ENGINEER_SOCIAL_LINKS",
         "getCanonicalProjectLogoEntry"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool"
-      ]
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool"]
     },
     "ghost.claims": {
       "@theme-tools/shared-utils": [
@@ -1778,10 +1707,7 @@
         "deterministicSensorValueAt",
         "parseIntegerSetting"
       ],
-      "@theme.tools/auth": [
-        "checkKvFixedWindowRateLimit",
-        "fixedWindowRateLimitHeaders"
-      ],
+      "@theme.tools/auth": ["checkKvFixedWindowRateLimit", "fixedWindowRateLimitHeaders"],
       "@theme.tools/blog": [
         "ALL_BLOG_CSS",
         "BLOG_COMPONENT_MANIFEST",
@@ -2215,9 +2141,7 @@
         "type ReadmeDocsLink",
         "type SimilarityScore"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker"
-      ],
+      "@theme.tools/mcp-worker": ["createMcpWorker"],
       "@theme.tools/seo-geo": [
         "INDEXNOW_KEY",
         "SITEMAP_MAX_URLS",
@@ -2306,13 +2230,8 @@
         "POST_VISION_SOCIAL_LINKS",
         "getCanonicalProjectLogoEntry"
       ],
-      "@theme.tools/billing": [
-        "GivePlaceDonationDrawer"
-      ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool"
-      ]
+      "@theme.tools/billing": ["GivePlaceDonationDrawer"],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool"]
     },
     "home.megabyte.space": {
       "@theme-tools/ui": [
@@ -2350,9 +2269,7 @@
         "verifyTotpWindow",
         "verifyWidgetToken"
       ],
-      "@theme.tools/blog": [
-        "renderMarkdown"
-      ],
+      "@theme.tools/blog": ["renderMarkdown"],
       "@theme.tools/crm": [
         "CONSUMER_EMAIL_DOMAINS",
         "companyNameFromBusinessDomain",
@@ -3044,12 +2961,8 @@
         "whatsappIdentityLookupPlan",
         "whatsappPhoneIdentity"
       ],
-      "@theme.tools/links": [
-        "buildAppleAppSiteAssociation"
-      ],
-      "@theme.tools/mail-templates": [
-        "htmlToPlainText"
-      ],
+      "@theme.tools/links": ["buildAppleAppSiteAssociation"],
+      "@theme.tools/mail-templates": ["htmlToPlainText"],
       "@theme.tools/media-video": [
         "Buffer",
         "PcmOpusPacketBridge",
@@ -3075,10 +2988,7 @@
         "productSurfaceRobotsDirective",
         "robotsMetaTag"
       ],
-      "@theme.tools/signing": [
-        "issueScopedExpiringToken",
-        "verifyScopedExpiringToken"
-      ],
+      "@theme.tools/signing": ["issueScopedExpiringToken", "verifyScopedExpiringToken"],
       "@theme.tools/status": [
         "computeLatencyPercentiles",
         "evaluateMultiRegionProbeConsensus",
@@ -3104,36 +3014,17 @@
       ]
     },
     "install.doctor": {
-      "@theme-tools/ui": [
-        "Component",
-        "Host",
-        "Prop",
-        "State",
-        "h"
-      ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool",
-        "type McpToolResult"
-      ]
+      "@theme-tools/ui": ["Component", "Host", "Prop", "State", "h"],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"]
     },
     "issuel.ink": {
-      "@theme-tools/shared-utils": [
-        "createApplicationNavigation"
-      ]
+      "@theme-tools/shared-utils": ["createApplicationNavigation"]
     },
     "linkbl.ink": {
-      "@theme-tools/shared-utils": [
-        "createApplicationNavigation"
-      ]
+      "@theme-tools/shared-utils": ["createApplicationNavigation"]
     },
     "lonemountainglobal.com": {
-      "@theme-tools/ui": [
-        "Button",
-        "Input",
-        "SiteNavbar",
-        "type ShellNavigationItem"
-      ]
+      "@theme-tools/ui": ["Button", "Input", "SiteNavbar", "type ShellNavigationItem"]
     },
     "mail.megabyte.space": {
       "@theme.tools/mail-adapters": [
@@ -3151,10 +3042,7 @@
         "type QueueSpilloverWireMessage",
         "type R2BucketLike"
       ],
-      "@theme.tools/mail-core": [
-        "CanonicalMailEnvelope",
-        "compileSegmentToD1Sql"
-      ],
+      "@theme.tools/mail-core": ["CanonicalMailEnvelope", "compileSegmentToD1Sql"],
       "@theme.tools/mail-e2e": [
         "executeGoldenPathCampaignFlow",
         "runAll8SurfaceCompatibilitySuites"
@@ -3170,14 +3058,10 @@
       ]
     },
     "musicblobs.com": {
-      "@theme-tools/shared-utils": [
-        "defineThemeToolsSettingsSections"
-      ]
+      "@theme-tools/shared-utils": ["defineThemeToolsSettingsSections"]
     },
     "njsk.org": {
-      "@theme-tools/shared-utils": [
-        "defineThemeToolsSettingsSections"
-      ],
+      "@theme-tools/shared-utils": ["defineThemeToolsSettingsSections"],
       "@theme-tools/ui": [
         "Button",
         "Card",
@@ -3227,10 +3111,7 @@
         "truncate",
         "zodErrorToFieldMap"
       ],
-      "@theme-tools/testing": [
-        "auditHtmlAccessibilityTree",
-        "type HtmlAccessibilityIssue"
-      ],
+      "@theme-tools/testing": ["auditHtmlAccessibilityTree", "type HtmlAccessibilityIssue"],
       "@theme-tools/themes": [
         "DEFAULT_THEME_ID",
         "buildGoogleFontsStylesheetHref",
@@ -3302,10 +3183,7 @@
         "type SiteSurfaceProps",
         "type StaticTerminalPlaybackProps"
       ],
-      "@theme.tools/ai-gateway": [
-        "tierFromModelHint",
-        "type LlmTier"
-      ],
+      "@theme.tools/ai-gateway": ["tierFromModelHint", "type LlmTier"],
       "@theme.tools/auth": [
         "decodeBase64Url",
         "encodeBase64Url",
@@ -3313,27 +3191,16 @@
         "generatePkcePair",
         "verifyPkceChallenge"
       ],
-      "@theme.tools/code-studio": [
-        "isTrustedStudioOrigin"
-      ],
-      "@theme.tools/crawl-research": [
-        "validateOutboundCrawlUrl"
-      ],
+      "@theme.tools/code-studio": ["isTrustedStudioOrigin"],
+      "@theme.tools/crawl-research": ["validateOutboundCrawlUrl"],
       "@theme.tools/integrations": [
         "createGitHubApplicationTokenRevoker",
         "createGoogleOAuthTokenRevoker",
         "executeOAuthCredentialRevocationAttempt",
         "type OAuthCredentialTokenType"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool",
-        "type McpToolResult"
-      ],
-      "@theme.tools/permissions": [
-        "checkPermission",
-        "type Permission"
-      ],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"],
+      "@theme.tools/permissions": ["checkPermission", "type Permission"],
       "@theme.tools/seo-geo": [
         "buildEditorialArticleGraphJsonLd",
         "buildLlmsDiscoveryCorpus",
@@ -3413,11 +3280,7 @@
         "type StreamingEditsHookValue",
         "useOverlayManager"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool",
-        "type McpToolResult"
-      ],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"],
       "@theme.tools/status": [
         "CONTRACT_DESCRIPTOR",
         "D1_SCHEMA_SQL",
@@ -3443,14 +3306,8 @@
         "getCanonicalProjectLogoEntry",
         "tokenizeCodeLine"
       ],
-      "@theme.tools/auth": [
-        "createBetterAuthRuntime",
-        "createD1AuthRateLimitStorage"
-      ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool"
-      ]
+      "@theme.tools/auth": ["createBetterAuthRuntime", "createD1AuthRateLimitStorage"],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool"]
     },
     "projectsites.dev": {
       "@theme-tools/shared-utils": [
@@ -3497,9 +3354,7 @@
         "type OnDestroy",
         "type OnInit"
       ],
-      "@theme.tools/code-studio": [
-        "parseToolCallEnvelopes"
-      ],
+      "@theme.tools/code-studio": ["parseToolCallEnvelopes"],
       "@theme.tools/seo-geo": [
         "APP_ID",
         "BASE_URL",
@@ -3587,11 +3442,7 @@
         "type QubesAuthProvider",
         "type QubesPlatformSectionId"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool",
-        "type McpToolResult"
-      ]
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"]
     },
     "questionl.ink": {
       "@theme-tools/ui": [
@@ -3604,11 +3455,7 @@
         "type BadgeProps",
         "type ButtonProps"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool",
-        "type McpToolResult"
-      ],
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"],
       "@theme.tools/status": [
         "HealthConsensusStatus",
         "IncidentLifecycleState",
@@ -3628,11 +3475,7 @@
         "buildSquareSpectrogramIconSvg",
         "getCanonicalProjectLogoEntry"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool",
-        "type McpToolResult"
-      ]
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"]
     },
     "status.charity": {
       "@theme-tools/ui": [
@@ -3647,9 +3490,7 @@
       ]
     },
     "swarml.ink": {
-      "@theme-tools/ui": [
-        "Button"
-      ]
+      "@theme-tools/ui": ["Button"]
     },
     "template.company": {
       "@theme-tools/ui": [
@@ -3658,11 +3499,7 @@
         "DEFAULT_COMING_SOON_SOCIAL_LINKS",
         "getCanonicalProjectLogoEntry"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool",
-        "type McpToolResult"
-      ]
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool", "type McpToolResult"]
     },
     "template.projectsites.dev": {
       "@theme-tools/ui": [
@@ -3697,10 +3534,7 @@
         "recordSubmissionReview",
         "type FormIntakeDatabase"
       ],
-      "@theme.tools/integrations": [
-        "parseTurnstileVerification",
-        "planTurnstileVerification"
-      ]
+      "@theme.tools/integrations": ["parseTurnstileVerification", "planTurnstileVerification"]
     },
     "voice.build": {
       "@theme-tools/ui": [
@@ -3720,20 +3554,13 @@
         "tokenizeCodeLine",
         "type ComingSoonNavigationTab"
       ],
-      "@theme.tools/mcp-worker": [
-        "createMcpWorker",
-        "type McpTool"
-      ]
+      "@theme.tools/mcp-worker": ["createMcpWorker", "type McpTool"]
     },
     "soupl.ink": {
-      "@theme-tools/shared-utils": [
-        "createApplicationNavigation"
-      ]
+      "@theme-tools/shared-utils": ["createApplicationNavigation"]
     },
     "videoblobs.com": {
-      "@theme-tools/shared-utils": [
-        "Component"
-      ]
+      "@theme-tools/shared-utils": ["Component"]
     }
   }
 }
