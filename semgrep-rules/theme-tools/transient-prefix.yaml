@@ -1,0 +1,12 @@
+rules:
+  - id: theme-transient-prefix-name
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      This durable identifier encodes a transient build wave/sprint/phase/batch
+      ordinal. Name it for what it IS (a domain noun), not when it was built.
+    metadata:
+      category: maintainability
+      references:
+        - https://github.com/heymegabyte/agent-skills/blob/main/rules/naming-no-transient-prefixes.md
+    pattern-regex: '\b(?:class|interface|enum|function|const|let|var|type)\s+[A-Za-z_$]*(?:[Ww]ave|[Ss]print|[Pp]hase|[Bb]atch)[0-9]'

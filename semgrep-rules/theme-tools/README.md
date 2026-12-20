@@ -1,12 +1,15 @@
 # Theme.Tools Semgrep starter checks (canonical location)
 
-The canonical home for estate Semgrep policy, seeded from `theme-agent-kit` (PLAYBOOK §6). Three WARNING-level checks, each paired with `ruleid:`/`ok:` fixtures and engine-validated (`bash verify.sh` → 3/3, Semgrep 1.165.0). No automatic fixes.
+The canonical home for estate Semgrep policy, seeded from `theme-agent-kit` (PLAYBOOK §6). Four WARNING-level checks, each paired with `ruleid:`/`ok:` fixtures and engine-validated (`bash verify.sh` → 4/4, Semgrep 1.165.0). No automatic fixes.
 
-## The three checks (the goal's "start with" classes)
+## The checks
+
+The first three are the goal's "start with" classes; `theme-transient-prefix-name` is a §6-closeout addition (2026-12-20) from a real pattern found in theme.tools.
 
 - **`theme-react-unstable-key`** (`unstable-key.yaml`) — a React `key={Math.random()}` remounts the item every reconciliation. Use a stable identifier. Scope: direct TSX tags; compare with installed React lint rules before promoting to blocking.
 - **`theme-render-unchecked-input`** (`render-boundary.yaml`) — raw `renderSpec(JSON.parse(...))` feeds unvalidated JSON into a render adapter. Decode as `unknown` and validate against the current component/action catalog first. `renderSpec` is illustrative — **rename/scope the pattern to each project's real json-render boundary** before scanning app code.
 - **`theme-bash-masked-check`** (`masked-check.yaml`) — `pnpm lint || true` (and npm/pnpm lint/test/typecheck variants) reports success even when the required check failed. Propagate the failure or collect the exit status and fail at the end.
+- **`theme-transient-prefix-name`** (`transient-prefix.yaml`) — a durable `class`/`interface`/`function`/`const`/`type` identifier encoding a build `wave|sprint|phase|batch` + ordinal (e.g. `Wave4PartnerReadiness`, found live in `@theme.tools/ui`). Name it for what it IS (a domain noun). Validated: 3 true-positives on the real file, 0 false-positives on a clean 76-file package. See `rules/naming-no-transient-prefixes.md`.
 
 ## Run
 

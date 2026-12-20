@@ -30,7 +30,7 @@
 - [ ] 2.4 §5 **json-render path** — Extract→Define→Bind→Compare→Migrate→Release; typed catalogs/registries/adapters; route parity in reversible waves (extend `verify-theme-tools-adapter`).
 - [ ] 2.5 §6 **fast-check** property tests (catalog/version/layout/state/async/codemod) with saved shrunk seeds.
 - [ ] 2.6 §2/§3 extend `route-typed-engineering-workflow` + prompt hints; install `ast-grep` + `codegraph` (not present); verify RTK + Context-Mode + Serena.
-- [ ] 2.7 §6 **Semgrep closeout every run** — add/refine one tested rule per run where it prevents recurrence, else record why.
+- [~] 2.7 §6 **Semgrep closeout (ongoing ritual)** — cycle 4 added a 4th engine-validated rule `theme-transient-prefix-name` (`transient-prefix.yaml` + fixtures, verify.sh 4/4) from a REAL theme.tools finding (`wave4-partner-readiness.service.ts`); false-positive review: 3 TP on the real file, 0 FP on a clean 76-file package. Continues each run.
 
 ## 3. Program closeout (gated)
 
