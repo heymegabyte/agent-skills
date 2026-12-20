@@ -255,6 +255,12 @@
       "exitCode": 1,
       "revision": "cycle 3, 2026-12-20",
       "observed": "ESLint check-class BASELINE (installable+configured subset = 4 repos): 0 clean / 4 with findings — deskl.ink (2 problems), gitl.ink (findings), pdf.kitchen (5 problems), theme.tools (7214 problems). ALL are other-owner repos → findings are OWNER-ROUTED, not this-change-scoped (openspec-change-ownership); theme.tools is additionally WRITE-gated (108 WIP). HONEST DELTA vs the TS class: TS was green 27/27, but ESLint is NOT green on the installable subset — every configured repo carries lint findings its owner must resolve. Only 4 repos have eslint installed+configured; the rest need per-repo install (disk-gated). So condition-#2 ESLint = measured-not-green, owner-routed. This completes the feasible check-class baseline: shell GREEN (1006), TS GREEN (27/27 installable), Semgrep validated (7 rules), knip/jscpd run, prettier-owned GREEN, ESLint measured-with-owner-routed-findings; Stylelint/Oxlint + uninstalled-repo TS/ESLint stay install-gated."
+    },
+    {
+      "command": "oxlint (2 installed repos) + stylelint applicability sweep (read-only)",
+      "exitCode": 0,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "FINAL check-class closure (no silent skip). OXLINT installed in 2 repos: desktop.tools exit 0 CLEAN (1 unicorn/no-thenable warning, non-blocking); pdf.kitchen timed out scanning its own dist-worker/ build artifact (config gap, oxlint not ignoring dist, owner-routed, not a source defect). STYLELINT: 0 repos installed+configured estate-wide though 592 hand-authored CSS/SCSS files exist, so applicable but install-gated (measured absent, not skipped). COMPLETE condition-#2 check-class picture: ShellCheck/bash-n/shfmt GREEN estate-wide (1006 scripts); tsc GREEN 27/27 installable; ESLint 4 installable (owner-routed findings); Oxlint 2 installable (1 clean, 1 config-timeout owner-routed); Stylelint install-gated (592 CSS applicable); Semgrep validated (7 rules); knip+jscpd run; prettier-owned GREEN. Every named tool is measured or has a stated gate (disk/install for the ~60 uninstalled repos + Stylelint + the oxlint remainder); zero silent skips."
     }
   ],
   "schedules": [
