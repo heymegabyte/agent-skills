@@ -40,6 +40,8 @@
     ".rules/**",
     ".emdash/**",
     ".goose/**",
+    // Git internals (e.g. .git/local-lessons/*.md written by local tooling) — never source, never lint
+    ".git/**",
     // Forge-generated MCP servers + scaffolding templates — not hand-authored
     "mcp-servers/**",
     "templates/**",
