@@ -17,35 +17,78 @@
   "items": [
     {
       "id": "semgrep-starter-checks",
-      "owner": "Claude", "change": "adopt-engineering-standards-kit", "kind": "semgrep-rules",
-      "source": "theme-agent-kit/rules/checks (verbatim)", "consumer": "agent-skills semgrep-rules/theme-tools",
-      "revision": "cycle 1", "expected": "3 rules match ruleid/ok fixtures; advisory WARNING", "observed": "3/3 tests passed in kit and canonical home",
-      "tests": ["bash semgrep-rules/theme-tools/verify.sh"],
-      "artifacts": ["semgrep-rules/theme-tools/{unstable-key,render-boundary,masked-check}.yaml", "semgrep-rules/theme-tools/fixtures/*"],
-      "baseline": "kit prep: 'engine-level rule validation remains unverified'", "delta": "now engine-validated 3/3 with Semgrep 1.165.0",
-      "status": "verified", "excludedReason": null, "rollback": "remove semgrep-rules/theme-tools (advisory-only)",
-      "blockedBy": null, "nextStep": "report-only baseline on real app/CI targets; scope renderSpec to real json-render boundary; promote to blocking gate after review (task 1.5)", "ideas": []
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "semgrep-rules",
+      "source": "theme-agent-kit/rules/checks (verbatim)",
+      "consumer": "agent-skills semgrep-rules/theme-tools",
+      "revision": "cycle 1",
+      "expected": "3 rules match ruleid/ok fixtures; advisory WARNING",
+      "observed": "3/3 tests passed in kit and canonical home",
+      "tests": [
+        "bash semgrep-rules/theme-tools/verify.sh"
+      ],
+      "artifacts": [
+        "semgrep-rules/theme-tools/{unstable-key,render-boundary,masked-check}.yaml",
+        "semgrep-rules/theme-tools/fixtures/*"
+      ],
+      "baseline": "kit prep: 'engine-level rule validation remains unverified'",
+      "delta": "now engine-validated 3/3 with Semgrep 1.165.0",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "remove semgrep-rules/theme-tools (advisory-only)",
+      "blockedBy": null,
+      "nextStep": "report-only baseline on real app/CI targets; scope renderSpec to real json-render boundary; promote to blocking gate after review (task 1.5)",
+      "ideas": []
     },
     {
       "id": "estate-repo-denominator",
-      "owner": "Claude", "change": "adopt-engineering-standards-kit", "kind": "inventory",
-      "source": "gh api --paginate (heymegabyte + provision-pc + ansible-lightspeed + projectsites-dev)", "consumer": "program scope",
-      "revision": "cycle 2; list PERSISTED cycle 13 (2026-12-20)", "expected": "full authorized-repo denominator, all pages, not a sample, AND the enumerated list persisted as a resumable artifact", "observed": "88 repos total; 80 active first-party (re-verified cycle 13: heymegabyte 75 + provision-pc 3 + ansible-lightspeed 1 + projectsites-dev 1); 1 archived; 7 forks; 100% paginated. Enumerated list now persisted: scope-inventory.json (per-repo org/visibility/defaultBranch/isDomainNamed/localClone; 62 domain-named, 73/80 locally cloned, 7 not-yet-cloned named).",
-      "tests": ["gh auth status", "gh api --paginate orgs/<org>/repos --jq 'select(.archived==false and .fork==false)'", "python3 -m json.tool scope-inventory.json"],
-      "artifacts": ["scope-inventory.json (the enumerated resumable denominator)"],
-      "baseline": "cycle-1 unknown: denominator not enumerated; cycle-2 count asserted but list NOT persisted in-change", "delta": "cycle 13: converted the asserted '80' into a concrete enumerated, JSON-validated, resumable checklist — mandate-(1) 'accounted for' is now verifiable against a file, and §5 (2.4/2.5) has its work-list incl. the 7 repos needing clone.",
-      "status": "verified", "excludedReason": null, "rollback": "n/a (read-only; delete scope-inventory.json to revert)",
-      "blockedBy": null, "nextStep": "per-site websites/routeFamilies/components/layouts enumeration (§5), iterating the scope-inventory repos; clone the 7 missing first", "ideas": []
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "inventory",
+      "source": "gh api --paginate (heymegabyte + provision-pc + ansible-lightspeed + projectsites-dev)",
+      "consumer": "program scope",
+      "revision": "cycle 2; list PERSISTED cycle 13 (2026-12-20)",
+      "expected": "full authorized-repo denominator, all pages, not a sample, AND the enumerated list persisted as a resumable artifact",
+      "observed": "88 repos total; 80 active first-party (re-verified cycle 13: heymegabyte 75 + provision-pc 3 + ansible-lightspeed 1 + projectsites-dev 1); 1 archived; 7 forks; 100% paginated. Enumerated list now persisted: scope-inventory.json (per-repo org/visibility/defaultBranch/isDomainNamed/localClone; 62 domain-named, 73/80 locally cloned, 7 not-yet-cloned named).",
+      "tests": [
+        "gh auth status",
+        "gh api --paginate orgs/<org>/repos --jq 'select(.archived==false and .fork==false)'",
+        "python3 -m json.tool scope-inventory.json"
+      ],
+      "artifacts": [
+        "scope-inventory.json (the enumerated resumable denominator)"
+      ],
+      "baseline": "cycle-1 unknown: denominator not enumerated; cycle-2 count asserted but list NOT persisted in-change",
+      "delta": "cycle 13: converted the asserted '80' into a concrete enumerated, JSON-validated, resumable checklist — mandate-(1) 'accounted for' is now verifiable against a file, and §5 (2.4/2.5) has its work-list incl. the 7 repos needing clone.",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "n/a (read-only; delete scope-inventory.json to revert)",
+      "blockedBy": null,
+      "nextStep": "DONE (cycle 14): per-route surface enumerated in per-route-inventory item; §5 parity refactor remains gated.",
+      "ideas": []
     },
     {
       "id": "knip-jscpd-baseline",
-      "owner": "Claude", "change": "adopt-engineering-standards-kit", "kind": "deep-audit",
-      "source": "npx knip@6.57.0 + jscpd@5.4.4 (pinned, no dep pollution)", "consumer": "theme.tools (60 workspaces) + agent-skills/bin",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "deep-audit",
+      "source": "npx knip@6.57.0 + jscpd@5.4.4 (pinned, no dep pollution)",
+      "consumer": "theme.tools (60 workspaces) + agent-skills/bin",
       "revision": "theme.tools git 52e5d353f (cycle 2)",
       "expected": "baselines established, review-only, raw reports preserved",
       "observed": "Knip NORMAL: 1802 unused files / 9 unused deps / 8 unused devDeps / 725 unlisted / 1784 unused exports. Knip STRICT: 2878 files / 31 deps / 1325 unlisted / 439 exports. jscpd theme.tools/packages: 10.95% lines / 12.09% tokens dup (11351 clone pairs, 8381 in /src/). agent-skills/bin: 0.56% (clean).",
-      "tests": ["npx knip@6.57.0 (normal + --strict --production)", "npx jscpd@5.4.4 --min-tokens 50"],
-      "artifacts": ["~/emdash/repositories/theme-agent-kit/evidence/knip-normal.txt", ".../knip-strict.txt", ".../jscpd-themetools/jscpd-report.json", ".../jscpd-agentskills-bin/jscpd-report.json", ".../README-knip-jscpd.md"],
+      "tests": [
+        "npx knip@6.57.0 (normal + --strict --production)",
+        "npx jscpd@5.4.4 --min-tokens 50"
+      ],
+      "artifacts": [
+        "~/emdash/repositories/theme-agent-kit/evidence/knip-normal.txt",
+        ".../knip-strict.txt",
+        ".../jscpd-themetools/jscpd-report.json",
+        ".../jscpd-agentskills-bin/jscpd-report.json",
+        ".../README-knip-jscpd.md"
+      ],
       "baseline": "none prior (tools were not installed)",
       "delta": "first baselines; both exit 1 = findings (not crashes)",
       "status": "verified",
@@ -54,20 +97,111 @@
       "blockedBy": null,
       "nextStep": "Knip 'unused files' is a RAW UPPER BOUND (no knip.json → ~881 are storybook-static + replay artifacts) — author theme.tools knip.json to get real signal, then reclassify. Investigate 725 unlisted deps dominated by @angular/* (×196 core, ×114 rxjs) in a React-first repo (drift vs real use). Consolidate 3 verbatim cross-package dup blocks (field-service-platform-standards.ts 937L agent-ui<->shared-utils; field-service-checklists.ts 848L forms<->scheduling; theme-tools-platform-suite.ts 815L) per one-canonical-seam — REVIEW before deletion + green consumer tests.",
       "ideas": []
+    },
+    {
+      "id": "per-route-inventory",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "inventory",
+      "source": "read-only recursive clone scan (src/+worker/, node_modules/dist/.git/vendor excluded) over the 52 theme.tools consumers",
+      "consumer": "52 theme.tools consumers (the §5 json-render parity denominator)",
+      "revision": "cycle 14 (2026-12-20)",
+      "expected": "every consumer site accounted for by routing-kind so the gated json-render.dev parity refactor has a verified denominator; no silent skips",
+      "observed": "52/52 accounted for across 8 routing architectures: {\"thin-shell-single\": 21, \"infra-non-site\": 11, \"multi-component-site\": 5, \"react-router-decl\": 5, \"worker-rendered-site\": 4, \"content-registry-worker\": 1, \"app-spa-stateful\": 3, \"tanstack-file\": 2}. Surface totals: routeFiles=15, <Route>=225, honoRouteDecls=549, content-registryEntries=163, components=640, layouts=5. Classifier ordering bug fixed mid-slice: bz.rocks (126KB content-registry), post.vision (42KB App.tsx SPA), inbox.vision/browse.tools (hono~179) were initially mis-swallowed into thin-shell-single before the heavy-surface branches — corrected so a big content site is never silently reported as a thin shell.",
+      "tests": [
+        "node /tmp/route-inventory-scan.mjs (read-only; emits agg+rows JSON)",
+        "python3 -m json.tool scope-inventory.json",
+        "spot-verify bz.rocks=content-registry-worker, post.vision=app-spa-stateful, njsk.org=react-router-decl, projectsites.dev=tanstack-file"
+      ],
+      "artifacts": [
+        "scope-inventory.json: per-consumer repo.routeInventory{routingKind,routeFiles,routeElements,honoRouteDecls,registryEntries,componentFiles,pageFiles,layoutFiles,appTsxBytes,routeTreeGen} + meta.routeInventoryScan{agg,method,note}"
+      ],
+      "baseline": "cycle-13: repos enumerated but per-route surface NOT measured ('websites/routeFamilies/components/layouts counts pending')",
+      "delta": "cycle 14: enumerated the per-route surface for all 52 consumers and classified each by routing-kind. Mandate-(1) 'repos/sites/exports accounted for' is now file-verifiable at route granularity. Finding: route parity is NOT one-heuristic-measurable (8 architectures) — 21 thin-shell-single are trivially 1-route, 11 infra-non-site are out of route-parity scope, the enumerable-route kinds (react-router-decl 5, tanstack-file 2, content-registry-worker 1, worker-rendered-site 4, app-spa-stateful 3, multi-component 5) are where the gated 2.4/2.5 per-route parity verification applies.",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "n/a (read-only; delete repo.routeInventory + meta.routeInventoryScan to revert)",
+      "blockedBy": null,
+      "nextStep": "GATED (not now): per-route json-render.dev parity refactor + verification across the enumerable-route consumers (2.4/2.5) — multi-session, per-repo write + Nexus publish; this inventory is its verified denominator.",
+      "ideas": []
     }
   ],
   "checks": [
-    {"command": "node query.mjs --stats", "exitCode": 0, "revision": "cycle 1", "report": "5000 ideas across catalog/discovery/mcp/quality/standards", "passed": 1, "failed": 0, "skipped": 0},
-    {"command": "bash rules/verify.sh (kit) + semgrep-rules/theme-tools/verify.sh", "exitCode": 0, "revision": "cycle 1", "report": "Semgrep 1.165.0; 3/3 tests passed (both locations)", "passed": 3, "failed": 0, "skipped": 0},
-    {"command": "npx openspec validate adopt-engineering-standards-kit --strict", "exitCode": 0, "revision": "cycle 1", "report": "valid", "passed": 1, "failed": 0, "skipped": 0},
-    {"command": "node scripts/validate-packs.mjs", "exitCode": 0, "revision": "cycle 1", "report": "19 packs / 228 rules / 0 warnings (after registering concurrent rule)", "passed": 1, "failed": 0, "skipped": 0},
-    {"command": "gh api --paginate orgs/*/repos", "exitCode": 0, "revision": "cycle 2", "report": "88 repos across 4 orgs; 80 active first-party; 100% paginated", "passed": 1, "failed": 0, "skipped": 0},
-    {"command": "npx knip@6.57.0 (normal+strict) on theme.tools", "exitCode": 1, "revision": "cycle 2", "report": "baseline findings (exit 1 = issues found, not crash); see evidence/knip-*.txt", "passed": null, "failed": null, "skipped": 0},
-    {"command": "npx jscpd@5.4.4 on theme.tools/packages + agent-skills/bin", "exitCode": 0, "revision": "cycle 2", "report": "10.95% dup theme.tools; 0.56% agent-skills/bin; see evidence/jscpd-*", "passed": null, "failed": null, "skipped": 0}
+    {
+      "command": "node query.mjs --stats",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "5000 ideas across catalog/discovery/mcp/quality/standards",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "bash rules/verify.sh (kit) + semgrep-rules/theme-tools/verify.sh",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "Semgrep 1.165.0; 3/3 tests passed (both locations)",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npx openspec validate adopt-engineering-standards-kit --strict",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "valid",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node scripts/validate-packs.mjs",
+      "exitCode": 0,
+      "revision": "cycle 1",
+      "report": "19 packs / 228 rules / 0 warnings (after registering concurrent rule)",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "gh api --paginate orgs/*/repos",
+      "exitCode": 0,
+      "revision": "cycle 2",
+      "report": "88 repos across 4 orgs; 80 active first-party; 100% paginated",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npx knip@6.57.0 (normal+strict) on theme.tools",
+      "exitCode": 1,
+      "revision": "cycle 2",
+      "report": "baseline findings (exit 1 = issues found, not crash); see evidence/knip-*.txt",
+      "passed": null,
+      "failed": null,
+      "skipped": 0
+    },
+    {
+      "command": "npx jscpd@5.4.4 on theme.tools/packages + agent-skills/bin",
+      "exitCode": 0,
+      "revision": "cycle 2",
+      "report": "10.95% dup theme.tools; 0.56% agent-skills/bin; see evidence/jscpd-*",
+      "passed": null,
+      "failed": null,
+      "skipped": 0
+    }
   ],
   "schedules": [
-    {"responsibility": "knip weekly + after structural changes", "status": "pending", "note": "register ONE schedule via existing scheduler (do not duplicate) — §7 follow-up"},
-    {"responsibility": "jscpd monthly + cross-repo", "status": "pending", "note": "include an intentional cross-repo duplicate fixture to prove the detector"}
+    {
+      "responsibility": "knip weekly + after structural changes",
+      "status": "pending",
+      "note": "register ONE schedule via existing scheduler (do not duplicate) — §7 follow-up"
+    },
+    {
+      "responsibility": "jscpd monthly + cross-repo",
+      "status": "pending",
+      "note": "include an intentional cross-repo duplicate fixture to prove the detector"
+    }
   ],
   "reviews": [],
   "unknowns": [
