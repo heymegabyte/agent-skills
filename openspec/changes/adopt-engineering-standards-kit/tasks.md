@@ -15,7 +15,7 @@
 - [x] 1.2 Canonical `semgrep-rules/theme-tools/` (3 rules + `fixtures/`) + CI-safe `verify.sh` (missing CLI → 127, never a masked pass).
 - [x] 1.3 Re-validate in new home → 3/3 ✓ each. README documents the 3 classes + the §6 closeout ritual.
 - [x] 1.4 Link from `rules/lint-doctrine.md`.
-- [ ] 1.5 Report-only baseline scan on representative app/CI targets; then promote to a blocking `bin/lint-all.sh` gate after independent review (maturity ladder). Scope `render-boundary`'s `renderSpec` to each repo's real json-render boundary.
+- [~] 1.5 Report-only baseline DONE (loop fire): 4 rules × `theme.tools/packages/ui/src` (1077 paths) → **7 findings, ALL `theme-transient-prefix-name`** (WARNING, high-confidence; e.g. `field-service/App.tsx:290`), 0 for `unstable-key`/`render-boundary`/`masked-check` (2 scan errors, minor). Delta vs 0-baseline = +7 real transient-prefix instances — all in the `@angular` field-service subtree already slated for removal/migration (2.1b-fix), so promotion to a blocking gate waits on that. `render-boundary`'s 0 confirms its illustrative `renderSpec` needs scoping to the real json-render boundary (§5). Severity WARNING · fix = rename to domain noun · evidence `/tmp/sem-baseline.json`.
 
 ## 2. Queued slices (next cycles — owners in design.md)
 
