@@ -1,0 +1,26 @@
+rules:
+  - id: theme-tools-stale-tarball-pin
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      This @theme.tools/* dependency is pinned to a frozen `file:*.tgz` local
+      tarball. Consumers must track the LATEST published registry range so the
+      estate stays current (theme-tools-first-storage). Re-pin to the floating
+      registry range (e.g. "^x.y.z") from the Nexus/npm registry; a file:
+      vendor tarball as the single source freezes the consumer on a stale build.
+    metadata:
+      category: correctness
+      confidence: HIGH
+    # Flags a package.json @theme[.-]tools/* dependency whose value is a
+    # `file:...tgz` LOCAL-TARBALL pin (both the dot `@theme.tools/` and hyphen
+    # `@theme-tools/` scopes). This is the exact anti-pattern the cycle-13
+    # version-drift scan measured estate-wide (45/57 packages; @theme-tools/ui
+    # on 16 distinct ranges, mostly file:vendor/*.tgz 1.0.74-1.0.96) and the one
+    # theme-tools-first-storage names ("Pinning an old version / a file: vendor
+    # path instead of consuming the LATEST registry range"). Scoped tightly to
+    # `.tgz` tarballs — a `file:` WORKSPACE link (monorepo dev) or a floating
+    # `^`/`~`/`workspace:*` range is NOT flagged (precision over breadth: HIGH
+    # confidence, near-zero FP). `languages: generic` so it matches comment-less
+    # package.json via pattern-regex (JSON has no comments for ruleid/ok
+    # annotations, but the generic tokenizer tests fine — verified).
+    pattern-regex: '"@theme[.-]tools/[^"]+"\s*:\s*"file:[^"]*\.tgz"'

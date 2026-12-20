@@ -1,0 +1,22 @@
+// Static fixture (generic language) shaped like a consumer package.json.
+// Not strict JSON on purpose — the annotation lines below are semgrep test
+// markers that generic mode reads while pattern-regex matches dependencies.
+{
+  "name": "example-consumer",
+  "dependencies": {
+    // ruleid: theme-tools-stale-tarball-pin
+    "@theme-tools/ui": "file:vendor/theme-tools-ui-1.0.74.tgz",
+    // ruleid: theme-tools-stale-tarball-pin
+    "@theme.tools/agent-ui": "file:../../vendor/theme-tools/theme-tools-agent-ui-1.0.77.tgz",
+    // ok: theme-tools-stale-tarball-pin
+    "@theme-tools/themes": "^1.0.96",
+    // ok: theme-tools-stale-tarball-pin
+    "@theme-tools/testing": "workspace:*",
+    // ok: theme-tools-stale-tarball-pin
+    "@theme.tools/flags": "1.0.96",
+    // ok: theme-tools-stale-tarball-pin
+    "left-pad": "file:vendor/left-pad-1.3.0.tgz",
+    // ok: theme-tools-stale-tarball-pin
+    "@theme.tools/blog": "file:../../packages/blog"
+  }
+}
