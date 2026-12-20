@@ -12,7 +12,7 @@
     "components": null,
     "layouts": null,
     "mcpClients": null,
-    "note": "§1 repo denominator now ENUMERATED + PERSISTED (80 active first-party) in scope-inventory.json — resumable per-repo checklist (org/visibility/defaultBranch/isDomainNamed/localClone). websites/routeFamilies/components/layouts counts are §5 json-render-inventory work, still pending (per-site enumeration, iterate scope-inventory.repos)."
+    "note": "§1 repo denominator now ENUMERATED + PERSISTED (80 active first-party) in scope-inventory.json — resumable per-repo checklist (org/visibility/defaultBranch/isDomainNamed/localClone + cycle-13 adoption scan). ADOPTION BASELINE (cycle 13, read-only over 73 clones): 52 consume @theme.tools/*, 56 reference json-render, stacks vite 28/workers 38/next 2/angular 1; 21 cloned repos not-yet-consuming = the §5 parity work-list; stack-drift named (seeder/uptime=next, videoblobs=angular). websites/routeFamilies/components/layouts counts remain §5 per-site enumeration (iterate scope-inventory.repos, clone the 7 missing first)."
   },
   "items": [
     {

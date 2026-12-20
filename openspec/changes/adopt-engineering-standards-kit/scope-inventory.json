@@ -8,7 +8,21 @@
       "ansible-lightspeed",
       "projectsites-dev"
     ],
-    "note": "Resumable scope denominator for adopt-engineering-standards-kit. Enumerated (not sampled) active first-party repos = the mandate-(1) 'accounted for' checklist + the §5 json-render parity (2.4/2.5) work-list. isDomainNamed flags the ~deployable-site subset; localClone = present under ~/emdash/repositories. Excludes 1 archived (claimyour.site) + 7 forks."
+    "note": "Resumable scope denominator for adopt-engineering-standards-kit. Enumerated (not sampled) active first-party repos = the mandate-(1) 'accounted for' checklist + the §5 json-render parity (2.4/2.5) work-list. isDomainNamed flags the ~deployable-site subset; localClone = present under ~/emdash/repositories. Excludes 1 archived (claimyour.site) + 7 forks.",
+    "adoptionScan": {
+      "generated_at": "2026-12-20T09:21:55Z",
+      "method": "read-only: package.json @theme[.-]tools/* deps + rg json-render markers + config-file stack detection over local clones; uncloned repos adoption=null (unknown)",
+      "scanned": 73,
+      "consumesThemeTools": 52,
+      "usesJsonRender": 56,
+      "angularPresent": 1,
+      "stackCounts": {
+        "vite": 28,
+        "workers": 38,
+        "next": 2,
+        "angular": 1
+      }
+    }
   },
   "summary": {
     "total": 80,
@@ -30,7 +44,8 @@
       "private": true,
       "pushedAt": "2023-04-03T12:57:23Z",
       "isDomainNamed": false,
-      "localClone": false
+      "localClone": false,
+      "adoption": null
     },
     {
       "defaultBranch": "main",
@@ -40,7 +55,13 @@
       "private": false,
       "pushedAt": "2026-12-20T09:16:26Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -50,7 +71,18 @@
       "private": true,
       "pushedAt": "2026-12-03T01:14:19Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -60,7 +92,20 @@
       "private": true,
       "pushedAt": "2026-11-27T02:26:40Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -70,7 +115,15 @@
       "private": true,
       "pushedAt": "2026-12-14T06:28:33Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/ui"
+        ],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -80,7 +133,13 @@
       "private": true,
       "pushedAt": "2026-12-12T19:03:11Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -90,7 +149,20 @@
       "private": true,
       "pushedAt": "2026-12-13T02:26:39Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -100,7 +172,22 @@
       "private": true,
       "pushedAt": "2026-12-16T03:51:22Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/data-grid",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/outreach-compose",
+          "@theme.tools/webgl-background"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -110,7 +197,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:37:46Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -120,7 +221,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:52:32Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/blog"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -130,7 +245,20 @@
       "private": false,
       "pushedAt": "2026-12-19T04:23:42Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -140,7 +268,16 @@
       "private": true,
       "pushedAt": "2026-12-03T06:47:02Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "megabyte-os",
@@ -150,7 +287,20 @@
       "private": true,
       "pushedAt": "2026-12-16T04:47:53Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": false,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "master",
@@ -160,7 +310,13 @@
       "private": true,
       "pushedAt": "2026-10-26T19:22:55Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -170,7 +326,16 @@
       "private": true,
       "pushedAt": "2026-12-13T02:17:13Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -180,7 +345,20 @@
       "private": false,
       "pushedAt": "2026-12-20T02:10:16Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/ui",
+          "@theme.tools/billing",
+          "@theme.tools/scheduling",
+          "@theme.tools/seo-geo",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -190,7 +368,18 @@
       "private": true,
       "pushedAt": "2026-12-03T13:52:37Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/seo-geo"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -200,7 +389,19 @@
       "private": true,
       "pushedAt": "2026-11-27T16:20:17Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/blog",
+          "@theme.tools/status"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -210,7 +411,17 @@
       "private": true,
       "pushedAt": "2026-12-12T20:15:11Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/ui",
+          "@theme.tools/blog",
+          "@theme.tools/status"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -220,7 +431,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:37:27Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -230,7 +455,13 @@
       "private": true,
       "pushedAt": "2026-11-15T00:12:18Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -240,7 +471,20 @@
       "private": false,
       "pushedAt": "2026-12-15T23:25:47Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme.tools/auth",
+          "@theme.tools/blog"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -250,7 +494,29 @@
       "private": true,
       "pushedAt": "2026-12-20T01:25:24Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/agent-ui",
+          "@theme.tools/ai-gateway",
+          "@theme.tools/auth",
+          "@theme.tools/catalog",
+          "@theme.tools/collab",
+          "@theme.tools/crawl-research",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/seo-geo",
+          "@theme.tools/telemetry",
+          "@theme.tools/webhooks",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -260,7 +526,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:39:57Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -270,7 +550,13 @@
       "private": true,
       "pushedAt": "2026-11-29T02:07:47Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -280,7 +566,16 @@
       "private": true,
       "pushedAt": "2026-12-14T06:50:46Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -290,7 +585,8 @@
       "private": true,
       "pushedAt": "2026-11-30T20:32:58Z",
       "isDomainNamed": true,
-      "localClone": false
+      "localClone": false,
+      "adoption": null
     },
     {
       "defaultBranch": "main",
@@ -300,7 +596,20 @@
       "private": true,
       "pushedAt": "2026-12-15T01:19:01Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -310,7 +619,13 @@
       "private": false,
       "pushedAt": "2024-01-16T00:51:00Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -320,7 +635,31 @@
       "private": true,
       "pushedAt": "2026-12-16T00:12:48Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme.tools/ai-gateway",
+          "@theme.tools/auth",
+          "@theme.tools/blog",
+          "@theme.tools/crm",
+          "@theme.tools/inbox",
+          "@theme.tools/integrations",
+          "@theme.tools/links",
+          "@theme.tools/mail-templates",
+          "@theme.tools/media-video",
+          "@theme.tools/notifications",
+          "@theme.tools/seo-geo",
+          "@theme.tools/signing",
+          "@theme.tools/status",
+          "@theme.tools/telemetry",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -330,7 +669,13 @@
       "private": true,
       "pushedAt": "2026-10-26T20:23:38Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "master",
@@ -340,7 +685,13 @@
       "private": false,
       "pushedAt": "2026-05-30T20:48:14Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "master",
@@ -350,7 +701,15 @@
       "private": false,
       "pushedAt": "2026-12-14T22:57:52Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -360,7 +719,16 @@
       "private": true,
       "pushedAt": "2026-12-12T19:47:38Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -370,7 +738,16 @@
       "private": true,
       "pushedAt": "2026-12-16T13:48:09Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -380,7 +757,19 @@
       "private": true,
       "pushedAt": "2026-11-30T15:53:33Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -390,7 +779,18 @@
       "private": true,
       "pushedAt": "2026-07-15T15:53:23Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -400,7 +800,15 @@
       "private": true,
       "pushedAt": "2026-11-27T00:55:54Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -410,7 +818,25 @@
       "private": true,
       "pushedAt": "2026-12-02T08:29:53Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme.tools/mail-adapters",
+          "@theme.tools/mail-auth",
+          "@theme.tools/mail-cf",
+          "@theme.tools/mail-core",
+          "@theme.tools/mail-deliverability",
+          "@theme.tools/mail-e2e",
+          "@theme.tools/mail-templates",
+          "@theme.tools/mail-transport",
+          "@theme.tools/mail-ui"
+        ],
+        "jsonRender": false,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -420,7 +846,13 @@
       "private": true,
       "pushedAt": "2026-12-20T03:05:28Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -430,7 +862,8 @@
       "private": true,
       "pushedAt": "2026-12-12T05:06:17Z",
       "isDomainNamed": true,
-      "localClone": false
+      "localClone": false,
+      "adoption": null
     },
     {
       "defaultBranch": "main",
@@ -440,7 +873,20 @@
       "private": true,
       "pushedAt": "2026-10-24T05:14:20Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -450,7 +896,19 @@
       "private": true,
       "pushedAt": "2026-12-12T20:22:21Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -460,7 +918,17 @@
       "private": true,
       "pushedAt": "2026-11-30T20:34:10Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -470,7 +938,13 @@
       "private": true,
       "pushedAt": "2026-11-23T04:43:34Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -480,7 +954,21 @@
       "private": true,
       "pushedAt": "2026-11-19T06:17:36Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -490,7 +978,19 @@
       "private": true,
       "pushedAt": "2026-12-20T05:50:59Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -500,7 +1000,16 @@
       "private": true,
       "pushedAt": "2026-12-20T09:09:42Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -510,7 +1019,50 @@
       "private": true,
       "pushedAt": "2026-12-20T01:27:02Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/agent-ui",
+          "@theme.tools/ai-gateway",
+          "@theme.tools/auth",
+          "@theme.tools/billing",
+          "@theme.tools/blog",
+          "@theme.tools/catalog",
+          "@theme.tools/code-studio",
+          "@theme.tools/crawl-research",
+          "@theme.tools/crm",
+          "@theme.tools/dataplane",
+          "@theme.tools/flags",
+          "@theme.tools/forms",
+          "@theme.tools/i18n-a11y",
+          "@theme.tools/inbox",
+          "@theme.tools/integrations",
+          "@theme.tools/kb",
+          "@theme.tools/keys",
+          "@theme.tools/links",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/media-video",
+          "@theme.tools/notifications",
+          "@theme.tools/permissions",
+          "@theme.tools/scheduling",
+          "@theme.tools/seo-geo",
+          "@theme.tools/signing",
+          "@theme.tools/social",
+          "@theme.tools/status",
+          "@theme.tools/telemetry",
+          "@theme.tools/uploads",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -520,7 +1072,28 @@
       "private": true,
       "pushedAt": "2026-12-20T02:03:10Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/auth",
+          "@theme.tools/catalog",
+          "@theme.tools/crawl-research",
+          "@theme.tools/integrations",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/status",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -530,7 +1103,22 @@
       "private": true,
       "pushedAt": "2026-12-20T02:37:45Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/auth",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -540,7 +1128,23 @@
       "private": true,
       "pushedAt": "2026-12-12T23:39:00Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/code-studio",
+          "@theme.tools/seo-geo",
+          "@theme.tools/site-delivery"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -550,7 +1154,16 @@
       "private": true,
       "pushedAt": "2026-12-20T08:30:34Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -560,7 +1173,20 @@
       "private": true,
       "pushedAt": "2026-12-16T06:48:16Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -570,7 +1196,13 @@
       "private": true,
       "pushedAt": "2026-12-15T23:36:23Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -580,7 +1212,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:27:58Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -590,7 +1236,18 @@
       "private": true,
       "pushedAt": "2026-12-20T02:01:19Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker",
+          "@theme.tools/status"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -600,7 +1257,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:23:08Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -610,7 +1281,16 @@
       "private": true,
       "pushedAt": "2026-12-12T22:04:42Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -620,7 +1300,16 @@
       "private": true,
       "pushedAt": "2026-12-20T01:03:32Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -630,7 +1319,16 @@
       "private": true,
       "pushedAt": "2026-12-12T17:46:49Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [
+          "workers",
+          "next"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -640,7 +1338,19 @@
       "private": true,
       "pushedAt": "2026-12-12T09:03:00Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -650,7 +1360,15 @@
       "private": true,
       "pushedAt": "2026-12-12T19:53:40Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -660,7 +1378,20 @@
       "private": true,
       "pushedAt": "2026-12-16T17:34:15Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -670,7 +1401,8 @@
       "private": true,
       "pushedAt": "2026-11-30T20:25:05Z",
       "isDomainNamed": true,
-      "localClone": false
+      "localClone": false,
+      "adoption": null
     },
     {
       "defaultBranch": "main",
@@ -680,7 +1412,13 @@
       "private": true,
       "pushedAt": "2026-11-29T14:36:06Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -690,7 +1428,22 @@
       "private": true,
       "pushedAt": "2026-12-12T22:15:33Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/ui",
+          "@theme.tools/auth",
+          "@theme.tools/crawl-research",
+          "@theme.tools/integrations",
+          "@theme.tools/telemetry",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -700,7 +1453,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:20:15Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -710,7 +1477,20 @@
       "private": false,
       "pushedAt": "2026-12-02T23:48:37Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -720,7 +1500,20 @@
       "private": true,
       "pushedAt": "2026-12-12T14:24:29Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/seo-geo"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -730,7 +1523,66 @@
       "private": true,
       "pushedAt": "2026-12-20T09:16:51Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/testing",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/agent-memory",
+          "@theme.tools/agent-ui",
+          "@theme.tools/ai-gateway",
+          "@theme.tools/audit",
+          "@theme.tools/auth",
+          "@theme.tools/billing",
+          "@theme.tools/blog",
+          "@theme.tools/catalog",
+          "@theme.tools/cdp",
+          "@theme.tools/code-studio",
+          "@theme.tools/collab",
+          "@theme.tools/commerce",
+          "@theme.tools/crawl-research",
+          "@theme.tools/crm",
+          "@theme.tools/dataplane",
+          "@theme.tools/flags",
+          "@theme.tools/forms",
+          "@theme.tools/i18n-a11y",
+          "@theme.tools/inbox",
+          "@theme.tools/integrations",
+          "@theme.tools/kb",
+          "@theme.tools/keys",
+          "@theme.tools/links",
+          "@theme.tools/mail-adapters",
+          "@theme.tools/mail-auth",
+          "@theme.tools/mail-cf",
+          "@theme.tools/mail-core",
+          "@theme.tools/mail-deliverability",
+          "@theme.tools/mail-templates",
+          "@theme.tools/mail-transport",
+          "@theme.tools/mail-ui",
+          "@theme.tools/media-video",
+          "@theme.tools/notifications",
+          "@theme.tools/permissions",
+          "@theme.tools/rules-engine",
+          "@theme.tools/scheduling",
+          "@theme.tools/sdk",
+          "@theme.tools/search-index",
+          "@theme.tools/seo-geo",
+          "@theme.tools/signing",
+          "@theme.tools/site-delivery",
+          "@theme.tools/social",
+          "@theme.tools/status",
+          "@theme.tools/tables",
+          "@theme.tools/telemetry",
+          "@theme.tools/uploads",
+          "@theme.tools/webhooks",
+          "@theme.tools/workflows"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -740,7 +1592,15 @@
       "private": true,
       "pushedAt": "2026-12-12T17:17:18Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": true,
+        "stack": [
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -750,7 +1610,16 @@
       "private": true,
       "pushedAt": "2026-12-02T18:35:42Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": [
+          "workers",
+          "next"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -760,7 +1629,19 @@
       "private": true,
       "pushedAt": "2026-12-12T22:17:11Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "angular"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -770,7 +1651,21 @@
       "private": true,
       "pushedAt": "2026-12-20T02:26:05Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme-tools/themes",
+          "@theme-tools/ui",
+          "@theme.tools/mcp-worker"
+        ],
+        "jsonRender": true,
+        "stack": [
+          "vite",
+          "workers"
+        ]
+      }
     },
     {
       "defaultBranch": "main",
@@ -780,7 +1675,16 @@
       "private": true,
       "pushedAt": "2026-12-13T01:54:49Z",
       "isDomainNamed": true,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": true,
+        "themeToolsPackages": [
+          "@theme-tools/shared-utils",
+          "@theme.tools/telemetry"
+        ],
+        "jsonRender": true,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "main",
@@ -790,7 +1694,8 @@
       "private": true,
       "pushedAt": "2026-10-25T10:30:58Z",
       "isDomainNamed": false,
-      "localClone": false
+      "localClone": false,
+      "adoption": null
     },
     {
       "defaultBranch": "dev",
@@ -800,7 +1705,8 @@
       "private": false,
       "pushedAt": "2021-09-22T05:37:41Z",
       "isDomainNamed": false,
-      "localClone": false
+      "localClone": false,
+      "adoption": null
     },
     {
       "defaultBranch": "master",
@@ -810,7 +1716,13 @@
       "private": false,
       "pushedAt": "2023-03-23T13:04:21Z",
       "isDomainNamed": false,
-      "localClone": true
+      "localClone": true,
+      "adoption": {
+        "consumesThemeTools": false,
+        "themeToolsPackages": [],
+        "jsonRender": false,
+        "stack": []
+      }
     },
     {
       "defaultBranch": "master",
@@ -820,7 +1732,8 @@
       "private": false,
       "pushedAt": "2023-03-23T13:04:16Z",
       "isDomainNamed": false,
-      "localClone": false
+      "localClone": false,
+      "adoption": null
     }
   ]
 }
