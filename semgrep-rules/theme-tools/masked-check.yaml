@@ -7,4 +7,12 @@ rules:
       Propagate the failure or collect the exit status and fail at the end.
     metadata:
       category: correctness
-    pattern-regex: '(?m)^[ \t]*(?:pnpm[ \t]+(?:run[ \t]+)?|npm[ \t]+run[ \t]+)(?:lint|test|typecheck)[ \t]*\|\|[ \t]*true[ \t]*;?[ \t]*(?:#[^\r\n]*)?\r?$'
+      confidence: MEDIUM
+    # Catches a required check whose non-zero exit is swallowed by `|| true`
+    # (or the `|| :` no-op). Covers npm/pnpm/yarn/bun, bare OR `run`, and any
+    # args between the script and `||` (so `npm test || true` and
+    # `pnpm test --silent || true` — the common forms the npm-run-only pattern
+    # missed — now match). The `^[ \t]*` line-start anchor is load-bearing: it
+    # keeps a quoted literal like `printf '... pnpm lint || true'` from flagging.
+    # `|| exit 1` / `|| return 1` correctly do NOT match (they propagate).
+    pattern-regex: '(?m)^[ \t]*(?:npm|pnpm|yarn|bun)[ \t]+(?:run[ \t]+)?(?:lint|test|typecheck)\b[^\r\n|]*\|\|[ \t]*(?:true|:)[ \t]*;?[ \t]*(?:#[^\r\n]*)?\r?$'
