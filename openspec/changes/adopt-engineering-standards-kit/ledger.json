@@ -254,7 +254,7 @@
     "Knip 'unused files' upper bound inflated by missing theme.tools knip.json (storybook-static + replay artifacts counted).",
     "725+ unlisted deps dominated by @angular/* in a React-first repo — drift or legitimate? needs investigation.",
     "websites/routeFamilies/components/layouts per-site counts (§5) not yet enumerated.",
-    "ast-grep + codegraph not installed (§3) — queued.",
+    "ast-grep + codegraph still NOT installed (§3) [re-verified 2026-12-20: `command -v ast-grep sg codegraph` all absent]. STAYS QUEUED with reason: the valuable use (per-repo `codegraph init` + structural impact-queries for the json-render parity refactor) is a multi-repo WRITE across repos with ACTIVE concurrent WIP (theme.tools=108) → collides with other owners + likely belongs to a separate §3-tooling change-owner; codegraph is a clone+build GitHub project under tight disk (4.3Gi avail / 75% used, pnpm install failures seen this session); a global-CLI-only install is a dangling low-value prerequisite since the dependent use is gated. RESUME: once concurrent WIP clears and a §3-tooling owner is assigned, install pinned ast-grep + codegraph and init per readable repo with a freshness check.",
     "Idea-library --find semgrep/closeout matched 0; refine query terms next cycle."
   ]
 }
