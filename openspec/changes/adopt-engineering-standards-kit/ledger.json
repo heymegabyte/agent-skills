@@ -249,6 +249,12 @@
       "exitCode": 0,
       "revision": "cycle 3, 2026-12-20",
       "observed": "TS check-class BASELINE COMPLETE (no silent skip) — CORRECTS the prior 'TS fully disk-gated' over-classification surfaced by independent review: 27 estate repos ALREADY have node_modules + tsconfig so tsc runs with NO install. Full read-only run of all 27: 26 CLEAN + 1 non-defect (megabyte.space TS18003 empty-include config, not a type error) = GREEN. Zero genuine per-repo TS errors found across the installable subset; 0 timeouts. The ~60 repos WITHOUT node_modules still need per-repo pnpm install (disk 2.9Gi/82%, infeasible this session) → condition-#2 TS class = GREEN on the entire installable subset (27/27), gated-on-install only for the uninstalled remainder."
+    },
+    {
+      "command": "eslint . on the 4 repos with node_modules/.bin/eslint + an eslint config (read-only)",
+      "exitCode": 1,
+      "revision": "cycle 3, 2026-12-20",
+      "observed": "ESLint check-class BASELINE (installable+configured subset = 4 repos): 0 clean / 4 with findings — deskl.ink (2 problems), gitl.ink (findings), pdf.kitchen (5 problems), theme.tools (7214 problems). ALL are other-owner repos → findings are OWNER-ROUTED, not this-change-scoped (openspec-change-ownership); theme.tools is additionally WRITE-gated (108 WIP). HONEST DELTA vs the TS class: TS was green 27/27, but ESLint is NOT green on the installable subset — every configured repo carries lint findings its owner must resolve. Only 4 repos have eslint installed+configured; the rest need per-repo install (disk-gated). So condition-#2 ESLint = measured-not-green, owner-routed. This completes the feasible check-class baseline: shell GREEN (1006), TS GREEN (27/27 installable), Semgrep validated (7 rules), knip/jscpd run, prettier-owned GREEN, ESLint measured-with-owner-routed-findings; Stylelint/Oxlint + uninstalled-repo TS/ESLint stay install-gated."
     }
   ],
   "schedules": [
