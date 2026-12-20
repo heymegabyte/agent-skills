@@ -1,0 +1,52 @@
+{
+  "schema": "theme-agent-kit/evidence.example.json",
+  "program": "estate engineering-standards rollout (theme-agent-kit PLAYBOOK)",
+  "instructions": "Null means unknown. A scope is verified only with linked evidence. Append per cycle; keep resumable.",
+  "revision": "agent-skills plugin-dir main @ in-sync origin/main (cycle 1, 2026-12-20)",
+  "owner": "Claude (lead architect)",
+  "scope": {
+    "repositories": null,
+    "websites": null,
+    "routeFamilies": null,
+    "components": null,
+    "layouts": null,
+    "mcpClients": null,
+    "note": "PLAYBOOK §1 full-estate denominator not yet enumerated — queued (do NOT treat any sample as the denominator). Prior /goal established 20 site MCPs; the standards denominator (authorized repos via host-API pagination) is a §1 task."
+  },
+  "items": [
+    {
+      "id": "semgrep-starter-checks",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "semgrep-rules",
+      "source": "theme-agent-kit/rules/checks (verbatim)",
+      "consumer": "agent-skills semgrep-rules/theme-tools",
+      "revision": "cycle 1",
+      "expected": "3 rules match ruleid/ok fixtures; advisory WARNING",
+      "observed": "3/3 tests passed in kit and in canonical home",
+      "tests": ["bash ~/emdash/repositories/theme-agent-kit/rules/verify.sh", "bash semgrep-rules/theme-tools/verify.sh"],
+      "artifacts": ["semgrep-rules/theme-tools/{unstable-key,render-boundary,masked-check}.yaml", "semgrep-rules/theme-tools/fixtures/*"],
+      "baseline": "kit prep: 'engine-level rule validation and fixture results remain unverified'",
+      "delta": "now engine-validated 3/3 with Semgrep 1.165.0",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "remove semgrep-rules/theme-tools (advisory-only; no gate wired yet)",
+      "blockedBy": null,
+      "nextStep": "report-only baseline on real app/CI targets; scope renderSpec to real json-render boundary; promote to blocking gate after review (task 1.5)",
+      "ideas": []
+    }
+  ],
+  "checks": [
+    {"command": "node query.mjs --stats", "exitCode": 0, "revision": "cycle 1", "report": "5000 ideas across catalog/discovery/mcp/quality/standards", "passed": 1, "failed": 0, "skipped": 0},
+    {"command": "bash rules/verify.sh (kit)", "exitCode": 0, "revision": "cycle 1", "report": "Semgrep 1.165.0; config valid 3 rules; 3/3 tests passed", "passed": 3, "failed": 0, "skipped": 0},
+    {"command": "semgrep --test (canonical home, per rule)", "exitCode": 0, "revision": "cycle 1", "report": "1/1 each for unstable-key, render-boundary, masked-check", "passed": 3, "failed": 0, "skipped": 0}
+  ],
+  "schedules": [],
+  "reviews": [],
+  "unknowns": [
+    "Full authorized-repo denominator (§1) not yet enumerated via host API.",
+    "Knip + jscpd not installed (§7) — install + baseline queued.",
+    "ast-grep + codegraph not installed (§3) — queued.",
+    "Idea-library --find semgrep/closeout matched 0; refine query terms next cycle."
+  ]
+}

@@ -4,6 +4,7 @@ members:
   - 10-experience-and-design-system
   - 11-motion-and-interaction-system
   - rules/theme-tools-canonical-components
+  - rules/theme-tools-consumer-shell-and-json-render
   - rules/frontend-stack
   - rules/stack-selector
   - rules/cinematic-ui-patterns

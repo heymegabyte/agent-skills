@@ -1,0 +1,13 @@
+rules:
+  - id: theme-render-unchecked-input
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      Decode JSON as unknown and check it against your current component
+      and action catalog before calling the renderSpec adapter.
+    metadata:
+      category: correctness
+      references:
+        - https://json-render.dev/docs
+        - https://www.typescriptlang.org/docs/handbook/2/everyday-types.html
+    pattern: renderSpec(JSON.parse(...), ...)

@@ -1,0 +1,14 @@
+rules:
+  - id: theme-react-unstable-key
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      A fresh random key remounts this item during reconciliation.
+      Use an identifier that stays stable for the life of the item.
+    metadata:
+      category: correctness
+      references:
+        - https://react.dev/learn/rendering-lists
+    pattern-either:
+      - pattern: <$ITEM ... key={Math.random()} ... />
+      - pattern: <$ITEM ... key={Math.random()} ...>...</$ITEM>

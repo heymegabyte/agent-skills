@@ -1,0 +1,10 @@
+rules:
+  - id: theme-bash-masked-check
+    languages: [bash]
+    severity: WARNING
+    message: >-
+      This fallback reports success even when the required check failed.
+      Propagate the failure or collect the exit status and fail at the end.
+    metadata:
+      category: correctness
+    pattern-regex: '(?m)^[ \t]*(?:pnpm[ \t]+(?:run[ \t]+)?|npm[ \t]+run[ \t]+)(?:lint|test|typecheck)[ \t]*\|\|[ \t]*true[ \t]*;?[ \t]*(?:#[^\r\n]*)?\r?$'

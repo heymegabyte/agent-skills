@@ -114,6 +114,13 @@ See `templates/lint-stack/lefthook.yml`.
 - **Filter regex too broad accidentally matches innocent content** — anchor by backticks, section headers, or doc-specific markers; generic patterns over-match.
 - **Detector scope-list incomplete** — explicitly enumerate FULL directory set (docs + scripts + workflows + agents + templates). Audit pass-1 of every detector must list every parallel file-type.
 
+## Canonical Semgrep rules — `semgrep-rules/`
+
+Estate Semgrep policy lives in `semgrep-rules/<family>/` (seeded from the `theme-agent-kit` PLAYBOOK §6). Each rule pairs a `.yaml` with `ruleid:`/`ok:` fixtures under `fixtures/`; validate with `bash semgrep-rules/<family>/verify.sh` (`semgrep --test`, CI-safe — missing CLI exits 127, never a masked pass). The `theme-tools/` family ships the three starter checks — `theme-react-unstable-key` (unstable JSX keys), `theme-render-unchecked-input` (unvalidated JSON → render adapter), `theme-bash-masked-check` (masked Bash required-checks) — engine-validated 3/3 (Semgrep 1.165.0), WARNING/advisory.
+
+- **Closeout ritual (end of every run):** turn a real repeatable defect into a focused rule + fixtures here, or record why a regression test fits better. Promote to a blocking `bin/lint-all.sh` gate only after a report-only baseline on representative apps + independent review (per `audit-arc-maturity-ladder.md`). Scope illustrative symbols (e.g. `renderSpec`) to each repo's real boundary first. Never a quota rule; never score an individual.
+- See the `adopt-engineering-standards-kit` OpenSpec change + `semgrep-rules/theme-tools/README.md`.
+
 ## Pack integrity validator
 
 ```bash
