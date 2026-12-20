@@ -45,6 +45,23 @@ AST-aware tools are the DEFAULT for finding, linting, refactoring, and security-
 - **Enforcing a drift / naming gate** → write the detector as an ast-grep YAML rule or a Semgrep rule, not a bespoke regex script (`[[drift-detection]]`, `[[naming-no-transient-prefixes]]`, `[[determinism-ratchet]]` — a repeated correction becomes a structural lint rule).
 - **Supply-chain / dep audit** → Semgrep supply-chain + Socket/Trivy MCPs (`[[supply-chain-integrity]]`).
 
+## Task → provider routing (short-prompt discipline)
+
+Route code-context by task; load the heavy cross-file providers ONLY for cross-file work so system prompts stay short:
+
+- **Plain text** (strings, TODOs, config keys, logs) → `rg` (ripgrep).
+- **Text inside documents** (PDF/docx/zip/gz and other non-plaintext) → `rga` (ripgrep-all).
+- **Code structure** (syntax-exact find / within-file find-and-replace / codemod) → `ast-grep` — on demand via `npx -p @ast-grep/cli ast-grep` (no global install; the bare package name has no default bin, so `npx @ast-grep/cli` fails).
+- **Symbol references + safe edits/renames** → **Serena** (MCP, backed by working language services) — a cross-file lever, not for a single-file tweak.
+- **Call paths + change impact** → **codegraph** where initialized per repo + freshness-checked — a recorded gap until a pinned supply-chain review (`[[ai-agent-security]]`) and multi-repo init; fall back to `ast-grep` usages + Serena references meanwhile.
+- **Broad sanitized audit** (whole-repo / CEO / agent) → scoped **Repomix** (count tokens, chunk, log coverage + exclusions, protect secrets); preserve raw JSON/logs.
+- RTK + Context-Mode keep large output out of context — prefer them over raw dumps for >~20-line results.
+
+**Cross-file-only hint:** name CodeGraph/Serena in a prompt only when the task genuinely spans files — a single-file edit needs neither, and adding them bloats the prompt.
+
+<!-- grow-ok -->
+<!-- +14 lines: the goal-mandated §2/§3 task→provider routing block (rg/rga/ast-grep/Serena/codegraph/Repomix) + the cross-file-only short-prompt hint; contract-guarded by tests/code-context-routing.test.mjs. -->
+
 ## The mandate
 
 - **Default to AST tools for code; regex only for genuine free-text.** A code edit expressed as a regex is a defect waiting to happen — express it as an ast-grep/comby pattern that respects the grammar.
