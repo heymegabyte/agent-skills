@@ -7,7 +7,10 @@
     "consumersImportingAtSource": 40,
     "estatePackagesUsed": 42,
     "estateDistinctSymbols": 1351,
-    "note": "The component/export INVENTORY the goal’s \"map every Theme.Tools component and layout ... Require 100% verified component, layout and route parity against inventory\" measures against. Per-consumer symbol sets = exactly which @theme.tools catalog exports each consumer depends on, so the gated 2.4 json-render parity refactor knows what to preserve. Building this inventory is non-gated (read-only); the parity verification is the multi-session write-gated work."
+    "note": "The component/export INVENTORY the goal’s \"map every Theme.Tools component and layout ... Require 100% verified component, layout and route parity against inventory\" measures against. Per-consumer symbol sets = exactly which @theme.tools catalog exports each consumer depends on, so the gated 2.4 json-render parity refactor knows what to preserve. Building this inventory is non-gated (read-only); the parity verification is the multi-session write-gated work.",
+    "componentUsageScan": {
+      "note": "KNOWN LIMITATION (independent-review 2026-12-20): per-consumer counts UNDERCOUNT consumers with nested package roots (apps/<app>/frontend/src) and do not collapse subpath imports — e.g. projectsites.devimports >=8 source packages but is recorded as 4 (missed telemetry/seo-geo/blog/themes). Treat per-consumer package/symbol counts as a LOWER BOUND; see ledger item independent-review-built-subjects for ground truth + the validated-superset re-scan recipe."
+    }
   },
   "estateCatalog": {
     "@theme-tools/shared-utils": [

@@ -153,6 +153,21 @@
       "blockedBy": null,
       "nextStep": "GATED (not now): standardize the gaps — lefthook rollout, per-checkout MCP scoping, instruction files — each per-repo/per-checkout WRITE across the denominator (multi-session).",
       "ideas": []
+    },
+    {
+      "id": "independent-review-built-subjects",
+      "owner": "Claude",
+      "kind": "independent-review",
+      "status": "verified",
+      "observed": "Independent adversarial subagent reviewed the 3 non-gated built subjects. Semgrep: 6/6 rule/fixture pairs PASS (semgrep 1.165.0) + stale-tarball-pin regex independently re-tested (matches both ruleid tgz lines, correctly NO-MATCH on all 4 ok lines incl. file:../../packages/blog workspace path) = clean. knip-jscpd-baseline: numbers internally consistent, tools real-pinned (knip@6.57.0, jscpd@5.4.4 --min-tokens 50), no fabrication = clean. theme-tools-usage-catalog: 1 CONFIRMED ACCURACY DEFECT — undercounts consumers with NESTED package roots.",
+      "defect": "Component-usage scan walked root+apps/*+packages/* but NOT nested package roots (apps/<app>/frontend/src). Ground truth: projectsites.dev imports >=8 source packages (site-delivery, ui, shared-utils, telemetry, seo-geo, blog, code-studio, themes) but catalog recorded only 4 (missed telemetry/seo-geo/blog/themes in apps/project-sites/frontend/src). Also gitl.ink missed agent-ui; browse.tools listed blog that is string-literal-only.",
+      "decision": "NOT overwritten this cycle (do-no-harm). A naive rescan regresses/injects noise: (a) JS-only import walk DROPS @theme.tools/themes for bricklabor (themes is CSS @import / package.json dep, not import-from); (b) whole-repo walk matches generated re-export BARRELS (registry.megabyte.space 0 real imports -> 30 spurious export...from hits). Original scan methodology is not recoverable, so no rescan is a provable clean superset. Defect documented + disclosed instead of replaced with a noisier artifact (verify-against-source-of-truth, review-before-deletion, no-silent-skips).",
+      "tests": [
+        "independent subagent (general-purpose): bash semgrep-rules/theme-tools/verify.sh; fresh grep cross-check of 3 clones",
+        "/tmp/fix2.mjs whole-repo superset probe: drops:1 (bricklabor themes) ups:24 incl registry 0->30 spurious barrel"
+      ],
+      "nextStep": "Corrected rescan (theme.tools-clean-tree gated only if it also touches theme.tools; this artifact is in agent-skills so re-scannable anytime) MUST: (1) collapse '@theme.tools/x/<subpath>' -> package; (2) walk whole repo minus node_modules/dist/build/.git/vendor/.wrangler/storybook-static AND skip generated re-export barrels (detect export-* fan-out / registry manifest files); (3) ALSO scan CSS @import + package.json deps to catch CSS-only packages (@theme.tools/themes); (4) compute corrected = UNION(original byConsumer, new finds) so it is a PROVABLE zero-drop superset; (5) re-verify projectsites.dev==8, bricklabor retains themes, registry.megabyte.space stays 0, THEN overwrite catalog + scope-inventory themeToolsUsage + meta. Scanner skeleton saved reasoning in this item.",
+      "delta": "independent review of non-gated built subjects (mandate-4 partial): 2 clean, 1 documented accuracy defect w/ ground truth + safe resume recipe"
     }
   ],
   "checks": [
