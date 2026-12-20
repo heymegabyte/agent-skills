@@ -1891,20 +1891,21 @@
         "routeTreeGen": false
       },
       "themeToolsUsage": {
-        "packages": 11,
-        "distinctSymbols": 142,
+        "packages": 12,
+        "distinctSymbols": 474,
         "byPackage": {
-          "@theme-tools/shared-utils": 6,
-          "@theme-tools/ui": 9,
-          "@theme.tools/ai-gateway": 2,
-          "@theme.tools/auth": 8,
-          "@theme.tools/catalog": 68,
-          "@theme.tools/collab": 1,
-          "@theme.tools/crawl-research": 5,
+          "@theme-tools/shared-utils": 20,
+          "@theme-tools/ui": 17,
+          "@theme.tools/agent-ui": 7,
+          "@theme.tools/ai-gateway": 22,
+          "@theme.tools/auth": 12,
+          "@theme.tools/catalog": 289,
+          "@theme.tools/collab": 5,
+          "@theme.tools/crawl-research": 29,
           "@theme.tools/mcp-worker": 1,
-          "@theme.tools/seo-geo": 36,
+          "@theme.tools/seo-geo": 59,
           "@theme.tools/webhooks": 3,
-          "@theme.tools/workflows": 3
+          "@theme.tools/workflows": 10
         }
       },
       "infra": {
@@ -2352,9 +2353,10 @@
         "routeTreeGen": false
       },
       "themeToolsUsage": {
-        "packages": 1,
-        "distinctSymbols": 3,
+        "packages": 2,
+        "distinctSymbols": 8,
         "byPackage": {
+          "@theme-tools/ui": 5,
           "@theme.tools/mcp-worker": 3
         }
       },
@@ -3437,13 +3439,17 @@
         "routeTreeGen": false
       },
       "themeToolsUsage": {
-        "packages": 4,
-        "distinctSymbols": 35,
+        "packages": 8,
+        "distinctSymbols": 90,
         "byPackage": {
-          "@theme-tools/shared-utils": 1,
-          "@theme-tools/ui": 5,
+          "@theme-tools/shared-utils": 12,
+          "@theme-tools/themes": 2,
+          "@theme-tools/ui": 14,
+          "@theme.tools/blog": 8,
           "@theme.tools/code-studio": 1,
-          "@theme.tools/site-delivery": 28
+          "@theme.tools/seo-geo": 12,
+          "@theme.tools/site-delivery": 28,
+          "@theme.tools/telemetry": 13
         }
       },
       "infra": {
@@ -3963,6 +3969,13 @@
         "mcpConfigFiles": [],
         "ciWorkflowCount": 0,
         "ciWorkflowsPushPr": 0
+      },
+      "themeToolsUsage": {
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
       }
     },
     {
@@ -4575,9 +4588,11 @@
         "routeTreeGen": false
       },
       "themeToolsUsage": {
-        "packages": 0,
-        "distinctSymbols": 0,
-        "byPackage": {}
+        "packages": 1,
+        "distinctSymbols": 1,
+        "byPackage": {
+          "@theme-tools/shared-utils": 1
+        }
       },
       "infra": {
         "instructions": [
