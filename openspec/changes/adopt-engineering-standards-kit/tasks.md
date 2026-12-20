@@ -20,7 +20,7 @@
 ## 2. Queued slices (next cycles — owners in design.md)
 
 - [x] 2.1 §7 **Knip + jscpd baselines (DONE cycle 2)** — `knip@6.57.0` (theme.tools, 60 ws, normal+strict) + `jscpd@5.4.4` (theme.tools 10.95% dup / 11351 pairs; agent-skills/bin 0.56%); raw reports in `~/emdash/repositories/theme-agent-kit/evidence/`. Review-only — deleted nothing. (npx, no dep pollution.)
-  - [ ] 2.1a Author theme.tools `knip.json` → reclassify the 1802 "unused files" RAW UPPER BOUND (strip storybook-static + docs/evidence replay artifacts) for real signal; re-run + record delta.
+  - [~] 2.1a theme.tools `knip.json` SHIPPED (baseline, `5db4ece0d`): artifact ignores (storybook-static/docs/evidence/test-results/dist/generated) + `ignoreExportsUsedInFile`. Measured delta: unused files **1802→1769** (−33). FINDING: artifacts were NOT the bulk — the remaining ~1769 files + 1032 unused exports + 725 unlisted deps need per-workspace `entry` tuning (package.json `exports`/`main` resolution across 60 ws) + genuine orphan review. That per-workspace real-signal pass is the next sub-slice.
   - [ ] 2.1b Investigate 725+ unlisted `@angular/*` deps (×196 core, ×114 rxjs) in the React-first theme.tools — drift vs real use; reconcile with the React-only mandate.
   - [ ] 2.1c Consolidate 3 verbatim cross-package dup blocks (one-canonical-seam): `field-service-platform-standards.ts` 937L (agent-ui↔shared-utils), `field-service-checklists.ts` 848L (forms↔scheduling), `theme-tools-platform-suite.ts` 815L — REVIEW + green consumer tests BEFORE deletion.
   - [ ] 2.1d Register ONE knip (weekly) + ONE jscpd (monthly, + cross-repo duplicate fixture) schedule via the EXISTING scheduler (no duplicate).
