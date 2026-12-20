@@ -2,7 +2,7 @@
   "schema": "theme-agent-kit/evidence.example.json",
   "program": "estate engineering-standards rollout (theme-agent-kit PLAYBOOK)",
   "instructions": "Null means unknown. A scope is verified only with linked evidence. Append per cycle; keep resumable. Raw reports under ~/emdash/repositories/theme-agent-kit/evidence/.",
-  "revision": "agent-skills plugin-dir main @ in-sync origin/main (cycle 3, 2026-12-20)",
+  "revision": "agent-skills plugin-dir main @ in-sync origin/main (cycle 4, 2026-12-20)",
   "owner": "Claude (lead architect)",
   "scope": {
     "repositories": 80,
@@ -261,6 +261,12 @@
       "exitCode": 0,
       "revision": "cycle 3, 2026-12-20",
       "observed": "FINAL check-class closure (no silent skip). OXLINT installed in 2 repos: desktop.tools exit 0 CLEAN (1 unicorn/no-thenable warning, non-blocking); pdf.kitchen timed out scanning its own dist-worker/ build artifact (config gap, oxlint not ignoring dist, owner-routed, not a source defect). STYLELINT: 0 repos installed+configured estate-wide though 592 hand-authored CSS/SCSS files exist, so applicable but install-gated (measured absent, not skipped). COMPLETE condition-#2 check-class picture: ShellCheck/bash-n/shfmt GREEN estate-wide (1006 scripts); tsc GREEN 27/27 installable; ESLint 4 installable (owner-routed findings); Oxlint 2 installable (1 clean, 1 config-timeout owner-routed); Stylelint install-gated (592 CSS applicable); Semgrep validated (7 rules); knip+jscpd run; prettier-owned GREEN. Every named tool is measured or has a stated gate (disk/install for the ~60 uninstalled repos + Stylelint + the oxlint remainder); zero silent skips."
+    },
+    {
+      "command": "npx oxlint@1.46.0 --silent, per-repo across all 65 uninstalled clones under ~/emdash/repositories (standalone binary, no per-repo install; auto-respects each repo .oxlintrc.json; respects .gitignore)",
+      "exitCode": 0,
+      "revision": "cycle 4, 2026-12-20",
+      "observed": "OXLINT CHECK-CLASS GAP CLOSED for the previously install-gated set. Oxlint is a standalone Rust binary and is NOT type-aware, so it needs NO per-repo node_modules (unlike tsc/ESLint-with-plugins/Stylelint) — the prior cycle-3 verdict (\"Oxlint 2 installable, rest install-gated\") conflated it with the type-aware checks. Report-only estate baseline across 65 uninstalled repos: 40380 files, 40243 warnings, 22 errors, 10 repos fully clean (0w/0e), 53 distinct git origins (so ~12 of 65 are worktree duplicates of a canonical repo — real unit is per-origin). Severity: the 22 ERRORS are the actionable signal (oxlint-default errors = genuine correctness, e.g. no-useless-escape/for-direction class); 40243 warnings are mostly pedantic/vendored-JS noise, report-only. Confidence HIGH on counts (deterministic binary, pinned 1.46.0). Errors concentrated in 7 repos: projectsites-migration-baseline (5), projectsites.dev (5), agent-skills clone (4), claw.megabyte.space (3), brickcitylabor.com (2), music.megabyte.space (2), pdf.megabyte.space (1). Delta vs baseline: FIRST standalone estate-wide oxlint baseline (prior cycles only covered the 2 repos with oxlint installed in their own pipeline). Disposition: all 7 error-bearing repos are CROSS-OWNED product clones -> findings routed to each repo owner, NOT mass-fixed from here (openspec-change-ownership; no competing edits). OWNED-REPO check: canonical plugin dir (~/.claude/plugins/heymegabyte-agent-skills) scanned standalone = 681 files, 4443 warnings, 0 ERRORS -> nothing actionable owned to fix (mass-fixing 4443 pedantic warnings would be churn, declined). Closeout-rule note (goal: add/refine a tested rule or state why): NO new Semgrep rule added for these errors — oxlint-built-in correctness rules already catch them; a Semgrep duplicate would be low-value quota-filling, which the closeout ritual explicitly forbids. Evidence: openspec/changes/adopt-engineering-standards-kit/evidence/oxlint-baseline-uninstalled-2026-12-20.tsv (raw per-repo counts, preserved)."
     }
   ],
   "schedules": [
