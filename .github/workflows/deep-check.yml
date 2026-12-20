@@ -1,0 +1,37 @@
+name: Deep Check (jscpd clone baseline)
+
+# For routine checks see openspec/changes/verify-manual-workflows/design.md.
+# Review-only: jscpd never fails on duplication (no --threshold); the step
+# exits non-zero only if the tool itself fails to run. Reports are the artifact.
+# Runs the pinned bin/deep-check-knip-jscpd.sh self-baseline against this repo.
+# Cross-repo knip (theme.tools) stays an operator-local invocation because knip
+# resolves the target's installed deps, which a bare checkout here lacks.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Deep check (jscpd self-baseline, review-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash bin/deep-check-knip-jscpd.sh --repo . --mode jscpd --out "$RUNNER_TEMP/deep-check"
+
+      - name: Upload reports artifact
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: deep-check-reports
+          path: ${{ runner.temp }}/deep-check
+          if-no-files-found: error
+          retention-days: 30

@@ -11,6 +11,11 @@ The baseline is `d809f1b5934d8c4c4178975686c4cc0c5e4f1817`. For routine runs use
 - Lines 85–124 verify optional candidate staging, activation isolation and rollback in disposable paths. Preserve pinned inputs and run only on explicit request.
 - Include changes to control-plane, RTK bootstrap, adapters, rotation tests, telemetry, OpenCode launcher and tests, Paperclip stdio runner and this file. Exact legacy paths are in baseline lines 16–38.
 
+### .github/workflows/deep-check.yml
+
+- Lines 1–30 run `bash bin/deep-check-knip-jscpd.sh --repo . --mode jscpd --out "$RUNNER_TEMP/deep-check"` independently, monthly (jscpd clone-dup baseline per PLAYBOOK §7). Review-only: jscpd runs with no `--threshold`, so it never fails on duplication; the step exits non-zero only if the tool itself fails to run. The self-baseline reference at adoption was ~12.64% clone-dup across this repo (vendored mcp-servers + skill boilerplate — review-before-dedup, not a gate).
+- Lines 31–36 retain 30-day [artifact retention](https://github.com/actions/upload-artifact) for the dated raw reports. Cross-repo knip against `theme.tools` stays an operator-local invocation of the same script (`--repo <path>`), because knip resolves the target's installed deps that a bare checkout here lacks. Do not add a `--threshold` or auto-delete; dedup decisions require review (one-canonical-seam).
+
 ### .github/workflows/doc-urls-check.yml
 
 - Lines 1–27 retain Monday 10:23 UTC as the independent monitoring cadence. Run `bash bin/check-doc-urls.sh --json`. Require zero exit and zero failures. Treat 4xx as skipped and network failures or 5xx as failures.
