@@ -107,11 +107,24 @@ run_knip() {
 }
 run_jscpd() {
   echo "== jscpd@$JSCPD_VERSION (--min-tokens $JSCPD_MIN_TOKENS) =="
-  (cd "$repo" && npx --yes "jscpd@$JSCPD_VERSION" . \
-    --min-tokens "$JSCPD_MIN_TOKENS" \
-    --reporters json,console \
-    --ignore "**/node_modules/**,**/dist/**,**/storybook-static/**,**/*.generated.*" \
-    --output "$report_dir/jscpd") 2>&1 | tail -15 || rc=1
+  # Honor a repo's own .jscpd.json baseline: jscpd v5 lets a CLI --ignore REPLACE
+  # (not merge with) the config file's ignore list, so when the repo ships a config
+  # we must omit --ignore and let jscpd read it — otherwise a per-repo baseline
+  # (e.g. excluding vendored/generated trees) is silently clobbered by the default
+  # below. Repos without a config get the generic build-artifact default.
+  if [ -f "$repo/.jscpd.json" ] || [ -f "$repo/.jscpd.jsonc" ]; then
+    echo "   using repo .jscpd.json baseline (CLI --ignore omitted so it is not overridden)"
+    (cd "$repo" && npx --yes "jscpd@$JSCPD_VERSION" . \
+      --min-tokens "$JSCPD_MIN_TOKENS" \
+      --reporters json,console \
+      --output "$report_dir/jscpd") 2>&1 | tail -15 || rc=1
+  else
+    (cd "$repo" && npx --yes "jscpd@$JSCPD_VERSION" . \
+      --min-tokens "$JSCPD_MIN_TOKENS" \
+      --reporters json,console \
+      --ignore "**/node_modules/**,**/dist/**,**/storybook-static/**,**/*.generated.*" \
+      --output "$report_dir/jscpd") 2>&1 | tail -15 || rc=1
+  fi
 }
 
 case "$mode" in

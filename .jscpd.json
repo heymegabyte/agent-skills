@@ -1,0 +1,26 @@
+{
+  "//": "jscpd baseline for agent-skills. Copy-paste detection targets REFACTORABLE authored code; exclude vendored, generated, and intentionally-templated trees so the recurring monthly scan (bin/deep-check-knip-jscpd.sh via .github/workflows/deep-check.yml) reports authored-code dup, not noise. The ignore set mirrors the repo's established non-authored classification (the lefthook markdownlint ignore globs) plus standard build artifacts. Measured 2026-12-20: without this, jscpd reported 12.63% dominated by mcp-servers/* (vendored MCP source), skills/* (generated projections), and templated dirs.",
+  "minTokens": 50,
+  "gitignore": true,
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/storybook-static/**",
+    "**/*.generated.*",
+    "mcp-servers/**",
+    "skills/**",
+    "templates/**",
+    "template/**",
+    "_archived/**",
+    "backups/**",
+    "_competitors/**",
+    "file-history/**",
+    "projects/**",
+    "sessions/**",
+    "tasks/**",
+    "shell-snapshots/**",
+    "session-env/**",
+    "paste-cache/**",
+    ".lint-history/**"
+  ]
+}
