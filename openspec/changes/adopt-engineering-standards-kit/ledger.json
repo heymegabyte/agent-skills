@@ -12,7 +12,7 @@
     "components": null,
     "layouts": null,
     "mcpClients": null,
-    "note": "§1 repo denominator now ENUMERATED (80 active first-party). websites/routeFamilies/components/layouts counts are §5 json-render-inventory work, still pending (per-site enumeration)."
+    "note": "§1 repo denominator now ENUMERATED + PERSISTED (80 active first-party) in scope-inventory.json — resumable per-repo checklist (org/visibility/defaultBranch/isDomainNamed/localClone). websites/routeFamilies/components/layouts counts are §5 json-render-inventory work, still pending (per-site enumeration, iterate scope-inventory.repos)."
   },
   "items": [
     {
@@ -30,12 +30,12 @@
       "id": "estate-repo-denominator",
       "owner": "Claude", "change": "adopt-engineering-standards-kit", "kind": "inventory",
       "source": "gh api --paginate (heymegabyte + provision-pc + ansible-lightspeed + projectsites-dev)", "consumer": "program scope",
-      "revision": "cycle 2", "expected": "full authorized-repo denominator, all pages, not a sample", "observed": "88 repos total; 80 active first-party; 1 archived; 7 forks; 100% paginated",
-      "tests": ["gh auth status", "gh api --paginate orgs/heymegabyte/repos"],
-      "artifacts": ["(summary in scope.repositoriesNote; full active list captured in cycle-2 report)"],
-      "baseline": "cycle-1 unknown: denominator not enumerated", "delta": "denominator established; program no longer uses a sample",
-      "status": "verified", "excludedReason": null, "rollback": "n/a (read-only)",
-      "blockedBy": null, "nextStep": "per-site websites/routeFamilies/components/layouts enumeration (§5)", "ideas": []
+      "revision": "cycle 2; list PERSISTED cycle 13 (2026-12-20)", "expected": "full authorized-repo denominator, all pages, not a sample, AND the enumerated list persisted as a resumable artifact", "observed": "88 repos total; 80 active first-party (re-verified cycle 13: heymegabyte 75 + provision-pc 3 + ansible-lightspeed 1 + projectsites-dev 1); 1 archived; 7 forks; 100% paginated. Enumerated list now persisted: scope-inventory.json (per-repo org/visibility/defaultBranch/isDomainNamed/localClone; 62 domain-named, 73/80 locally cloned, 7 not-yet-cloned named).",
+      "tests": ["gh auth status", "gh api --paginate orgs/<org>/repos --jq 'select(.archived==false and .fork==false)'", "python3 -m json.tool scope-inventory.json"],
+      "artifacts": ["scope-inventory.json (the enumerated resumable denominator)"],
+      "baseline": "cycle-1 unknown: denominator not enumerated; cycle-2 count asserted but list NOT persisted in-change", "delta": "cycle 13: converted the asserted '80' into a concrete enumerated, JSON-validated, resumable checklist — mandate-(1) 'accounted for' is now verifiable against a file, and §5 (2.4/2.5) has its work-list incl. the 7 repos needing clone.",
+      "status": "verified", "excludedReason": null, "rollback": "n/a (read-only; delete scope-inventory.json to revert)",
+      "blockedBy": null, "nextStep": "per-site websites/routeFamilies/components/layouts enumeration (§5), iterating the scope-inventory repos; clone the 7 missing first", "ideas": []
     },
     {
       "id": "knip-jscpd-baseline",

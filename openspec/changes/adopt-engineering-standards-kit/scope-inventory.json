@@ -1,0 +1,826 @@
+{
+  "meta": {
+    "generated_at": "2026-12-20T09:18:49Z",
+    "source": "gh api --paginate orgs/<org>/repos (select archived==false and fork==false)",
+    "orgs": [
+      "heymegabyte",
+      "provision-pc",
+      "ansible-lightspeed",
+      "projectsites-dev"
+    ],
+    "note": "Resumable scope denominator for adopt-engineering-standards-kit. Enumerated (not sampled) active first-party repos = the mandate-(1) 'accounted for' checklist + the §5 json-render parity (2.4/2.5) work-list. isDomainNamed flags the ~deployable-site subset; localClone = present under ~/emdash/repositories. Excludes 1 archived (claimyour.site) + 7 forks."
+  },
+  "summary": {
+    "total": 80,
+    "byOrg": {
+      "ansible-lightspeed": 1,
+      "heymegabyte": 75,
+      "projectsites-dev": 1,
+      "provision-pc": 3
+    },
+    "domainNamed": 62,
+    "locallyCloned": 73
+  },
+  "repos": [
+    {
+      "defaultBranch": "main",
+      "full_name": "ansible-lightspeed/testing-for-wisdom",
+      "name": "testing-for-wisdom",
+      "org": "ansible-lightspeed",
+      "private": true,
+      "pushedAt": "2023-04-03T12:57:23Z",
+      "isDomainNamed": false,
+      "localClone": false
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/agent-skills",
+      "name": "agent-skills",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-20T09:16:26Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/alien.megabyte.space",
+      "name": "alien.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-03T01:14:19Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/apply.help",
+      "name": "apply.help",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-27T02:26:40Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/backup.megabyte.space",
+      "name": "backup.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-14T06:28:33Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/bestwebapps.net",
+      "name": "bestwebapps.net",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T19:03:11Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/bricklabor.com",
+      "name": "bricklabor.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-13T02:26:39Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/browse.company",
+      "name": "browse.company",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T03:51:22Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/browse.computer",
+      "name": "browse.computer",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:37:46Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/browse.tools",
+      "name": "browse.tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:52:32Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/bz.rocks",
+      "name": "bz.rocks",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-19T04:23:42Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/claw.megabyte.space",
+      "name": "claw.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-03T06:47:02Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "megabyte-os",
+      "full_name": "heymegabyte/cloudflare-os",
+      "name": "cloudflare-os",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T04:47:53Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "heymegabyte/coolify-host-config",
+      "name": "coolify-host-config",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-10-26T19:22:55Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/coolify.megabyte.space",
+      "name": "coolify.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-13T02:17:13Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/crawl.cheap",
+      "name": "crawl.cheap",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-20T02:10:16Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/desktop.company",
+      "name": "desktop.company",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-03T13:52:37Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/desktop.management",
+      "name": "desktop.management",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-27T16:20:17Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/desktop.tools",
+      "name": "desktop.tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T20:15:11Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/dial.engineer",
+      "name": "dial.engineer",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:37:27Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/draftl.ink",
+      "name": "draftl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-15T00:12:18Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/ghost.claims",
+      "name": "ghost.claims",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-15T23:25:47Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/gitl.ink",
+      "name": "gitl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T01:25:24Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/give.place",
+      "name": "give.place",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:39:57Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/go.megabyte.space",
+      "name": "go.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-29T02:07:47Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/grafana.megabyte.space",
+      "name": "grafana.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-14T06:50:46Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/health.megabyte.space",
+      "name": "health.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T20:32:58Z",
+      "isDomainNamed": true,
+      "localClone": false
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/home.megabyte.space",
+      "name": "home.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-15T01:19:01Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/homebrew-tap",
+      "name": "homebrew-tap",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2024-01-16T00:51:00Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/inbox.vision",
+      "name": "inbox.vision",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T00:12:48Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/inboxl.ink",
+      "name": "inboxl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-10-26T20:23:38Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "heymegabyte/indie-music-toolkit",
+      "name": "indie-music-toolkit",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-05-30T20:48:14Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "heymegabyte/install.doctor",
+      "name": "install.doctor",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-14T22:57:52Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/issuel.ink",
+      "name": "issuel.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T19:47:38Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/legion.megabyte.space",
+      "name": "legion.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T13:48:09Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/linkbl.ink",
+      "name": "linkbl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T15:53:33Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/lonemountainglobal.com",
+      "name": "lonemountainglobal.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-07-15T15:53:23Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mail-desktop-tools",
+      "name": "mail-desktop-tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-27T00:55:54Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mail.megabyte.space",
+      "name": "mail.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-02T08:29:53Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mcp.megabyte.space",
+      "name": "mcp.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T03:05:28Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/meet.megabyte.space",
+      "name": "meet.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T05:06:17Z",
+      "isDomainNamed": true,
+      "localClone": false
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/michael.megabyte.space",
+      "name": "michael.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-10-24T05:14:20Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/mission.megabyte.space",
+      "name": "mission.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T20:22:21Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/musicblobs.com",
+      "name": "musicblobs.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T20:34:10Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/nimble.news",
+      "name": "nimble.news",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-23T04:43:34Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/njsk.org",
+      "name": "njsk.org",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-19T06:17:36Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/nuclear.megabyte.space",
+      "name": "nuclear.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T05:50:59Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/omen.megabyte.space",
+      "name": "omen.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T09:09:42Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/oneprompt.site",
+      "name": "oneprompt.site",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T01:27:02Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/pdf.kitchen",
+      "name": "pdf.kitchen",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:03:10Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/post.vision",
+      "name": "post.vision",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:37:45Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/projectsites.dev",
+      "name": "projectsites.dev",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T23:39:00Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/proxmox.megabyte.space",
+      "name": "proxmox.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T08:30:34Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/publish.engineer",
+      "name": "publish.engineer",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T06:48:16Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/pulse.megabyte.space",
+      "name": "pulse.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-15T23:36:23Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/qubes.cloud",
+      "name": "qubes.cloud",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:27:58Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/questionl.ink",
+      "name": "questionl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:01:19Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/radiant.website",
+      "name": "radiant.website",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:23:08Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/registry.megabyte.space",
+      "name": "registry.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T22:04:42Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/second-order-thinking.megabyte.space",
+      "name": "second-order-thinking.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T01:03:32Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/seeder.megabyte.space",
+      "name": "seeder.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T17:46:49Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/skillsl.ink",
+      "name": "skillsl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T09:03:00Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/soupl.ink",
+      "name": "soupl.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T19:53:40Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/status.charity",
+      "name": "status.charity",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-16T17:34:15Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/status.megabyte.space",
+      "name": "status.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-30T20:25:05Z",
+      "isDomainNamed": true,
+      "localClone": false
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/swarml-fleet-qualification-fixture",
+      "name": "swarml-fleet-qualification-fixture",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-11-29T14:36:06Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/swarml.ink",
+      "name": "swarml.ink",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T22:15:33Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/template.company",
+      "name": "template.company",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:20:15Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/template.projectsites.dev",
+      "name": "template.projectsites.dev",
+      "org": "heymegabyte",
+      "private": false,
+      "pushedAt": "2026-12-02T23:48:37Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/thebestsites.com",
+      "name": "thebestsites.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T14:24:29Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/theme.tools",
+      "name": "theme.tools",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T09:16:51Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/tomy.house",
+      "name": "tomy.house",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T17:17:18Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/uptime.megabyte.space",
+      "name": "uptime.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-02T18:35:42Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/videoblobs.com",
+      "name": "videoblobs.com",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-12T22:17:11Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/voice.build",
+      "name": "voice.build",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-20T02:26:05Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "heymegabyte/zen.megabyte.space",
+      "name": "zen.megabyte.space",
+      "org": "heymegabyte",
+      "private": true,
+      "pushedAt": "2026-12-13T01:54:49Z",
+      "isDomainNamed": true,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "main",
+      "full_name": "projectsites-dev/2ad27787-63c9-414d-b1e4-2ca5a43d657a",
+      "name": "2ad27787-63c9-414d-b1e4-2ca5a43d657a",
+      "org": "projectsites-dev",
+      "private": true,
+      "pushedAt": "2026-10-25T10:30:58Z",
+      "isDomainNamed": false,
+      "localClone": false
+    },
+    {
+      "defaultBranch": "dev",
+      "full_name": "provision-pc/ansible-snapd",
+      "name": "ansible-snapd",
+      "org": "provision-pc",
+      "private": false,
+      "pushedAt": "2021-09-22T05:37:41Z",
+      "isDomainNamed": false,
+      "localClone": false
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "provision-pc/homebrew-tap",
+      "name": "homebrew-tap",
+      "org": "provision-pc",
+      "private": false,
+      "pushedAt": "2023-03-23T13:04:21Z",
+      "isDomainNamed": false,
+      "localClone": true
+    },
+    {
+      "defaultBranch": "master",
+      "full_name": "provision-pc/scoops",
+      "name": "scoops",
+      "org": "provision-pc",
+      "private": false,
+      "pushedAt": "2023-03-23T13:04:16Z",
+      "isDomainNamed": false,
+      "localClone": false
+    }
+  ]
+}
