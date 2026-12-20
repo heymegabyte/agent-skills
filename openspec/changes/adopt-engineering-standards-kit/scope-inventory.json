@@ -639,6 +639,41 @@
       "estateDistinctSymbols": 1351,
       "artifact": "theme-tools-usage-catalog.json (full estate catalog + per-consumer @theme.tools symbol sets)",
       "note": "The component/export half of \"component, layout and route parity against inventory\". 40/52 consumers import @theme.tools/* at source; the other 12 dep on it but render coming-soon/worker-only or via workspace re-export. Counts here; full symbol lists in the artifact."
+    },
+    "infraInventoryScan": {
+      "generated_at": "2026-12-20T09:18:49Z",
+      "method": "read-only per-clone scan for the mandate-(1) dimensions not yet inventoried: instructions (CLAUDE/AGENTS/GEMINI.md + cursor/windsurf), hooks (lefthook/husky/custom .git/hooks), MCP scopes (.mcp.json + ~/.claude.json per-checkout local mcpServers), CI (.github/workflows). No writes.",
+      "reposTotal": 80,
+      "cloned": 73,
+      "notCloned": 7,
+      "instructions": {
+        "withAny": 58,
+        "breakdown": {
+          "CLAUDE.md": 53,
+          "AGENTS.md": 58,
+          "GEMINI.md": 7,
+          ".cursorrules": 2,
+          ".windsurfrules": 2
+        },
+        "note": "15/73 cloned repos have NO instructions file"
+      },
+      "hooks": {
+        "lefthook": 4,
+        "husky": 2,
+        "note": "only 4/73 use lefthook — estate pre-commit-hook coverage is a standards gap (fix = per-repo WRITE, gated)"
+      },
+      "mcpScopes": {
+        "repoDotMcpJson": 2,
+        "claudeJsonLocalScopedCheckouts": 2,
+        "note": "per-checkout local MCP scoping (goal §4) is set on only 2/97 ~/.claude.json checkouts: projectsites.dev (activepieces,langfuse) + mcp.megabyte.space-3 (chrome-devtools,playwright, this program 2.2). Rare across estate — the §4 per-checkout mandate is largely unrealized (fix = per-checkout claude mcp add, session-local)."
+      },
+      "ci": {
+        "reposWithWorkflows": 29,
+        "workflowsTotal": 107,
+        "reposReferencingPushPrTriggers": 27,
+        "reposDispatchOnly": 2,
+        "note": "count only (not a doctrine-violation verdict) — per-workflow push/pr-vs-dispatch classification needs per-file analysis; estate doctrine keeps Actions disabled-by-default + dispatch-only."
+      }
     }
   },
   "summary": {
@@ -662,7 +697,10 @@
       "pushedAt": "2023-04-03T12:57:23Z",
       "isDomainNamed": false,
       "localClone": false,
-      "adoption": null
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
     },
     {
       "defaultBranch": "main",
@@ -679,6 +717,23 @@
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          "GEMINI.md",
+          ".cursorrules",
+          ".windsurfrules"
+        ],
+        "lefthook": true,
+        "husky": false,
+        "customGitHooks": 1,
+        "mcpConfigFiles": [
+          ".mcp.json"
+        ],
+        "ciWorkflowCount": 8,
+        "ciWorkflowsPushPr": 4
       }
     },
     {
@@ -723,6 +778,18 @@
         "byPackage": {
           "@theme-tools/ui": 1
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -771,6 +838,18 @@
         "byPackage": {
           "@theme-tools/ui": 5
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -812,6 +891,15 @@
         "byPackage": {
           "@theme-tools/ui": 2
         }
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -829,6 +917,18 @@
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -887,6 +987,19 @@
           "@theme.tools/shared-utils": 1,
           "@theme.tools/themes": 0
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          "GEMINI.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -943,6 +1056,18 @@
           "@theme.tools/outreach-compose": 4,
           "@theme.tools/webgl-background": 1
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -994,6 +1119,18 @@
           "@theme-tools/ui": 2,
           "@theme.tools/mcp-worker": 2
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1050,6 +1187,18 @@
           "@theme-tools/ui": 42,
           "@theme.tools/blog": 7
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1096,6 +1245,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": true,
+        "husky": false,
+        "customGitHooks": 3,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 3,
+        "ciWorkflowsPushPr": 3
       }
     },
     {
@@ -1116,6 +1277,17 @@
           "workers"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1164,6 +1336,17 @@
         "byPackage": {
           "@theme-tools/ui": 5
         }
+      },
+      "infra": {
+        "instructions": [
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 9,
+        "ciWorkflowsPushPr": 4
       }
     },
     {
@@ -1181,6 +1364,15 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1222,6 +1414,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1275,6 +1479,18 @@
           "@theme.tools/seo-geo": 1,
           "@theme.tools/telemetry": 4
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1322,6 +1538,18 @@
         "byPackage": {
           "@theme-tools/ui": 8
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1377,6 +1605,18 @@
           "@theme.tools/blog": 48,
           "@theme.tools/status": 6
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1423,6 +1663,18 @@
           "@theme.tools/blog": 1,
           "@theme.tools/status": 7
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1474,6 +1726,18 @@
           "@theme-tools/ui": 5,
           "@theme.tools/mcp-worker": 2
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1491,6 +1755,15 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1542,6 +1815,18 @@
           "@theme.tools/auth": 2,
           "@theme.tools/blog": 12
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1621,6 +1906,18 @@
           "@theme.tools/webhooks": 3,
           "@theme.tools/workflows": 3
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1673,6 +1970,18 @@
           "@theme.tools/billing": 1,
           "@theme.tools/mcp-worker": 2
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1690,6 +1999,15 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1731,6 +2049,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -1742,7 +2072,10 @@
       "pushedAt": "2026-11-30T20:32:58Z",
       "isDomainNamed": true,
       "localClone": false,
-      "adoption": null
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
     },
     {
       "defaultBranch": "main",
@@ -1790,6 +2123,18 @@
         "byPackage": {
           "@theme-tools/ui": 7
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1807,6 +2152,15 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1892,6 +2246,18 @@
           "@theme.tools/telemetry": 4,
           "@theme.tools/workflows": 8
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1909,6 +2275,18 @@
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1926,6 +2304,18 @@
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -1967,6 +2357,19 @@
         "byPackage": {
           "@theme.tools/mcp-worker": 3
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          "GEMINI.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 23,
+        "ciWorkflowsPushPr": 10
       }
     },
     {
@@ -2010,6 +2413,18 @@
         "byPackage": {
           "@theme-tools/shared-utils": 1
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -2051,6 +2466,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -2098,6 +2525,20 @@
         "byPackage": {
           "@theme-tools/shared-utils": 1
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 1,
+        "mcpConfigFiles": [
+          ".mcp.json"
+        ],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2143,6 +2584,18 @@
         "byPackage": {
           "@theme-tools/ui": 4
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2162,6 +2615,15 @@
           "workers"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2225,6 +2687,15 @@
           "@theme.tools/mail-e2e": 2,
           "@theme.tools/mail-transport": 7
         }
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2242,6 +2713,17 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2253,7 +2735,10 @@
       "pushedAt": "2026-12-12T05:06:17Z",
       "isDomainNamed": true,
       "localClone": false,
-      "adoption": null
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
     },
     {
       "defaultBranch": "main",
@@ -2299,6 +2784,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2344,6 +2841,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -2389,6 +2898,18 @@
         "byPackage": {
           "@theme-tools/shared-utils": 1
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2406,6 +2927,15 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2457,6 +2987,18 @@
           "@theme-tools/shared-utils": 1,
           "@theme-tools/ui": 9
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -2503,6 +3045,15 @@
         "byPackage": {
           "@theme-tools/ui": 9
         }
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2544,6 +3095,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -2667,6 +3230,17 @@
           "@theme.tools/uploads": 5,
           "@theme.tools/workflows": 6
         }
+      },
+      "infra": {
+        "instructions": [
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2733,6 +3307,18 @@
           "@theme.tools/mcp-worker": 3,
           "@theme.tools/status": 8
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": true,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -2787,6 +3373,18 @@
           "@theme.tools/auth": 2,
           "@theme.tools/mcp-worker": 2
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2847,6 +3445,19 @@
           "@theme.tools/code-studio": 1,
           "@theme.tools/site-delivery": 28
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          "GEMINI.md"
+        ],
+        "lefthook": true,
+        "husky": true,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 25,
+        "ciWorkflowsPushPr": 22
       }
     },
     {
@@ -2888,6 +3499,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 1,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -2936,6 +3559,18 @@
         "byPackage": {
           "@theme-tools/ui": 5
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -2953,6 +3588,18 @@
         "jsonRender": true,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3004,6 +3651,18 @@
           "@theme-tools/ui": 15,
           "@theme.tools/mcp-worker": 3
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3053,6 +3712,18 @@
           "@theme.tools/mcp-worker": 3,
           "@theme.tools/status": 5
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3104,6 +3775,18 @@
           "@theme-tools/ui": 8,
           "@theme.tools/mcp-worker": 3
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3124,6 +3807,15 @@
           "workers"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3144,6 +3836,15 @@
           "workers"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3164,6 +3865,15 @@
           "next"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -3209,6 +3919,19 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          "GEMINI.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 3,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -3228,6 +3951,18 @@
           "workers"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3276,6 +4011,18 @@
         "byPackage": {
           "@theme-tools/ui": 8
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3287,7 +4034,10 @@
       "pushedAt": "2026-11-30T20:25:05Z",
       "isDomainNamed": true,
       "localClone": false,
-      "adoption": null
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
     },
     {
       "defaultBranch": "main",
@@ -3304,6 +4054,15 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3359,6 +4118,17 @@
         "byPackage": {
           "@theme-tools/ui": 1
         }
+      },
+      "infra": {
+        "instructions": [
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3410,6 +4180,18 @@
           "@theme-tools/ui": 4,
           "@theme.tools/mcp-worker": 3
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3459,6 +4241,21 @@
         "byPackage": {
           "@theme-tools/ui": 12
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          "GEMINI.md",
+          ".cursorrules",
+          ".windsurfrules"
+        ],
+        "lefthook": true,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 2,
+        "ciWorkflowsPushPr": 2
       }
     },
     {
@@ -3510,6 +4307,18 @@
           "@theme.tools/forms": 5,
           "@theme.tools/integrations": 2
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3651,6 +4460,19 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md",
+          "GEMINI.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 5,
+        "ciWorkflowsPushPr": 4
       }
     },
     {
@@ -3670,6 +4492,18 @@
           "workers"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3690,6 +4524,15 @@
           "next"
         ],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3735,6 +4578,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3786,6 +4641,18 @@
           "@theme-tools/ui": 15,
           "@theme.tools/mcp-worker": 2
         }
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3827,6 +4694,18 @@
         "packages": 0,
         "distinctSymbols": 0,
         "byPackage": {}
+      },
+      "infra": {
+        "instructions": [
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 1,
+        "ciWorkflowsPushPr": 1
       }
     },
     {
@@ -3838,7 +4717,10 @@
       "pushedAt": "2026-10-25T10:30:58Z",
       "isDomainNamed": false,
       "localClone": false,
-      "adoption": null
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
     },
     {
       "defaultBranch": "dev",
@@ -3849,7 +4731,10 @@
       "pushedAt": "2021-09-22T05:37:41Z",
       "isDomainNamed": false,
       "localClone": false,
-      "adoption": null
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
     },
     {
       "defaultBranch": "master",
@@ -3866,6 +4751,15 @@
         "jsonRender": false,
         "stack": [],
         "themeToolsVersions": {}
+      },
+      "infra": {
+        "instructions": [],
+        "lefthook": false,
+        "husky": false,
+        "customGitHooks": 0,
+        "mcpConfigFiles": [],
+        "ciWorkflowCount": 0,
+        "ciWorkflowsPushPr": 0
       }
     },
     {
@@ -3877,7 +4771,10 @@
       "pushedAt": "2023-03-23T13:04:16Z",
       "isDomainNamed": false,
       "localClone": false,
-      "adoption": null
+      "adoption": null,
+      "infra": {
+        "cloned": false
+      }
     }
   ]
 }

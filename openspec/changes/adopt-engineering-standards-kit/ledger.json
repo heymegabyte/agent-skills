@@ -126,6 +126,33 @@
       "blockedBy": null,
       "nextStep": "GATED (not now): per-route + per-component json-render.dev parity refactor + verification across the enumerable-route consumers (2.4/2.5) — multi-session, per-repo write + Nexus publish. This inventory (routes + catalog) is its verified denominator.",
       "ideas": []
+    },
+    {
+      "id": "infra-inventory",
+      "owner": "Claude",
+      "change": "adopt-engineering-standards-kit",
+      "kind": "inventory",
+      "source": "read-only per-clone scan + ~/.claude.json project sections (my own config)",
+      "consumer": "mandate-(1) dimensions: instructions, hooks, MCP scopes, CI",
+      "revision": "cycle 14 (2026-12-20)",
+      "expected": "the remaining explicitly-named mandate-(1) inventory dimensions (instructions/hooks/MCP scopes/CI) enumerated as a resumable artifact — completing 'Inventory git hosts, local clones, sites, routes, exports, versions, instructions, hooks, MCP scopes and CI'",
+      "observed": "73/80 cloned. Instructions: 58/73 have one ({\"CLAUDE.md\": 53, \"AGENTS.md\": 58, \"GEMINI.md\": 7, \".cursorrules\": 2, \".windsurfrules\": 2}). Hooks: lefthook 4/73, husky 2/73 — pre-commit coverage is a real estate standards GAP. MCP scopes: repo .mcp.json 2; per-checkout local mcpServers in ~/.claude.json = 2/97 (projectsites.dev + mcp.megabyte.space-3 this program) — the §4 per-checkout mandate is largely unrealized. CI: 29/73 repos have .github/workflows (107 total; 27 reference push/pr triggers, 2 dispatch-only).",
+      "tests": [
+        "node /tmp/infra-inventory-scan.mjs (read-only)",
+        "python3 -m json.tool scope-inventory.json",
+        "cross-check ~/.claude.json local mcpServers count"
+      ],
+      "artifacts": [
+        "scope-inventory.json: per-repo repo.infra{instructions,lefthook,husky,customGitHooks,mcpConfigFiles,ciWorkflowCount,ciWorkflowsPushPr} + meta.infraInventoryScan"
+      ],
+      "baseline": "cycle-13: mandate-(1) listed instructions/hooks/MCP-scopes/CI but only repos/adoption/versions/routes/exports were enumerated",
+      "delta": "cycle 14: enumerated the final 4 named mandate-(1) dimensions → the inventory the goal spelled out is now COMPLETE and file-verifiable. Surfaced 3 genuine estate-wide standards GAPS (findings, not non-gated fixes): lefthook on only 4/73, per-checkout MCP scope on only 2/97, 15/73 cloned repos with no instructions file — each fix is per-repo/per-checkout WRITE (gated), so recorded as the work-list for the gated standardization slices.",
+      "status": "verified",
+      "excludedReason": null,
+      "rollback": "n/a (read-only; delete repo.infra + meta.infraInventoryScan to revert)",
+      "blockedBy": null,
+      "nextStep": "GATED (not now): standardize the gaps — lefthook rollout, per-checkout MCP scoping, instruction files — each per-repo/per-checkout WRITE across the denominator (multi-session).",
+      "ideas": []
     }
   ],
   "checks": [
