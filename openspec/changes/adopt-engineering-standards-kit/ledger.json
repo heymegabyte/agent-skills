@@ -12,7 +12,7 @@
     "components": null,
     "layouts": null,
     "mcpClients": null,
-    "note": "§1 repo denominator now ENUMERATED + PERSISTED (80 active first-party) in scope-inventory.json — resumable per-repo checklist (org/visibility/defaultBranch/isDomainNamed/localClone + cycle-13 adoption scan). ADOPTION BASELINE (cycle 13, read-only over 73 clones): 52 consume @theme.tools/*, 56 reference json-render, stacks vite 28/workers 38/next 2/angular 1; 21 cloned repos not-yet-consuming = the §5 parity work-list; stack-drift named (seeder/uptime=next, videoblobs=angular). websites/routeFamilies/components/layouts counts remain §5 per-site enumeration (iterate scope-inventory.repos, clone the 7 missing first)."
+    "note": "§1 repo denominator now ENUMERATED + PERSISTED (80 active first-party) in scope-inventory.json — resumable per-repo checklist (org/visibility/defaultBranch/isDomainNamed/localClone + cycle-13 adoption scan). ADOPTION BASELINE (cycle 13, read-only over 73 clones): 52 consume @theme.tools/*, 56 reference json-render, stacks vite 28/workers 38/next 2/angular 1; 21 cloned repos not-yet-consuming = the §5 parity work-list; stack-drift named (seeder/uptime=next, videoblobs=angular). websites/routeFamilies/components/layouts counts remain §5 per-site enumeration (iterate scope-inventory.repos, clone the 7 missing first). VERSION-DRIFT (cycle 13, read-only): 57 @theme.tools pkgs tracked / 52 consumers, 45/57 drift; @theme-tools/ui = 16 ranges across 41 consumers (mostly stale file:vendor/*.tgz tarball pins 1.0.74-1.0.96) — the measured [[theme-tools-first-storage]] 'consume LATEST not file: tarball' violation; drives §2.4 re-pin-to-registry (gated on Nexus publish + per-repo write)."
   },
   "items": [
     {
