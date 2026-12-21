@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -20,7 +20,9 @@ function fixture(t) {
   const pack = (name, members) => put('_packs/' + name + '.yml',
     'name: ' + name + '\ndescription: Fixture\nmembers:\n' + members.map(x => '  - ' + x + '\n').join(''));
   const run = () => spawnSync(process.execPath, ['scripts/validate-packs.mjs'], { cwd: root, encoding: 'utf8' });
-  const claims = () => spawnSync('bash', ['bin/check-pack-frontmatter.sh', '--json'], { cwd: root, encoding: 'utf8' });
+  const claims = (args = ['--json']) => spawnSync('bash', ['bin/check-pack-frontmatter.sh', ...args], {
+    cwd: root, encoding: 'utf8', timeout: 5000,
+  });
   put('rules/shared.md', "---\npack: 'core'\n---\npack: bogus\n");
   put('01-example/SKILL.md', '---\nname: example\ndescription: Example\npack: core\n---\n');
   put('bin/check.mjs', 'throw Error("must never run")');
@@ -101,4 +103,52 @@ for name in packs:
     assert runtime[name] == [m for m in declared if not m.startswith("bin/")], name
 `], { cwd: repo, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('pack claim reports retain UTF-8 BOM declarations and summarize unclaimed rules', t => {
+  const { claims, run, put, root } = fixture(t);
+  put('rules/missing.md', '\uFEFF---\npack: missing\n---\n');
+  put('rules/skipped.md', '# Plain markdown\n');
+  const result = claims();
+  assert.equal(result.status, 1);
+  const { meta, summary, drift } = JSON.parse(result.stdout);
+  assert.ok(meta.repo && meta.git_sha && meta.generated_at);
+  assert.deepEqual(summary, { total_rules: 2, total_packs: 1, drift_count: 1, pass: 1, fail: 1, skip: 1, exit: 1 });
+  assert.equal(drift[0].rule, 'missing');
+  const human = claims([]);
+  assert.equal(human.status, 1);
+  assert.equal(human.stdout, '');
+  assert.match(human.stderr, /missing.*actual→NONE/);
+  rmSync(join(root, 'rules/missing.md'));
+  rmSync(join(root, 'rules/skipped.md'));
+  put('rules/shared.md', '\uFEFF---\npack: missing\n---\n');
+  assert.equal(run().status, 1);
+});
+
+test('pack claims reject unavailable inventory and linked rules', t => {
+  const { claims, root, run } = fixture(t);
+  rmSync(join(root, 'rules/shared.md'));
+  symlinkSync('../01-example/SKILL.md', join(root, 'rules/shared.md'));
+  assert.equal(claims().status, 1);
+  assert.equal(run().status, 1);
+  rmSync(join(root, 'rules'), { recursive: true });
+  assert.equal(claims().status, 1);
+});
+
+test('pack claims reject unknown arguments', t => {
+  const { claims } = fixture(t);
+  assert.equal(claims(['--jsno']).status, 2);
+});
+
+test('pack claims withhold reports when metadata or parser output is missing', t => {
+  const { claims, root, put } = fixture(t);
+  rmSync(join(root, 'bin/lib/emit-json.sh'));
+  const missing = claims();
+  assert.notEqual(missing.status, 0);
+  assert.equal(missing.stdout, '');
+  assert.equal(claims([]).status, 0);
+  put('bin/lib/pack_contract.py', 'print("{}")\n');
+  const malformed = claims([]);
+  assert.notEqual(malformed.status, 0);
+  assert.doesNotMatch(malformed.stderr, /0 drift|claims match/);
 });

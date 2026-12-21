@@ -419,6 +419,32 @@ stage=$(mktemp -d "$repos/.agent-skills-stage.XXXXXXXXXX")
 basename "$stage"
 `;
 
+const VERIFY_STAGED_CHECKOUT = String.raw`
+verify_checkout() {
+  [ -d "$1" ] && [ ! -L "$1" ] || return 1
+  [ -d "$1/.git" ] && [ ! -L "$1/.git" ] || return 1
+  common=$(git -C "$1" rev-parse --git-common-dir) || return 1
+  case "$common" in
+    /*) ;;
+    *) common="$1/$common" ;;
+  esac
+  [ "$common" -ef "$1/.git" ] || return 1
+  # Moving a main checkout would strand registrations, including offline worktrees.
+  registry="$1/.git/worktrees"
+  if [ -e "$registry" ] || [ -L "$registry" ]; then
+    [ -d "$registry" ] && [ ! -L "$registry" ] || return 1
+    registration=$(find "$registry" -mindepth 1 -print -quit) || return 1
+    [ -z "$registration" ] || return 1
+  fi
+  top=$(git -C "$1" rev-parse --show-toplevel) || return 1
+  [ "$top" -ef "$1" ] || return 1
+  revision=$(git -C "$1" rev-parse --verify HEAD) || return 1
+  [ "$revision" = "$2" ] || return 1
+  changes=$(git -C "$1" status --porcelain=v1 --untracked-files=normal --ignored=matching --ignore-submodules=none) || return 1
+  [ -z "$changes" ]
+}
+`;
+
 export const FRESH_DESTINATION_ACTIVATE = String.raw`
 set -eu
 export GIT_OPTIONAL_LOCKS=0
@@ -429,15 +455,11 @@ stage_parent="$repos/$2"
 stage="$stage_parent/checkout"
 destination="$repos/agent-skills"
 installed="$base/.agentskills"
+${VERIFY_STAGED_CHECKOUT}
+[[ "$2" =~ ^\.agent-skills-stage\.[a-zA-Z0-9]{10}$ ]]
 [ ! -L "$stage_parent" ]
-[ -d "$stage" ]
-[ ! -L "$stage" ]
-top=$(git -C "$stage" rev-parse --show-toplevel)
-[ "$top" -ef "$stage" ]
-[ "$(git -C "$stage" rev-parse --verify HEAD)" = "$1" ]
-changes=$(git -C "$stage" status --porcelain=v1 --untracked-files=normal --ignored=matching --ignore-submodules=none)
-[ -z "$changes" ]
-[ ! -e "$installed" ] && [ ! -L "$installed" ]
+verify_checkout "$stage" "$1"
+if [ -e "$installed" ] || [ -L "$installed" ]; then exit 1; fi
 mv -T --no-clobber -- "$stage" "$destination"
 [ ! -e "$stage" ]
 ln -sT -- "$destination" "$installed"
@@ -466,15 +488,10 @@ if [ "$#" -ge 3 ]; then base="$3"; fi
 repos="$base/ai/repos"
 revisions="$repos/.agent-skills-revisions"
 retained="$revisions/$1"
-verify_checkout() {
-  [ -d "$1" ] && [ ! -L "$1" ] || return 1
-  top=$(git -C "$1" rev-parse --show-toplevel) || return 1
-  [ "$top" -ef "$1" ] || return 1
-  revision=$(git -C "$1" rev-parse --verify HEAD) || return 1
-  [ "$revision" = "$2" ] || return 1
-  changes=$(git -C "$1" status --porcelain=v1 --untracked-files=normal --ignored=matching --ignore-submodules=none) || return 1
-  [ -z "$changes" ]
-}
+${VERIFY_STAGED_CHECKOUT}
+if [ "$2" != check ]; then
+  [[ "$2" =~ ^\.agent-skills-stage\.[a-zA-Z0-9]{10}$ ]]
+fi
 [ ! -L "$revisions" ]
 if [ -e "$retained" ] || [ -L "$retained" ]; then
   verify_checkout "$retained" "$1"

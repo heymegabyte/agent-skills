@@ -81,11 +81,22 @@ def pack_members():
     return packs
 
 
+def rule_files():
+    root = Path("rules")
+    if not stat.S_ISDIR(root.lstat().st_mode):
+        raise ValueError("rules: expected a local directory")
+    files = sorted(path for path in root.iterdir() if path.name.endswith(".md"))
+    for path in files:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            raise ValueError(f"{path}: expected a regular rule file")
+    return files
+
+
 def claims(packs, paths):
     drift = []
     count = 0
     for path in paths:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
         lines = text.splitlines()
         if not lines or lines[0].rstrip() != "---":
             continue
@@ -150,7 +161,7 @@ def verify(packs):
             if len(matches) != 1:
                 raise ValueError(f"{name}.yml: expected one file for {member}, found {matches}")
             files.add(matches[0])
-    rules = sorted(Path("rules").glob("*.md"))
+    rules = rule_files()
     skills = sorted(p / "SKILL.md" for p in Path().glob("[0-9][0-9]-*") if p.is_dir())
     missing = [str(p) for p in rules + skills if str(p) not in files]
     if missing:
@@ -171,8 +182,11 @@ def verify(packs):
 def main():
     packs = pack_members()
     if sys.argv[1] == "claims":
-        count, drift = claims(packs, sorted(Path("rules").glob("*.md")))
-        print(json.dumps({"drift": drift, "total_rules": count, "total_packs": len(packs)}))
+        rules = rule_files()
+        count, drift = claims(packs, rules)
+        print(
+            json.dumps({"drift": drift, "total_rules": count, "total_packs": len(packs), "skipped": len(rules) - count})
+        )
     else:
         print(json.dumps(verify(packs)))
 

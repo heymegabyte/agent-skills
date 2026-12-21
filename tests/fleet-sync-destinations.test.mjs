@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync, mkdtempSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -63,8 +63,12 @@ test("destination preflight preserves local work and rejects ambiguous paths", (
   assert.equal(check(revision), "ambiguous");
 });
 
-test("fresh Linux activation preserves an existing destination and validates the stage", {
-  skip: process.platform !== "linux",
+const hasGnuMoves = ["mv", "ln"].every(tool =>
+  spawnSync(tool, ["--version"], { encoding: "utf8" }).stdout?.includes("GNU coreutils"),
+);
+
+test("fresh GNU activation preserves an existing destination and validates the stage", {
+  skip: !hasGnuMoves,
 }, (t) => {
   const root = mkdtempSync(join(tmpdir(), "fleet-fresh-destination-"));
   t.after(() => rmSync(root, { recursive: true }));
@@ -127,8 +131,8 @@ test("fleet selection rejects unregistered and inapplicable targets before desti
   }
 });
 
-test("Linux stage retention is idempotent and leaves an existing checkout and link in place", {
-  skip: process.platform !== "linux",
+test("GNU stage retention is idempotent and leaves an existing checkout and link in place", {
+  skip: !hasGnuMoves,
 }, (t) => {
   const root = mkdtempSync(join(tmpdir(), "fleet-retained-stage-"));
   t.after(() => rmSync(root, { recursive: true }));
@@ -164,3 +168,56 @@ test("Linux stage retention is idempotent and leaves an existing checkout and li
   writeFileSync(join(retained, "local"), "local change");
   assert.notEqual(retain("check").status, 0);
 });
+
+function stagedFixture(t) {
+  const root = mkdtempSync(join(tmpdir(), "fleet-stage-check-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const name = execFileSync("bash", ["-s", "--", root], { input: FRESH_DESTINATION_STAGE, encoding: "utf8" }).trim();
+  const repos = join(root, "ai/repos");
+  const stage = join(repos, name, "checkout");
+  const installed = join(root, ".agentskills");
+  const destination = join(repos, "agent-skills");
+  mkdirSync(stage);
+  const git = (...args) => execFileSync("git", ["-C", stage, ...args], { encoding: "utf8" }).trim();
+  git("init", "-q");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--allow-empty", "-qm", "fixture");
+  const revision = git("rev-parse", "HEAD");
+  function reject(script, stageName = name) {
+    const result = spawnSync("bash", ["-s", "--", revision, stageName, root], { input: script, encoding: "utf8" });
+    assert.ifError(result.error);
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.equal(existsSync(stage), true, result.stderr);
+    assert.equal(existsSync(destination), false);
+    assert.equal(existsSync(join(repos, ".agent-skills-revisions", revision)), false);
+  }
+  return { reject, root, git, installed, name };
+}
+
+test("occupied installation paths never consume the stage", { skip: !hasGnuMoves }, t => {
+  const { reject, installed, root } = stagedFixture(t);
+  writeFileSync(installed, "preserve");
+  reject(FRESH_DESTINATION_ACTIVATE);
+  assert.equal(readFileSync(installed, "utf8"), "preserve");
+  rmSync(installed);
+  mkdirSync(installed);
+  reject(FRESH_DESTINATION_ACTIVATE);
+  rmSync(installed, { recursive: true });
+  for (const target of [root, join(root, "absent")]) {
+    symlinkSync(target, installed);
+    reject(FRESH_DESTINATION_ACTIVATE);
+    assert.equal(readlinkSync(installed), target);
+    rmSync(installed);
+  }
+});
+
+for (const [action, script] of [["activate", FRESH_DESTINATION_ACTIVATE], ["retain", RETAIN_FLEET_STAGE]]) {
+  test(action + " refuses noncanonical stage names", { skip: !hasGnuMoves }, t => {
+    const { reject, name } = stagedFixture(t);
+    reject(script, "./" + name);
+  });
+  test(action + " preserves linked worktree registrations", { skip: !hasGnuMoves }, t => {
+    const { reject, root, git } = stagedFixture(t);
+    git("worktree", "add", "-q", "--detach", join(root, "sibling"), "HEAD");
+    reject(script);
+  });
+}

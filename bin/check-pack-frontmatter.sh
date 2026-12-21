@@ -11,58 +11,75 @@
 # --json: uniform envelope per rules/uniform-json-output.md (8th caller of
 #         bin/lib/emit-json.sh).
 
-set -uo pipefail
+set -euo pipefail
 
 JSON=0
-for arg in "$@"; do
-  case "$arg" in
-    --json) JSON=1 ;;
-  esac
-done
-
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$SKILLS_ROOT" || exit 1
-
-# shellcheck source=lib/emit-json.sh
-. "$SKILLS_ROOT/bin/lib/emit-json.sh"
-
-RESULT=$(python3 -B bin/lib/pack_contract.py claims) || exit 1
-
-DRIFT_COUNT=$(printf '%s' "$RESULT" | python3 -c "import sys,json; print(len(json.load(sys.stdin)['drift']))")
-TOTAL_RULES=$(printf '%s' "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['total_rules'])")
-TOTAL_PACKS=$(printf '%s' "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['total_packs'])")
-
-EXIT=0
-[ "$DRIFT_COUNT" -gt 0 ] && EXIT=1
-
-if [ "$JSON" = "0" ]; then
-  printf '▸ Checking rule frontmatter pack: claims vs _packs/*.yml membership...\n' >&2
-  printf '  Rules with pack: frontmatter: %d · Total pack files: %d\n' "$TOTAL_RULES" "$TOTAL_PACKS" >&2
-  if [ "$DRIFT_COUNT" -gt 0 ]; then
-    printf '%s' "$RESULT" | python3 -c '
-import sys, json
-d = json.load(sys.stdin)["drift"]
-for x in d:
-    actual = ", ".join(x["actual_packs"]) if x["actual_packs"] else "NONE"
-    rule = x["rule"]
-    claimed = x["claimed_pack"]
-    print(f"  ✗ {rule:<40s} claimed→{claimed:<10s} actual→{actual}")
-' >&2
-    printf '\n━━━ SUMMARY: %d total rules · %d drift\n' "$TOTAL_RULES" "$DRIFT_COUNT" >&2
-    printf '✗ frontmatter-pack drift detected — fix the rule frontmatter or add it to the claimed pack\n' >&2
-  else
-    printf '\n━━━ SUMMARY: %d total rules · 0 drift\n' "$TOTAL_RULES" >&2
-    printf '✓ all rule frontmatter pack: claims match _packs/*.yml membership\n' >&2
-  fi
+if [[ $# == 1 && $1 == --json ]]; then
+  JSON=1
+elif [[ $# != 0 ]]; then
+  printf 'Usage: %s [--json]\n' "$0" >&2
+  exit 2
 fi
 
-if [ "$JSON" = "1" ]; then
+unset CDPATH
+SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$SKILLS_ROOT"
+META_BLOCK=
+if [[ $JSON == 1 ]]; then
+  # shellcheck source-path=SCRIPTDIR source=lib/emit-json.sh
+  . "$SKILLS_ROOT/bin/lib/emit-json.sh"
   META_TS=$(emit_iso_ts)
   META_GIT_SHA=$(emit_git_sha "$SKILLS_ROOT")
   META_BLOCK=$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default")
-  DRIFT_JSON=$(printf '%s' "$RESULT" | python3 -c "import sys,json; print(json.dumps(json.load(sys.stdin)['drift']))")
-  printf '{%s,"drift":%s,"summary":{"total_rules":%d,"total_packs":%d,"drift_count":%d,"exit":%d}}\n' \
-    "$META_BLOCK" "$DRIFT_JSON" "$TOTAL_RULES" "$TOTAL_PACKS" "$DRIFT_COUNT" "$EXIT"
 fi
 
-exit "$EXIT"
+RESULT=$(python3 -B bin/lib/pack_contract.py claims)
+python3 -B -c '
+import json
+import sys
+
+try:
+    report = json.load(sys.stdin)
+    drift = report["drift"]
+    rules, packs, skipped = (report[key] for key in ("total_rules", "total_packs", "skipped"))
+    if not isinstance(drift, list) or not all(type(n) is int and n >= 0 for n in (rules, packs, skipped)):
+        raise ValueError
+    if not packs or len(drift) > rules:
+        raise ValueError
+    if sys.argv[1] == "1":
+        meta = json.loads("{" + sys.argv[2] + "}")["meta"]
+        if not all(isinstance(meta[key], str) and meta[key] for key in ("repo", "generated_at", "git_sha")):
+            raise ValueError
+except (ValueError, TypeError, KeyError):
+    sys.exit("Invalid pack claims report or metadata")
+
+failed = len(drift)
+status = int(bool(failed))
+if sys.argv[1] == "1":
+    summary = {
+        "total_rules": rules,
+        "total_packs": packs,
+        "drift_count": failed,
+        "pass": rules - failed,
+        "fail": failed,
+        "skip": skipped,
+        "exit": status,
+    }
+    print(json.dumps({"meta": meta, "drift": drift, "summary": summary}))
+else:
+    print("▸ Checking rule frontmatter pack: claims vs _packs/*.yml membership...", file=sys.stderr)
+    print(f"  Rules with pack: frontmatter: {rules} · Total pack files: {packs}", file=sys.stderr)
+    for item in drift:
+        rule, claimed = item["rule"], item["claimed_pack"]
+        actual = ", ".join(item["actual_packs"]) or "NONE"
+        print(f"  ✗ {rule:<40s} claimed→{claimed:<10s} actual→{actual}", file=sys.stderr)
+    print(f"\n━━━ SUMMARY: {rules} total rules · {failed} drift", file=sys.stderr)
+    if failed:
+        print(
+            "✗ frontmatter-pack drift detected — fix the rule frontmatter or add it to the claimed pack",
+            file=sys.stderr,
+        )
+    else:
+        print("✓ all rule frontmatter pack: claims match _packs/*.yml membership", file=sys.stderr)
+sys.exit(status)
+' "$JSON" "$META_BLOCK" <<<"$RESULT"

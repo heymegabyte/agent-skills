@@ -41,7 +41,10 @@
  * Styled output degrades to plain text when stdout is not a TTY (CI/pipes).
  * No `gum` dependency — the repo's bin/*.mjs use plain console + emoji; mirror that.
  */
-import { readFileSync, writeFileSync, mkdirSync, lstatSync, openSync, fchmodSync, fsyncSync, closeSync, renameSync, unlinkSync } from 'node:fs';
+import {
+  closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync, mkdirSync,
+  openSync, readFileSync, renameSync, unlinkSync, writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 // ── presentation (TTY-aware; plain fallback matches repo convention) ──
@@ -57,20 +60,42 @@ const red = (s) => c('31', s);
 const PRIORITIES = ['must', 'should', 'could', 'wont'];
 const STATUSES = ['open', 'in-progress', 'blocked', 'closed'];
 
-const LEDGER_DIR = join(process.cwd(), '.pcc', 'ledger');
+const PROJECT_META = join(process.cwd(), '.pcc');
+const LEDGER_DIR = join(PROJECT_META, 'ledger');
 const LEDGER_PATH = join(LEDGER_DIR, 'requirements.jsonl');
 
 // ── ledger I/O (read-all / mutate / rewrite — JSONL is small) ──
 const nonblank = (value) => typeof value === 'string' && value.trim().length > 0;
 const edges = ['tests', 'golden_paths', 'acceptance', 'decisions', 'routes', 'evidence'];
 
+function checkDirectories(create) {
+  for (const directory of [PROJECT_META, LEDGER_DIR]) {
+    if (create) {
+      try {
+        mkdirSync(directory);
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+      }
+    }
+    const info = lstatSync(directory, { throwIfNoEntry: false });
+    if (!info && !create) return false;
+    if (!info?.isDirectory()) throw new Error(`expected a project directory at ${directory}`);
+  }
+  return true;
+}
+
 function readLedger() {
+  if (!checkDirectories(false)) return [];
+  const current = lstatSync(LEDGER_PATH, { throwIfNoEntry: false });
+  if (!current) return [];
+  if (!current.isFile()) throw new Error('ledger must be a regular file');
+  const fd = openSync(LEDGER_PATH, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   let raw;
   try {
-    raw = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(LEDGER_PATH));
-  } catch (error) {
-    if (error.code === 'ENOENT') return [];
-    throw error;
+    if (!fstatSync(fd).isFile()) throw new Error('ledger must be a regular file');
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(fd));
+  } finally {
+    closeSync(fd);
   }
   const out = [];
   const seen = new Set();
@@ -99,7 +124,7 @@ function readLedger() {
 
 // The exclusive sibling doubles as the pending snapshot. Never remove another writer's lock.
 function mutate(operation) {
-  mkdirSync(LEDGER_DIR, { recursive: true });
+  checkDirectories(true);
   const lock = LEDGER_PATH + '.lock';
   let fd;
   try {
@@ -112,7 +137,6 @@ function mutate(operation) {
   try {
     try {
       const current = lstatSync(LEDGER_PATH, { throwIfNoEntry: false });
-      if (current && !current.isFile()) throw new Error('ledger must be a regular file');
       const records = readLedger();
       message = operation(records);
       writeFileSync(fd, records.map((record) => JSON.stringify(record)).join('\n') + '\n');
